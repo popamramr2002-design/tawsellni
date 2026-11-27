@@ -1,0 +1,49 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+/android/local.properties
+/android/key.properties
+/android/.gradle/
+/ios/Pods/
+/ios/.symlinks/
+/ios/Flutter/ephemeral/
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+*.jks
+*.keystore
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+admin/.env.local
+admin/.env
+google-services.json
+GoogleService-Info.plist
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+*.pem
+*.p12
+
+# Node / Next
+node_modules/
+admin/node_modules/
+admin/.next/
+admin/out/
+admin/next-env.d.ts
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+admin/public/app/
+
+# Agent working files and local tool state (not part of the project)
+/artifacts/
+/.logs/
+/supabase/.temp/

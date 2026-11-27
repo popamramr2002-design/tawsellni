@@ -1,0 +1,248 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/theme_providers.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../auth/domain/entities/app_user.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+
+/// Rider account: profile, addresses, wallet, payment methods, support, preferences.
+class AccountScreen extends ConsumerWidget {
+  const AccountScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final AppUser? user = ref.watch(currentUserProvider);
+    final ThemeMode mode = ref.watch(themeModeProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('حسابي')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 32),
+        children: <Widget>[
+          AppCard(
+            onTap: () => context.push(AppRoutes.editProfile),
+            child: Row(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 27,
+                  backgroundColor: AppColors.primarySoft,
+                  child: Text(
+                    (user?.name ?? 'ض').characters.first,
+                    style: theme.textTheme.titleLarge?.copyWith(color: AppColors.primaryDark),
+                  ),
+                ),
+                AppSpacing.w12,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(user?.name ?? 'مستخدم توصّلني', style: theme.textTheme.titleMedium),
+                      Text(user?.phone ?? '', style: theme.textTheme.bodySmall),
+                      Row(
+                        children: <Widget>[
+                          Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${(user?.rating ?? 5).toStringAsFixed(1)} • ${user?.ratingsCount ?? 0} تقييم',
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_left_rounded),
+              ],
+            ),
+          ),
+          if (AppConfig.demoMode) ...<Widget>[
+            AppSpacing.h12,
+            AppCard(
+              color: AppColors.warning.withValues(alpha: 0.08),
+              borderColor: AppColors.warning.withValues(alpha: 0.3),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.science_outlined, color: AppColors.warning),
+                  AppSpacing.w8,
+                  Expanded(
+                    child: Text(
+                      'وضع تجريبي: لم يتم ضبط بيانات Supabase، والبيانات محلية فقط. كود الدخول 1234.',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          AppSpacing.h16,
+          const SectionHeader(title: 'الإعدادات'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: <Widget>[
+                _Tile(
+                  icon: Icons.account_balance_wallet_rounded,
+                  title: 'المحفظة',
+                  subtitle: 'الرصيد والحركات المالية',
+                  onTap: () => context.push(AppRoutes.wallet),
+                ),
+                const Divider(height: 1),
+                _Tile(
+                  icon: Icons.location_on_rounded,
+                  title: 'العناوين المحفوظة',
+                  subtitle: 'بيت، عمل، وأماكن متكررة',
+                  onTap: () => context.push(AppRoutes.addresses),
+                ),
+                const Divider(height: 1),
+                _Tile(
+                  icon: Icons.credit_card_rounded,
+                  title: 'طرق الدفع',
+                  subtitle: 'كاش، محفظة، أو بطاقة',
+                  onTap: () => context.push(AppRoutes.paymentMethods),
+                ),
+                const Divider(height: 1),
+                _Tile(
+                  icon: Icons.support_agent_rounded,
+                  title: 'الشكاوي والدعم',
+                  subtitle: 'نحن هنا للمساعدة',
+                  onTap: () => context.push(AppRoutes.support),
+                ),
+                const Divider(height: 1),
+                _Tile(
+                  icon: Icons.notifications_rounded,
+                  title: 'الإشعارات',
+                  subtitle: 'آخر التحديثات',
+                  onTap: () => context.push(AppRoutes.notifications),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.h16,
+          const SectionHeader(title: 'التفضيلات'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: <Widget>[
+                SwitchListTile(
+                  value: mode == ThemeMode.dark,
+                  onChanged: (bool value) => ref.read(themeModeProvider.notifier).state =
+                      value ? ThemeMode.dark : ThemeMode.light,
+                  secondary: const Icon(Icons.dark_mode_outlined),
+                  title: const Text('الوضع الليلي'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.text_fields_rounded),
+                  title: const Text('حجم الخط'),
+                  subtitle: Text('${(ref.watch(textScaleProvider) * 100).round()}%'),
+                  trailing: SizedBox(
+                    width: 130,
+                    child: Slider(
+                      value: ref.watch(textScaleProvider),
+                      min: 1,
+                      max: 1.4,
+                      divisions: 4,
+                      onChanged: (double value) =>
+                          ref.read(textScaleProvider.notifier).state = value,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.h16,
+          const SectionHeader(title: 'الخصوصية'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: _Tile(
+              icon: Icons.delete_forever_rounded,
+              title: 'حذف الحساب',
+              subtitle: 'تعطيل فوري ثم حذف نهائي بعد 30 يومًا',
+              onTap: () => _confirmDeleteAccount(context, ref),
+            ),
+          ),
+          AppSpacing.h16,
+          OutlinedButton.icon(
+            onPressed: () async {
+              await ref.read(authControllerProvider.notifier).signOut();
+              if (context.mounted) context.go(AppRoutes.login);
+            },
+            icon: Icon(Icons.logout_rounded, color: AppColors.danger),
+            label: Text('تسجيل الخروج', style: TextStyle(color: AppColors.danger)),
+          ),
+          AppSpacing.h24,
+          Center(child: Text('توصّلني • 1.0.0', style: theme.textTheme.labelSmall)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Deliberately two-step: the account is disabled at once and erased for good
+/// after the 30-day grace window (0048).
+Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  final bool? confirmed = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: const Text('حذف الحساب نهائيًا؟'),
+      content: const Text(
+        'سيتم تعطيل الحساب فورًا وإنهاء الجلسات على كل الأجهزة، '
+        'ثم حذف البيانات نهائيًا بعد 30 يومًا. لا يمكن التراجع بعدها.',
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('إلغاء'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text('حذف الحساب', style: TextStyle(color: AppColors.danger)),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  try {
+    await ref.read(authControllerProvider.notifier).deleteAccount(reason: 'طلب المستخدم');
+    if (context.mounted) context.go(AppRoutes.login);
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppErrors.message(error))));
+    }
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return ListTile(
+      leading: Icon(icon, color: AppColors.primary),
+      title: Text(title, style: theme.textTheme.bodyMedium),
+      subtitle: Text(subtitle, style: theme.textTheme.labelSmall),
+      trailing: const Icon(Icons.chevron_left_rounded),
+      onTap: onTap,
+    );
+  }
+}

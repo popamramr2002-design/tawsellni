@@ -1,0 +1,332 @@
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import '../../../core/config/app_config.dart';
+import '../../../core/demo/demo_store.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/json_utils.dart';
+import '../domain/entities/app_user.dart';
+
+class OtpRequestResult {
+  const OtpRequestResult({
+    required this.channel,
+    this.resendAfter = AppConfig.otpResendSeconds,
+    this.debugCode,
+  });
+
+  final OtpChannel channel;
+  final int resendAfter;
+
+  /// Populated only by the backend when OTP_DEBUG=true (development projects).
+  final String? debugCode;
+}
+
+/// Phone-OTP authentication.
+///
+/// Production path: the `request-otp` / `verify-otp` Edge Functions deliver the code over
+/// WhatsApp (SMS fallback) and exchange it for a real Supabase session. No provider key
+/// ever reaches the device.
+class AuthRepository {
+  AuthRepository({required sb.SupabaseClient? client, required bool demo})
+      : _client = client,
+        _demo = demo;
+
+  final sb.SupabaseClient? _client;
+  final bool _demo;
+
+  sb.SupabaseClient get _requireClient {
+    final sb.SupabaseClient? client = _client;
+    if (client == null) throw AppException.unauthorized();
+    return client;
+  }
+
+  /// Restores the session saved by supabase_flutter on device start.
+  Future<AppUser?> restoreSession() async {
+    if (_demo) return DemoStore.instance.sessionUser;
+    final sb.SupabaseClient client = _requireClient;
+    final sb.Session? session = client.auth.currentSession;
+    if (session == null) return null;
+    return _loadProfile(session.user.id, session.user.phone ?? '');
+  }
+
+  Future<OtpRequestResult> requestOtp(String phone, OtpChannel channel) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      return OtpRequestResult(channel: channel, debugCode: '1234');
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      final sb.FunctionResponse response = await client.functions.invoke(
+        'request-otp',
+        body: <String, dynamic>{'phone': phone, 'channel': channel.apiValue},
+      );
+      final Map<String, dynamic> data = Json.map(response.data);
+      if (response.status != 200) {
+        throw _statusError(response.status, data, fallbackCode: 'delivery_failed');
+      }
+      return OtpRequestResult(
+        channel: channel,
+        resendAfter: Json.integer(data['resend_after'], AppConfig.otpResendSeconds),
+        debugCode: Json.strOrNull(data['debug_code']),
+      );
+    } on sb.FunctionException catch (error) {
+      throw _functionError(error, fallbackCode: 'delivery_failed');
+    } on AppException {
+      rethrow;
+    } catch (error) {
+      throw AppException.network(error);
+    }
+  }
+
+  Future<AppUser> verifyOtp({
+    required String phone,
+    required String code,
+    required OtpChannel channel,
+  }) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (code != '1234') {
+        throw const AppException('الكود غير صحيح. جرّب 1234 في الوضع التجريبي.', code: 'invalid_code');
+      }
+      final AppUser user = (DemoStore.instance.sessionUser ??
+              AppUser(
+                id: DemoStore.riderId,
+                phone: phone,
+                name: 'أحمد محمود',
+                rating: 4.9,
+                ratingsCount: 34,
+                roleSelected: true,
+                lastOtpChannel: channel.apiValue,
+              ))
+          .copyWith(lastOtpChannel: channel.apiValue);
+      DemoStore.instance.sessionUser = user;
+      return user;
+    }
+
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      final sb.FunctionResponse response = await client.functions.invoke(
+        'verify-otp',
+        body: <String, dynamic>{'phone': phone, 'code': code, 'channel': channel.apiValue},
+      );
+      final Map<String, dynamic> data = Json.map(response.data);
+      if (response.status != 200) {
+        throw _statusError(response.status, data, fallbackCode: 'invalid_code');
+      }
+      final Map<String, dynamic> session = Json.map(data['session']);
+      final String accessToken = Json.str(session['access_token']);
+      final String refreshToken = Json.str(session['refresh_token']);
+      if (accessToken.isEmpty) throw AppException.unauthorized();
+
+      await client.auth.setSession(refreshToken, accessToken: accessToken);
+      final Map<String, dynamic> userMap = Json.map(data['user']);
+      final String id = Json.str(userMap['id']);
+      final AppUser user = await _loadProfile(id, phone);
+      await client.from('users').update(<String, dynamic>{
+        'last_otp_channel': channel.apiValue,
+      }).eq('id', id);
+      return user.copyWith(lastOtpChannel: channel.apiValue);
+    } on sb.FunctionException catch (error) {
+      throw _functionError(error, fallbackCode: 'invalid_code');
+    } on AppException {
+      rethrow;
+    } catch (error) {
+      throw AppException.network(error);
+    }
+  }
+
+  Future<AppUser> selectRole(UserRole role) async {
+    final AppUser? current = await restoreSession();
+    if (current == null) throw AppException.unauthorized();
+    if (_demo) {
+      final AppUser updated = current.copyWith(role: role, roleSelected: true);
+      DemoStore.instance.sessionUser = updated;
+      return updated;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      await client
+          .from('users')
+          .update(<String, dynamic>{'role': role.name, 'role_selected': true}).eq('id', current.id);
+      if (role == UserRole.captain) {
+        await client.from('captain_profiles').upsert(<String, dynamic>{
+          'user_id': current.id,
+        }, onConflict: 'user_id', ignoreDuplicates: true);
+      }
+      return current.copyWith(role: role, roleSelected: true);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر حفظ نوع الحساب.');
+    }
+  }
+
+  Future<AppUser> updateProfile({
+    String? name,
+    String? nationality,
+    DateTime? birthDate,
+    String? photoUrl,
+    String? pushToken,
+  }) async {
+    final AppUser? current = await restoreSession();
+    if (current == null) throw AppException.unauthorized();
+    final AppUser updated = current.copyWith(
+      name: name ?? current.name,
+      nationality: nationality ?? current.nationality,
+      birthDate: birthDate ?? current.birthDate,
+      photoUrl: photoUrl ?? current.photoUrl,
+    );
+    if (_demo) {
+      DemoStore.instance.sessionUser = updated;
+      return updated;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      await client.from('users').update(<String, dynamic>{
+        'name': updated.name,
+        'nationality': updated.nationality,
+        'birth_date': updated.birthDate?.toIso8601String().split('T').first,
+        'photo_url': updated.photoUrl,
+        if (pushToken != null) 'push_token': pushToken,
+      }).eq('id', current.id);
+      return updated;
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحديث البيانات.');
+    }
+  }
+
+  Future<void> persistPushToken(String token) async {
+    if (_demo || token.isEmpty) return;
+    try {
+      await _requireClient.from('users').update(<String, dynamic>{'push_token': token}).eq(
+            'id',
+            _requireClient.auth.currentUser?.id ?? '',
+          );
+    } catch (_) {
+      // Token refresh is best-effort; a failure must never block the UI.
+    }
+  }
+
+  Future<void> signOut() async {
+    if (_demo) {
+      DemoStore.instance.sessionUser = null;
+      return;
+    }
+    await _client?.auth.signOut();
+  }
+
+  /// GDPR deletion (0048). `delete_my_account()` takes no user id, so the RPC
+  /// can only ever delete its caller: it marks the account, cancels live rides,
+  /// drops the 2FA factor, deletes every auth session and bans the auth user.
+  /// The local session is dropped afterwards so the app returns to login.
+  Future<void> deleteAccount({String? reason}) async {
+    if (_demo) {
+      DemoStore.instance.sessionUser = null;
+      return;
+    }
+    try {
+      await _requireClient.rpc('delete_my_account', params: <String, dynamic>{
+        if (reason != null && reason.trim().isNotEmpty) 'p_reason': reason.trim(),
+      });
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر حذف الحساب. حاول مرة أخرى.');
+    }
+    try {
+      // The server already deleted the sessions; this clears the local one.
+      await _client?.auth.signOut();
+    } catch (_) {
+      // A banned user cannot sign out over the network; the local state is what
+      // matters, and the controller clears it.
+    }
+  }
+
+  Future<AppUser> _loadProfile(String id, String phone) async {
+    final sb.SupabaseClient client = _requireClient;
+    final Map<String, dynamic>? row =
+        await client.from('users').select().eq('id', id).maybeSingle();
+    if (row != null) return AppUser.fromMap(row);
+
+    // First sign-in: create the profile row (RLS allows inserting only your own id).
+    final Map<String, dynamic> payload = <String, dynamic>{
+      'id': id,
+      'phone': phone,
+      'role': 'rider',
+      'role_selected': false,
+    };
+    await client.from('users').insert(payload);
+    await client.from('wallets').upsert(
+      <String, dynamic>{'user_id': id, 'balance': 0, 'currency': AppConfig.currency},
+      onConflict: 'user_id',
+      ignoreDuplicates: true,
+    );
+    return AppUser.fromMap(payload);
+  }
+
+  /// What each status means for the OTP functions — one short table.
+  ///
+  /// `AppErrors.message` swaps a known code (e.g. `delivery_failed`) for the
+  /// generic sentence, so these rows carry `function_<status>` codes that pass
+  /// through untouched and keep the actionable text on screen.
+  static const Map<int, String> functionStatusMessages = <int, String>{
+    0: 'لم يصل الطلب إلى الخادم — تحقّق من الشبكة والرابط.',
+    401: 'الدالة رفضت الطلب — أطفئ «Verify JWT» لهذه الدالة في لوحة Supabase.',
+    403: 'الدالة رفضت الطلب — أطفئ «Verify JWT» لهذه الدالة في لوحة Supabase.',
+    404: 'الدالة غير منشورة على المشروع (404).',
+    429: 'طلبات كثيرة — انتظر قليلًا ثم أعد المحاولة.',
+    502: 'لا يوجد مزوّد رسائل مضبوط — فعّل OTP_DEBUG أو أضف مفاتيح المزوّد.',
+  };
+
+  /// Turns a function failure into an Arabic message that names the real cause.
+  ///
+  /// Every non-2xx used to be reported as the fallback code, so a 401 (gateway
+  /// refusing a publishable key), a 404 (function never deployed) and a 502 (no
+  /// messaging provider configured) all read as the same «تعذّر إرسال الكود».
+  static AppException _functionError(
+    sb.FunctionException error, {
+    required String fallbackCode,
+  }) {
+    final String? statusMessage = functionStatusMessages[error.status];
+    if (statusMessage != null) {
+      return AppException(statusMessage, code: 'function_${error.status}', cause: error);
+    }
+
+    final String code = _detailsCode(error.details);
+    final String? known = AppErrors.known(code);
+    if (known != null) return AppException(known, code: code, cause: error);
+    if (error.status >= 500) {
+      return AppException(
+        'خطأ في الخادم (${error.status}) — راجع سجلّ الدالة في اللوحة.',
+        code: 'function_server',
+        cause: error,
+      );
+    }
+    return AppException('تعذّر تنفيذ الطلب (${error.status}).', code: fallbackCode, cause: error);
+  }
+
+  /// The same table, for the case where a non-2xx answer arrives as a value
+  /// instead of an exception (`invoke` normally throws `FunctionException`).
+  static AppException _statusError(
+    int status,
+    Map<String, dynamic> body, {
+    required String fallbackCode,
+  }) {
+    final String code = _detailsCode(body);
+    final String? known = AppErrors.known(code);
+    if (known != null) return AppException(known, code: code, cause: body);
+    return AppException(
+      functionStatusMessages[status] ?? 'تعذّر تنفيذ الطلب ($status).',
+      code: 'function_$status',
+      cause: body,
+    );
+  }
+
+  /// The `error` code carried by a function response body, or `''`.
+  ///
+  /// `details` is usually the decoded JSON map and occasionally a plain string.
+  static String _detailsCode(Object? details) {
+    final String direct = Json.str(Json.map(details)['error']);
+    if (direct.isNotEmpty) return direct;
+    final String raw = details?.toString() ?? '';
+    for (final String known in AppErrors.codes) {
+      if (raw.contains(known)) return known;
+    }
+    return '';
+  }
+}

@@ -1,0 +1,193 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../domain/entities/support_models.dart';
+
+final FutureProvider<List<Complaint>> complaintsProvider =
+    FutureProvider<List<Complaint>>((ref) => ref.watch(supportRepositoryProvider).complaints());
+
+class SupportScreen extends ConsumerStatefulWidget {
+  const SupportScreen({super.key});
+
+  @override
+  ConsumerState<SupportScreen> createState() => _SupportScreenState();
+}
+
+class _SupportScreenState extends ConsumerState<SupportScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _subject = TextEditingController();
+  final TextEditingController _body = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _subject.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _sending = true);
+    try {
+      await ref.read(supportRepositoryProvider).createComplaint(
+            subject: _subject.text.trim(),
+            body: _body.text.trim(),
+          );
+      _subject.clear();
+      _body.clear();
+      ref.invalidate(complaintsProvider);
+      if (mounted) showAppSnack(context, 'تم إرسال شكوتك — سيتم الرد خلال 24 ساعة');
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<List<Complaint>> complaints = ref.watch(complaintsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('الشكاوي والدعم')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
+        children: <Widget>[
+          AppCard(
+            color: AppColors.primarySoft,
+            borderColor: AppColors.primarySoft,
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.support_agent_rounded, color: AppColors.primaryDark, size: 30),
+                AppSpacing.w12,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('فريق دعم توصّلني', style: theme.textTheme.titleSmall),
+                      Text(
+                        'متاح من 9 صباحًا حتى 12 منتصف الليل — الرد خلال 24 ساعة كحد أقصى.',
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.h16,
+          Form(
+            key: _formKey,
+            child: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('شكوى جديدة', style: theme.textTheme.titleSmall),
+                  AppSpacing.h12,
+                  TextFormField(
+                    controller: _subject,
+                    decoration: const InputDecoration(
+                      labelText: 'الموضوع',
+                      prefixIcon: Icon(Icons.subject_rounded),
+                    ),
+                    validator: (String? value) =>
+                        (value ?? '').trim().length < 4 ? 'اكتب موضوعًا واضحًا' : null,
+                  ),
+                  AppSpacing.h12,
+                  TextFormField(
+                    controller: _body,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'تفاصيل الشكوى',
+                      alignLabelWithHint: true,
+                    ),
+                    validator: (String? value) =>
+                        (value ?? '').trim().length < 10 ? 'اكتب تفاصيل كافية للمساعدة' : null,
+                  ),
+                  AppSpacing.h16,
+                  AppButton(
+                    label: 'إرسال الشكوى',
+                    icon: Icons.send_rounded,
+                    loading: _sending,
+                    onPressed: _submit,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AppSpacing.h16,
+          const SectionHeader(title: 'شكاويك السابقة'),
+          complaints.when(
+            loading: () => const SkeletonList(itemCount: 2, height: 80),
+            error: (Object error, StackTrace stack) => ErrorView(
+              message: AppErrors.message(error),
+              onRetry: () => ref.invalidate(complaintsProvider),
+            ),
+            data: (List<Complaint> list) {
+              if (list.isEmpty) {
+                return const EmptyView(
+                  title: 'لا توجد شكاوى',
+                  message: 'نتمنى أن تكون تجربتك ممتازة دائمًا.',
+                  icon: Icons.sentiment_satisfied_alt_rounded,
+                );
+              }
+              return Column(
+                children: list
+                    .map(
+                      (Complaint complaint) => Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                children: <Widget>[
+                                  Expanded(child: Text(complaint.subject, style: theme.textTheme.titleSmall)),
+                                  StatusBadge(
+                                    label: complaint.statusLabel,
+                                    color: complaint.status == 'resolved'
+                                        ? AppColors.accent
+                                        : AppColors.warning,
+                                  ),
+                                ],
+                              ),
+                              AppSpacing.h8,
+                              Text(complaint.body, style: theme.textTheme.bodySmall),
+                              if (complaint.adminReply != null) ...<Widget>[
+                                AppSpacing.h8,
+                                Container(
+                                  padding: const EdgeInsets.all(AppSpacing.sm),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primarySoft,
+                                    borderRadius: AppRadius.smAll,
+                                  ),
+                                  child: Text(
+                                    'رد الدعم: ${complaint.adminReply}',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
+                              AppSpacing.h8,
+                              Text(Dates.full(complaint.createdAt), style: theme.textTheme.labelSmall),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

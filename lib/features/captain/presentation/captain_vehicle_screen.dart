@@ -1,0 +1,455 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/config/feature_flags.dart';
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../docs/domain/entities/captain_document.dart';
+import '../domain/entities/captain_models.dart';
+import 'providers/captain_providers.dart';
+
+/// Vehicle data plus the three photos and the document verdicts.
+///
+/// Everything the captain may change is disabled once the admin approves the
+/// vehicle (`vehicles.verified`): a verified plate must not be editable from the
+/// app, otherwise approval means nothing. Documents are read-only here by design
+/// — re-uploading them happens in the onboarding flow, which owns the review
+/// queue and the reject reasons.
+class CaptainVehicleScreen extends ConsumerStatefulWidget {
+  const CaptainVehicleScreen({super.key});
+
+  static const String screenKey = 'captain-vehicle-screen';
+
+  @override
+  ConsumerState<CaptainVehicleScreen> createState() => _CaptainVehicleScreenState();
+}
+
+class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
+  static const Map<String, String> _photoSides = <String, String>{
+    'front': 'أمامية',
+    'back': 'خلفية',
+    'plate': 'لوحة الأرقام',
+  };
+
+  final TextEditingController _brand = TextEditingController();
+  final TextEditingController _model = TextEditingController();
+  final TextEditingController _plate = TextEditingController();
+  final TextEditingController _color = TextEditingController();
+  final TextEditingController _year = TextEditingController();
+
+  final Map<String, String?> _paths = <String, String?>{
+    'front': null,
+    'back': null,
+    'plate': null,
+  };
+
+  bool _filled = false;
+  bool _saving = false;
+  String? _uploading;
+
+  @override
+  void dispose() {
+    _brand.dispose();
+    _model.dispose();
+    _plate.dispose();
+    _color.dispose();
+    _year.dispose();
+    super.dispose();
+  }
+
+  void _prefill(VehicleInfo? vehicle) {
+    if (_filled || vehicle == null) return;
+    _filled = true;
+    _brand.text = vehicle.brand;
+    _model.text = vehicle.model;
+    _plate.text = vehicle.plate;
+    _color.text = vehicle.color;
+    _year.text = vehicle.year == null ? '' : '${vehicle.year}';
+  }
+
+  Future<void> _pickPhoto(String side) async {
+    final ImagePicker picker = ImagePicker();
+    try {
+      final XFile? file = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 82,
+        maxWidth: 2000,
+      );
+      if (file == null) return;
+      setState(() => _uploading = side);
+      final String path = await ref.read(documentsRepositoryProvider).uploadDocument(
+            kind: DocumentKind.vehiclePhoto,
+            side: switch (side) {
+              'front' => DocumentSide.front,
+              'back' => DocumentSide.back,
+              _ => DocumentSide.single,
+            },
+            file: file,
+          );
+      if (!mounted) return;
+      setState(() => _paths[side] = path);
+      showAppSnack(context, 'تم رفع صورة ${_photoSides[side]} — تُراجع مع بيانات المركبة.');
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _uploading = null);
+    }
+  }
+
+  Future<void> _save(VehicleInfo? vehicle) async {
+    final String brand = _brand.text.trim();
+    final String model = _model.text.trim();
+    final String plate = _plate.text.trim();
+    if (brand.isEmpty || model.isEmpty || plate.isEmpty) {
+      showAppSnack(context, 'اكتب الماركة والموديل ورقم اللوحة.', error: true);
+      return;
+    }
+    final int? year = int.tryParse(_year.text.trim());
+    if (_year.text.trim().isNotEmpty && (year == null || year < 1980 || year > 2100)) {
+      showAppSnack(context, 'سنة الصنع غير صحيحة.', error: true);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await ref.read(documentsRepositoryProvider).saveVehicle(<String, dynamic>{
+        if (vehicle?.type != null) 'type': vehicle!.type,
+        'brand': brand,
+        'model': model,
+        'plate': plate,
+        'color': _color.text.trim(),
+        'year': year,
+        if (_paths['front'] != null) 'photo_front_url': _paths['front'],
+        if (_paths['back'] != null) 'photo_back_url': _paths['back'],
+        if (_paths['plate'] != null) 'photo_plate_url': _paths['plate'],
+      });
+      if (!mounted) return;
+      ref.invalidate(vehicleProvider);
+      ref.invalidate(captainProfileProvider);
+      showAppSnack(context, 'تم حفظ بيانات المركبة. أي تعديل يعيدها للمراجعة.');
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<VehicleInfo?> vehicle = ref.watch(vehicleProvider);
+    final AsyncValue<DocumentSummary> docs = ref.watch(documentsSummaryProvider);
+
+    return Scaffold(
+      key: const ValueKey<String>(CaptainVehicleScreen.screenKey),
+      appBar: AppBar(
+        title: const Text('بيانات المركبة'),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'تحديث',
+            onPressed: () {
+              ref.invalidate(vehicleProvider);
+              ref.invalidate(documentsSummaryProvider);
+            },
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: Directionality(
+        textDirection: TextDirection.rtl,
+        child: vehicle.when(
+          loading: () => const Center(child: LoadingView(label: 'جارٍ تحميل المركبة')),
+          error: (Object error, StackTrace stack) => StateViews.error(
+            error: error,
+            onRetry: () => ref.invalidate(vehicleProvider),
+          ),
+          data: (VehicleInfo? info) {
+            _prefill(info);
+            if (info == null) {
+              return StateViews.empty(
+                title: 'لا توجد مركبة مسجّلة',
+                message: 'أضف مركبتك من خطوات التسجيل لتظهر بياناتها هنا.',
+                icon: Icons.directions_car_outlined,
+              );
+            }
+            final bool locked = info.verified;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+              children: <Widget>[
+                AppCard(
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: AppRadius.mdAll,
+                        ),
+                        child: Icon(Icons.directions_car_rounded, color: AppColors.primary),
+                      ),
+                      AppSpacing.w12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(info.summary, style: theme.textTheme.titleSmall),
+                            Text(
+                              '${info.typeLabel} • ${info.color.isEmpty ? 'بدون لون' : info.color}'
+                              '${info.year == null ? '' : ' • ${info.year}'}',
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      StatusBadge(
+                        label: locked ? 'معتمدة' : 'قيد المراجعة',
+                        color: locked ? AppColors.accent : AppColors.warning,
+                        icon: locked ? Icons.verified_rounded : Icons.hourglass_top_rounded,
+                        filled: locked,
+                      ),
+                    ],
+                  ),
+                ),
+                if (locked) ...<Widget>[
+                  AppSpacing.h8,
+                  AppCard(
+                    color: AppColors.accent.withValues(alpha: 0.07),
+                    borderColor: AppColors.accent.withValues(alpha: 0.3),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.lock_rounded, size: 18, color: AppColors.accent),
+                        AppSpacing.w8,
+                        Expanded(
+                          child: Text(
+                            'المركبة معتمدة، وبياناتها للعرض فقط. لتعديلها تواصل مع الدعم.',
+                            key: const ValueKey<String>('vehicle-readonly-note'),
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                AppSpacing.h16,
+                const SectionHeader(title: 'بيانات المركبة', subtitle: 'تظهر للراكب قبل قبول الرحلة'),
+                TextField(
+                  key: const ValueKey<String>('vehicle-brand'),
+                  controller: _brand,
+                  enabled: !locked,
+                  decoration: const InputDecoration(labelText: 'الماركة', prefixIcon: Icon(Icons.factory_rounded)),
+                ),
+                AppSpacing.h8,
+                TextField(
+                  key: const ValueKey<String>('vehicle-model'),
+                  controller: _model,
+                  enabled: !locked,
+                  decoration: const InputDecoration(labelText: 'الموديل', prefixIcon: Icon(Icons.directions_car_filled_rounded)),
+                ),
+                AppSpacing.h8,
+                TextField(
+                  key: const ValueKey<String>('vehicle-plate'),
+                  controller: _plate,
+                  enabled: !locked,
+                  decoration: const InputDecoration(labelText: 'رقم اللوحة', prefixIcon: Icon(Icons.pin_rounded)),
+                ),
+                AppSpacing.h8,
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey<String>('vehicle-color'),
+                        controller: _color,
+                        enabled: !locked,
+                        decoration: const InputDecoration(labelText: 'اللون', prefixIcon: Icon(Icons.palette_rounded)),
+                      ),
+                    ),
+                    AppSpacing.w8,
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey<String>('vehicle-year'),
+                        controller: _year,
+                        enabled: !locked,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'سنة الصنع', prefixIcon: Icon(Icons.event_rounded)),
+                      ),
+                    ),
+                  ],
+                ),
+                AppSpacing.h16,
+                const SectionHeader(
+                  title: 'صور المركبة',
+                  subtitle: 'أمامية، خلفية، ولوحة الأرقام — تُراجع مع المستندات',
+                ),
+                Row(
+                  children: <Widget>[
+                    for (final String side in _photoSides.keys) ...<Widget>[
+                      Expanded(
+                        child: _PhotoTile(
+                          key: ValueKey<String>('vehicle-photo-$side'),
+                          label: _photoSides[side]!,
+                          path: _paths[side],
+                          busy: _uploading == side,
+                          enabled: !locked && _uploading == null,
+                          onTap: () => _pickPhoto(side),
+                        ),
+                      ),
+                      if (side != _photoSides.keys.last) AppSpacing.w8,
+                    ],
+                  ],
+                ),
+                AppSpacing.h16,
+                const SectionHeader(title: 'حالة المستندات'),
+                docs.when(
+                  loading: () => const SkeletonList(itemCount: 2, height: 56),
+                  error: (Object error, StackTrace stack) => ErrorView(
+                    message: AppErrors.message(error),
+                    onRetry: () => ref.invalidate(documentsSummaryProvider),
+                  ),
+                  data: (DocumentSummary summary) {
+                    if (summary.documents.isEmpty) {
+                      return const EmptyView(
+                        title: 'لا توجد مستندات مرفوعة',
+                        message: 'ارفع رخصة القيادة ورخصة المركبة من خطوات التسجيل.',
+                        icon: Icons.folder_off_rounded,
+                      );
+                    }
+                    return AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: <Widget>[
+                          for (int i = 0; i < summary.documents.length; i++) ...<Widget>[
+                            _DocumentRow(document: summary.documents[i]),
+                            if (i != summary.documents.length - 1) const Divider(height: 1),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                AppSpacing.h24,
+                AppButton(
+                  key: const ValueKey<String>('vehicle-save'),
+                  label: locked ? 'المركبة معتمدة' : 'حفظ بيانات المركبة',
+                  icon: Icons.save_rounded,
+                  loading: _saving,
+                  onPressed: locked || _saving ? null : () => _save(info),
+                ),
+                AppSpacing.h8,
+                Text(
+                  FeatureFlags.captainVehicleEnabled
+                      ? 'الحفظ يرسل البيانات للمراجعة من جديد.'
+                      : 'الشاشة تعمل داخل التطبيق فقط؛ لا تغييرات على المركبة.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoTile extends StatelessWidget {
+  const _PhotoTile({
+    super.key,
+    required this.label,
+    required this.path,
+    required this.busy,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? path;
+  final bool busy;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool uploaded = path != null && path!.isNotEmpty;
+    return Semantics(
+      button: true,
+      label: 'صورة $label',
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: AppRadius.mdAll,
+        child: Container(
+          height: 120,
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          decoration: BoxDecoration(
+            color: uploaded ? AppColors.accent.withValues(alpha: 0.08) : AppColors.surfaceMuted,
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(
+              color: uploaded ? AppColors.accent.withValues(alpha: 0.45) : AppColors.border,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (busy)
+                const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                Icon(
+                  uploaded ? Icons.check_circle_rounded : Icons.add_a_photo_rounded,
+                  color: uploaded ? AppColors.accent : AppColors.primary,
+                ),
+              AppSpacing.h8,
+              Text(label, style: theme.textTheme.labelSmall, textAlign: TextAlign.center),
+              Text(
+                uploaded ? 'مرفوعة' : 'لم تُرفع',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: uploaded ? AppColors.accent : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DocumentRow extends StatelessWidget {
+  const _DocumentRow({required this.document});
+
+  final CaptainDocument document;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color color = switch (document.status) {
+      DocumentStatus.approved => AppColors.accent,
+      DocumentStatus.pending => AppColors.warning,
+      DocumentStatus.rejected => AppColors.danger,
+      DocumentStatus.missing => AppColors.textSecondary,
+    };
+    return ListTile(
+      leading: Icon(
+        switch (document.status) {
+          DocumentStatus.approved => Icons.verified_rounded,
+          DocumentStatus.pending => Icons.hourglass_top_rounded,
+          DocumentStatus.rejected => Icons.cancel_rounded,
+          DocumentStatus.missing => Icons.help_outline_rounded,
+        },
+        color: color,
+      ),
+      title: Text(document.kind.label, style: theme.textTheme.bodyMedium),
+      subtitle: Text(
+        document.status == DocumentStatus.rejected && (document.rejectReason?.isNotEmpty ?? false)
+            ? '${document.status.label} — ${document.rejectReason}'
+            : document.status.label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: document.status == DocumentStatus.rejected ? AppColors.danger : null,
+        ),
+      ),
+      trailing: StatusBadge(label: document.status.label, color: color),
+    );
+  }
+}

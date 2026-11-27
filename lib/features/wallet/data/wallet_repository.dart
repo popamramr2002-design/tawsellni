@@ -1,0 +1,292 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+import 'package:uuid/uuid.dart';
+
+import '../../../core/demo/demo_store.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/json_utils.dart';
+import '../domain/entities/manual_payment.dart';
+import '../domain/entities/wallet_models.dart';
+
+/// Wallet, manual cash-wallet payments (deposit / withdraw) and reports.
+///
+/// Money never moves on the device in production: the screenshot goes to the
+/// `payment-proofs` bucket, the request row is created as `pending`, and only the
+/// admin review RPC changes the balance.
+class WalletRepository {
+  WalletRepository({
+    required sb.SupabaseClient? client,
+    required bool demo,
+    required String? userId,
+  })  : _client = client,
+        _demo = demo,
+        _userId = userId;
+
+  final sb.SupabaseClient? _client;
+  final bool _demo;
+  final String? _userId;
+
+  String get _uid => _userId ?? '';
+
+  Future<WalletSummary> summary() async {
+    if (_demo) {
+      final DateTime now = DateTime.now();
+      final WalletReport report = DemoStore.instance.reportFor(
+        _uid,
+        DateTime(now.year, now.month),
+        now,
+      );
+      return WalletSummary(
+        balance: DemoStore.instance.balanceFor(_uid),
+        monthEarnings: report.gross,
+        monthCommission: report.commission,
+        monthTrips: report.trips,
+      );
+    }
+    try {
+      final sb.SupabaseClient client = _client!;
+      final Map<String, dynamic>? wallet = await client
+          .from('wallets')
+          .select()
+          .eq('user_id', _uid)
+          .maybeSingle();
+      final List<dynamic> report = await client.rpc(
+        'monthly_report',
+        params: <String, dynamic>{'p_user': _uid},
+      ) as List<dynamic>;
+      final Map<String, dynamic> first =
+          report.isEmpty ? const <String, dynamic>{} : Json.map(report.first);
+      return WalletSummary(
+        balance: Json.dbl(wallet?['balance']),
+        monthEarnings: Json.dbl(first['gross']),
+        monthCommission: Json.dbl(first['commission']),
+        monthTrips: Json.integer(first['trips']),
+      );
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل المحفظة.');
+    }
+  }
+
+  Future<List<WalletTransaction>> transactions() async {
+    if (_demo) {
+      return DemoStore.instance.transactions
+          .where((WalletTransaction t) => t.userId == null || t.userId == _uid)
+          .toList(growable: false);
+    }
+    try {
+      final List<dynamic> rows = await _client!
+          .from('transactions')
+          .select()
+          .eq('user_id', _uid)
+          .order('created_at', ascending: false)
+          .limit(200);
+      return rows.map((dynamic row) => WalletTransaction.fromMap(Json.map(row))).toList();
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل الحركات المالية.');
+    }
+  }
+
+  Future<PaymentSettings> settings() async {
+    if (_demo) return DemoStore.instance.paymentSettings;
+    try {
+      final Map<String, dynamic>? row = await _client!
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'payments')
+          .maybeSingle();
+      return PaymentSettings.fromJson(Json.map(row?['value']));
+    } catch (_) {
+      return const PaymentSettings();
+    }
+  }
+
+  Future<PayoutDetails?> payoutDetails() async {
+    if (_demo) return DemoStore.instance.payoutFor(_uid);
+    try {
+      final Map<String, dynamic>? row = await _client!
+          .from('users')
+          .select('payout_method, payout_number')
+          .eq('id', _uid)
+          .maybeSingle();
+      if (row == null || Json.strOrNull(row['payout_number']) == null) return null;
+      return PayoutDetails.fromMap(row);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل بيانات المحفظة.');
+    }
+  }
+
+  Future<void> savePayoutDetails(PayoutDetails details) async {
+    final String? error = PayoutDetails.validate(details.provider, details.number);
+    if (error != null) throw AppException(error);
+    if (_demo) {
+      DemoStore.instance.savePayout(_uid, details);
+      return;
+    }
+    try {
+      await _client!
+          .from('users')
+          .update(details.toMap())
+          .eq('id', _uid);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر حفظ رقم المحفظة.');
+    }
+  }
+
+  Future<List<TopUpRequest>> topUps() async {
+    if (_demo) return DemoStore.instance.topUpsFor(_uid);
+    try {
+      final List<dynamic> rows = await _client!
+          .from('topup_requests')
+          .select()
+          .eq('user_id', _uid)
+          .order('created_at', ascending: false)
+          .limit(50);
+      return rows.map((dynamic row) => TopUpRequest.fromMap(Json.map(row))).toList();
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل طلبات الإيداع.');
+    }
+  }
+
+  Future<List<WithdrawalRequest>> withdrawals() async {
+    if (_demo) return DemoStore.instance.withdrawalsFor(_uid);
+    try {
+      final List<dynamic> rows = await _client!
+          .from('withdrawal_requests')
+          .select()
+          .eq('user_id', _uid)
+          .order('created_at', ascending: false)
+          .limit(50);
+      return rows.map((dynamic row) => WithdrawalRequest.fromMap(Json.map(row))).toList();
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل طلبات السحب.');
+    }
+  }
+
+  /// Uploads the transfer screenshot (when connected) then records a pending
+  /// deposit. Nothing is credited until an admin approves it.
+  Future<TopUpRequest> submitTopUp({
+    required CashProvider provider,
+    required double amount,
+    required String senderNumber,
+    required Uint8List proofBytes,
+    String extension = 'jpg',
+  }) async {
+    final PaymentSettings settings = await this.settings();
+    if (!settings.isEnabled(provider)) {
+      throw AppException('${provider.label} غير مفعّل حاليًا. اختر طريقة أخرى.');
+    }
+    if (amount < settings.minTopUp) {
+      throw AppException('الحد الأدنى للإيداع ${settings.minTopUp.toStringAsFixed(0)} ج.م.');
+    }
+    final String? numberError = PayoutDetails.validate(provider, senderNumber);
+    if (numberError != null) throw AppException(numberError);
+    if (proofBytes.isEmpty) throw const AppException('أرفق صورة إثبات التحويل.');
+
+    if (_demo) {
+      return DemoStore.instance.submitTopUp(
+        userId: _uid,
+        userName: DemoStore.instance.sessionUser?.name ?? 'مستخدم',
+        provider: provider,
+        amount: amount,
+        senderNumber: senderNumber,
+        proofUrl: 'demo/proof-${DateTime.now().millisecondsSinceEpoch}.$extension',
+      );
+    }
+
+    try {
+      final String path = '$_uid/${const Uuid().v4()}.$extension';
+      await _client!.storage.from('payment-proofs').uploadBinary(
+            path,
+            proofBytes,
+            fileOptions: const sb.FileOptions(upsert: false, contentType: 'image/jpeg'),
+          );
+      final Map<String, dynamic> row = await _client
+          .from('topup_requests')
+          .insert(<String, dynamic>{
+            'user_id': _uid,
+            'provider': provider.key,
+            'amount': amount,
+            'sender_number': senderNumber,
+            'proof_url': path,
+          })
+          .select()
+          .single();
+      return TopUpRequest.fromMap(row);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرسال طلب الإيداع.');
+    }
+  }
+
+  Future<WithdrawalRequest> submitWithdrawal({
+    required CashProvider provider,
+    required String accountNumber,
+    required double amount,
+  }) async {
+    final PaymentSettings settings = await this.settings();
+    if (!settings.isEnabled(provider)) {
+      throw AppException('${provider.label} غير مفعّل حاليًا.');
+    }
+    if (amount < settings.minWithdrawal) {
+      throw AppException('الحد الأدنى للسحب ${settings.minWithdrawal.toStringAsFixed(0)} ج.م.');
+    }
+    final String? numberError = PayoutDetails.validate(provider, accountNumber);
+    if (numberError != null) throw AppException(numberError);
+    final WalletSummary current = await summary();
+    if (amount > current.balance) throw const AppException('الرصيد غير كافٍ لهذا السحب.');
+
+    if (_demo) {
+      return DemoStore.instance.requestWithdrawal(
+        userId: _uid,
+        userName: DemoStore.instance.sessionUser?.name ?? 'مستخدم',
+        provider: provider,
+        accountNumber: accountNumber,
+        amount: amount,
+      );
+    }
+    try {
+      final Map<String, dynamic> row = await _client!
+          .from('withdrawal_requests')
+          .insert(<String, dynamic>{
+            'user_id': _uid,
+            'provider': provider.key,
+            'account_number': accountNumber,
+            'amount': amount,
+          })
+          .select()
+          .single();
+      return WithdrawalRequest.fromMap(row);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرسال طلب السحب.');
+    }
+  }
+
+  Future<WalletReport> report({required DateTime from, required DateTime to}) async {
+    if (_demo) return DemoStore.instance.reportFor(_uid, from, to);
+    try {
+      final List<dynamic> rows = await _client!.rpc(
+        'wallet_report',
+        params: <String, dynamic>{
+          'p_user': _uid,
+          'p_from': from.toIso8601String(),
+          'p_to': to.toIso8601String(),
+        },
+      ) as List<dynamic>;
+      final List<WalletReportDay> days = rows.map((dynamic raw) {
+        final Map<String, dynamic> row = Json.map(raw);
+        return WalletReportDay(
+          day: Json.date(row['day']),
+          trips: Json.integer(row['trips']),
+          distanceKm: Json.dbl(row['distance_km']),
+          gross: Json.dbl(row['gross']),
+          commission: Json.dbl(row['commission']),
+          topUps: Json.dbl(row['top_ups']),
+          withdrawals: Json.dbl(row['withdrawals']),
+        );
+      }).toList();
+      return WalletReport(from: from, to: to, days: days);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل التقرير.');
+    }
+  }
+}

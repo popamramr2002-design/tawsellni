@@ -1,0 +1,266 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/domain/entities/app_user.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/otp_screen.dart';
+import '../../features/auth/presentation/providers/auth_controller.dart';
+import '../../features/auth/presentation/role_selection_screen.dart';
+import '../../features/captain/presentation/active_trip_screen.dart';
+import '../../features/captain/presentation/captain_mode_screen.dart';
+import '../../features/captain/presentation/captain_home_screen.dart';
+import '../../features/captain/presentation/captain_profile_screen.dart';
+import '../../features/captain/presentation/levels_screen.dart';
+import '../../features/captain/presentation/route_preview_screen.dart';
+import '../../features/captain/presentation/scheduled_requests_screen.dart';
+import '../../features/docs/presentation/onboarding_flow_screen.dart';
+import '../../features/guide/presentation/guide_screen.dart';
+import '../../features/market/presentation/market_screen.dart';
+import '../../features/news/presentation/news_screen.dart';
+import '../../features/profile/presentation/account_screen.dart';
+import '../../features/profile/presentation/edit_profile_screen.dart';
+import '../../features/profile/presentation/more_screen.dart';
+import '../../features/profile/presentation/payment_methods_screen.dart';
+import '../../features/profile/presentation/saved_addresses_screen.dart';
+import '../../features/rider_orders/presentation/deliveries_screen.dart';
+import '../../features/rider_orders/presentation/order_confirm_screen.dart';
+import '../../features/rider_orders/presentation/offers_screen.dart';
+import '../../features/rider_orders/presentation/rating_screen.dart';
+import '../../features/rider_orders/presentation/rider_home_screen.dart';
+import '../../features/safety/safety_routes.dart';
+import '../../features/setup/presentation/connect_project_screen.dart';
+import '../../features/setup/presentation/diagnostics_screen.dart';
+import '../../features/school/presentation/captain_school_screen.dart';
+import '../../features/school/presentation/school_booking_screen.dart';
+import '../../features/school/presentation/school_home_screen.dart';
+import '../../features/school/presentation/school_transport_screen.dart';
+import '../../features/support/presentation/notifications_screen.dart';
+import '../../features/support/presentation/support_screen.dart';
+import '../../features/tracking/presentation/tracking_screen.dart';
+import '../../features/wallet/presentation/top_up_screen.dart';
+import '../../features/wallet/presentation/wallet_report_screen.dart';
+import '../../features/wallet/presentation/wallet_screen.dart';
+import '../../features/wallet/presentation/withdraw_screen.dart';
+import '../config/feature_flags.dart';
+import '../widgets/app_shell.dart';
+import 'routes.dart';
+import 'shells.dart';
+import 'splash_screen.dart';
+import 'step2_routes.dart';
+
+// Route constants live in `routes.dart` (typed routes). Re-exported so every
+// existing `import '.../app_router.dart'` keeps seeing `AppRoutes`.
+export 'routes.dart';
+
+final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
+  final ValueNotifier<int> refresh = ValueNotifier<int>(0);
+  ref.listen<AsyncValue<AppUser?>>(
+    authControllerProvider,
+    (AsyncValue<AppUser?>? previous, AsyncValue<AppUser?> next) => refresh.value++,
+  );
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: refresh,
+    debugLogDiagnostics: false,
+    redirect: (BuildContext context, GoRouterState state) {
+      final AsyncValue<AppUser?> auth = ref.read(authControllerProvider);
+      final String location = state.matchedLocation;
+      final bool onSplash = location == AppRoutes.splash;
+
+      if (auth.isLoading && !auth.hasValue) return onSplash ? null : AppRoutes.splash;
+
+      final AppUser? user = auth.valueOrNull;
+      final bool isPublic = location == AppRoutes.login ||
+          location == AppRoutes.otp ||
+          location == AppRoutes.role ||
+          location == AppRoutes.connect ||
+          location == AppRoutes.diagnostics;
+
+      // Session restored and signed out: leave the splash for the login screen.
+      if (user == null) return isPublic ? null : AppRoutes.login;
+
+      if (user.needsRoleSelection) {
+        return location == AppRoutes.role ? null : AppRoutes.role;
+      }
+
+      if (isPublic || onSplash) {
+        // The `use_new_shells` flag decides whether landing opens the original
+        // home or the matching four-tab shell branch.
+        return FeatureFlags.landingLocation(captain: user.isCaptain);
+      }
+
+      // With `use_new_shells` on, an old shell URL is forwarded to its four-tab
+      // branch; with the flag off this returns null and nothing moves.
+      return FeatureFlags.shellRedirectFor(location, captain: user.isCaptain);
+    },
+    routes: <RouteBase>[
+      GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
+      GoRoute(path: AppRoutes.otp, builder: (_, __) => const OtpScreen()),
+      GoRoute(
+        path: AppRoutes.connect,
+        builder: (_, __) => const ConnectProjectScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.diagnostics,
+        builder: (_, __) => const DiagnosticsScreen(),
+      ),
+      GoRoute(path: AppRoutes.role, builder: (_, __) => const RoleSelectionScreen()),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (_, __) => const OnboardingFlowScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.confirmOrder,
+        builder: (_, __) => const OrderConfirmScreen(),
+      ),
+      GoRoute(
+        path: '/order/:id/offers',
+        builder: (_, GoRouterState state) => OffersScreen(requestId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: '/order/:id/track',
+        builder: (_, GoRouterState state) => TrackingScreen(requestId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: '/rate/:tripId',
+        builder: (_, GoRouterState state) => RatingScreen(tripId: state.pathParameters['tripId'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.wallet,
+        builder: (_, __) => const WalletScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.walletTopUp,
+        builder: (_, GoRouterState state) =>
+            TopUpScreen(captain: state.uri.queryParameters['captain'] == '1'),
+      ),
+      GoRoute(
+        path: AppRoutes.walletWithdraw,
+        builder: (_, GoRouterState state) =>
+            WithdrawScreen(captain: state.uri.queryParameters['captain'] == '1'),
+      ),
+      GoRoute(
+        path: AppRoutes.walletReport,
+        builder: (_, GoRouterState state) =>
+            WalletReportScreen(captain: state.uri.queryParameters['captain'] == '1'),
+      ),
+      GoRoute(path: AppRoutes.market, builder: (_, __) => const MarketScreen()),
+      GoRoute(
+        path: AppRoutes.school,
+        builder: (_, __) => FeatureFlags.schoolParentEnabled
+            ? const SchoolHomeScreen()
+            : const SchoolTransportScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.schoolBooking,
+        builder: (_, GoRouterState state) =>
+            SchoolBookingScreen(schoolId: state.uri.queryParameters['school']),
+      ),
+      GoRoute(path: AppRoutes.captainSchool, builder: (_, __) => const CaptainSchoolScreen()),
+      GoRoute(path: AppRoutes.account, builder: (_, __) => const AccountScreen()),
+      GoRoute(path: AppRoutes.support, builder: (_, __) => const SupportScreen()),
+      GoRoute(path: AppRoutes.notifications, builder: (_, __) => const NotificationsScreen()),
+      GoRoute(path: AppRoutes.addresses, builder: (_, __) => const SavedAddressesScreen()),
+      GoRoute(path: AppRoutes.paymentMethods, builder: (_, __) => const PaymentMethodsScreen()),
+      GoRoute(path: AppRoutes.editProfile, builder: (_, __) => const EditProfileScreen()),
+      GoRoute(
+        path: '/order/create',
+        builder: (_, __) => const SplashRedirectToHome(),
+      ),
+      GoRoute(
+        path: '/captain/request/:id',
+        builder: (_, GoRouterState state) =>
+            RoutePreviewScreen(requestId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: '/captain/trip/:tripId',
+        builder: (_, GoRouterState state) =>
+            ActiveTripScreen(tripId: state.pathParameters['tripId'] ?? ''),
+      ),
+
+      // ---- Step 2: four-tab shells (behind `use_new_shells`) ----
+      ...step2ShellRoutes(),
+
+      // ---- Step 4: the real safety screens (replacing their placeholders) ----
+      ...safetyRoutes(),
+
+      // ---- Step 2: every other new route opens a placeholder for now ----
+      ...step2PlaceholderRoutes(),
+
+      // ---- Existing six-tab shells (untouched) ----
+      StatefulShellRoute.indexedStack(
+        builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) =>
+            RiderShell(shell: shell),
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.home, builder: (_, __) => const RiderHomeScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.deliveries, builder: (_, __) => const DeliveriesScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.guide, builder: (_, __) => const GuideScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.news, builder: (_, __) => const NewsScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.captainMode, builder: (_, __) => const CaptainModeScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.more, builder: (_, __) => const MoreScreen()),
+          ]),
+        ],
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) =>
+            CaptainShell(shell: shell),
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.captainHome, builder: (_, __) => const CaptainHomeScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(
+              path: AppRoutes.captainScheduled,
+              builder: (_, __) => const ScheduledRequestsScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.captainGuide, builder: (_, __) => const GuideScreen(captain: true)),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.captainNews, builder: (_, __) => const NewsScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.captainProfile, builder: (_, __) => const CaptainProfileScreen()),
+          ]),
+          StatefulShellBranch(routes: <RouteBase>[
+            GoRoute(path: AppRoutes.captainMore, builder: (_, __) => const MoreScreen(captain: true)),
+          ]),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.captainWallet,
+        builder: (_, __) => const WalletScreen(captainView: true),
+      ),
+      GoRoute(path: AppRoutes.captainLevels, builder: (_, __) => const LevelsScreen()),
+    ],
+  );
+});
+
+/// `/order/create` is a legacy deep link kept for older builds; it just reopens home.
+class SplashRedirectToHome extends StatelessWidget {
+  const SplashRedirectToHome({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) context.go(AppRoutes.home);
+    });
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
+}

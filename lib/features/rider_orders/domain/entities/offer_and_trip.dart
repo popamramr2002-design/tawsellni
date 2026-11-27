@@ -1,0 +1,256 @@
+import '../../../../core/utils/json_utils.dart';
+
+enum OfferStatus { pending, accepted, rejected, withdrawn, expired }
+
+class DriverOffer {
+  const DriverOffer({
+    required this.id,
+    required this.requestId,
+    required this.captainId,
+    required this.price,
+    this.etaMinutes = 10,
+    this.status = OfferStatus.pending,
+    this.createdAt,
+    this.captainName,
+    this.captainPhoto,
+    this.captainRating = 5,
+    this.captainTrips = 0,
+    this.distanceKm = 0,
+    this.vehicleLabel,
+  });
+
+  final String id;
+  final String requestId;
+  final String captainId;
+  final double price;
+  final int etaMinutes;
+  final OfferStatus status;
+  final DateTime? createdAt;
+  final String? captainName;
+  final String? captainPhoto;
+  final double captainRating;
+  final int captainTrips;
+  final double distanceKm;
+  final String? vehicleLabel;
+
+  factory DriverOffer.fromMap(Map<String, dynamic> map) {
+    final Map<String, dynamic> captain = Json.map(map['captain']);
+    final Map<String, dynamic> profile = Json.map(map['captain_profile'] ?? captain['captain_profiles']);
+    final List<Map<String, dynamic>> vehicles = Json.maps(map['vehicles'] ?? captain['vehicles']);
+    final Map<String, dynamic>? vehicle = vehicles.isEmpty ? null : vehicles.first;
+    return DriverOffer(
+      id: Json.str(map['id']),
+      requestId: Json.str(map['request_id']),
+      captainId: Json.str(map['captain_id']),
+      price: Json.dbl(map['price']),
+      etaMinutes: Json.integer(map['eta_minutes'], 10),
+      status: enumByName(OfferStatus.values, map['status'], OfferStatus.pending),
+      createdAt: Json.dateOrNull(map['created_at']),
+      captainName: Json.strOrNull(captain['name']),
+      captainPhoto: Json.strOrNull(captain['photo_url']),
+      captainRating: Json.dbl(captain['rating'], 5),
+      captainTrips: Json.integer(profile['trips_count']),
+      distanceKm: Json.dbl(map['distance_km']),
+      vehicleLabel: vehicle == null
+          ? null
+          : '${Json.str(vehicle['brand'])} ${Json.str(vehicle['model'])} • ${Json.str(vehicle['plate'])}',
+    );
+  }
+}
+
+enum TripStatus { accepted, arriving, arrived, started, delivered, completed, cancelled }
+
+extension TripStatusX on TripStatus {
+  String get label => switch (this) {
+        TripStatus.accepted => 'تم القبول',
+        TripStatus.arriving => 'في الطريق إليك',
+        TripStatus.arrived => 'وصل نقطة الالتقاء',
+        TripStatus.started => 'جاري التوصيل',
+        TripStatus.delivered => 'تم التسليم',
+        TripStatus.completed => 'مكتملة',
+        TripStatus.cancelled => 'ملغاة',
+      };
+
+  /// 0..4 index used by the tracking timeline.
+  int get step => switch (this) {
+        TripStatus.accepted => 0,
+        TripStatus.arriving => 1,
+        TripStatus.arrived => 2,
+        TripStatus.started => 3,
+        TripStatus.delivered => 4,
+        TripStatus.completed => 4,
+        TripStatus.cancelled => -1,
+      };
+}
+
+class CaptainInfo {
+  const CaptainInfo({
+    required this.id,
+    this.name,
+    this.phone,
+    this.photoUrl,
+    this.rating = 5,
+    this.trips = 0,
+    this.vehicleLabel,
+    this.plate,
+  });
+
+  final String id;
+  final String? name;
+  final String? phone;
+  final String? photoUrl;
+  final double rating;
+  final int trips;
+  final String? vehicleLabel;
+  final String? plate;
+
+  factory CaptainInfo.fromMap(Map<String, dynamic> map) => CaptainInfo(
+        id: Json.str(map['id']),
+        name: Json.strOrNull(map['name']),
+        phone: Json.strOrNull(map['phone']),
+        photoUrl: Json.strOrNull(map['photo_url']),
+        rating: Json.dbl(map['rating'], 5),
+        trips: Json.integer(map['trips_count']),
+        vehicleLabel: Json.strOrNull(map['vehicle_label']),
+        plate: Json.strOrNull(map['plate']),
+      );
+
+  static const CaptainInfo empty = CaptainInfo(id: '');
+}
+
+class Trip {
+  const Trip({
+    required this.id,
+    required this.requestId,
+    required this.captainId,
+    this.status = TripStatus.accepted,
+    this.finalPrice = 0,
+    this.commissionRate = 10,
+    this.commissionAmount = 0,
+    this.distanceKm = 0,
+    this.durationMin = 0,
+    this.acceptedAt,
+    this.arrivedAt,
+    this.startedAt,
+    this.completedAt,
+    this.riderRating,
+    this.captainRating,
+    this.cancelReason,
+    this.captain = CaptainInfo.empty,
+    this.riderName,
+    this.riderPhone,
+    this.pickupAddress,
+    this.dropAddress,
+    this.serviceName,
+    this.notes,
+  });
+
+  final String id;
+  final String requestId;
+  final String captainId;
+  final TripStatus status;
+  final double finalPrice;
+  final double commissionRate;
+  final double commissionAmount;
+  final double distanceKm;
+  final double durationMin;
+  final DateTime? acceptedAt;
+  final DateTime? arrivedAt;
+  final DateTime? startedAt;
+  final DateTime? completedAt;
+  final int? riderRating;
+  final int? captainRating;
+  final String? cancelReason;
+  final CaptainInfo captain;
+  final String? riderName;
+  final String? riderPhone;
+  final String? pickupAddress;
+  final String? dropAddress;
+  final String? serviceName;
+  final String? notes;
+
+  bool get isFinished =>
+      completedAt != null ||
+      status == TripStatus.completed ||
+      status == TripStatus.cancelled;
+  bool get needsRating => status == TripStatus.completed && riderRating == null;
+
+  factory Trip.fromMap(Map<String, dynamic> map) {
+    final Map<String, dynamic> captain = Json.map(map['captain']);
+    final List<Map<String, dynamic>> vehicles = Json.maps(captain['vehicles']);
+    final Map<String, dynamic>? vehicle = vehicles.isEmpty ? null : vehicles.first;
+    return Trip(
+      id: Json.str(map['id']),
+      requestId: Json.str(map['request_id']),
+      captainId: Json.str(map['captain_id']),
+      status: enumByName(TripStatus.values, map['status'], TripStatus.accepted),
+      finalPrice: Json.dbl(map['final_price']),
+      commissionRate: Json.dbl(map['commission_rate'], 10),
+      commissionAmount: Json.dbl(map['commission_amount']),
+      distanceKm: Json.dbl(map['distance_km']),
+      durationMin: Json.dbl(map['duration_min']),
+      acceptedAt: Json.dateOrNull(map['accepted_at']),
+      arrivedAt: Json.dateOrNull(map['arrived_at']),
+      startedAt: Json.dateOrNull(map['started_at']),
+      completedAt: Json.dateOrNull(map['completed_at']),
+      riderRating: map['rider_rating'] == null ? null : Json.integer(map['rider_rating']),
+      captainRating: map['captain_rating'] == null ? null : Json.integer(map['captain_rating']),
+      cancelReason: Json.strOrNull(map['cancel_reason']),
+      captain: captain.isEmpty
+          ? CaptainInfo.empty
+          : CaptainInfo(
+              id: Json.str(captain['id']),
+              name: Json.strOrNull(captain['name']),
+              phone: Json.strOrNull(captain['phone']),
+              photoUrl: Json.strOrNull(captain['photo_url']),
+              rating: Json.dbl(captain['rating'], 5),
+              trips: Json.integer(
+                captain['trips_count'] ?? Json.map(captain['captain_profiles'])['trips_count'],
+              ),
+              vehicleLabel: Json.strOrNull(captain['vehicle_label']) ??
+                  (vehicle == null
+                      ? null
+                      : '${Json.str(vehicle['brand'])} ${Json.str(vehicle['model'])}'),
+              plate: Json.strOrNull(captain['plate'] ?? (vehicle == null ? null : vehicle['plate'])),
+            ),
+      riderName: Json.strOrNull(Json.map(map['rider'])['name']),
+      riderPhone: Json.strOrNull(Json.map(map['rider'])['phone']),
+      pickupAddress: Json.strOrNull(Json.map(map['request'])['pickup_address']),
+      dropAddress: Json.strOrNull(Json.map(map['request'])['drop_address']),
+      serviceName: Json.strOrNull(Json.map(Json.map(map['request'])['service_type'])['name']),
+      notes: Json.strOrNull(Json.map(map['request'])['notes']),
+    );
+  }
+
+  Trip copyWith({
+    TripStatus? status,
+    int? riderRating,
+    double? finalPrice,
+    DateTime? completedAt,
+  }) =>
+      Trip(
+        id: id,
+        requestId: requestId,
+        captainId: captainId,
+        status: status ?? this.status,
+        finalPrice: finalPrice ?? this.finalPrice,
+        commissionRate: commissionRate,
+        commissionAmount: commissionAmount,
+        distanceKm: distanceKm,
+        durationMin: durationMin,
+        acceptedAt: acceptedAt,
+        arrivedAt: arrivedAt,
+        startedAt: startedAt,
+        completedAt: completedAt ?? this.completedAt,
+        riderRating: riderRating ?? this.riderRating,
+        captainRating: captainRating,
+        cancelReason: cancelReason,
+        captain: captain,
+        riderName: riderName,
+        riderPhone: riderPhone,
+        pickupAddress: pickupAddress,
+        dropAddress: dropAddress,
+        serviceName: serviceName,
+        notes: notes,
+      );
+}

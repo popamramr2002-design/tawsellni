@@ -1,0 +1,87 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/network/supabase_providers.dart';
+import '../../data/auth_repository.dart';
+import '../../domain/entities/app_user.dart';
+
+final Provider<AuthRepository> authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return AuthRepository(
+    client: ref.watch(supabaseClientProvider),
+    demo: ref.watch(demoModeProvider),
+  );
+});
+
+/// Holds the signed-in user (null = signed out) plus one-shot OTP metadata.
+class AuthController extends AsyncNotifier<AppUser?> {
+  @override
+  Future<AppUser?> build() async {
+    try {
+      return await ref.read(authRepositoryProvider).restoreSession();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
+
+  Future<OtpRequestResult> requestOtp(String phone, OtpChannel channel) {
+    return _repo.requestOtp(phone, channel);
+  }
+
+  Future<AppUser> verifyOtp({
+    required String phone,
+    required String code,
+    required OtpChannel channel,
+  }) async {
+    final AppUser user = await _repo.verifyOtp(phone: phone, code: code, channel: channel);
+    state = AsyncData<AppUser?>(user);
+    return user;
+  }
+
+  Future<void> selectRole(UserRole role) async {
+    final AppUser user = await _repo.selectRole(role);
+    state = AsyncData<AppUser?>(user);
+  }
+
+  Future<void> updateProfile({
+    String? name,
+    String? nationality,
+    DateTime? birthDate,
+    String? photoUrl,
+  }) async {
+    final AppUser user = await _repo.updateProfile(
+      name: name,
+      nationality: nationality,
+      birthDate: birthDate,
+      photoUrl: photoUrl,
+    );
+    state = AsyncData<AppUser?>(user);
+  }
+
+  Future<void> signOut() async {
+    await _repo.signOut();
+    state = const AsyncData<AppUser?>(null);
+  }
+
+  /// Deletes the signed-in account (0048) and returns the app to signed-out.
+  Future<void> deleteAccount({String? reason}) async {
+    await _repo.deleteAccount(reason: reason);
+    state = const AsyncData<AppUser?>(null);
+  }
+}
+
+final AsyncNotifierProvider<AuthController, AppUser?> authControllerProvider =
+    AsyncNotifierProvider<AuthController, AppUser?>(AuthController.new);
+
+/// Synchronous convenience view of the signed-in user.
+final Provider<AppUser?> currentUserProvider = Provider<AppUser?>((ref) {
+  return ref.watch(authControllerProvider).valueOrNull;
+});
+
+final Provider<bool> isCaptainProvider = Provider<bool>((ref) {
+  return ref.watch(currentUserProvider)?.role == UserRole.captain;
+});
+
+/// Rebuilds screens when authentication fails with an expired session.
+String describeError(Object error) => AppErrors.message(error);

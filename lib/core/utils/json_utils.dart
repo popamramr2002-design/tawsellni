@@ -1,0 +1,71 @@
+/// Small helpers that keep map parsing defensive: Supabase returns numeric columns as
+/// num (or String for big numerics) and timestamps as ISO strings.
+class Json {
+  const Json._();
+
+  static String str(Object? value, [String fallback = '']) {
+    if (value == null) return fallback;
+    if (value is String) return value;
+    return value.toString();
+  }
+
+  static String? strOrNull(Object? value) {
+    if (value == null) return null;
+    final String text = value is String ? value : value.toString();
+    return text.isEmpty ? null : text;
+  }
+
+  static double dbl(Object? value, [double fallback = 0]) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
+  static int integer(Object? value, [int fallback = 0]) {
+    if (value is int) return value;
+    if (value is num) return value.round();
+    if (value is String) return int.tryParse(value) ?? fallback;
+    return fallback;
+  }
+
+  static bool boolean(Object? value, [bool fallback = false]) {
+    if (value is bool) return value;
+    if (value is String) return value == 'true';
+    if (value is num) return value != 0;
+    return fallback;
+  }
+
+  static DateTime? dateOrNull(Object? value) {
+    if (value == null) return null;
+    if (value is DateTime) return value;
+    return DateTime.tryParse(value.toString())?.toLocal();
+  }
+
+  static DateTime date(Object? value) => dateOrNull(value) ?? DateTime.now();
+
+  static Map<String, dynamic> map(Object? value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return value.map((key, val) => MapEntry(key.toString(), val));
+    return <String, dynamic>{};
+  }
+
+  static List<Map<String, dynamic>> maps(Object? value) {
+    if (value is List) return value.map(map).toList();
+    return const <Map<String, dynamic>>[];
+  }
+
+  static List<String> strings(Object? value) {
+    if (value is List) return value.map((e) => e.toString()).toList();
+    return const <String>[];
+  }
+}
+
+/// Parses an enum by name with a safe fallback.
+T enumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
+  if (name == null) return fallback;
+  final String raw = name.toString();
+  for (final T value in values) {
+    if (value.name == raw) return value;
+  }
+  return fallback;
+}

@@ -1,0 +1,117 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/errors/app_exception.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+
+class EditProfileScreen extends ConsumerStatefulWidget {
+  const EditProfileScreen({super.key});
+
+  @override
+  ConsumerState<EditProfileScreen> createState() => _EditProfileScreenState();
+}
+
+class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
+  late final TextEditingController _name;
+  String _nationality = 'مصري';
+  DateTime? _birthDate;
+  bool _saving = false;
+
+  static const List<String> _nationalities = <String>['مصري', 'سوداني', 'سوري', 'يمني', 'ليبي', 'أخرى'];
+
+  @override
+  void initState() {
+    super.initState();
+    final user = ref.read(currentUserProvider);
+    _name = TextEditingController(text: user?.name ?? '');
+    _nationality = user?.nationality ?? 'مصري';
+    _birthDate = user?.birthDate;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().length < 3) {
+      showAppSnack(context, 'اكتب الاسم بشكل صحيح', error: true);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await ref.read(authControllerProvider.notifier).updateProfile(
+            name: _name.text.trim(),
+            nationality: _nationality,
+            birthDate: _birthDate,
+          );
+      if (mounted) {
+        showAppSnack(context, 'تم تحديث بياناتك');
+        Navigator.of(context).pop();
+      }
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('تعديل الملف الشخصي')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+        children: <Widget>[
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'الاسم', prefixIcon: Icon(Icons.person_outline)),
+          ),
+          AppSpacing.h12,
+          DropdownButtonFormField<String>(
+            initialValue: _nationality,
+            decoration: const InputDecoration(labelText: 'الجنسية', prefixIcon: Icon(Icons.public_rounded)),
+            items: _nationalities
+                .map((String n) => DropdownMenuItem<String>(value: n, child: Text(n)))
+                .toList(),
+            onChanged: (String? value) => setState(() => _nationality = value ?? 'مصري'),
+          ),
+          AppSpacing.h12,
+          InkWell(
+            onTap: () async {
+              final DateTime? picked = await showDatePicker(
+                context: context,
+                initialDate: _birthDate ?? DateTime(1995),
+                firstDate: DateTime(1950),
+                lastDate: DateTime.now(),
+                locale: const Locale('ar', 'EG'),
+              );
+              if (picked != null) setState(() => _birthDate = picked);
+            },
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'تاريخ الميلاد',
+                prefixIcon: Icon(Icons.event_rounded),
+              ),
+              child: Text(_birthDate == null ? 'غير محدد' : Dates.dayShort(_birthDate!)),
+            ),
+          ),
+          AppSpacing.h24,
+          AppButton(label: 'حفظ التعديلات', icon: Icons.save_rounded, loading: _saving, onPressed: _save),
+          AppSpacing.h8,
+          Center(
+            child: Text(
+              'رقم الهاتف مرتبط بحسابك ولا يمكن تغييره من هنا.',
+              style: theme.textTheme.labelSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

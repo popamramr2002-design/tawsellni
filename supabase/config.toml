@@ -1,0 +1,31 @@
+# Supabase CLI configuration for توصّلني.
+project_id = "tawsellni"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+# OTP functions are called before a session exists, so JWT verification is disabled for them.
+# They authenticate the phone number themselves through the OTP table.
+[functions.request-otp]
+verify_jwt = false
+
+[functions.verify-otp]
+verify_jwt = false
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3100", "http://localhost:3000"]
+jwt_expiry = 3600
+enable_signup = true

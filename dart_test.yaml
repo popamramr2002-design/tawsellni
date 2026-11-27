@@ -1,0 +1,5 @@
+# Integration tests talk to a real Supabase project; they are opt-in so the
+# default `flutter test` never needs credentials or network access.
+tags:
+  integration:
+    skip: "Run with: flutter test --tags integration"

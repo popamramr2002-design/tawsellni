@@ -1,0 +1,203 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/widgets/buttons.dart';
+import 'package:tawsellni/features/rides/data/demo_ride_repository.dart';
+import 'package:tawsellni/features/rides/data/ride_repository.dart';
+import 'package:tawsellni/features/rides/domain/entities/ride_models.dart';
+import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
+import 'package:tawsellni/features/rides/providers/ride_providers.dart';
+
+import 'support/ride_harness.dart';
+
+/// Fails the create call so the screen's error path can be asserted.
+class _FailingRepository extends DemoRideRepository {
+  _FailingRepository() : super(autoAdvance: false);
+
+  @override
+  Future<Ride> requestRide(RideBookingDraft draft) async =>
+      throw StateError('لا يوجد اتصال');
+}
+
+bool _ctaEnabled(WidgetTester tester) =>
+    tester.widget<PrimaryButton>(find.byKey(const ValueKey<String>('ride-cta'))).enabled;
+
+void _pickRoute(ProviderContainer container, {required String to}) {
+  container.read(rideBookingProvider.notifier).setFrom(maadi());
+  container
+      .read(rideBookingProvider.notifier)
+      .setTo(to == 'nasr' ? nasrCity() : to == 'dokki' ? dokki() : maadi(label: 'المعادي'));
+  container.read(rideBookingProvider.notifier).setPaymentMethod('cash');
+}
+
+void main() {
+  testWidgets('renders the booking scaffold with a disabled CTA', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>(RideBookingScreen.screenKey)), findsOneWidget);
+    expect(find.text('اطلب رحلتك'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-from-field')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-to-field')), findsOneWidget);
+    expect(_ctaEnabled(tester), isFalse);
+    expect(find.byKey(const ValueKey<String>('ride-cta-hint')), findsOneWidget);
+  });
+
+  testWidgets('keeps the CTA disabled when only the pickup is known', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    container.read(rideBookingProvider.notifier).setFrom(maadi());
+    container.read(rideBookingProvider.notifier).setPaymentMethod('cash');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(find.text('المعادي، القاهرة'), findsWidgets);
+    expect(find.textContaining('اختر الوجهة'), findsWidgets);
+    expect(_ctaEnabled(tester), isFalse);
+  });
+
+  testWidgets('shows the intra tier badge for a trip inside one neighbourhood',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    _pickRoute(container, to: 'maadi');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(find.text('داخل الحي'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-eta')), findsOneWidget);
+  });
+
+  testWidgets('lists exactly the vehicles the intra tier allows', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    _pickRoute(container, to: 'maadi');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-private')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-tricycle')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsNothing);
+  });
+
+  testWidgets('a travel tier swaps the vehicle list for van and bus', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    _pickRoute(container, to: 'dokki');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(find.text('بين المحافظات'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsNothing);
+  });
+
+  testWidgets('the price card shows the tier multiplier and the total',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    _pickRoute(container, to: 'nasr');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('ride-price-card')), findsOneWidget);
+    expect(find.text('معامل الفئة ×1.4'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-total')), findsOneWidget);
+  });
+
+  testWidgets('the CTA stays disabled until a payment method is picked',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    container.read(rideBookingProvider.notifier).setFrom(maadi());
+    container.read(rideBookingProvider.notifier).setTo(nasrCity());
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(_ctaEnabled(tester), isFalse);
+    expect(find.textContaining('اختر طريقة الدفع'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('ride-payment-cash')));
+    await tester.pumpAndSettle();
+
+    expect(_ctaEnabled(tester), isTrue);
+  });
+
+  testWidgets('selecting another vehicle changes the CTA price', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    _pickRoute(container, to: 'maadi');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    final String before = tester
+        .widget<PrimaryButton>(find.byKey(const ValueKey<String>('ride-cta')))
+        .label;
+    final Finder tricycle = find.byKey(const ValueKey<String>('ride-vehicle-tricycle'));
+    await tester.ensureVisible(tricycle);
+    await tester.pumpAndSettle();
+    await tester.tap(tricycle);
+    await tester.pumpAndSettle();
+    final String after = tester
+        .widget<PrimaryButton>(find.byKey(const ValueKey<String>('ride-cta')))
+        .label;
+
+    expect(before, isNot(after));
+    expect(container.read(rideBookingProvider).vehicleKey, 'tricycle');
+  });
+
+  testWidgets('tapping the destination field opens the location picker',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('ride-to-field')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('picker-governorate')), findsOneWidget);
+  });
+
+  testWidgets('creating the ride navigates to its tracking screen', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    _pickRoute(container, to: 'nasr');
+    await tester.pumpWidget(rideRouterApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('ride-cta')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('tracking-marker-'), findsOneWidget);
+    expect(container.read(rideBookingProvider).hasRoute, isFalse);
+  });
+
+  testWidgets('a failing repository shows the error snackbar', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer(repository: _FailingRepository());
+    _pickRoute(container, to: 'nasr');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('ride-cta')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('ride-booking-error')), findsOneWidget);
+    expect(find.textContaining('تعذّر إنشاء الطلب'), findsOneWidget);
+  });
+
+  testWidgets('the safety panel is part of the booking screen', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('safety-panel')), findsOneWidget);
+  });
+}

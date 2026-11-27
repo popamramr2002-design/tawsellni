@@ -1,0 +1,241 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getSupabase } from '@/lib/supabase';
+import { Badge, Empty, Notice, PageHead, Stat, date, money } from '@/components/ui';
+
+type SeatStatus = 'pending' | 'active' | 'paused' | 'cancelled';
+
+type Seat = {
+  id: string;
+  guardian_name: string;
+  guardian_phone: string;
+  child_name: string;
+  child_grade: string;
+  school_name: string;
+  school_area: string;
+  distance_km: number;
+  vehicle: 'van' | 'sedan';
+  days: number[];
+  morning_time: string;
+  return_time: string | null;
+  round_trip: boolean;
+  monthly_price: number;
+  payment_method: string;
+  status: SeatStatus;
+  captain_name: string | null;
+  created_at: string;
+};
+
+type SchoolRow = {
+  id: string;
+  name: string;
+  area: string;
+  stages: string[];
+  active: boolean;
+};
+
+const DAYS: Record<number, string> = {
+  6: 'السبت',
+  7: 'الأحد',
+  1: 'الاثنين',
+  2: 'الثلاثاء',
+  3: 'الأربعاء',
+  4: 'الخميس',
+  5: 'الجمعة',
+};
+
+const statusLabel = (status: SeatStatus) =>
+  status === 'active'
+    ? 'نشط'
+    : status === 'paused'
+      ? 'موقوف مؤقتًا'
+      : status === 'cancelled'
+        ? 'ملغي'
+        : 'بانتظار الاعتماد';
+
+const statusTone = (status: SeatStatus): 'ok' | 'warn' | 'danger' =>
+  status === 'active' ? 'ok' : status === 'cancelled' ? 'danger' : 'warn';
+
+export default function SchoolsPage() {
+  const [seats, setSeats] = useState<Seat[]>([]);
+  const [schools, setSchools] = useState<SchoolRow[]>([]);
+  const [filter, setFilter] = useState<'all' | SeatStatus>('all');
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    setLoading(true);
+    const [seatRows, schoolRows] = await Promise.all([
+      sb.from('school_subscriptions').select('*').order('created_at', { ascending: false }),
+      sb.from('schools').select('*').order('name'),
+    ]);
+    if (seatRows.error) {
+      setMessage({
+        tone: 'error',
+        text: 'تعذّر تحميل اشتراكات المدارس — تأكد من تطبيق الترحيل 0022_school_transport.sql.',
+      });
+    } else {
+      setSeats((seatRows.data ?? []) as Seat[]);
+    }
+    if (!schoolRows.error) setSchools((schoolRows.data ?? []) as SchoolRow[]);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const visible = useMemo(
+    () => (filter === 'all' ? seats : seats.filter((seat) => seat.status === filter)),
+    [filter, seats],
+  );
+
+  const active = seats.filter((seat) => seat.status === 'active');
+  const monthlyRevenue = active.reduce((sum, seat) => sum + Number(seat.monthly_price), 0);
+
+  const update = async (seat: Seat, status: SeatStatus) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    if (status === 'cancelled' && !window.confirm(`إلغاء مقعد ${seat.child_name}؟`)) return;
+    setBusyId(seat.id);
+    const { error } = await sb
+      .from('school_subscriptions')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', seat.id);
+    setBusyId(null);
+    if (error) {
+      setMessage({ tone: 'error', text: 'تعذّر تحديث حالة الاشتراك.' });
+      return;
+    }
+    setMessage({ tone: 'ok', text: `تم تحديث مقعد ${seat.child_name} إلى «${statusLabel(status)}».` });
+    void load();
+  };
+
+  return (
+    <>
+      <PageHead
+        title="توصيل المدارس"
+        subtitle="مقاعد الطلاب الشهرية في الفان والملاكي: اعتماد المقعد بعد مراجعة بيانات الطالب، ثم يستلمه كابتن موثّق من تطبيقه."
+      />
+      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+
+      <div className="grid stats">
+        <Stat label="إجمالي المقاعد" value={loading ? '…' : seats.length} />
+        <Stat label="بانتظار الاعتماد" value={loading ? '…' : seats.filter((s) => s.status === 'pending').length} />
+        <Stat label="مقاعد نشطة" value={loading ? '…' : active.length} />
+        <Stat label="الدخل الشهري المتوقع" value={money(monthlyRevenue)} hint="قبل عمولة المنصة 10%" />
+      </div>
+
+      <div className="row" style={{ marginTop: 14, marginBottom: 12, flexWrap: 'wrap' }}>
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value as 'all' | SeatStatus)}
+          style={{ maxWidth: 200 }}
+        >
+          <option value="all">كل المقاعد</option>
+          <option value="pending">بانتظار الاعتماد</option>
+          <option value="active">نشط</option>
+          <option value="paused">موقوف مؤقتًا</option>
+          <option value="cancelled">ملغي</option>
+        </select>
+        <div className="spacer" />
+        <button className="ghost" onClick={() => void load()}>
+          تحديث
+        </button>
+      </div>
+
+      {loading ? (
+        <Empty>جارٍ تحميل المقاعد…</Empty>
+      ) : visible.length === 0 ? (
+        <Empty>لا توجد مقاعد بهذه الحالة. الاشتراكات الجديدة تظهر هنا فور إرسالها من التطبيق.</Empty>
+      ) : (
+        <div style={{ display: 'grid', gap: 12 }}>
+          {visible.map((seat) => (
+            <div key={seat.id} className="card">
+              <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 240 }}>
+                  <div style={{ fontWeight: 700 }}>
+                    {seat.child_name} — {seat.child_grade}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    {seat.school_name} • {seat.school_area} •{' '}
+                    {seat.vehicle === 'van' ? 'فان مدرسي' : 'سيارة ملاكي'} • {seat.distance_km ?? ''} كم
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                    {seat.days.map((day) => DAYS[day]).join(' • ')} — {seat.morning_time}
+                    {seat.round_trip ? ` / عودة ${seat.return_time ?? '—'}` : ' • ذهاب فقط'}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                    ولي الأمر: {seat.guardian_name} •{' '}
+                    <span dir="ltr">{seat.guardian_phone}</span> •{' '}
+                    {seat.payment_method === 'wallet' ? 'خصم من المحفظة' : 'كاش للكابتن'}
+                  </div>
+                  <div style={{ marginTop: 6 }}>
+                    <Badge tone={statusTone(seat.status)}>{statusLabel(seat.status)}</Badge>{' '}
+                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>{date(seat.created_at)}</span>
+                  </div>
+                  <div style={{ fontSize: 12, marginTop: 6 }}>
+                    الكابتن: {seat.captain_name ?? 'لم يُستلم بعد — يظهر في تطبيق الكباتن'}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'left', minWidth: 150 }}>
+                  <div style={{ fontSize: 22, fontWeight: 700 }}>{money(seat.monthly_price)}</div>
+                  <div style={{ fontSize: 11, color: 'var(--muted)' }}>شهريًا • صافي الكابتن {money(Number(seat.monthly_price) * 0.9)}</div>
+                  <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    {seat.status === 'pending' ? (
+                      <button disabled={busyId === seat.id} onClick={() => void update(seat, 'active')}>
+                        اعتماد المقعد
+                      </button>
+                    ) : null}
+                    {seat.status === 'active' ? (
+                      <button className="ghost" disabled={busyId === seat.id} onClick={() => void update(seat, 'paused')}>
+                        إيقاف مؤقت
+                      </button>
+                    ) : null}
+                    {seat.status === 'paused' ? (
+                      <button className="ghost" disabled={busyId === seat.id} onClick={() => void update(seat, 'active')}>
+                        استئناف
+                      </button>
+                    ) : null}
+                    {seat.status !== 'cancelled' ? (
+                      <button className="ghost" disabled={busyId === seat.id} onClick={() => void update(seat, 'cancelled')}>
+                        إلغاء
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="card" style={{ marginTop: 18 }}>
+        <h2 style={{ fontSize: 16, marginTop: 0 }}>المدارس المتعاقدة</h2>
+        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+          تظهر هذه القائمة للراكب عند اختيار مدرسة الطفل، ونقطة كل مدرسة هي محطة النزول للخط.
+        </p>
+        {schools.length === 0 ? (
+          <Empty>لا توجد مدارس مسجلة — طبّق الترحيل 0022_school_transport.sql.</Empty>
+        ) : (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {schools.map((school) => (
+              <div key={school.id} className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ flex: 1, minWidth: 200, fontWeight: 600 }}>{school.name}</div>
+                <div style={{ color: '#64798b', fontSize: 12, minWidth: 120 }}>{school.area}</div>
+                <div style={{ color: '#64798b', fontSize: 12, minWidth: 150 }}>
+                  {(school.stages ?? []).join(' / ')}
+                </div>
+                <Badge tone={school.active ? 'ok' : 'warn'}>{school.active ? 'مفعّلة' : 'موقوفة'}</Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

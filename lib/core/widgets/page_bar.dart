@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
+
+import '../router/app_router.dart';
+import '../theme/app_colors.dart';
+
+/// Standard header for pushed screens: a back arrow plus a direct way home.
+///
+/// Pushed screens can be opened from a deep link where there is nothing to pop,
+/// so the back arrow always falls back to the rider home instead of doing
+/// nothing.
+class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
+  const AppPageBar({
+    super.key,
+    required this.title,
+    this.actions = const <Widget>[],
+    this.showHome = true,
+    this.fallbackLocation = AppRoutes.home,
+  });
+
+  final String title;
+  final List<Widget> actions;
+  final bool showHome;
+  final String fallbackLocation;
+
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(fallbackLocation);
+    }
+  }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      title: Text(title),
+      leading: IconButton(
+        tooltip: 'رجوع',
+        onPressed: () => _back(context),
+        icon: const Icon(Icons.arrow_forward_rounded),
+      ),
+      actions: <Widget>[
+        ...actions,
+        if (showHome)
+          IconButton(
+            tooltip: 'الرئيسية',
+            onPressed: () => context.go(fallbackLocation),
+            icon: const Icon(Icons.home_rounded),
+          ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+}
+
+/// Small circular home shortcut used inside custom headers.
+class HomeIconButton extends StatelessWidget {
+  const HomeIconButton({super.key, this.color});
+
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'الرئيسية',
+      onPressed: () => context.go(AppRoutes.home),
+      icon: Icon(Icons.home_rounded, color: color ?? AppColors.primaryDark),
+    );
+  }
+}

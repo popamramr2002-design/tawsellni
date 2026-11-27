@@ -1,0 +1,496 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/config/feature_flags.dart';
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../domain/entities/manual_payment.dart';
+import '../domain/entities/wallet_models.dart';
+
+/// Wallet, manual deposits/withdrawals and daily/monthly reports.
+class WalletScreen extends ConsumerStatefulWidget {
+  const WalletScreen({super.key, this.captainView = false});
+
+  final bool captainView;
+
+  @override
+  ConsumerState<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends ConsumerState<WalletScreen> {
+  int _filter = 0; // 0 all, 1 deposits, 2 withdrawals, 3 earnings
+
+  bool get _captain => widget.captainView;
+
+  void _refresh() {
+    ref.invalidate(walletSummaryForProvider(_captain));
+    ref.invalidate(walletTransactionsForProvider(_captain));
+    ref.invalidate(walletMonthReportForProvider(_captain));
+    ref.invalidate(topUpsForProvider(_captain));
+    ref.invalidate(withdrawalsForProvider(_captain));
+    ref.invalidate(walletSummaryProvider);
+    ref.invalidate(walletTransactionsProvider);
+  }
+
+  bool _matches(WalletTransaction tx) => switch (_filter) {
+        1 => tx.type == WalletTransactionType.topup || tx.type == WalletTransactionType.refund,
+        2 => tx.type == WalletTransactionType.withdraw,
+        3 => tx.type == WalletTransactionType.tripEarning ||
+            tx.type == WalletTransactionType.commission,
+        _ => true,
+      };
+
+  Future<void> _open(String route) async {
+    await context.push('$route?captain=${_captain ? 1 : 0}');
+    if (mounted) _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<WalletSummary> summary = ref.watch(walletSummaryForProvider(_captain));
+    final AsyncValue<WalletReport> month = ref.watch(walletMonthReportForProvider(_captain));
+    final AsyncValue<List<WalletTransaction>> transactions =
+        ref.watch(walletTransactionsForProvider(_captain));
+    final List<TopUpRequest> topUps =
+        ref.watch(topUpsForProvider(_captain)).valueOrNull ?? const <TopUpRequest>[];
+    final List<WithdrawalRequest> withdrawals =
+        ref.watch(withdrawalsForProvider(_captain)).valueOrNull ?? const <WithdrawalRequest>[];
+    final int pendingTopUps =
+        topUps.where((TopUpRequest r) => r.status == PaymentRequestStatus.pending).length;
+    final int pendingWithdrawals =
+        withdrawals.where((WithdrawalRequest r) => r.status == PaymentRequestStatus.pending).length;
+    final PayoutDetails? payout = ref.watch(payoutDetailsForProvider(_captain)).valueOrNull;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('المحفظة'),
+        actions: <Widget>[
+          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث'),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          _refresh();
+          await ref.read(walletSummaryForProvider(_captain).future);
+        },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
+          children: <Widget>[
+            summary.when(
+              loading: () => const SkeletonList(itemCount: 1, height: 170),
+              error: (Object error, StackTrace stack) => StateViews.error(
+                error: error,
+                onRetry: () => ref.invalidate(walletSummaryForProvider(_captain)),
+              ),
+              data: (WalletSummary data) => Container(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  gradient: AppColors.headerGradient,
+                  borderRadius: AppRadius.lgAll,
+                  boxShadow: AppShadow.card,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        const Icon(Icons.account_balance_wallet_rounded, color: Colors.white),
+                        AppSpacing.w8,
+                        const Text(
+                          'الرصيد المتاح',
+                          style: TextStyle(fontFamily: 'Cairo', color: Colors.white70, fontSize: 13),
+                        ),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: AppRadius.pillAll,
+                          ),
+                          child: const Text(
+                            'ج.م',
+                            style: TextStyle(fontFamily: 'Cairo', color: Colors.white, fontSize: 11),
+                          ),
+                        ),
+                      ],
+                    ),
+                    AppSpacing.h8,
+                    Text(
+                      Money.format(data.balance),
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    AppSpacing.h16,
+                    Row(
+                      children: <Widget>[
+                        _Metric(
+                          label: 'أرباح الشهر',
+                          value: Money.format(data.monthEarnings, compact: true),
+                        ),
+                        _Metric(
+                          label: 'عمولة الشهر',
+                          value: Money.format(data.monthCommission, compact: true),
+                        ),
+                        _Metric(label: 'رحلات', value: '${data.monthTrips}'),
+                      ],
+                    ),
+                    AppSpacing.h12,
+                    Row(
+                      children: <Widget>[
+                        _Metric(
+                          label: 'كيلومترات الشهر',
+                          value: '${(month.valueOrNull?.distanceKm ?? 0).toStringAsFixed(1)} كم',
+                        ),
+                        _Metric(
+                          label: 'متوسط سعر الكيلومتر',
+                          value: Money.format(month.valueOrNull?.avgPerKm ?? 0),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AppSpacing.h12,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () => _open(AppRoutes.walletTopUp),
+                    icon: const Icon(Icons.add_card_rounded),
+                    label: const Text('إيداع'),
+                  ),
+                ),
+                AppSpacing.w8,
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _open(
+                      _captain && FeatureFlags.captainWithdrawEnabled
+                          ? AppRoutes.captainWithdraw
+                          : AppRoutes.walletWithdraw,
+                    ),
+                    icon: const Icon(Icons.account_balance_rounded),
+                    label: const Text('سحب'),
+                  ),
+                ),
+                AppSpacing.w8,
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _open(AppRoutes.walletReport),
+                    icon: const Icon(Icons.bar_chart_rounded),
+                    label: const Text('التقارير'),
+                  ),
+                ),
+              ],
+            ),
+            if (pendingTopUps + pendingWithdrawals > 0) ...<Widget>[
+              AppSpacing.h12,
+              AppCard(
+                color: AppColors.warning.withValues(alpha: 0.08),
+                borderColor: AppColors.warning.withValues(alpha: 0.35),
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.hourglass_top_rounded, color: AppColors.warning),
+                    AppSpacing.w8,
+                    Expanded(
+                      child: Text(
+                        'لديك ${pendingTopUps + pendingWithdrawals} طلب قيد المراجعة. يتم تحديث الرصيد بعد اعتماد الإدارة.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            AppSpacing.h16,
+            const SectionHeader(
+              title: 'الحركات المالية',
+              subtitle: 'آخر 200 حركة — إيداع، سحب، أرباح وعمولات',
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
+                  _FilterChip(label: 'الكل', selected: _filter == 0, onTap: () => setState(() => _filter = 0)),
+                  _FilterChip(label: 'إيداع', selected: _filter == 1, onTap: () => setState(() => _filter = 1)),
+                  _FilterChip(label: 'سحب', selected: _filter == 2, onTap: () => setState(() => _filter = 2)),
+                  _FilterChip(label: 'أرباح', selected: _filter == 3, onTap: () => setState(() => _filter = 3)),
+                ],
+              ),
+            ),
+            AppSpacing.h12,
+            transactions.when(
+              loading: () => const SkeletonList(itemCount: 4, height: 64),
+              error: (Object error, StackTrace stack) => ErrorView(
+                message: AppErrors.message(error),
+                onRetry: () => ref.invalidate(walletTransactionsForProvider(_captain)),
+              ),
+              data: (List<WalletTransaction> list) {
+                final List<WalletTransaction> filtered = list.where(_matches).toList();
+                if (filtered.isEmpty) {
+                  return const EmptyView(
+                    title: 'لا توجد حركات مالية',
+                    message: 'أرباحك وطلبات الإيداع والسحب ستظهر هنا.',
+                    icon: Icons.receipt_long_outlined,
+                  );
+                }
+                return AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: <Widget>[
+                      for (int i = 0; i < filtered.length; i++) ...<Widget>[
+                        _TransactionTile(tx: filtered[i]),
+                        if (i != filtered.length - 1) const Divider(height: 1),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+            AppSpacing.h16,
+            const SectionHeader(title: 'طلبات الإيداع والسحب'),
+            _RequestsCard(topUps: topUps, withdrawals: withdrawals),
+            AppSpacing.h16,
+            AppCard(
+              onTap: () => context.push(
+                '${AppRoutes.paymentMethods}?captain=${_captain ? 1 : 0}',
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.phone_android_rounded, color: AppColors.primaryDark),
+                  AppSpacing.w12,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('محفظة استلام المكافآت', style: theme.textTheme.titleSmall),
+                        Text(
+                          payout == null
+                              ? 'أضف رقم فودافون كاش أو اتصالات كاش أو حساب إنستا باي لاستلام المكافآت والاسترداد.'
+                              : '${payout.provider.label} • ${payout.number}',
+                          style: theme.textTheme.labelSmall,
+                          textDirection: payout == null ? null : TextDirection.rtl,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_left_rounded),
+                ],
+              ),
+            ),
+            AppSpacing.h16,
+            Text(
+              'الإيداع يتم بتحويل يدوي إلى رقم المنصة، وإرفاق صورة التحويل. لا يُضاف الرصيد إلا بعد اعتماد الإدارة. لا تُحصّل أي مبالغ نقدية من الراكب غير سعر الرحلة.',
+              style: theme.textTheme.labelSmall,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            value,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(fontFamily: 'Cairo', color: Colors.white70, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      ),
+    );
+  }
+}
+
+IconData _txIcon(WalletTransactionType type) => switch (type) {
+      WalletTransactionType.topup => Icons.add_circle_outline_rounded,
+      WalletTransactionType.withdraw => Icons.account_balance_rounded,
+      WalletTransactionType.tripEarning => Icons.local_taxi_rounded,
+      WalletTransactionType.commission => Icons.percent_rounded,
+      WalletTransactionType.refund => Icons.replay_rounded,
+      WalletTransactionType.adjustment => Icons.tune_rounded,
+    };
+
+class _TransactionTile extends StatelessWidget {
+  const _TransactionTile({required this.tx});
+
+  final WalletTransaction tx;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color color = tx.isCredit ? AppColors.accent : AppColors.danger;
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: color.withValues(alpha: 0.12),
+        child: Icon(_txIcon(tx.type), color: color, size: 18),
+      ),
+      title: Text(tx.type.label, style: theme.textTheme.bodyMedium),
+      subtitle: Text(
+        <String?>[tx.note, Dates.full(tx.createdAt)].whereType<String>().join(' • '),
+        style: theme.textTheme.labelSmall,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Text(
+        '${tx.isCredit ? '+' : ''}${Money.format(tx.amount)}',
+        style: theme.textTheme.titleSmall?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
+class _RequestsCard extends StatelessWidget {
+  const _RequestsCard({required this.topUps, required this.withdrawals});
+
+  final List<TopUpRequest> topUps;
+  final List<WithdrawalRequest> withdrawals;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final List<Widget> tiles = <Widget>[
+      for (final TopUpRequest request in topUps.take(5))
+        ListTile(
+          leading: CircleAvatar(
+            backgroundColor: AppColors.primarySoft,
+            child: Icon(Icons.south_west_rounded, size: 18, color: AppColors.primaryDark),
+          ),
+          title: Text('إيداع ${request.provider.label}', style: theme.textTheme.bodyMedium),
+          subtitle: Text(
+            '${Dates.full(request.createdAt)}${request.reviewNote == null ? '' : ' • ${request.reviewNote}'}',
+            style: theme.textTheme.labelSmall,
+          ),
+          trailing: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(Money.format(request.amount), style: theme.textTheme.titleSmall),
+              StatusPill(status: request.status),
+            ],
+          ),
+        ),
+      for (final WithdrawalRequest request in withdrawals.take(5))
+        ListTile(
+          leading: CircleAvatar(
+            backgroundColor: AppColors.warning.withValues(alpha: 0.15),
+            child: Icon(Icons.north_east_rounded, size: 18, color: AppColors.warning),
+          ),
+          title: Text('سحب إلى ${request.provider.label}', style: theme.textTheme.bodyMedium),
+          subtitle: Text(
+            '${Dates.full(request.createdAt)}${request.reviewNote == null ? '' : ' • ${request.reviewNote}'}',
+            style: theme.textTheme.labelSmall,
+          ),
+          trailing: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(Money.format(request.amount), style: theme.textTheme.titleSmall),
+              StatusPill(status: request.status),
+            ],
+          ),
+        ),
+    ];
+    if (tiles.isEmpty) {
+      return AppCard(
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.info_outline_rounded, color: theme.colorScheme.outline),
+            AppSpacing.w8,
+            Expanded(
+              child: Text('لا توجد طلبات بعد. اضغط إيداع لشحن المحفظة.', style: theme.textTheme.bodySmall),
+            ),
+          ],
+        ),
+      );
+    }
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: <Widget>[
+          for (int i = 0; i < tiles.length; i++) ...<Widget>[
+            tiles[i],
+            if (i != tiles.length - 1) const Divider(height: 1),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class StatusPill extends StatelessWidget {
+  const StatusPill({super.key, required this.status});
+
+  final PaymentRequestStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = switch (status) {
+      PaymentRequestStatus.pending => AppColors.warning,
+      PaymentRequestStatus.approved => AppColors.accent,
+      PaymentRequestStatus.rejected => AppColors.danger,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Text(
+        status.label,
+        style: TextStyle(fontFamily: 'Cairo', fontSize: 9, color: color, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}

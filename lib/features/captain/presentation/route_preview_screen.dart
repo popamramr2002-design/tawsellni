@@ -1,0 +1,353 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/page_bar.dart';
+import '../../../core/widgets/map_canvas.dart';
+import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../rider_orders/presentation/providers/order_providers.dart';
+import 'providers/captain_providers.dart';
+
+/// Full-screen route preview before accepting or bidding, matching the reference.
+class RoutePreviewScreen extends ConsumerStatefulWidget {
+  const RoutePreviewScreen({super.key, required this.requestId});
+
+  final String requestId;
+
+  @override
+  ConsumerState<RoutePreviewScreen> createState() => _RoutePreviewScreenState();
+}
+
+class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
+  bool _busy = false;
+
+  Future<void> _bid(RideRequest request) async {
+    final double? price = await showModalBottomSheet<double>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext context) => _BidSheet(suggested: request.offeredPrice),
+    );
+    if (price == null) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(captainRepositoryProvider).submitOffer(
+            requestId: request.id,
+            price: price,
+          );
+      if (!mounted) return;
+      showAppSnack(context, 'تم إرسال عرضك للراكب');
+      context.pop();
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Hands the pickup point to the device's map app for turn-by-turn navigation.
+  Future<void> _openPickupInMaps(RideRequest request) async {
+    final Uri uri = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1&destination='
+      '${request.pickup.lat},${request.pickup.lng}',
+    );
+    try {
+      final bool opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        showAppSnack(context, 'تعذّر فتح تطبيق الخرائط', error: true);
+      }
+    } catch (_) {
+      if (mounted) showAppSnack(context, 'تعذّر فتح تطبيق الخرائط', error: true);
+    }
+  }
+
+  Future<void> _accept(RideRequest request) async {
+    setState(() => _busy = true);
+    try {
+      final trip = await ref.read(captainRepositoryProvider).acceptRequest(request.id);
+      ref.invalidate(activeTripProvider);
+      ref.invalidate(nearbyRequestsProvider);
+      if (!mounted) return;
+      context.pushReplacement(AppRoutes.captainTrip(trip.id));
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<RideRequest?> request = ref.watch(requestByIdProvider(widget.requestId));
+    final ThemeData theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: const AppPageBar(title: 'تفاصيل الطلب', fallbackLocation: AppRoutes.captainHome),
+      backgroundColor: AppColors.background,
+      body: request.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace stack) => StateViews.error(
+          error: error,
+          onRetry: () => ref.invalidate(requestByIdProvider(widget.requestId)),
+        ),
+        data: (RideRequest? r) {
+          if (r == null) {
+            return StateViews.empty(
+              title: 'الطلب غير متاح',
+              message: 'ربما تم قبوله أو إلغاؤه.',
+              icon: Icons.info_outline_rounded,
+              actionLabel: 'رجوع',
+              onAction: () => context.pop(),
+            );
+          }
+          return Column(
+            children: <Widget>[
+              SizedBox(
+                height: MediaQuery.of(context).size.height * 0.42,
+                child: Stack(
+                  children: <Widget>[
+                    MapCanvas(pickup: r.pickup, dropoff: r.dropoff, height: double.infinity),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: Row(
+                          children: <Widget>[
+                            MapCircleButton(
+                              icon: Icons.close_rounded,
+                              tooltip: 'إغلاق',
+                              onTap: () => context.canPop()
+                                  ? context.pop()
+                                  : context.go(AppRoutes.captainHome),
+                            ),
+                            const Spacer(),
+                            MapCircleButton(
+                              icon: Icons.my_location_rounded,
+                              tooltip: 'الاتجاهات لنقطة الالتقاء',
+                              onTap: () => _openPickupInMaps(r),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: -22),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const SheetHandle(),
+                        Text('مسار الرحلة', style: theme.textTheme.titleMedium),
+                        Text(
+                          r.serviceName.isEmpty ? 'توصيله عامة' : 'توصيله ${r.serviceName}',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                        AppSpacing.h12,
+                        Wrap(
+                          spacing: AppSpacing.xs,
+                          runSpacing: AppSpacing.xs,
+                          children: <Widget>[
+                            _chip(theme, Icons.near_me_rounded, 'يبعد عنك ${r.distanceKm.toStringAsFixed(1)} كم'),
+                            _chip(theme, Icons.route_rounded, 'طول الرحلة ${r.distanceKm.toStringAsFixed(1)} كم'),
+                            _chip(theme, Icons.schedule_rounded, Dates.relative(r.createdAt)),
+                          ],
+                        ),
+                        AppSpacing.h12,
+                        AppCard(
+                          child: Column(
+                            children: <Widget>[
+                              EndpointText(color: AppColors.accent, text: r.pickup.address),
+                              const Divider(height: 18),
+                              EndpointText(
+                                color: AppColors.danger,
+                                text: r.dropoff?.address ?? 'بدون وجهة',
+                              ),
+                              if (r.notes != null && r.notes!.isNotEmpty) ...<Widget>[
+                                const Divider(height: 18),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(Icons.sticky_note_2_outlined, size: 16, color: AppColors.textSecondary),
+                                    AppSpacing.w8,
+                                    Expanded(
+                                      child: Text(
+                                        'ملاحظات: ${r.notes!}',
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              if (r.scheduledAt != null) ...<Widget>[
+                                const Divider(height: 18),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(Icons.calendar_month_rounded, size: 16, color: AppColors.primary),
+                                    AppSpacing.w8,
+                                    Expanded(
+                                      child: Text(
+                                        'مجدولة: ${Dates.dayTime(r.scheduledAt!)}',
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        AppSpacing.h12,
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : () => _bid(r),
+                          icon: const Icon(Icons.gavel_rounded, size: 18),
+                          label: const Text('قدّم تسعيرتك'),
+                        ),
+                        AppSpacing.h8,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
+                  child: Row(
+                    children: <Widget>[
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '${r.offeredPrice.toStringAsFixed(0)} ج.م',
+                            style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.primaryDark),
+                          ),
+                          Text('سعر الراكب', style: theme.textTheme.labelSmall),
+                        ],
+                      ),
+                      AppSpacing.w16,
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _busy ? null : () => _accept(r),
+                          icon: const Icon(Icons.check_rounded),
+                          label: Text(_busy ? 'جارٍ القبول…' : 'اقبل'),
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _chip(ThemeData theme, IconData icon, String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: AppRadius.pillAll,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 13, color: AppColors.primary),
+            const SizedBox(width: 4),
+            Text(label, style: theme.textTheme.labelSmall),
+          ],
+        ),
+      );
+}
+
+class _BidSheet extends StatefulWidget {
+  const _BidSheet({required this.suggested});
+
+  final double suggested;
+
+  @override
+  State<_BidSheet> createState() => _BidSheetState();
+}
+
+class _BidSheetState extends State<_BidSheet> {
+  late double _price = widget.suggested;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: Padding(
+          padding: AppSpacing.sheet,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('قدّم تسعيرتك', style: theme.textTheme.titleLarge),
+              AppSpacing.h8,
+              Text(
+                'سعر الراكب ${Money.format(widget.suggested)} — اقترح السعر اللي يناسبك.',
+                style: theme.textTheme.bodySmall,
+              ),
+              AppSpacing.h16,
+              Text(
+                Money.format(_price),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.displaySmall?.copyWith(color: AppColors.primaryDark),
+              ),
+              Slider(
+                value: _price.clamp(widget.suggested * 0.6, widget.suggested * 1.6),
+                min: widget.suggested * 0.6,
+                max: widget.suggested * 1.6,
+                divisions: 20,
+                label: Money.format(_price, withCurrency: false),
+                onChanged: (double value) =>
+                    setState(() => _price = double.parse(value.toStringAsFixed(0))),
+              ),
+              Wrap(
+                spacing: AppSpacing.xs,
+                children: <double>[-5, 0, 5, 10]
+                    .map(
+                      (double delta) => ActionChip(
+                        label: Text(
+                          delta == 0 ? 'نفس السعر' : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(0)} ج.م',
+                        ),
+                        onPressed: () => setState(() => _price = widget.suggested + delta),
+                      ),
+                    )
+                    .toList(),
+              ),
+              AppSpacing.h24,
+              AppButton(
+                label: 'إرسال العرض',
+                icon: Icons.send_rounded,
+                onPressed: () => Navigator.of(context).pop(double.parse(_price.toStringAsFixed(2))),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

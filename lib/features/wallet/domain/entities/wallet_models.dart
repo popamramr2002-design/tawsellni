@@ -1,0 +1,174 @@
+import '../../../../core/utils/json_utils.dart';
+
+enum WalletTransactionType { topup, withdraw, tripEarning, commission, refund, adjustment }
+
+extension WalletTransactionTypeX on WalletTransactionType {
+  String get label => switch (this) {
+        WalletTransactionType.topup => 'إيداع',
+        WalletTransactionType.withdraw => 'سحب',
+        WalletTransactionType.tripEarning => 'أرباح رحلة',
+        WalletTransactionType.commission => 'عمولة المنصة',
+        WalletTransactionType.refund => 'استرداد',
+        WalletTransactionType.adjustment => 'تسوية',
+      };
+
+  String get apiValue => switch (this) {
+        WalletTransactionType.topup => 'topup',
+        WalletTransactionType.withdraw => 'withdraw',
+        WalletTransactionType.tripEarning => 'trip_earning',
+        WalletTransactionType.commission => 'commission',
+        WalletTransactionType.refund => 'refund',
+        WalletTransactionType.adjustment => 'adjustment',
+      };
+}
+
+class WalletTransaction {
+  const WalletTransaction({
+    required this.id,
+    required this.type,
+    required this.amount,
+    required this.createdAt,
+    this.status = 'completed',
+    this.note,
+    this.userId,
+    this.distanceKm,
+  });
+
+  final String id;
+  final WalletTransactionType type;
+  final double amount;
+  final DateTime createdAt;
+  final String status;
+  final String? note;
+
+  /// Owner of the transaction; null on legacy/demo rows that belong to the
+  /// signed-in account.
+  final String? userId;
+
+  /// Distance of the trip behind an earning row, used by the km report.
+  final double? distanceKm;
+
+  bool get isCredit => amount >= 0;
+
+  factory WalletTransaction.fromMap(Map<String, dynamic> map) => WalletTransaction(
+        id: Json.str(map['id']),
+        type: WalletTransactionType.values.firstWhere(
+          (WalletTransactionType t) => t.apiValue == Json.str(map['type']),
+          orElse: () => WalletTransactionType.adjustment,
+        ),
+        amount: Json.dbl(map['amount']),
+        createdAt: Json.date(map['created_at']),
+        status: Json.str(map['status'], 'completed'),
+        note: Json.strOrNull(map['note']),
+        userId: Json.strOrNull(map['user_id']),
+        distanceKm: map['distance_km'] == null ? null : Json.dbl(map['distance_km']),
+      );
+}
+
+class WalletSummary {
+  const WalletSummary({
+    required this.balance,
+    this.currency = 'EGP',
+    this.monthEarnings = 0,
+    this.monthCommission = 0,
+    this.monthTrips = 0,
+  });
+
+  final double balance;
+  final String currency;
+  final double monthEarnings;
+  final double monthCommission;
+  final int monthTrips;
+
+  double get monthNet => monthEarnings - monthCommission;
+
+  static const WalletSummary empty = WalletSummary(balance: 0);
+}
+
+class MonthlyReport {
+  const MonthlyReport({
+    required this.trips,
+    required this.gross,
+    required this.commission,
+    required this.net,
+    required this.month,
+  });
+
+  final int trips;
+  final double gross;
+  final double commission;
+  final double net;
+  final DateTime month;
+}
+
+/// One day inside a wallet report.
+class WalletReportDay {
+  const WalletReportDay({
+    required this.day,
+    this.trips = 0,
+    this.distanceKm = 0,
+    this.gross = 0,
+    this.commission = 0,
+    this.topUps = 0,
+    this.withdrawals = 0,
+  });
+
+  final DateTime day;
+  final int trips;
+  final double distanceKm;
+  final double gross;
+  final double commission;
+  final double topUps;
+  final double withdrawals;
+
+  double get net => gross - commission + topUps - withdrawals;
+  double get avgPerKm => distanceKm > 0 ? gross / distanceKm : 0;
+
+  /// Merges another slice of the same day (earnings + deposits, for example).
+  WalletReportDay merge({
+    int trips = 0,
+    double distanceKm = 0,
+    double gross = 0,
+    double commission = 0,
+    double topUps = 0,
+    double withdrawals = 0,
+  }) =>
+      WalletReportDay(
+        day: day,
+        trips: this.trips + trips,
+        distanceKm: this.distanceKm + distanceKm,
+        gross: this.gross + gross,
+        commission: this.commission + commission,
+        topUps: this.topUps + topUps,
+        withdrawals: this.withdrawals + withdrawals,
+      );
+}
+
+/// Daily / monthly wallet report: trips, kilometres, average price per km and
+/// every money movement in the period.
+class WalletReport {
+  const WalletReport({
+    required this.from,
+    required this.to,
+    required this.days,
+  });
+
+  final DateTime from;
+  final DateTime to;
+  final List<WalletReportDay> days;
+
+  int get trips => days.fold<int>(0, (int sum, WalletReportDay d) => sum + d.trips);
+  double get distanceKm => days.fold<double>(0, (double sum, WalletReportDay d) => sum + d.distanceKm);
+  double get gross => days.fold<double>(0, (double sum, WalletReportDay d) => sum + d.gross);
+  double get commission => days.fold<double>(0, (double sum, WalletReportDay d) => sum + d.commission);
+  double get topUps => days.fold<double>(0, (double sum, WalletReportDay d) => sum + d.topUps);
+  double get withdrawals =>
+      days.fold<double>(0, (double sum, WalletReportDay d) => sum + d.withdrawals);
+  double get net => gross - commission + topUps - withdrawals;
+  double get avgPerKm => distanceKm > 0 ? gross / distanceKm : 0;
+
+  bool get isEmpty => days.isEmpty;
+
+  static WalletReport empty(DateTime from, DateTime to) =>
+      WalletReport(from: from, to: to, days: const <WalletReportDay>[]);
+}

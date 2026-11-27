@@ -1,0 +1,81 @@
+import '../../../core/config/app_config.dart';
+import 'entities/captain_models.dart';
+
+/// Result of applying a level to a trip price. Kept as a value object so the same
+/// numbers can be shown to the captain and asserted in unit tests.
+class CommissionBreakdown {
+  const CommissionBreakdown({
+    required this.finalPrice,
+    required this.ratePercent,
+    required this.commission,
+    required this.netEarning,
+    required this.levelName,
+    required this.discountPoints,
+  });
+
+  final double finalPrice;
+  final double ratePercent;
+  final double commission;
+  final double netEarning;
+  final String levelName;
+  final double discountPoints;
+
+  @override
+  String toString() =>
+      'CommissionBreakdown(price: $finalPrice, rate: $ratePercent%, commission: $commission)';
+}
+
+/// Company commission rules:
+///   rate = baseRate - level.commissionDiscount   (never below 0)
+///   commission = round(price * rate / 100, 2)
+class CommissionCalculator {
+  const CommissionCalculator({this.baseRate = AppConfig.baseCommissionRate});
+
+  final double baseRate;
+
+  double rateFor(CaptainLevel? level) {
+    final double discount = level?.commissionDiscount ?? 0;
+    final double rate = baseRate - discount;
+    return rate < 0 ? 0 : rate;
+  }
+
+  CommissionBreakdown breakdown({required double price, CaptainLevel? level}) {
+    final double rate = rateFor(level);
+    final double commission = _round2(price * rate / 100);
+    return CommissionBreakdown(
+      finalPrice: _round2(price),
+      ratePercent: rate,
+      commission: commission,
+      netEarning: _round2(price - commission),
+      levelName: level?.name ?? 'مبتدئ',
+      discountPoints: level?.commissionDiscount ?? 0,
+    );
+  }
+
+  /// Picks the best tier the captain qualifies for: highest minTrips met, complaints under the cap.
+  CaptainLevel levelFor({
+    required int monthlyTrips,
+    required int monthlyComplaints,
+    required List<CaptainLevel> levels,
+  }) {
+    final List<CaptainLevel> eligible = levels
+        .where((CaptainLevel l) =>
+            monthlyTrips >= l.minTrips && monthlyComplaints <= l.maxComplaints)
+        .toList()
+      ..sort((CaptainLevel a, CaptainLevel b) => a.minTrips.compareTo(b.minTrips));
+    if (eligible.isEmpty) {
+      return levels.isEmpty
+          ? const CaptainLevel(id: 'starter', name: 'مبتدئ')
+          : (levels.toList()..sort((CaptainLevel a, CaptainLevel b) => a.sort.compareTo(b.sort))).first;
+    }
+    return eligible.last;
+  }
+
+  /// Days remaining until the level is recalculated (month end).
+  int daysUntilRenewal(DateTime now) {
+    final DateTime nextMonth = DateTime(now.year, now.month + 1, 1);
+    return nextMonth.difference(DateTime(now.year, now.month, now.day)).inDays;
+  }
+
+  double _round2(double value) => (value * 100).roundToDouble() / 100;
+}

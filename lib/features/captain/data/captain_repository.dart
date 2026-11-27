@@ -1,0 +1,508 @@
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import '../../../core/demo/demo_store.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/json_utils.dart';
+import '../../rider_orders/domain/entities/offer_and_trip.dart';
+import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../wallet/domain/entities/wallet_models.dart';
+import '../domain/entities/captain_models.dart';
+import '../domain/entities/captain_stats.dart';
+import '../domain/entities/pin_verification.dart';
+
+/// Captain-specific operations: feed, online switch, offers, trip progression, levels.
+class CaptainRepository {
+  CaptainRepository({
+    required sb.SupabaseClient? client,
+    required bool demo,
+    required String? userId,
+  })  : _client = client,
+        _demo = demo,
+        _userId = userId;
+
+  final sb.SupabaseClient? _client;
+  final bool _demo;
+  final String? _userId;
+
+  /// Demo-only PIN gate state. Static so it survives the repository being
+  /// rebuilt (every provider read creates a new instance), which is what makes
+  /// the three-attempt lockout observable in the demo build.
+  static const String demoPin = '1234';
+  static final Map<String, int> _demoPinAttempts = <String, int>{};
+  static final Map<String, DateTime> _demoPinLocks = <String, DateTime>{};
+
+  /// Test hook: forget every demo PIN attempt and lockout.
+  static void resetDemoPinState() {
+    _demoPinAttempts.clear();
+    _demoPinLocks.clear();
+  }
+
+  String get _uid {
+    final String? id = _userId;
+    if (id == null) throw AppException.unauthorized();
+    return id;
+  }
+
+  sb.SupabaseClient get _db {
+    final sb.SupabaseClient? client = _client;
+    if (client == null) throw AppException.unauthorized();
+    return client;
+  }
+
+  // ---------- feed ----------
+  Future<List<RideRequest>> nearbyRequests() async {
+    if (_demo) {
+      DemoStore.instance.seedCaptainFeed();
+      return DemoStore.instance.requests
+          .where((RideRequest r) => r.status.isOpen || r.status == RequestStatus.searching)
+          .toList();
+    }
+    try {
+      final List<dynamic> rows = await _db
+          .from('requests')
+          .select('*, service_type:service_types(name)')
+          .inFilter('status', <String>['searching', 'offered'])
+          .order('created_at', ascending: false)
+          .limit(30);
+      return rows.map((dynamic row) => RideRequest.fromMap(Json.map(row))).toList();
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل الطلبات القريبة.');
+    }
+  }
+
+  /// Requests already scheduled for a future slot within the next 24h.
+  Future<List<RideRequest>> scheduledRequests() async {
+    if (_demo) {
+      final DateTime now = DateTime.now();
+      return <RideRequest>[
+        RideRequest(
+          id: 'r-sched-1',
+          riderId: 'other-3',
+          serviceTypeId: 'freight',
+          pickup: const GeoPoint(lat: 30.0131, lng: 31.2089, address: 'المهندسين، الجيزة'),
+          dropoff: const GeoPoint(lat: 30.0815, lng: 31.2876, address: 'مصر الجديدة، القاهرة'),
+          distanceKm: 14.2,
+          durationMin: 42,
+          suggestedPrice: 240,
+          riderPrice: 255,
+          scheduledAt: now.add(const Duration(hours: 3)),
+          status: RequestStatus.searching,
+          createdAt: now.subtract(const Duration(minutes: 12)),
+          serviceName: 'شحن ونقل',
+          variant: 'نص نقل',
+          notes: 'غسالة أوتوماتيك بحاجة لفردين للتحميل',
+        ),
+      ];
+    }
+    final String from = DateTime.now().toUtc().toIso8601String();
+    final String to = DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String();
+    final List<dynamic> rows = await _db
+        .from('requests')
+        .select('*, service_type:service_types(name)')
+        .inFilter('status', <String>['searching', 'offered'])
+        .gte('scheduled_at', from)
+        .lte('scheduled_at', to)
+        .order('scheduled_at');
+    return rows.map((dynamic row) => RideRequest.fromMap(Json.map(row))).toList();
+  }
+
+  // ---------- availability ----------
+  Future<void> setActive(bool active) async {
+    if (_demo) {
+      DemoStore.instance.setActive(active);
+      return;
+    }
+    try {
+      await _db.rpc('set_captain_active', params: <String, dynamic>{'p_active': active});
+    } catch (error) {
+      throw AppException.backend(error);
+    }
+  }
+
+  Future<CaptainProfile> profile() async {
+    if (_demo) return DemoStore.instance.captain;
+    try {
+      final Map<String, dynamic>? row = await _db
+          .from('captain_profiles')
+          .select('*, users(*), levels(*), vehicles(*)')
+          .eq('user_id', _uid)
+          .maybeSingle();
+      if (row == null) {
+        await _db.from('captain_profiles').insert(<String, dynamic>{'user_id': _uid});
+        return CaptainProfile(userId: _uid, name: '');
+      }
+      return CaptainProfile.fromMap(row);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل ملف الكابتن.');
+    }
+  }
+
+  Future<List<CaptainLevel>> levels() async {
+    if (_demo) return DemoStore.instance.levels;
+    final List<dynamic> rows = await _db.from('levels').select().order('sort');
+    final List<CaptainLevel> levels = rows.map((dynamic r) => CaptainLevel.fromMap(Json.map(r))).toList();
+    return levels.isEmpty ? CaptainLevel.fallback : levels;
+  }
+
+  Future<List<Violation>> violations() async {
+    if (_demo) return const <Violation>[];
+    final List<dynamic> rows = await _db
+        .from('violations')
+        .select()
+        .eq('captain_id', _uid)
+        .order('created_at', ascending: false);
+    return rows.map((dynamic row) => Violation.fromMap(Json.map(row))).toList();
+  }
+
+  // ---------- offers & trips ----------
+  Future<void> submitOffer({
+    required String requestId,
+    required double price,
+    int etaMinutes = 8,
+  }) async {
+    if (_demo) {
+      DemoStore.instance.submitOffer(requestId, price, eta: etaMinutes);
+      return;
+    }
+    try {
+      await _db.from('offers').insert(<String, dynamic>{
+        'request_id': requestId,
+        'captain_id': _uid,
+        'price': price,
+        'eta_minutes': etaMinutes,
+        'status': 'pending',
+      });
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرسال العرض.');
+    }
+  }
+
+  Future<Trip> acceptRequest(String requestId) async {
+    if (_demo) {
+      DemoStore.instance.acceptDirect(requestId);
+      return DemoStore.instance.trips.first;
+    }
+    try {
+      final dynamic result = await _db.rpc(
+        'captain_accept_request',
+        params: <String, dynamic>{'p_request_id': requestId},
+      );
+      return Trip.fromMap(Json.map(result));
+    } catch (error) {
+      throw AppException.backend(error);
+    }
+  }
+
+  Future<Trip> advanceTrip(String tripId, TripStatus status) async {
+    if (_demo) {
+      DemoStore.instance.updateTripStatus(tripId, status);
+      return DemoStore.instance.trips.firstWhere((Trip t) => t.id == tripId);
+    }
+    try {
+      final dynamic result = await _db.rpc('advance_trip', params: <String, dynamic>{
+        'p_trip_id': tripId,
+        'p_status': status.name,
+      });
+      return Trip.fromMap(Json.map(result));
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحديث حالة الرحلة.');
+    }
+  }
+
+  Future<Trip> completeTrip(String tripId) async {
+    if (_demo) {
+      DemoStore.instance.updateTripStatus(tripId, TripStatus.delivered);
+      return DemoStore.instance.trips.firstWhere((Trip t) => t.id == tripId);
+    }
+    try {
+      final dynamic result = await _db.rpc('complete_trip', params: <String, dynamic>{
+        'p_trip_id': tripId,
+      });
+      return Trip.fromMap(Json.map(result));
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إتمام الرحلة.');
+    }
+  }
+
+  Future<void> pushLocation(String tripId, double lat, double lng) async {
+    if (_demo) return;
+    try {
+      await _db.from('trip_locations').upsert(<String, dynamic>{
+        'trip_id': tripId,
+        'lat': lat,
+        'lng': lng,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+    } catch (_) {
+      // best-effort: a dropped location tick must not interrupt the trip
+    }
+  }
+
+  Future<Trip?> activeTrip() async {
+    if (_demo) {
+      return DemoStore.instance.trips.where((Trip t) => !t.isFinished).firstOrNull;
+    }
+    final Map<String, dynamic>? row = await _db
+        .from('trips')
+        .select('*, request:requests(*, service_type:service_types(name)), rider:users(name, phone, rating)')
+        .eq('captain_id', _uid)
+        .isFilter('completed_at', null)
+        .order('accepted_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return row == null ? null : Trip.fromMap(row);
+  }
+
+  /// Archived rider ratings (screen 17: أرشيف التقييمات).
+  Future<List<({int stars, String? comment, DateTime? date, String? from})>> ratings() async {
+    if (_demo) {
+      return const <({int stars, String? comment, DateTime? date, String? from})>[
+        (stars: 5, comment: 'وصل بسرعة وبأمان', date: null, from: 'عميل'),
+        (stars: 4, comment: 'محترم لكن تأخر دقائق', date: null, from: 'عميل'),
+      ];
+    }
+    final List<dynamic> rows = await _db
+        .from('ratings')
+        .select('stars, comment, created_at, trip_id')
+        .eq('to_user', _uid)
+        .order('created_at', ascending: false)
+        .limit(50);
+    return rows
+        .map((dynamic row) => Json.map(row))
+        .map((Map<String, dynamic> row) => (
+              stars: Json.integer(row['stars'], 5),
+              comment: Json.strOrNull(row['comment']),
+              date: Json.dateOrNull(row['created_at']),
+              from: Json.strOrNull(row['trip_id']),
+            ))
+        .toList();
+  }
+
+  Future<WalletSummary> earnings() async {
+    if (_demo) {
+      final double gross = DemoStore.instance.transactions
+          .where((WalletTransaction t) =>
+              t.type == WalletTransactionType.tripEarning &&
+              (t.userId == null || t.userId == DemoStore.captainId))
+          .fold<double>(0, (double sum, WalletTransaction t) => sum + t.amount);
+      final double commission = DemoStore.instance.transactions
+          .where((WalletTransaction t) =>
+              t.type == WalletTransactionType.commission &&
+              (t.userId == null || t.userId == DemoStore.captainId))
+          .fold<double>(0, (double sum, WalletTransaction t) => sum + t.amount.abs());
+      return WalletSummary(
+        balance: DemoStore.instance.walletBalance,
+        monthEarnings: gross,
+        monthCommission: commission,
+        monthTrips: DemoStore.instance.captain.tripsCount,
+      );
+    }
+    try {
+      final dynamic report = await _db.rpc(
+        'monthly_report',
+        params: <String, dynamic>{'p_user': _uid},
+      );
+      final Map<String, dynamic> first = report is List && report.isNotEmpty
+          ? Json.map(report.first)
+          : const <String, dynamic>{};
+      final Map<String, dynamic>? wallet = await _db
+          .from('wallets')
+          .select()
+          .eq('user_id', _uid)
+          .maybeSingle();
+      return WalletSummary(
+        balance: Json.dbl(wallet?['balance']),
+        monthEarnings: Json.dbl(first['gross']),
+        monthCommission: Json.dbl(first['commission']),
+        monthTrips: Json.integer(first['trips']),
+      );
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل الأرباح.');
+    }
+  }
+
+  // ---------- ride PIN ----------
+  /// Checks the rider's four-digit PIN before the trip can start.
+  ///
+  /// Supabase path: `verify_ride_pin` (0037), which owns the attempt counter and
+  /// the 60-second lockout. Demo path: the same three-attempt rule against
+  /// [demoPin] (`1234`), kept in static maps so it survives provider rebuilds.
+  Future<PinVerification> verifyRidePin({required String tripId, required String pin}) async {
+    final String entered = pin.trim();
+    if (entered.isEmpty) {
+      return const PinVerification(ok: false, code: PinCode.wrong, remaining: PinVerification.maxAttempts);
+    }
+
+    if (_demo) {
+      final DateTime? lockedUntil = _demoPinLocks[tripId];
+      if (lockedUntil != null && lockedUntil.isAfter(DateTime.now())) {
+        final int seconds = lockedUntil.difference(DateTime.now()).inSeconds + 1;
+        return PinVerification(ok: false, code: PinCode.locked, retryAfter: seconds);
+      }
+      if (lockedUntil != null) {
+        // An expired lock gives a clean slate, exactly like the RPC.
+        _demoPinLocks.remove(tripId);
+        _demoPinAttempts.remove(tripId);
+      }
+      if (entered == demoPin) {
+        _demoPinAttempts.remove(tripId);
+        return const PinVerification(ok: true, code: PinCode.ok, remaining: PinVerification.maxAttempts);
+      }
+      final int attempts = (_demoPinAttempts[tripId] ?? 0) + 1;
+      if (attempts >= PinVerification.maxAttempts) {
+        _demoPinAttempts[tripId] = attempts;
+        _demoPinLocks[tripId] = DateTime.now().add(
+          const Duration(seconds: PinVerification.lockoutSeconds),
+        );
+        return const PinVerification(
+          ok: false,
+          code: PinCode.locked,
+          retryAfter: PinVerification.lockoutSeconds,
+        );
+      }
+      _demoPinAttempts[tripId] = attempts;
+      return PinVerification(
+        ok: false,
+        code: PinCode.wrong,
+        remaining: PinVerification.maxAttempts - attempts,
+      );
+    }
+
+    try {
+      final dynamic result = await _db.rpc(
+        'verify_ride_pin',
+        params: <String, dynamic>{'p_trip_id': tripId, 'p_pin': entered},
+      );
+      return PinVerification.fromJson(Json.map(result));
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر التحقق من رمز الرحلة.');
+    }
+  }
+
+  // ---------- statistics ----------
+  /// Aggregates the captain's own numbers for one window.
+  ///
+  /// Three reads, all keyed by `captain_id` / `to_user` so RLS returns only the
+  /// caller's rows: completed trips, offers created (the acceptance
+  /// denominator), and the ratings received.
+  Future<CaptainStats> stats(CaptainPeriod period) async {
+    final DateTime now = DateTime.now();
+    final DateTime from = period.from(now);
+
+    if (_demo) {
+      final List<WalletTransaction> mine = DemoStore.instance.transactions
+          .where((WalletTransaction t) =>
+              t.userId == null || t.userId == DemoStore.captainId)
+          .where((WalletTransaction t) => !t.createdAt.isBefore(from))
+          .toList();
+      final double gross = mine
+          .where((WalletTransaction t) => t.type == WalletTransactionType.tripEarning)
+          .fold<double>(0, (double sum, WalletTransaction t) => sum + t.amount);
+      final double commission = mine
+          .where((WalletTransaction t) => t.type == WalletTransactionType.commission)
+          .fold<double>(0, (double sum, WalletTransaction t) => sum + t.amount.abs());
+      final double km = mine.fold<double>(
+        0,
+        (double sum, WalletTransaction t) => sum + (t.distanceKm ?? 0),
+      );
+      final int trips = mine
+          .where((WalletTransaction t) => t.type == WalletTransactionType.tripEarning)
+          .length;
+      final List<DateTime?> starts = mine
+          .where((WalletTransaction t) => t.type == WalletTransactionType.tripEarning)
+          .map((WalletTransaction t) => t.createdAt)
+          .toList();
+      final List<WalletTransaction> ratingRows = mine
+          .where((WalletTransaction t) => t.type == WalletTransactionType.tripEarning)
+          .toList();
+      return CaptainStats(
+        period: period,
+        trips: trips,
+        gross: gross,
+        commission: commission,
+        distanceKm: km,
+        acceptanceRate: 0,
+        averageRating: ratingRows.isEmpty ? 0 : DemoStore.instance.captain.rating,
+        ratingCount: ratingRows.length,
+        hourlyTrips: CaptainStats.hourlyFrom(starts),
+        recentRatings: const <RatingEntry>[
+          RatingEntry(stars: 5, comment: 'وصل بسرعة وبأمان'),
+          RatingEntry(stars: 4, comment: 'محترم لكن تأخر دقائق'),
+        ],
+      );
+    }
+
+    try {
+      final String fromIso = from.toUtc().toIso8601String();
+      final String toIso = now.toUtc().toIso8601String();
+
+      final List<dynamic> tripRows = await _db
+          .from('trips')
+          .select('final_price, commission_amount, distance_km, started_at, completed_at')
+          .eq('captain_id', _uid)
+          .gte('completed_at', fromIso)
+          .lte('completed_at', toIso);
+
+      double gross = 0;
+      double commission = 0;
+      double km = 0;
+      final List<DateTime?> starts = <DateTime?>[];
+      for (final dynamic raw in tripRows) {
+        final Map<String, dynamic> row = Json.map(raw);
+        gross += Json.dbl(row['final_price']);
+        commission += Json.dbl(row['commission_amount']);
+        km += Json.dbl(row['distance_km']);
+        starts.add(Json.dateOrNull(row['started_at']));
+      }
+
+      final List<dynamic> offerRows = await _db
+          .from('offers')
+          .select('status')
+          .eq('captain_id', _uid)
+          .gte('created_at', fromIso)
+          .limit(1000);
+      final int offerCount = offerRows.length;
+      final int acceptedCount = offerRows
+          .map((dynamic raw) => Json.map(raw))
+          .where((Map<String, dynamic> row) => Json.str(row['status']) == 'accepted')
+          .length;
+
+      final List<dynamic> ratingRows = await _db
+          .from('ratings')
+          .select('stars, comment, created_at, trip_id')
+          .eq('to_user', _uid)
+          .order('created_at', ascending: false)
+          .limit(50);
+      double starsTotal = 0;
+      final List<RatingEntry> entries = <RatingEntry>[];
+      for (final dynamic raw in ratingRows) {
+        final Map<String, dynamic> row = Json.map(raw);
+        final int stars = Json.integer(row['stars'], 5);
+        starsTotal += stars;
+        entries.add(
+          RatingEntry(
+            stars: stars,
+            comment: Json.strOrNull(row['comment']),
+            at: Json.dateOrNull(row['created_at']),
+            tripId: Json.strOrNull(row['trip_id']),
+          ),
+        );
+      }
+
+      return CaptainStats(
+        period: period,
+        trips: tripRows.length,
+        gross: gross,
+        commission: commission,
+        distanceKm: km,
+        acceptanceRate: offerCount == 0 ? 0 : acceptedCount / offerCount,
+        averageRating: entries.isEmpty ? 0 : starsTotal / entries.length,
+        ratingCount: entries.length,
+        hourlyTrips: CaptainStats.hourlyFrom(starts),
+        recentRatings: entries.take(5).toList(),
+      );
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل إحصائياتك.');
+    }
+  }
+}

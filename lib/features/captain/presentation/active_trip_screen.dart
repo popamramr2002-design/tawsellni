@@ -1,0 +1,476 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/config/feature_flags.dart';
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/network/supabase_providers.dart';
+import '../../../core/realtime/location_broadcast.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/services/location_service.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/page_bar.dart';
+import '../../../core/widgets/map_canvas.dart';
+import '../../rider_orders/domain/entities/offer_and_trip.dart';
+import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../rider_orders/presentation/providers/order_providers.dart';
+import '../domain/commission.dart';
+import '../domain/entities/captain_models.dart';
+import 'pin_entry_screen.dart';
+import 'providers/captain_providers.dart';
+import 'widgets/captain_widgets.dart';
+
+/// Captain trip execution, laid out like the reference: map on top, a rounded
+/// bottom sheet with the rider, contacts, "لقد وصلت", and start/cancel actions.
+class ActiveTripScreen extends ConsumerStatefulWidget {
+  const ActiveTripScreen({super.key, required this.tripId});
+
+  final String tripId;
+
+  @override
+  ConsumerState<ActiveTripScreen> createState() => _ActiveTripScreenState();
+}
+
+class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
+  Timer? _locationTimer;
+  bool _busy = false;
+  LocationBroadcast? _broadcast;
+  StreamController<Map<String, dynamic>>? _positions;
+
+  /// `requests.id` of the trip: the broadcast room both sides join. Filled from
+  /// the loaded trip, because the route only carries the trip id.
+  String? _rideId;
+
+  @override
+  void dispose() {
+    _locationTimer?.cancel();
+    _positions?.close();
+    unawaited(_broadcast?.dispose());
+    super.dispose();
+  }
+
+  /// Broadcast is the fast path; `trip_locations` remains the durable one, so a
+  /// failed channel never stops the map from updating.
+  void _startBroadcast() {
+    if (_broadcast != null) return;
+    final String? rideId = _rideId;
+    if (rideId == null) return;
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    final StreamController<Map<String, dynamic>> controller =
+        StreamController<Map<String, dynamic>>.broadcast();
+    _positions = controller;
+    final LocationBroadcast broadcast = LocationBroadcast(client);
+    _broadcast = broadcast;
+    unawaited(broadcast.startBroadcasting(rideId, controller.stream));
+  }
+
+  void _ensureLocationLoop() {
+    _startBroadcast();
+    _locationTimer ??= Timer.periodic(AppConfig.captainLocationInterval, (_) async {
+      try {
+        final GeoPoint point = await const LocationService().currentPosition();
+        await ref.read(captainRepositoryProvider).pushLocation(widget.tripId, point.lat, point.lng);
+        final StreamController<Map<String, dynamic>>? positions = _positions;
+        if (positions != null && !positions.isClosed) {
+          positions.add(<String, dynamic>{'lat': point.lat, 'lng': point.lng});
+        }
+      } catch (_) {
+        // The trip continues even when a location tick fails.
+      }
+    });
+  }
+
+  /// Step 10 gate: the trip cannot move to "جاري التوصيل" without the rider's
+  /// PIN. Uses the standalone screen so the same check serves a deep link to
+  /// `/captain/pin/:id`; a verified PIN pops `true` and the existing `_advance`
+  /// body below runs unchanged.
+  Future<bool> _pinCleared() async {
+    if (!FeatureFlags.captainTripEnabled || !FeatureFlags.captainPinEnabled) return true;
+    final bool? verified = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => PinEntryScreen(tripId: widget.tripId, autoStart: true),
+      ),
+    );
+    return verified == true;
+  }
+
+  Future<void> _advance(TripStatus status) async {
+    if (status == TripStatus.started && !await _pinCleared()) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(captainRepositoryProvider).advanceTrip(widget.tripId, status);
+      ref.invalidate(tripStreamProvider(widget.tripId));
+      if (status == TripStatus.started) _ensureLocationLoop();
+      if (status == TripStatus.delivered || status == TripStatus.completed) {
+        _locationTimer?.cancel();
+        _locationTimer = null;
+        unawaited(_broadcast?.dispose());
+        _broadcast = null;
+      }
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _complete() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(captainRepositoryProvider).completeTrip(widget.tripId);
+      _locationTimer?.cancel();
+      _locationTimer = null;
+      await _broadcast?.dispose();
+      _broadcast = null;
+      ref.invalidate(activeTripProvider);
+      ref.invalidate(walletSummaryProvider);
+      if (!mounted) return;
+      showAppSnack(context, 'تم إتمام الرحلة وتحديث أرباحك');
+      context.go(AppRoutes.captainWallet);
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel(Trip trip) async {
+    final String? reason = await ReasonPickerSheet.show(
+      context,
+      title: 'سبب إلغاء الرحلة',
+      note: 'الإلغاء المتكرر يؤثر على تقييمك وقد يؤدي لحظر مؤقت.',
+      reasons: const <String>[
+        'تعذّر الوصول لنقطة الالتقاء',
+        'الراكب غير متعاون',
+        'ظرف طارئ في المركبة',
+        'الطلب خارج نطاق عملي',
+      ],
+    );
+    if (reason == null) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(ordersRepositoryProvider).cancelRequest(trip.requestId, reason);
+      _locationTimer?.cancel();
+      if (!mounted) return;
+      context.go(AppRoutes.captainHome);
+      showAppSnack(context, 'تم إلغاء الرحلة');
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<Trip?> tripAsync = ref.watch(tripStreamProvider(widget.tripId));
+    final ThemeData theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: const AppPageBar(
+        title: 'الرحلة الجارية',
+        fallbackLocation: AppRoutes.captainHome,
+      ),
+      backgroundColor: AppColors.background,
+      body: tripAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (Object error, StackTrace stack) => StateViews.error(
+          error: error,
+          onRetry: () => ref.invalidate(tripStreamProvider(widget.tripId)),
+        ),
+        data: (Trip? trip) {
+          if (trip == null) {
+            return StateViews.empty(
+              title: 'الرحلة غير متاحة',
+              message: 'قد تكون أُلغيت أو أُغلقت.',
+              icon: Icons.info_outline_rounded,
+              actionLabel: 'رجوع',
+              onAction: () => context.go(AppRoutes.captainHome),
+            );
+          }
+          final AsyncValue<({double lat, double lng})> location =
+              ref.watch(captainLocationProvider(widget.tripId));
+          _rideId ??= trip.requestId;
+          // A trip reopened while already started (app restart, deep link) has no
+          // loop yet: without this it would write no position and broadcast
+          // nothing for the rest of the ride.
+          if (trip.status == TripStatus.started && _locationTimer == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _locationTimer == null) _ensureLocationLoop();
+            });
+          }
+          final bool pickedUp = trip.status == TripStatus.started ||
+              trip.status == TripStatus.completed;
+          final CaptainProfile? me = FeatureFlags.captainTripEnabled
+              ? ref.watch(captainProfileProvider).valueOrNull
+              : null;
+          final CommissionBreakdown? breakdown = FeatureFlags.captainTripEnabled
+              ? ref
+                  .watch(commissionCalculatorProvider)
+                  .breakdown(price: trip.finalPrice, level: me?.level)
+              : null;
+          final String actionLabel = switch (trip.status) {
+            TripStatus.arrived => 'ابدأ التوصيلة',
+            TripStatus.started => 'تم التسليم',
+            _ => 'لقد وصلت لنقطة الالتقاء',
+          };
+          final VoidCallback? action = trip.isFinished
+              ? null
+              : () => trip.status == TripStatus.started
+                  ? _complete()
+                  : _advance(trip.status == TripStatus.arrived ? TripStatus.started : TripStatus.arrived);
+
+          return Column(
+            children: <Widget>[
+              SizedBox(
+                height: MediaQuery.of(context).size.height * 0.36,
+                child: Stack(
+                  children: <Widget>[
+                    MapCanvas(
+                      pickup: GeoPoint(lat: 30.0444, lng: 31.2357, address: trip.pickupAddress ?? 'الالتقاء'),
+                      dropoff: trip.dropAddress == null
+                          ? null
+                          : GeoPoint(
+                              lat: 30.0626,
+                              lng: 31.2497,
+                              address: trip.dropAddress!,
+                            ),
+                      captain: location.valueOrNull,
+                      height: double.infinity,
+                    ),
+                    SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: Row(
+                          children: <Widget>[
+                            MapCircleButton(
+                              icon: Icons.close_rounded,
+                              tooltip: 'رجوع',
+                              onTap: () => context.go(AppRoutes.captainHome),
+                            ),
+                            const Spacer(),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.textPrimary.withValues(alpha: 0.85),
+                                borderRadius: AppRadius.pillAll,
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  const Icon(Icons.navigation_rounded, size: 14, color: Colors.white),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'استخدم نظام التوجيهات',
+                                    style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  transform: Matrix4.translationValues(0, -20, 0),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const SheetHandle(),
+                        Row(
+                          children: <Widget>[
+                            StatusBadge(
+                              label: trip.status.label,
+                              color: trip.status == TripStatus.completed
+                                  ? AppColors.accent
+                                  : AppColors.primary,
+                              filled: true,
+                              icon: Icons.trip_origin_rounded,
+                            ),
+                            const Spacer(),
+                            Text(
+                              Money.format(trip.finalPrice),
+                              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
+                            ),
+                          ],
+                        ),
+                        AppSpacing.h8,
+                        Text(
+                          'إلى نقطة الالتقاء',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        AppSpacing.h8,
+                        if (trip.riderName != null)
+                          AppCard(
+                            child: Row(
+                              children: <Widget>[
+                                CircleAvatar(
+                                  radius: 22,
+                                  backgroundColor: AppColors.primarySoft,
+                                  child: Text(
+                                    trip.riderName!.characters.first,
+                                    style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
+                                  ),
+                                ),
+                                AppSpacing.w12,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(trip.riderName!, style: theme.textTheme.titleSmall),
+                                      Row(
+                                        children: <Widget>[
+                                          Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
+                                          const SizedBox(width: 2),
+                                          Text('4.8', style: theme.textTheme.labelSmall),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton.filledTonal(
+                                  onPressed: trip.riderPhone == null
+                                      ? null
+                                      : () => launchUrl(Uri.parse('tel:${trip.riderPhone}')),
+                                  icon: const Icon(Icons.call_rounded, size: 18),
+                                ),
+                                AppSpacing.w8,
+                                IconButton.filledTonal(
+                                  onPressed: trip.riderPhone == null
+                                      ? null
+                                      : () => launchUrl(Uri.parse('https://wa.me/${trip.riderPhone}')),
+                                  icon: const Icon(Icons.chat_rounded, size: 18),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (!pickedUp) ...<Widget>[
+                          AppSpacing.h8,
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _busy ? null : () => _advance(TripStatus.arrived),
+                              icon: const Icon(Icons.flag_rounded, size: 18),
+                              label: const Text('لقد وصلت'),
+                            ),
+                          ),
+                        ],
+                        AppSpacing.h8,
+                        AppCard(
+                          child: Column(
+                            children: <Widget>[
+                              EndpointText(
+                                color: AppColors.accent,
+                                text: trip.pickupAddress ?? 'نقطة الالتقاء',
+                              ),
+                              const Divider(height: 18),
+                              EndpointText(
+                                color: AppColors.danger,
+                                text: trip.dropAddress ?? 'الوجهة',
+                              ),
+                              if (trip.notes != null) ...<Widget>[
+                                const Divider(height: 18),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(Icons.sticky_note_2_outlined, size: 15, color: AppColors.textSecondary),
+                                    AppSpacing.w8,
+                                    Expanded(
+                                      child: Text(trip.notes!, style: theme.textTheme.labelSmall),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              const Divider(height: 18),
+                              Row(
+                                children: <Widget>[
+                                  Icon(Icons.route_rounded, size: 15, color: AppColors.textSecondary),
+                                  AppSpacing.w8,
+                                  Text(
+                                    '${trip.distanceKm.toStringAsFixed(1)} كم • ${trip.durationMin.toStringAsFixed(0)} دقيقة',
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (breakdown != null &&
+                            (trip.status == TripStatus.started ||
+                                trip.status == TripStatus.delivered ||
+                                trip.status == TripStatus.completed)) ...<Widget>[
+                          AppSpacing.h8,
+                          CommissionCard(breakdown: breakdown),
+                        ],
+                        AppSpacing.h12,
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _busy ? null : action,
+                            icon: Icon(
+                              trip.status == TripStatus.started
+                                  ? Icons.check_circle_rounded
+                                  : Icons.play_arrow_rounded,
+                            ),
+                            label: Text(_busy ? '...' : actionLabel),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: trip.status == TripStatus.started
+                                  ? AppColors.accent
+                                  : AppColors.warning,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 48),
+                            ),
+                          ),
+                        ),
+                        if (!trip.isFinished) ...<Widget>[
+                          AppSpacing.h8,
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _busy ? null : () => _cancel(trip),
+                              icon: Icon(Icons.close_rounded, size: 18, color: AppColors.danger),
+                              label: Text('إلغاء التوصيلة', style: TextStyle(color: AppColors.danger)),
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(color: AppColors.danger),
+                              ),
+                            ),
+                          ),
+                        ],
+                        AppSpacing.h8,
+                        Center(
+                          child: Text(
+                            'يتم إرسال موقعك للراكب كل ${AppConfig.captainLocationInterval.inSeconds} ثوانٍ.',
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+}

@@ -1,0 +1,243 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/services/location_service.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_dropdown.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../rider_orders/domain/entities/ride_request.dart';
+import '../../domain/entities/ride_models.dart';
+import '../../providers/ride_providers.dart';
+
+/// Opens the three-level picker (governorate → neighborhood → confirm, or
+/// «استخدام موقعي الحالي») and returns the chosen place, or `null` on dismiss.
+Future<RidePlace?> showRideLocationPicker(
+  BuildContext context, {
+  required String title,
+}) {
+  return showModalBottomSheet<RidePlace>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (BuildContext context) => _LocationPickerSheet(title: title),
+  );
+}
+
+class _LocationPickerSheet extends ConsumerStatefulWidget {
+  const _LocationPickerSheet({required this.title});
+
+  final String title;
+
+  @override
+  ConsumerState<_LocationPickerSheet> createState() => _LocationPickerSheetState();
+}
+
+class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
+  Governorate? _governorate;
+  Neighborhood? _neighborhood;
+  String _query = '';
+  bool _locating = false;
+  String? _locationError;
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<List<Governorate>> governorates = ref.watch(governoratesProvider);
+    final AsyncValue<List<Neighborhood>> areas = _governorate == null
+        ? const AsyncValue<List<Neighborhood>>.data(<Neighborhood>[])
+        : ref.watch(neighborhoodsProvider(_governorate!.id));
+
+    return Container(
+      key: const ValueKey<String>('location-picker-sheet'),
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.86),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: AppSpacing.s20,
+            right: AppSpacing.s20,
+            bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.s20,
+            top: AppSpacing.s12,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                AppSpacing.h16,
+                Text(
+                  widget.title,
+                  key: const ValueKey<String>('picker-title'),
+                  style: AppTextStyles.h3(AppColors.textPrimary),
+                ),
+                AppSpacing.h16,
+                governorates.when(
+                  loading: () => const LoadingSkeleton(itemCount: 2, height: 56, padding: EdgeInsets.zero),
+                  error: (Object error, _) => ErrorState(
+                    message: 'تعذّر تحميل المحافظات.',
+                    onRetry: () => ref.invalidate(governoratesProvider),
+                  ),
+                  data: (List<Governorate> list) => AppDropdown<Governorate>(
+                    fieldKey: const ValueKey<String>('picker-governorate'),
+                    label: 'المحافظة',
+                    hint: 'اختر المحافظة',
+                    icon: Icons.map_rounded,
+                    items: list,
+                    value: _governorate,
+                    labelOf: (Governorate g) => g.name,
+                    onChanged: (Governorate? value) => setState(() {
+                      _governorate = value;
+                      _neighborhood = null;
+                      _query = '';
+                    }),
+                  ),
+                ),
+                if (_governorate != null) ...<Widget>[
+                  AppSpacing.h12,
+                  AppTextField(
+                    fieldKey: const ValueKey<String>('picker-search'),
+                    hint: 'ابحث في الأحياء',
+                    prefixIcon: Icons.search_rounded,
+                    initialValue: _query,
+                    onChanged: (String value) => setState(() => _query = value),
+                  ),
+                  AppSpacing.h12,
+                  areas.when(
+                    loading: () => const LoadingSkeleton(itemCount: 2, height: 56, padding: EdgeInsets.zero),
+                    error: (Object error, _) => ErrorState(
+                      message: 'تعذّر تحميل الأحياء.',
+                      onRetry: () => ref.invalidate(neighborhoodsProvider(_governorate!.id)),
+                    ),
+                    data: (List<Neighborhood> list) {
+                      final List<Neighborhood> filtered = _query.trim().isEmpty
+                          ? list
+                          : list
+                              .where((Neighborhood n) =>
+                                  n.name.contains(_query.trim()))
+                              .toList();
+                      if (list.isEmpty) {
+                        return const EmptyState(
+                          title: 'لا أحياء مسجّلة',
+                          message: 'اختر محافظة أخرى أو استخدم موقعك الحالي.',
+                          compact: true,
+                        );
+                      }
+                      return AppDropdown<Neighborhood>(
+                        fieldKey: const ValueKey<String>('picker-neighborhood'),
+                        label: 'الحي',
+                        hint: 'اختر الحي',
+                        icon: Icons.location_on_rounded,
+                        items: filtered,
+                        value: filtered.contains(_neighborhood) ? _neighborhood : null,
+                        labelOf: (Neighborhood n) => n.name,
+                        onChanged: (Neighborhood? value) => setState(() => _neighborhood = value),
+                      );
+                    },
+                  ),
+                ],
+                AppSpacing.h12,
+                SecondaryButton(
+                  label: 'استخدام موقعي الحالي',
+                  icon: Icons.my_location_rounded,
+                  onPressed: _locating ? null : _useCurrentLocation,
+                ),
+                if (_locationError != null) ...<Widget>[
+                  AppSpacing.h8,
+                  Text(
+                    _locationError!,
+                    key: const ValueKey<String>('picker-location-error'),
+                    style: AppTextStyles.caption11(AppColors.danger),
+                  ),
+                ],
+                AppSpacing.h16,
+                PrimaryButton(
+                  label: 'تأكيد الموقع',
+                  icon: Icons.check_rounded,
+                  enabled: _neighborhood != null,
+                  loading: _locating,
+                  onPressed: _neighborhood == null ? null : _confirmNeighborhood,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmNeighborhood() {
+    final Neighborhood area = _neighborhood!;
+    final Governorate? governorate = _governorate;
+    Navigator.of(context).pop(
+      RidePlace(
+        label: governorate == null ? area.name : '${area.name}، ${governorate.name}',
+        lat: area.lat ?? governorate?.lat ?? 0,
+        lng: area.lng ?? governorate?.lng ?? 0,
+        governorateId: governorate?.id,
+        governorateName: governorate?.name ?? '',
+        neighborhoodId: area.id,
+      ),
+    );
+  }
+
+  Future<void> _useCurrentLocation() async {
+    setState(() {
+      _locating = true;
+      _locationError = null;
+    });
+    try {
+      final LocationService service = ref.read(locationServiceProvider);
+      final bool allowed = await service.hasPermission();
+      if (!allowed) {
+        setState(() {
+          _locating = false;
+          _locationError = 'لم يُسمح بالوصول إلى الموقع. اختر الحي يدويًا.';
+        });
+        return;
+      }
+      final GeoPoint point = await service.currentPosition();
+      final double lat = point.lat;
+      final double lng = point.lng;
+      String address = '';
+      try {
+        address = await service.reverseGeocode(lat, lng);
+      } catch (_) {
+        address = '';
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(
+        RidePlace(
+          label: address.isEmpty ? 'موقعي الحالي' : address,
+          lat: lat,
+          lng: lng,
+          governorateId: _governorate?.id,
+          governorateName: _governorate?.name ?? '',
+          neighborhoodId: _neighborhood?.id,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _locationError = 'تعذّر تحديد موقعك الآن. اختر الحي يدويًا.';
+      });
+    }
+  }
+}

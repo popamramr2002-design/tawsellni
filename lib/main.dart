@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'core/config/app_config.dart';
+import 'core/config/environment.dart';
+import 'core/config/feature_flags.dart';
+import 'core/config/project_config_store.dart';
+import 'core/deeplink/deep_link_handler.dart';
+import 'core/deeplink/deep_link_provider.dart';
+import 'core/di/app_generation.dart';
+import 'core/l10n/app_localizations.dart';
+import 'core/l10n/locale_controller.dart';
+import 'core/observability/app_logger.dart';
+import 'core/observability/error_boundary.dart';
+import 'core/observability/sentry_config.dart';
+import 'core/router/app_router.dart';
+import 'core/services/notification_service.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
+import 'core/theme/theme_settings.dart';
+import 'core/theme/theme_providers.dart';
+import 'core/theme/tier_palette.dart';
+import 'features/market/data/market_zones.dart';
+import 'features/rider_orders/data/booking_rules.dart';
+import 'features/rider_orders/data/service_art_settings.dart';
+import 'features/rider_orders/data/vehicle_details.dart';
+import 'features/rider_orders/data/vehicle_options.dart';
+import 'features/rider_orders/domain/entities/service_art_catalog.dart';
+
+Future<void> main() async {
+  // `--dart-define=ENV=staging|production`; demo is the default.
+  EnvironmentConfig.initialize();
+  WidgetsFlutterBinding.ensureInitialized();
+  // A build crash shows an Arabic fallback instead of the grey/blank box, and
+  // the error is logged with PII scrubbed. No DSN yet, so the transport is a
+  // no-op (DEBT-037).
+  AppErrorBoundary.install(transport: initSentry());
+  AppLogger.instance.info('app_boot', data: <String, Object?>{'demo': AppConfig.demoMode});
+  // Orientation locking is a mobile-only concern: the web engine never answers it.
+  if (!kIsWeb) {
+    await SystemChrome.setPreferredOrientations(<DeviceOrientation>[DeviceOrientation.portraitUp]);
+  }
+
+  // Language is device-local and defaults to Arabic.
+  await LocalePreference.load();
+
+  // A project linked from the in-app `/connect` screen wins over --dart-define.
+  final ProjectConfig? stored = await const ProjectConfigStore().read();
+  if (stored != null) {
+    AppConfig.applyRuntime(url: stored.url, anonKey: stored.anonKey);
+  }
+
+  if (AppConfig.hasSupabase) {
+    try {
+      await Supabase.initialize(
+        url: AppConfig.supabaseUrl,
+        publishableKey: AppConfig.supabaseAnonKey,
+      );
+    } catch (error) {
+      // A stored project that no longer answers must not brick the boot: fall
+      // back to demo mode and let the user re-link from `/connect`.
+      AppConfig.clearRuntime();
+      debugPrint('Supabase init failed: $error');
+    }
+  }
+
+  // The tab/vehicle hierarchy comes from the file the admin dashboard imports,
+  // so both sides use the same keys; missing artwork falls back to the built-in
+  // palette and vector illustrations.
+  await ServiceArtCatalog.load();
+  // Remote switches (e.g. `use_new_shells`); defaults keep the current UI.
+  await FeatureFlags.applyRemote();
+  await ThemeSettings.applyRemote();
+  await ThemeSettings.applyRemoteFonts();
+  await TierColorSettings.applyRemote();
+  await ServiceArtSettings.applyRemote();
+  await VehicleOptionsSettings.applyRemote();
+  await VehicleDetailsSettings.applyRemote();
+  await BookingRules.applyRemote();
+  await MarketZones.applyRemote();
+
+  // Notifications are best-effort: a missing Firebase config must never block startup.
+  unawaited(NotificationService().initialise());
+
+  // `FlutterError.onError` covers build/layout errors; this zone covers the
+  // futures nobody awaited. Both reach the same scrubbed logger and reporter.
+  runZonedGuarded(
+    () => runApp(const ProviderScope(child: TawsellniApp())),
+    AppErrorBoundary.reportAsync,
+  );
+}
+
+class TawsellniApp extends ConsumerWidget {
+  const TawsellniApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeMode themeMode = ref.watch(themeModeProvider);
+    final double textScale = ref.watch(textScaleProvider);
+    final ThemePreferences typography = ref.watch(themePreferencesProvider);
+    final router = ref.watch(routerProvider);
+    final Locale locale = ref.watch(localeProvider);
+
+    // `tawsila://ride/<id>` / `tawsila://order/<id>`; a foreign scheme never
+    // reaches the router (DeepLinkHandler.parse).
+    ref.listen<AsyncValue<DeepLinkTarget>>(deepLinkStreamProvider, (
+      AsyncValue<DeepLinkTarget>? _,
+      AsyncValue<DeepLinkTarget> next,
+    ) {
+      final DeepLinkTarget? target = next.value;
+      if (target != null) router.go(target.route);
+    });
+
+    return MaterialApp.router(
+      // Rebuilt from scratch when a project is linked or unlinked.
+      key: ValueKey<int>(ref.watch(appGenerationProvider)),
+      title: 'توصّلني',
+      debugShowCheckedModeBanner: false,
+      routerConfig: router,
+      themeMode: themeMode,
+      theme: AppTheme.light(
+        textScale: textScale,
+        fontFamily: typography.fontFamily,
+        fontScale: typography.safeScale,
+      ),
+      darkTheme: AppTheme.dark(
+        textScale: textScale,
+        fontFamily: typography.fontFamily,
+        fontScale: typography.safeScale,
+      ),
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      builder: (BuildContext context, Widget? child) {
+        final MediaQueryData media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(textScale.clamp(1, 1.6)),
+          ),
+          child: Directionality(
+            textDirection: AppLocalizations.directionOf(locale),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
+    );
+  }
+}

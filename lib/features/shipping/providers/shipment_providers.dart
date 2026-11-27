@@ -1,0 +1,242 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/config/environment.dart';
+import '../../../core/config/feature_flags.dart';
+import '../../../core/logic/tier_detector.dart';
+import '../../../core/network/supabase_providers.dart';
+import '../../../core/realtime/poll_fallback.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../../rides/domain/entities/ride_models.dart';
+import '../data/demo_shipment_repository.dart';
+import '../data/shipment_repository.dart';
+import '../data/supabase_shipment_repository.dart';
+import '../domain/entities/shipment_models.dart';
+import '../domain/ship_pricing.dart';
+
+/// Demo mode (or a signed-out session) keeps the in-memory repository; with
+/// credentials the rider-scoped Supabase one is used.
+final Provider<ShipmentRepository> shipmentRepositoryProvider = Provider<ShipmentRepository>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  final String? userId = ref.watch(currentUserProvider)?.id;
+  if (!EnvironmentConfig.useBackend ||
+      AppConfig.demoMode ||
+      client == null ||
+      userId == null) {
+    final DemoShipmentRepository demo = DemoShipmentRepository();
+    ref.onDispose(demo.dispose);
+    return demo;
+  }
+  return SupabaseShipmentRepository(client: client, userId: userId);
+});
+
+/// One shipment, straight from the repository stream. Kept for callers that want
+/// the subscription itself; the tracking screen reads [shipmentLiveProvider].
+final StreamProviderFamily<Shipment?, String> shipmentByIdProvider =
+    StreamProvider.family<Shipment?, String>(
+  (ref, String shipmentId) => ref.watch(shipmentRepositoryProvider).watchShipment(shipmentId),
+);
+
+/// What `ShipTrackingScreen` actually reads (DEBT-013): the realtime stream when
+/// `realtime_enabled` is on, the 3-second poll otherwise — and the poll again if
+/// the channel errors (not in the publication, RLS, dropped socket).
+final StreamProviderFamily<Shipment?, String> shipmentLiveProvider =
+    StreamProvider.family<Shipment?, String>((ref, String shipmentId) {
+  final ShipmentRepository repository = ref.watch(shipmentRepositoryProvider);
+  if (!FeatureFlags.realtimeEnabled) return _pollShipment(repository, shipmentId);
+  return withPollFallback<Shipment?>(
+    repository.watchShipment(shipmentId),
+    () => _pollShipment(repository, shipmentId),
+  );
+});
+
+Stream<Shipment?> _pollShipment(ShipmentRepository repository, String shipmentId) async* {
+  yield await repository.watchShipment(shipmentId).first;
+  await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
+    yield await repository.watchShipment(shipmentId).first;
+  }
+}
+
+/// The rider's newest live shipment (home shortcut and tests).
+final StreamProvider<Shipment?> currentShipmentProvider = StreamProvider<Shipment?>((ref) {
+  final ShipmentRepository repository = ref.watch(shipmentRepositoryProvider);
+  if (!FeatureFlags.realtimeEnabled) return _pollCurrentShipment(repository);
+  return withPollFallback<Shipment?>(
+    repository.watchCurrentShipment(),
+    () => _pollCurrentShipment(repository),
+  );
+});
+
+Stream<Shipment?> _pollCurrentShipment(ShipmentRepository repository) async* {
+  yield await repository.watchCurrentShipment().first;
+  await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
+    yield await repository.watchCurrentShipment().first;
+  }
+}
+
+/// The freight fare calculator; a test override changes every price on screen.
+final Provider<ShipPricingCalculator> shipPricingProvider =
+    Provider<ShipPricingCalculator>((ref) => const ShipPricingCalculator());
+
+/// «الآن» أو «مجدول» on the booking form.
+enum ShipScheduleMode { now, scheduled }
+
+/// What the shipping form has collected so far.
+class ShipmentBookingState {
+  const ShipmentBookingState({
+    this.from = RidePlace.none,
+    this.to = RidePlace.none,
+    this.size = ShipmentSize.medium,
+    this.vehicleKey = '',
+    this.addOnKeys = const <String>{},
+    this.scheduleMode = ShipScheduleMode.now,
+    this.scheduledAt,
+    this.paymentMethod,
+  });
+
+  final RidePlace from;
+  final RidePlace to;
+  final ShipmentSize size;
+  final String vehicleKey;
+
+  /// Keys whose checkbox is ticked, including add-ons the current tier does not
+  /// offer (they are ignored by the quote, so switching tier back restores them).
+  final Set<String> addOnKeys;
+  final ShipScheduleMode scheduleMode;
+  final DateTime? scheduledAt;
+  final String? paymentMethod;
+
+  bool get hasRoute => !from.isEmpty && !to.isEmpty;
+
+  bool get hasSchedule => scheduleMode == ShipScheduleMode.now || scheduledAt != null;
+
+  ShipmentBookingState copyWith({
+    RidePlace? from,
+    RidePlace? to,
+    ShipmentSize? size,
+    String? vehicleKey,
+    Set<String>? addOnKeys,
+    ShipScheduleMode? scheduleMode,
+    Object? scheduledAt = _sentinel,
+    Object? paymentMethod = _sentinel,
+  }) =>
+      ShipmentBookingState(
+        from: from ?? this.from,
+        to: to ?? this.to,
+        size: size ?? this.size,
+        vehicleKey: vehicleKey ?? this.vehicleKey,
+        addOnKeys: addOnKeys ?? this.addOnKeys,
+        scheduleMode: scheduleMode ?? this.scheduleMode,
+        scheduledAt:
+            identical(scheduledAt, _sentinel) ? this.scheduledAt : scheduledAt as DateTime?,
+        paymentMethod: identical(paymentMethod, _sentinel)
+            ? this.paymentMethod
+            : paymentMethod as String?,
+      );
+
+  static const Object _sentinel = Object();
+}
+
+class ShipmentBookingController extends Notifier<ShipmentBookingState> {
+  @override
+  ShipmentBookingState build() => ShipmentBookingState(
+        addOnKeys: ShipmentAddOnCatalog.defaultsFor(RideTier.intra),
+      );
+
+  void setFrom(RidePlace place) => state = state.copyWith(from: place);
+
+  void setTo(RidePlace place) => state = state.copyWith(to: place);
+
+  void setSize(ShipmentSize size) => state = state.copyWith(size: size);
+
+  void selectVehicle(String key) => state = state.copyWith(vehicleKey: key);
+
+  void toggleAddOn(String key) {
+    final Set<String> next = Set<String>.from(state.addOnKeys);
+    if (!next.remove(key)) next.add(key);
+    state = state.copyWith(addOnKeys: next);
+  }
+
+  void setAddOns(Set<String> keys) => state = state.copyWith(addOnKeys: Set<String>.from(keys));
+
+  void useNow() => state = state.copyWith(
+        scheduleMode: ShipScheduleMode.now,
+        scheduledAt: null,
+      );
+
+  /// Switches to «مجدول» before a date has been picked; the CTA stays disabled
+  /// until [useSchedule] is called with a real slot.
+  void useScheduledMode() => state = state.copyWith(scheduleMode: ShipScheduleMode.scheduled);
+
+  void useSchedule(DateTime at) => state = state.copyWith(
+        scheduleMode: ShipScheduleMode.scheduled,
+        scheduledAt: at,
+      );
+
+  void setPaymentMethod(String? code) => state = state.copyWith(paymentMethod: code);
+
+  void reset() => state = ShipmentBookingState(
+        addOnKeys: ShipmentAddOnCatalog.defaultsFor(RideTier.intra),
+      );
+}
+
+final NotifierProvider<ShipmentBookingController, ShipmentBookingState> shipBookingProvider =
+    NotifierProvider<ShipmentBookingController, ShipmentBookingState>(
+  ShipmentBookingController.new,
+);
+
+/// The tier of the route being planned, or `null` until both ends are picked.
+final Provider<RideTier?> shipTierProvider = Provider<RideTier?>((ref) {
+  final ShipmentBookingState draft = ref.watch(shipBookingProvider);
+  if (!draft.hasRoute) return null;
+  return detectTier(draft.from.asLocation, draft.to.asLocation);
+});
+
+/// Straight-line distance of the route being planned, in kilometres.
+final Provider<double> shipDistanceProvider = Provider<double>((ref) {
+  final ShipmentBookingState draft = ref.watch(shipBookingProvider);
+  if (!draft.hasRoute) return 0;
+  return distanceKm(draft.from.asLocation, draft.to.asLocation);
+});
+
+/// Freight vehicles allowed for the current tier (empty before the tier exists).
+final Provider<List<ShipVehicle>> shipVehiclesProvider = Provider<List<ShipVehicle>>((ref) {
+  final RideTier? tier = ref.watch(shipTierProvider);
+  if (tier == null) return const <ShipVehicle>[];
+  return ShipVehicleCatalog.forTier(tier);
+});
+
+/// The selected vehicle, defaulting to the first card of the tier.
+final Provider<ShipVehicle?> shipVehicleProvider = Provider<ShipVehicle?>((ref) {
+  final List<ShipVehicle> vehicles = ref.watch(shipVehiclesProvider);
+  if (vehicles.isEmpty) return null;
+  final String selected = ref.watch(shipBookingProvider).vehicleKey;
+  for (final ShipVehicle vehicle in vehicles) {
+    if (vehicle.key == selected) return vehicle;
+  }
+  return vehicles.first;
+});
+
+/// Add-ons offered for the current tier.
+final Provider<List<ShipmentAddOn>> shipAddOnsProvider = Provider<List<ShipmentAddOn>>((ref) {
+  final RideTier? tier = ref.watch(shipTierProvider);
+  if (tier == null) return const <ShipmentAddOn>[];
+  return ShipmentAddOnCatalog.forTier(tier);
+});
+
+/// The fare card of the current selection, or `null` before a route exists.
+final Provider<ShipQuote?> shipQuoteProvider = Provider<ShipQuote?>((ref) {
+  final RideTier? tier = ref.watch(shipTierProvider);
+  final ShipVehicle? vehicle = ref.watch(shipVehicleProvider);
+  if (tier == null || vehicle == null) return null;
+  return ref.watch(shipPricingProvider).quote(
+        vehicle: vehicle,
+        size: ref.watch(shipBookingProvider).size,
+        distanceKm: ref.watch(shipDistanceProvider),
+        tier: tier,
+        addOnKeys: ref.watch(shipBookingProvider).addOnKeys,
+      );
+});

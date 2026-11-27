@@ -1,0 +1,186 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/arabic_digits.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../domain/entities/product_model.dart';
+
+/// `42 ج.م` — whole pounds keep no decimals; anything with piastres keeps two.
+String groceryMoney(double value) {
+  final String digits = value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(2);
+  return '${ArabicDigits.toArabic(digits)} ج.م';
+}
+
+/// Maps the admin-editable icon name to a Material icon with a safe fallback.
+IconData groceryIcon(String name) => switch (name) {
+      'eco' => Icons.eco_rounded,
+      'egg' => Icons.egg_rounded,
+      'bakery_dining' => Icons.bakery_dining_rounded,
+      'local_drink' => Icons.local_drink_rounded,
+      'cleaning_services' => Icons.cleaning_services_rounded,
+      'rice_bowl' => Icons.rice_bowl_rounded,
+      _ => Icons.shopping_basket_rounded,
+    };
+
+/// Product image with a branded placeholder: the demo catalogue has no photos,
+/// and a broken URL must never leave an empty grey box.
+class GroceryImage extends StatelessWidget {
+  const GroceryImage({super.key, this.url, this.height = 90, this.icon});
+
+  final String? url;
+  final double height;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    // No explicit width: the placeholder fills whatever the parent allows (a
+    // grid cell, a hero area) and stays bounded inside a Row such as the cart
+    // line, which wraps it in a SizedBox.
+    final Widget placeholder = Container(
+      height: height,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: <Color>[AppColors.primarySoft, AppColors.surfaceMuted],
+        ),
+        borderRadius: AppRadius.mdAll,
+      ),
+      child: Icon(icon ?? Icons.shopping_basket_rounded, size: height * 0.42, color: AppColors.primary),
+    );
+    final String? source = url;
+    if (source == null || source.isEmpty) return placeholder;
+    return ClipRRect(
+      borderRadius: AppRadius.mdAll,
+      child: Image.network(
+        source,
+        height: height,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => placeholder,
+      ),
+    );
+  }
+}
+
+/// One tile of the two-column catalogue grid.
+class GroceryProductCard extends StatelessWidget {
+  const GroceryProductCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    required this.onAdd,
+  });
+
+  final GroceryProduct product;
+  final VoidCallback onTap;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: ValueKey<String>('grocery-product-${product.id}'),
+      padding: const EdgeInsets.all(AppSpacing.s8),
+      onTap: onTap,
+      semanticLabel: '${product.name}، ${groceryMoney(product.price)}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          GroceryImage(url: product.imageUrl, height: 88),
+          AppSpacing.h8,
+          Text(
+            product.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.body13(AppColors.textPrimary),
+          ),
+          const Spacer(),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  groceryMoney(product.price),
+                  style: AppTextStyles.h4(AppColors.textPrimary),
+                ),
+              ),
+              Semantics(
+                button: true,
+                enabled: onAdd != null,
+                label: 'أضف ${product.name} للسلة',
+                child: InkWell(
+                  key: ValueKey<String>('grocery-add-${product.id}'),
+                  borderRadius: AppRadius.smAll,
+                  onTap: onAdd,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: onAdd == null ? AppColors.surfaceMuted : AppColors.secondary,
+                      borderRadius: AppRadius.smAll,
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 20,
+                      color: onAdd == null ? AppColors.textTertiary : Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `label … value` row used by both money summaries.
+class GrocerySummaryRow extends StatelessWidget {
+  const GrocerySummaryRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.valueKey,
+    this.highlight = false,
+    this.negative = false,
+  });
+
+  final String label;
+  final String value;
+  final String? valueKey;
+  final bool highlight;
+  final bool negative;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = negative
+        ? AppColors.success
+        : highlight
+            ? AppColors.textPrimary
+            : AppColors.textSecondary;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+      child: Row(
+        children: <Widget>[
+          Text(
+            label,
+            style: highlight
+                ? AppTextStyles.h4(color)
+                : AppTextStyles.body13(AppColors.textSecondary),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            key: valueKey == null ? null : ValueKey<String>(valueKey!),
+            style: highlight ? AppTextStyles.h3(color) : AppTextStyles.body13(color),
+          ),
+        ],
+      ),
+    );
+  }
+}

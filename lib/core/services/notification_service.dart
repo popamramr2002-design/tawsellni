@@ -1,0 +1,97 @@
+import 'dart:convert';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+/// Push + local notifications.
+///
+/// FCM needs `google-services.json` / `GoogleService-Info.plist` (never committed).
+/// When Firebase is not configured the service stays silent instead of crashing the
+/// app, and in-app notification rows still work through the database table.
+class NotificationService {
+  NotificationService();
+
+  final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
+  bool _initialised = false;
+
+  static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
+    'tawsellni_default',
+    'توصّلني',
+    description: 'تحديثات الطلبات والرحلات والوثائق',
+    importance: Importance.high,
+  );
+
+  Future<void> initialise() async {
+    if (_initialised) return;
+    _initialised = true;
+    try {
+      const InitializationSettings settings = InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(),
+      );
+      await _local.initialize(settings);
+      await _local
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(_channel);
+      await _local
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    } catch (error) {
+      debugPrint('local notifications unavailable: $error');
+    }
+
+    if (kIsWeb) return;
+    try {
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      await FirebaseMessaging.instance.requestPermission();
+      FirebaseMessaging.onMessage.listen(_onForegroundMessage);
+    } catch (error) {
+      debugPrint('Firebase messaging unavailable (missing config?): $error');
+    }
+  }
+
+  Future<String?> token() async {
+    if (kIsWeb) return null;
+    try {
+      if (Firebase.apps.isEmpty) return null;
+      return await FirebaseMessaging.instance.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _onForegroundMessage(RemoteMessage message) async {
+    final RemoteNotification? notification = message.notification;
+    if (notification == null) return;
+    await show(
+      title: notification.title ?? 'توصّلني',
+      body: notification.body ?? '',
+      payload: jsonEncode(message.data),
+    );
+  }
+
+  Future<void> show({required String title, required String body, String? payload}) async {
+    try {
+      await _local.show(
+        title.hashCode,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channel.id,
+            _channel.name,
+            channelDescription: _channel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: payload,
+      );
+    } catch (error) {
+      debugPrint('notification show failed: $error');
+    }
+  }
+}

@@ -1,0 +1,91 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/di/app_providers.dart';
+import '../../../rides/domain/pricing_rules.dart';
+import '../../../rides/providers/ride_providers.dart';
+import '../../../docs/domain/entities/captain_document.dart';
+import '../../../rider_orders/domain/entities/offer_and_trip.dart';
+import '../../../rider_orders/domain/entities/ride_request.dart';
+import '../../domain/commission.dart';
+import '../../domain/entities/captain_models.dart';
+import '../../domain/entities/captain_stats.dart';
+
+final FutureProvider<CaptainProfile> captainProfileProvider = FutureProvider<CaptainProfile>(
+  (ref) => ref.watch(captainRepositoryProvider).profile(),
+);
+
+final FutureProvider<List<CaptainLevel>> captainLevelsProvider =
+    FutureProvider<List<CaptainLevel>>((ref) => ref.watch(captainRepositoryProvider).levels());
+
+final FutureProvider<List<RideRequest>> nearbyRequestsProvider =
+    FutureProvider<List<RideRequest>>((ref) => ref.watch(captainRepositoryProvider).nearbyRequests());
+
+final FutureProvider<List<RideRequest>> scheduledRequestsProvider =
+    FutureProvider<List<RideRequest>>((ref) => ref.watch(captainRepositoryProvider).scheduledRequests());
+
+final FutureProvider<Trip?> activeTripProvider =
+    FutureProvider<Trip?>((ref) => ref.watch(captainRepositoryProvider).activeTrip());
+
+final FutureProvider<List<({int stars, String? comment, DateTime? date, String? from})>>
+    ratingsArchiveProvider = FutureProvider<
+        List<({int stars, String? comment, DateTime? date, String? from})>>(
+  (ref) => ref.watch(captainRepositoryProvider).ratings(),
+);
+
+final FutureProvider<List<Violation>> violationsProvider =
+    FutureProvider<List<Violation>>((ref) => ref.watch(captainRepositoryProvider).violations());
+
+final FutureProvider<DocumentSummary> documentsSummaryProvider =
+    FutureProvider<DocumentSummary>((ref) => ref.watch(documentsRepositoryProvider).summary());
+
+final FutureProvider<VehicleInfo?> vehicleProvider =
+    FutureProvider<VehicleInfo?>((ref) => ref.watch(documentsRepositoryProvider).vehicle());
+
+/// Step 10: one aggregate per window, computed in the repository.
+final FutureProviderFamily<CaptainStats, CaptainPeriod> captainStatsProvider =
+    FutureProvider.family<CaptainStats, CaptainPeriod>(
+  (ref, CaptainPeriod period) => ref.watch(captainRepositoryProvider).stats(period),
+);
+
+/// Commission base rate from `app_settings.pricing_rules` when the row exists
+/// (DEBT-028), otherwise the shipped 10%. The level discount still comes from
+/// the captain's level, exactly like `commission_rate_for()` in SQL.
+final Provider<CommissionCalculator> commissionCalculatorProvider =
+    Provider<CommissionCalculator>((ref) {
+  final PricingRules rules =
+      ref.watch(pricingRulesProvider).valueOrNull ?? PricingRules.defaults;
+  return CommissionCalculator(baseRate: rules.commissionBaseRate);
+});
+
+/// Body of the "go online" switch: enforces document approval before offers can flow.
+class CaptainAvailability extends StateNotifier<AsyncValue<bool>> {
+  CaptainAvailability(this._ref) : super(const AsyncValue<bool>.data(false)) {
+    _sync();
+  }
+
+  final Ref _ref;
+
+  Future<void> _sync() async {
+    try {
+      final CaptainProfile profile = await _ref.read(captainProfileProvider.future);
+      if (mounted) state = AsyncValue<bool>.data(profile.active);
+    } catch (error, stack) {
+      if (mounted) state = AsyncValue<bool>.error(error, stack);
+    }
+  }
+
+  Future<void> toggle(bool value) async {
+    final AsyncValue<bool> previous = state;
+    state = AsyncValue<bool>.data(value);
+    try {
+      await _ref.read(captainRepositoryProvider).setActive(value);
+      _ref.invalidate(captainProfileProvider);
+    } catch (error) {
+      state = previous;
+      rethrow;
+    }
+  }
+}
+
+final StateNotifierProvider<CaptainAvailability, AsyncValue<bool>> captainAvailabilityProvider =
+    StateNotifierProvider<CaptainAvailability, AsyncValue<bool>>(CaptainAvailability.new);

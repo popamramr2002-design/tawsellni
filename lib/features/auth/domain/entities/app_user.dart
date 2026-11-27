@@ -1,0 +1,120 @@
+import '../../../../core/utils/json_utils.dart';
+
+enum UserRole { rider, captain, admin }
+
+extension UserRoleX on UserRole {
+  String get label => switch (this) {
+        UserRole.rider => 'عميل',
+        UserRole.captain => 'كابتن',
+        UserRole.admin => 'إدارة',
+      };
+}
+
+class AppUser {
+  const AppUser({
+    required this.id,
+    required this.phone,
+    this.role = UserRole.rider,
+    this.name,
+    this.photoUrl,
+    this.nationality,
+    this.birthDate,
+    this.gender,
+    this.rating = 5,
+    this.ratingsCount = 0,
+    this.status = 'active',
+    this.lastOtpChannel = 'whatsapp',
+    this.roleSelected = false,
+  });
+
+  final String id;
+  final String phone;
+  final UserRole role;
+  final String? name;
+  final String? photoUrl;
+  final String? nationality;
+  final DateTime? birthDate;
+
+  /// `male` | `female` | `null` (unknown — `users.gender`, migration 0032).
+  final String? gender;
+
+  final double rating;
+  final int ratingsCount;
+  final String status;
+  final String lastOtpChannel;
+  final bool roleSelected;
+
+  bool get isNew => name == null || name!.trim().isEmpty;
+  bool get needsRoleSelection => !roleSelected;
+  bool get isCaptain => role == UserRole.captain;
+
+  bool get isFemale => gender == 'female';
+  bool get isAdmin => role == UserRole.admin;
+  bool get isBlocked => status == 'suspended';
+
+  factory AppUser.fromMap(Map<String, dynamic> map) => AppUser(
+        id: Json.str(map['id']),
+        phone: Json.str(map['phone']),
+        role: enumByName(UserRole.values, map['role'], UserRole.rider),
+        name: Json.strOrNull(map['name']),
+        photoUrl: Json.strOrNull(map['photo_url']),
+        nationality: Json.strOrNull(map['nationality']),
+        birthDate: Json.dateOrNull(map['birth_date']),
+        gender: Json.strOrNull(map['gender']),
+        rating: Json.dbl(map['rating'], 5),
+        ratingsCount: Json.integer(map['ratings_count']),
+        status: Json.str(map['status'], 'active'),
+        lastOtpChannel: Json.str(map['last_otp_channel'], 'whatsapp'),
+        roleSelected: Json.boolean(map['role_selected']),
+      );
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'id': id,
+        'phone': phone,
+        'role': role.name,
+        'name': name,
+        'photo_url': photoUrl,
+        'nationality': nationality,
+        'birth_date': birthDate?.toIso8601String().split('T').first,
+        'gender': gender,
+        'rating': rating,
+        'ratings_count': ratingsCount,
+        'status': status,
+        'last_otp_channel': lastOtpChannel,
+        'role_selected': roleSelected,
+      };
+
+  AppUser copyWith({
+    String? name,
+    String? photoUrl,
+    UserRole? role,
+    String? nationality,
+    DateTime? birthDate,
+    String? gender,
+    String? lastOtpChannel,
+    String? status,
+    bool? roleSelected,
+  }) =>
+      AppUser(
+        id: id,
+        phone: phone,
+        role: role ?? this.role,
+        name: name ?? this.name,
+        photoUrl: photoUrl ?? this.photoUrl,
+        nationality: nationality ?? this.nationality,
+        birthDate: birthDate ?? this.birthDate,
+        gender: gender ?? this.gender,
+        rating: rating,
+        ratingsCount: ratingsCount,
+        status: status ?? this.status,
+        lastOtpChannel: lastOtpChannel ?? this.lastOtpChannel,
+        roleSelected: roleSelected ?? this.roleSelected,
+      );
+}
+
+enum OtpChannel { whatsapp, sms }
+
+extension OtpChannelX on OtpChannel {
+  String get label => this == OtpChannel.whatsapp ? 'واتساب' : 'رسالة قصيرة';
+  String get apiValue => name;
+}

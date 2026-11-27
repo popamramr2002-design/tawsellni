@@ -1,0 +1,173 @@
+import '../../../../core/utils/json_utils.dart';
+
+/// Monthly level tier. `commissionDiscount` is subtracted from the company's base rate.
+class CaptainLevel {
+  const CaptainLevel({
+    required this.id,
+    required this.name,
+    this.minTrips = 0,
+    this.maxComplaints = 1000,
+    this.commissionDiscount = 0,
+    this.sort = 0,
+  });
+
+  final String id;
+  final String name;
+  final int minTrips;
+  final int maxComplaints;
+  final double commissionDiscount;
+  final int sort;
+
+  factory CaptainLevel.fromMap(Map<String, dynamic> map) => CaptainLevel(
+        id: Json.str(map['id']),
+        name: Json.str(map['name']),
+        minTrips: Json.integer(map['min_trips']),
+        maxComplaints: Json.integer(map['max_complaints'], 1000),
+        commissionDiscount: Json.dbl(map['commission_discount']),
+        sort: Json.integer(map['sort']),
+      );
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'name': name,
+        'min_trips': minTrips,
+        'max_complaints': maxComplaints,
+        'commission_discount': commissionDiscount,
+        'sort': sort,
+      };
+
+  static const List<CaptainLevel> fallback = <CaptainLevel>[
+    CaptainLevel(id: 'starter', name: 'مبتدئ', minTrips: 0, maxComplaints: 1000, sort: 1),
+    CaptainLevel(id: 'bronze', name: 'برونزي', minTrips: 15, maxComplaints: 3, commissionDiscount: 3, sort: 2),
+    CaptainLevel(id: 'silver', name: 'فضي', minTrips: 40, maxComplaints: 2, commissionDiscount: 5, sort: 3),
+    CaptainLevel(id: 'gold', name: 'ذهبي', minTrips: 70, maxComplaints: 1, commissionDiscount: 8, sort: 4),
+    CaptainLevel(id: 'diamond', name: 'ماسي', minTrips: 90, maxComplaints: 0, commissionDiscount: 12, sort: 5),
+  ];
+}
+
+class CaptainProfile {
+  const CaptainProfile({
+    required this.userId,
+    required this.name,
+    this.photoUrl,
+    this.phone,
+    this.rating = 5,
+    this.tripsCount = 0,
+    this.complaintsCount = 0,
+    this.experienceYears = 0,
+    this.active = false,
+    this.docsVerified = false,
+    this.blockedUntil,
+    this.level,
+    this.vehicle,
+  });
+
+  final String userId;
+  final String name;
+  final String? photoUrl;
+  final String? phone;
+  final double rating;
+  final int tripsCount;
+  final int complaintsCount;
+  final int experienceYears;
+  final bool active;
+  final bool docsVerified;
+  final DateTime? blockedUntil;
+  final CaptainLevel? level;
+  final VehicleInfo? vehicle;
+
+  bool get isBlocked => blockedUntil != null && blockedUntil!.isAfter(DateTime.now());
+  String get levelName => level?.name ?? 'مبتدئ';
+
+  factory CaptainProfile.fromMap(Map<String, dynamic> map) {
+    final Map<String, dynamic> user = Json.map(map['users']);
+    final Map<String, dynamic> level = Json.map(map['levels']);
+    final List<Map<String, dynamic>> vehicles = Json.maps(map['vehicles']);
+    return CaptainProfile(
+      userId: Json.str(map['user_id'] ?? user['id']),
+      name: Json.str(user['name']),
+      photoUrl: Json.strOrNull(user['photo_url']),
+      phone: Json.strOrNull(user['phone']),
+      rating: Json.dbl(user['rating'], 5),
+      tripsCount: Json.integer(map['trips_count']),
+      complaintsCount: Json.integer(map['complaints_count']),
+      experienceYears: Json.integer(map['experience_years']),
+      active: Json.boolean(map['active']),
+      docsVerified: Json.boolean(map['docs_verified']),
+      blockedUntil: Json.dateOrNull(map['blocked_until']),
+      level: level.isEmpty ? null : CaptainLevel.fromMap(level),
+      vehicle: vehicles.isEmpty ? null : VehicleInfo.fromMap(vehicles.first),
+    );
+  }
+
+  static const CaptainProfile empty = CaptainProfile(userId: '', name: '');
+}
+
+class VehicleInfo {
+  const VehicleInfo({
+    required this.id,
+    this.type = 'private',
+    this.brand = '',
+    this.model = '',
+    this.plate = '',
+    this.color = '',
+    this.year,
+    this.chassis = '',
+    this.motor = '',
+    this.verified = false,
+  });
+
+  final String id;
+  final String type;
+  final String brand;
+  final String model;
+  final String plate;
+  final String color;
+  final int? year;
+  final String chassis;
+  final String motor;
+  final bool verified;
+
+  static const Map<String, String> typeLabels = <String, String>{
+    'private': 'ملاكي',
+    'van': 'فان',
+    'fine': 'كيوت',
+    'scooter': 'سكوتر',
+    'tricycle': 'تروسيكل',
+    'quarter_ton': 'ربع نقل',
+    'half_ton': 'نص نقل',
+  };
+
+  String get typeLabel => typeLabels[type] ?? type;
+  String get summary => '$brand $model • $plate';
+
+  factory VehicleInfo.fromMap(Map<String, dynamic> map) => VehicleInfo(
+        id: Json.str(map['id']),
+        type: Json.str(map['type'], 'private'),
+        brand: Json.str(map['brand']),
+        model: Json.str(map['model']),
+        plate: Json.str(map['plate']),
+        color: Json.str(map['color']),
+        year: map['year'] == null ? null : Json.integer(map['year']),
+        chassis: Json.str(map['chassis']),
+        motor: Json.str(map['motor']),
+        verified: Json.boolean(map['verified']),
+      );
+}
+
+class Violation {
+  const Violation({required this.id, required this.type, this.note, this.createdAt, this.blockDays = 0});
+
+  final String id;
+  final String type;
+  final String? note;
+  final DateTime? createdAt;
+  final int blockDays;
+
+  factory Violation.fromMap(Map<String, dynamic> map) => Violation(
+        id: Json.str(map['id']),
+        type: Json.str(map['type']),
+        note: Json.strOrNull(map['note']),
+        createdAt: Json.dateOrNull(map['created_at']),
+        blockDays: Json.integer(map['block_days']),
+      );
+}

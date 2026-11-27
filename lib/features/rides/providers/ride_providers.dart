@@ -1,0 +1,263 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/config/environment.dart';
+import '../../../core/config/feature_flags.dart';
+import '../../../core/logic/tier_detector.dart';
+import '../../../core/network/supabase_providers.dart';
+import '../../../core/realtime/location_broadcast.dart';
+import '../../../core/realtime/poll_fallback.dart';
+import '../../../core/services/location_service.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../data/demo_ride_repository.dart';
+import '../data/pricing_repository.dart';
+import '../data/ride_repository.dart';
+import '../data/supabase_ride_repository.dart';
+import '../domain/entities/ride_models.dart';
+import '../domain/pricing_rules.dart';
+import '../domain/ride_pricing.dart';
+import '../domain/ride_vehicles.dart';
+
+/// Demo mode (or a signed-out session) keeps the in-memory repository; with
+/// credentials the rider-scoped Supabase one is the only source.
+final Provider<RideRepository> rideRepositoryProvider = Provider<RideRepository>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  final String? userId = ref.watch(currentUserProvider)?.id;
+  if (!EnvironmentConfig.useBackend ||
+      AppConfig.demoMode ||
+      client == null ||
+      userId == null) {
+    final DemoRideRepository demo = DemoRideRepository();
+    ref.onDispose(demo.dispose);
+    return demo;
+  }
+  return SupabaseRideRepository(client: client, userId: userId);
+});
+
+/// Geolocation used by «استخدام موقعي الحالي»; overridden in tests so no
+/// platform channel is reached.
+final Provider<LocationService> locationServiceProvider =
+    Provider<LocationService>((ref) => const LocationService());
+
+/// Whether the maps draw real OpenStreetMap tiles. Tests (and a device with no
+/// network budget) switch it off and get the schematic fallback instead.
+final Provider<bool> mapTilesEnabledProvider = Provider<bool>((ref) => true);
+
+/// Governates of `public.governorates` for the location picker.
+final FutureProvider<List<Governorate>> governoratesProvider =
+    FutureProvider<List<Governorate>>((ref) => ref.watch(rideRepositoryProvider).governorates());
+
+/// Neighborhoods of one governorate.
+final FutureProviderFamily<List<Neighborhood>, String> neighborhoodsProvider =
+    FutureProvider.family<List<Neighborhood>, String>(
+  (ref, String governorateId) => ref.watch(rideRepositoryProvider).neighborhoods(governorateId),
+);
+
+/// One ride, live. Realtime (Supabase stream) when `realtime_enabled` is on,
+/// otherwise a 3-second poll — the fallback the spec asks for.
+final StreamProviderFamily<Ride?, String> rideByIdProvider =
+    StreamProvider.family<Ride?, String>(
+  (ref, String rideId) => ref.watch(rideRepositoryProvider).watchRide(rideId),
+);
+
+/// The provider the tracking screen actually reads: the realtime stream when
+/// `realtime_enabled` is on, the 3-second poll otherwise — and the poll again
+/// if the channel errors out ([withPollFallback]).
+final StreamProviderFamily<Ride?, String> rideLiveProvider =
+    StreamProvider.family<Ride?, String>((ref, String rideId) {
+  final RideRepository repository = ref.watch(rideRepositoryProvider);
+  if (!FeatureFlags.realtimeEnabled) return _pollRide(repository, rideId);
+  return withPollFallback<Ride?>(
+    repository.watchRide(rideId),
+    () => _pollRide(repository, rideId),
+  );
+});
+
+Stream<Ride?> _pollRide(RideRepository repository, String rideId) async* {
+  yield await repository.watchRide(rideId).first;
+  await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
+    yield await repository.watchRide(rideId).first;
+  }
+}
+
+/// The rider's newest live ride (used by the home screen shortcut and tests).
+final StreamProvider<Ride?> currentRideProvider =
+    StreamProvider<Ride?>((ref) => ref.watch(rideRepositoryProvider).watchCurrentRide());
+
+/// The chat thread: realtime subscription when the flag is on, 3-second poll
+/// otherwise (and on a channel error) — the same two paths as the ride itself.
+final StreamProviderFamily<List<RideMessage>, String> rideMessagesProvider =
+    StreamProvider.family<List<RideMessage>, String>((ref, String rideId) {
+  final RideRepository repository = ref.watch(rideRepositoryProvider);
+  if (!FeatureFlags.realtimeEnabled) return _pollMessages(repository, rideId);
+  return withPollFallback<List<RideMessage>>(
+    repository.watchMessages(rideId),
+    () => _pollMessages(repository, rideId),
+  );
+});
+
+Stream<List<RideMessage>> _pollMessages(RideRepository repository, String rideId) async* {
+  yield await repository.watchMessages(rideId).first;
+  await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
+    yield await repository.watchMessages(rideId).first;
+  }
+}
+
+/// The admin's `app_settings.pricing_rules` row. `null` without a project (the
+/// `/connect` screen or a demo build), which keeps every fare on the built-in
+/// [PricingRules.defaults] — the numbers Steps 5–6 shipped.
+final Provider<PricingRepository?> pricingRepositoryProvider =
+    Provider<PricingRepository?>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null || !EnvironmentConfig.useBackend) return null;
+  return PricingRepository(client: client);
+});
+
+/// Always resolves: a missing row, a failed read or demo mode all return
+/// [PricingRules.defaults], so the booking screen never loses its price card.
+final FutureProvider<PricingRules> pricingRulesProvider = FutureProvider<PricingRules>((ref) async {
+  final PricingRepository? repository = ref.watch(pricingRepositoryProvider);
+  if (repository == null) return PricingRules.defaults;
+  try {
+    return await repository.loadRules() ?? PricingRules.defaults;
+  } catch (_) {
+    return PricingRules.defaults;
+  }
+});
+
+/// The calculator reads the stored rules as soon as they arrive; until then (and
+/// on any failure) it uses the defaults, which reproduce the shipped fares.
+final Provider<RidePricingCalculator> ridePricingCalculatorProvider =
+    Provider<RidePricingCalculator>((ref) {
+  final PricingRules rules =
+      ref.watch(pricingRulesProvider).valueOrNull ?? PricingRules.defaults;
+  return RidePricingCalculator(rules: rules);
+});
+
+/// The pricing dependency under the name Step 6 asks for. It is the same
+/// stateless calculator the quote providers use, so a test override of either
+/// provider changes every fare on the booking screen.
+final Provider<RidePricingCalculator> pricingProvider =
+    Provider<RidePricingCalculator>((ref) => ref.watch(ridePricingCalculatorProvider));
+
+/// Peak surge that applies right now; tests override it to `0`.
+final Provider<double> surgeRateProvider = Provider<double>(
+  (ref) => ref.watch(pricingProvider).surgeRateAt(DateTime.now()),
+);
+
+/// What the booking screen has collected so far.
+class RideBookingState {
+  const RideBookingState({
+    this.from = RidePlace.none,
+    this.to = RidePlace.none,
+    this.vehicleKey = '',
+    this.paymentMethod,
+  });
+
+  final RidePlace from;
+  final RidePlace to;
+  final String vehicleKey;
+  final String? paymentMethod;
+
+  bool get hasRoute => !from.isEmpty && !to.isEmpty;
+
+  RideBookingState copyWith({
+    RidePlace? from,
+    RidePlace? to,
+    String? vehicleKey,
+    Object? paymentMethod = _sentinel,
+  }) =>
+      RideBookingState(
+        from: from ?? this.from,
+        to: to ?? this.to,
+        vehicleKey: vehicleKey ?? this.vehicleKey,
+        paymentMethod:
+            identical(paymentMethod, _sentinel) ? this.paymentMethod : paymentMethod as String?,
+      );
+
+  static const Object _sentinel = Object();
+}
+
+class RideBookingController extends Notifier<RideBookingState> {
+  @override
+  RideBookingState build() => const RideBookingState();
+
+  void setFrom(RidePlace place) => state = state.copyWith(from: place);
+
+  void setTo(RidePlace place) => state = state.copyWith(to: place);
+
+  void selectVehicle(String key) => state = state.copyWith(vehicleKey: key);
+
+  void setPaymentMethod(String? code) => state = state.copyWith(paymentMethod: code);
+
+  void reset() => state = const RideBookingState();
+}
+
+final NotifierProvider<RideBookingController, RideBookingState> rideBookingProvider =
+    NotifierProvider<RideBookingController, RideBookingState>(RideBookingController.new);
+
+/// The tier of the route being planned, or `null` until both ends are picked.
+final Provider<RideTier?> bookingTierProvider = Provider<RideTier?>((ref) {
+  final RideBookingState draft = ref.watch(rideBookingProvider);
+  if (!draft.hasRoute) return null;
+  return detectTier(draft.from.asLocation, draft.to.asLocation);
+});
+
+/// Straight-line distance of the route being planned, in kilometres.
+final Provider<double> bookingDistanceProvider = Provider<double>((ref) {
+  final RideBookingState draft = ref.watch(rideBookingProvider);
+  if (!draft.hasRoute) return 0;
+  return distanceKm(draft.from.asLocation, draft.to.asLocation);
+});
+
+/// Vehicle cards allowed for the current tier (empty before the tier exists).
+final Provider<List<RideVehicle>> bookingVehiclesProvider = Provider<List<RideVehicle>>((ref) {
+  final RideTier? tier = ref.watch(bookingTierProvider);
+  if (tier == null) return const <RideVehicle>[];
+  return RideVehicleCatalog.forTier(tier);
+});
+
+/// The selected vehicle, defaulting to the first card of the tier.
+final Provider<RideVehicle?> bookingVehicleProvider = Provider<RideVehicle?>((ref) {
+  final List<RideVehicle> vehicles = ref.watch(bookingVehiclesProvider);
+  if (vehicles.isEmpty) return null;
+  final String selected = ref.watch(rideBookingProvider).vehicleKey;
+  for (final RideVehicle vehicle in vehicles) {
+    if (vehicle.key == selected) return vehicle;
+  }
+  return vehicles.first;
+});
+
+/// ADR-002 — the captain position broadcast (null in demo mode).
+final Provider<LocationBroadcast?> locationBroadcastProvider =
+    Provider<LocationBroadcast?>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null) return null;
+  return LocationBroadcast(client);
+});
+
+/// Live captain positions of one ride. The channel is removed when the screen
+/// stops watching (autoDispose → onCancel in LocationBroadcast).
+final AutoDisposeStreamProviderFamily<LocationBroadcastPayload, String>
+    captainPositionProvider =
+    StreamProvider.autoDispose.family<LocationBroadcastPayload, String>((ref, String rideId) {
+  final LocationBroadcast? broadcast = ref.watch(locationBroadcastProvider);
+  if (broadcast == null) return const Stream<LocationBroadcastPayload>.empty();
+  return broadcast.subscribeToLocation(rideId);
+});
+
+/// The fare card of the current selection, or `null` before a route exists.
+final Provider<RideQuote?> bookingQuoteProvider = Provider<RideQuote?>((ref) {
+  final RideVehicle? vehicle = ref.watch(bookingVehicleProvider);
+  final RideTier? tier = ref.watch(bookingTierProvider);
+  if (vehicle == null || tier == null) return null;
+  return ref.watch(pricingProvider).quote(
+        vehicle: vehicle,
+        distanceKm: ref.watch(bookingDistanceProvider),
+        tier: tier,
+        surgeRate: ref.watch(surgeRateProvider),
+      );
+});

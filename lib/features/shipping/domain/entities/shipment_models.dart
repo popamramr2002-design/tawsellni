@@ -1,0 +1,399 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/logic/tier_detector.dart';
+import '../../../rides/domain/entities/ride_models.dart';
+
+/// The steps a shipment moves through, in order.
+///
+/// `intra` parcels use three (`pending → in_transit → delivered`); `inter` and
+/// `travel` freight use all six, because it passes a hub before the last mile.
+enum ShipmentStatus {
+  pending,
+  pickedUp,
+  inTransit,
+  atHub,
+  outForDelivery,
+  delivered,
+  cancelled,
+}
+
+extension ShipmentStatusX on ShipmentStatus {
+  String get label => switch (this) {
+        ShipmentStatus.pending => 'بانتظار الناقل',
+        ShipmentStatus.pickedUp => 'تم استلام الشحنة',
+        ShipmentStatus.inTransit => 'في الطريق',
+        ShipmentStatus.atHub => 'في مركز الفرز',
+        ShipmentStatus.outForDelivery => 'خارج للتسليم',
+        ShipmentStatus.delivered => 'تم التسليم',
+        ShipmentStatus.cancelled => 'ملغية',
+      };
+
+  String get description => switch (this) {
+        ShipmentStatus.pending => 'نبحث عن ناقل مناسب لشحنتك',
+        ShipmentStatus.pickedUp => 'الناقل استلم الشحنة من نقطة الانطلاق',
+        ShipmentStatus.inTransit => 'الشحنة تتحرك نحو الوجهة',
+        ShipmentStatus.atHub => 'الشحنة في مركز الفرز الرئيسي',
+        ShipmentStatus.outForDelivery => 'مع المندوب في آخر خطوة',
+        ShipmentStatus.delivered => 'وصلت الشحنة إلى المستلم',
+        ShipmentStatus.cancelled => 'أُلغيت الشحنة',
+      };
+
+  /// Value stored in `shipments.status` / `shipment_checkpoints.status`.
+  String get dbValue => switch (this) {
+        ShipmentStatus.pending => 'pending',
+        ShipmentStatus.pickedUp => 'picked_up',
+        ShipmentStatus.inTransit => 'in_transit',
+        ShipmentStatus.atHub => 'at_hub',
+        ShipmentStatus.outForDelivery => 'out_for_delivery',
+        ShipmentStatus.delivered => 'delivered',
+        ShipmentStatus.cancelled => 'cancelled',
+      };
+
+  bool get isLive => this != ShipmentStatus.delivered && this != ShipmentStatus.cancelled;
+
+  /// A parcel can be cancelled only before it starts moving between cities.
+  bool get canCancel => this == ShipmentStatus.pending || this == ShipmentStatus.pickedUp;
+
+  static ShipmentStatus fromDb(Object? value) {
+    switch ('$value') {
+      case 'picked_up':
+      case 'pickedUp':
+        return ShipmentStatus.pickedUp;
+      case 'in_transit':
+      case 'inTransit':
+        return ShipmentStatus.inTransit;
+      case 'at_hub':
+      case 'atHub':
+        return ShipmentStatus.atHub;
+      case 'out_for_delivery':
+      case 'outForDelivery':
+        return ShipmentStatus.outForDelivery;
+      case 'delivered':
+      case 'completed':
+        return ShipmentStatus.delivered;
+      case 'cancelled':
+      case 'expired':
+        return ShipmentStatus.cancelled;
+      default:
+        return ShipmentStatus.pending;
+    }
+  }
+}
+
+/// Which checkpoints a tier walks through. The tracking screen renders exactly
+/// this list, so an `intra` parcel never shows an empty hub step.
+class ShipmentTimeline {
+  const ShipmentTimeline._();
+
+  static List<ShipmentStatus> forTier(RideTier tier) => tier == RideTier.intra
+      ? const <ShipmentStatus>[ShipmentStatus.pending, ShipmentStatus.inTransit, ShipmentStatus.delivered]
+      : const <ShipmentStatus>[
+          ShipmentStatus.pending,
+          ShipmentStatus.pickedUp,
+          ShipmentStatus.inTransit,
+          ShipmentStatus.atHub,
+          ShipmentStatus.outForDelivery,
+          ShipmentStatus.delivered,
+        ];
+
+  /// Index of [status] on the tier's timeline; `-1` for a cancelled shipment.
+  static int indexOf(ShipmentStatus status, RideTier tier) =>
+      status == ShipmentStatus.cancelled ? -1 : forTier(tier).indexOf(status);
+}
+
+/// The four package chips of the booking form.
+enum ShipmentSize { document, small, medium, large }
+
+extension ShipmentSizeX on ShipmentSize {
+  String get label => switch (this) {
+        ShipmentSize.document => 'مستند',
+        ShipmentSize.small => 'صغير',
+        ShipmentSize.medium => 'متوسط',
+        ShipmentSize.large => 'كبير',
+      };
+
+  String get description => switch (this) {
+        ShipmentSize.document => 'حتى 0.5 كجم',
+        ShipmentSize.small => 'حتى 5 كجم',
+        ShipmentSize.medium => 'حتى 20 كجم',
+        ShipmentSize.large => 'حتى 100 كجم',
+      };
+
+  IconData get icon => switch (this) {
+        ShipmentSize.document => Icons.description_rounded,
+        ShipmentSize.small => Icons.inventory_2_rounded,
+        ShipmentSize.medium => Icons.local_shipping_rounded,
+        ShipmentSize.large => Icons.warehouse_rounded,
+      };
+
+  /// Added to the distance fare before the tier multiplier.
+  double get surcharge => switch (this) {
+        ShipmentSize.document => 0,
+        ShipmentSize.small => 5,
+        ShipmentSize.medium => 15,
+        ShipmentSize.large => 35,
+      };
+
+  String get dbValue => name;
+
+  static ShipmentSize fromDb(Object? value) {
+    for (final ShipmentSize size in ShipmentSize.values) {
+      if (size.name == '$value') return size;
+    }
+    return ShipmentSize.medium;
+  }
+}
+
+/// One optional service of the booking form.
+@immutable
+class ShipmentAddOn {
+  const ShipmentAddOn({
+    required this.key,
+    required this.label,
+    required this.description,
+    required this.icon,
+    this.fixedFee = 0,
+    this.percentFee = 0,
+    this.tiers = const <RideTier>[],
+    this.defaultOn = false,
+  });
+
+  final String key;
+  final String label;
+  final String description;
+  final IconData icon;
+
+  /// Flat amount in جنيه, added after the tier multiplier.
+  final double fixedFee;
+
+  /// Fraction of the tier-adjusted subtotal (0.01 = 1%).
+  final double percentFee;
+
+  /// Empty = available on every tier.
+  final List<RideTier> tiers;
+
+  /// Selected when the form first opens.
+  final bool defaultOn;
+
+  bool availableFor(RideTier tier) => tiers.isEmpty || tiers.contains(tier);
+}
+
+class ShipmentAddOnCatalog {
+  const ShipmentAddOnCatalog._();
+
+  static const ShipmentAddOn insurance = ShipmentAddOn(
+    key: 'insurance',
+    label: 'تأمين شامل',
+    description: 'يغطي حتى 5000 ج في حال التلف أو الفقد',
+    icon: Icons.verified_user_rounded,
+    fixedFee: 15,
+    defaultOn: true,
+  );
+
+  static const ShipmentAddOn express = ShipmentAddOn(
+    key: 'express',
+    label: 'توصيل سريع',
+    description: 'خلال 90 دقيقة داخل المدينة',
+    icon: Icons.bolt_rounded,
+    fixedFee: 25,
+    tiers: <RideTier>[RideTier.intra],
+  );
+
+  static const ShipmentAddOn proof = ShipmentAddOn(
+    key: 'proof',
+    label: 'إثبات تسليم',
+    description: 'صورة وتوقيع المستلم عند التسليم',
+    icon: Icons.assignment_turned_in_rounded,
+    fixedFee: 5,
+    defaultOn: true,
+  );
+
+  static const ShipmentAddOn cooling = ShipmentAddOn(
+    key: 'cooling',
+    label: 'تبريد',
+    description: 'صندوق مبرّد للمواد الحساسة',
+    icon: Icons.ac_unit_rounded,
+    fixedFee: 40,
+  );
+
+  static const ShipmentAddOn cashOnDelivery = ShipmentAddOn(
+    key: 'cod',
+    label: 'الدفع عند الاستلام',
+    description: 'نحصّل المبلغ من المستلم (+1%)',
+    icon: Icons.payments_rounded,
+    percentFee: 0.01,
+    tiers: <RideTier>[RideTier.inter, RideTier.travel],
+  );
+
+  static const List<ShipmentAddOn> all = <ShipmentAddOn>[
+    insurance,
+    express,
+    proof,
+    cooling,
+    cashOnDelivery,
+  ];
+
+  /// The add-ons offered for a tier, in display order.
+  static List<ShipmentAddOn> forTier(RideTier tier) =>
+      <ShipmentAddOn>[for (final ShipmentAddOn addOn in all) if (addOn.availableFor(tier)) addOn];
+
+  static ShipmentAddOn? byKey(String key) {
+    for (final ShipmentAddOn addOn in all) {
+      if (addOn.key == key) return addOn;
+    }
+    return null;
+  }
+
+  /// Keys switched on when the form opens for [tier].
+  static Set<String> defaultsFor(RideTier? tier) {
+    if (tier == null) {
+      return <String>{for (final ShipmentAddOn addOn in all) if (addOn.defaultOn) addOn.key};
+    }
+    return <String>{
+      for (final ShipmentAddOn addOn in all)
+        if (addOn.defaultOn && addOn.availableFor(tier)) addOn.key,
+    };
+  }
+}
+
+/// The carrier (ناقل) shown on the tracking card.
+@immutable
+class ShipmentCarrier {
+  const ShipmentCarrier({
+    this.id = '',
+    this.name = 'ناقل',
+    this.photoUrl,
+    this.rating = 5,
+    this.vehicleModel = '',
+    this.plate = '',
+    this.phone = '',
+    this.lat,
+    this.lng,
+  });
+
+  final String id;
+  final String name;
+  final String? photoUrl;
+  final double rating;
+  final String vehicleModel;
+  final String plate;
+  final String phone;
+
+  /// Last reported position; the demo drives a static point.
+  final double? lat;
+  final double? lng;
+
+  bool get hasPosition => lat != null && lng != null;
+
+  String get vehicleLine {
+    final List<String> parts = <String>[
+      if (vehicleModel.isNotEmpty) vehicleModel,
+      if (plate.isNotEmpty) plate,
+    ];
+    return parts.join(' • ');
+  }
+}
+
+/// A shipment as the booking and tracking screens read it.
+///
+/// The transition timestamps live in [transitions] instead of seven nullable
+/// fields, so the timeline is built by walking [ShipmentTimeline.forTier] and
+/// the two tiers cannot drift apart.
+@immutable
+class Shipment {
+  const Shipment({
+    required this.id,
+    this.status = ShipmentStatus.pending,
+    this.tier = RideTier.intra,
+    this.size = ShipmentSize.medium,
+    this.from = RidePlace.none,
+    this.to = RidePlace.none,
+    this.vehicleKey = '',
+    this.vehicleLabel = '',
+    this.paymentMethod = 'cash',
+    this.price = 0,
+    this.serviceFee = 0,
+    this.addOnKeys = const <String>[],
+    this.carrier,
+    this.transitions = const <ShipmentStatus, DateTime>{},
+    this.scheduledAt,
+    this.createdAt,
+    this.deliveredAt,
+    this.proofPhotoUrl,
+    this.proofSignatureUrl,
+    this.notes = '',
+  });
+
+  final String id;
+  final ShipmentStatus status;
+  final RideTier tier;
+  final ShipmentSize size;
+  final RidePlace from;
+  final RidePlace to;
+  final String vehicleKey;
+  final String vehicleLabel;
+  final String paymentMethod;
+  final double price;
+  final double serviceFee;
+  final List<String> addOnKeys;
+  final ShipmentCarrier? carrier;
+
+  /// When each reached step happened. Missing key = step not reached yet.
+  final Map<ShipmentStatus, DateTime> transitions;
+
+  final DateTime? scheduledAt;
+  final DateTime? createdAt;
+  final DateTime? deliveredAt;
+
+  /// Proof of delivery, filled in the real backend after upload.
+  final String? proofPhotoUrl;
+  final String? proofSignatureUrl;
+  final String notes;
+
+  List<ShipmentStatus> get timeline => ShipmentTimeline.forTier(tier);
+
+  int get stepIndex => ShipmentTimeline.indexOf(status, tier);
+
+  DateTime? timeOf(ShipmentStatus step) => transitions[step];
+
+  bool get isScheduled => scheduledAt != null;
+
+  bool get hasProof => status == ShipmentStatus.delivered;
+
+  /// Inter/travel freight is signed for; an intra parcel only gets a photo.
+  bool get requiresSignature => hasProof && tier != RideTier.intra;
+
+  bool get canCancel => status.canCancel;
+
+  Shipment copyWith({
+    ShipmentStatus? status,
+    ShipmentCarrier? carrier,
+    Map<ShipmentStatus, DateTime>? transitions,
+    DateTime? deliveredAt,
+    String? proofPhotoUrl,
+    String? proofSignatureUrl,
+    String? notes,
+  }) =>
+      Shipment(
+        id: id,
+        status: status ?? this.status,
+        tier: tier,
+        size: size,
+        from: from,
+        to: to,
+        vehicleKey: vehicleKey,
+        vehicleLabel: vehicleLabel,
+        paymentMethod: paymentMethod,
+        price: price,
+        serviceFee: serviceFee,
+        addOnKeys: addOnKeys,
+        carrier: carrier ?? this.carrier,
+        transitions: transitions ?? this.transitions,
+        scheduledAt: scheduledAt,
+        createdAt: createdAt,
+        deliveredAt: deliveredAt ?? this.deliveredAt,
+        proofPhotoUrl: proofPhotoUrl ?? this.proofPhotoUrl,
+        proofSignatureUrl: proofSignatureUrl ?? this.proofSignatureUrl,
+        notes: notes ?? this.notes,
+      );
+}

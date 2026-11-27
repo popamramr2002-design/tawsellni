@@ -1,0 +1,249 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/errors/app_exception.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../data/auth_repository.dart';
+import '../domain/entities/app_user.dart';
+import 'providers/auth_controller.dart';
+import 'providers/auth_flow_providers.dart';
+import 'widgets/otp_input.dart';
+
+class OtpScreen extends ConsumerStatefulWidget {
+  const OtpScreen({super.key});
+
+  @override
+  ConsumerState<OtpScreen> createState() => _OtpScreenState();
+}
+
+class _OtpScreenState extends ConsumerState<OtpScreen> {
+  final GlobalKey<OtpInputState> _inputKey = GlobalKey<OtpInputState>();
+  Timer? _timer;
+  int _secondsLeft = 45;
+  bool _loading = false;
+  bool _hasError = false;
+  String? _error;
+  int _attempts = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    setState(() => _secondsLeft = 45);
+    _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (!mounted) return;
+      if (_secondsLeft <= 1) {
+        timer.cancel();
+        setState(() => _secondsLeft = 0);
+      } else {
+        setState(() => _secondsLeft--);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _verify(String code) async {
+    final PendingOtp? pending = ref.read(pendingOtpProvider);
+    if (pending == null) {
+      context.go(AppRoutes.login);
+      return;
+    }
+    if (code.length != 4 || _loading) return;
+    setState(() {
+      _loading = true;
+      _hasError = false;
+      _error = null;
+    });
+    try {
+      final AppUser user = await ref.read(authControllerProvider.notifier).verifyOtp(
+            phone: pending.phone,
+            code: code,
+            channel: pending.channel,
+          );
+      if (!mounted) return;
+      // Router redirect takes over based on role / onboarding state.
+      if (user.needsRoleSelection) {
+        context.go(AppRoutes.role);
+      } else {
+        context.go(user.isCaptain ? AppRoutes.captainHome : AppRoutes.home);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _attempts++;
+      setState(() {
+        _hasError = true;
+        _error = AppErrors.message(error);
+      });
+      _inputKey.currentState?.clear();
+      if (_attempts >= 5) _startTimer();
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _resend() async {
+    final PendingOtp? pending = ref.read(pendingOtpProvider);
+    if (pending == null) return;
+    setState(() => _loading = true);
+    try {
+      final OtpRequestResult result = await ref
+          .read(authControllerProvider.notifier)
+          .requestOtp(pending.phone, pending.channel);
+      if (!mounted) return;
+      ref.read(pendingOtpProvider.notifier).state = PendingOtp(
+        phone: pending.phone,
+        channel: pending.channel,
+        debugCode: result.debugCode,
+      );
+      _inputKey.currentState?.clear();
+      setState(() {
+        _hasError = false;
+        _error = null;
+        _attempts = 0;
+      });
+      _startTimer();
+      showAppSnack(context, 'تم إرسال كود جديد عبر ${pending.channel.label}');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = AppErrors.message(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _changeChannel() async {
+    final PendingOtp? pending = ref.read(pendingOtpProvider);
+    if (pending == null) return;
+    final OtpChannel next =
+        pending.channel == OtpChannel.whatsapp ? OtpChannel.sms : OtpChannel.whatsapp;
+    setState(() => _loading = true);
+    try {
+      await ref.read(authControllerProvider.notifier).requestOtp(pending.phone, next);
+      await ref.read(otpPreferencesProvider).save(next);
+      if (!mounted) return;
+      ref.read(pendingOtpProvider.notifier).state = PendingOtp(
+        phone: pending.phone,
+        channel: next,
+      );
+      _inputKey.currentState?.clear();
+      _startTimer();
+      showAppSnack(context, 'تم إرسال الكود عبر ${next.label}');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = AppErrors.message(error));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final PendingOtp? pending = ref.watch(pendingOtpProvider);
+    final bool canResend = _secondsLeft == 0 && !_loading;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_forward_rounded),
+          onPressed: () => context.pop(),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              AppSpacing.h16,
+              Text('أدخل كود التحقق', style: theme.textTheme.headlineSmall),
+              AppSpacing.h8,
+              Text(
+                'بعتنا كود 4 أرقام عبر ${pending?.channel.label ?? 'واتساب'} إلى '
+                '${PhoneUtils.pretty(pending?.phone ?? '')}',
+                style: theme.textTheme.bodyMedium,
+              ),
+              AppSpacing.h24,
+              OtpInput(
+                key: _inputKey,
+                hasError: _hasError,
+                onCompleted: _verify,
+              ),
+              if (_error != null) ...<Widget>[
+                AppSpacing.h12,
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                ),
+              ],
+              if (pending?.debugCode != null) ...<Widget>[
+                AppSpacing.h12,
+                Center(
+                  child: StatusBadge(
+                    label: 'كود التطوير: ${pending!.debugCode}',
+                    color: AppColors.warning,
+                    icon: Icons.developer_mode_rounded,
+                  ),
+                ),
+              ],
+              AppSpacing.h24,
+              if (_loading)
+                const Center(child: CircularProgressIndicator())
+              else
+                AppButton(
+                  label: 'تأكيد',
+                  onPressed: () => _verify(_inputKey.currentState?.code ?? ''),
+                  icon: Icons.check_rounded,
+                ),
+              AppSpacing.h16,
+              Center(
+                child: Text(
+                  canResend ? 'لم تستلم الكود؟' : 'يمكنك إعادة الإرسال بعد $_secondsLeft ثانية',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  TextButton(
+                    onPressed: canResend ? _resend : null,
+                    child: const Text('إعادة إرسال الكود'),
+                  ),
+                  const Text('•'),
+                  TextButton(
+                    onPressed: _loading ? null : _changeChannel,
+                    child: const Text('تغيير طريقة الإرسال'),
+                  ),
+                ],
+              ),
+              AppSpacing.h16,
+              Text(
+                'لأمان حسابك: بعد 5 محاولات خاطئة يجب طلب كود جديد. لا تشارك الكود مع أي شخص.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+}

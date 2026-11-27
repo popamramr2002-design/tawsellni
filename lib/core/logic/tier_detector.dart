@@ -1,0 +1,163 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+/// The ride tier, mirroring the `requests.tier` check constraint (migration
+/// 0025): `intra` inside one neighbourhood, `inter` between neighbourhoods of
+/// the same governorate, `travel` between governorates.
+enum RideTier { intra, inter, travel }
+
+extension RideTierX on RideTier {
+  String get label => switch (this) {
+        RideTier.intra => 'داخل الحي',
+        RideTier.inter => 'بين الأحياء',
+        RideTier.travel => 'بين المحافظات',
+      };
+
+  /// Value stored in `requests.tier`.
+  String get dbValue => switch (this) {
+        RideTier.intra => 'intra',
+        RideTier.inter => 'inter',
+        RideTier.travel => 'travel',
+      };
+
+  static RideTier fromDb(Object? value) {
+    switch (value?.toString()) {
+      case 'inter':
+        return RideTier.inter;
+      case 'travel':
+        return RideTier.travel;
+      default:
+        return RideTier.intra;
+    }
+  }
+}
+
+/// A point plus the areas it belongs to. The ids are nullable: a device that has
+/// not loaded `governorates`/`neighborhoods` yet still gets a sensible tier from
+/// the distance fallback.
+@immutable
+class RideLocation {
+  const RideLocation({
+    required this.lat,
+    required this.lng,
+    this.governorateId,
+    this.neighborhoodId,
+    this.address = '',
+  });
+
+  final double lat;
+  final double lng;
+  final String? governorateId;
+  final String? neighborhoodId;
+  final String address;
+
+  @override
+  String toString() => 'RideLocation($lat, $lng, g=$governorateId, n=$neighborhoodId)';
+}
+
+/// One row of `public.linked_areas` (0025): two neighbourhoods the platform
+/// treats as the same city. The pair is unordered — `(a, b)` equals `(b, a)`.
+@immutable
+class AreaLink {
+  const AreaLink(this.areaA, this.areaB, {this.sameCity = true});
+
+  final String areaA;
+  final String areaB;
+  final bool sameCity;
+
+  bool connects(String first, String second) =>
+      sameCity &&
+      ((areaA == first && areaB == second) || (areaA == second && areaB == first));
+
+  @override
+  bool operator ==(Object other) =>
+      other is AreaLink &&
+      other.sameCity == sameCity &&
+      ((other.areaA == areaA && other.areaB == areaB) ||
+          (other.areaA == areaB && other.areaB == areaA));
+
+  @override
+  int get hashCode => Object.hash(sameCity, areaA, areaB) ^ Object.hash(sameCity, areaB, areaA);
+}
+
+/// Distance thresholds used only when the area ids are unknown.
+class TierThresholds {
+  const TierThresholds._();
+
+  static const double sameCityKm = 25;
+  static const double interCityKm = 120;
+}
+
+/// Decides the tier of a trip.
+///
+/// Order of the rules (first match wins):
+/// 1. same neighbourhood → [RideTier.intra];
+/// 2. a `linked_areas` pair with `same_city` → [RideTier.intra];
+/// 3. same governorate → [RideTier.inter];
+/// 4. different governorates → [RideTier.travel];
+/// 5. ids unknown on either side → distance fallback
+///    (≤ 25 km intra, ≤ 120 km inter, beyond that travel).
+RideTier detectTier(
+  RideLocation from,
+  RideLocation to, {
+  Set<AreaLink> links = const <AreaLink>{},
+}) {
+  final String? fromArea = from.neighborhoodId;
+  final String? toArea = to.neighborhoodId;
+
+  if (fromArea != null && toArea != null) {
+    if (fromArea == toArea) return RideTier.intra;
+    for (final AreaLink link in links) {
+      if (link.connects(fromArea, toArea)) return RideTier.intra;
+    }
+  }
+
+  final String? fromGovernorate = from.governorateId;
+  final String? toGovernorate = to.governorateId;
+  if (fromGovernorate != null && toGovernorate != null) {
+    return fromGovernorate == toGovernorate ? RideTier.inter : RideTier.travel;
+  }
+
+  // One side (or both) has no area data: fall back to the great-circle distance.
+  final double km = distanceKm(from, to);
+  if (km <= TierThresholds.sameCityKm) return RideTier.intra;
+  if (km <= TierThresholds.interCityKm) return RideTier.inter;
+  return RideTier.travel;
+}
+
+/// Price multiplier applied on top of [PricingEngine] (which is untouched).
+double getMultiplier(RideTier tier) => switch (tier) {
+      RideTier.intra => 1.0,
+      RideTier.inter => 1.4,
+      RideTier.travel => 2.8,
+    };
+
+/// Human ETA copy for the tier (a range, because traffic decides).
+String getEtaText(RideTier tier) => switch (tier) {
+      RideTier.intra => '١٠–٢٠ دقيقة',
+      RideTier.inter => '٤٥–٩٠ دقيقة',
+      RideTier.travel => '٢–٤ ساعات',
+    };
+
+/// Vehicle types allowed for the tier, matching the `vehicles.type` values.
+List<String> getVehicleFilter(RideTier tier) => switch (tier) {
+      RideTier.intra => const <String>['private', 'scooter', 'tricycle'],
+      RideTier.inter => const <String>['private', 'van'],
+      RideTier.travel => const <String>['private', 'van', 'bus'],
+    };
+
+/// Great-circle distance in kilometres (haversine, no dependency).
+double distanceKm(RideLocation from, RideLocation to) {
+  const double earthRadiusKm = 6371;
+  final double dLat = _radians(to.lat - from.lat);
+  final double dLng = _radians(to.lng - from.lng);
+  final double a = math.pow(math.sin(dLat / 2), 2) +
+      math.cos(_radians(from.lat)) *
+          math.cos(_radians(to.lat)) *
+          math.pow(math.sin(dLng / 2), 2);
+  final double c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+  return earthRadiusKm * c;
+}
+
+double _radians(double degrees) => degrees * math.pi / 180;

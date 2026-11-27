@@ -1,0 +1,359 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+import 'package:uuid/uuid.dart';
+
+import '../../../core/demo/demo_store.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/json_utils.dart';
+import '../../market/domain/entities/market_models.dart';
+import '../domain/entities/offer_and_trip.dart';
+import '../domain/entities/ride_request.dart';
+import '../domain/entities/service_type.dart';
+
+/// Requests, offers, trips and live locations. Rider and captain methods share one
+/// repository because they operate on the same aggregates.
+class OrdersRepository {
+  OrdersRepository({
+    required sb.SupabaseClient? client,
+    required bool demo,
+    required String? userId,
+  })  : _client = client,
+        _demo = demo,
+        _userId = userId;
+
+  final sb.SupabaseClient? _client;
+  final bool _demo;
+  final String? _userId;
+  final Map<String, CaptainInfo> _captainCache = <String, CaptainInfo>{};
+
+  String get _uid {
+    final String? id = _userId;
+    if (id == null) throw AppException.unauthorized();
+    return id;
+  }
+
+  sb.SupabaseClient get _db {
+    final sb.SupabaseClient? client = _client;
+    if (client == null) throw AppException.unauthorized();
+    return client;
+  }
+
+  DemoStore get _demoStore => DemoStore.instance;
+
+  // ---------- catalogue ----------
+  Future<List<ServiceType>> serviceTypes() async {
+    if (_demo) return _demoStore.services;
+    try {
+      final List<dynamic> rows =
+          await _db.from('service_types').select().eq('active', true).order('sort_order');
+      final List<ServiceType> parsed =
+          rows.map((dynamic row) => ServiceType.fromMap(Json.map(row))).toList();
+      return parsed.isEmpty ? ServiceType.fallback : parsed;
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل أنواع الخدمة.');
+    }
+  }
+
+  // ---------- rider ----------
+  Future<RideRequest> createRequest({
+    required ServiceType service,
+    required GeoPoint pickup,
+    GeoPoint? dropoff,
+    List<GeoPoint> stops = const <GeoPoint>[],
+    TripMode mode = TripMode.oneWay,
+    String? notes,
+    required double distanceKm,
+    required double durationMin,
+    required double suggestedPrice,
+    required double riderPrice,
+    String? variant,
+    DateTime? scheduledAt,
+    String? marketOrderId,
+    String paymentMethod = 'cash',
+  }) async {
+    final RideRequest draft = RideRequest(
+      id: const Uuid().v4(),
+      riderId: _uid,
+      serviceTypeId: service.id,
+      pickup: pickup,
+      dropoff: dropoff,
+      stops: stops,
+      tripMode: mode,
+      notes: notes,
+      distanceKm: distanceKm,
+      durationMin: durationMin,
+      suggestedPrice: suggestedPrice,
+      riderPrice: riderPrice,
+      scheduledAt: scheduledAt,
+      status: RequestStatus.searching,
+      variant: variant,
+      marketOrderId: marketOrderId,
+      paymentMethod: paymentMethod,
+      createdAt: DateTime.now(),
+      serviceName: service.name,
+    );
+
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      return _demoStore.createRequest(draft);
+    }
+
+    try {
+      final Map<String, dynamic> row = Json.map(
+        await _db.from('requests').insert(draft.toInsert()).select().single(),
+      );
+      return RideRequest.fromMap(<String, dynamic>{...row, 'service_type': <String, dynamic>{'name': service.name}});
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إنشاء الطلب. حاول مرة أخرى.');
+    }
+  }
+
+  Stream<List<RideRequest>> watchMyRequests() {
+    if (_demo) {
+      return Stream<List<RideRequest>>.multi((StreamController<List<RideRequest>> controller) {
+        final List<RideRequest> initial =
+            _demoStore.requests.where((RideRequest r) => r.riderId == _uid).toList();
+        controller.add(initial);
+        final StreamSubscription<List<RideRequest>> sub = _demoStore.requestStream.listen((List<RideRequest> all) {
+          controller.add(all.where((RideRequest r) => r.riderId == _uid).toList());
+        });
+        controller.onCancel = sub.cancel;
+      });
+    }
+
+    return _db
+        .from('requests')
+        .stream(primaryKey: <String>['id'])
+        .eq('rider_id', _uid)
+        .order('created_at')
+        .map((List<Map<String, dynamic>> rows) =>
+            rows.map(RideRequest.fromMap).toList().reversed.toList());
+  }
+
+  Future<RideRequest?> requestById(String id) async {
+    if (_demo) {
+      for (final RideRequest request in _demoStore.requests) {
+        if (request.id == id) return request;
+      }
+      return null;
+    }
+    final Map<String, dynamic>? row =
+        await _db.from('requests').select().eq('id', id).maybeSingle();
+    return row == null ? null : RideRequest.fromMap(row);
+  }
+
+  Stream<List<DriverOffer>> watchOffers(String requestId) {
+    if (_demo) {
+      Stream<List<DriverOffer>> build() async* {
+        List<DriverOffer> current() =>
+            _demoStore.offers.where((DriverOffer o) => o.requestId == requestId).toList();
+        yield current();
+        await for (final _ in _demoStore.offerStream) {
+          yield current();
+        }
+      }
+
+      return build();
+    }
+
+    return _db
+        .from('offers')
+        .stream(primaryKey: <String>['id'])
+        .eq('request_id', requestId)
+        .map((List<Map<String, dynamic>> rows) => rows.map(DriverOffer.fromMap).toList());
+  }
+
+  Future<Trip> acceptOffer(String offerId) async {
+    if (_demo) return _demoStore.acceptOffer(offerId);
+    try {
+      final dynamic result = await _db.rpc(
+        'accept_offer',
+        params: <String, dynamic>{'p_offer_id': offerId},
+      );
+      final Map<String, dynamic> tripRow = Json.map(result);
+      return await _decorateTrip(tripRow);
+    } catch (error) {
+      throw AppException.backend(error);
+    }
+  }
+
+  Future<void> cancelRequest(String requestId, String reason) async {
+    if (_demo) {
+      _demoStore.cancelRequest(requestId, reason);
+      return;
+    }
+    try {
+      await _db.rpc('cancel_request', params: <String, dynamic>{
+        'p_request_id': requestId,
+        'p_reason': reason,
+      });
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إلغاء الطلب.');
+    }
+  }
+
+  Future<List<Trip>> myTrips({bool finished = false}) async {
+    if (_demo) {
+      final List<Trip> list = _demoStore.trips
+          .where((Trip t) =>
+              finished ? t.isFinished : !t.isFinished)
+          .toList();
+      return list;
+    }
+    try {
+      // RLS already scopes trips to the current rider / captain.
+      final List<dynamic> rows = await _db
+          .from('trips')
+          .select('*, request:requests(*, service_type:service_types(name))')
+          .order('accepted_at', ascending: false);
+      final List<Trip> trips = <Trip>[];
+      for (final dynamic row in rows) {
+        trips.add(await _decorateTrip(Json.map(row)));
+      }
+      return trips
+          .where((Trip t) => finished ? t.isFinished : !t.isFinished)
+          .toList();
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحميل التوصيلات.');
+    }
+  }
+
+  Future<Trip?> tripForRequest(String requestId) async {
+    if (_demo) {
+      for (final Trip trip in _demoStore.trips) {
+        if (trip.requestId == requestId) return trip;
+      }
+      return null;
+    }
+    final Map<String, dynamic>? row = await _db
+        .from('trips')
+        .select('*, request:requests(*, service_type:service_types(name))')
+        .eq('request_id', requestId)
+        .maybeSingle();
+    return row == null ? null : _decorateTrip(row);
+  }
+
+  Stream<Trip?> watchTrip(String tripId) {
+    if (_demo) {
+      Stream<Trip?> build() async* {
+        yield _demoStore.trips.where((Trip t) => t.id == tripId).firstOrNull;
+        await for (final Trip? trip in _demoStore.tripStream) {
+          if (trip != null && trip.id == tripId) yield trip;
+        }
+      }
+
+      return build();
+    }
+
+    return _db
+        .from('trips')
+        .stream(primaryKey: <String>['id'])
+        .eq('id', tripId)
+        .asyncMap((List<Map<String, dynamic>> rows) async {
+          if (rows.isEmpty) return null;
+          return _decorateTrip(rows.first);
+        });
+  }
+
+  Stream<({double lat, double lng})> watchCaptainLocation(String tripId) {
+    if (_demo) return _demoStore.captainLocationStream;
+    return _db
+        .from('trip_locations')
+        .stream(primaryKey: <String>['trip_id'])
+        .eq('trip_id', tripId)
+        .map((List<Map<String, dynamic>> rows) {
+          if (rows.isEmpty) return (lat: 0.0, lng: 0.0);
+          final Map<String, dynamic> row = rows.first;
+          return (lat: Json.dbl(row['lat']), lng: Json.dbl(row['lng']));
+        });
+  }
+
+  /// Rider confirms hand-over when the captain has not closed the trip.
+  Future<void> confirmReceipt(String tripId) async {
+    if (_demo) {
+      _demoStore.updateTripStatus(tripId, TripStatus.delivered);
+      return;
+    }
+    try {
+      await _db.rpc('rider_confirm_delivery', params: <String, dynamic>{'p_trip_id': tripId});
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تأكيد الاستلام.');
+    }
+  }
+
+  Future<void> rateTrip({
+    required String tripId,
+    required int stars,
+    String? comment,
+  }) async {
+    if (_demo) {
+      _demoStore.rateTrip(tripId, stars, comment);
+      return;
+    }
+    try {
+      await _db.rpc('rate_trip', params: <String, dynamic>{
+        'p_trip_id': tripId,
+        'p_stars': stars,
+        'p_comment': comment,
+      });
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرسال التقييم.');
+    }
+  }
+
+  Future<MarketOrder?> marketOrderForRequest(String requestId) async {
+    if (_demo) {
+      return _demoStore.marketOrders
+          .where((MarketOrder o) => o.requestId == requestId)
+          .firstOrNull;
+    }
+    final Map<String, dynamic>? row = await _db
+        .from('market_orders')
+        .select('*, market_order_items(*)')
+        .eq('request_id', requestId)
+        .maybeSingle();
+    return row == null ? null : MarketOrder.fromMap(row);
+  }
+
+  Future<Trip> _decorateTrip(Map<String, dynamic> row) async {
+    final Map<String, dynamic> data = Map<String, dynamic>.of(row);
+    final String captainId = Json.str(row['captain_id']);
+    if (!_captainCache.containsKey(captainId) && captainId.isNotEmpty) {
+      try {
+        final Map<String, dynamic> captain = Json.map(await _db
+            .from('users')
+            .select('id, name, phone, photo_url, rating, vehicles(brand, model, plate), captain_profiles(trips_count)')
+            .eq('id', captainId)
+            .maybeSingle());
+        if (captain.isNotEmpty) {
+          final List<Map<String, dynamic>> vehicles = Json.maps(captain['vehicles']);
+          _captainCache[captainId] = CaptainInfo.fromMap(<String, dynamic>{
+            ...captain,
+            'trips_count': Json.integer(Json.map(captain['captain_profiles'])['trips_count']),
+            'vehicle_label': vehicles.isEmpty
+                ? null
+                : '${Json.str(vehicles.first['brand'])} ${Json.str(vehicles.first['model'])}',
+            'plate': vehicles.isEmpty ? null : vehicles.first['plate'],
+          });
+        }
+      } catch (_) {
+        // RLS may hide the captain until the trip exists; retry on the next event.
+      }
+    }
+    final CaptainInfo? info = _captainCache[captainId];
+    if (info != null) {
+      data['captain'] = <String, dynamic>{
+        'id': info.id,
+        'name': info.name,
+        'phone': info.phone,
+        'photo_url': info.photoUrl,
+        'rating': info.rating,
+        'trips_count': info.trips,
+        'vehicle_label': info.vehicleLabel,
+        'plate': info.plate,
+      };
+    }
+    return Trip.fromMap(data);
+  }
+}

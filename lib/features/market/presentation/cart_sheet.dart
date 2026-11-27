@@ -1,0 +1,321 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../rider_orders/presentation/providers/order_providers.dart';
+import '../../rider_orders/presentation/widgets/address_picker_sheet.dart';
+import '../../rider_orders/presentation/widgets/order_widgets.dart';
+import '../data/market_zones.dart';
+import '../domain/entities/market_models.dart';
+import 'providers/market_providers.dart';
+
+/// Cart: quantity controls, promo code, delivery fee and checkout → delivery request.
+class CartSheet extends ConsumerStatefulWidget {
+  const CartSheet({super.key, required this.zone});
+
+  /// The region the market is shopping from; delivery must stay inside it.
+  final MarketZone zone;
+
+  @override
+  ConsumerState<CartSheet> createState() => _CartSheetState();
+}
+
+class _CartSheetState extends ConsumerState<CartSheet> {
+  final TextEditingController _promo = TextEditingController();
+  late final TextEditingController _address;
+  late GeoPoint _point;
+  double _discount = 0;
+  String? _promoError;
+
+  /// Shown inline: a bottom sheet has no ScaffoldMessenger of its own, so a
+  /// snackbar would silently disappear when a delivery point is refused.
+  String? _zoneError;
+  bool _applying = false;
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final OrderDraft draft = ref.read(orderDraftProvider);
+    _point = draft.dropoff ?? draft.pickup;
+    _address = TextEditingController(text: _point.address);
+  }
+
+  @override
+  void dispose() {
+    _promo.dispose();
+    _address.dispose();
+    super.dispose();
+  }
+
+  /// Delivery is restricted to the region the market tab was opened from, so a
+  /// point outside it is refused before an order is created.
+  Future<void> _pickPoint() async {
+    final GeoPoint? picked = await showAddressPicker(
+      context,
+      title: 'عنوان التوصيل داخل ${widget.zone.name}',
+      initial: _point,
+    );
+    if (picked == null || !mounted) return;
+    final MarketZone? target = MarketZones.zoneFor(picked);
+    if (target == null) {
+      setState(() => _zoneError =
+          'هذه النقطة خارج نطاق توصيل طازة. الخدمة متاحة داخل: ${MarketZones.activeNames}.');
+      return;
+    }
+    if (target.name != widget.zone.name) {
+      setState(() => _zoneError =
+          'التوصيل داخل ${widget.zone.name} فقط — النقطة المختارة داخل ${target.name}.');
+      return;
+    }
+    setState(() {
+      _point = picked;
+      _address.text = picked.address;
+      _zoneError = null;
+    });
+  }
+
+  Future<void> _applyPromo(double subtotal) async {
+    setState(() {
+      _applying = true;
+      _promoError = null;
+    });
+    try {
+      final double discount = await ref
+          .read(marketRepositoryProvider)
+          .validatePromo(_promo.text, subtotal);
+      setState(() => _discount = discount);
+      if (mounted) showAppSnack(context, 'تم تطبيق خصم ${discount.toStringAsFixed(0)} ج.م');
+    } catch (error) {
+      setState(() {
+        _discount = 0;
+        _promoError = AppErrors.message(error);
+      });
+    } finally {
+      if (mounted) setState(() => _applying = false);
+    }
+  }
+
+  Future<void> _checkout(MarketCart cart) async {
+    if (!widget.zone.covers(_point)) {
+      setState(() => _zoneError =
+          'التوصيل داخل ${widget.zone.name} فقط. اختر عنوانًا داخل المنطقة.');
+      return;
+    }
+    if (cart.subtotal < widget.zone.minOrder) {
+      showAppSnack(
+        context,
+        'الحد الأدنى للطلب ${widget.zone.minOrder.toStringAsFixed(0)} ج.م في ${widget.zone.name}',
+        error: true,
+      );
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      final MarketOrder order = await ref.read(marketRepositoryProvider).placeOrder(
+            cart: cart,
+            address: _address.text.trim().isEmpty ? _point.address : _address.text.trim(),
+            point: _point,
+            deliveryFee: widget.zone.deliveryFee,
+            promoCode: _discount > 0 ? _promo.text.trim() : null,
+            discount: _discount,
+          );
+      ref.read(cartProvider.notifier).clear();
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      if (order.requestId != null) {
+        await context.push(AppRoutes.offers(order.requestId!));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final MarketCart cart = ref.watch(cartProvider);
+    final double subtotal = cart.subtotal;
+    final double total = subtotal + widget.zone.deliveryFee - _discount;
+    final bool meetsMinimum = subtotal >= widget.zone.minOrder;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.82),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                child: Row(
+                  children: <Widget>[
+                    Text('سلة الماركت', style: theme.textTheme.titleLarge),
+                    const Spacer(),
+                    if (!cart.isEmpty)
+                      TextButton(
+                        onPressed: () => ref.read(cartProvider.notifier).clear(),
+                        child: Text('تفريغ', style: TextStyle(color: AppColors.danger)),
+                      ),
+                  ],
+                ),
+              ),
+              if (cart.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.lg),
+                  child: EmptyView(
+                    title: 'سلتك فاضية',
+                    message: 'أضف أصناف من الأقسام وهتظهر هنا مع الإجمالي.',
+                    icon: Icons.shopping_basket_outlined,
+                  ),
+                )
+              else ...<Widget>[
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                    children: <Widget>[
+                      ...cart.items.map(
+                        (CartLine line) => CartLineTile(
+                          line: line,
+                          onIncrement: () =>
+                              ref.read(cartProvider.notifier).increment(line.product.id),
+                          onDecrement: () =>
+                              ref.read(cartProvider.notifier).decrement(line.product.id),
+                        ),
+                      ),
+                      Divider(height: 20, color: theme.dividerColor),
+                      InfoRow(label: 'الإجمالي الفرعي', value: '${subtotal.toStringAsFixed(2)} ج.م'),
+                      InfoRow(
+                        label: 'مصاريف التوصيل (${widget.zone.name})',
+                        value: '${widget.zone.deliveryFee.toStringAsFixed(0)} ج.م',
+                      ),
+                      if (_discount > 0)
+                        InfoRow(
+                          label: 'خصم',
+                          value: '- ${_discount.toStringAsFixed(2)} ج.م',
+                          valueColor: AppColors.accent,
+                        ),
+                      Divider(height: 20, color: theme.dividerColor),
+                      Row(
+                        children: <Widget>[
+                          Text('الإجمالي', style: theme.textTheme.titleSmall),
+                          const Spacer(),
+                          Text(
+                            '${total.toStringAsFixed(2)} ج.م',
+                            style: theme.textTheme.titleLarge?.copyWith(color: AppColors.primaryDark),
+                          ),
+                        ],
+                      ),
+                      AppSpacing.h12,
+                      TextField(
+                        controller: _address,
+                        readOnly: true,
+                        onTap: _pickPoint,
+                        decoration: InputDecoration(
+                          labelText: 'عنوان التوصيل',
+                          prefixIcon: const Icon(Icons.home_rounded),
+                          suffixIcon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                          helperText: 'التوصيل داخل ${widget.zone.name} فقط — اضغط لتغيير الموقع',
+                          helperMaxLines: 2,
+                        ),
+                      ),
+                      AppSpacing.h8,
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _pickPoint,
+                          icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                          label: Text('تغيير موقع التوصيل داخل ${widget.zone.name}'),
+                        ),
+                      ),
+                      if (_zoneError != null) ...<Widget>[
+                        AppSpacing.h8,
+                        Container(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          decoration: BoxDecoration(
+                            color: AppColors.danger.withValues(alpha: 0.1),
+                            borderRadius: AppRadius.smAll,
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Icon(Icons.error_outline_rounded,
+                                  size: 16, color: AppColors.danger),
+                              AppSpacing.w8,
+                              Expanded(
+                                child: Text(
+                                  _zoneError!,
+                                  style: theme.textTheme.labelSmall
+                                      ?.copyWith(color: AppColors.danger),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      AppSpacing.h12,
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: TextField(
+                              controller: _promo,
+                              textCapitalization: TextCapitalization.characters,
+                              decoration: InputDecoration(
+                                labelText: 'كود الخصم (اختياري)',
+                                prefixIcon: const Icon(Icons.local_offer_outlined),
+                                errorText: _promoError,
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          AppSpacing.w8,
+                          SizedBox(
+                            width: 92,
+                            child: OutlinedButton(
+                              onPressed: _applying ? null : () => _applyPromo(subtotal),
+                              child: Text(_applying ? '...' : 'تطبيق'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (!meetsMinimum) ...<Widget>[
+                        AppSpacing.h8,
+                        Text(
+                          'الحد الأدنى للطلب ${widget.zone.minOrder.toStringAsFixed(0)} ج.م — '
+                          'أضف ${(widget.zone.minOrder - subtotal).toStringAsFixed(0)} ج.م',
+                          style: theme.textTheme.labelSmall?.copyWith(color: AppColors.danger),
+                        ),
+                      ],
+                      AppSpacing.h16,
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.md),
+                  child: AppButton(
+                    label: 'إتمام الطلب',
+                    icon: Icons.check_rounded,
+                    loading: _submitting,
+                    onPressed: meetsMinimum ? () => _checkout(cart) : null,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
