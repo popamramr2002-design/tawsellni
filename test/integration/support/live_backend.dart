@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tawsellni/core/config/app_config.dart';
 import 'package:tawsellni/core/config/environment.dart';
@@ -28,6 +29,11 @@ bool get liveEnabled {
 
 Future<void> ensureSupabase() async {
   if (_initialized) return;
+  // The Supabase client persists sessions through shared_preferences, which has
+  // no platform channel in the pure Dart VM used by `flutter test`. Seed an
+  // in-memory store so Supabase.initialize() succeeds; persistence is not
+  // under test here.
+  SharedPreferences.setMockInitialValues(<String, Object>{});
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseAnonKey,
