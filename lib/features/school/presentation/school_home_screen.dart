@@ -9,9 +9,11 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/student_models.dart';
 import 'providers/school_providers.dart';
 import 'widgets/school_widgets.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// `/school` — the guardian's home: every child, where they are today and the
 /// three things a parent opens the app for (absence, bills, a new seat).
@@ -36,23 +38,18 @@ class SchoolHomeScreen extends ConsumerWidget {
     final AsyncValue<List<SchoolInvoice>> invoices = ref.watch(schoolInvoicesProvider);
     final double due = invoicesDue(invoices.value ?? const <SchoolInvoice>[]);
 
-    return Scaffold(
-      key: const ValueKey<String>(SchoolHomeScreen.screenKey),
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('مدرستي'),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        actions: <Widget>[
-          IconButton(
-            key: const ValueKey<String>('school-appbar-invoices'),
-            tooltip: 'الفواتير',
-            onPressed: () => context.pushSchoolInvoices(),
-            icon: const Icon(Icons.receipt_long_rounded),
-          ),
-        ],
-      ),
+    return ServiceScaffold(
+      serviceId: 'school',
+      title: context.l10n.t('schoolAppBarTitle'),
+      screenKey: const ValueKey<String>(SchoolHomeScreen.screenKey),
+      actions: <Widget>[
+        IconButton(
+          key: const ValueKey<String>('school-appbar-invoices'),
+          tooltip: context.l10n.t('drawer_orders'),
+          onPressed: () => context.pushSchoolInvoices(),
+          icon: const Icon(Icons.receipt_long_rounded),
+        ),
+      ],
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _refresh(ref),

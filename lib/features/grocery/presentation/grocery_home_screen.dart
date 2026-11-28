@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/product_model.dart';
 import '../providers/grocery_providers.dart';
 import 'widgets/grocery_widgets.dart';
@@ -69,16 +70,11 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
         ? ref.watch(productsProvider(category))
         : ref.watch(productSearchProvider(query));
 
-    return Scaffold(
-      key: const ValueKey<String>(GroceryHomeScreen.screenKey),
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('طازة — سوبر ماركت'),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        actions: const <Widget>[_CartButton()],
-      ),
+    return ServiceScaffold(
+      serviceId: 'grocery',
+      title: context.l10n.t('groceryAppBarTitle'),
+      screenKey: const ValueKey<String>(GroceryHomeScreen.screenKey),
+      actions: const <Widget>[_CartButton()],
       body: SafeArea(
         child: Column(
           children: <Widget>[
@@ -120,10 +116,12 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
                           .toList(growable: false);
                   if (visible.isEmpty) {
                     return EmptyState(
-                      title: query.isEmpty ? 'لا منتجات في هذا القسم' : 'لا نتائج للبحث',
+                      title: query.isEmpty
+                          ? context.l10n.t('groceryNoProducts')
+                          : context.l10n.t('groceryNoResults'),
                       message: query.isEmpty
-                          ? 'جرّب قسمًا آخر، أو عُد لاحقًا بعد تحديث المتجر.'
-                          : 'جرّب كلمة أخرى، أو اختر «الكل» للبحث في كل الأقسام.',
+                          ? context.l10n.t('groceryEmptyAisleHint')
+                          : context.l10n.t('groceryEmptySearchHint'),
                       icon: Icons.search_off_rounded,
                     );
                   }

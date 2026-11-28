@@ -131,7 +131,13 @@ function ServiceEditScreen() {
     async () => {
       if (!id) return null;
       const sb = requireClient();
-      const { data: row, error: readError } = await sb.from('services').select('*').eq('id', id).maybeSingle();
+      const { data: row, error: readError } = await sb
+      .from('services')
+      .select(
+        'id, code, name_ar, name_en, icon, image_url, description, category, provider_type, requester_type, pricing_model, requires_tracking, requires_approval, color_theme, sort_order, active',
+      )
+      .eq('id', id)
+      .maybeSingle();
       if (readError) throw new Error(readError.message);
       if (!row) throw new Error('لم تُعثر على الخدمة — ربما حُذفت.');
       return row as Record<string, unknown>;

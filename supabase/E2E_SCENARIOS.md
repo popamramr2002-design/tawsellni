@@ -41,7 +41,9 @@ and what should be different afterwards. Accounts are the seeded ones from
   `tier_logic_enabled`, `safety_panel_enabled`, `realtime_enabled` **on**.
 - `captain_profiles` for captain-test: `docs_verified = true`, `active = true`
   (otherwise `set_captain_active(true)` throws `DOCS_NOT_APPROVED`).
-- At least one `service_types` row per tier (`economy`, `comfort`, `premium`) —
+- At least one `service_types` row per tier, and the vehicle keys the app
+  actually filters on (`private`, `scooter`, `tricycle`, `van`, `bus` — see
+  `docs/VEHICLE_CATALOG.md`; there is no `economy`/`comfort`/`premium` tier) —
   `requestRide` throws `لا توجد خدمة معرّفة على الخادم لهذه الرحلة` when the tier
   has no service.
 - `app_settings.pricing_rules` may be absent: the calculator then uses

@@ -67,6 +67,21 @@ class DemoSafetyRepository implements SafetyRepository {
   }
 
   @override
+  Future<int?> countEligibleCaptains({
+    required double lat,
+    required double lng,
+    required bool femaleOnly,
+  }) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    // The demo fleet mirrors the seeded captain profiles: two captains online,
+    // one of them female-verified — so "سائقة متاحة" is reviewable, and the
+    // "لا سائقات" banner still has a state to show (a female-only search after
+    // the verified captain is offline is simulated by the widget test's provider
+    // override rather than a magic toggle here).
+    return femaleOnly ? 1 : 2;
+  }
+
+  @override
   Stream<SafetySettings> watch() async* {
     yield await load();
     yield* _streamFor(userId).stream;

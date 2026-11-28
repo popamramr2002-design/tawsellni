@@ -38,12 +38,16 @@ class IdempotencyKey {
 
   /// FNV-1a 64-bit, hex. A hash only needs to be stable and collision-resistant
   /// for one rider's two-minute window; no crypto dependency is warranted.
+  ///
+  /// `BigInt` on purpose: 64-bit shifts overflow JS numbers, so the plain `int`
+  /// version did not compile for the web build. BigInt gives the same digests on
+  /// every platform (dart2js, AOT, VM).
   static String _fnv1a64(String input) {
-    const int prime = 0x100000001b3;
-    int hash = 0xcbf29ce484222325;
+    final BigInt prime = BigInt.parse('100000001b3', radix: 16);
+    final BigInt mask = BigInt.parse('FFFFFFFFFFFFFFFF', radix: 16);
+    BigInt hash = BigInt.parse('cbf29ce484222325', radix: 16);
     for (final int byte in input.codeUnits) {
-      hash ^= byte;
-      hash = (hash * prime) & 0xFFFFFFFFFFFFFFFF;
+      hash = ((hash ^ BigInt.from(byte)) * prime) & mask;
     }
     return hash.toRadixString(16).padLeft(16, '0');
   }

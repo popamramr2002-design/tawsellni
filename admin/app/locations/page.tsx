@@ -48,9 +48,9 @@ type Link = { id: string; area_a: string; area_b: string; same_city: boolean; no
 const loadLocations = async () => {
   const sb = requireClient();
   const [govs, hoods, links] = await Promise.all([
-    sb.from('governorates').select('*').order('sort_order', { ascending: true }),
-    sb.from('neighborhoods').select('*').order('sort_order', { ascending: true }),
-    sb.from('linked_areas').select('*').order('created_at', { ascending: false }),
+    sb.from('governorates').select('id, code, name_ar, name_en, lat, lng, sort_order, active').order('sort_order', { ascending: true }),
+    sb.from('neighborhoods').select('id, governorate_id, name_ar, name_en, lat, lng, sort_order, active').order('sort_order', { ascending: true }),
+    sb.from('linked_areas').select('id, area_a, area_b, same_city, note, created_at').order('created_at', { ascending: false }),
   ]);
   if (govs.error) throw new Error(`تعذّر تحميل المحافظات: ${govs.error.message}`);
   if (hoods.error) throw new Error(`تعذّر تحميل المناطق: ${hoods.error.message}`);

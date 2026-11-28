@@ -42,8 +42,10 @@ export default function MarketPage() {
     if (!sb) return;
     setLoading(true);
     const [cats, prods] = await Promise.all([
-      sb.from('market_categories').select('*').order('sort_order'),
-      sb.from('market_products').select('*').order('name'),
+      sb.from('market_categories').select('id, name, slug, icon, sort_order, active').order('sort_order'),
+      sb.from('market_products')
+        .select('id, category_id, name, price, unit, discount, stock, active, image_url, description')
+        .order('name'),
     ]);
     if (cats.error || prods.error) {
       setMessage({ tone: 'error', text: 'تعذّر تحميل بيانات الماركت.' });

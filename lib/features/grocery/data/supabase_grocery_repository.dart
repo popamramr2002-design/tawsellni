@@ -25,7 +25,18 @@ class SupabaseGroceryRepository implements GroceryRepository {
 
   /// The aisle join every product read needs, so the three queries that build a
   /// [GroceryProduct] cannot drift apart.
-  static const String _productSelect = '*, grocery_categories(name_ar)';
+  static const String _productColumns =
+      'id, category_id, sku, name_ar, description, image_url, price, unit, '
+      'stock, active';
+  static const String _productSelect =
+      '$_productColumns, grocery_categories(name_ar)';
+
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _groceryCategoryColumns =
+      'id, slug, name, name_ar, icon, sort_order';
+  static const String _groceryOrderColumns =
+      'id, user_id, status, total, items, address, payment_method, created_at, '
+      'slot_label, notes';
 
   @override
   Future<List<GroceryCategory>> categories() async {
@@ -34,7 +45,7 @@ class SupabaseGroceryRepository implements GroceryRepository {
     try {
       final List<dynamic> rows = await client
           .from('grocery_categories')
-          .select()
+          .select(_groceryCategoryColumns)
           .eq('active', true)
           .order('sort_order');
       final List<GroceryCategory> result =
@@ -97,15 +108,32 @@ class SupabaseGroceryRepository implements GroceryRepository {
     }
   }
 
-  /// Local list on purpose (DEBT-017): checkout must not depend on a promo
-  /// table read, and [localPromoCodes] keeps both modes identical.
+  /// Server-side validation (DEBT-017): `validate_promo` owns the rules, so a
+  /// code the admin created, expired or capped is judged by the database, not by
+  /// a list shipped in the app. It also counts `grocery_orders` for
+  /// `usage_limit` and rejects codes whose `applicable_to` excludes grocery.
   @override
-  Future<Coupon?> coupon(String code) async {
-    final String needle = code.trim().toUpperCase();
-    for (final Coupon coupon in localPromoCodes) {
-      if (coupon.code == needle) return coupon;
+  Future<Coupon> validateCoupon(String code, {required double subtotal}) async {
+    try {
+      final dynamic result = await client.rpc('validate_promo', params: <String, dynamic>{
+        'p_code': code.trim(),
+        'p_subtotal': subtotal,
+      });
+      final Map<String, dynamic> row = result is List && result.isNotEmpty
+          ? Json.map(result.first)
+          : const <String, dynamic>{};
+      if (!Json.boolean(row['valid'])) {
+        throw GroceryException(Json.str(row['reason'], 'الكود غير صحيح'));
+      }
+      return Coupon.quoted(
+        code: Json.str(row['code'], code.trim().toUpperCase()),
+        discount: Json.dbl(row['discount']),
+      );
+    } on GroceryException {
+      rethrow;
+    } catch (_) {
+      throw const GroceryException('تعذّر التحقق من الكود، حاول مرة أخرى.');
     }
-    return null;
   }
 
   @override
@@ -116,16 +144,44 @@ class SupabaseGroceryRepository implements GroceryRepository {
       throw const GroceryException('سجّل الدخول لإتمام الطلب.');
     }
     try {
-      final Map<String, dynamic> row = await client
-          .from('grocery_orders')
-          .insert(<String, dynamic>{
-            ...draft.toMap(),
-            'user_id': uid,
-          })
-          .select()
-          .single();
-      return GroceryOrder.fromMap(row);
-    } catch (_) {
+      final dynamic result = await client.rpc('place_grocery_order', params: <String, dynamic>{
+        'p_items': draft.items.map((GroceryOrderItem item) => <String, dynamic>{
+              'product_id': item.productId,
+              'name': item.name,
+              'qty': item.qty,
+              'unit_price': item.unitPrice,
+            }).toList(),
+        'p_address': draft.address.toMap(),
+        'p_payment_method': draft.paymentMethod,
+        'p_delivery_slot': draft.slotLabel ?? 'الآن',
+        'p_coupon_code': draft.couponCode,
+        'p_idempotency_key': draft.idempotencyKey,
+        'p_scheduled_at': draft.scheduledAt?.toUtc().toIso8601String(),
+        'p_notes': draft.notes,
+      });
+      final Map<String, dynamic> row = result is List && result.isNotEmpty
+          ? Json.map(result.first)
+          : Json.map(result);
+      if (row.containsKey('error')) {
+        throw GroceryException(Json.str(row['reason'], Json.str(row['error'], 'تعذّر إتمام الطلب. حاول مرة أخرى.')));
+      }
+      if (row.containsKey('valid') && !Json.boolean(row['valid'])) {
+        throw GroceryException(Json.str(row['reason'], 'الكود غير صحيح'));
+      }
+      return GroceryOrder(
+        id: Json.str(row['order_id']),
+        userId: uid,
+        status: GroceryOrderStatus.pending,
+        total: Json.dbl(row['total']),
+        items: draft.items,
+        address: draft.address,
+        paymentMethod: draft.paymentMethod,
+        createdAt: DateTime.now(),
+        slotLabel: draft.slotLabel,
+        notes: draft.notes,
+      );
+    } catch (error) {
+      if (error is GroceryException) rethrow;
       throw const GroceryException('تعذّر إتمام الطلب. حاول مرة أخرى.');
     }
   }
@@ -154,7 +210,7 @@ class SupabaseGroceryRepository implements GroceryRepository {
     try {
       final Map<String, dynamic>? row = await client
           .from('grocery_orders')
-          .select()
+          .select(_groceryOrderColumns)
           .eq('id', id)
           .eq('user_id', uid)
           .maybeSingle();
@@ -173,7 +229,7 @@ class SupabaseGroceryRepository implements GroceryRepository {
     try {
       final List<Map<String, dynamic>> rows = await client
           .from('grocery_orders')
-          .select()
+          .select(_groceryOrderColumns)
           .eq('user_id', uid)
           .order('created_at', ascending: false);
       return rows.map(GroceryOrder.fromMap).toList();

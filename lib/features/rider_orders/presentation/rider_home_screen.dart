@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../domain/entities/service_art_catalog.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -59,9 +60,14 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
     try {
       final GeoPoint point = await const LocationService().currentPosition();
       ref.read(orderDraftProvider.notifier).setPickup(point);
-      if (mounted) showAppSnack(context, 'تم تحديد موقعك: ${point.address}');
+      if (mounted) {
+        showAppSnack(
+          context,
+          context.l10n.t('homeLocationSet', <String, Object?>{'address': point.address}),
+        );
+      }
     } catch (error) {
-      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+      if (mounted) showAppSnack(context, AppErrors.message(error, context.l10n), error: true);
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -103,14 +109,21 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
     if (!draft.canAddStop) {
       showAppSnack(
         context,
-        'الحد الأقصى ${BookingRules.maxExtraStops} محطات إضافية في الرحلة الواحدة',
+        context.l10n.t('homeMaxStops', <String, Object?>{
+          'count': BookingRules.maxExtraStops,
+        }),
         error: true,
       );
       return;
     }
     final int slot = draft.stops.length + 3;
     final GeoPoint? stop =
-        await showAddressPicker(context, title: 'حدد المحطة ${routePointOrdinal(slot)}');
+        await showAddressPicker(
+      context,
+      title: context.l10n.t('homeSetStop', <String, Object?>{
+        'ordinal': routePointOrdinal(slot),
+      }),
+    );
     if (stop == null) return;
     final OrderDraftController controller = ref.read(orderDraftProvider.notifier);
     controller.addStop(stop);
@@ -122,7 +135,9 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
     if (index < 0 || index >= stops.length) return;
     final GeoPoint? picked = await showAddressPicker(
       context,
-      title: 'عدل المحطة ${routePointOrdinal(index + 3)}',
+      title: context.l10n.t('homeEditStop', <String, Object?>{
+        'ordinal': routePointOrdinal(index + 3),
+      }),
       initial: stops[index],
     );
     if (picked == null) return;
@@ -146,7 +161,7 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
     final OrderDraft draft = ref.read(orderDraftProvider);
     final ServiceType? service = draft.service;
     if (service == null || !draft.isReady) {
-      showAppSnack(context, 'اختر الخدمة والوجهة أولًا', error: true);
+      showAppSnack(context, context.l10n.t('homePickServiceFirst'), error: true);
       return;
     }
     final String? shipmentError = draft.shipmentDetailsError;
@@ -159,7 +174,9 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
     if (price < service.minFare) {
       showAppSnack(
         context,
-        'السعر أقل من الحد الأدنى لهذه الخدمة (${service.minFare.toStringAsFixed(0)} ج.م)',
+        context.l10n.t('homeBelowMinFare', <String, Object?>{
+          'fare': service.minFare.toStringAsFixed(0),
+        }),
         error: true,
       );
       return;
@@ -187,23 +204,30 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
       initialDate: ref.read(orderDraftProvider).scheduledAt ?? now.add(const Duration(hours: 1)),
       firstDate: now,
       lastDate: now.add(const Duration(days: 30)),
-      helpText: 'موعد الرحلة',
+      helpText: context.l10n.t('homeRideTime'),
     );
     if (day == null || !mounted) return;
     final TimeOfDay? time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
-      helpText: 'وقت الانطلاق',
+      helpText: context.l10n.t('homeDeparture'),
     );
     if (time == null || !mounted) return;
     final DateTime scheduled =
         DateTime(day.year, day.month, day.day, time.hour, time.minute);
     if (scheduled.isBefore(DateTime.now())) {
-      showAppSnack(context, 'اختر موعدًا في المستقبل', error: true);
+      showAppSnack(context, context.l10n.t('homePickFuture'), error: true);
       return;
     }
     ref.read(orderDraftProvider.notifier).setSchedule(scheduled);
-    if (mounted) showAppSnack(context, 'تم تحديد الموعد: ${Dates.dayTime(scheduled)}');
+    if (mounted) {
+      showAppSnack(
+        context,
+        context.l10n.t('homeScheduleSet', <String, Object?>{
+          'time': Dates.dayTime(scheduled),
+        }),
+      );
+    }
   }
 
   @override
@@ -212,7 +236,7 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
     final OrderDraft draft = ref.watch(orderDraftProvider);
     final AsyncValue<List<ServiceType>> services = ref.watch(serviceTypesProvider);
     final int cartCount = ref.watch(cartProvider).count;
-    final String name = ref.watch(currentUserProvider)?.name ?? 'بك';
+    final String name = ref.watch(currentUserProvider)?.name ?? '';
     final ServiceType? service = draft.service;
 
     return Scaffold(
@@ -240,7 +264,7 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
                       services.when(
                         loading: () => const SkeletonList(itemCount: 1, height: 108),
                         error: (Object error, StackTrace stack) => ErrorView(
-                          message: AppErrors.message(error),
+                          message: AppErrors.message(error, context.l10n),
                           onRetry: _reloadServices,
                         ),
                         data: (List<ServiceType> list) {
@@ -261,9 +285,11 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
                             // they share one visible error instead of silently
                             // dropping the tabs.
                             return ErrorView(
-                              message: ServiceArtCatalog.loadError != null
-                                  ? 'تعذّر تحميل كتالوج الخدمات. اسحب الشاشة للتحديث أو أعد المحاولة.'
-                                  : 'لا توجد خدمات توصيل متاحة الآن. اسحب الشاشة للتحديث أو أعد المحاولة.',
+                              message: context.l10n.t(
+                                ServiceArtCatalog.loadError != null
+                                    ? 'homeCatalogError'
+                                    : 'homeNoServices',
+                              ),
                               onRetry: _reloadServices,
                             );
                           }
@@ -326,7 +352,9 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
                           setState(() => _favourite = !_favourite);
                           showAppSnack(
                             context,
-                            _favourite ? 'أضفنا الوجهة للمفضلة' : 'تمت إزالة الوجهة من المفضلة',
+                            context.l10n.t(
+                              _favourite ? 'homeFavAdded' : 'homeFavRemoved',
+                            ),
                           );
                         },
                         favourite: _favourite,
@@ -336,11 +364,14 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
                       AppSpacing.h12,
                       Row(
                         children: <Widget>[
-                          Text('نمط الرحلة', style: theme.textTheme.titleSmall),
+                          Text(context.l10n.t('homeTripMode'), style: theme.textTheme.titleSmall),
                           const Spacer(),
                           if (draft.isReady)
                             Text(
-                              '${draft.distanceKm.toStringAsFixed(1)} كم • ${draft.durationMin.toStringAsFixed(0)} د',
+                              context.l10n.t('homeDistanceDuration', <String, Object?>{
+                                'km': draft.distanceKm.toStringAsFixed(1),
+                                'minutes': draft.durationMin.toStringAsFixed(0),
+                              }),
                               style: theme.textTheme.labelSmall,
                             ),
                         ],
@@ -391,7 +422,7 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
                               AppSpacing.w12,
                               Expanded(
                                 child: Text(
-                                  'اختر المركبة وحدّد الوجهة لعرض السعر والمسافة والزمن وطريقة الدفع في مكان واحد.',
+                                  context.l10n.t('homePlannerEmpty'),
                                   style: theme.textTheme.labelMedium,
                                 ),
                               ),
@@ -414,7 +445,9 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
               backgroundColor: AppColors.primaryDark,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.shopping_bag_rounded),
-              label: Text('سلة طازة ($cartCount)'),
+              label: Text(
+                context.l10n.t('homeGroceryCart', <String, Object?>{'count': cartCount}),
+              ),
             ),
     );
   }
@@ -452,13 +485,13 @@ class _SchoolPromoCard extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Text('توصيل الطلاب للمدارس', style: theme.textTheme.titleSmall),
+                    Text(context.l10n.t('homeSchoolDelivery'), style: theme.textTheme.titleSmall),
                     AppSpacing.w8,
-                    const StatusBadge(label: 'جديد', color: _violet),
+                    StatusBadge(label: context.l10n.t('homeNew'), color: _violet),
                   ],
                 ),
                 Text(
-                  'اشتراك شهري في فان مدرسي أو ملاكي بمواعيد ثابتة',
+                  context.l10n.t('homeSchoolDesc'),
                   style: theme.textTheme.labelSmall,
                 ),
               ],
@@ -505,14 +538,18 @@ class _Header extends StatelessWidget {
                 child: CircleAvatar(
                   radius: 20,
                   backgroundColor: Colors.white.withValues(alpha: 0.25),
-                  child: Text(
-                    name.characters.first,
-                    style: const TextStyle(
-                      fontFamily: 'Cairo',
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
+                  // A profile without a name (fresh sign-up) used to crash on
+                  // `characters.first`; show a neutral avatar instead.
+                  child: name.isEmpty
+                      ? const Icon(Icons.person_rounded, size: 20, color: Colors.white)
+                      : Text(
+                          name.characters.first,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
               AppSpacing.w12,
@@ -521,7 +558,9 @@ class _Header extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'أهلًا $name',
+                      name.isEmpty
+                          ? context.l10n.t('homeWelcome')
+                          : context.l10n.t('homeGreeting', <String, Object?>{'name': name}),
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 12,

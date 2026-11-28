@@ -80,7 +80,13 @@ function SchoolEditScreen() {
     if (!id) return { school: null, routes: [], students: [], invoices: [] };
     const sb = requireClient();
     const [school, routes, students, invoices] = await Promise.all([
-      sb.from('schools').select('*').eq('id', id).maybeSingle(),
+      sb
+        .from('schools')
+        .select(
+          'id, name, area, address, phone, logo_url, lat, lng, stages, active, monthly_price, quarterly_price, annual_price, sibling_discount_second, sibling_discount_third, registration_fee',
+        )
+        .eq('id', id)
+        .maybeSingle(),
       sb.from('school_routes').select('id, name, direction, seats, active').eq('school_id', id),
       sb.from('students').select('id, name, grade, active').eq('school_id', id),
       sb.from('school_invoices').select('id, period, total, status, due_date').eq('school_id', id),

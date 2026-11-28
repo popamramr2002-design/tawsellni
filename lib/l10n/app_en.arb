@@ -1,9 +1,11 @@
 {
   "@@locale": "en",
   "appName": "Tawsellni",
-  "@appName": {"description": "Application name"},
+  "@appName": {
+    "description": "Application name"
+  },
   "language": "Language",
-  "languageArabic": "العربية",
+  "languageArabic": "Arabic",
   "languageEnglish": "English",
   "retry": "Retry",
   "cancel": "Cancel",
@@ -12,13 +14,595 @@
   "offlineBanner": "Limited mode — showing the last saved data",
   "errorGeneric": "Something went wrong",
   "sosSent": "Alert sent",
-  "sosFailed": "Could not send the alert — call 122",
-  "femaleDriverRequired": "This rider prefers a female captain. This ride is not available to you.",
+  "sosFailed": "Couldn't send the alert — call emergency 122",
+  "femaleDriverRequired": "The rider prefers a female captain. This trip isn't available to you.",
   "noFemaleDriversOnline": "No female captains online — the wait may be longer",
-  "rideTracking": "Ride tracking",
-  "rideStatus": "Ride status",
+  "rideTracking": "Track the trip",
+  "rideStatus": "Trip status",
   "requestRide": "Request a ride",
   "settings": "Settings",
   "signOut": "Sign out",
-  "more": "More"
+  "more": "More",
+  "save": "Save",
+  "close": "Close",
+  "search": "Search",
+  "continueLabel": "Continue",
+  "next": "Next",
+  "back": "Back",
+  "yes": "Yes",
+  "no": "No",
+  "now": "Now",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "errorNetwork": "No connection — check your internet",
+  "errorTimeout": "The connection is slow — try again",
+  "errorServer": "Server error — we're on it",
+  "errorSessionExpired": "Session expired — sign in again",
+  "errorValidation": "Check the values you entered",
+  "errorRequired": "This field is required",
+  "errorGpsOff": "Turn on location to continue",
+  "errorPermissionCamera": "We need camera access to take the photo",
+  "errorPermissionStorage": "We need storage access to pick the file",
+  "errorOpenSettings": "Open settings",
+  "emptyGenericTitle": "Nothing here yet",
+  "emptyGenericBody": "Try again in a moment.",
+  "authLoginTitle": "Sign in with your mobile number — we'll send a code by WhatsApp or SMS.",
+  "authInvalidPhone": "Enter a valid Egyptian mobile number (11 digits starting with 01)",
+  "authDigitCounter": "{filled} / {total} digits",
+  "authPrivacyNote": "Your data is protected. The code is valid for 5 minutes — never share it.",
+  "authChangeProject": "Change Supabase project",
+  "authConnectProject": "Connect a Supabase project",
+  "authChannelIntro": "The code arrives in seconds. Pick whichever channel is easier for you.",
+  "authChannelFastest": "Fastest and most used",
+  "authChannelSmsNote": "Good when WhatsApp isn't available",
+  "authChannelLastChoice": "Last choice",
+  "authOtpSentNew": "A new code was sent via {channel}",
+  "authOtpSentVia": "The code was sent via {channel}",
+  "authOtpTitle": "Enter the verification code",
+  "authOtpSubtitle": "We sent a 4-digit code via {channel} to {phone}",
+  "authOtpDevCode": "Development code: {code}",
+  "authOtpNoCode": "Didn't get the code?",
+  "authOtpResendIn": "You can resend in {seconds} seconds",
+  "authOtpResend": "Resend the code",
+  "authOtpChangeChannel": "Change the delivery channel",
+  "authOtpSecurityNote": "For your security: after 5 wrong attempts you must request a new code. Never share it.",
+  "authRoleStep": "One last step",
+  "authRoleTitle": "Choose your account type",
+  "authRoleSubtitle": "You can switch later in settings, but each account has its own screens and flows.",
+  "authRoleRider": "Rider",
+  "authRoleRiderDesc": "Order rides, shipping, parcels and groceries — and follow prices and offers.",
+  "authRoleRiderBullet1": "Instant or scheduled orders",
+  "authRoleRiderBullet2": "Negotiate and receive captain offers",
+  "authRoleRiderBullet3": "Live tracking and rating",
+  "authRoleCaptain": "Captain",
+  "authRoleCaptainDesc": "Take nearby requests, set your price, and keep earnings and level in one place.",
+  "authRoleCaptainBullet1": "Nearby and scheduled requests",
+  "authRoleCaptainBullet2": "Levels and a lower commission",
+  "authRoleCaptainBullet3": "Wallet and a monthly report",
+  "authRoleTerms": "By continuing you confirm your details are correct and that you meet the terms of use.",
+  "homeLocationSet": "Location set: {address}",
+  "homeMaxStops": "Up to {count} extra stops per trip",
+  "homeSetStop": "Set stop {ordinal}",
+  "homeEditStop": "Edit stop {ordinal}",
+  "homePickServiceFirst": "Pick a service and a destination first",
+  "homeBelowMinFare": "The price is below this service's minimum ({fare} EGP)",
+  "homeRideTime": "Trip time",
+  "homeDeparture": "Departure time",
+  "homePickFuture": "Pick a future time",
+  "homeScheduleSet": "Time set: {time}",
+  "homeCatalogError": "Couldn't load the services catalogue. Pull to refresh or retry.",
+  "homeNoServices": "No delivery services are available right now. Pull to refresh or retry.",
+  "homeFavAdded": "Destination added to favourites",
+  "homeFavRemoved": "Destination removed from favourites",
+  "homeTripMode": "Trip mode",
+  "homeDistanceDuration": "{km} km • {minutes} min",
+  "homePlannerEmpty": "Pick a vehicle and a destination to see price, distance, time and payment in one place.",
+  "homeGroceryCart": "Fresh cart ({count})",
+  "homeSchoolDelivery": "School student transport",
+  "homeNew": "New",
+  "homeSchoolDesc": "A monthly subscription for a school or private van on fixed times",
+  "homeGreeting": "Hi {name}",
+  "rideBookingTitle": "Book your ride",
+  "ridePickDestination": "Pick a destination first",
+  "ridePickPayment": "Choose a payment method",
+  "rideFrom": "From where?",
+  "rideTo": "Going where?",
+  "rideCreateFailed": "Couldn't create the request: {error}",
+  "rideRoute": "Trip route",
+  "rideFromLabel": "From",
+  "rideSetPickup": "Set the pickup point",
+  "rideToLabel": "To",
+  "rideSetDropoff": "Set the destination",
+  "rideChooseVehicle": "Choose a vehicle",
+  "rideEta": "Arrives in ~{minutes} min",
+  "ridePriceShort": "{price} EGP",
+  "rideCash": "Cash",
+  "rideWallet": "Wallet",
+  "rideVisa": "Visa",
+  "ridePaymentMethod": "Payment method",
+  "rideFareDetails": "Fare details",
+  "rideBaseFare": "Base fare ({km} km)",
+  "ridePeak": "Peak hours",
+  "rideTierMultiplier": "Tier multiplier ×{multiplier}",
+  "rideServiceFee": "Service fee",
+  "rideTotal": "Total",
+  "rideRequest": "Request the ride",
+  "rideRequestWithPrice": "Request for {price} EGP",
+  "rideLoadFailed": "Couldn't load the trip.",
+  "rideNotFound": "No trip with this id",
+  "rideNotFoundDesc": "It may have been cancelled or finished.",
+  "ridePinHint": "Trip code: give it to the captain",
+  "ridePinLabel": "Trip code",
+  "ridePinDesc": "Give this code to the captain before departure",
+  "rideStages": "Trip stages",
+  "rideCancel": "Cancel the trip",
+  "rideStageConfirmed": "Request confirmed",
+  "rideStageBeforeCaptain": "Before the captain",
+  "rideStageStarted": "Trip started",
+  "rideStageArrived": "Captain arrived",
+  "rideStageEnded": "Trip finished",
+  "rideSosConfirmTitle": "Confirm the emergency call",
+  "rideSosConfirmBody": "We'll alert support and your saved emergency contacts immediately.",
+  "rideSosSend": "Send the alert",
+  "rideCancelConfirmTitle": "Cancel the trip",
+  "rideCancelConfirmBody": "Cancel this trip? A cancellation fee may apply.",
+  "rideCancelYes": "Yes, cancel",
+  "rideCancelledByRider": "Cancelled by the rider",
+  "rideCancelled": "Trip cancelled",
+  "rideCaptainData": "Captain details: {name}",
+  "rideCaptainExperience": "{years} years of experience",
+  "rideCall": "Call",
+  "rideChat": "Chat",
+  "rideShare": "Share",
+  "rideShareTitle": "Trip {id} — live tracking",
+  "rideShareCopied": "Trip link copied",
+  "rideSosLongPress": "Emergency call — press and hold for two seconds",
+  "ridesCount": "{count, plural, one{# ride} other{# rides}}",
+  "stopsCount": "{count, plural, one{# stop} other{# stops}}",
+  "minutesCount": "{count, plural, one{# minute} other{# minutes}}",
+  "phoneNumber": "Phone number",
+  "send": "Send",
+  "terms": "By tapping send you agree to the terms and privacy policy",
+  "chooseOtpChannel": "Choose how to receive the code",
+  "channelWhatsapp": "WhatsApp",
+  "channelSms": "SMS",
+  "homeWelcome": "Welcome",
+  "rideStatusConfirmed": "Request confirmed",
+  "rideStatusAccepted": "Captain accepted",
+  "rideStatusInProgress": "On the way",
+  "rideStatusArrived": "Captain arrived",
+  "rideStatusCompleted": "Trip finished",
+  "rideStatusCancelled": "Cancelled",
+  "errorOfferNotFound": "This offer is no longer available.",
+  "errorOfferNotPending": "This offer was already handled.",
+  "errorRequestClosed": "This request is already closed.",
+  "errorRequestNotFound": "This request no longer exists.",
+  "errorDocsNotApproved": "You can't receive requests until your documents are approved.",
+  "errorTripNotFound": "This trip doesn't exist.",
+  "errorNotTripCaptain": "This trip isn't yours.",
+  "errorNotRequestOwner": "This request isn't yours.",
+  "errorTripNotDelivered": "Delivery hasn't been confirmed yet.",
+  "errorRateLimited": "Wait a moment before requesting a new code.",
+  "errorInvalidPhone": "That phone number is invalid.",
+  "errorInvalidCode": "The code is wrong. Try again.",
+  "errorCodeExpired": "The code expired. Request a new one.",
+  "errorNoCode": "No code was sent to this number.",
+  "errorTooManyAttempts": "Too many attempts. Request a new code.",
+  "errorDeliveryFailed": "Couldn't send the code. Try another channel.",
+  "errorInsufficientStock": "Some items are no longer available in that quantity.",
+  "errorLoadFailed": "Couldn't load",
+  "loadingSemantics": "Loading",
+  "darkMode": "Dark mode",
+  "fontSize": "Font size",
+  "switchToRider": "Switch to rider mode",
+  "arabicNumerals": "Arabic-Indic digits (٠١٢٣)",
+  "arabicNumeralsHint": "Show prices and dates with Arabic-Indic digits",
+  "cartEmptyTitle": "Your cart is empty",
+  "cartEmptyBody": "Add groceries and they'll show up here.",
+  "shopNow": "Shop now",
+  "groceryNoProducts": "No products in this aisle",
+  "groceryNoResults": "No search results",
+  "groceryEmptyAisleHint": "Try another aisle, or come back after the store refreshes.",
+  "groceryEmptySearchHint": "Try another word, or pick “All” to search every aisle.",
+  "productUnavailable": "Product unavailable",
+  "productUnavailableBody": "It may be sold out or removed by the store.",
+  "orderNotFound": "No order with that number",
+  "orderNotFoundBody": "It may have been cancelled or removed.",
+  "productLoadFailed": "Couldn't load this product.",
+  "orderLoadFailed": "Couldn't load this order.",
+  "clear": "Clear",
+  "emptyGeneric": "Nothing here yet",
+  "drawer_services": "Services",
+  "@drawer_services": {
+    "description": "drawer services"
+  },
+  "drawer_account": "Account",
+  "@drawer_account": {
+    "description": "drawer account"
+  },
+  "drawer_market": "Fresh Market",
+  "@drawer_market": {
+    "description": "drawer market"
+  },
+  "drawer_courses": "School Courses",
+  "@drawer_courses": {
+    "description": "drawer courses"
+  },
+  "drawer_handyman": "Handyman",
+  "@drawer_handyman": {
+    "description": "drawer handyman"
+  },
+  "drawer_wallet": "Wallet",
+  "@drawer_wallet": {
+    "description": "drawer wallet"
+  },
+  "drawer_orders": "My Orders",
+  "@drawer_orders": {
+    "description": "drawer orders"
+  },
+  "drawer_notifications": "Notifications",
+  "@drawer_notifications": {
+    "description": "drawer notifications"
+  },
+  "drawer_settings": "Settings",
+  "@drawer_settings": {
+    "description": "drawer settings"
+  },
+  "drawer_logout": "Logout",
+  "@drawer_logout": {
+    "description": "drawer logout"
+  },
+  "drawer_logout_confirm": "Logout?",
+  "@drawer_logout_confirm": {
+    "description": "drawer logout confirm"
+  },
+  "drawer_switch_language": "العربية",
+  "@drawer_switch_language": {
+    "description": "drawer switch language"
+  },
+  "drawer_ship": "Shipping",
+  "@drawer_ship": {
+    "description": "drawer ship"
+  },
+  "drawer_grocery": "Grocery",
+  "@drawer_grocery": {
+    "description": "drawer grocery"
+  },
+  "ride_intra": "Intra-City Ride",
+  "@ride_intra": {
+    "description": "ride intra"
+  },
+  "ride_inter": "Inter-City Ride",
+  "@ride_inter": {
+    "description": "ride inter"
+  },
+  "ride_intra_desc": "Inside your neighbourhood and nearby areas",
+  "@ride_intra_desc": {
+    "description": "ride intra desc"
+  },
+  "ride_inter_desc": "Between cities and governorates",
+  "@ride_inter_desc": {
+    "description": "ride inter desc"
+  },
+  "courses_coming_soon": "Coming soon: School Courses",
+  "@courses_coming_soon": {
+    "description": "courses coming soon"
+  },
+  "courses_desc": "Private lessons and study courses are on the way",
+  "@courses_desc": {
+    "description": "courses desc"
+  },
+  "handyman_coming_soon": "Coming soon: Handyman",
+  "@handyman_coming_soon": {
+    "description": "handyman coming soon"
+  },
+  "handyman_desc": "Home maintenance (AC, plumbing, electrical) is on the way",
+  "@handyman_desc": {
+    "description": "handyman desc"
+  },
+  "market_coming_soon": "Coming soon: Fresh Market",
+  "@market_coming_soon": {
+    "description": "market coming soon"
+  },
+  "market_coming_desc": "Grocery orders are not enabled in this build.",
+  "@market_coming_desc": {
+    "description": "market coming desc"
+  },
+  "notify_me": "Notify me when available",
+  "@notify_me": {
+    "description": "notify me"
+  },
+  "notify_me_done": "We saved your interest — we will let you know when it opens.",
+  "@notify_me_done": {
+    "description": "notify me done"
+  },
+  "homeTitle": "Home",
+  "@homeTitle": {
+    "description": "homeTitle"
+  },
+  "homeChooseService": "Choose a service",
+  "@homeChooseService": {
+    "description": "homeChooseService"
+  },
+  "home_active_order": "Active order",
+  "@home_active_order": {
+    "description": "home active order"
+  },
+  "home_ship_desc": "Send a shipment inside or between cities",
+  "@home_ship_desc": {
+    "description": "home ship desc"
+  },
+  "home_grocery_desc": "Grocery delivered to your door",
+  "@home_grocery_desc": {
+    "description": "home grocery desc"
+  },
+  "home_school_title": "School Transport",
+  "@home_school_title": {
+    "description": "home school title"
+  },
+  "home_school_desc": "A monthly plan for your children",
+  "@home_school_desc": {
+    "description": "home school desc"
+  },
+  "home_grocery_cart": "Cart ({count})",
+  "@home_grocery_cart": {
+    "description": "home grocery cart"
+  },
+  "settingsArabicNumerals": "Arabic numerals (٠١٢٣)",
+  "@settingsArabicNumerals": {
+    "description": "settingsArabicNumerals"
+  },
+  "settingsDarkMode": "Dark mode",
+  "@settingsDarkMode": {
+    "description": "settingsDarkMode"
+  },
+  "settingsLanguageSection": "Language & numerals",
+  "@settingsLanguageSection": {
+    "description": "settingsLanguageSection"
+  },
+  "settingsAppearanceSection": "Appearance & alerts",
+  "@settingsAppearanceSection": {
+    "description": "settingsAppearanceSection"
+  },
+  "ride_intra_need_origin": "Pick your pickup first",
+  "@ride_intra_need_origin": {
+    "description": "ride intra need origin"
+  },
+  "ride_intra_need_origin_hint": "In-city destinations are listed for your pickup area.",
+  "@ride_intra_need_origin_hint": {
+    "description": "ride intra need origin hint"
+  },
+  "ride_intra_empty": "No other areas in this governorate",
+  "@ride_intra_empty": {
+    "description": "ride intra empty"
+  },
+  "groceryAppBarTitle": "Taza — Grocery",
+  "@groceryAppBarTitle": {
+    "description": "groceryAppBarTitle"
+  },
+  "schoolAppBarTitle": "My School",
+  "@schoolAppBarTitle": {
+    "description": "schoolAppBarTitle"
+  },
+  "drawer_user_fallback": "Tawsila user",
+  "@drawer_user_fallback": {
+    "description": "drawer header name fallback"
+  },
+  "shipBookingTitle": "Shipping & Delivery",
+  "@shipBookingTitle": {
+    "description": "shipBookingTitle",
+    "placeholders": {}
+  },
+  "pickerLabelWithCity": "{area}, {city}",
+  "@pickerLabelWithCity": {
+    "description": "pickerLabelWithCity",
+    "placeholders": {}
+  },
+  "captain_drawer_main": "Main",
+  "@captain_drawer_main": {
+    "description": "captain drawer section heading"
+  },
+  "captain_drawer_trips": "Trips",
+  "@captain_drawer_trips": {
+    "description": "captain drawer section heading"
+  },
+  "captain_drawer_account": "Account",
+  "@captain_drawer_account": {
+    "description": "captain drawer section heading"
+  },
+  "captain_drawer_dashboard": "Dashboard",
+  "@captain_drawer_dashboard": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_ride_requests": "Ride Requests",
+  "@captain_drawer_ride_requests": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_ship_requests": "Ship Requests",
+  "@captain_drawer_ship_requests": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_school_trips": "School Trips",
+  "@captain_drawer_school_trips": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_earnings": "Earnings",
+  "@captain_drawer_earnings": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_trips_history": "My Trips",
+  "@captain_drawer_trips_history": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_notifications": "Notifications",
+  "@captain_drawer_notifications": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_settings": "Settings",
+  "@captain_drawer_settings": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_logout": "Logout",
+  "@captain_drawer_logout": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_online": "Online",
+  "@captain_drawer_online": {
+    "description": "captain online state"
+  },
+  "captain_drawer_offline": "Offline",
+  "@captain_drawer_offline": {
+    "description": "captain offline state"
+  },
+  "captain_drawer_toggle_failed": "Could not update availability.",
+  "@captain_drawer_toggle_failed": {
+    "description": "captain availability failure"
+  },
+  "captain_dashboard_title": "Dashboard",
+  "@captain_dashboard_title": {
+    "description": "captain dashboard title"
+  },
+  "captain_ride_requests_title": "Ride Requests",
+  "@captain_ride_requests_title": {
+    "description": "captain ride requests screen title"
+  },
+  "captain_ship_requests_title": "Ship Requests",
+  "@captain_ship_requests_title": {
+    "description": "captain ship requests screen title"
+  },
+  "captain_school_trips_title": "School Trips",
+  "@captain_school_trips_title": {
+    "description": "captain school trips screen title"
+  },
+  "captain_earnings_title": "Earnings",
+  "@captain_earnings_title": {
+    "description": "captain earnings screen title"
+  },
+  "captain_trips_history_title": "My Trips",
+  "@captain_trips_history_title": {
+    "description": "captain trips history screen title"
+  },
+  "captain_notifications_title": "Captain Notifications",
+  "@captain_notifications_title": {
+    "description": "captain notifications screen title"
+  },
+  "captain_filter_pending": "Pending",
+  "@captain_filter_pending": {
+    "description": "request filter"
+  },
+  "captain_filter_assigned": "Assigned",
+  "@captain_filter_assigned": {
+    "description": "request filter"
+  },
+  "captain_filter_in_progress": "In progress",
+  "@captain_filter_in_progress": {
+    "description": "request filter"
+  },
+  "captain_requests_empty": "No requests here",
+  "@captain_requests_empty": {
+    "description": "empty ride requests"
+  },
+  "captain_requests_empty_hint": "New requests in your area show up in this tab.",
+  "@captain_requests_empty_hint": {
+    "description": "empty ride requests hint"
+  },
+  "captain_ship_empty": "No shipments offered to you",
+  "@captain_ship_empty": {
+    "description": "empty ship requests"
+  },
+  "captain_ship_empty_hint": "Shipments are assigned from the operations dashboard; captains have no live shipment feed yet.",
+  "@captain_ship_empty_hint": {
+    "description": "empty ship requests hint"
+  },
+  "captain_school_empty": "No school lines assigned to you",
+  "@captain_school_empty": {
+    "description": "empty school runs"
+  },
+  "captain_school_empty_hint": "Ask the school admin to assign a line and its runs appear here.",
+  "@captain_school_empty_hint": {
+    "description": "empty school runs hint"
+  },
+  "captain_school_start": "Start trip",
+  "@captain_school_start": {
+    "description": "start a school run"
+  },
+  "captain_history_empty": "No completed trips yet",
+  "@captain_history_empty": {
+    "description": "empty trips history"
+  },
+  "captain_history_ride": "Rides",
+  "@captain_history_ride": {
+    "description": "history filter"
+  },
+  "captain_history_ship": "Shipments",
+  "@captain_history_ship": {
+    "description": "history filter"
+  },
+  "captain_history_school": "School",
+  "@captain_history_school": {
+    "description": "history filter"
+  },
+  "captain_earnings_today": "Today",
+  "@captain_earnings_today": {
+    "description": "earnings period"
+  },
+  "captain_earnings_week": "7 days",
+  "@captain_earnings_week": {
+    "description": "earnings period"
+  },
+  "captain_earnings_month": "30 days",
+  "@captain_earnings_month": {
+    "description": "earnings period"
+  },
+  "captain_earnings_balance": "Current balance",
+  "@captain_earnings_balance": {
+    "description": "wallet balance label"
+  },
+  "captain_earnings_gross": "Gross",
+  "@captain_earnings_gross": {
+    "description": "gross earnings label"
+  },
+  "captain_earnings_commission": "Commission",
+  "@captain_earnings_commission": {
+    "description": "commission label"
+  },
+  "captain_earnings_trips": "{count} trips",
+  "@captain_earnings_trips": {
+    "description": "trips in the period",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "captain_earnings_transactions": "Transactions",
+  "@captain_earnings_transactions": {
+    "description": "transactions heading"
+  },
+  "captain_earnings_withdraw": "Withdraw",
+  "@captain_earnings_withdraw": {
+    "description": "withdraw button"
+  },
+  "captain_earnings_empty": "No transactions in this period",
+  "@captain_earnings_empty": {
+    "description": "empty transactions"
+  },
+  "captain_notifications_empty": "No notifications",
+  "@captain_notifications_empty": {
+    "description": "empty notifications"
+  },
+  "captain_notifications_mark_all": "Mark all read",
+  "@captain_notifications_mark_all": {
+    "description": "mark all notifications read"
+  },
+  "captain_request_accept": "Accept",
+  "@captain_request_accept": {
+    "description": "accept a request"
+  },
+  "captain_request_reject": "Reject",
+  "@captain_request_reject": {
+    "description": "reject a request"
+  },
+  "captain_vehicle_none": "No vehicle on file",
+  "@captain_vehicle_none": {
+    "description": "no vehicle on file"
+  }
 }

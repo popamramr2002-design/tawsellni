@@ -24,6 +24,12 @@ class DocumentsRepository {
   final bool _demo;
   final String? _userId;
 
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _documentColumns =
+      'id, type, side, file_url, number, status, reject_reason, expires_at, created_at';
+  static const String _vehicleColumns =
+      'id, type, brand, model, plate, color, year, chassis, motor, verified';
+
   static const int maxBytes = 5 * 1024 * 1024;
 
   sb.SupabaseClient get _db {
@@ -42,7 +48,7 @@ class DocumentsRepository {
     if (_demo) return List<CaptainDocument>.of(DemoStore.instance.documents);
     final List<dynamic> rows = await _db
         .from('documents')
-        .select()
+        .select(_documentColumns)
         .eq('captain_id', _uid)
         .order('created_at');
     return rows.map((dynamic row) => CaptainDocument.fromMap(Json.map(row))).toList();
@@ -122,7 +128,7 @@ class DocumentsRepository {
     };
     try {
       final Map<String, dynamic> row = Json.map(
-        await _db.from('documents').upsert(payload, onConflict: 'captain_id,type,side').select().single(),
+        await _db.from('documents').upsert(payload, onConflict: 'captain_id,type,side').select(_documentColumns).single(),
       );
       return CaptainDocument.fromMap(row);
     } catch (error) {
@@ -145,7 +151,7 @@ class DocumentsRepository {
     if (_demo) return DemoStore.instance.captain.vehicle;
     final Map<String, dynamic>? row = await _db
         .from('vehicles')
-        .select()
+        .select(_vehicleColumns)
         .eq('captain_id', _uid)
         .maybeSingle();
     return row == null ? null : VehicleInfo.fromMap(row);

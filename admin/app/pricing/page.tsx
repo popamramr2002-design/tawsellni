@@ -116,8 +116,14 @@ const toNumber = (value: string): number | null => {
 const loadPricing = async () => {
   const sb = requireClient();
   const [types, levels] = await Promise.all([
-    sb.from('service_types').select('*').order('sort_order', { ascending: true }),
-    sb.from('levels').select('*').order('sort', { ascending: true }),
+    sb
+      .from('service_types')
+      .select('id, code, name, scope, base_fare, per_km, per_min, min_fare, hourly_rate, active')
+      .order('sort_order', { ascending: true }),
+    sb
+      .from('levels')
+      .select('id, name, min_trips, max_complaints, commission_discount, sort')
+      .order('sort', { ascending: true }),
   ]);
   if (types.error) throw new Error(`تعذّر تحميل الأسعار: ${types.error.message}`);
   if (levels.error) throw new Error(`تعذّر تحميل المستويات: ${levels.error.message}`);

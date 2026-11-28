@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -51,14 +52,14 @@ class GroceryOrderTrackingScreen extends ConsumerWidget {
         child: async.when(
           loading: () => const LoadingSkeleton(itemCount: 3, height: 96),
           error: (Object error, StackTrace stack) => ErrorState(
-            message: 'تعذّر تحميل الطلب.',
+            message: context.l10n.t('orderLoadFailed'),
             onRetry: () => ref.invalidate(groceryOrderProvider(orderId)),
           ),
           data: (GroceryOrder? order) {
             if (order == null) {
-              return const EmptyState(
-                title: 'لا يوجد طلب بهذا الرقم',
-                message: 'قد يكون الطلب ملغيًا أو محذوفًا.',
+              return EmptyState(
+                title: context.l10n.t('orderNotFound'),
+                message: context.l10n.t('orderNotFoundBody'),
                 icon: Icons.shopping_basket_outlined,
               );
             }

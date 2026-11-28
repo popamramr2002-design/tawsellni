@@ -15,6 +15,10 @@ class DemoGroceryRepository implements GroceryRepository {
   final List<GroceryOrder> _orders;
   int _sequence = 0;
 
+  /// Mirrors `idempotency_keys` (0045): a retried submit returns the original
+  /// order instead of creating a second one.
+  final Map<String, GroceryOrder> _idempotency = <String, GroceryOrder>{};
+
   /// Emits every status change so [watchOrder] behaves like the realtime
   /// channel the Supabase implementation subscribes to.
   final StreamController<GroceryOrder> _orderUpdates =
@@ -123,24 +127,67 @@ class DemoGroceryRepository implements GroceryRepository {
     return null;
   }
 
+  /// Offline mirror of `validate_promo` (DEBT-017): same minimum-order rule,
+  /// same `greatest(amount_off, percent)` arithmetic, same Arabic reasons — so a
+  /// demo run and a real project answer a code the same way. Expiry, usage limit
+  /// and `applicable_to` need the database and are only enforced there.
   @override
-  Future<Coupon?> coupon(String code) async {
+  Future<Coupon> validateCoupon(String code, {required double subtotal}) async {
     final String needle = code.trim().toUpperCase();
+    Coupon? match;
     for (final Coupon coupon in localPromoCodes) {
-      if (coupon.code == needle) return coupon;
+      if (coupon.code == needle && coupon.active) {
+        match = coupon;
+        break;
+      }
     }
-    return null;
+    if (match == null) throw const GroceryException('الكود غير صحيح');
+    if (subtotal < match.minSubtotal) {
+      throw GroceryException(
+        'الحد الأدنى للطلب ${match.minSubtotal.toStringAsFixed(0)} جنيه',
+      );
+    }
+    final double percent = subtotal * match.percentOff / 100;
+    final double best = percent > match.amountOff ? percent : match.amountOff;
+    final double rounded = (best * 100).round() / 100;
+    return Coupon.quoted(
+      code: match.code,
+      discount: rounded > subtotal ? subtotal : rounded,
+    );
   }
 
   @override
   Future<GroceryOrder> placeOrder(GroceryOrderDraft draft) async {
     validateDraft(draft);
+    if (draft.idempotencyKey != null && _idempotency.containsKey(draft.idempotencyKey)) {
+      return _idempotency[draft.idempotencyKey]!;
+    }
     _sequence += 1;
+    // Re-price from the demo catalogue, ignoring client-supplied prices.
+    double subtotal = 0;
+    for (final GroceryOrderItem item in draft.items) {
+      GroceryProduct? product;
+      for (final GroceryProduct candidate in demoProducts) {
+        if (candidate.id == item.productId) {
+          product = candidate;
+          break;
+        }
+      }
+      subtotal += (product?.price ?? item.unitPrice) * item.qty;
+    }
+    double discount = 0;
+    if (draft.couponCode != null && draft.couponCode!.trim().isNotEmpty) {
+      final Coupon coupon = await validateCoupon(draft.couponCode!, subtotal: subtotal);
+      discount = coupon.discountFor(subtotal);
+    }
+    const double deliveryFee = 15;
+    const double serviceFee = 3;
+    final double total = subtotal + deliveryFee + serviceFee - discount;
     final GroceryOrder order = GroceryOrder(
       id: 'go-demo-new-$_sequence',
       userId: 'demo-rider',
       status: GroceryOrderStatus.pending,
-      total: draft.total,
+      total: total,
       items: draft.items,
       address: draft.address,
       paymentMethod: draft.paymentMethod,
@@ -150,6 +197,9 @@ class DemoGroceryRepository implements GroceryRepository {
     );
     _orders.insert(0, order);
     _orderUpdates.add(order);
+    if (draft.idempotencyKey != null) {
+      _idempotency[draft.idempotencyKey!] = order;
+    }
     return order;
   }
 

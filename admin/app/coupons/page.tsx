@@ -93,7 +93,7 @@ const randomCode = (): string => {
 const loadCoupons = async (): Promise<Coupon[]> => {
   const sb = requireClient();
   const [codes, orders] = await Promise.all([
-    sb.from('promo_codes').select('*').order('created_at', { ascending: false }),
+    sb.from('promo_codes').select('id, code, percent_off, amount_off, min_order, active, expires_at, created_at, usage_limit, applicable_to').order('created_at', { ascending: false }),
     sb.from('grocery_orders').select('coupon_code, discount').not('coupon_code', 'is', null),
   ]);
   if (codes.error) throw new Error(`تعذّر تحميل الكوبونات: ${codes.error.message}`);

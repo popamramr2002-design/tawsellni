@@ -38,7 +38,13 @@ type Loaded = {
 const loadAdvanced = async (): Promise<Loaded> => {
   const sb = requireClient();
   const [theme, flags, methods, notifications] = await Promise.all([
-    sb.from('app_settings').select('*').eq('key', 'theme').maybeSingle(),
+    sb
+      .from('app_settings')
+      .select(
+        'key, value, font_family, font_scale, font_size_preset, tier_color_intra, tier_color_inter, tier_color_travel, admin_accent_color',
+      )
+      .eq('key', 'theme')
+      .maybeSingle(),
     sb
       .from('app_settings')
       .select('key, value')

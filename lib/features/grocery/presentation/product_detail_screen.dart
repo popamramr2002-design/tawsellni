@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -47,14 +48,14 @@ class _GroceryProductDetailScreenState extends ConsumerState<GroceryProductDetai
         child: async.when(
           loading: () => const LoadingSkeleton(itemCount: 3, height: 90),
           error: (Object error, _) => ErrorState(
-            message: 'تعذّر تحميل المنتج.',
+            message: context.l10n.t('productLoadFailed'),
             onRetry: () => ref.invalidate(productByIdProvider(widget.productId)),
           ),
           data: (GroceryProduct? product) {
             if (product == null) {
-              return const EmptyState(
-                title: 'المنتج غير متوفر',
-                message: 'ربما نفد من المتجر أو أزاله المسؤول.',
+              return EmptyState(
+                title: context.l10n.t('productUnavailable'),
+                message: context.l10n.t('productUnavailableBody'),
                 icon: Icons.remove_shopping_cart_rounded,
               );
             }

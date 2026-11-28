@@ -27,6 +27,24 @@ class OrdersRepository {
   final String? _userId;
   final Map<String, CaptainInfo> _captainCache = <String, CaptainInfo>{};
 
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _serviceTypeColumns =
+      'id, code, name, icon, base_fare, per_km, per_min, min_fare, scope, variants, sort_order, active, hourly_rate, service_id';
+  static const String _requestColumns =
+      'id, rider_id, service_type_id, variant, pickup_lat, pickup_lng, pickup_address, '
+      'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
+      'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
+      'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
+      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
+  static const String _tripColumns =
+      'id, request_id, captain_id, accepted_at, arrived_at, started_at, completed_at, '
+      'final_price, commission_rate, commission_amount, distance_km, duration_min, '
+      'captain_rating, rider_rating, cancel_reason, created_at, updated_at';
+  static const String _marketOrderColumns =
+      'id, user_id, subtotal, delivery_fee, total, request_id, status, created_at, promo_code, discount_amount';
+  static const String _marketOrderItemColumns =
+      'id, product_id, name_snapshot, qty, unit_price';
+
   String get _uid {
     final String? id = _userId;
     if (id == null) throw AppException.unauthorized();
@@ -46,7 +64,7 @@ class OrdersRepository {
     if (_demo) return _demoStore.services;
     try {
       final List<dynamic> rows =
-          await _db.from('service_types').select().eq('active', true).order('sort_order');
+          await _db.from('service_types').select(_serviceTypeColumns).eq('active', true).order('sort_order');
       final List<ServiceType> parsed =
           rows.map((dynamic row) => ServiceType.fromMap(Json.map(row))).toList();
       return parsed.isEmpty ? ServiceType.fallback : parsed;
@@ -101,7 +119,7 @@ class OrdersRepository {
 
     try {
       final Map<String, dynamic> row = Json.map(
-        await _db.from('requests').insert(draft.toInsert()).select().single(),
+        await _db.from('requests').insert(draft.toInsert()).select(_requestColumns).single(),
       );
       return RideRequest.fromMap(<String, dynamic>{...row, 'service_type': <String, dynamic>{'name': service.name}});
     } catch (error) {
@@ -139,7 +157,7 @@ class OrdersRepository {
       return null;
     }
     final Map<String, dynamic>? row =
-        await _db.from('requests').select().eq('id', id).maybeSingle();
+        await _db.from('requests').select(_requestColumns).eq('id', id).maybeSingle();
     return row == null ? null : RideRequest.fromMap(row);
   }
 
@@ -205,7 +223,7 @@ class OrdersRepository {
       // RLS already scopes trips to the current rider / captain.
       final List<dynamic> rows = await _db
           .from('trips')
-          .select('*, request:requests(*, service_type:service_types(name))')
+          .select('$_tripColumns, request:requests($_requestColumns, service_type:service_types(name))')
           .order('accepted_at', ascending: false);
       final List<Trip> trips = <Trip>[];
       for (final dynamic row in rows) {
@@ -228,7 +246,7 @@ class OrdersRepository {
     }
     final Map<String, dynamic>? row = await _db
         .from('trips')
-        .select('*, request:requests(*, service_type:service_types(name))')
+        .select('$_tripColumns, request:requests($_requestColumns, service_type:service_types(name))')
         .eq('request_id', requestId)
         .maybeSingle();
     return row == null ? null : _decorateTrip(row);
@@ -310,7 +328,7 @@ class OrdersRepository {
     }
     final Map<String, dynamic>? row = await _db
         .from('market_orders')
-        .select('*, market_order_items(*)')
+        .select('$_marketOrderColumns, market_order_items($_marketOrderItemColumns)')
         .eq('request_id', requestId)
         .maybeSingle();
     return row == null ? null : MarketOrder.fromMap(row);

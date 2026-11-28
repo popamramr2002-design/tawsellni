@@ -30,8 +30,11 @@ abstract class GroceryRepository {
   /// `null` when the id does not exist (or the product is no longer active).
   Future<GroceryProduct?> productById(String id);
 
-  /// Looks a promo code up case-insensitively. `null` when unknown.
-  Future<Coupon?> coupon(String code);
+  /// Checks [code] against the backend's own rules for [subtotal] and returns
+  /// the discount it allowed (DEBT-017). Throws [GroceryException] carrying the
+  /// backend's Arabic reason when the code is unknown, expired, below its
+  /// minimum, not meant for grocery, or out of uses.
+  Future<Coupon> validateCoupon(String code, {required double subtotal});
 
   /// Creates the order and returns the stored row (with its real id).
   Future<GroceryOrder> placeOrder(GroceryOrderDraft draft);

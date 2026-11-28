@@ -21,6 +21,28 @@ class SchoolRepository {
   final bool _demo;
   final String? _userId;
 
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _schoolColumns = 'id, name, area, address, lat, lng, stages, active';
+  static const String _subscriptionColumns =
+      'id, guardian_id, guardian_name, guardian_phone, child_name, child_grade, school_id, '
+      'school_name, school_area, pickup_address, pickup_lat, pickup_lng, distance_km, vehicle, '
+      'days, morning_time, return_time, round_trip, monthly_price, starts_on, created_at, '
+      'status, captain_id, captain_name, captain_phone, matron_name, matron_phone, notes, '
+      'payment_method';
+  static const String _studentColumns =
+      'id, guardian_id, school_id, route_id, name, grade, birth_date, gender, photo_url, notes, '
+      'active, blood_type, medical_notes, pickup_address, pickup_lat, pickup_lng, '
+      'entrance_photo_url, emergency_contacts, line_id, created_at, updated_at';
+  static const String _absenceColumns =
+      'id, student_id, guardian_id, date, reason, notes, notify_school, notify_matron, created_at';
+  static const String _attendanceColumns = 'student_id, status';
+  static const String _attendanceStatusColumns = 'status';
+  static const String _parentMessageColumns =
+      'id, line_id, sender_id, sender_name, body, created_at';
+  static const String _invoiceColumns =
+      'id, student_id, guardian_id, school_id, period, amount, discount, total, status, '
+      'due_date, paid_at, payment_method, note';
+
   String get _uid => _userId ?? '';
 
   Future<List<School>> schools() async {
@@ -29,7 +51,7 @@ class SchoolRepository {
     }
     try {
       final List<dynamic> rows =
-          await _client!.from('schools').select().eq('active', true).order('name');
+          await _client!.from('schools').select(_schoolColumns).eq('active', true).order('name');
       return rows.map((dynamic row) => School.fromMap(Json.map(row))).toList(growable: false);
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل قائمة المدارس.');
@@ -42,7 +64,7 @@ class SchoolRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('school_subscriptions')
-          .select()
+          .select(_subscriptionColumns)
           .eq('guardian_id', _uid)
           .order('created_at', ascending: false);
       return rows.map((dynamic row) => SchoolSubscription.fromMap(Json.map(row))).toList();
@@ -58,7 +80,7 @@ class SchoolRepository {
     }
     try {
       final Map<String, dynamic> row = Json.map(
-        await _client!.from('school_subscriptions').insert(draft.toInsert()).select().single(),
+        await _client!.from('school_subscriptions').insert(draft.toInsert()).select(_subscriptionColumns).single(),
       );
       return SchoolSubscription.fromMap(row);
     } catch (error) {
@@ -72,7 +94,7 @@ class SchoolRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('school_subscriptions')
-          .select()
+          .select(_subscriptionColumns)
           .isFilter('captain_id', null)
           .inFilter('status', <String>['pending', 'active'])
           .order('created_at', ascending: false);
@@ -88,7 +110,7 @@ class SchoolRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('school_subscriptions')
-          .select()
+          .select(_subscriptionColumns)
           .eq('captain_id', _uid)
           .inFilter('status', <String>['pending', 'active', 'paused'])
           .order('created_at', ascending: false);
@@ -134,7 +156,7 @@ class SchoolRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('students')
-          .select('*, schools(name)')
+          .select('$_studentColumns, schools(name)')
           .eq('guardian_id', _uid)
           .eq('active', true)
           .order('created_at', ascending: false);
@@ -158,7 +180,7 @@ class SchoolRepository {
         await _client!
             .from('students')
             .insert(draft.toInsert())
-            .select('*, schools(name)')
+            .select('$_studentColumns, schools(name)')
             .single(),
       );
       return Student.fromMap(row);
@@ -172,7 +194,7 @@ class SchoolRepository {
     try {
       final Map<String, dynamic>? row = await _client!
           .from('students')
-          .select('*, schools(name)')
+          .select('$_studentColumns, schools(name)')
           .eq('id', id)
           .maybeSingle();
       return row == null ? null : Student.fromMap(row);
@@ -204,7 +226,7 @@ class SchoolRepository {
       if (student.hasLine) {
         final Map<String, dynamic>? row = await _client!
             .from('school_subscriptions')
-            .select()
+            .select(_subscriptionColumns)
             .eq('id', student.lineId!)
             .maybeSingle();
         if (row != null) line = SchoolSubscription.fromMap(row);
@@ -212,7 +234,7 @@ class SchoolRepository {
       final String day = dateOnly(now).toIso8601String().split('T').first;
       final Map<String, dynamic>? attendanceRow = await _client!
           .from('school_attendance')
-          .select()
+          .select(_attendanceStatusColumns)
           .eq('student_id', id)
           .eq('date', day)
           .maybeSingle();
@@ -234,7 +256,7 @@ class SchoolRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('school_invoices')
-          .select('*, students(name)')
+          .select('$_invoiceColumns, students(name)')
           .eq('guardian_id', _uid)
           .order('due_date', ascending: false);
       return rows
@@ -283,7 +305,7 @@ class SchoolRepository {
         await _client!
             .from('absence_reports')
             .upsert(draft.toInsert(), onConflict: 'student_id,date')
-            .select()
+            .select(_absenceColumns)
             .single(),
       );
       return AbsenceReport.fromMap(row);
@@ -297,7 +319,7 @@ class SchoolRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('absence_reports')
-          .select()
+          .select(_absenceColumns)
           .eq('guardian_id', _uid)
           .order('date', ascending: false);
       return rows
@@ -326,12 +348,12 @@ class SchoolRepository {
     try {
       final Map<String, dynamic> lineRow = await _client!
           .from('school_subscriptions')
-          .select()
+          .select(_subscriptionColumns)
           .eq('id', lineId)
           .single();
       final List<dynamic> studentRows = await _client
           .from('students')
-          .select('*, schools(name)')
+          .select('$_studentColumns, schools(name)')
           .eq('line_id', lineId)
           .eq('active', true)
           .order('name');
@@ -340,7 +362,7 @@ class SchoolRepository {
       final String day = dateOnly(DateTime.now()).toIso8601String().split('T').first;
       final List<dynamic> attendanceRows = await _client
           .from('school_attendance')
-          .select()
+          .select(_attendanceColumns)
           .eq('line_id', lineId)
           .eq('date', day);
       return SchoolRun(
@@ -390,7 +412,7 @@ class SchoolRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('parent_messages')
-          .select()
+          .select(_parentMessageColumns)
           .eq('line_id', lineId)
           .order('created_at');
       return rows.map((dynamic row) {

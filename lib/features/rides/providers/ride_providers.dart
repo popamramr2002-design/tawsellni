@@ -249,10 +249,75 @@ final AutoDisposeStreamProviderFamily<LocationBroadcastPayload, String>
   return broadcast.subscribeToLocation(rideId);
 });
 
+/// Which ride product the screen is: the plain booking flow (`any`, the
+/// pre-Part-I default), inside the city (`intra`) or between cities (`inter`).
+///
+/// The mode only narrows what the screen offers; the tier detector still prices
+/// the actual distance, so an `inter` screen that the rider uses for a nearby
+/// trip cannot underpay.
+enum RideMode { any, intra, inter }
+
+/// The tier the mode forces. `any` keeps the detector's answer; `intra` fixes
+/// Intra; `inter` promotes a same-neighbourhood trip to Inter so the vehicles
+/// and the price match the screen the rider chose.
+RideTier? tierForMode(RideMode mode, RideTier? detected) {
+  if (detected == null) return null;
+  return switch (mode) {
+    RideMode.any => detected,
+    RideMode.intra => RideTier.intra,
+    RideMode.inter => detected == RideTier.travel ? RideTier.travel : RideTier.inter,
+  };
+}
+
+final ProviderFamily<RideTier?, RideMode> bookingModeTierProvider =
+    Provider.family<RideTier?, RideMode>(
+  (ref, RideMode mode) => tierForMode(mode, ref.watch(bookingTierProvider)),
+);
+
+/// Vehicle cards for a mode. `inter` offers both the between-neighbourhood and
+/// the between-governorate vehicles, because the rider picks the vehicle before
+/// the trip shows which of the two it is.
+final ProviderFamily<List<RideVehicle>, RideMode> bookingModeVehiclesProvider =
+    Provider.family<List<RideVehicle>, RideMode>((ref, RideMode mode) {
+  final RideTier? tier = ref.watch(bookingModeTierProvider(mode));
+  if (tier == null) return const <RideVehicle>[];
+  if (mode != RideMode.inter) return RideVehicleCatalog.forTier(tier);
+  final Map<String, RideVehicle> byKey = <String, RideVehicle>{
+    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.inter)) v.key: v,
+    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.travel)) v.key: v,
+  };
+  return byKey.values.toList(growable: false);
+});
+
+final ProviderFamily<RideVehicle?, RideMode> bookingModeVehicleProvider =
+    Provider.family<RideVehicle?, RideMode>((ref, RideMode mode) {
+  final List<RideVehicle> vehicles = ref.watch(bookingModeVehiclesProvider(mode));
+  if (vehicles.isEmpty) return null;
+  final String selected = ref.watch(rideBookingProvider).vehicleKey;
+  for (final RideVehicle vehicle in vehicles) {
+    if (vehicle.key == selected) return vehicle;
+  }
+  return vehicles.first;
+});
+
 /// The fare card of the current selection, or `null` before a route exists.
 final Provider<RideQuote?> bookingQuoteProvider = Provider<RideQuote?>((ref) {
   final RideVehicle? vehicle = ref.watch(bookingVehicleProvider);
   final RideTier? tier = ref.watch(bookingTierProvider);
+  if (vehicle == null || tier == null) return null;
+  return ref.watch(pricingProvider).quote(
+        vehicle: vehicle,
+        distanceKm: ref.watch(bookingDistanceProvider),
+        tier: tier,
+        surgeRate: ref.watch(surgeRateProvider),
+      );
+});
+
+/// [bookingQuoteProvider] priced at the mode's tier.
+final ProviderFamily<RideQuote?, RideMode> bookingModeQuoteProvider =
+    Provider.family<RideQuote?, RideMode>((ref, RideMode mode) {
+  final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(mode));
+  final RideTier? tier = ref.watch(bookingModeTierProvider(mode));
   if (vehicle == null || tier == null) return null;
   return ref.watch(pricingProvider).quote(
         vehicle: vehicle,

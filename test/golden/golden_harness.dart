@@ -1,0 +1,99 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/theme/app_theme.dart';
+
+/// Shared setup for the golden suites (`test/golden/`).
+///
+/// Two things decide whether a golden is evidence or noise:
+///
+///   1. **The real typeface.** `flutter test` renders with Ahem — every glyph a
+///      filled box, every Arabic string far wider than it really is — unless the
+///      app's own font is loaded first. Loading `assets/fonts/Tajawal-*.ttf`
+///      here means a 360 pt screen fits the way it fits on the phone, and a
+///      layout that overflows in a golden is a layout that overflows for a user.
+///   2. **One fixed surface.** 360 × 800 at device pixel ratio 1: the Samsung
+///      Galaxy S8+ size the plan names, and an image whose pixels are the layout
+///      units, so a diff is readable without scaling.
+///
+/// Goldens are only as good as their baseline: run
+/// `flutter test --update-goldens test/golden` after an intentional UI change and
+/// review the new images in the diff.
+Future<void> loadGoldenFonts() async {
+  // Only the four weights the app actually styles with; ExtraBold/Black are
+  // unused by `AppTextStyles` but cheap to keep for display sizes.
+  const Map<String, List<String>> families = <String, List<String>>{
+    'Tajawal': <String>[
+      'assets/fonts/Tajawal-Regular.ttf',
+      'assets/fonts/Tajawal-Medium.ttf',
+      'assets/fonts/Tajawal-Bold.ttf',
+      'assets/fonts/Tajawal-ExtraBold.ttf',
+    ],
+  };
+  for (final MapEntry<String, List<String>> family in families.entries) {
+    final FontLoader loader = FontLoader(family.key);
+    for (final String path in family.value) {
+      final ByteData bytes = ByteData.sublistView(File(path).readAsBytesSync());
+      loader.addFont(Future<ByteData>.value(bytes));
+    }
+    await loader.load();
+  }
+}
+
+/// The 360 × 800 surface every golden is rendered on.
+void useGoldenScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(360, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+}
+
+/// Wraps [home] in the app theme, RTL, and a provider scope.
+///
+/// [direction] and [theme] are parameters because two of the eleven baselines
+/// exist precisely to catch a regression in one of them: an LTR layout and the
+/// dark palette.
+/// Wraps [home] in the app theme, RTL, and a provider scope.
+///
+/// [direction] and [theme] are parameters because two of the eleven baselines
+/// exist precisely to catch a regression in one of them: an LTR layout and the
+/// dark palette.
+Widget goldenApp(
+  Widget home, {
+  ProviderContainer? container,
+  ThemeData? theme,
+  TextDirection direction = TextDirection.rtl,
+}) {
+  final Widget app = MaterialApp(
+    theme: theme ?? AppTheme.light(),
+    home: Directionality(textDirection: direction, child: home),
+  );
+  if (container == null) return ProviderScope(child: app);
+  return UncontrolledProviderScope(container: container, child: app);
+}
+
+/// The same surface for the screens that push routes (`context.push`), so a
+/// golden can render the real screen instead of a widget-level stand-in.
+Widget goldenRouterApp(
+  GoRouter router, {
+  ProviderContainer? container,
+  ThemeData? theme,
+  TextDirection direction = TextDirection.rtl,
+}) {
+  final Widget app = MaterialApp.router(
+    theme: theme ?? AppTheme.light(),
+    routerConfig: router,
+    builder: (BuildContext context, Widget? child) => Directionality(
+      textDirection: direction,
+      child: child ?? const SizedBox.shrink(),
+    ),
+  );
+  if (container == null) return ProviderScope(child: app);
+  return UncontrolledProviderScope(container: container, child: app);
+}

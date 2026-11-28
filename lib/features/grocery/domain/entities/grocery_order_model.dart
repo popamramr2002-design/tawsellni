@@ -100,6 +100,7 @@ class GroceryOrderDraft {
     required this.address,
     required this.paymentMethod,
     this.couponCode,
+    this.idempotencyKey,
     this.scheduledAt,
     this.slotLabel,
     this.notes,
@@ -114,6 +115,7 @@ class GroceryOrderDraft {
   final GroceryAddress address;
   final String paymentMethod;
   final String? couponCode;
+  final String? idempotencyKey;
   final DateTime? scheduledAt;
   final String? slotLabel;
   final String? notes;
@@ -128,6 +130,7 @@ class GroceryOrderDraft {
         'address': address.toMap(),
         'payment_method': paymentMethod,
         'coupon_code': couponCode,
+        'idempotency_key': idempotencyKey,
         'scheduled_at': scheduledAt?.toUtc().toIso8601String(),
         'slot_label': slotLabel,
         'notes': notes,

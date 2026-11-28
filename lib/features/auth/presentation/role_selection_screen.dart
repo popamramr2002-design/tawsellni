@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -47,7 +48,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('خطوة أخيرة')),
+      appBar: AppBar(title: Text(context.l10n.t('authRoleStep'))),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -55,40 +56,48 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               AppSpacing.h8,
-              Text('اختر نوع الحساب', style: theme.textTheme.headlineSmall),
+              Text(context.l10n.t('authRoleTitle'), style: theme.textTheme.headlineSmall),
               AppSpacing.h8,
               Text(
-                'تقدر تغيّر النوع لاحقًا من الإعدادات، لكن كل حساب له شاشته وتدفقاته.',
+                context.l10n.t('authRoleSubtitle'),
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.h24,
               _RoleCard(
-                title: 'عميل',
-                subtitle: 'اطلب مشاوير، شحن، طرود، ماركت — وتابع السعر والعروض.',
+                title: context.l10n.t('authRoleRider'),
+                subtitle: context.l10n.t('authRoleRiderDesc'),
                 icon: Icons.person_rounded,
-                bullets: const <String>['طلب فوري أو مجدول', 'تفاوض وعروض من الكباتن', 'تتبع لحظي وتقييم'],
+                bullets: <String>[
+                  context.l10n.t('authRoleRiderBullet1'),
+                  context.l10n.t('authRoleRiderBullet2'),
+                  context.l10n.t('authRoleRiderBullet3'),
+                ],
                 selected: _selected == UserRole.rider,
                 onTap: () => setState(() => _selected = UserRole.rider),
               ),
               AppSpacing.h16,
               _RoleCard(
-                title: 'كابتن',
-                subtitle: 'استقبل الطلبات القريبة، قدّم تسعيرتك، وأرباحك ومستواك في مكان واحد.',
+                title: context.l10n.t('authRoleCaptain'),
+                subtitle: context.l10n.t('authRoleCaptainDesc'),
                 icon: Icons.local_taxi_rounded,
-                bullets: const <String>['طلبات قريبة ومجدولة', 'مستويات وعمولة أقل', 'محفظة وتقرير شهري'],
+                bullets: <String>[
+                  context.l10n.t('authRoleCaptainBullet1'),
+                  context.l10n.t('authRoleCaptainBullet2'),
+                  context.l10n.t('authRoleCaptainBullet3'),
+                ],
                 selected: _selected == UserRole.captain,
                 onTap: () => setState(() => _selected = UserRole.captain),
               ),
               const Spacer(),
               AppButton(
-                label: 'متابعة',
+                label: context.l10n.t('continueLabel'),
                 loading: _saving,
                 onPressed: _selected == null ? null : _submit,
                 icon: Icons.arrow_back_rounded,
               ),
               AppSpacing.h16,
               Text(
-                'بالاستمرار أنت تؤكد أن بياناتك صحيحة وأنك تحقق شروط الاستخدام.',
+                context.l10n.t('authRoleTerms'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
               ),

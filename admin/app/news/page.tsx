@@ -43,7 +43,7 @@ export default function NewsPage() {
     setLoading(true);
     const { data, error } = await sb
       .from('posts')
-      .select('*')
+      .select('id, author_id, author_name, author_role, title, body, image_url, pinned, published, created_at')
       .order('pinned', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(200);
@@ -126,7 +126,7 @@ export default function NewsPage() {
     if (!sb) return;
     const { data } = await sb
       .from('post_comments')
-      .select('*')
+      .select('id, post_id, author_name, author_role, body, created_at')
       .eq('post_id', postId)
       .order('created_at');
     setComments((prev) => ({ ...prev, [postId]: (data ?? []) as Comment[] }));

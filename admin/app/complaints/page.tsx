@@ -35,7 +35,7 @@ export default function ComplaintsPage() {
     const sb = getSupabase();
     if (!sb) return;
     setLoading(true);
-    let query = sb.from('complaints').select('*').order('created_at', { ascending: false }).limit(100);
+    let query = sb.from('complaints').select('id, trip_id, from_user, subject, body, status, admin_reply, created_at').order('created_at', { ascending: false }).limit(100);
     if (filter === 'open') query = query.in('status', ['open', 'under_review']);
     const { data, error } = await query;
     if (error) {

@@ -70,8 +70,13 @@ export default function SchoolsPage() {
     if (!sb) return;
     setLoading(true);
     const [seatRows, schoolRows] = await Promise.all([
-      sb.from('school_subscriptions').select('*').order('created_at', { ascending: false }),
-      sb.from('schools').select('*').order('name'),
+      sb
+        .from('school_subscriptions')
+        .select(
+          'id, guardian_name, guardian_phone, child_name, child_grade, school_name, school_area, distance_km, vehicle, days, morning_time, return_time, round_trip, monthly_price, payment_method, status, captain_name, created_at',
+        )
+        .order('created_at', { ascending: false }),
+      sb.from('schools').select('id, name, area, stages, active').order('name'),
     ]);
     if (seatRows.error) {
       setMessage({

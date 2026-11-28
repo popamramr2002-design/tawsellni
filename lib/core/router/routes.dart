@@ -82,6 +82,19 @@ abstract final class AppRoutes {
 
   // ---- Step 2: new ride routes ----
   static const String ride = '/ride';
+
+  // ---- Part I: one screen per ride product ----
+  /// `/ride/intra` — inside the city (same governorate).
+  static const String rideIntra = '/ride/intra';
+
+  /// `/ride/inter` — between cities and governorates.
+  static const String rideInter = '/ride/inter';
+
+  // ---- Part I: drawer services and account shortcuts ----
+  static const String courses = '/courses';
+  static const String handyman = '/handyman';
+  static const String orders = '/orders';
+  static const String settings = '/settings';
   static const String rideTrackingBase = '/ride/tracking';
   static const String rideChatBase = '/ride/chat';
   static const String rideRatingBase = '/ride/rating';
@@ -120,6 +133,19 @@ abstract final class AppRoutes {
   static const String captainStats = '/captain/stats';
   static const String captainWithdraw = '/captain/withdraw';
   static const String captainDashboard = '/captain/dashboard';
+
+  // ---- Part J: one captain screen per drawer row (no bottom bar) ----
+  static const String captainRideRequests = '/captain/ride-requests';
+  static const String captainShipRequests = '/captain/ship-requests';
+  static const String captainSchoolTrips = '/captain/school-trips';
+  static const String captainEarnings = '/captain/earnings';
+  static const String captainTripsHistory = '/captain/trips-history';
+  static const String captainNotifications = '/captain/notifications';
+  static const String captainSettings = '/captain/settings';
+
+  /// Legacy captain deep links kept alive by redirects.
+  static const String captainRideLegacy = '/captain/ride';
+  static const String captainShipLegacy = '/captain/ship';
 
   // ---- Legacy path builders ----
   static String offers(String requestId) => '/order/$requestId/offers';

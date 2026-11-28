@@ -27,6 +27,15 @@ class WalletRepository {
   final bool _demo;
   final String? _userId;
 
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _walletColumns = 'balance';
+  static const String _transactionColumns =
+      'id, user_id, type, amount, status, note, created_at';
+  static const String _topUpColumns =
+      'id, user_id, provider, amount, sender_number, proof_url, status, review_note, reviewed_at, created_at';
+  static const String _withdrawalColumns =
+      'id, user_id, provider, account_number, amount, status, review_note, reviewed_at, created_at';
+
   String get _uid => _userId ?? '';
 
   Future<WalletSummary> summary() async {
@@ -48,7 +57,7 @@ class WalletRepository {
       final sb.SupabaseClient client = _client!;
       final Map<String, dynamic>? wallet = await client
           .from('wallets')
-          .select()
+          .select(_walletColumns)
           .eq('user_id', _uid)
           .maybeSingle();
       final List<dynamic> report = await client.rpc(
@@ -77,7 +86,7 @@ class WalletRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('transactions')
-          .select()
+          .select(_transactionColumns)
           .eq('user_id', _uid)
           .order('created_at', ascending: false)
           .limit(200);
@@ -138,7 +147,7 @@ class WalletRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('topup_requests')
-          .select()
+          .select(_topUpColumns)
           .eq('user_id', _uid)
           .order('created_at', ascending: false)
           .limit(50);
@@ -153,7 +162,7 @@ class WalletRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('withdrawal_requests')
-          .select()
+          .select(_withdrawalColumns)
           .eq('user_id', _uid)
           .order('created_at', ascending: false)
           .limit(50);
@@ -210,7 +219,7 @@ class WalletRepository {
             'sender_number': senderNumber,
             'proof_url': path,
           })
-          .select()
+          .select(_topUpColumns)
           .single();
       return TopUpRequest.fromMap(row);
     } catch (error) {
@@ -253,7 +262,7 @@ class WalletRepository {
             'account_number': accountNumber,
             'amount': amount,
           })
-          .select()
+          .select(_withdrawalColumns)
           .single();
       return WithdrawalRequest.fromMap(row);
     } catch (error) {

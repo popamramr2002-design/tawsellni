@@ -26,7 +26,7 @@ export default function LevelsPage() {
     const sb = getSupabase();
     if (!sb) return;
     setLoading(true);
-    const { data, error } = await sb.from('levels').select('*').order('sort');
+    const { data, error } = await sb.from('levels').select('id, name, min_trips, max_complaints, commission_discount, sort, city_id').order('sort');
     if (error) {
       setMessage({ tone: 'error', text: 'تعذّر تحميل المستويات.' });
     } else {

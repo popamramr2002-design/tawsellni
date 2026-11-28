@@ -12,6 +12,7 @@ const String testPassword = 'Test@123456';
 const String riderEmail = 'rider-test@tawsila.local';
 const String captainEmail = 'captain-test@tawsila.local';
 const String parentEmail = 'parent-test@tawsila.local';
+const String adminEmail = 'admin-test@tawsila.local';
 
 /// The rider-test account's deterministic id (`md5(email)::uuid`, see
 /// `supabase/SEED_TEST_USERS.sql`).

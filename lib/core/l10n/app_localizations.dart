@@ -1,15 +1,32 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
-/// Codegen-free localisation (F11.2 — structure only).
+import 'app_ar_strings.dart';
+
+/// Codegen-free localisation (F11.2, completed in Part H).
 ///
-/// The ARB files in `lib/l10n/` are the source of truth and are shipped as
-/// assets; the delegate loads the matching file and hands out a plain map. This
-/// keeps the build free of a `gen-l10n` step while still giving every screen the
-/// same API as the generated class (`AppLocalizations.of(context).t('key')`).
-/// Full translation of the existing Arabic strings is Part H (DEBT-038).
+/// The ARB files in `lib/l10n/` are the single source of truth and are shipped
+/// as assets; the delegate loads the matching file and hands out a plain map.
+/// Keeping `gen-l10n` out of the build means `flutter test` and `flutter build`
+/// need no extra step, while screens still get one API:
+///
+/// ```dart
+/// Text(context.l10n.t('rideRequestRide'))
+/// Text(context.l10n.t('greeting', <String, Object?>{'name': user.name}))
+/// Text(context.l10n.plural('ridesCount', trips.length))
+/// Text(context.l10n.money(order.total))
+/// ```
+///
+/// Strings support two ICU forms, both resolved at runtime:
+///   * `{name}` placeholders;
+///   * `{count, plural, one{…} other{# …}}` — categories `zero`, `one`, `two`,
+///     `few`, `many`, `other` (Arabic uses all six; English only `one`/`other`).
+///
+/// `#` inside a plural branch is replaced by the formatted count.
 class AppLocalizations {
   const AppLocalizations(this.locale, this._values);
 
@@ -26,14 +43,68 @@ class AppLocalizations {
 
   static AppLocalizations of(BuildContext context) =>
       Localizations.of<AppLocalizations>(context, AppLocalizations) ??
-      const AppLocalizations(arabic, _arabicFallback);
+      const AppLocalizations(arabic, kArabicStrings);
 
-  String t(String key) => _values[key] ?? _arabicFallback[key] ?? key;
+  static AppLocalizations fromMap(Locale locale, Map<String, String> values) =>
+      AppLocalizations(locale, values);
 
-  static bool isArabic(Locale locale) => locale.languageCode == 'ar';
+  bool get isArabic => locale.languageCode == 'ar';
+
+  /// Whether numbers are rendered in Arabic-Indic digits. Read from the device
+  /// preference so a user who prefers `١٢٣` gets it everywhere, including the
+  /// money formatter, without each screen asking.
+  bool get arabicNumerals => isArabic && ArabicNumerals.enabled;
+
+  /// Looks a key up and fills placeholders. Unknown keys return the key itself
+  /// so a missing translation shows up in tests instead of crashing a screen.
+  String t(String key, [Map<String, Object?>? args]) {
+    final String raw = _values[key] ?? kArabicStrings[key] ?? key;
+    return _resolve(raw, args ?? const <String, Object?>{});
+  }
+
+  /// Plural-aware lookup. `count` is also exposed to the branch as `{count}`
+  /// and as `#`, and formatted with the locale's grouping.
+  String plural(String key, num count, {Map<String, Object?>? args}) {
+    final Map<String, Object?> all = <String, Object?>{
+      ...?args,
+      'count': count,
+    };
+    return t(key, all);
+  }
+
+  /// `1,500.50 ج.م` in Arabic, `EGP 1,500.50` in English — never `1500.5`.
+  String money(num amount) {
+    final String grouped = NumberFormat('#,##0.00', isArabic ? 'ar_EG' : 'en_US')
+        .format(amount);
+    return isArabic ? '$grouped ج.م' : 'EGP $grouped';
+  }
+
+  /// Whole numbers with grouping (`1,500`), digits per [arabicNumerals].
+  String number(num value) =>
+      NumberFormat.decimalPattern(isArabic ? 'ar_EG' : 'en_US').format(value);
+
+  /// A phone number stays in Latin digits: `٠١٠…` cannot be dialled or copied
+  /// into most keyboards, and the backend stores Latin digits.
+  String phone(String value) => value;
+
+  /// Reads both ARB files once so [delegate]'s `load` can answer synchronously.
+  /// Called from `test/flutter_test_config.dart`; production keeps the async
+  /// path because the first frame already shows a splash, not an empty screen.
+  static Future<void> preload() async {
+    for (final String code in <String>['ar', 'en']) {
+      if (_cache.containsKey(code)) continue;
+      final String raw = await rootBundle.loadString('lib/l10n/app_$code.arb');
+      _cache[code] = parseArb(raw);
+    }
+  }
+
+  static final Map<String, Map<String, String>> _cache =
+      <String, Map<String, String>>{};
+
+  static bool isRtl(Locale locale) => locale.languageCode == 'ar';
 
   static TextDirection directionOf(Locale locale) =>
-      isArabic(locale) ? TextDirection.rtl : TextDirection.ltr;
+      isRtl(locale) ? TextDirection.rtl : TextDirection.ltr;
 
   /// Strips `@key` metadata entries and keeps only real strings.
   static Map<String, String> parseArb(String raw) {
@@ -46,30 +117,100 @@ class AppLocalizations {
     };
   }
 
-  static AppLocalizations fromMap(Locale locale, Map<String, String> values) =>
-      AppLocalizations(locale, values);
+  String _resolve(String raw, Map<String, Object?> args) {
+    // Plural: `{count, plural, …}` anywhere in the string.
+    const String pluralOpen = '{count, plural,';
+    final int at = raw.indexOf(pluralOpen);
+    if (at != -1) {
+      final num count = args['count'] is num ? args['count']! as num : 0;
+      final int close = _matchingBrace(raw, at);
+      if (close != -1) {
+        final String branches = raw.substring(at + pluralOpen.length, close);
+        final Map<String, String> parsed = _parseBranches(branches);
+        final String category = pluralCategory(count, isArabic);
+        final String branch =
+            parsed[category] ?? parsed['other'] ?? parsed.values.first;
+        final String withCount = branch.replaceAll(
+          '#',
+          NumberFormat.decimalPattern(isArabic ? 'ar_EG' : 'en_US').format(count),
+        );
+        final String head = raw.substring(0, at);
+        final String tail = raw.substring(close + 1);
+        return _resolve('$head$withCount$tail', args);
+      }
+    }
+    // Simple `{name}` placeholders.
+    String out = raw;
+    for (final MapEntry<String, Object?> e in args.entries) {
+      if (e.key == 'count') {
+        final String shown = NumberFormat.decimalPattern(
+          isArabic ? 'ar_EG' : 'en_US',
+        ).format(e.value ?? 0);
+        out = out.replaceAll('{count}', shown);
+      } else {
+        out = out.replaceAll('{${e.key}}', '${e.value}');
+      }
+    }
+    return out;
+  }
 
-  /// Used only if the asset cannot be read; the same keys as `app_ar.arb`.
-  static const Map<String, String> _arabicFallback = <String, String>{
-    'appName': 'توصّلني',
-    'language': 'اللغة',
-    'retry': 'إعادة المحاولة',
-    'cancel': 'إلغاء',
-    'confirm': 'تأكيد',
-    'loading': 'جارٍ التحميل…',
-    'offlineBanner': 'وضع محدود — نعرض آخر بيانات محفوظة',
-    'errorGeneric': 'حدث خطأ غير متوقع',
-    'sosSent': 'تم إرسال التنبيه',
-    'sosFailed': 'تعذّر إرسال التنبيه — اتصل بالطوارئ 122',
-    'femaleDriverRequired': 'الراكبة تفضل سائقة. هذه الرحلة غير متاحة لك.',
-    'noFemaleDriversOnline': 'لا سائقات متاحات حاليًا — قد يطول الانتظار',
-    'rideTracking': 'تتبع المشوار',
-    'rideStatus': 'حالة الرحلة',
-    'requestRide': 'اطلب رحلة',
-    'settings': 'الإعدادات',
-    'signOut': 'تسجيل الخروج',
-    'more': 'المزيد',
-  };
+  /// Index of the `}` closing the `{` at [open], counting nesting.
+  static int _matchingBrace(String s, int open) {
+    int depth = 0;
+    for (int i = open; i < s.length; i++) {
+      if (s[i] == '{') depth++;
+      if (s[i] == '}') {
+        depth--;
+        if (depth == 0) return i;
+      }
+    }
+    return -1;
+  }
+
+  /// Splits `zero{…} one{…} other{…}` into a map, ignoring spaces between arms.
+  static Map<String, String> _parseBranches(String body) {
+    final Map<String, String> out = <String, String>{};
+    int i = 0;
+    while (i < body.length) {
+      while (i < body.length && (body[i] == ' ' || body[i] == ',')) {
+        i++;
+      }
+      final int nameStart = i;
+      while (i < body.length && body[i] != '{') {
+        i++;
+      }
+      if (i >= body.length) break;
+      final String name = body.substring(nameStart, i).trim();
+      final int close = _matchingBrace(body, i);
+      if (close == -1) break;
+      out[name] = body.substring(i + 1, close);
+      i = close + 1;
+    }
+    return out;
+  }
+
+  /// CLDR cardinal categories for the two shipped locales.
+  static String pluralCategory(num count, bool arabic) {
+    final int n = count.abs().round();
+    if (!arabic) return n == 1 ? 'one' : 'other';
+    if (n == 0) return 'zero';
+    if (n == 1) return 'one';
+    if (n == 2) return 'two';
+    final int mod100 = n % 100;
+    if (mod100 >= 3 && mod100 <= 10) return 'few';
+    if (mod100 >= 11 && mod100 <= 99) return 'many';
+    return 'other';
+  }
+
+}
+
+/// Device preference: Arabic-Indic numerals on or off. Kept in memory only here
+/// (the delegate has no async access); [ArabicNumeralsPrefs] persists it and
+/// flips this flag.
+class ArabicNumerals {
+  ArabicNumerals._();
+
+  static bool enabled = false;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -82,12 +223,20 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   @override
   Future<AppLocalizations> load(Locale locale) async {
     final String code = locale.languageCode == 'en' ? 'en' : 'ar';
+    // Preloaded (tests, warm restart) → resolve inside the same frame, so a
+    // single `pump()` is enough and screens never flash an empty box.
+    final Map<String, String>? cached = AppLocalizations._cache[code];
+    if (cached != null) {
+      return SynchronousFuture<AppLocalizations>(AppLocalizations(locale, cached));
+    }
     try {
       final String raw = await rootBundle.loadString('lib/l10n/app_$code.arb');
-      return AppLocalizations(locale, AppLocalizations.parseArb(raw));
+      final Map<String, String> values = AppLocalizations.parseArb(raw);
+      AppLocalizations._cache[code] = values;
+      return AppLocalizations(locale, values);
     } catch (_) {
       // A missing asset must not block the boot: fall back to Arabic strings.
-      return AppLocalizations(locale, const <String, String>{});
+      return AppLocalizations(locale, kArabicStrings);
     }
   }
 

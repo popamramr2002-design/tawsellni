@@ -9,12 +9,21 @@ import '../../features/auth/presentation/providers/auth_controller.dart';
 import '../../features/auth/presentation/role_selection_screen.dart';
 import '../../features/captain/presentation/active_trip_screen.dart';
 import '../../features/captain/presentation/captain_mode_screen.dart';
-import '../../features/captain/presentation/captain_home_screen.dart';
+import '../../features/captain/presentation/captain_dashboard_screen.dart';
 import '../../features/captain/presentation/captain_profile_screen.dart';
+import '../../features/captain/presentation/screens/captain_earnings_screen.dart';
+import '../../features/captain/presentation/screens/captain_notifications_screen.dart';
+import '../../features/captain/presentation/screens/captain_ride_requests_screen.dart';
+import '../../features/captain/presentation/screens/captain_school_trips_screen.dart';
+import '../../features/captain/presentation/screens/captain_ship_requests_screen.dart';
+import '../../features/captain/presentation/screens/captain_trips_history_screen.dart';
 import '../../features/captain/presentation/levels_screen.dart';
 import '../../features/captain/presentation/route_preview_screen.dart';
 import '../../features/captain/presentation/scheduled_requests_screen.dart';
+import '../../features/_placeholders/courses_home_screen.dart';
+import '../../features/_placeholders/handyman_home_screen.dart';
 import '../../features/docs/presentation/onboarding_flow_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
 import '../../features/guide/presentation/guide_screen.dart';
 import '../../features/market/presentation/market_screen.dart';
 import '../../features/news/presentation/news_screen.dart';
@@ -22,12 +31,12 @@ import '../../features/profile/presentation/account_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/more_screen.dart';
 import '../../features/profile/presentation/payment_methods_screen.dart';
+import '../../features/profile/presentation/settings_screen.dart';
 import '../../features/profile/presentation/saved_addresses_screen.dart';
 import '../../features/rider_orders/presentation/deliveries_screen.dart';
 import '../../features/rider_orders/presentation/order_confirm_screen.dart';
 import '../../features/rider_orders/presentation/offers_screen.dart';
 import '../../features/rider_orders/presentation/rating_screen.dart';
-import '../../features/rider_orders/presentation/rider_home_screen.dart';
 import '../../features/safety/safety_routes.dart';
 import '../../features/setup/presentation/connect_project_screen.dart';
 import '../../features/setup/presentation/diagnostics_screen.dart';
@@ -43,7 +52,6 @@ import '../../features/wallet/presentation/wallet_report_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
 import '../../features/wallet/presentation/withdraw_screen.dart';
 import '../config/feature_flags.dart';
-import '../widgets/app_shell.dart';
 import 'routes.dart';
 import 'shells.dart';
 import 'splash_screen.dart';
@@ -97,6 +105,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       return FeatureFlags.shellRedirectFor(location, captain: user.isCaptain);
     },
     routes: <RouteBase>[
+      GoRoute(path: '/', redirect: (_, __) => AppRoutes.home),
       GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
       GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
       GoRoute(path: AppRoutes.otp, builder: (_, __) => const OtpScreen()),
@@ -149,6 +158,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
             WalletReportScreen(captain: state.uri.queryParameters['captain'] == '1'),
       ),
       GoRoute(path: AppRoutes.market, builder: (_, __) => const MarketScreen()),
+      GoRoute(path: AppRoutes.courses, builder: (_, __) => const CoursesHomeScreen()),
+      GoRoute(path: AppRoutes.handyman, builder: (_, __) => const HandymanHomeScreen()),
+      GoRoute(path: AppRoutes.orders, builder: (_, __) => const DeliveriesScreen()),
+      GoRoute(path: AppRoutes.settings, builder: (_, __) => const SettingsScreen()),
       GoRoute(
         path: AppRoutes.school,
         builder: (_, __) => FeatureFlags.schoolParentEnabled
@@ -191,58 +204,56 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // ---- Step 2: every other new route opens a placeholder for now ----
       ...step2PlaceholderRoutes(),
 
-      // ---- Existing six-tab shells (untouched) ----
-      StatefulShellRoute.indexedStack(
-        builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) =>
-            RiderShell(shell: shell),
-        branches: <StatefulShellBranch>[
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.home, builder: (_, __) => const RiderHomeScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.deliveries, builder: (_, __) => const DeliveriesScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.guide, builder: (_, __) => const GuideScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.news, builder: (_, __) => const NewsScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainMode, builder: (_, __) => const CaptainModeScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.more, builder: (_, __) => const MoreScreen()),
-          ]),
-        ],
+      // ---- Part J (J1): the rider routes, with no bottom bar ----
+      // The six-tab shell is gone. Every path below is the one it used to own,
+      // so bookmarks and deep links keep resolving; the difference is that each
+      // screen now brings its own `ServiceScaffold` and drawer, and Back walks
+      // the history instead of switching tabs.
+      GoRoute(path: AppRoutes.home, builder: (_, __) => const HomeScreen()),
+      GoRoute(path: AppRoutes.deliveries, builder: (_, __) => const DeliveriesScreen()),
+      GoRoute(path: AppRoutes.guide, builder: (_, __) => const GuideScreen()),
+      GoRoute(path: AppRoutes.news, builder: (_, __) => const NewsScreen()),
+      GoRoute(path: AppRoutes.captainMode, builder: (_, __) => const CaptainModeScreen()),
+      GoRoute(path: AppRoutes.more, builder: (_, __) => const MoreScreen()),
+
+      // ---- Part J (J2): one route per captain drawer row ----
+      // `/captain` keeps working for `landingLocation` and old links, then lands
+      // on the dashboard. `/captain/ride` and `/captain/ship` are the legacy
+      // names of the two request screens.
+      GoRoute(path: AppRoutes.captainHome, redirect: (_, __) => AppRoutes.captainDashboard),
+      GoRoute(path: AppRoutes.captainDashboard, builder: (_, __) => const CaptainDashboardScreen()),
+      GoRoute(
+        path: AppRoutes.captainRideRequests,
+        builder: (_, __) => const CaptainRideRequestsScreen(),
       ),
-      StatefulShellRoute.indexedStack(
-        builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) =>
-            CaptainShell(shell: shell),
-        branches: <StatefulShellBranch>[
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainHome, builder: (_, __) => const CaptainHomeScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(
-              path: AppRoutes.captainScheduled,
-              builder: (_, __) => const ScheduledRequestsScreen(),
-            ),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainGuide, builder: (_, __) => const GuideScreen(captain: true)),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainNews, builder: (_, __) => const NewsScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainProfile, builder: (_, __) => const CaptainProfileScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainMore, builder: (_, __) => const MoreScreen(captain: true)),
-          ]),
-        ],
+      GoRoute(
+        path: AppRoutes.captainShipRequests,
+        builder: (_, __) => const CaptainShipRequestsScreen(),
       ),
+      GoRoute(
+        path: AppRoutes.captainSchoolTrips,
+        builder: (_, __) => const CaptainSchoolTripsScreen(),
+      ),
+      GoRoute(path: AppRoutes.captainEarnings, builder: (_, __) => const CaptainEarningsScreen()),
+      GoRoute(
+        path: AppRoutes.captainTripsHistory,
+        builder: (_, __) => const CaptainTripsHistoryScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.captainNotifications,
+        builder: (_, __) => const CaptainNotificationsScreen(),
+      ),
+      GoRoute(path: AppRoutes.captainSettings, builder: (_, __) => const SettingsScreen()),
+      GoRoute(path: AppRoutes.captainRideLegacy, redirect: (_, __) => AppRoutes.captainRideRequests),
+      GoRoute(path: AppRoutes.captainShipLegacy, redirect: (_, __) => AppRoutes.captainShipRequests),
+      GoRoute(
+        path: AppRoutes.captainScheduled,
+        builder: (_, __) => const ScheduledRequestsScreen(),
+      ),
+      GoRoute(path: AppRoutes.captainGuide, builder: (_, __) => const GuideScreen(captain: true)),
+      GoRoute(path: AppRoutes.captainNews, builder: (_, __) => const NewsScreen()),
+      GoRoute(path: AppRoutes.captainProfile, builder: (_, __) => const CaptainProfileScreen()),
+      GoRoute(path: AppRoutes.captainMore, builder: (_, __) => const MoreScreen(captain: true)),
       GoRoute(
         path: AppRoutes.captainWallet,
         builder: (_, __) => const WalletScreen(captainView: true),

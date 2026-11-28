@@ -120,10 +120,9 @@ void main() {
       (WidgetTester tester) async {
     final RecordingGroceryRepository repository = RecordingGroceryRepository();
     final ProviderContainer container = groceryContainer(repository: repository);
+    // 37 ج.م is below every code's minimum, so nothing can be applied: the
+    // coupon now comes from `validate_promo`, not from a local list.
     container.read(groceryCartProvider.notifier).add(demo(tomatoId), qty: 2);
-    container.read(appliedCouponProvider.notifier).apply(
-          (await _coupon(container))!,
-        );
     await pumpCheckout(tester, container);
 
     await tester.enterText(
@@ -171,7 +170,7 @@ void main() {
     final ProviderContainer container = groceryContainer(repository: repository);
     container.read(groceryCartProvider.notifier).add(demo(tomatoId), qty: 6); // 111
     container.read(appliedCouponProvider.notifier).apply(
-          (await _coupon(container))!,
+          await _quote(container, 111),
         );
     await pumpCheckout(tester, container);
 
@@ -186,5 +185,6 @@ void main() {
   });
 }
 
-Future<Coupon?> _coupon(ProviderContainer container) =>
-    container.read(groceryRepositoryProvider).coupon('TAWSEL10');
+/// The quote the repository returns for `TAWSEL10` at [subtotal].
+Future<Coupon> _quote(ProviderContainer container, double subtotal) =>
+    container.read(groceryRepositoryProvider).validateCoupon('TAWSEL10', subtotal: subtotal);

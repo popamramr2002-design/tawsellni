@@ -3,7 +3,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tawsellni/features/grocery/data/grocery_repository.dart';
 import 'package:tawsellni/features/grocery/data/supabase_grocery_repository.dart';
+import 'package:tawsellni/features/grocery/domain/entities/coupon_model.dart';
 import 'package:tawsellni/features/grocery/domain/entities/grocery_order_model.dart';
 import 'package:tawsellni/features/grocery/domain/entities/product_model.dart';
 
@@ -84,6 +86,90 @@ void main() {
       expect(read!.id, created.id);
       expect(read.items.single.name, product.name);
       expect(read.address.details, draft.address.details);
+    },
+    skip: live ? false : liveSkip,
+  );
+
+  // DEBT-017: the discount now comes from `validate_promo` (expiry, minimum,
+  // `applicable_to`, `usage_limit` live in the database), not from the app's
+  // `localPromoCodes` list. Read-only: validating a code writes nothing.
+  test(
+    'a coupon is validated by the backend, case-insensitively',
+    () async {
+      final Coupon applied = await repository.validateCoupon('tawsel10', subtotal: 200);
+      expect(applied.code, 'TAWSEL10');
+      expect(applied.discountFor(200), closeTo(20, 0.01));
+
+      try {
+        await repository.validateCoupon('TAWSEL10', subtotal: 50);
+        fail('a code below its minimum order must be rejected');
+      } on GroceryException catch (error) {
+        expect(error.message, contains('100'));
+      }
+
+      try {
+        await repository.validateCoupon('NOPE', subtotal: 200);
+        fail('an unknown code must be rejected');
+      } on GroceryException catch (error) {
+        expect(error.message, contains('غير صحيح'));
+      }
+    },
+    skip: live ? false : liveSkip,
+  );
+
+  // DEBT-017 (G1): the whole receipt now comes from `place_grocery_order`.
+  GroceryOrderDraft draftFor(GroceryProduct product,
+      {int qty = 3, double fakePrice = 0.01, String? coupon, String? key}) {
+    return GroceryOrderDraft(
+      items: <GroceryOrderItem>[
+        GroceryOrderItem(productId: product.id, name: product.name, qty: qty, unitPrice: fakePrice),
+      ],
+      subtotal: qty * fakePrice,
+      deliveryFee: 15,
+      serviceFee: 3,
+      discount: 0,
+      total: qty * fakePrice + 18,
+      address: const GroceryAddress(id: 'integration', label: 'اختبار', details: '١٢ شارع ٩، المعادي'),
+      paymentMethod: 'cash',
+      slotLabel: 'الآن',
+      couponCode: coupon,
+      idempotencyKey: key,
+    );
+  }
+
+  test(
+    'one idempotency key places exactly one order',
+    () async {
+      final GroceryProduct product = (await repository.products()).first;
+      final String key = 'it-${DateTime.now().microsecondsSinceEpoch}';
+      final int before = (await repository.orders()).length;
+      final GroceryOrder first = await repository.placeOrder(draftFor(product, key: key));
+      final GroceryOrder second = await repository.placeOrder(draftFor(product, key: key));
+      expect(second.id, first.id);
+      expect((await repository.orders()).length, before + 1);
+    },
+    skip: live ? false : liveSkip,
+  );
+
+  test(
+    'an invalid coupon is rejected by the server, not by the app',
+    () async {
+      final GroceryProduct product = (await repository.products()).first;
+      await expectLater(
+        repository.placeOrder(draftFor(product, coupon: 'NOPE')),
+        throwsA(isA<GroceryException>()),
+      );
+    },
+    skip: live ? false : liveSkip,
+  );
+
+  test(
+    'the receipt is priced from the database even when the client lies',
+    () async {
+      final GroceryProduct product = (await repository.products()).first;
+      // The draft claims 0.01 per unit; the server must use the real price.
+      final GroceryOrder order = await repository.placeOrder(draftFor(product, fakePrice: 0.01));
+      expect(order.total, closeTo(product.price * 3 + 15 + 3, 0.01));
     },
     skip: live ? false : liveSkip,
   );

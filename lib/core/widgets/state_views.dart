@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/locale_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -96,21 +97,28 @@ class _LoadingSkeletonState extends State<LoadingSkeleton> with SingleTickerProv
   Widget build(BuildContext context) {
     final Color base = Theme.of(context).colorScheme.surfaceContainerHighest;
     return Semantics(
-      label: 'جارٍ التحميل',
+      label: context.l10n.t('loadingSemantics'),
       child: Padding(
         padding: widget.padding,
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (BuildContext context, Widget? child) => Column(
-            children: List<Widget>.generate(
-              widget.itemCount,
-              (int index) => Container(
-                key: ValueKey<String>('skeleton-$index'),
-                height: widget.height,
-                margin: const EdgeInsets.only(bottom: AppSpacing.s12),
-                decoration: BoxDecoration(
-                  color: Color.lerp(base, Colors.white, 0.25 + _controller.value * 0.3),
-                  borderRadius: AppRadius.lgAll,
+        // Scrollable because the skeleton rows are fixed heights: a caller that
+        // asks for four 150 pt rows inside `Expanded` is 648 pt tall and a
+        // 360 × 800 phone only gives it ~606 — without this the whole first
+        // loading frame overflowed by 42 pt (caught by the grocery goldens).
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (BuildContext context, Widget? child) => Column(
+              children: List<Widget>.generate(
+                widget.itemCount,
+                (int index) => Container(
+                  key: ValueKey<String>('skeleton-$index'),
+                  height: widget.height,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: Color.lerp(base, Colors.white, 0.25 + _controller.value * 0.3),
+                    borderRadius: AppRadius.lgAll,
+                  ),
                 ),
               ),
             ),
@@ -123,16 +131,19 @@ class _LoadingSkeletonState extends State<LoadingSkeleton> with SingleTickerProv
 
 /// Error state with a retry action.
 class ErrorState extends StatelessWidget {
-  const ErrorState({super.key, required this.message, this.onRetry, this.title = 'تعذّر التحميل'});
+  const ErrorState({super.key, required this.message, this.onRetry, this.title});
 
   final String message;
-  final String title;
+
+  /// Defaults to the localised «تعذّر التحميل» at build time.
+  final String? title;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final String heading = title ?? context.l10n.t('errorLoadFailed');
     return Semantics(
-      label: '$title. $message',
+      label: '$heading. $message',
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s24),
         child: Column(
@@ -147,7 +158,7 @@ class ErrorState extends StatelessWidget {
               child: Icon(Icons.cloud_off_rounded, size: 34, color: AppColors.danger),
             ),
             AppSpacing.h16,
-            Text(title, textAlign: TextAlign.center, style: AppTextStyles.h3(AppColors.textPrimary)),
+            Text(heading, textAlign: TextAlign.center, style: AppTextStyles.h3(AppColors.textPrimary)),
             AppSpacing.h8,
             Text(message, textAlign: TextAlign.center, style: AppTextStyles.body13(AppColors.textSecondary)),
             if (onRetry != null) ...<Widget>[
@@ -163,21 +174,24 @@ class ErrorState extends StatelessWidget {
 
 /// Standalone retry button, also usable inside custom error layouts.
 class RetryButton extends StatelessWidget {
-  const RetryButton({super.key, required this.onRetry, this.label = 'إعادة المحاولة'});
+  const RetryButton({super.key, required this.onRetry, this.label});
 
   final VoidCallback onRetry;
-  final String label;
+
+  /// Defaults to the localised «إعادة المحاولة» at build time.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
+    final String text = label ?? context.l10n.t('retry');
     return Semantics(
       button: true,
-      label: label,
+      label: text,
       child: OutlinedButton.icon(
         key: const ValueKey<String>('retry-button'),
         onPressed: onRetry,
         icon: const Icon(Icons.refresh_rounded, size: 18),
-        label: Text(label, style: AppTextStyles.h4(AppColors.primary)),
+        label: Text(text, style: AppTextStyles.h4(AppColors.primary)),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
           side: BorderSide(color: AppColors.border),

@@ -12,25 +12,40 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
+import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/widgets/app_card.dart';
+
+/// What the picker may offer (Part I).
+///
+/// `intra` lists only the other neighbourhoods of the pickup's governorate, so
+/// an inside-the-city ride cannot accidentally be booked to another province;
+/// `inter` keeps both levels and excludes the pickup's own area; `any` is the
+/// pre-Part-I picker, unchanged.
+enum LocationPickerMode { any, intra, inter }
 
 /// Opens the three-level picker (governorate → neighborhood → confirm, or
 /// «استخدام موقعي الحالي») and returns the chosen place, or `null` on dismiss.
 Future<RidePlace?> showRideLocationPicker(
   BuildContext context, {
   required String title,
+  LocationPickerMode mode = LocationPickerMode.any,
+  RidePlace? origin,
 }) {
   return showModalBottomSheet<RidePlace>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (BuildContext context) => _LocationPickerSheet(title: title),
+    builder: (BuildContext context) =>
+        _LocationPickerSheet(title: title, mode: mode, origin: origin),
   );
 }
 
 class _LocationPickerSheet extends ConsumerStatefulWidget {
-  const _LocationPickerSheet({required this.title});
+  const _LocationPickerSheet({required this.title, required this.mode, this.origin});
 
   final String title;
+  final LocationPickerMode mode;
+  final RidePlace? origin;
 
   @override
   ConsumerState<_LocationPickerSheet> createState() => _LocationPickerSheetState();
@@ -88,6 +103,12 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                   style: AppTextStyles.h3(AppColors.textPrimary),
                 ),
                 AppSpacing.h16,
+                if (widget.mode == LocationPickerMode.intra)
+                  _IntraAreas(
+                    origin: widget.origin,
+                    onPick: (RidePlace place) => Navigator.of(context).pop(place),
+                  )
+                else ...<Widget>[
                 governorates.when(
                   loading: () => const LoadingSkeleton(itemCount: 2, height: 56, padding: EdgeInsets.zero),
                   error: (Object error, _) => ErrorState(
@@ -151,6 +172,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                       );
                     },
                   ),
+                ],
                 ],
                 AppSpacing.h12,
                 SecondaryButton(
@@ -239,5 +261,84 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         _locationError = 'تعذّر تحديد موقعك الآن. اختر الحي يدويًا.';
       });
     }
+  }
+}
+
+/// Part I — «داخل المدينة»: the other neighbourhoods of the pickup's
+/// governorate, one tap each. The pickup's own area is hidden because a trip to
+/// where you already are is not a ride.
+class _IntraAreas extends ConsumerWidget {
+  const _IntraAreas({required this.origin, required this.onPick});
+
+  final RidePlace? origin;
+  final ValueChanged<RidePlace> onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String governorateId = origin?.governorateId ?? '';
+    if (governorateId.isEmpty) {
+      return EmptyState(
+        title: context.l10n.t('ride_intra_need_origin'),
+        message: context.l10n.t('ride_intra_need_origin_hint'),
+        icon: Icons.trip_origin_rounded,
+        compact: true,
+      );
+    }
+    final AsyncValue<List<Neighborhood>> areas =
+        ref.watch(neighborhoodsProvider(governorateId));
+    return areas.when(
+      loading: () => const LoadingSkeleton(itemCount: 3, height: 52, padding: EdgeInsets.zero),
+      error: (Object error, _) => ErrorState(
+        message: context.l10n.t('errorGeneric'),
+        onRetry: () => ref.invalidate(neighborhoodsProvider(governorateId)),
+      ),
+      data: (List<Neighborhood> list) {
+        final List<Neighborhood> options = list
+            .where((Neighborhood area) => area.id != origin?.neighborhoodId)
+            .toList(growable: false);
+        if (options.isEmpty) {
+          return EmptyState(
+            title: context.l10n.t('ride_intra_empty'),
+            message: context.l10n.t('ride_intra_need_origin_hint'),
+            compact: true,
+          );
+        }
+        return Column(
+          children: <Widget>[
+            for (final Neighborhood area in options)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                child: AppCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  onTap: () => onPick(
+                    RidePlace(
+                      label: origin!.governorateName.isEmpty
+                          ? area.name
+                          : context.l10n.t('pickerLabelWithCity', <String, Object?>{
+                              'area': area.name,
+                              'city': origin!.governorateName,
+                            }),
+                      lat: area.lat ?? origin!.lat,
+                      lng: area.lng ?? origin!.lng,
+                      governorateId: governorateId,
+                      governorateName: origin!.governorateName,
+                      neighborhoodId: area.id,
+                    ),
+                  ),
+                  child: Row(
+                    key: ValueKey<String>('picker-area-${area.id}'),
+                    children: <Widget>[
+                      const Icon(Icons.location_on_rounded, size: 18),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(area.name)),
+                      const Icon(Icons.chevron_left_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }

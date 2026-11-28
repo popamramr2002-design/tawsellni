@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/feature_flags.dart';
+import '../../../../core/realtime/poll_fallback.dart';
+
 import '../../../../core/di/app_providers.dart';
+import '../../data/captain_repository.dart';
 import '../../../rides/domain/pricing_rules.dart';
 import '../../../rides/providers/ride_providers.dart';
 import '../../../docs/domain/entities/captain_document.dart';
@@ -10,6 +14,10 @@ import '../../domain/commission.dart';
 import '../../domain/entities/captain_models.dart';
 import '../../domain/entities/captain_stats.dart';
 
+/// Fallback cadence for the captain feed when realtime is off or the channel
+/// fails (DEBT-013/022). Screens read it so the copy and the timer cannot drift.
+const Duration captainFeedPollInterval = Duration(seconds: 15);
+
 final FutureProvider<CaptainProfile> captainProfileProvider = FutureProvider<CaptainProfile>(
   (ref) => ref.watch(captainRepositoryProvider).profile(),
 );
@@ -17,14 +25,32 @@ final FutureProvider<CaptainProfile> captainProfileProvider = FutureProvider<Cap
 final FutureProvider<List<CaptainLevel>> captainLevelsProvider =
     FutureProvider<List<CaptainLevel>>((ref) => ref.watch(captainRepositoryProvider).levels());
 
-final FutureProvider<List<RideRequest>> nearbyRequestsProvider =
-    FutureProvider<List<RideRequest>>((ref) => ref.watch(captainRepositoryProvider).nearbyRequests());
+/// Live feed (DEBT-022): a realtime subscription when `realtime_enabled` is on,
+/// otherwise the same 15-second polling the dashboard used to own. Screens call
+/// `invalidate`/`.future` on it exactly as before.
+final StreamProvider<List<RideRequest>> nearbyRequestsProvider =
+    StreamProvider<List<RideRequest>>((ref) {
+  final CaptainRepository repository = ref.watch(captainRepositoryProvider);
+  Stream<List<RideRequest>> poll() async* {
+    while (true) {
+      yield await repository.nearbyRequests();
+      await Future<void>.delayed(captainFeedPollInterval);
+    }
+  }
+
+  if (!FeatureFlags.realtimeEnabled) return poll();
+  return withPollFallback<List<RideRequest>>(repository.watchNearbyRequests(), poll);
+});
 
 final FutureProvider<List<RideRequest>> scheduledRequestsProvider =
     FutureProvider<List<RideRequest>>((ref) => ref.watch(captainRepositoryProvider).scheduledRequests());
 
 final FutureProvider<Trip?> activeTripProvider =
     FutureProvider<Trip?>((ref) => ref.watch(captainRepositoryProvider).activeTrip());
+
+/// «رحلاتي» — the finished trips behind the captain drawer row.
+final FutureProvider<List<Trip>> completedTripsProvider =
+    FutureProvider<List<Trip>>((ref) => ref.watch(captainRepositoryProvider).completedTrips());
 
 final FutureProvider<List<({int stars, String? comment, DateTime? date, String? from})>>
     ratingsArchiveProvider = FutureProvider<

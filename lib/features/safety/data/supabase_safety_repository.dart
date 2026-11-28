@@ -17,12 +17,19 @@ class SupabaseSafetyRepository implements SafetyRepository {
 
   static const String _table = 'user_safety_settings';
 
+  /// Explicit column list (DEBT-042) — shared const per table.
+  static const String _safetyColumns =
+      'user_id, share_trip_link, share_live_location, notify_trusted_contacts, '
+      'auto_call_emergency, hide_phone_number, require_ride_pin, record_audio, '
+      'night_safety_checks, verified_captains_only, female_driver_only, share_eta, '
+      'sos_on_route_deviation, emergency_contacts, updated_at';
+
   @override
   Future<SafetySettings> load() async {
     try {
       final Map<String, dynamic>? row = await _client
           .from(_table)
-          .select()
+          .select(_safetyColumns)
           .eq('user_id', _userId)
           .maybeSingle();
       if (row == null) return SafetySettings.defaults();
@@ -45,6 +52,28 @@ class SupabaseSafetyRepository implements SafetyRepository {
           );
     } catch (error) {
       throw SafetyException.save(error);
+    }
+  }
+
+  @override
+  Future<int?> countEligibleCaptains({
+    required double lat,
+    required double lng,
+    required bool femaleOnly,
+  }) async {
+    try {
+      final Object? count = await _client.rpc<dynamic>(
+        'count_eligible_captains',
+        params: <String, dynamic>{
+          'p_lat': lat,
+          'p_lng': lng,
+          'p_female_only': femaleOnly,
+        },
+      );
+      return count is int ? count : int.tryParse('$count');
+    } catch (_) {
+      // A count is advisory (see the interface): never block a booking on it.
+      return null;
     }
   }
 

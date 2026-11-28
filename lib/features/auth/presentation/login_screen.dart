@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_exception.dart';
-import '../../../core/l10n/app_strings.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -49,7 +49,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _openChannelSheet() async {
     if (!_isValid) {
-      setState(() => _error = 'أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)');
+      setState(() => _error = context.l10n.t('authInvalidPhone'));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -85,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await context.push(AppRoutes.otp);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = AppErrors.message(error));
+      setState(() => _error = AppErrors.message(error, context.l10n));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -117,14 +117,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
                 AppSpacing.h24,
-                Text('توصّلني', style: theme.textTheme.displaySmall, textAlign: TextAlign.center),
+                Text(context.l10n.t('appName'), style: theme.textTheme.displaySmall, textAlign: TextAlign.center),
                 const SizedBox(width: double.infinity),
                 Text(
-                  'سجّل دخولك برقم موبايلك، وهنبعتلك كود تحقق على واتساب أو رسالة قصيرة.',
+                  context.l10n.t('authLoginTitle'),
                   style: theme.textTheme.bodyMedium,
                 ),
                 AppSpacing.h24,
-                Text(S.phoneNumber, style: theme.textTheme.titleSmall),
+                Text(context.l10n.t('phoneNumber'), style: theme.textTheme.titleSmall),
                 AppSpacing.h8,
                 TextFormField(
                   controller: _phone,
@@ -156,7 +156,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    '${_digits.length} / ${AppConfig.phoneDigits} رقم',
+                    context.l10n.t('authDigitCounter', <String, Object?>{
+                      'filled': _digits.length,
+                      'total': AppConfig.phoneDigits,
+                    }),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: _isValid ? AppColors.accent : theme.colorScheme.onSurfaceVariant,
                     ),
@@ -164,7 +167,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 AppSpacing.h24,
                 AppButton(
-                  label: S.send,
+                  label: context.l10n.t('send'),
                   loading: _loading,
                   onPressed: _isValid && !_loading ? _openChannelSheet : null,
                   icon: Icons.arrow_back_rounded,
@@ -176,7 +179,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     AppSpacing.w8,
                     Expanded(
                       child: Text(
-                        'بياناتك محمية. الكود صالح 5 دقائق ولا تشاركه مع أي شخص.',
+                        context.l10n.t('authPrivacyNote'),
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -184,7 +187,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 AppSpacing.h24,
                 Text(
-                  S.terms,
+                  context.l10n.t('terms'),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
                 ),
@@ -195,7 +198,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: () => context.push(AppRoutes.connect),
                     icon: const Icon(Icons.link_rounded, size: 18),
                     label: Text(
-                      AppConfig.hasSupabase ? 'تغيير مشروع Supabase' : 'ربط مشروع Supabase',
+                      context.l10n.t(
+                        AppConfig.hasSupabase ? 'authChangeProject' : 'authConnectProject',
+                      ),
                     ),
                   ),
                 ),
@@ -223,10 +228,10 @@ class _ChannelSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(S.chooseOtpChannel, style: theme.textTheme.titleLarge),
+            Text(context.l10n.t('chooseOtpChannel'), style: theme.textTheme.titleLarge),
             AppSpacing.h8,
             Text(
-              'الكود بيوصل خلال ثوانٍ. لو محتاج تجرب تاني اختار الوسيلة الأسهل لك.',
+              context.l10n.t('authChannelIntro'),
               style: theme.textTheme.bodySmall,
             ),
             AppSpacing.h16,
@@ -280,15 +285,23 @@ class _ChannelTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(channel.label, style: Theme.of(context).textTheme.titleSmall),
                 Text(
-                  channel == OtpChannel.whatsapp ? 'الأسرع والأكثر استخدامًا' : 'مناسب لو الواتساب مش متاح',
+                  context.l10n.t(
+                    channel == OtpChannel.whatsapp ? 'channelWhatsapp' : 'channelSms',
+                  ),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                Text(
+                  context.l10n.t(
+                    channel == OtpChannel.whatsapp ? 'authChannelFastest' : 'authChannelSmsNote',
+                  ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-          if (recommended) StatusBadge(label: 'آخر اختيار', color: AppColors.accent),
+          if (recommended)
+            StatusBadge(label: context.l10n.t('authChannelLastChoice'), color: AppColors.accent),
         ],
       ),
     );

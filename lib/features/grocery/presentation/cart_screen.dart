@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/quantity_stepper.dart';
 import '../../../core/widgets/state_views.dart';
+import '../data/grocery_repository.dart';
 import '../domain/entities/cart_model.dart';
 import '../domain/entities/coupon_model.dart';
 import '../providers/grocery_providers.dart';
@@ -54,20 +56,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       _message = null;
     });
     try {
-      final Coupon? coupon = await ref.read(groceryRepositoryProvider).coupon(code);
+      // The backend judges the code (expiry, minimum, applies-to, usage limit);
+      // the app only shows its answer (DEBT-017).
+      final Coupon coupon = await ref
+          .read(groceryRepositoryProvider)
+          .validateCoupon(code, subtotal: ref.read(groceryCartProvider).subtotal);
       if (!mounted) return;
-      if (coupon == null) {
-        _showMessage('الكود غير صحيح.', error: true);
-        return;
-      }
-      final String? rejection = coupon.rejection(ref.read(groceryCartProvider).subtotal);
-      if (rejection != null) {
-        _showMessage(rejection, error: true);
-        return;
-      }
       ref.read(appliedCouponProvider.notifier).apply(coupon);
       _couponField.clear();
       _showMessage('تم تطبيق ${coupon.code}.', error: false);
+    } on GroceryException catch (error) {
+      if (mounted) _showMessage(error.message, error: true);
     } catch (_) {
       if (mounted) _showMessage('تعذّر التحقق من الكود، حاول مرة أخرى.', error: true);
     } finally {
@@ -101,17 +100,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   _messageIsError = false;
                 });
               },
-              child: const Text('تفريغ'),
+              child: Text(context.l10n.t('clear')),
             ),
         ],
       ),
       body: SafeArea(
         child: cart.isEmpty
             ? EmptyState(
-                title: 'سلتك فارغة',
-                message: 'أضف منتجات من السوبر ماركت لتظهر هنا.',
+                title: context.l10n.t('cartEmptyTitle'),
+                message: context.l10n.t('cartEmptyBody'),
                 icon: Icons.shopping_cart_outlined,
-                actionLabel: 'تسوق الآن',
+                actionLabel: context.l10n.t('shopNow'),
                 onAction: () => context.pushGrocery(),
               )
             : Column(

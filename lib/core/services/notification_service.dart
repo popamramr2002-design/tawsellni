@@ -5,6 +5,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../observability/app_logger.dart';
+
 /// Push + local notifications.
 ///
 /// FCM needs `google-services.json` / `GoogleService-Info.plist` (never committed).
@@ -39,7 +41,7 @@ class NotificationService {
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
     } catch (error) {
-      debugPrint('local notifications unavailable: $error');
+      AppLogger.instance.warning('local notifications unavailable', error: error);
     }
 
     if (kIsWeb) return;
@@ -48,7 +50,7 @@ class NotificationService {
       await FirebaseMessaging.instance.requestPermission();
       FirebaseMessaging.onMessage.listen(_onForegroundMessage);
     } catch (error) {
-      debugPrint('Firebase messaging unavailable (missing config?): $error');
+      AppLogger.instance.warning('firebase messaging unavailable', error: error);
     }
   }
 
@@ -91,7 +93,7 @@ class NotificationService {
         payload: payload,
       );
     } catch (error) {
-      debugPrint('notification show failed: $error');
+      AppLogger.instance.warning('notification show failed', error: error);
     }
   }
 }

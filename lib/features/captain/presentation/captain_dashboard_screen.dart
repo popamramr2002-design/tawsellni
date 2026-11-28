@@ -14,6 +14,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../wallet/domain/entities/wallet_models.dart';
+import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
 import 'widgets/captain_widgets.dart';
@@ -26,35 +27,17 @@ class CaptainDashboardScreen extends ConsumerStatefulWidget {
 
   static const String screenKey = 'captain-dashboard-screen';
 
-  /// How often the incoming list refreshes when realtime is off.
-  static const Duration pollInterval = Duration(seconds: 15);
+  /// How often the incoming list refreshes when realtime is off. The live path
+  /// is now a provider stream (DEBT-022), so this is the fallback cadence.
+  static const Duration pollInterval = captainFeedPollInterval;
 
   @override
   ConsumerState<CaptainDashboardScreen> createState() => _CaptainDashboardScreenState();
 }
 
 class _CaptainDashboardScreenState extends ConsumerState<CaptainDashboardScreen> {
-  Timer? _poll;
   bool _toggling = false;
   DateTime _lastCheck = DateTime.now();
-
-  @override
-  void initState() {
-    super.initState();
-    // Realtime is the primary path (`realtime_enabled` defaults to true); this
-    // timer is the documented fallback that Step 10 owes DEBT-013/DEBT-022.
-    _poll = Timer.periodic(CaptainDashboardScreen.pollInterval, (_) {
-      if (!mounted) return;
-      setState(() => _lastCheck = DateTime.now());
-      ref.invalidate(nearbyRequestsProvider);
-    });
-  }
-
-  @override
-  void dispose() {
-    _poll?.cancel();
-    super.dispose();
-  }
 
   Future<void> _toggle(bool value) async {
     setState(() => _toggling = true);
@@ -75,23 +58,31 @@ class _CaptainDashboardScreenState extends ConsumerState<CaptainDashboardScreen>
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final AsyncValue<CaptainProfile> profile = ref.watch(captainProfileProvider);
+    // The feed is a stream now (DEBT-022): no timer lives in this screen. Every
+    // successful frame is the moment the list was last confirmed fresh.
+    ref.listen<AsyncValue<List<RideRequest>>>(nearbyRequestsProvider, (_, __) {
+      if (!mounted) return;
+      setState(() => _lastCheck = DateTime.now());
+    });
     final AsyncValue<List<RideRequest>> nearby = ref.watch(nearbyRequestsProvider);
     final AsyncValue<WalletSummary> earnings = ref.watch(walletSummaryForProvider(true));
     final bool active = ref.watch(captainAvailabilityProvider).valueOrNull ?? false;
     final CaptainProfile? me = profile.valueOrNull;
 
-    return Scaffold(
-      key: const ValueKey<String>(CaptainDashboardScreen.screenKey),
-      appBar: AppBar(
-        title: const Text('لوحة الكابتن'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'المحفظة',
-            onPressed: () => context.push(AppRoutes.captainWallet),
-            icon: const Icon(Icons.account_balance_wallet_rounded),
-          ),
-        ],
-      ),
+    return ServiceScaffold(
+      serviceId: 'dashboard',
+      isCaptain: true,
+      // Part J: the dashboard is a drawer screen like every other captain one, so
+      // the six-tab bar is gone and the menu button is the only navigation.
+      title: 'لوحة الكابتن',
+      screenKey: const ValueKey<String>(CaptainDashboardScreen.screenKey),
+      actions: <Widget>[
+        IconButton(
+          tooltip: 'المحفظة',
+          onPressed: () => context.push(AppRoutes.captainWallet),
+          icon: const Icon(Icons.account_balance_wallet_rounded),
+        ),
+      ],
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(nearbyRequestsProvider);

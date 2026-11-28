@@ -40,7 +40,7 @@ export default function DocumentsPage() {
     const sb = getSupabase();
     if (!sb) return;
     setLoading(true);
-    let query = sb.from('documents').select('*').order('created_at', { ascending: false }).limit(200);
+    let query = sb.from('documents').select('id, captain_id, type, side, file_url, status, reject_reason, expires_at, created_at, number').order('created_at', { ascending: false }).limit(200);
     if (filter !== 'all') query = query.eq('status', filter);
     const { data, error } = await query;
     if (error) {

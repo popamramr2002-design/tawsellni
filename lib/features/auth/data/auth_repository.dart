@@ -33,6 +33,11 @@ class AuthRepository {
   final sb.SupabaseClient? _client;
   final bool _demo;
 
+  /// Explicit column list (DEBT-042) — shared const per table.
+  static const String _userColumns =
+      'id, phone, role, name, photo_url, nationality, birth_date, gender, '
+      'rating, ratings_count, status, last_otp_channel, role_selected';
+
   sb.SupabaseClient get _requireClient {
     final sb.SupabaseClient? client = _client;
     if (client == null) throw AppException.unauthorized();
@@ -240,7 +245,7 @@ class AuthRepository {
   Future<AppUser> _loadProfile(String id, String phone) async {
     final sb.SupabaseClient client = _requireClient;
     final Map<String, dynamic>? row =
-        await client.from('users').select().eq('id', id).maybeSingle();
+        await client.from('users').select(_userColumns).eq('id', id).maybeSingle();
     if (row != null) return AppUser.fromMap(row);
 
     // First sign-in: create the profile row (RLS allows inserting only your own id).

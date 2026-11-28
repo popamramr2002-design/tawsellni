@@ -2,14 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/feature_flags.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/tier_badge.dart';
+import '../../navigation/widgets/service_scaffold.dart';
+import '../../safety/data/safety_settings.dart';
+import '../../safety/providers/safety_providers.dart';
+import '../../safety/widgets/female_captain_banner.dart';
 import '../../safety/widgets/safety_settings_panel.dart';
 import '../../wallet/presentation/widgets/payment_method_selector.dart';
 import '../data/ride_repository.dart';
@@ -26,13 +31,18 @@ import 'widgets/ride_map.dart';
 /// pre-Step-6 entry screen, so nothing changes for a user until the owner turns
 /// it on.
 class RideBookingScreen extends ConsumerStatefulWidget {
-  const RideBookingScreen({super.key, this.referenceId = ''});
+  const RideBookingScreen({super.key, this.referenceId = '', this.mode = RideMode.any});
 
   static const String screenKey = 'ride-booking-screen';
 
   /// Route parameter, echoed for deep-link debugging (same convention as the
   /// Step 2 placeholders).
   final String referenceId;
+
+  /// Part I: `intra` and `inter` open the same screen with a different offer —
+  /// locations, vehicles and tier badge — instead of one crowded booking page.
+  /// `any` is the pre-Part-I behaviour kept for old links and tests.
+  final RideMode mode;
 
   @override
   ConsumerState<RideBookingScreen> createState() => _RideBookingScreenState();
@@ -44,20 +54,20 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   @override
   Widget build(BuildContext context) {
     final RideBookingState draft = ref.watch(rideBookingProvider);
-    final RideTier? tier = ref.watch(bookingTierProvider);
-    final RideQuote? quote = ref.watch(bookingQuoteProvider);
-    final RideVehicle? vehicle = ref.watch(bookingVehicleProvider);
+    final RideTier? tier = ref.watch(bookingModeTierProvider(widget.mode));
+    final RideQuote? quote = ref.watch(bookingModeQuoteProvider(widget.mode));
+    final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(widget.mode));
     final bool canOrder = draft.hasRoute && draft.paymentMethod != null && vehicle != null;
+    final String title = switch (widget.mode) {
+      RideMode.any => context.l10n.t('rideBookingTitle'),
+      RideMode.intra => context.l10n.t('ride_intra'),
+      RideMode.inter => context.l10n.t('ride_inter'),
+    };
 
-    return Scaffold(
-      key: const ValueKey<String>(RideBookingScreen.screenKey),
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('اطلب رحلتك'),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-      ),
+    return ServiceScaffold(
+      serviceId: 'ride_${widget.mode.name}',
+      title: title,
+      screenKey: const ValueKey<String>(RideBookingScreen.screenKey),
       body: SafeArea(
         child: Column(
           children: <Widget>[
@@ -66,12 +76,36 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                 padding: AppSpacing.page,
                 children: <Widget>[
                   RideMap(from: draft.from, to: draft.to, height: 180),
+                  AppSpacing.h12,
+                  if (widget.mode != RideMode.any)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: StatusBadge(
+                        key: const ValueKey<String>('ride-mode-badge'),
+                        label: title,
+                        icon: widget.mode == RideMode.intra
+                            ? Icons.location_city_rounded
+                            : Icons.add_road_rounded,
+                        color: widget.mode == RideMode.intra
+                            ? AppColors.primary
+                            : AppColors.primaryDark,
+                      ),
+                    ),
                   AppSpacing.h16,
                   _RouteCard(
                     from: draft.from,
                     to: draft.to,
                     onPickFrom: () => _pick(isFrom: true),
                     onPickTo: () => _pick(isFrom: false),
+                  ),
+                  AppSpacing.h12,
+                  // DEBT-033: with «سائقات فقط» on, say whether anyone can take
+                  // the ride before the request starts searching (0043 still
+                  // enforces it at accept time).
+                  FemaleCaptainBanner(
+                    from: draft.from,
+                    enabled: ref.watch(safetyControllerProvider)
+                        .isOn(SafetyToggle.femaleDriverOnly),
                   ),
                   if (tier != null) ...<Widget>[
                     AppSpacing.h12,
@@ -90,7 +124,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     ),
                   ],
                   AppSpacing.h16,
-                  if (tier != null) _VehicleSelector(),
+                  if (tier != null) _VehicleSelector(mode: widget.mode),
                   if (tier != null) AppSpacing.h16,
                   const SafetySettingsPanel(),
                   AppSpacing.h16,
@@ -117,15 +151,21 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   }
 
   String? _ctaHint(RideBookingState draft) {
-    if (!draft.hasRoute) return 'اختر الوجهة أولًا';
-    if (draft.paymentMethod == null) return 'اختر طريقة الدفع';
+    if (!draft.hasRoute) return context.l10n.t('ridePickDestination');
+    if (draft.paymentMethod == null) return context.l10n.t('ridePickPayment');
     return null;
   }
 
   Future<void> _pick({required bool isFrom}) async {
     final RidePlace? place = await showRideLocationPicker(
       context,
-      title: isFrom ? 'من فين؟' : 'رايح فين؟',
+      title: context.l10n.t(isFrom ? 'rideFrom' : 'rideTo'),
+      mode: switch (widget.mode) {
+        RideMode.any => LocationPickerMode.any,
+        RideMode.intra => LocationPickerMode.intra,
+        RideMode.inter => LocationPickerMode.inter,
+      },
+      origin: isFrom ? null : ref.read(rideBookingProvider).from,
     );
     if (place == null || !mounted) return;
     final RideBookingController controller = ref.read(rideBookingProvider.notifier);
@@ -138,8 +178,8 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
 
   Future<void> _submit() async {
     final RideBookingState draft = ref.read(rideBookingProvider);
-    final RideQuote? quote = ref.read(bookingQuoteProvider);
-    final RideVehicle? vehicle = ref.read(bookingVehicleProvider);
+    final RideQuote? quote = ref.read(bookingModeQuoteProvider(widget.mode));
+    final RideVehicle? vehicle = ref.read(bookingModeVehicleProvider(widget.mode));
     if (quote == null || vehicle == null || !draft.hasRoute) return;
 
     setState(() => _submitting = true);
@@ -162,7 +202,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const ValueKey<String>('ride-booking-error'),
-          content: Text('تعذّر إنشاء الطلب: $error'),
+          content: Text(
+            context.l10n.t('rideCreateFailed', <String, Object?>{'error': '$error'}),
+          ),
         ),
       );
     } finally {
@@ -187,24 +229,24 @@ class _RouteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      semanticLabel: 'مسار الرحلة',
+      semanticLabel: context.l10n.t('rideRoute'),
       child: Column(
         children: <Widget>[
           _PlaceRow(
             fieldKey: 'ride-from-field',
             icon: Icons.trip_origin_rounded,
-            label: 'من',
+            label: context.l10n.t('rideFromLabel'),
             value: from.label,
-            hint: 'حدّد نقطة الانطلاق',
+            hint: context.l10n.t('rideSetPickup'),
             onTap: onPickFrom,
           ),
           const Divider(height: AppSpacing.s20),
           _PlaceRow(
             fieldKey: 'ride-to-field',
             icon: Icons.place_rounded,
-            label: 'إلى',
+            label: context.l10n.t('rideToLabel'),
             value: to.label,
-            hint: 'حدّد الوجهة',
+            hint: context.l10n.t('rideSetDropoff'),
             onTap: onPickTo,
           ),
         ],
@@ -266,11 +308,15 @@ class _PlaceRow extends StatelessWidget {
 }
 
 class _VehicleSelector extends ConsumerWidget {
+  const _VehicleSelector({required this.mode});
+
+  final RideMode mode;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final List<RideVehicle> vehicles = ref.watch(bookingVehiclesProvider);
-    final RideVehicle? selected = ref.watch(bookingVehicleProvider);
-    final RideTier? tier = ref.watch(bookingTierProvider);
+    final List<RideVehicle> vehicles = ref.watch(bookingModeVehiclesProvider(mode));
+    final RideVehicle? selected = ref.watch(bookingModeVehicleProvider(mode));
+    final RideTier? tier = ref.watch(bookingModeTierProvider(mode));
     final RidePricingCalculator calculator = ref.watch(ridePricingCalculatorProvider);
     final double km = ref.watch(bookingDistanceProvider);
     final double surge = ref.watch(surgeRateProvider);
@@ -278,7 +324,7 @@ class _VehicleSelector extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('اختر المركبة', style: AppTextStyles.h4(AppColors.textPrimary)),
+        Text(context.l10n.t('rideChooseVehicle'), style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h8,
         for (final RideVehicle vehicle in vehicles) ...<Widget>[
           _VehicleTile(
@@ -350,7 +396,9 @@ class _VehicleTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'يصل خلال ~${vehicle.etaMinutes} د',
+                  context.l10n.t('rideEta', <String, Object?>{
+                    'minutes': vehicle.etaMinutes,
+                  }),
                   style: AppTextStyles.micro9(AppColors.textTertiary),
                 ),
               ],
@@ -358,7 +406,9 @@ class _VehicleTile extends StatelessWidget {
           ),
           AppSpacing.w12,
           Text(
-            '${price.toStringAsFixed(0)} ج',
+            context.l10n.t('ridePriceShort', <String, Object?>{
+              'price': price.toStringAsFixed(0),
+            }),
             style: AppTextStyles.h4(AppColors.primaryDeep),
           ),
         ],
@@ -371,10 +421,10 @@ class _VehicleTile extends StatelessWidget {
 /// otherwise three built-in chips, so a rider is never stuck with a disabled
 /// CTA on a project whose payment rows are not seeded yet.
 class _PaymentSection extends ConsumerWidget {
-  static const List<PaymentMethodOption> _fallback = <PaymentMethodOption>[
-    PaymentMethodOption('cash', 'كاش', Icons.payments_rounded),
-    PaymentMethodOption('wallet', 'المحفظة', Icons.account_balance_wallet_rounded),
-    PaymentMethodOption('visa', 'فيزا', Icons.credit_card_rounded),
+  List<PaymentMethodOption> _fallback(BuildContext context) => <PaymentMethodOption>[
+    PaymentMethodOption('cash', context.l10n.t('rideCash'), Icons.payments_rounded),
+    PaymentMethodOption('wallet', context.l10n.t('rideWallet'), Icons.account_balance_wallet_rounded),
+    PaymentMethodOption('visa', context.l10n.t('rideVisa'), Icons.credit_card_rounded),
   ];
 
   @override
@@ -392,12 +442,12 @@ class _PaymentSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('طريقة الدفع', style: AppTextStyles.h4(AppColors.textPrimary)),
+        Text(context.l10n.t('ridePaymentMethod'), style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h8,
         Wrap(
           spacing: AppSpacing.s8,
           children: <Widget>[
-            for (final PaymentMethodOption option in _fallback)
+            for (final PaymentMethodOption option in _fallback(context))
               ChoiceChip(
                 key: ValueKey<String>('ride-payment-${option.code}'),
                 avatar: Icon(
@@ -425,22 +475,36 @@ class _PriceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      semanticLabel: 'تفاصيل السعر',
+      semanticLabel: context.l10n.t('rideFareDetails'),
       child: Column(
         key: const ValueKey<String>('ride-price-card'),
         children: <Widget>[
-          _line('الأجرة الأساسية (${quote.distanceKm.toStringAsFixed(1)} كم)', quote.base),
-          if (quote.hasSurge) _line('ذروة الوقت', quote.surgeAmount),
-          _line('معامل الفئة ×${quote.tierMultiplier.toStringAsFixed(1)}', null),
-          _line('رسوم الخدمة', quote.serviceFee),
+          _line(
+            context,
+            context.l10n.t('rideBaseFare', <String, Object?>{
+              'km': quote.distanceKm.toStringAsFixed(1),
+            }),
+            quote.base,
+          ),
+          if (quote.hasSurge) _line(context, context.l10n.t('ridePeak'), quote.surgeAmount),
+          _line(
+            context,
+            context.l10n.t('rideTierMultiplier', <String, Object?>{
+              'multiplier': quote.tierMultiplier.toStringAsFixed(1),
+            }),
+            null,
+          ),
+          _line(context, context.l10n.t('rideServiceFee'), quote.serviceFee),
           const Divider(height: AppSpacing.s20),
           Row(
             children: <Widget>[
               Expanded(
-                child: Text('الإجمالي', style: AppTextStyles.h3(AppColors.textPrimary)),
+                child: Text(context.l10n.t('rideTotal'), style: AppTextStyles.h3(AppColors.textPrimary)),
               ),
               Text(
-                '${quote.total.toStringAsFixed(0)} ج',
+                context.l10n.t('ridePriceShort', <String, Object?>{
+                  'price': quote.total.toStringAsFixed(0),
+                }),
                 key: const ValueKey<String>('ride-total'),
                 style: AppTextStyles.h2(AppColors.primaryDeep),
               ),
@@ -451,7 +515,7 @@ class _PriceCard extends StatelessWidget {
     );
   }
 
-  Widget _line(String label, double? amount) => Padding(
+  Widget _line(BuildContext context, String label, double? amount) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           children: <Widget>[
@@ -459,7 +523,11 @@ class _PriceCard extends StatelessWidget {
               child: Text(label, style: AppTextStyles.body13(AppColors.textSecondary)),
             ),
             Text(
-              amount == null ? '' : '${amount.toStringAsFixed(0)} ج',
+              amount == null
+                  ? ''
+                  : context.l10n.t('ridePriceShort', <String, Object?>{
+                      'price': amount.toStringAsFixed(0),
+                    }),
               style: AppTextStyles.body13(AppColors.textPrimary),
             ),
           ],
@@ -485,8 +553,10 @@ class _StickyCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String label = quote == null
-        ? (hint ?? 'اطلب الرحلة')
-        : 'اطلب ${quote!.total.toStringAsFixed(0)} ج';
+        ? (hint ?? context.l10n.t('rideRequest'))
+        : context.l10n.t('rideRequestWithPrice', <String, Object?>{
+            'price': quote!.total.toStringAsFixed(0),
+          });
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(

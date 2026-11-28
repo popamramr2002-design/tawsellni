@@ -7,6 +7,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/support_models.dart';
+import '../../navigation/widgets/service_scaffold.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 final FutureProvider<List<AppNotification>> notificationsProvider =
     FutureProvider<List<AppNotification>>((ref) => ref.watch(supportRepositoryProvider).notifications());
@@ -19,8 +21,9 @@ class NotificationsScreen extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final AsyncValue<List<AppNotification>> notifications = ref.watch(notificationsProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('الإشعارات')),
+    return ServiceScaffold(
+      serviceId: 'notifications',
+      title: context.l10n.t('drawer_notifications'),
       body: notifications.when(
         loading: () => const Padding(
           padding: EdgeInsets.all(AppSpacing.md),

@@ -19,6 +19,8 @@ import '../data/shipment_repository.dart';
 import '../domain/entities/shipment_models.dart';
 import '../domain/ship_pricing.dart';
 import '../providers/shipment_providers.dart';
+import '../../navigation/widgets/service_scaffold.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// `/ship` — the freight booking form.
 ///
@@ -51,15 +53,10 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
   Widget build(BuildContext context) {
     final AsyncValue<List<Governorate>> governorates = ref.watch(governoratesProvider);
 
-    return Scaffold(
-      key: const ValueKey<String>(ShippingBookingScreen.screenKey),
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('شحن وتوصيل'),
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-      ),
+    return ServiceScaffold(
+      serviceId: 'ship',
+      title: context.l10n.t('shipBookingTitle'),
+      screenKey: const ValueKey<String>(ShippingBookingScreen.screenKey),
       body: SafeArea(
         child: governorates.when(
           loading: () => const LoadingSkeleton(itemCount: 4, height: 72),

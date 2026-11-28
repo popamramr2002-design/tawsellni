@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -88,7 +89,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _attempts++;
       setState(() {
         _hasError = true;
-        _error = AppErrors.message(error);
+        _error = AppErrors.message(error, context.l10n);
       });
       _inputKey.currentState?.clear();
       if (_attempts >= 5) _startTimer();
@@ -96,6 +97,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// Channel names live in the ARB, not on the enum: the enum is data, the
+  /// wording is presentation.
+  String _channelName(OtpChannel channel) =>
+      context.l10n.t(channel == OtpChannel.whatsapp ? 'channelWhatsapp' : 'channelSms');
 
   Future<void> _resend() async {
     final PendingOtp? pending = ref.read(pendingOtpProvider);
@@ -118,10 +124,15 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         _attempts = 0;
       });
       _startTimer();
-      showAppSnack(context, 'تم إرسال كود جديد عبر ${pending.channel.label}');
+      showAppSnack(
+        context,
+        context.l10n.t('authOtpSentNew', <String, Object?>{
+          'channel': _channelName(pending.channel),
+        }),
+      );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = AppErrors.message(error));
+      setState(() => _error = AppErrors.message(error, context.l10n));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -143,10 +154,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       );
       _inputKey.currentState?.clear();
       _startTimer();
-      showAppSnack(context, 'تم إرسال الكود عبر ${next.label}');
+      showAppSnack(
+        context,
+        context.l10n.t('authOtpSentVia', <String, Object?>{'channel': _channelName(next)}),
+      );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = AppErrors.message(error));
+      setState(() => _error = AppErrors.message(error, context.l10n));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -172,11 +186,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               AppSpacing.h16,
-              Text('أدخل كود التحقق', style: theme.textTheme.headlineSmall),
+              Text(context.l10n.t('authOtpTitle'), style: theme.textTheme.headlineSmall),
               AppSpacing.h8,
               Text(
-                'بعتنا كود 4 أرقام عبر ${pending?.channel.label ?? 'واتساب'} إلى '
-                '${PhoneUtils.pretty(pending?.phone ?? '')}',
+                context.l10n.t('authOtpSubtitle', <String, Object?>{
+                  'channel': pending == null ? context.l10n.t('channelWhatsapp') : _channelName(pending.channel),
+                  'phone': PhoneUtils.pretty(pending?.phone ?? ''),
+                }),
                 style: theme.textTheme.bodyMedium,
               ),
               AppSpacing.h24,
@@ -197,7 +213,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 AppSpacing.h12,
                 Center(
                   child: StatusBadge(
-                    label: 'كود التطوير: ${pending!.debugCode}',
+                    label: context.l10n.t('authOtpDevCode', <String, Object?>{
+                      'code': pending!.debugCode,
+                    }),
                     color: AppColors.warning,
                     icon: Icons.developer_mode_rounded,
                   ),
@@ -208,14 +226,18 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 const Center(child: CircularProgressIndicator())
               else
                 AppButton(
-                  label: 'تأكيد',
+                  label: context.l10n.t('confirm'),
                   onPressed: () => _verify(_inputKey.currentState?.code ?? ''),
                   icon: Icons.check_rounded,
                 ),
               AppSpacing.h16,
               Center(
                 child: Text(
-                  canResend ? 'لم تستلم الكود؟' : 'يمكنك إعادة الإرسال بعد $_secondsLeft ثانية',
+                  canResend
+                      ? context.l10n.t('authOtpNoCode')
+                      : context.l10n.t('authOtpResendIn', <String, Object?>{
+                          'seconds': _secondsLeft,
+                        }),
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -224,18 +246,18 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 children: <Widget>[
                   TextButton(
                     onPressed: canResend ? _resend : null,
-                    child: const Text('إعادة إرسال الكود'),
+                    child: Text(context.l10n.t('authOtpResend')),
                   ),
                   const Text('•'),
                   TextButton(
                     onPressed: _loading ? null : _changeChannel,
-                    child: const Text('تغيير طريقة الإرسال'),
+                    child: Text(context.l10n.t('authOtpChangeChannel')),
                   ),
                 ],
               ),
               AppSpacing.h16,
               Text(
-                'لأمان حسابك: بعد 5 محاولات خاطئة يجب طلب كود جديد. لا تشارك الكود مع أي شخص.',
+                context.l10n.t('authOtpSecurityNote'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
               ),

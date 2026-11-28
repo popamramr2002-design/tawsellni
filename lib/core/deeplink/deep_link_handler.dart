@@ -21,7 +21,15 @@ class DeepLinkTarget {
   final String id;
 
   /// In-app location. Kept in sync with `AppRoutes` by the router test.
-  String get route => kind == DeepLinkKind.ride ? '/ride/tracking/$id' : '/orders/$id';
+  ///
+  /// Part I: `tawsila://ride/intra` and `tawsila://ride/inter` open the two
+  /// ride products; every other ride id is still a tracking link.
+  String get route {
+    if (kind == DeepLinkKind.ride && (id == 'intra' || id == 'inter')) {
+      return '/ride/$id';
+    }
+    return kind == DeepLinkKind.ride ? '/ride/tracking/$id' : '/orders/$id';
+  }
 
   @override
   String toString() => 'tawsila://$kind/$id';

@@ -12,6 +12,8 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/manual_payment.dart';
 import '../domain/entities/wallet_models.dart';
+import '../../navigation/widgets/service_scaffold.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// Wallet, manual deposits/withdrawals and daily/monthly reports.
 class WalletScreen extends ConsumerStatefulWidget {
@@ -68,13 +70,17 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         withdrawals.where((WithdrawalRequest r) => r.status == PaymentRequestStatus.pending).length;
     final PayoutDetails? payout = ref.watch(payoutDetailsForProvider(_captain)).valueOrNull;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('المحفظة'),
-        actions: <Widget>[
-          IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث'),
-        ],
-      ),
+    return ServiceScaffold(
+      serviceId: _captain ? 'captain-wallet' : 'wallet',
+      title: context.l10n.t('drawer_wallet'),
+      actions: <Widget>[
+        IconButton(
+          key: const ValueKey<String>('wallet-refresh'),
+          onPressed: _refresh,
+          icon: const Icon(Icons.refresh_rounded),
+          tooltip: context.l10n.t('retry'),
+        ),
+      ],
       body: RefreshIndicator(
         onRefresh: () async {
           _refresh();

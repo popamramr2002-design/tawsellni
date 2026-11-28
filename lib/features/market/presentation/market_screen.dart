@@ -13,6 +13,8 @@ import '../domain/entities/market_models.dart';
 import 'cart_sheet.dart';
 import 'providers/market_providers.dart';
 import 'widgets/product_card.dart';
+import '../../navigation/widgets/service_scaffold.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// ماركت طازة: category chips, instant search, horizontal strips per category,
 /// persistent cart bar and a cart sheet that turns into a delivery request.
@@ -55,17 +57,17 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
       // Opening طازة from a saved link or the cart bar in a region the admin
       // did not enable must explain why instead of showing products that cannot
       // be delivered.
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('طازة'),
-          actions: <Widget>[
-            IconButton(
-              tooltip: 'الرئيسية',
-              onPressed: () => context.go(AppRoutes.home),
-              icon: const Icon(Icons.home_rounded),
-            ),
-          ],
-        ),
+      return ServiceScaffold(
+        serviceId: 'market',
+        title: context.l10n.t('drawer_market'),
+        actions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('market-home-btn'),
+            tooltip: context.l10n.t('homeTitle'),
+            onPressed: () => context.go(AppRoutes.home),
+            icon: const Icon(Icons.home_rounded),
+          ),
+        ],
         body: StateViews.empty(
           title: 'طازة غير متاحة في منطقتك',
           message: MarketZones.activeNames.isEmpty
@@ -85,7 +87,9 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
     final MarketCart cart = ref.watch(cartProvider);
     final String? selectedCategory = ref.watch(selectedMarketCategoryProvider);
 
-    return Scaffold(
+    return ServiceScaffold(
+      serviceId: 'market',
+      title: context.l10n.t('drawer_market'),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(

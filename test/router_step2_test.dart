@@ -12,7 +12,8 @@ import 'package:tawsellni/features/_placeholders/placeholder_screen.dart';
 void main() {
   group('المسارات الجديدة تُفتح دون crash', () {
     const List<String> paths = <String>[
-      '/ride',
+      '/ride/intra',
+      '/ride/inter',
       '/ride/tracking/r1',
       '/ride/chat/r1',
       '/ride/rating/r1',
@@ -66,37 +67,35 @@ void main() {
   });
 
   group('الشِلّات الجديدة', () {
-    test('طول التبويبات 4 / 4 / 3 / 4', () {
-      expect(RiderShell4.tabs.length, 4);
-      expect(CaptainShell4.tabs.length, 4);
+    // Part J removed the Rider and Captain four-tab shells with their bottom
+    // bar; only the Parent and Admin placeholders still carry one.
+    test('طول التبويبات 3 / 4', () {
       expect(ParentShell.tabs.length, 3);
       expect(AdminShell.tabs.length, 4);
     });
 
-    testWidgets('كل شِل يرسم 4 تبويبات بمعرّفات ثابتة', (WidgetTester tester) async {
+    testWidgets('الشِل يرسم 4 تبويبات بمعرّفات ثابتة', (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             bottomNavigationBar: AppNavigationBar(
-              tabs: RiderShell4.tabs,
+              tabs: AdminShell.tabs,
               currentIndex: 0,
               onSelected: (_) {},
-              prefix: 'rider4',
+              prefix: 'admin4',
             ),
           ),
         ),
       );
 
       expect(find.byType(NavigationDestination), findsNWidgets(4));
-      expect(find.byKey(const ValueKey<String>('rider4-tab-0')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('rider4-tab-3')), findsOneWidget);
-      expect(find.text('المحفظة'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('admin4-tab-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('admin4-tab-3')), findsOneWidget);
+      expect(find.text('المستخدمون'), findsOneWidget);
     });
 
-    testWidgets('NavigationBar material 3 للشِلّات الأربعة', (WidgetTester tester) async {
+    testWidgets('NavigationBar material 3 للشِلّين المتبقيين', (WidgetTester tester) async {
       final List<List<ShellTab>> all = <List<ShellTab>>[
-        RiderShell4.tabs,
-        CaptainShell4.tabs,
         ParentShell.tabs,
         AdminShell.tabs,
       ];

@@ -15,6 +15,8 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/entities/ride_request.dart';
 import 'providers/order_providers.dart';
+import '../../navigation/widgets/service_scaffold.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 /// "توصيلاتي": current and scheduled deliveries with track/cancel actions.
 class DeliveriesScreen extends ConsumerWidget {
@@ -24,14 +26,11 @@ class DeliveriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<RideRequest>> requests = ref.watch(myRequestsProvider);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('توصيلاتي'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
+    return ServiceScaffold(
+      serviceId: 'orders',
+      title: context.l10n.t('drawer_orders'),
+      appBarColor: AppColors.primary,
+      appBarForeground: Colors.white,
       body: Column(
         children: <Widget>[
           Expanded(

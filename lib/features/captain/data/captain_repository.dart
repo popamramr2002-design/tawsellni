@@ -24,6 +24,26 @@ class CaptainRepository {
   final bool _demo;
   final String? _userId;
 
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _levelColumns = 'id, name, min_trips, max_complaints, commission_discount, sort';
+  static const String _violationColumns = 'id, type, note, block_days, created_at';
+  static const String _walletColumns = 'balance';
+  static const String _userColumns = 'id, name, phone, photo_url, rating';
+  static const String _vehicleColumns =
+      'id, type, brand, model, plate, color, year, chassis, motor, verified';
+  static const String _requestColumns =
+      'id, rider_id, service_type_id, variant, pickup_lat, pickup_lng, pickup_address, '
+      'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
+      'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
+      'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
+      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
+  static const String _tripColumns =
+      'id, request_id, captain_id, accepted_at, arrived_at, started_at, completed_at, '
+      'final_price, commission_rate, commission_amount, distance_km, duration_min, '
+      'captain_rating, rider_rating, cancel_reason, created_at, updated_at';
+  static const String _captainProfileColumns =
+      'user_id, trips_count, complaints_count, experience_years, active, docs_verified, blocked_until';
+
   /// Demo-only PIN gate state. Static so it survives the repository being
   /// rebuilt (every provider read creates a new instance), which is what makes
   /// the three-attempt lockout observable in the demo build.
@@ -60,13 +80,38 @@ class CaptainRepository {
     try {
       final List<dynamic> rows = await _db
           .from('requests')
-          .select('*, service_type:service_types(name)')
+          .select('$_requestColumns, service_type:service_types(name)')
           .inFilter('status', <String>['searching', 'offered'])
           .order('created_at', ascending: false)
           .limit(30);
       return rows.map((dynamic row) => RideRequest.fromMap(Json.map(row))).toList();
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل الطلبات القريبة.');
+    }
+  }
+
+  /// Live feed for the dashboard (DEBT-022). The first frame is the same query
+  /// as [nearbyRequests]; afterwards every change to a searching/offered request
+  /// re-runs it, so the list is as fresh as the channel and no screen polls.
+  ///
+  /// The subscription is a *signal*, not a data source: the rows it carries are
+  /// ignored and the server-side query (with its column list, ordering and
+  /// limit) is replayed. That keeps one source of truth for the feed and means
+  /// a channel that stays quiet costs nothing.
+  Stream<List<RideRequest>> watchNearbyRequests() async* {
+    yield await nearbyRequests();
+    if (_demo) {
+      await for (final _ in DemoStore.instance.requestStream) {
+        yield await nearbyRequests();
+      }
+      return;
+    }
+    final Stream<List<Map<String, dynamic>>> changes = _db
+        .from('requests')
+        .stream(primaryKey: <String>['id'])
+        .inFilter('status', <String>['searching', 'offered']);
+    await for (final _ in changes) {
+      yield await nearbyRequests();
     }
   }
 
@@ -98,7 +143,7 @@ class CaptainRepository {
     final String to = DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String();
     final List<dynamic> rows = await _db
         .from('requests')
-        .select('*, service_type:service_types(name)')
+        .select('$_requestColumns, service_type:service_types(name)')
         .inFilter('status', <String>['searching', 'offered'])
         .gte('scheduled_at', from)
         .lte('scheduled_at', to)
@@ -124,14 +169,25 @@ class CaptainRepository {
     try {
       final Map<String, dynamic>? row = await _db
           .from('captain_profiles')
-          .select('*, users(*), levels(*), vehicles(*)')
+          .select('$_captainProfileColumns, users($_userColumns), levels($_levelColumns)')
           .eq('user_id', _uid)
           .maybeSingle();
       if (row == null) {
         await _db.from('captain_profiles').insert(<String, dynamic>{'user_id': _uid});
         return CaptainProfile(userId: _uid, name: '');
       }
-      return CaptainProfile.fromMap(row);
+      // `vehicles.captain_id` references `users`, not `captain_profiles`, so
+      // PostgREST cannot embed the vehicle from this row (PGRST200); read it
+      // with its own query so `CaptainProfile.fromMap` still gets its list.
+      final Map<String, dynamic>? vehicle = await _db
+          .from('vehicles')
+          .select(_vehicleColumns)
+          .eq('captain_id', _uid)
+          .maybeSingle();
+      return CaptainProfile.fromMap(<String, dynamic>{
+        ...row,
+        if (vehicle != null) 'vehicles': <Map<String, dynamic>>[vehicle],
+      });
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل ملف الكابتن.');
     }
@@ -139,7 +195,7 @@ class CaptainRepository {
 
   Future<List<CaptainLevel>> levels() async {
     if (_demo) return DemoStore.instance.levels;
-    final List<dynamic> rows = await _db.from('levels').select().order('sort');
+    final List<dynamic> rows = await _db.from('levels').select(_levelColumns).order('sort');
     final List<CaptainLevel> levels = rows.map((dynamic r) => CaptainLevel.fromMap(Json.map(r))).toList();
     return levels.isEmpty ? CaptainLevel.fallback : levels;
   }
@@ -148,7 +204,7 @@ class CaptainRepository {
     if (_demo) return const <Violation>[];
     final List<dynamic> rows = await _db
         .from('violations')
-        .select()
+        .select(_violationColumns)
         .eq('captain_id', _uid)
         .order('created_at', ascending: false);
     return rows.map((dynamic row) => Violation.fromMap(Json.map(row))).toList();
@@ -244,13 +300,38 @@ class CaptainRepository {
     }
     final Map<String, dynamic>? row = await _db
         .from('trips')
-        .select('*, request:requests(*, service_type:service_types(name)), rider:users(name, phone, rating)')
+        .select('$_tripColumns, request:requests($_requestColumns, service_type:service_types(name)), rider:users(name, phone, rating)')
         .eq('captain_id', _uid)
         .isFilter('completed_at', null)
         .order('accepted_at', ascending: false)
         .limit(1)
         .maybeSingle();
     return row == null ? null : Trip.fromMap(row);
+  }
+
+  /// Finished trips, newest first — the archive behind the drawer's «رحلاتي».
+  ///
+  /// The dashboard shows the live feed; this is what already happened. Both
+  /// queries filter by `captain_id`, so RLS returns the caller's rows only.
+  Future<List<Trip>> completedTrips({int limit = 50}) async {
+    if (_demo) {
+      return DemoStore.instance.trips
+          .where((Trip t) => t.isFinished)
+          .take(limit)
+          .toList();
+    }
+    try {
+      final List<dynamic> rows = await _db
+          .from('trips')
+          .select(_tripColumns)
+          .eq('captain_id', _uid)
+          .not('completed_at', 'is', null)
+          .order('accepted_at', ascending: false)
+          .limit(limit);
+      return rows.map((dynamic row) => Trip.fromMap(Json.map(row))).toList();
+    } catch (error) {
+      throw AppException.backend(error);
+    }
   }
 
   /// Archived rider ratings (screen 17: أرشيف التقييمات).
@@ -307,7 +388,7 @@ class CaptainRepository {
           : const <String, dynamic>{};
       final Map<String, dynamic>? wallet = await _db
           .from('wallets')
-          .select()
+          .select(_walletColumns)
           .eq('user_id', _uid)
           .maybeSingle();
       return WalletSummary(

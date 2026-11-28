@@ -1,0 +1,406 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/di/app_providers.dart';
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/locale_controller.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../../support/domain/entities/support_models.dart';
+import '../../support/presentation/notifications_screen.dart';
+
+/// One row of the drawer. Every row carries `drawer-item-<id>` so tests and the
+/// admin preview address it without depending on a language.
+class DrawerNavItem extends StatelessWidget {
+  const DrawerNavItem({
+    super.key,
+    required this.id,
+    required this.icon,
+    required this.label,
+    this.subtitle,
+    this.badge = 0,
+    this.active = false,
+    this.keyPrefix = 'drawer-item',
+    this.onTap,
+  });
+
+  final String id;
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final int badge;
+  final bool active;
+
+  /// `drawer-item-<id>` for the rider drawer, `captain-drawer-item-<id>` for the
+  /// captain one, so the two rows with the same id never share a key.
+  final String keyPrefix;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color tint = active ? AppColors.primaryDark : AppColors.textSecondary;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 1),
+      child: Material(
+        color: active ? AppColors.primarySoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: ValueKey<String>('$keyPrefix-$id'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              children: <Widget>[
+                Icon(icon, size: 21, color: tint),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: active ? AppColors.primaryDark : AppColors.textPrimary,
+                          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall,
+                        ),
+                    ],
+                  ),
+                ),
+                if (badge > 0)
+                  Badge(
+                    backgroundColor: AppColors.danger,
+                    label: Text(
+                      badge > 99 ? '+99' : '$badge',
+                      style: const TextStyle(fontSize: 9),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `الخدمات` / `الحساب` — a quiet heading between groups.
+class DrawerSectionLabel extends StatelessWidget {
+  const DrawerSectionLabel(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s12, AppSpacing.s20, 6),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
+      ),
+    );
+  }
+}
+
+/// Avatar, name and rating; tapping it opens the account screen.
+class UserDrawerHeader extends StatelessWidget {
+  const UserDrawerHeader({
+    super.key,
+    required this.name,
+    required this.phone,
+    required this.rating,
+    required this.onTap,
+  });
+
+  final String name;
+  final String phone;
+  final double rating;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const ValueKey<String>('drawer-header'),
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s20,
+          AppSpacing.s20,
+          AppSpacing.s20,
+          AppSpacing.s16,
+        ),
+        decoration: BoxDecoration(gradient: AppColors.headerGradient),
+        child: Row(
+          children: <Widget>[
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: Colors.white.withValues(alpha: 0.25),
+              // A fresh account has no name yet; an empty `characters.first`
+              // would throw inside the drawer.
+              child: name.isEmpty
+                  ? const Icon(Icons.person_rounded, color: Colors.white, size: 26)
+                  : Text(
+                      name.characters.first,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    name.isEmpty ? context.l10n.t('drawer_user_fallback') : name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (phone.isNotEmpty)
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        phone,
+                        maxLines: 1,
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: <Widget>[
+                      const Icon(Icons.star_rounded, size: 14, color: Colors.white),
+                      const SizedBox(width: 3),
+                      Text(
+                        rating.toStringAsFixed(1),
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_left_rounded, color: Colors.white70),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A drawer destination. [serviceId] is also the active-state key: only the
+/// screens that own a service id can be highlighted.
+@immutable
+class DrawerEntry {
+  const DrawerEntry(this.id, this.icon, this.labelKey, this.location);
+
+  final String id;
+  final IconData icon;
+  final String labelKey;
+  final String location;
+}
+
+/// The app's only cross-service navigation.
+///
+/// Two groups and nothing else: the three new services (طازة ماركت، دورات،
+/// صنايعي) and the account shortcuts. Home stays the service hub, so the drawer
+/// never lists Ride/Ship/Grocery/School a second time.
+class ServiceDrawer extends ConsumerWidget {
+  const ServiceDrawer({super.key, required this.currentService});
+
+  /// The open screen's id (`home`, `market`, `courses`, `handyman`, `wallet`,
+  /// `orders`, `notifications`, `settings`), used for the active highlight.
+  final String currentService;
+
+  static const List<DrawerEntry> services = <DrawerEntry>[
+    DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
+    DrawerEntry('courses', Icons.school_outlined, 'drawer_courses', AppRoutes.courses),
+    DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman),
+  ];
+
+  static const List<DrawerEntry> account = <DrawerEntry>[
+    DrawerEntry('wallet', Icons.account_balance_wallet_rounded, 'drawer_wallet', AppRoutes.wallet),
+    DrawerEntry('orders', Icons.receipt_long_rounded, 'drawer_orders', AppRoutes.orders),
+    DrawerEntry(
+      'notifications',
+      Icons.notifications_none_rounded,
+      'drawer_notifications',
+      AppRoutes.notifications,
+    ),
+    DrawerEntry('settings', Icons.settings_rounded, 'drawer_settings', AppRoutes.settings),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = context.l10n;
+    final user = ref.watch(currentUserProvider);
+    final int unread = ref
+            .watch(notificationsProvider)
+            .valueOrNull
+            ?.where((AppNotification n) => n.readAt == null)
+            .length ??
+        0;
+    final double? balance = ref.watch(walletSummaryForProvider(false)).valueOrNull?.balance;
+
+    return Drawer(
+      key: const ValueKey<String>('service-drawer'),
+      backgroundColor: AppColors.surface,
+      child: SafeArea(
+        child: Column(
+          children: <Widget>[
+            UserDrawerHeader(
+              name: user?.name ?? '',
+              phone: user?.phone ?? '',
+              rating: user?.rating ?? 5,
+              onTap: () => _go(context, AppRoutes.account, currentService),
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: <Widget>[
+                  DrawerSectionLabel(l10n.t('drawer_services')),
+                  for (final DrawerEntry entry in services)
+                    DrawerNavItem(
+                      id: entry.id,
+                      icon: entry.icon,
+                      label: l10n.t(entry.labelKey),
+                      active: currentService == entry.id,
+                      onTap: () => _go(context, entry.location, currentService),
+                    ),
+                  const Divider(height: 18),
+                  DrawerSectionLabel(l10n.t('drawer_account')),
+                  for (final DrawerEntry entry in account)
+                    DrawerNavItem(
+                      id: entry.id,
+                      icon: entry.icon,
+                      label: l10n.t(entry.labelKey),
+                      active: currentService == entry.id,
+                      subtitle: entry.id == 'wallet' && balance != null
+                          ? l10n.money(balance)
+                          : null,
+                      badge: entry.id == 'notifications' ? unread : 0,
+                      onTap: () => _go(context, entry.location, currentService),
+                    ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            const LanguageDrawerItem(),
+            const LogoutDrawerItem(),
+            AppSpacing.h8,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `English` while the app is Arabic and `العربية` while it is English: the row
+/// always names the language you get, not the one you are in.
+class LanguageDrawerItem extends ConsumerWidget {
+  const LanguageDrawerItem({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DrawerNavItem(
+      id: 'language',
+      icon: Icons.translate_rounded,
+      label: context.l10n.t('drawer_switch_language'),
+      onTap: () async {
+        final Locale next =
+            context.l10n.isArabic ? AppLocalizations.english : AppLocalizations.arabic;
+        // In memory first so the frame after `pop` already reads the new ARB.
+        ref.read(localeProvider.notifier).state = next;
+        Navigator.of(context).pop();
+        await LocalePreference.save(next);
+      },
+    );
+  }
+}
+
+/// Logout always asks: a drawer row under Settings is easy to hit by mistake.
+class LogoutDrawerItem extends ConsumerWidget {
+  const LogoutDrawerItem({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DrawerNavItem(
+      id: 'logout',
+      icon: Icons.logout_rounded,
+      label: context.l10n.t('drawer_logout'),
+      onTap: () async {
+        final AppLocalizations l10n = context.l10n;
+        final bool? confirmed = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialog) => AlertDialog(
+            title: Text(l10n.t('drawer_logout')),
+            content: Text(l10n.t('drawer_logout_confirm')),
+            actions: <Widget>[
+              TextButton(
+                key: const ValueKey<String>('drawer-logout-cancel'),
+                onPressed: () => Navigator.of(dialog).pop(false),
+                child: Text(l10n.t('cancel')),
+              ),
+              FilledButton(
+                key: const ValueKey<String>('drawer-logout-confirm'),
+                onPressed: () => Navigator.of(dialog).pop(true),
+                child: Text(l10n.t('drawer_logout')),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) return;
+        Navigator.of(context).pop();
+        await ref.read(authControllerProvider.notifier).signOut();
+      },
+    );
+  }
+}
+
+/// Closes the drawer, then moves — unless the destination is already open,
+/// where `go` would rebuild the screen and lose its scroll position.
+void _go(BuildContext context, String location, String currentService) {
+  final GoRouter router = GoRouter.of(context);
+  final String id = switch (location) {
+    AppRoutes.market => 'market',
+    AppRoutes.courses => 'courses',
+    AppRoutes.handyman => 'handyman',
+    AppRoutes.wallet => 'wallet',
+    AppRoutes.orders => 'orders',
+    AppRoutes.notifications => 'notifications',
+    AppRoutes.settings => 'settings',
+    _ => '',
+  };
+  Navigator.of(context).pop();
+  if (id.isNotEmpty && id == currentService) return;
+  // `push`, not `go`: Back must return to the screen the rider came from
+  // instead of closing the app.
+  unawaited(router.push<void>(location));
+}

@@ -65,7 +65,7 @@ const loadAlerts = async (): Promise<Alert[]> => {
   const sb = requireClient();
   const { data, error } = await sb
     .from('emergency_alerts')
-    .select('*')
+    .select('id, user_id, request_id, trip_id, kind, status, lat, lng, note, contacts_notified, acknowledged_by, acknowledged_at, resolved_at, created_at')
     .order('created_at', { ascending: false })
     .limit(200);
   if (error) throw new Error(`تعذّر تحميل بلاغات الطوارئ: ${error.message}`);

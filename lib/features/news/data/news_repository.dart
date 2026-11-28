@@ -25,6 +25,9 @@ class NewsRepository {
   final String _userName;
   final bool _captain;
 
+  /// Explicit column list (DEBT-042) — shared const per table.
+  static const String _postCommentColumns =
+      'id, post_id, author_name, author_role, body, created_at';
   Future<List<NewsPost>> feed() async {
     if (_demo) return DemoStore.instance.newsFeedFor(_userId);
     try {
@@ -60,7 +63,7 @@ class NewsRepository {
     try {
       final List<dynamic> rows = await _client!
           .from('post_comments')
-          .select()
+          .select(_postCommentColumns)
           .eq('post_id', postId)
           .order('created_at');
       return rows.map((dynamic row) => NewsComment.fromMap(Json.map(row))).toList();
@@ -87,7 +90,7 @@ class NewsRepository {
             'author_id': _userId,
             'body': body,
           })
-          .select()
+          .select(_postCommentColumns)
           .single();
       return NewsComment(
         id: Json.str(row['id']),

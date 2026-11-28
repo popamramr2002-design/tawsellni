@@ -1,353 +1,95 @@
 # توصّلني — Tawsellni
 
 تطبيق واحد بوضعين (**عميل** و**كابتن**) لتوصيل الركاب والشحن والطرود والدليفري وماركت طازة في مصر،
-مع **لوحة تحكم ويب** للإدارة. الواجهة عربية RTL بهوية الأزرق السماوي، والبيانات على **Supabase**
-(Postgres + RLS + Storage + Realtime)، والخرائط Google Maps، والدفع خلف واجهة قابلة للتبديل.
+مع **لوحة تحكم ويب** للإدارة. الواجهة عربية RTL بهوية الأزرق السماوي — وبالإنجليزية LTR اختياريًا —
+والبيانات على **Supabase** (Postgres + RLS + Storage + Realtime)، والخرائط Google Maps،
+والدفع خلف واجهة قابلة للتبديل.
 
-> ملاحظة: الملف المرجعي `files/prototype/index.html` المذكور في المواصفات لم يكن موجودًا في مساحة
-> العمل عند التنفيذ، لذلك بُنيت الشاشات من وصف المواصفات حرفيًا (الأزرق السماوي، البطاقات المستديرة،
-> شبكة الخدمات، الشريط السفلي، RTL) مع نظام تصميم موحّد في `lib/core/theme`.
+> الملف المرجعي `files/prototype/index.html` المذكور في المواصفات لم يكن موجودًا في مساحة العمل،
+> لذلك بُنيت الشاشات من وصف المواصفات حرفيًا مع نظام تصميم موحّد في `lib/core/theme`.
 
 ---
 
-## 1) المحتوى
+## 1) المزايا
 
-| المسار | الوصف |
+| المجال | ما يفعله المستخدم |
 | --- | --- |
-| `lib/` | تطبيق Flutter (Clean Architecture + feature-first) |
-| `supabase/migrations/` | مخطط Postgres + RLS + منطق العمل + البذور (seed) |
-| `supabase/APPLY_ALL.sql` | الترحيلات الـ32 + السجل + الفحص في ملف واحد يُلصق في SQL Editor (مولَّد) |
-| `supabase/functions/request-otp`, `verify-otp` | إرسال كود الواتساب/SMS والتحقق منه وإصدار جلسة Supabase |
-| `admin/` | لوحة تحكم Next.js (App Router) بواجهة عربية RTL |
-| `test/` | اختبارات التسعير، العمولة، السلة، شاشة الدخول، والرحلة الكاملة |
-| `assets/fonts/` | خط Cairo مضمّن (Regular/SemiBold/Bold) — لا تحميل وقت التشغيل |
+| رحلات | اطلب رحلة (اقتصادي/مميز/فان)، تسعير مسبق، كوبونات، دفع كاش/محفظة، PIN للانطلاق، تتبع مباشر، SOS |
+| طلبات وطرود | طلب دليفري/شحنة، عرض سعر، عروض الكباتن، تأكيد التسليم |
+| ماركت | تصفح أقسام، سلة، كوبون، دفع، تتبع الطلب |
+| مدرسة | رحلات مدرسية، أبناء، فواتير، بلاغات غياب |
+| كابتن | التوفر، الطلبات القريبة، الرحلة النشطة، المستويات، المحفظة، السحب، الوثائق |
+| مشترك | محفظة، إشعارات، دعم وشكاوى، عناوين، أمان (جهات اتصال طوارئ)، دليل استخدام |
+| إدارة | لوحة Next.js: نظرة عامة، مستخدمين، سحب/إيداع، تقارير، محتوى، إعدادات |
 
-### المعمارية
+## 2) التقنيات
+
+- **Flutter 3.24+ / Dart 3.5+** — Clean Architecture + feature-first، **Riverpod** للحالة، **go_router** للملاحة.
+- **Supabase**: Postgres + RLS + Storage + Realtime + Edge Functions (Deno).
+- **Firebase Cloud Messaging** للإشعارات فقط.
+- **Next.js (App Router) + Tailwind** للوحة الإدارة في `admin/`.
+- **i18n بلا codegen**: `lib/l10n/app_ar.arb` + `app_en.arb` تُقرأ كأصل عبر `AppLocalizations`.
+
+## 3) الإعداد (5 خطوات)
+
+1. **الترحيلات**: الصق `supabase/APPLY_ALL.sql` كاملًا في **SQL Editor → Run**
+   (52 ترحيلًا + السجل + الفحص في ملف واحد). آخر سطر يجب أن يكون `result = OK`.
+2. **Edge Functions**: انشر السبعة (`request-otp`, `verify-otp`, `validate-pin`, `trigger-sos`,
+   `share-ride`, `fraud-check`, `health`) مع `verify_jwt=false` لـ`request-otp`/`verify-otp`.
+   بديل آلي: `bash scripts/supabase_link.sh` (يقرأ المتغيرات من البيئة فقط).
+3. **المفاتيح**: انسخ رابط المشروع والمفتاح العام (anon) إلى `.env` أو من شاشة `/connect` داخل التطبيق.
+4. **الاعتماديات**: `flutter pub get` ثم `cd admin && npm ci`.
+5. **التشغيل**: `flutter run` (جهاز/محاكي) و`npm run dev` في `admin/`.
+
+> **F0.1 (لا تكسره):** الترحيلات تُنشئ الـviews بـ`security_invoker = true`.
+> إسقاط هذا الخيار يفتح بيانات كل المستخدمين — تفاصيله في `docs/SECURITY.md`.
+
+## 4) التشغيل
+
+```bash
+flutter run                                  # التطبيق
+flutter run --dart-define=ENV=staging        # ضد staging
+cd admin && npm run dev                      # لوحة الإدارة على 3000
+cd admin && npm run build                    # بناء الإنتاج
+```
+
+## 5) الاختبارات
+
+```bash
+flutter analyze                  # يجب أن يكون No issues
+flutter test                     # وحدة + ويدجت + golden
+flutter test test/golden --update-goldens    # بعد تغيير تصميم/نص
+flutter test integration_test --dart-define-from-file=/tmp/defines.json  # يحتاج staging وحسابات
+```
+
+التفاصيل الكاملة (تغطية، k6، الاختبار اليدوي) في `docs/TESTING.md`.
+
+## 6) البنية
 
 ```
 lib/
-├── core/            # theme, router, di, l10n, errors, network, services, widgets, demo backend
-└── features/
-    ├── auth/        # login, OTP sheet, OTP, role selection
-    ├── rider_orders/# home, confirm+fare, offers, deliveries, rating, pricing engine
-    ├── tracking/    # live tracking screen + captain location stream
-    ├── market/      # categories, product strips, cart sheet, checkout → delivery request
-    ├── captain/     # home/availability, route preview, active trip, scheduled, profile, levels
-    ├── docs/        # 3-step onboarding + document upload/status
-    ├── wallet/      # wallet, transactions, monthly report, PaymentGateway interface
-    ├── profile/     # account, addresses, payment methods, edit profile
-    └── support/     # complaints, notifications
+├── core/            # theme, router, l10n, errors, observability, services, widgets
+└── features/        # auth, rider_orders, rides, tracking, market, grocery, school,
+                     # captain, wallet, profile, safety, support, shipping, docs,
+                     # fraud, news, guide, setup
+    └── <feature>/   # data / domain / presentation
+supabase/
+├── migrations/      # 0001…0052
+├── functions/       # Edge Functions (Deno)
+└── APPLY_ALL.sql    # مولَّد: كل الترحيلات + التحقق
+admin/               # Next.js App Router
+test/                # 945 اختبارًا
+docs/                # ARCHITECTURE, API, TESTING, CHANGELOG, FAQ, SECURITY, ADR/
 ```
 
-كل ميزة مقسّمة إلى `data / domain / presentation`. الحالة عبر **Riverpod** (لا `setState` في الشاشات
-المعقدة)، والملاحة عبر **go_router** مع مسارات محمية حسب الدور وحالة التوثيق.
+## 7) المساهمة
 
-**قرار الخلفية:** تم اختيار **Supabase** فقط (Auth + Postgres + RLS + Storage + Realtime + Edge Functions)
-بدل Firebase لوظائف البيانات، مع **Firebase Cloud Messaging** للإشعارات فقط.
+- فرع لكل تغيير، ورسالة commit بصيغة `type(scope): why` — لا وصفًا لما تغيّر فقط.
+- قبل الدفع: `flutter analyze` (0) و`flutter test` (أخضر) و`cd admin && npm run build`.
+- أي migration جديدة: أضف الملف في `supabase/migrations/` ثم `bash scripts/build_apply_all.sh`،
+  وحافظ على `security_invoker` في كل view.
+- تحديث `docs/CHANGELOG.md` و`tech_debt.md` مع كل دفعة.
 
----
+## 8) الترخيص
 
-## 2) التشغيل
-
-### أ) قاعدة البيانات والـ Edge Functions
-
-**أسهل طريق — لصق واحد في محرّر SQL (بلا CLI، بلا كلمة مرور، بلا توكن):**
-
-1. افتح `supabase/APPLY_ALL.sql` في لوحة الملفات وانسخ الملف كاملًا.
-2. في اللوحة: **SQL Editor → New query** ← الصق ← **Run** (أو Ctrl/Cmd+Enter).
-3. آخر نتيجة يجب أن تكون `result = OK — المخطط جاهز` و`migrations_recorded = 32`.
-
-الملف يضم الترحيلات `0001…0032` بالترتيب، ثم يسجّلها في
-`supabase_migrations.schema_migrations` (حتى لا يعيدها `db push` لاحقًا)، ثم يشغّل
-`verify_migrations.sql`. كل العبارات idempotent: إعادة التشغيل آمنة ولا تحذف بيانات.
-بعد أي ترحيل جديد أعد توليده: `bash scripts/build_apply_all.sh`.
-
-هذا الطريق لا ينشر **Edge Functions** (تحتاج CLI أو لوحة Edge Functions — أدناه).
-
-**بديل آلي (سكربت واحد يربط + يطبّق + يتحقق + ينشر):**
-
-```bash
-# المتغيرات تُقرأ من البيئة فقط، ولا تُكتب في أي ملف:
-#   SUPABASE_ACCESS_TOKEN  (Dashboard → Account → Access Tokens)
-#   SUPABASE_PROJECT_REF   (20 حرفًا من رابط المشروع)
-#   SUPABASE_DB_PASSWORD   (كلمة مرور قاعدة البيانات)
-bash scripts/supabase_link.sh --check   # يتحقق من المتغيرات بلا اتصال
-bash scripts/supabase_link.sh           # link → db push → verify → deploy → .env
-```
-
-**بديل بلا توكن حساب:** إن تعذّر `supabase link` (لا `SUPABASE_ACCESS_TOKEN`)، اربط
-قاعدة البيانات مباشرة بـconnection string — بلا توكن وبلا `link`، ونفس الترحيلات:
-
-```bash
-# Dashboard → Settings → Database → Connection string → Session pooler (منفذ 5432)
-# ضعه في أسرار المشروع باسم SUPABASE_DB_URL (لا تلصقه في المحادثة ولا في ملف)
-bash scripts/supabase_link.sh --check   # يتحقق ويطبع الرابط بلا كلمة المرور
-bash scripts/supabase_link.sh           # dry-run → db push → verify → .env
-```
-
-- السكربت يختار الطريق تلقائيًا: وجود `SUPABASE_DB_URL` (أو `DATABASE_URL`) يعني connection string،
-  وهو يتقدّم على `SUPABASE_PROJECT_REF`؛ ووجود `SUPABASE_ACCESS_TOKEN` + `SUPABASE_PROJECT_REF`
-  بلا رابط يعني طريق Management API (أدناه)، وأخيرًا `supabase link` مع كلمة مرور القاعدة.
-- استخدم **Session pooler (5432)** أو **Direct connection**؛ المنفذ 6543 (transaction pooler)
-  يرفضه السكربت لأنه لا يدعم كل عبارات الترحيلات.
-- الاتصال المباشر `db.<ref>.supabase.co` يعمل على IPv6 فقط؛ إن فشل الاتصال استخدم Session pooler.
-- connection string لا ينشر Edge Functions (يحتاج Management API): أضف `SUPABASE_ACCESS_TOKEN`
-  أو انشر الخمس من اللوحة (Edge Functions → Deploy a new function، مع `verify_jwt=false`
-  لـ`request-otp` و`verify-otp`).
-- المفتاح العام (anon/publishable) لا يأتي من connection string: انسخه من
-  Dashboard → Settings → API keys وألصقه في شاشة `/connect` داخل التطبيق.
-
-**بديل ثالث بلا كلمة مرور قاعدة البيانات:** إن لم تعرف كلمة مرور القاعدة (أو لا تريد
-توليدها من جديد)، استخدم **Management API** بتوكن حساب فقط — نفس المسار الذي ينفّذه
-محرّر SQL في اللوحة (`POST /v1/projects/<ref>/database/query`):
-
-```bash
-# 1) Account → Access Tokens → Generate new token (يبدأ بـ sbp_).
-#    ضعه في أسرار المشروع باسم SUPABASE_ACCESS_TOKEN — لا في المحادثة ولا في ملف.
-# 2) معرّف المشروع (20 حرفًا في رابط اللوحة: supabase.com/dashboard/project/<ref>) باسم SUPABASE_PROJECT_REF.
-bash scripts/supabase_link.sh --check   # يتحقق من المتغيرات بلا اتصال
-bash scripts/supabase_link.sh           # فحص الاتصال → 32 ترحيلًا → verify → .env
-```
-
-- لا يحتاج `SUPABASE_DB_PASSWORD` ولا `supabase link` ولا اتصال Postgres مباشرًا، فلا مشكلة IPv6/pooler.
-- يطبع HTTP status لكل ملف ترحيل (201 = نجاح) ويتوقف عند أول فشل مع جسم الخطأ،
-  ولا يطبع التوكن أبدًا. الترحيلات idempotent فإعادة التشغيل بعد الإصلاح آمنة.
-- بعد التطبيق يسجّل النسخ في `supabase_migrations.schema_migrations` كي لا يعيد
-  `supabase db push` تطبيق ما طُبّق لاحقًا.
-- يقرأ المفتاح العام تلقائيًا من `GET /v1/projects/<ref>/api-keys?reveal=true` فيكتب `.env`.
-- الـendpoint تجريبي (Beta) في Management API: التوكن يحتاج صلاحية Database → Read-write
-  (وإلا 403)، وعند 429 انتظر دقيقة وأعد المحاولة.
-
-**بدون سطر أوامر:** من داخل التطبيق، شاشة **«ربط مشروع Supabase»** (`/connect`،
-الرابط في أسفل شاشة الدخول) تأخذ `Project URL` + `anon/publishable key`، تختبرهما
-بطلب قراءة واحد، تحفظهما على الجهاز وتعيد تشغيل الاتصال. الشاشة تربط **العميل**
-فقط؛ إن كانت الجداول ناقصة يخبرك الاختبار `schemaMissing` — الترحيلات تبقى CLI.
-
-أو يدويًا:
-
-```bash
-supabase link --project-ref <PROJECT_REF>
-supabase db push                       # يطبق كل ملفات supabase/migrations بالترتيب
-
-supabase secrets set \
-  WHATSAPP_TOKEN=... WHATSAPP_PHONE_ID=... WHATSAPP_TEMPLATE=otp_ar \
-  SMS_PROVIDER_URL=... SMS_PROVIDER_TOKEN=... SMS_SENDER=Tawsellni \
-  OTP_PEPPER=... OTP_PASSWORD_SECRET=... OTP_DEBUG=false
-
-supabase functions deploy request-otp
-supabase functions deploy verify-otp
-```
-
-- `request-otp`: يحدّ الطلبات (45 ثانية)، يخزّن الكود **مُهشّرًا**، يرسله عبر WhatsApp Cloud API
-  مع SMS كبديل. لا يُعاد الكود إلا عند `OTP_DEBUG=true`.
-- `verify-otp`: يتحقق من الكود (5 محاولات، 5 دقائق)، ينشئ/يجد المستخدم، يعيد جلسة Supabase حقيقية.
-- لا يوجد أي مفتاح أو سر داخل التطبيق؛ كل المفاتيح على الخادم.
-
-### ب) ترقية حساب إداري
-
-```sql
--- بعد إنشاء المستخدم عبر لوحة Supabase (Authentication → Users)
-update public.users set role = 'admin', role_selected = true where phone = '201000000000';
--- أو بالبريد:
-update public.users u set role = 'admin', role_selected = true
-from auth.users a where a.id = u.id and a.email = 'admin@example.com';
-```
-
-### ج) تطبيق Flutter
-
-```bash
-flutter pub get
-flutter run \
-  --dart-define=SUPABASE_URL=https://<ref>.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=<anon-or-publishable-key>
-```
-
-- بدون `SUPABASE_URL` يعمل التطبيق في **وضع تجريبي** (`AppConfig.demoMode`) ببيانات محلية تُحاكي
-  نفس الجداول والانتقالات (كود الدخول `1234`) لمراجعة الشاشات. مع ضبط المفاتيح يعمل على Supabase فقط.
-- الخرائط: OpenStreetMap عبر `flutter_map` — مجانية وبلا مفتاح، تعمل على الويب وAndroid وiOS
-  مع تكبير/تحريك واختيار موقع بالضغط على الخريطة (لا تحتاج Google Maps أو أي حساب).
-- الإشعارات: أضف `google-services.json` / `GoogleService-Info.plist`. بدونها يعمل التطبيق
-  ويُسقط تهيئة Firebase بهدوء (بانر الإشعارات داخل التطبيق يظل يعمل من جدول `notifications`).
-
-### د) معاينة سريعة في المتصفح (وضع تجريبي)
-
-```bash
-flutter build web --release --dart-define=DEMO_MODE=true
-python3 -m http.server 3000 --bind 0.0.0.0 --directory build/web
-```
-
-ثم افتح `http://localhost:3000`. النسخة تعمل بنفس كود الواجهة والتدفقات على الوضع التجريبي
-(كود OTP `1234`، أو الدخول المباشر بحساب العرض)، والخرائط حقيقية وتفاعلية (بلاطات OpenStreetMap).
-واجهة الويب ليست هدف النشر — هدفها مراجعة الشاشات والتدفقات بسرعة؛ التطبيق الإنتاجي للجوال.
-
-### هـ) لوحة التحكم
-
-```bash
-cd admin
-cp .env.local.example .env.local     # ضع PROJECT_URL و ANON_KEY
-npm install
-npm run dev                          # http://localhost:3100
-npm run build                        # تحقق الإنتاج
-```
-
-صلاحيات اللوحة تأتي من `public.users.role = 'admin'` + سياسات RLS، وليس من service-role key
-(لا تضع أي service-role/secret في متغيرات `NEXT_PUBLIC_*`).
-
----
-
-## 3) ما تم تنفيذه
-
-### المصادقة
-دخول برقم +20 (11 رقم) مع عدّاد، اختيار واتساب/SMS في Bottom Sheet مع تذكّر آخر اختيار،
-OTP 4 خانات (إعادة إرسال 45 ثانية، تغيير الوسيلة، معالجة خطأ/انتهاء/محاولات)،
-مستخدم جديد → اختيار الدور (عميل/كابتن) → استكمال.
-
-### التنقل
-شريط سفلي واحد بخمسة تبويبات (`الرئيسية • توصيلاتي • الدليل • الكابتن • المزيد`) مع شارات حمراء
-لعدد التوصيلات المفتوحة والطلبات القريبة، وشاشات مستقلة لـ **الدليل** (الخدمات والأسعار والقواعد)
-و**المزيد**، وتبويب **الكابتن** للانضمام/التبديل بين وضعي العميل والكابتن.
-
-### العميل
-رئيسية بترويسة زرقاء، شبكة 9 خدمات (منها «بيك اب» و«الطرود» و«طازة») + شرائح (تروسيكل/ربع/نص نقل/فان)، التقاء/وجهة/توقفات على الخريطة،
-نمط الرحلة، و**ملخص رحلة واحد أسفل الرئيسية** يجمع المسافة والزمن والسعر المقترح وتعديل السعر والموعد وطريقة الدفع والملاحظات،
-مع مراجعة نهائية لكل الاختيارات قبل الإرسال، و**تفاصيل لكل مركبة** (وصف، أقل/أقصى وزن، عدد الركاب، سعر الساعة) يحرّرها الأدمن،
-وإلزام كتابة تفاصيل الشحنة في «الشحن والنقل» و«الطرود» لتظهر للكابتن. تأكيد بالخريطة والمسافة/الزمن (Google Directions عند توفر المفتاح)،
-سعر مقترح قابل للتعديل مع شرائح سريعة وحد أدنى، جدولة، عروض لحظية (Realtime stream) مع قبول/رفض
-(قبول عرض يرفض الباقي عبر RPC ذرّي)، تتبع حي + شريط حالات + بيانات الكابتن + اتصال/واتساب،
-تأكيد الاستلام، توصيلاتي (حالية/مجدولة/منتهية)، تقييم إلزامي، حسابي (عناوين، محفظة، دفع، دعم).
-
-### الكابتن
-نشِط/غير نشِط (مرفوض قبل اعتماد الوثائق)، طلبات قريبة، معاينة مسار، تقديم سعر، قبول بسعر الراكب،
-رحلة جارية (وصلت → بدأت → تسليم) مع نشر الموقع كل 7 ثوانٍ، إلغاء بسبب، مجدولة،
-ملف (تقييم/رحلات/مستوى/مركبة/وثائق/أرشيف تقييمات/لوائح/مخالفات/حظر)،
-مستويات (مبتدئ…ماسي) بخصم 0/3/5/8/12 نقطة، عدّاد تجديد، حاسبة أرباح.
-
-### الماركت
-**مناطق طازة:** التبويب يظهر فقط إذا كانت نقطة التقاء الراكب داخل منطقة مفعّلة من الأدمن (مركز + نطاق كم)،
-ولكل منطقة مصاريف توصيل وحد أدنى مستقلان، والتوصيل لا يخرج عن نفس المنطقة (نقطة خارجها تُرفض قبل إنشاء الطلب).
-ترويسة فرع + زمن + شارة سلة، بحث فوري، شرائح أقسام، سلسلة أفقية لكل قسم + «عرض الكل»،
-بطاقة منتج (سعر/وحدة/خصم/نفاد) مع زر + وToast، شريط سلة ثابت، نافذة سلة (+/− وحذف عند الصفر)،
-حد أدنى، مصاريف توصيل، كود خصم، إتمام الطلب ينشئ طلب توصيل «ماركت» يظهر في توصيلاتي ويتتبع بنفس الشاشة.
-
-### الوثائق
-3 خطوات + شريط اكتمال: (سيلفي، بطاقة/جواز أمامي وخلفي، رقم البطاقة، فيش اختياري، الاسم، الجنسية،
-الميلاد)، رخصة القيادة (صورتان + انتهاء، رفض المنتهية، تنبيه قبل أسبوع)، بيانات المركبة
-(النوع/الماركة/الموديل/اللوحة/اللون/السنة/الشاسيه/الماتور + رخصة المركبة + صورة اللوحة)،
-ضغط الصور قبل الرفع، حد 5MB، رفع لمخزن خاص، حالات (missing/pending/approved/rejected مع سبب),
-ومنع استقبال الطلبات قبل اعتماد كل الوثائق الأساسية (server-side).
-
-### المال والحوكمة
-عمولة أساسية 10% تُخصم حسب المستوى من السعر النهائي، تقييد محفظة وحركات، تقرير شهري،
-عمولات ومستويات تُدار من لوحة التحكم فقط (`is_admin()`)، مخالفات وحظر مؤقت، تقييم وتأثير الإلغاء المتكرر.
-
-### المحفظة والدفع اليدوي (فودافون كاش / اتصالات كاش)
-- شاشة محفظة واحدة للعميل والكابتن: الرصيد النهائي، إيداع، سحب، فلترة الحركات، وطلبات معلّقة.
-- الإيداع: اختيار المحفظة → يظهر رقم المنصة مع زر نسخ → تحويل المبلغ → إرفاق Screenshot/صورة
-  الإيصال → إرسال. الطلب يُحفظ `pending` ولا يتحرك الرصيد إلا بعد اعتماد الإدارة.
-- السحب: أدنى مبلغ، تحقق من الرصيد والرقم، ثم مراجعة إدارية تخصم الرصيد عند الاعتماد.
-- رقم محفظة المكافآت يُطلب بعد أول تسجيل للعميل والكابتن (ويمكن تغييره من «طرق الدفع»)،
-  ويُستخدم للمكافآت والاسترداد والسحب.
-- تقارير يومية وشهرية داخل شاشة المحفظة: عدد الرحلات، إجمالي الكيلومترات، متوسط سعر الكيلومتر،
-  الأرباح، العمولة، الإيداعات، المسحوبات، الصافي، ورسم أعمدة وتفصيل يومي.
-
-### آخر الأخبار والتفاعل
-- تبويب «آخر الأخبار» للعميل والكابتن: منشورات الإدارة (عناوين/نصوص/صور/تثبيت)، إعجاب،
-  وتعليقات من الطرفين، مع تحديث فوري للعدادات.
-- لوحة الإدارة: نشر/إلغاء نشر/تثبيت/حذف المنشورات ومراجعة التعليقات.
-
-### توصيل طلاب المدارس (فان / ملاكي)
-- خدمة شهرية مستقلة عن الرحلات الفردية: مقعد ثابت للطالب في فان مدرسي (12 مقعدًا مع مشرف) أو سيارة ملاكي.
-- الراكب: بطاقة «توصيل الطلاب للمدارس» على الشاشة الرئيسية + «المزيد» → شاشة الخدمة (اشتراكاتي، المدارس،
-  خطوات الخدمة) ثم نموذج اشتراك كامل: بيانات الطالب، المدرسة، نقطة السكن على الخريطة، المركبة،
-  أيام الدراسة (السبت–الخميس)، ذهاب فقط أو ذهاب وعودة، المواعيد، طريقة الدفع، وملاحظات الكابتن —
-  مع تفصيل السعر الشهري قبل الإرسال. يمكن إيقاف الاشتراك مؤقتًا أو إلغاؤه من «اشتراكاتي».
-- التسعير: 22 ج.م لليوم تشمل أول 5 كم + 3 ج.م لكل كم إضافي، ×1.3 للملاكي، ×1.8 للذهاب والعودة،
-  وأقل اشتراك شهري 850 ج.م (4 أسابيع)، وخصم 10% للأخ الثاني (موثّق في `school_models.dart` والترحيل).
-- الكابتن: «خطوط المدارس» من الرئيسية/المزيد — خطوطه وطلابه وأرقام أولياء الأمور، والخطوط المتاحة
-  للاستلام بدخل شهري صافٍ بعد عمولة 10%.
-- الإدارة: صفحة «توصيل المدارس» لاعتماد المقاعد أو إيقافها أو إلغائها، ومتابعة الدخل الشهري وقائمة المدارس.
-- قاعدة البيانات: `0022_school_transport.sql` (جدول المدارس + المقاعد + RLS + `accept_school_line`).
-
-### لوحة إدارة شاملة
-لوحة معلومات (مستخدمون، طلبات، رحلات، كيلومترات، متوسط سعر الكيلومتر، التحصيل، العمولات،
-أرصدة المحافظ، إيداعات/سحوبات اليوم والمعلّقة، وثائق، شكاوى، منشورات وتعليقات)،
-صفحة مدفوعات لمراجعة الإيصالات واعتمادها أو رفضها، تقارير منصة يومية/شهرية،
-وصفحة إعدادات لأرقام فودافون/اتصالات/إنستا باي، ولإظهار أو إخفاء كل طريقة دفع، وحدود الإيداع والسحب.
-
----
-
-## 4) قاعدة البيانات (مختصر)
-
-- `users`, `captain_profiles`, `vehicles`, `documents`, `service_types`, `levels`, `cities`
-- `requests`, `offers`, `trips`, `trip_locations`
-- `market_categories`, `market_products`, `market_orders`, `market_order_items`, `promo_codes`
-- `wallets`, `transactions`, `topup_requests`, `withdrawal_requests`, `ratings`, `complaints`, `violations`, `notifications`, `otp_requests`
-- `posts`, `post_likes`, `post_comments` (آخر الأخبار)
-- كل الجداول: UUID، `created_at/updated_at` + trigger، فهارس على الحالات والتواريخ.
-- **RLS**: الراكب يرى طلباته فقط؛ الكابتن يرى الطلبات المتاحة (`searching/offered`) وطلباته؛
-  عرض أسماء الكباتن المتنافسين متاح لصاحب الطلب فقط؛ الإدارة فقط تعدّل العمولات/المستويات/الوثائق.
-- **منطق العمل داخل Postgres** (لا يمكن تجاوزه من العميل): `accept_offer`, `captain_accept_request`,
-  `advance_trip`, `complete_trip` (خصم العمولة + ترقية المستوى), `cancel_request`, `rate_trip`,
-  `set_captain_active`, `review_document`, `refresh_captain_level`, `place_market_order`, `validate_promo`,
-  `suggest_price`, `monthly_report`, `wallet_report`, `approve_topup`, `reject_topup`,
-  `approve_withdrawal`, `reject_withdrawal`, `news_feed`, `toggle_post_like`,
-  `admin_overview`, `platform_report`.
-- الإيصالات في bucket خاص `payment-proofs` (قراءة للمالك أو الأدمن فقط).
-- الترحيلات الجديدة: `0018_wallet_manual_payments.sql`، `0019_news_feed.sql`، `0020_admin_dashboard.sql`،
-  `0021_instapay_payments.sql` (إنستا باي + إظهار/إخفاء طرق الدفع من لوحة الأدمن)،
-  `0022_school_transport.sql` (توصيل طلاب المدارس: المدارس والمقاعد الشهرية).
-
----
-
-## 5) الاختبارات والتحقق
-
-```bash
-flutter analyze     # لا أخطاء (بقيت ملاحظات info أسلوبية قديمة فقط)
-flutter test        # 117 اختبارًا: تسعير، عمولة، سلة، رحلة كاملة، أوزان المركبات، قواعد الحجز، مناطق طازة،
-                    # إيداع/سحب/اعتماد المحفظة وتقاريرها، والأخبار والإعجاب والتعليقات،
-                    # وتسعير اشتراكات المدارس وجدولها ودورة حياة المقعد
-cd admin && npm run build   # بناء إنتاجي + فحص أنواع
-```
-
-ما تم التحقق منه فعليًا: تحليل Flutter بلا أخطاء، نجاح 106 اختبارات، بناء Flutter web، وبناء لوحة الإدارة،
-وتجربة حية على نسخة الويب: تسجيل الدخول وطلب رقم محفظة المكافآت، إيداع 100 ج.م بصورة إيصال حقيقية ثم
-ظهوره قيد المراجعة، سحب 100 ج.م، تقرير شهري، محفظة الكابتن (رصيد/رحلات/كيلومترات/متوسط سعر الكيلومتر)،
-الإعجاب والتعليق على خبر، وخريطة OpenStreetMap تفاعلية مع اختيار موقع بالضغط.
-
-**لم يتم التحقق منه في هذه البيئة** (ولا يمكن الادعاء به): تشغيل التطبيق على محاكٍ/جهاز حقيقي
-(لا يوجد Android SDK/محاكي ولا Xcode هنا)، تسجيل دخول OTP عبر واتساب/SMS فعلي (يحتاج مزوّدًا ومفاتيح)،
-إشعارات FCM (تحتاج ملفات إعداد Firebase)، اعتماد الإيداع/السحب من لوحة الإدارة على قاعدة بيانات حقيقية
-(لا يوجد مشروع Supabase هنا؛ مغطّى باختبارات المنطق وبناء اللوحة)، وجهازان متصلان في الوقت نفسه
-(المعاينة جلسة واحدة تُبدّل بين العميل والكابتن).
-
----
-
-## 6) الأمان
-
-- لا توجد مفاتيح/أسرار في الكود أو في المستودع؛ القيم عبر `--dart-define` للقيم العامة فقط.
-- `SUPABASE_ANON_KEY` عامة ومحمية بـ RLS؛ **لا** يوضع `service_role` في التطبيق أو اللوحة.
-- الوثائق في bucket خاص `documents` مع قراءة للمالك/الإدارة فقط وروابط موقّعة قصيرة.
-- كود OTP مُهشّر (SHA-256 + Pepper)، صلاحية 5 دقائق، 5 محاولات، وتحديد معدل 45 ثانية.
-- العمليات المالية (عمولة، محفظة، ترقية مستوى) كلها داخل RPCs `security definer` مع تحقق الملكية.
-- الصور تُضغط قبل الرفع (جودة 70، حد أقصى 1600px) وحد 5MB.
-
----
-
-## 7) الخطوات المتبقية للإنتاج (تعتمد على حسابات المزوّدين)
-
-1. إنشاء مشروع Supabase ثم `supabase db push` لتطبيق كل الترحيلات حتى `0020_admin_dashboard.sql`
-   (0018 المحافظ والدفع اليدوي، 0019 الأخبار، 0020 لوحة المعلومات والتقارير).
-2. تشغيل لوحة الإدارة وضبط `admin/.env.local`، ثم من «المركبات: الصور والأسعار» ضبط صورة/وصف/وزن/سعر ساعة كل مركبة،
-   ومن «إعدادات التطبيق» ضبط الألوان وقواعد الحجز (حد تفاصيل الشحنة، أقصى محطات، وسيلة الدفع الافتراضية)،
-   ومن «مناطق طازة» تحديد المناطق المفعّلة (مركز + نطاق + مصاريف + حد أدنى) — الترحيل `0017_market_zones.sql` يزرع 6 مناطق جاهزة.
-3. الخرائط جاهزة بلا مفتاح (OpenStreetMap). راجع فقط شروط استخدام بلاطات OSM وحدّد مزوّد بلاطات
-   بديلًا (MapTiler/Thunderforest) عند ارتفاع الحمل، مع ضبط `urlTemplate` في `map_canvas.dart`.
-4. Firebase (google-services / plist) مع FCM + APNs، ثم اختبار إشعار حقيقي على جهازين.
-5. الدفع: لا حاجة لبوابة دفع — الشحن يدوي بفودافون/اتصالات كاش أو إنستا باي مع إيصال ومراجعة إدارية،
-   والأدمن يتحكم في طرق الدفع الظاهرة من إعدادات التطبيق.
-   أدخل أرقام المنصة وحدود الإيداع/السحب من «إعدادات التطبيق» واعتمد الطلبات من «مدفوعات المحفظة».
-6. مراجعة منتجات الماركت ورفع صورها إلى bucket `market`، ورفع صور مركبات الشحن إلى bucket `service-art`.
-7. اختبار قبول نهائي على جهازين حقيقيين (راكب + كابتن): طلب، عرض، قبول، تتبع، تسليم، تقييم،
-   محفظة، إيداع بإيصال، اعتماد من اللوحة، سحب، تقارير، تعليق على خبر.
-8. النشر: Android عبر `flutter build appbundle` ثم Play Console، وiOS عبر Xcode/TestFlight،
-   ولوحة الإدارة تستضيفها على Vercel/Netlify مع متغيري `NEXT_PUBLIC_SUPABASE_URL` و`NEXT_PUBLIC_SUPABASE_ANON_KEY` فقط.
+مشروع خاص (proprietary) — كل الحقوق محفوظة لمالك المنتج. لا إعادة توزيع بلا إذن مكتوب.

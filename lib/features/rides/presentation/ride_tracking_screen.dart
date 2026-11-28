@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/realtime/location_broadcast.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -52,7 +53,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
       key: const ValueKey<String>(RideTrackingScreen.screenKey),
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('تتبع المشوار'),
+        title: Text(context.l10n.t('rideTracking')),
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
@@ -61,14 +62,14 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
         child: async.when(
           loading: () => const LoadingSkeleton(itemCount: 4, height: 88),
           error: (Object error, _) => ErrorState(
-            message: 'تعذّر تحميل الرحلة.',
+            message: context.l10n.t('rideLoadFailed'),
             onRetry: () => ref.invalidate(rideLiveProvider(widget.rideId)),
           ),
           data: (Ride? ride) {
             if (ride == null) {
-              return const EmptyState(
-                title: 'لا توجد رحلة بهذا المعرّف',
-                message: 'قد تكون أُلغيت أو انتهت.',
+              return EmptyState(
+                title: context.l10n.t('rideNotFound'),
+                message: context.l10n.t('rideNotFoundDesc'),
                 icon: Icons.near_me_disabled_rounded,
               );
             }
@@ -94,20 +95,22 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                     ),
                     AppSpacing.h16,
                     AppCard(
-                      semanticLabel: 'حالة الرحلة',
+                      semanticLabel: context.l10n.t('rideStatus'),
                       child: Row(
                         children: <Widget>[
                           Icon(Icons.schedule_rounded, size: 18, color: AppColors.primary),
                           AppSpacing.w12,
                           Expanded(
                             child: Text(
-                              ride.status.label,
+                              _statusLabel(context, ride.status),
                               key: const ValueKey<String>('tracking-status'),
                               style: AppTextStyles.h4(AppColors.textPrimary),
                             ),
                           ),
                           Text(
-                            '${ride.price.toStringAsFixed(0)} ج',
+                            context.l10n.t('ridePriceShort', <String, Object?>{
+                              'price': ride.price.toStringAsFixed(0),
+                            }),
                             style: AppTextStyles.h4(AppColors.primaryDeep),
                           ),
                         ],
@@ -118,13 +121,13 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       AppCard(
                         key: const ValueKey<String>('tracking-pin'),
                         color: AppColors.primarySoft,
-                        semanticLabel: 'رمز الرحلة: أعطه للكابتن',
+                        semanticLabel: context.l10n.t('ridePinHint'),
                         child: Column(
                           children: <Widget>[
-                            PinDisplay(pin: ride.pin!, label: 'رمز الرحلة'),
+                            PinDisplay(pin: ride.pin!, label: context.l10n.t('ridePinLabel')),
                             AppSpacing.h8,
                             Text(
-                              'أعط هذا الرمز للكابتن قبل الانطلاق',
+                              context.l10n.t('ridePinDesc'),
                               style: AppTextStyles.caption11(AppColors.textSecondary),
                             ),
                           ],
@@ -137,11 +140,11 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                     ],
                     AppSpacing.h16,
                     AppCard(
-                      semanticLabel: 'مراحل الرحلة',
+                      semanticLabel: context.l10n.t('rideStages'),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('مراحل الرحلة', style: AppTextStyles.h4(AppColors.textPrimary)),
+                          Text(context.l10n.t('rideStages'), style: AppTextStyles.h4(AppColors.textPrimary)),
                           AppSpacing.h12,
                           TripTimeline(key: const ValueKey<String>('tracking-timeline'), steps: _steps(ride)),
                         ],
@@ -151,7 +154,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       AppSpacing.h16,
                       SecondaryButton(
                         key: const ValueKey<String>('tracking-cancel'),
-                        label: 'إلغاء الرحلة',
+                        label: context.l10n.t('rideCancel'),
                         icon: Icons.close_rounded,
                         onPressed: _busy ? null : () => _cancel(ride),
                       ),
@@ -185,12 +188,31 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
           active: step == index && ride.status != RideStatus.completed,
         );
     return <TripTimelineStep>[
-      at(0, 'تم تأكيد الطلب', ride.createdAt),
-      at(1, 'قبل الكابتن', ride.acceptedAt),
-      at(2, 'بدأ المشوار', ride.startedAt),
-      at(3, 'وصل الكابتن', ride.arrivedAt),
-      at(4, 'انتهت الرحلة', ride.completedAt),
+      at(0, context.l10n.t('rideStageConfirmed'), ride.createdAt),
+      at(1, context.l10n.t('rideStageBeforeCaptain'), ride.acceptedAt),
+      at(2, context.l10n.t('rideStageStarted'), ride.startedAt),
+      at(3, context.l10n.t('rideStageArrived'), ride.arrivedAt),
+      at(4, context.l10n.t('rideStageEnded'), ride.completedAt),
     ];
+  }
+
+  /// Status wording comes from the ARB so a rider switching to English does not
+  /// see an Arabic status in an English screen (the enum stays data-only).
+  String _statusLabel(BuildContext context, RideStatus status) {
+    switch (status) {
+      case RideStatus.confirmed:
+        return context.l10n.t('rideStatusConfirmed');
+      case RideStatus.accepted:
+        return context.l10n.t('rideStatusAccepted');
+      case RideStatus.inProgress:
+        return context.l10n.t('rideStatusInProgress');
+      case RideStatus.arrived:
+        return context.l10n.t('rideStatusArrived');
+      case RideStatus.completed:
+        return context.l10n.t('rideStatusCompleted');
+      case RideStatus.cancelled:
+        return context.l10n.t('rideStatusCancelled');
+    }
   }
 
   String? _time(DateTime? value) {
@@ -216,9 +238,9 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
   Future<void> _confirmSos() async {
     final bool ok = await ConfirmationDialog.show(
       context,
-      title: 'تأكيد نداء الطوارئ',
-      message: 'سنُرسل تنبيهًا فوريًا للإدارة ولجهات اتصالك المسجّلة.',
-      confirmLabel: 'أرسل التنبيه',
+      title: context.l10n.t('rideSosConfirmTitle'),
+      message: context.l10n.t('rideSosConfirmBody'),
+      confirmLabel: context.l10n.t('rideSosSend'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -227,15 +249,15 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
       if (!mounted) return;
       setState(() => _sosSent = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          key: ValueKey<String>('tracking-sos-sent'),
-          content: Text('تم إرسال التنبيه'),
+        SnackBar(
+          key: const ValueKey<String>('tracking-sos-sent'),
+          content: Text(context.l10n.t('sosSent')),
         ),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر إرسال التنبيه — اتصل بالطوارئ 122')),
+        SnackBar(content: Text(context.l10n.t('sosFailed'))),
       );
     }
   }
@@ -243,18 +265,21 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
   Future<void> _cancel(Ride ride) async {
     final bool ok = await ConfirmationDialog.show(
       context,
-      title: 'إلغاء الرحلة',
-      message: 'هل تريد إلغاء الرحلة؟ قد تُحتسب رسوم إلغاء.',
-      confirmLabel: 'نعم، ألغِ',
+      title: context.l10n.t('rideCancelConfirmTitle'),
+      message: context.l10n.t('rideCancelConfirmBody'),
+      confirmLabel: context.l10n.t('rideCancelYes'),
       destructive: true,
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
     try {
-      await ref.read(rideRepositoryProvider).cancelRide(ride.id, reason: 'ألغى العميل');
+      await ref.read(rideRepositoryProvider).cancelRide(
+            ride.id,
+            reason: context.l10n.t('rideCancelledByRider'),
+          );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إلغاء الرحلة')),
+        SnackBar(content: Text(context.l10n.t('rideCancelled'))),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -272,7 +297,7 @@ class _CaptainCard extends StatelessWidget {
     final RideCaptain captain = ride.captain!;
     return AppCard(
       key: const ValueKey<String>('tracking-captain-card'),
-      semanticLabel: 'بيانات الكابتن ${captain.name}',
+      semanticLabel: context.l10n.t('rideCaptainData', <String, Object?>{'name': captain.name}),
       child: Column(
         children: <Widget>[
           Row(
@@ -319,7 +344,9 @@ class _CaptainCard extends StatelessWidget {
                         ),
                         AppSpacing.w8,
                         Text(
-                          'خبرة ${captain.yearsExperience} سنوات',
+                          context.l10n.t('rideCaptainExperience', <String, Object?>{
+                            'years': captain.yearsExperience,
+                          }),
                           style: AppTextStyles.micro9(AppColors.textTertiary),
                         ),
                       ],
@@ -350,7 +377,7 @@ class _CaptainCard extends StatelessWidget {
               Expanded(
                 child: SecondaryButton(
                   key: const ValueKey<String>('tracking-call'),
-                  label: 'اتصال',
+                  label: context.l10n.t('rideCall'),
                   icon: Icons.call_rounded,
                   height: 44,
                   onPressed: captain.phone.isEmpty ? null : () => _call(captain.phone),
@@ -360,7 +387,7 @@ class _CaptainCard extends StatelessWidget {
               Expanded(
                 child: SecondaryButton(
                   key: const ValueKey<String>('tracking-chat'),
-                  label: 'محادثة',
+                  label: context.l10n.t('rideChat'),
                   icon: Icons.chat_bubble_rounded,
                   height: 44,
                   onPressed: () => context.pushRideChat(ride.id),
@@ -370,7 +397,7 @@ class _CaptainCard extends StatelessWidget {
               Expanded(
                 child: SecondaryButton(
                   key: const ValueKey<String>('tracking-share'),
-                  label: 'مشاركة',
+                  label: context.l10n.t('rideShare'),
                   icon: Icons.share_rounded,
                   height: 44,
                   onPressed: () => _share(context),
@@ -391,10 +418,14 @@ class _CaptainCard extends StatelessWidget {
   }
 
   Future<void> _share(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: 'رحلة ${ride.id} — تتبع مباشر'));
+    await Clipboard.setData(
+      ClipboardData(
+        text: context.l10n.t('rideShareTitle', <String, Object?>{'id': ride.id}),
+      ),
+    );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم نسخ رابط الرحلة')),
+      SnackBar(content: Text(context.l10n.t('rideShareCopied'))),
     );
   }
 }
@@ -414,7 +445,7 @@ class _SosButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'نداء الطوارئ — اضغط مطوّلًا ثانيتين',
+      label: context.l10n.t('rideSosLongPress'),
       child: GestureDetector(
         key: const ValueKey<String>('tracking-sos'),
         onLongPressStart: (_) => onPressedDown(),

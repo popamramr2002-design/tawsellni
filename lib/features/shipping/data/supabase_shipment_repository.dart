@@ -21,6 +21,13 @@ class SupabaseShipmentRepository implements ShipmentRepository {
   final SupabaseClient client;
   final String userId;
 
+  /// Explicit column list (DEBT-042) — shared const per table.
+  static const String _shipmentColumns =
+      'id, status, tier, package_size, pickup_address, pickup_lat, pickup_lng, '
+      'drop_address, drop_lat, drop_lng, vehicle_type, payment_method, price, '
+      'add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
+      'proof_signature_url, cancel_reason, updated_at';
+
   final Map<String, ShipmentCarrier> _carrierCache = <String, ShipmentCarrier>{};
 
   @override
@@ -73,7 +80,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           'scheduled_at': draft.scheduledAt?.toUtc().toIso8601String(),
           'status': ShipmentStatus.pending.dbValue,
         })
-        .select()
+        .select(_shipmentColumns)
         .single();
     // The first checkpoint is written here, not by a trigger, so a shipment
     // created while the app is online always has a `pending` row to show.

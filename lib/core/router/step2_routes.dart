@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/_placeholders/placeholder_screen.dart';
-import '../../features/captain/presentation/captain_dashboard_screen.dart';
 import '../../features/captain/presentation/captain_stats_screen.dart';
 import '../../features/captain/presentation/captain_vehicle_screen.dart';
 import '../../features/captain/presentation/pin_entry_screen.dart';
@@ -15,6 +14,7 @@ import '../../features/rides/presentation/ride_booking_screen.dart';
 import '../../features/rides/presentation/ride_chat_screen.dart';
 import '../../features/rides/presentation/ride_rating_screen.dart';
 import '../../features/rides/presentation/ride_tracking_screen.dart';
+import '../../features/rides/providers/ride_providers.dart';
 import '../../features/safety/screens/ride_safety_entry_screen.dart';
 import '../../features/school/presentation/absence_report_screen.dart';
 import '../../features/school/presentation/add_student_screen.dart';
@@ -74,10 +74,19 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
       // Step 6 screens. Each route keeps its pre-Step-6 target as the fallback
       // until its flag is turned on (`ride_booking_enabled` …), so enabling one
       // screen never changes another.
+      // Part I: `/ride` keeps working for old links but opens the in-city
+      // product; the two real entry points are `/ride/intra` and `/ride/inter`.
+      GoRoute(path: AppRoutes.ride, redirect: (_, __) => AppRoutes.rideIntra),
       GoRoute(
-        path: AppRoutes.ride,
+        path: AppRoutes.rideIntra,
         builder: (_, GoRouterState state) => FeatureFlags.rideBookingEnabled
-            ? RideBookingScreen(referenceId: routeReferenceId(state))
+            ? RideBookingScreen(referenceId: routeReferenceId(state), mode: RideMode.intra)
+            : RideSafetyEntryScreen(referenceId: routeReferenceId(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.rideInter,
+        builder: (_, GoRouterState state) => FeatureFlags.rideBookingEnabled
+            ? RideBookingScreen(referenceId: routeReferenceId(state), mode: RideMode.inter)
             : RideSafetyEntryScreen(referenceId: routeReferenceId(state)),
       ),
       GoRoute(
@@ -297,16 +306,9 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
                 icon: Icons.password_rounded,
               ),
       ),
-      GoRoute(
-        path: AppRoutes.captainDashboard,
-        builder: (_, GoRouterState state) => FeatureFlags.captainDashboardEnabled
-            ? const CaptainDashboardScreen()
-            : PlaceholderScreen(
-                title: 'لوحة الكابتن',
-                referenceId: routeReferenceId(state),
-                icon: Icons.dashboard_rounded,
-              ),
-      ),
+      // `/captain/dashboard` moved to app_router.dart in Part J: it is a drawer
+      // destination now, not a flag-gated Step 10 extra, so it is declared once
+      // there (a duplicate path makes go_router assert at construction).
       GoRoute(
         path: AppRoutes.captainSchoolTripPattern,
         builder: (_, GoRouterState state) => FeatureFlags.schoolCaptainEnabled

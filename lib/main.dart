@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -68,7 +68,7 @@ Future<void> main() async {
       // A stored project that no longer answers must not brick the boot: fall
       // back to demo mode and let the user re-link from `/connect`.
       AppConfig.clearRuntime();
-      debugPrint('Supabase init failed: $error');
+      AppLogger.instance.error('Supabase init failed', error: error);
     }
   }
 
@@ -108,6 +108,9 @@ class TawsellniApp extends ConsumerWidget {
     final ThemePreferences typography = ref.watch(themePreferencesProvider);
     final router = ref.watch(routerProvider);
     final Locale locale = ref.watch(localeProvider);
+    // Digits are baked into strings at build time, so a toggle must rebuild the
+    // whole tree — hence part of the MaterialApp key below.
+    final bool arabicNumerals = ref.watch(arabicNumeralsProvider);
 
     // `tawsila://ride/<id>` / `tawsila://order/<id>`; a foreign scheme never
     // reaches the router (DeepLinkHandler.parse).
@@ -121,7 +124,7 @@ class TawsellniApp extends ConsumerWidget {
 
     return MaterialApp.router(
       // Rebuilt from scratch when a project is linked or unlinked.
-      key: ValueKey<int>(ref.watch(appGenerationProvider)),
+      key: ValueKey<String>('${ref.watch(appGenerationProvider)}-$arabicNumerals'),
       title: 'توصّلني',
       debugShowCheckedModeBanner: false,
       routerConfig: router,

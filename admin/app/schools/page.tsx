@@ -45,7 +45,12 @@ type Invoice = { id: string; school_id: string; period: string; total: number; s
 const loadSchools = async () => {
   const sb = requireClient();
   const [schools, routes, students, invoices] = await Promise.all([
-    sb.from('schools').select('*').order('name', { ascending: true }),
+    sb
+      .from('schools')
+      .select(
+        'id, name, area, address, phone, logo_url, active, monthly_price, quarterly_price, annual_price',
+      )
+      .order('name', { ascending: true }),
     sb.from('school_routes').select('id, school_id, name, direction, seats, active'),
     sb.from('students').select('id, school_id, name, grade, active'),
     sb.from('school_invoices').select('id, school_id, period, total, status, due_date'),

@@ -1,8 +1,11 @@
 /// A promo code as the client is allowed to see it.
 ///
-/// Step 8 validates locally (DEBT-017): [localPromoCodes] is the single list the
-/// demo and the Supabase repository both answer from, so checkout behaves
-/// identically in both modes and no network round-trip can fail a purchase.
+/// The real project decides everything about a code in `validate_promo`
+/// (expiry, minimum order, `applicable_to`, `usage_limit`), so a coupon that
+/// came back from the backend is a *quote*: [Coupon.quoted] carries the exact
+/// amount the server allowed for one subtotal. The catalogue fields
+/// ([percentOff] / [amountOff] / [minSubtotal]) are only used by the demo
+/// repository, which answers from [localPromoCodes] offline.
 class Coupon {
   const Coupon({
     required this.code,
@@ -11,6 +14,15 @@ class Coupon {
     this.minSubtotal = 0,
     this.active = true,
   });
+
+  /// A server-computed discount: a fixed amount for the subtotal that was
+  /// quoted, so [discountFor] returns it (clamped) without recomputing rules
+  /// the client does not know about.
+  const Coupon.quoted({required this.code, required double discount})
+      : percentOff = 0,
+        amountOff = discount,
+        minSubtotal = 0,
+        active = true;
 
   final String code;
 
@@ -42,8 +54,9 @@ class Coupon {
   }
 }
 
-/// The promo catalogue both repositories answer from (DEBT-017). Kept in the
-/// domain layer so the real repository never has to import the demo one.
+/// The demo catalogue: what `DemoGroceryRepository` answers from when there is
+/// no project. The real repository never reads it (DEBT-017 closed) — it calls
+/// `validate_promo` so admin-created codes, expiry and usage limits all apply.
 const List<Coupon> localPromoCodes = <Coupon>[
   Coupon(code: 'TAWSEL10', percentOff: 10, minSubtotal: 100),
   Coupon(code: 'SAVE25', amountOff: 25, minSubtotal: 150),

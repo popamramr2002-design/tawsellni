@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/config/environment.dart';
 import '../../../core/config/feature_flags.dart';
@@ -279,6 +280,11 @@ final NotifierProvider<CheckoutController, CheckoutState> checkoutProvider =
     NotifierProvider<CheckoutController, CheckoutState>(CheckoutController.new);
 
 class CheckoutController extends Notifier<CheckoutState> {
+  /// One key per submit attempt, reused if the user retries after a failure so
+  /// the server returns the same order instead of creating a second one
+  /// (`idempotency_keys`, migration 0045/0050).
+  String? _submitKey;
+
   @override
   CheckoutState build() {
     final List<GroceryAddress> addresses = ref.watch(groceryAddressesProvider);
@@ -365,6 +371,7 @@ class CheckoutController extends Notifier<CheckoutState> {
       address: state.address!,
       paymentMethod: state.paymentMethod,
       couponCode: totals.discount > 0 ? coupon?.code : null,
+      idempotencyKey: _submitKey ??= const Uuid().v4(),
       scheduledAt: state.scheduledAt,
       slotLabel: state.slotLabel ?? GrocerySlotMode.now.label,
       notes: state.notes.trim().isEmpty ? null : state.notes.trim(),
@@ -372,6 +379,7 @@ class CheckoutController extends Notifier<CheckoutState> {
 
     try {
       final GroceryOrder order = await ref.read(groceryRepositoryProvider).placeOrder(draft);
+      _submitKey = null;
       ref.read(groceryCartProvider.notifier).clear();
       ref.read(appliedCouponProvider.notifier).clear();
       state = state.copyWith(submitting: false, lastOrderId: order.id, clearError: true);

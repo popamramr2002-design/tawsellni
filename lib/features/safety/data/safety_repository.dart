@@ -15,4 +15,18 @@ abstract class SafetyRepository {
   /// any remote change. Implementations must not throw from the stream — a broken
   /// connection keeps the last value instead.
   Stream<SafetySettings> watch();
+
+  /// How many captains around [lat]/[lng] could take a ride right now.
+  ///
+  /// [femaleOnly] is the rider's `female_driver_only` switch: with it on, only
+  /// female-verified captains count, which is exactly who
+  /// `captain_accept_request` will let accept (0043). The booking screen asks
+  /// *before* the request exists so a rider is never left searching with nobody
+  /// able to take the ride. Failures return `null` — an unknown count must not
+  /// stop a booking.
+  Future<int?> countEligibleCaptains({
+    required double lat,
+    required double lng,
+    required bool femaleOnly,
+  });
 }

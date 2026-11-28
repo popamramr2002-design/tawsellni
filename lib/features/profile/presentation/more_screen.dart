@@ -203,12 +203,12 @@ class MoreScreen extends ConsumerWidget {
                   onChanged: (bool value) => ref.read(themeModeProvider.notifier).state =
                       value ? ThemeMode.dark : ThemeMode.light,
                   secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('الوضع الليلي'),
+                  title: Text(context.l10n.t('darkMode')),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.text_fields_rounded),
-                  title: const Text('حجم الخط'),
+                  title: Text(context.l10n.t('fontSize')),
                   subtitle: Text('${(ref.watch(textScaleProvider) * 100).round()}%'),
                   trailing: SizedBox(
                     width: 130,
@@ -223,12 +223,10 @@ class MoreScreen extends ConsumerWidget {
                   ),
                 ),
                 const Divider(height: 1),
-                // F11.2 — structure only: the ARB files hold a starter set and
-                // the rest of the app is still Arabic (DEBT-038).
                 ListTile(
                   key: const ValueKey<String>('language-switcher'),
                   leading: const Icon(Icons.language_rounded),
-                  title: Text(AppLocalizations.of(context).t('language')),
+                  title: Text(context.l10n.t('language')),
                   trailing: SegmentedButton<String>(
                     segments: const <ButtonSegment<String>>[
                       ButtonSegment<String>(value: 'ar', label: Text('ع')),
@@ -244,6 +242,18 @@ class MoreScreen extends ConsumerWidget {
                     },
                   ),
                 ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  key: const ValueKey<String>('numerals-switcher'),
+                  value: ref.watch(arabicNumeralsProvider),
+                  onChanged: (bool value) async {
+                    ref.read(arabicNumeralsProvider.notifier).state = value;
+                    await LocalePreference.saveArabicNumerals(value);
+                  },
+                  secondary: const Icon(Icons.numbers_rounded),
+                  title: Text(context.l10n.t('arabicNumerals')),
+                  subtitle: Text(context.l10n.t('arabicNumeralsHint')),
+                ),
               ],
             ),
           ),
@@ -255,7 +265,7 @@ class MoreScreen extends ConsumerWidget {
                 if (context.mounted) context.go(AppRoutes.home);
               },
               icon: const Icon(Icons.swap_horiz_rounded),
-              label: const Text('التبديل إلى وضع العميل'),
+              label: Text(context.l10n.t('switchToRider')),
             ),
           ],
           AppSpacing.h16,
@@ -265,7 +275,7 @@ class MoreScreen extends ConsumerWidget {
               if (context.mounted) context.go(AppRoutes.login);
             },
             icon: Icon(Icons.logout_rounded, color: AppColors.danger),
-            label: Text('تسجيل الخروج', style: TextStyle(color: AppColors.danger)),
+            label: Text(context.l10n.t('signOut'), style: TextStyle(color: AppColors.danger)),
           ),
           AppSpacing.h24,
           Center(child: Text('توصّلني • 1.0.0', style: theme.textTheme.labelSmall)),

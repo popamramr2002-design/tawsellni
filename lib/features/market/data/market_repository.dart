@@ -19,6 +19,16 @@ class MarketRepository {
   final bool _demo;
   final String? _userId;
 
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _marketCategoryColumns =
+      'id, name, slug, icon, sort_order';
+  static const String _marketProductColumns =
+      'id, category_id, name, price, image_url, description, unit, discount, stock, active, market_categories(name)';
+  static const String _marketOrderColumns =
+      'id, user_id, subtotal, delivery_fee, total, request_id, status, created_at, promo_code, discount_amount';
+  static const String _marketOrderItemColumns =
+      'id, product_id, name_snapshot, qty, unit_price';
+
   sb.SupabaseClient get _db {
     final sb.SupabaseClient? client = _client;
     if (client == null) throw AppException.unauthorized();
@@ -31,7 +41,7 @@ class MarketRepository {
         ..sort((MarketCategory a, MarketCategory b) => a.sortOrder.compareTo(b.sortOrder));
     }
     final List<dynamic> rows =
-        await _db.from('market_categories').select().eq('active', true).order('sort_order');
+        await _db.from('market_categories').select(_marketCategoryColumns).eq('active', true).order('sort_order');
     return rows.map((dynamic row) => MarketCategory.fromMap(Json.map(row))).toList();
   }
 
@@ -44,7 +54,7 @@ class MarketRepository {
         return inCategory && matches;
       }).toList();
     }
-    var builder = _db.from('market_products').select('*, market_categories(name)').eq('active', true);
+    var builder = _db.from('market_products').select(_marketProductColumns).eq('active', true);
     if (categoryId != null) builder = builder.eq('category_id', categoryId);
     final List<dynamic> rows = await builder.order('name');
     final String q = query.trim();
@@ -147,7 +157,7 @@ class MarketRepository {
     }
     final List<dynamic> rows = await _db
         .from('market_orders')
-        .select('*, market_order_items(*)')
+        .select('$_marketOrderColumns, market_order_items($_marketOrderItemColumns)')
         .eq('user_id', _userId ?? '')
         .order('created_at', ascending: false);
     return rows.map((dynamic row) => MarketOrder.fromMap(Json.map(row))).toList();

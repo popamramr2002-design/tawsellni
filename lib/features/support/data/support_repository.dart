@@ -18,6 +18,12 @@ class SupportRepository {
   final bool _demo;
   final String? _userId;
 
+  /// Explicit column lists (DEBT-042) — shared const per table.
+  static const String _complaintColumns =
+      'id, trip_id, subject, body, status, admin_reply, created_at';
+  static const String _notificationColumns =
+      'id, title, body, payload, read_at, created_at';
+
   sb.SupabaseClient get _db {
     final sb.SupabaseClient? client = _client;
     if (client == null) throw AppException.unauthorized();
@@ -28,7 +34,7 @@ class SupportRepository {
     if (_demo) return List<Complaint>.of(DemoStore.instance.complaints);
     final List<dynamic> rows = await _db
         .from('complaints')
-        .select()
+        .select(_complaintColumns)
         .eq('from_user', _userId ?? '')
         .order('created_at', ascending: false);
     return rows.map((dynamic row) => Complaint.fromMap(Json.map(row))).toList();
@@ -67,7 +73,7 @@ class SupportRepository {
     if (_demo) return List<AppNotification>.of(DemoStore.instance.notifications);
     final List<dynamic> rows = await _db
         .from('notifications')
-        .select()
+        .select(_notificationColumns)
         .eq('user_id', _userId ?? '')
         .order('created_at', ascending: false)
         .limit(50);

@@ -12,24 +12,34 @@
    statements, prepared statements in some clients) — the repositories neither
    need nor use it.
 2. **No `select('*')` in new code.** A `*` read transfers columns the model does
-   not use (and would ship a future secret column to the client). This part adds
-   no `*`; the existing ones are tracked below.
+   not use (and would ship a future secret column to the client). The pre-existing
+   sites were converted on 2026-11-27 (DEBT-042, below); `lib/` now has none.
 3. **`pg_stat_statements` is the source of truth** for slow queries; the budget
    is p95 < 100 ms per statement, checked in `docs/PERFORMANCE_BUDGETS.md`.
 
-## Existing `select()` (implicit `*`) sites
+## Existing `select()` (implicit `*`) sites — **Closed (DEBT-042, 2026-11-27)**
 
-Measured with `grep -rn "select()" lib/` (2026-11-26): 38 occurrences across
-auth, captain, docs, grocery, market, news, orders, rides, safety, school,
-shipping, support and wallet repositories. They are pre-existing and each is
-backed by a model that reads the whole row; rewriting them all was out of scope
-for Part F and is recorded as DEBT-042 rather than half-done here. Two were
-touched in this part and left as-is on purpose:
+Measured 2026-11-26: 38 occurrences of `select()` across auth, captain, docs,
+grocery, market, news, orders, rides, safety, school, shipping, support and
+wallet repositories. They were pre-existing and each was backed by a model that
+reads the whole row; rewriting them all was out of scope for Part F, so they
+were recorded as DEBT-042.
 
-- `SupabaseRideRepository.requestRide` — `.select().single()` returns the created
-  row; the model reads all of it.
-- `SupabaseGroceryRepository._productSelect` — `*, grocery_categories(name_ar)`
-  is a join, not a bare `*`; the product model uses the whole row.
+**Closed 2026-11-27:** all 42 sites (the per-file reconciliation found four the
+earlier count missed — two returning writes and two join embeds) now list their
+columns through a shared `static const` per table in the owning repository, and
+the join embeds keep only their named columns. Verified with:
+
+```
+grep -rn "select()" lib/          → 0
+grep -rn "select(.*\*" lib/       → 0   (excluding select('value'))
+flutter analyze                    → No issues found
+flutter test                       → 893 passed
+```
+
+Every write-returning path (`insert(...).select(cols).single()`) lists the same
+columns as its read path. Postgres views as a DB-level privacy boundary remain a
+separate item (DEBT-049); no schema change was made here.
 
 ## Pooling checklist (user action, staging)
 

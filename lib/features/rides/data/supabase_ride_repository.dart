@@ -24,6 +24,14 @@ class SupabaseRideRepository implements RideRepository {
   final Map<String, RideCaptain> _captainCache = <String, RideCaptain>{};
   final Map<String, Map<String, dynamic>?> _tripCache = <String, Map<String, dynamic>?>{};
 
+  /// Explicit column list (DEBT-042) — shared const per table.
+  static const String _requestColumns =
+      'id, rider_id, service_type_id, variant, pickup_lat, pickup_lng, pickup_address, '
+      'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
+      'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
+      'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
+      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
+
   /// `requests.service_type_id` is required: the tier decides which service row
   /// the request belongs to (`inside_city` for intra, `travel` otherwise).
   static const Map<RideTier, String> _serviceCodeByTier = <RideTier, String>{
@@ -131,13 +139,13 @@ class SupabaseRideRepository implements RideRepository {
     };
     try {
       final Map<String, dynamic> row =
-          await client.from('requests').insert(payload).select().single();
+          await client.from('requests').insert(payload).select(_requestColumns).single();
       return await _toRide(Map<String, dynamic>.from(row));
     } on PostgrestException catch (error) {
       if (error.code == '23505') {
         final Map<String, dynamic>? existing = await client
             .from('requests')
-            .select()
+            .select(_requestColumns)
             .eq('rider_id', userId)
             .eq('idempotency_key', idempotencyKey)
             .maybeSingle();
@@ -154,7 +162,7 @@ class SupabaseRideRepository implements RideRepository {
               'idempotency_key':
                   '$idempotencyKey-${DateTime.now().microsecondsSinceEpoch}',
             })
-            .select()
+            .select(_requestColumns)
             .single();
         return await _toRide(Map<String, dynamic>.from(retry));
       }

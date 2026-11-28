@@ -46,7 +46,12 @@ export type ServiceRow = {
 
 const loadServices = async (): Promise<ServiceRow[]> => {
   const sb = requireClient();
-  const { data, error } = await sb.from('services').select('*').order('sort_order', { ascending: true });
+  const { data, error } = await sb
+    .from('services')
+    .select(
+      'id, code, name_ar, name_en, icon, image_url, description, category, provider_type, requester_type, pricing_model, requires_tracking, requires_approval, color_theme, sort_order, active',
+    )
+    .order('sort_order', { ascending: true });
   if (error) throw new Error(`تعذّر تحميل الخدمات: ${error.message}`);
   return (data ?? []) as ServiceRow[];
 };

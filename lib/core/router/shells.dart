@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/_placeholders/placeholder_screen.dart';
-import '../../features/captain/presentation/captain_home_screen.dart';
+import '../../features/captain/presentation/captain_dashboard_screen.dart';
 import '../../features/captain/presentation/captain_profile_screen.dart';
 import '../../features/captain/presentation/scheduled_requests_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
 import '../../features/profile/presentation/account_screen.dart';
 import '../../features/rider_orders/presentation/deliveries_screen.dart';
-import '../../features/rider_orders/presentation/rider_home_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_shadows.dart';
@@ -32,10 +32,13 @@ class ShellTab {
   final int badge;
 }
 
-/// Material 3 [NavigationBar] shared by the four-tab shells.
+/// Material 3 [NavigationBar] used by the two placeholder shells that are left
+/// (Parent, Admin).
 ///
-/// Keys (`'<prefix>-tab-0'` … `'<prefix>-tab-3'`) and the [Semantics] label are
-/// part of the Step 2 contract: tests and the admin preview address tabs by key.
+/// ⚠️ Part J removed the Rider and Captain bars: both roles navigate through
+/// `ServiceDrawer` / `CaptainDrawer` now. This widget is therefore **not** part
+/// of the rider or captain experience any more — do not add destinations to it
+/// for those roles.
 class AppNavigationBar extends StatelessWidget {
   const AppNavigationBar({
     super.key,
@@ -96,8 +99,8 @@ class AppNavigationBar extends StatelessWidget {
   }
 }
 
-/// Scaffold for a four-tab shell: SafeArea body + [AppNavigationBar] wired to
-/// the branch navigator.
+/// Scaffold for a tabbed shell: SafeArea body + [AppNavigationBar] wired to the
+/// branch navigator. Only the Parent and Admin placeholders use it after Part J.
 class AppShellScaffold extends StatelessWidget {
   const AppShellScaffold({
     super.key,
@@ -136,44 +139,6 @@ class AppShellScaffold extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Rider — الرئيسية | طلباتي | المحفظة | حسابي
-class RiderShell4 extends StatelessWidget {
-  const RiderShell4({super.key, required this.shell});
-
-  final StatefulNavigationShell shell;
-
-  static const String prefix = 'rider4';
-  static const List<ShellTab> tabs = <ShellTab>[
-    ShellTab('الرئيسية', Icons.home_outlined, Icons.home_rounded),
-    ShellTab('طلباتي', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
-    ShellTab('المحفظة', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
-    ShellTab('حسابي', Icons.person_outline_rounded, Icons.person_rounded),
-  ];
-
-  @override
-  Widget build(BuildContext context) =>
-      AppShellScaffold(shell: shell, tabs: tabs, prefix: prefix);
-}
-
-/// Captain — الرئيسية | رحلاتي | المحفظة | حسابي
-class CaptainShell4 extends StatelessWidget {
-  const CaptainShell4({super.key, required this.shell});
-
-  final StatefulNavigationShell shell;
-
-  static const String prefix = 'captain4';
-  static const List<ShellTab> tabs = <ShellTab>[
-    ShellTab('الرئيسية', Icons.dashboard_outlined, Icons.dashboard_rounded),
-    ShellTab('رحلاتي', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
-    ShellTab('المحفظة', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
-    ShellTab('حسابي', Icons.person_outline_rounded, Icons.person_rounded),
-  ];
-
-  @override
-  Widget build(BuildContext context) =>
-      AppShellScaffold(shell: shell, tabs: tabs, prefix: prefix);
 }
 
 /// Parent — الأطفال | الفواتير | حسابي
@@ -215,45 +180,28 @@ class AdminShell extends StatelessWidget {
       );
 }
 
-/// The four-tab shells as router branches, added next to the six-tab ones.
+/// Phase A Step 2 kept its four-tab shells here; Part J (J1/J2) removed the
+/// Rider and Captain ones together with the bottom bar.
 ///
-/// Rider and Captain tabs reuse the real existing screens; Parent and Admin
-/// tabs open placeholders until Steps 5+.
+/// Their **paths** stay registered because `use_new_shells` still redirects a
+/// legacy URL (`/home`, `/captain`) onto `/rider/*` and `/cpt/*`. Each path now
+/// opens the same drawer screen as its legacy twin instead of a tab, so the flag
+/// can no longer bring a bottom bar back for either role.
+///
+/// Parent and Admin keep their placeholder shells: they are other roles, not
+/// rider/captain navigation, and their real screens arrive in Steps 5+.
 List<RouteBase> step2ShellRoutes() => <RouteBase>[
-      StatefulShellRoute.indexedStack(
-        builder: (_, __, StatefulNavigationShell shell) => RiderShell4(shell: shell),
-        branches: <StatefulShellBranch>[
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.riderShellHome, builder: (_, __) => const RiderHomeScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.riderShellOrders, builder: (_, __) => const DeliveriesScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.riderShellWallet, builder: (_, __) => const WalletScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.riderShellProfile, builder: (_, __) => const AccountScreen()),
-          ]),
-        ],
+      GoRoute(path: AppRoutes.riderShellHome, builder: (_, __) => const HomeScreen()),
+      GoRoute(path: AppRoutes.riderShellOrders, builder: (_, __) => const DeliveriesScreen()),
+      GoRoute(path: AppRoutes.riderShellWallet, builder: (_, __) => const WalletScreen()),
+      GoRoute(path: AppRoutes.riderShellProfile, builder: (_, __) => const AccountScreen()),
+      GoRoute(path: AppRoutes.captainShellDashboard, builder: (_, __) => const CaptainDashboardScreen()),
+      GoRoute(path: AppRoutes.captainShellTrips, builder: (_, __) => const ScheduledRequestsScreen()),
+      GoRoute(
+        path: AppRoutes.captainShellWallet,
+        builder: (_, __) => const WalletScreen(captainView: true),
       ),
-      StatefulShellRoute.indexedStack(
-        builder: (_, __, StatefulNavigationShell shell) => CaptainShell4(shell: shell),
-        branches: <StatefulShellBranch>[
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainShellDashboard, builder: (_, __) => const CaptainHomeScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainShellTrips, builder: (_, __) => const ScheduledRequestsScreen()),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainShellWallet, builder: (_, __) => const WalletScreen(captainView: true)),
-          ]),
-          StatefulShellBranch(routes: <RouteBase>[
-            GoRoute(path: AppRoutes.captainShellProfile, builder: (_, __) => const CaptainProfileScreen()),
-          ]),
-        ],
-      ),
+      GoRoute(path: AppRoutes.captainShellProfile, builder: (_, __) => const CaptainProfileScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, __, StatefulNavigationShell shell) => ParentShell(shell: shell),
         branches: <StatefulShellBranch>[

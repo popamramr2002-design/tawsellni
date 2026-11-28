@@ -111,7 +111,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('الكود غير صحيح.'), findsOneWidget);
+    expect(find.text('الكود غير صحيح'), findsOneWidget);
     expect(container.read(appliedCouponProvider), isNull);
   });
 

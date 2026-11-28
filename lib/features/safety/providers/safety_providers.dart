@@ -34,6 +34,24 @@ final StreamProvider<SafetySettings> safetySettingsProvider = StreamProvider<Saf
   return ref.watch(safetyRepositoryProvider).watch();
 });
 
+/// How many captains can take a ride from these coordinates right now.
+///
+/// Keyed by point *and* preference because the two change independently: a new
+/// pickup point must be re-counted, and turning «سائقات فقط» off must show the
+/// wider fleet. `null` means the count failed — the banner then stays quiet
+/// instead of inventing a wait (see [SafetyRepository.countEligibleCaptains]).
+final AutoDisposeFutureProviderFamily<int?, ({double lat, double lng, bool femaleOnly})>
+    captainAvailabilityProvider =
+    FutureProvider.autoDispose.family<int?, ({double lat, double lng, bool femaleOnly})>(
+  (Ref ref, ({double lat, double lng, bool femaleOnly}) query) {
+    return ref.watch(safetyRepositoryProvider).countEligibleCaptains(
+          lat: query.lat,
+          lng: query.lng,
+          femaleOnly: query.femaleOnly,
+        );
+  },
+);
+
 /// Last save failure, consumed once by the screen (a snackbar). `null` = no error.
 final StateProvider<String?> safetySaveErrorProvider = StateProvider<String?>((ref) => null);
 

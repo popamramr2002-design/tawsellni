@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../../core/config/project_config_store.dart';
 import '../domain/project_credentials.dart';
 import 'project_probe.dart';
@@ -95,7 +95,7 @@ class SupabaseBackendConnector implements BackendConnector {
       await Supabase.instance.dispose();
     } catch (error) {
       // A client that is already torn down must not block the re-link below.
-      debugPrint('Supabase dispose failed: $error');
+      AppLogger.instance.warning('Supabase dispose failed', error: error);
     }
   }
 

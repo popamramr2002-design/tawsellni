@@ -37,6 +37,22 @@ class FakeSafetyRepository implements SafetyRepository {
     _stream.add(settings);
   }
 
+  /// The booking banner's count. Defaults to one eligible captain so the
+  /// happy-path banner renders; tests that need the empty state set [captains]
+  /// to 0 (or override the provider with an error for the silent path).
+  int captains = 1;
+  bool failCount = false;
+
+  @override
+  Future<int?> countEligibleCaptains({
+    required double lat,
+    required double lng,
+    required bool femaleOnly,
+  }) async {
+    if (failCount) return null;
+    return captains;
+  }
+
   @override
   Stream<SafetySettings> watch() async* {
     yield await load();
