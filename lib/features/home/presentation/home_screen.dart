@@ -172,7 +172,6 @@ class _ServiceTile extends StatelessWidget {
     required this.subtitle,
     required this.color,
     required this.onTap,
-    this.badge = 0,
   });
 
   final String id;
@@ -181,7 +180,6 @@ class _ServiceTile extends StatelessWidget {
   final String subtitle;
   final Color color;
   final VoidCallback onTap;
-  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -206,11 +204,6 @@ class _ServiceTile extends StatelessWidget {
                     child: Icon(icon, color: Colors.white, size: 22),
                   ),
                   const Spacer(),
-                  if (badge > 0)
-                    Badge(
-                      backgroundColor: AppColors.danger,
-                      label: Text('$badge', style: const TextStyle(fontSize: 9)),
-                    ),
                 ],
               ),
               const Spacer(),

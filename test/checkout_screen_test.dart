@@ -32,8 +32,8 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('checkout-address-card')), findsOneWidget);
     expect(find.text('المنزل'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('checkout-payment-cash')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('checkout-payment-wallet')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
     // 37 + 15 + 3 = 55.
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-total'))).data,
@@ -110,7 +110,7 @@ void main() {
     container.read(groceryCartProvider.notifier).add(demo(tomatoId));
     await pumpCheckout(tester, container);
 
-    await tester.tap(find.byKey(const ValueKey<String>('checkout-payment-wallet')));
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-wallet')));
     await tester.pump();
 
     expect(container.read(checkoutProvider).paymentMethod, 'wallet');
@@ -142,7 +142,9 @@ void main() {
     expect(draft.notes, 'اتصل عند الوصول');
     expect(draft.couponCode, isNull, reason: 'below the coupon minimum, so no discount');
     expect(container.read(groceryCartProvider).isEmpty, isTrue);
-    expect(find.text('grocery-marker'), findsOneWidget);
+    // Tracking is shipped, so the rider lands on the order rather than back on
+    // the storefront.
+    expect(find.text('order-marker'), findsOneWidget);
   });
 
   testWidgets('a failing order keeps the cart and shows the error',

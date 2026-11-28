@@ -103,7 +103,15 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                   style: AppTextStyles.h3(AppColors.textPrimary),
                 ),
                 AppSpacing.h16,
-                if (widget.mode == LocationPickerMode.intra)
+                // «داخل المدينة» lists the sibling areas of the pickup's
+                // governorate — but only once there *is* a pickup. Choosing the
+                // pickup itself (`origin == null`) used to hit that branch too
+                // and dead-ended on «اختر نقطة الانطلاق أولًا» with no picker at
+                // all, which made the whole inside-the-city flow unusable.
+                // Without an origin the full governorate → area picker below is
+                // the right control, so it is shown instead.
+                if (widget.mode == LocationPickerMode.intra &&
+                    (widget.origin?.governorateId ?? '').isNotEmpty)
                   _IntraAreas(
                     origin: widget.origin,
                     onPick: (RidePlace place) => Navigator.of(context).pop(place),

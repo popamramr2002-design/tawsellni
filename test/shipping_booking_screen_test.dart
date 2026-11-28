@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_ctaEnabled(tester), isFalse);
 
-    await tester.tap(find.byKey(const ValueKey<String>('ship-payment-cash')));
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
     await tester.pumpAndSettle();
 
     expect(_ctaEnabled(tester), isTrue);
@@ -191,7 +191,7 @@ void main() {
     await _pumpScreen(tester, container);
     _pickRoute(container, to: maadiStreet());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('ship-payment-cash')));
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey<String>('ship-schedule-later')));
@@ -249,7 +249,7 @@ void main() {
 
     _pickRoute(container, to: maadiStreet());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('ship-payment-cash')));
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('ship-cta')));
     await tester.pumpAndSettle();

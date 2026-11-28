@@ -143,6 +143,12 @@ Widget groceryRouterApp(Widget child, ProviderContainer container) {
         path: '/checkout',
         builder: (_, __) => const Scaffold(body: Text('checkout-marker')),
       ),
+      // The order now lands on its tracking screen, so the marker for it has to
+      // exist here too.
+      GoRoute(
+        path: '/grocery/order/:id',
+        builder: (_, __) => const Scaffold(body: Text('order-marker')),
+      ),
       GoRoute(
         path: '/deliveries',
         builder: (_, __) => const Scaffold(body: Text('deliveries-marker')),

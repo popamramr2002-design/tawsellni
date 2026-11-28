@@ -80,8 +80,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('invoice-pay-inv-omar-oct')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('invoice-method-wallet')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('invoice-method-wallet')));
+    expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-wallet')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey<String>('invoice-confirm-pay')));
     await tester.pumpAndSettle();

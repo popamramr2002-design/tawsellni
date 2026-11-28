@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
 import 'package:tawsellni/features/rides/providers/ride_providers.dart';
@@ -19,12 +20,16 @@ void main() {
     WidgetTester tester,
     ProviderContainer container, {
     ThemeData? theme,
-  }) async {
+  }  ) async {
+    final ThemeData resolved = theme ?? AppTheme.light();
+    // Same switch the app sets from its resolved theme, so the dark baseline
+    // renders the palette a user actually gets.
+    AppColors.setDark(resolved.brightness == Brightness.dark);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: theme ?? AppTheme.light(),
+          theme: resolved,
           home: const Directionality(
             textDirection: TextDirection.rtl,
             child: RideBookingScreen(),

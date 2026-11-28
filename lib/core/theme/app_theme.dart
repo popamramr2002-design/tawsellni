@@ -30,6 +30,11 @@ class AppTheme {
       );
 
   /// User-facing dark mode (kept from the original app).
+  ///
+  /// The [AppColors] dark switch is **not** flipped here: `MaterialApp` builds
+  /// both `theme` and `darkTheme` on every frame, so the last factory to run
+  /// would win and a light theme could recolour itself dark. The switch is set
+  /// from the *resolved* theme instead — see `TawsellniApp.builder`.
   static ThemeData dark({
     double textScale = 1,
     String fontFamily = AppTextStyles.fontFamily,

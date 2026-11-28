@@ -76,7 +76,8 @@ void main() {
     }
   });
 
-  testWidgets('an empty enabled set shows the empty message', (WidgetTester tester) async {
+  testWidgets('an empty enabled set falls back to the built-in methods',
+      (WidgetTester tester) async {
     FeatureFlags.setPaymentSelectorEnabled(true);
     await tester.pumpWidget(
       app(
@@ -87,8 +88,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('payment-methods-empty')), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNothing);
+    // An empty admin list used to leave the rider with no way to pay at all, so
+    // the selector keeps a small built-in set on screen instead.
+    expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsWidgets);
   });
 
   testWidgets('the loading state shows a progress bar', (WidgetTester tester) async {
@@ -103,7 +107,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
-  testWidgets('a failed load points at the cash fallback', (WidgetTester tester) async {
+  testWidgets('a failed load still offers the fallback methods', (WidgetTester tester) async {
     FeatureFlags.setPaymentSelectorEnabled(true);
     await tester.pumpWidget(
       app(load: (_) => Future<PaymentMethodsSnapshot>.error(Exception('offline'))),
@@ -111,7 +115,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('payment-methods-error')), findsOneWidget);
-    expect(find.textContaining('الكاش'), findsOneWidget);
+    for (final String code in PaymentMethodSelector.fallbackCodes) {
+      expect(find.byKey(ValueKey<String>('payment-method-$code')), findsOneWidget);
+    }
+  });
+
+  testWidgets('every one of the fifteen methods can be picked',
+      (WidgetTester tester) async {
+    FeatureFlags.setPaymentSelectorEnabled(true);
+    final List<String> picked = <String>[];
+    await tester.pumpWidget(
+      app(
+        load: (_) => Future<PaymentMethodsSnapshot>.value(PaymentMethodsSnapshot.all),
+        onSelected: picked.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final PaymentMethodOption option in PaymentMethodCatalog.all) {
+      await tester.tap(find.byKey(ValueKey<String>('payment-method-${option.code}')));
+      await tester.pumpAndSettle();
+    }
+
+    expect(picked, PaymentMethodCatalog.all.map((PaymentMethodOption o) => o.code).toList());
   });
 
   testWidgets('tapping a chip reports its code', (WidgetTester tester) async {

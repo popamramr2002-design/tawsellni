@@ -23,6 +23,7 @@ import 'core/observability/error_boundary.dart';
 import 'core/observability/sentry_config.dart';
 import 'core/router/app_router.dart';
 import 'core/services/notification_service.dart';
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/theme_settings.dart';
@@ -104,6 +105,12 @@ class TawsellniApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeMode themeMode = ref.watch(themeModeProvider);
+    // Screens read their colours from [AppColors] (not from the theme alone),
+    // so the static dark switch has to follow the theme on every build. It used
+    // to be set only inside the four toggle handlers, which meant a dark theme
+    // could paint light-mode text — or the opposite — after a restart or a hot
+    // reload, and the text disappeared into its own background.
+    AppColors.setDark(themeMode == ThemeMode.dark);
     final double textScale = ref.watch(textScaleProvider);
     final ThemePreferences typography = ref.watch(themePreferencesProvider);
     final router = ref.watch(routerProvider);
@@ -148,6 +155,11 @@ class TawsellniApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (BuildContext context, Widget? child) {
+        // The resolved brightness is the one that is actually painted, so it is
+        // the final word on the [AppColors] switch (a `ThemeMode.system` device
+        // can differ from the toggle). Children build after this, so every
+        // screen below sees matching colours.
+        AppColors.setDark(Theme.of(context).brightness == Brightness.dark);
         final MediaQueryData media = MediaQuery.of(context);
         return MediaQuery(
           data: media.copyWith(

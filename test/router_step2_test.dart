@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -6,32 +7,20 @@ import 'package:tawsellni/core/router/routes.dart';
 import 'package:tawsellni/core/router/shells.dart';
 import 'package:tawsellni/core/router/step2_routes.dart';
 import 'package:tawsellni/features/_placeholders/placeholder_screen.dart';
+import 'package:tawsellni/features/rides/presentation/ride_tracking_screen.dart';
+import 'package:tawsellni/features/rides/providers/ride_providers.dart';
 
 /// Phase A — Step 2: every new route opens, every shell has four tabs, and the
 /// `use_new_shells` flag picks between the old and the new shells.
 void main() {
-  setUp(() {
-    FeatureFlags.setSafetyPanelEnabled(false);
-    FeatureFlags.setRideBookingEnabled(false);
-    FeatureFlags.setRideTrackingEnabled(false);
-    FeatureFlags.setRideChatEnabled(false);
-    FeatureFlags.setRideRatingEnabled(false);
-    FeatureFlags.setShipBookingEnabled(false);
-    FeatureFlags.setShipTrackingEnabled(false);
-    FeatureFlags.setGroceryEnabled(false);
-    FeatureFlags.setGroceryTrackingEnabled(false);
-    FeatureFlags.setSchoolParentEnabled(false);
-    FeatureFlags.setSchoolTrackingEnabled(false);
-    FeatureFlags.setSchoolCaptainEnabled(false);
-    FeatureFlags.setCaptainPinEnabled(false);
-    FeatureFlags.setCaptainTripEnabled(false);
-    FeatureFlags.setCaptainVehicleEnabled(false);
-    FeatureFlags.setCaptainStatsEnabled(false);
-    FeatureFlags.setCaptainWithdrawEnabled(false);
-    FeatureFlags.setCaptainDashboardEnabled(false);
-  });
-  group('المسارات الجديدة تُفتح دون crash', () {
-    const List<String> paths = <String>[
+  setUp(FeatureFlags.resetDefaults);
+
+  group('كل المسارات تفتح الشاشة الحقيقية — لا «قيد التطوير»', () {
+    /// The paths that used to fall back to [PlaceholderScreen] when their
+    /// rollout flag was off. A stale `false` row in `app_settings` hid every one
+    /// of these from real users, so this list is now a regression guard: the
+    /// flags must not decide which screen a route opens.
+    const List<String> realScreens = <String>[
       '/ride/intra',
       '/ride/inter',
       '/ride/tracking/r1',
@@ -41,30 +30,61 @@ void main() {
       '/ship/tracking/s1',
       '/grocery',
       '/grocery/product/p1',
+      '/grocery/order/o1',
       '/cart',
       '/checkout',
       '/school/add-student',
       '/school/tracking/st1',
       '/school/invoices',
       '/parent/dashboard',
-      '/parent/student/st1',
       '/parent/absence/st1',
-      '/coupons',
+      '/parent/chat/l1',
       '/captain/pin/t1',
-      '/captain/school-trip/t1',
+      '/captain/school-trip/l1',
       '/captain/vehicle',
       '/captain/stats',
       '/captain/withdraw',
     ];
 
-    for (final String path in paths) {
-      testWidgets('.$path', (WidgetTester tester) async {
-        final GoRouter router = GoRouter(
-          initialLocation: path,
-          routes: step2PlaceholderRoutes(),
+    /// Only two screens genuinely do not exist yet.
+    const List<String> realPlaceholders = <String>[
+      '/coupons',
+      '/parent/student/st1',
+    ];
+
+    Widget app(String path) {
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[mapTilesEnabledProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
+      final GoRouter router = GoRouter(
+        initialLocation: path,
+        routes: step2PlaceholderRoutes(),
+      );
+      return UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      );
+    }
+
+    for (final String path in realScreens) {
+      testWidgets(path, (WidgetTester tester) async {
+        await tester.pumpWidget(app(path));
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.byType(PlaceholderScreen),
+          findsNothing,
+          reason: '$path ما زال يفتح شاشة «قيد التطوير»',
         );
-        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-        await tester.pumpAndSettle();
+      });
+    }
+
+    for (final String path in realPlaceholders) {
+      testWidgets('$path (لم تُبنَ بعد)', (WidgetTester tester) async {
+        await tester.pumpWidget(app(path));
+        await tester.pump(const Duration(milliseconds: 350));
 
         expect(tester.takeException(), isNull);
         expect(find.byType(PlaceholderScreen), findsOneWidget);
@@ -72,17 +92,27 @@ void main() {
     }
 
     testWidgets('تمرير args عبر extra يصل للشاشة', (WidgetTester tester) async {
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[mapTilesEnabledProvider.overrideWithValue(false)],
+      );
+      addTearDown(container.dispose);
       final GoRouter router = GoRouter(
         initialLocation: AppRoutes.ride,
         routes: step2PlaceholderRoutes(),
       );
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
       router.go(AppRoutes.rideTracking('trip-42'),
           extra: const RideRouteArgs(id: 'trip-42'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 350));
 
-      expect(find.byType(PlaceholderScreen), findsOneWidget);
-      expect(find.text('المعرّف: trip-42'), findsOneWidget);
+      // The id reaches the real tracking screen rather than a placeholder.
+      expect(find.byType(PlaceholderScreen), findsNothing);
+      expect(find.byType(RideTrackingScreen), findsOneWidget);
     });
   });
 

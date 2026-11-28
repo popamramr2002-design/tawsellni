@@ -121,7 +121,7 @@ void main() {
     expect(_ctaEnabled(tester), isFalse);
     expect(find.textContaining('اختر طريقة الدفع'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('ride-payment-cash')));
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
     await tester.pumpAndSettle();
 
     expect(_ctaEnabled(tester), isTrue);

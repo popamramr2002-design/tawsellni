@@ -165,7 +165,9 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                           children: <Widget>[
                             IconButton.filledTonal(
                               onPressed: () => _openCart(zone),
-                              style: IconButton.styleFrom(backgroundColor: Colors.white),
+                              // Follows the surface token: a hard-coded white button
+                              // left a white-on-white icon in dark mode.
+                              style: IconButton.styleFrom(backgroundColor: AppColors.surface),
                               icon: Icon(Icons.shopping_bag_rounded, color: AppColors.primaryDark),
                             ),
                             if (cart.count > 0)
@@ -203,7 +205,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                         hintText: 'ابحث عن منتج أو قسم...',
                         prefixIcon: const Icon(Icons.search_rounded),
                         filled: true,
-                        fillColor: Colors.white,
+                        // Was `Colors.white`: in dark mode the theme drew white-ish
+                        // text on that white fill, so the search field looked empty.
+                        fillColor: AppColors.surface,
+                        hintStyle: TextStyle(color: AppColors.textSecondary),
                         isDense: true,
                         suffixIcon: _search.text.isEmpty
                             ? null

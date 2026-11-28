@@ -71,6 +71,23 @@ class PaymentMethodSelector extends ConsumerWidget {
 
   static const String widgetKey = 'payment-method-selector';
 
+  /// The methods that need no dashboard row to work: cash, the in-app wallet and
+  /// the two most used Egyptian wallets plus InstaPay. Used when the settings
+  /// request fails or returns nothing enabled, so a rider is never left with no
+  /// way to pay (and therefore no way to finish the booking).
+  static const List<String> fallbackCodes = <String>[
+    'cash',
+    'wallet',
+    'vodafone',
+    'instapay',
+    'visa',
+  ];
+
+  static List<PaymentMethodOption> _fallbackOptions() => <PaymentMethodOption>[
+        for (final String code in fallbackCodes)
+          if (PaymentMethodCatalog.forCode(code) case final PaymentMethodOption option) option,
+      ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!FeatureFlags.paymentSelectorEnabled) return const SizedBox.shrink();
@@ -90,10 +107,19 @@ class PaymentMethodSelector extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: AppSpacing.s12),
               child: LinearProgressIndicator(minHeight: 3),
             ),
-            error: (Object error, _) => Text(
-              'تعذّر تحميل طرق الدفع. سنستخدم الكاش.',
-              key: const ValueKey<String>('payment-methods-error'),
-              style: AppTextStyles.caption11(AppColors.danger),
+            // A failed request must not remove every chip: fall back to the
+            // methods that work without a settings row, with a short note.
+            error: (Object error, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _chips(_fallbackOptions(), selected, onSelected),
+                AppSpacing.h4,
+                Text(
+                  'تعذّر تحميل كل طرق الدفع — المتاح الآن ما يظهر بالأعلى.',
+                  key: const ValueKey<String>('payment-methods-error'),
+                  style: AppTextStyles.caption11(AppColors.danger),
+                ),
+              ],
             ),
             data: (PaymentMethodsSnapshot snapshot) {
               final List<PaymentMethodOption> enabled = <PaymentMethodOption>[
@@ -101,34 +127,37 @@ class PaymentMethodSelector extends ConsumerWidget {
                   if (snapshot.isEnabled(option.code)) option,
               ];
               if (enabled.isEmpty) {
-                return Text(
-                  'لا توجد طرق دفع مفعّلة حاليًا.',
-                  key: const ValueKey<String>('payment-methods-empty'),
-                  style: AppTextStyles.body13(AppColors.textSecondary),
-                );
+                return _chips(_fallbackOptions(), selected, onSelected);
               }
-              return Wrap(
-                spacing: AppSpacing.s8,
-                runSpacing: AppSpacing.s8,
-                children: <Widget>[
-                  for (final PaymentMethodOption option in enabled)
-                    ChoiceChip(
-                      key: ValueKey<String>('payment-method-${option.code}'),
-                      avatar: Icon(
-                        option.icon,
-                        size: 16,
-                        color: selected == option.code ? Colors.white : AppColors.primary,
-                      ),
-                      label: Text(option.label),
-                      selected: selected == option.code,
-                      onSelected: (_) => onSelected?.call(option.code),
-                    ),
-                ],
-              );
+              return _chips(enabled, selected, onSelected);
             },
           ),
         ],
       ),
     );
   }
+
+  Widget _chips(
+    List<PaymentMethodOption> options,
+    String? selected,
+    ValueChanged<String>? onSelected,
+  ) =>
+      Wrap(
+        spacing: AppSpacing.s8,
+        runSpacing: AppSpacing.s8,
+        children: <Widget>[
+          for (final PaymentMethodOption option in options)
+            ChoiceChip(
+              key: ValueKey<String>('payment-method-${option.code}'),
+              avatar: Icon(
+                option.icon,
+                size: 16,
+                color: selected == option.code ? Colors.white : AppColors.primary,
+              ),
+              label: Text(option.label),
+              selected: selected == option.code,
+              onSelected: (_) => onSelected?.call(option.code),
+            ),
+        ],
+      );
 }

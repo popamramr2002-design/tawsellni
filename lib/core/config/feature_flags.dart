@@ -4,8 +4,16 @@ import '../router/routes.dart';
 import 'app_config.dart';
 
 /// Remote switches kept in `app_settings` (one row per flag, value = bool or
-/// `{ "enabled": true }`). Every flag defaults to the current, already shipped
-/// behaviour, so an empty/offline database never changes the app.
+/// `{ "enabled": true }`).
+///
+/// Only three keys are still read from the database: `use_new_shells`,
+/// `safety_panel_enabled` and `realtime_enabled`. The screen switches that were
+/// introduced for staged rollouts (`ride_booking_enabled`, `ship_booking_enabled`,
+/// `grocery_enabled`, …) are **local, on, and never overwritten remotely**: a
+/// single stale `false` row in production used to replace every shipped screen
+/// with the «قيد التطوير» placeholder, even after the screen was released. The
+/// constants and setters stay so the admin dashboard, the tests and the docs
+/// keep compiling, but routing no longer consults them.
 class FeatureFlags {
   const FeatureFlags._();
 
@@ -73,7 +81,7 @@ class FeatureFlags {
   static bool _useNewShells = false;
   static bool _safetyPanelEnabled = true;
   static bool _tierLogicEnabled = false;
-  static bool _paymentSelectorEnabled = false;
+  static bool _paymentSelectorEnabled = true;
   static bool _fontCustomizationEnabled = false;
   static bool _rideBookingEnabled = true;
   static bool _rideTrackingEnabled = true;
@@ -187,7 +195,40 @@ class FeatureFlags {
 
   static void setRealtimeEnabled(bool value) => _realtimeEnabled = value;
 
-  /// Re-reads the flag rows at startup. Any failure keeps the last value.
+  /// Restores every switch to the value the app ships with. Tests use it so one
+  /// case cannot leak a flipped flag into the next.
+  static void resetDefaults() {
+    _useNewShells = false;
+    _safetyPanelEnabled = true;
+    _tierLogicEnabled = false;
+    _paymentSelectorEnabled = true;
+    _fontCustomizationEnabled = false;
+    _rideBookingEnabled = true;
+    _rideTrackingEnabled = true;
+    _rideChatEnabled = true;
+    _rideRatingEnabled = true;
+    _shipBookingEnabled = true;
+    _shipTrackingEnabled = true;
+    _groceryEnabled = true;
+    _groceryTrackingEnabled = true;
+    _schoolParentEnabled = true;
+    _schoolTrackingEnabled = true;
+    _schoolCaptainEnabled = true;
+    _captainPinEnabled = true;
+    _captainTripEnabled = true;
+    _captainVehicleEnabled = true;
+    _captainStatsEnabled = true;
+    _captainWithdrawEnabled = true;
+    _captainDashboardEnabled = true;
+    _realtimeEnabled = true;
+  }
+
+  /// Re-reads the three keys that are still remote. Any failure keeps the last
+  /// value; a missing table or an offline device never blocks startup.
+  ///
+  /// Shipped screens are deliberately **not** read from here: a forgotten
+  /// `false` row in `app_settings` must never turn a released screen back into
+  /// the «قيد التطوير» placeholder.
   static Future<void> applyRemote() async {
     if (!AppConfig.hasSupabase) return;
     try {
@@ -198,26 +239,6 @@ class FeatureFlags {
           .inFilter('key', <String>[
             useNewShellsKey,
             safetyPanelEnabledKey,
-            tierLogicEnabledKey,
-            paymentSelectorEnabledKey,
-            fontCustomizationEnabledKey,
-            rideBookingEnabledKey,
-            rideTrackingEnabledKey,
-            rideChatEnabledKey,
-            rideRatingEnabledKey,
-            shipBookingEnabledKey,
-            shipTrackingEnabledKey,
-            groceryEnabledKey,
-            groceryTrackingEnabledKey,
-            schoolParentEnabledKey,
-            schoolTrackingEnabledKey,
-            schoolCaptainEnabledKey,
-            captainPinEnabledKey,
-            captainTripEnabledKey,
-            captainVehicleEnabledKey,
-            captainStatsEnabledKey,
-            captainWithdrawEnabledKey,
-            captainDashboardEnabledKey,
             realtimeEnabledKey,
           ]);
       for (final dynamic raw in rows) {
@@ -229,46 +250,6 @@ class FeatureFlags {
             _useNewShells = parsed;
           case safetyPanelEnabledKey:
             _safetyPanelEnabled = parsed;
-          case tierLogicEnabledKey:
-            _tierLogicEnabled = parsed;
-          case paymentSelectorEnabledKey:
-            _paymentSelectorEnabled = parsed;
-          case fontCustomizationEnabledKey:
-            _fontCustomizationEnabled = parsed;
-          case rideBookingEnabledKey:
-            _rideBookingEnabled = parsed;
-          case rideTrackingEnabledKey:
-            _rideTrackingEnabled = parsed;
-          case rideChatEnabledKey:
-            _rideChatEnabled = parsed;
-          case rideRatingEnabledKey:
-            _rideRatingEnabled = parsed;
-          case shipBookingEnabledKey:
-            _shipBookingEnabled = parsed;
-          case shipTrackingEnabledKey:
-            _shipTrackingEnabled = parsed;
-          case groceryEnabledKey:
-            _groceryEnabled = parsed;
-          case groceryTrackingEnabledKey:
-            _groceryTrackingEnabled = parsed;
-          case schoolParentEnabledKey:
-            _schoolParentEnabled = parsed;
-          case schoolTrackingEnabledKey:
-            _schoolTrackingEnabled = parsed;
-          case schoolCaptainEnabledKey:
-            _schoolCaptainEnabled = parsed;
-          case captainPinEnabledKey:
-            _captainPinEnabled = parsed;
-          case captainTripEnabledKey:
-            _captainTripEnabled = parsed;
-          case captainVehicleEnabledKey:
-            _captainVehicleEnabled = parsed;
-          case captainStatsEnabledKey:
-            _captainStatsEnabled = parsed;
-          case captainWithdrawEnabledKey:
-            _captainWithdrawEnabled = parsed;
-          case captainDashboardEnabledKey:
-            _captainDashboardEnabled = parsed;
           case realtimeEnabledKey:
             _realtimeEnabled = parsed;
         }

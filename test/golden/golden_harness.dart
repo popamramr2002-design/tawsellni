@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 
 /// Shared setup for the golden suites (`test/golden/`).
@@ -70,8 +71,12 @@ Widget goldenApp(
   ThemeData? theme,
   TextDirection direction = TextDirection.rtl,
 }) {
+  final ThemeData resolved = theme ?? AppTheme.light();
+  // Mirrors `TawsellniApp.builder`: the screens below read [AppColors], so the
+  // static dark switch has to match the theme that is rendered here too.
+  AppColors.setDark(resolved.brightness == Brightness.dark);
   final Widget app = MaterialApp(
-    theme: theme ?? AppTheme.light(),
+    theme: resolved,
     home: Directionality(textDirection: direction, child: home),
   );
   if (container == null) return ProviderScope(child: app);
@@ -86,8 +91,10 @@ Widget goldenRouterApp(
   ThemeData? theme,
   TextDirection direction = TextDirection.rtl,
 }) {
+  final ThemeData resolved = theme ?? AppTheme.light();
+  AppColors.setDark(resolved.brightness == Brightness.dark);
   final Widget app = MaterialApp.router(
-    theme: theme ?? AppTheme.light(),
+    theme: resolved,
     routerConfig: router,
     builder: (BuildContext context, Widget? child) => Directionality(
       textDirection: direction,

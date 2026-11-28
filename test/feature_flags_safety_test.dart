@@ -5,10 +5,7 @@ import 'package:tawsellni/core/router/routes.dart';
 /// Phase A — Step 4: the `safety_panel_enabled` switch is independent from
 /// `use_new_shells` and defaults to off.
 void main() {
-  tearDown(() {
-    FeatureFlags.setSafetyPanelEnabled(false);
-    FeatureFlags.setUseNewShells(false);
-  });
+  tearDown(FeatureFlags.resetDefaults);
 
   test('the flag key matches the app_settings row from migration 0031', () {
     expect(FeatureFlags.safetyPanelEnabledKey, 'safety_panel_enabled');

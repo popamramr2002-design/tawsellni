@@ -5,16 +5,19 @@ import 'package:tawsellni/features/navigation/widgets/service_drawer.dart';
 
 import 'support/navigation_harness.dart';
 
-/// Part I — Home stays the service hub: four cards + the school line.
+/// Part I — Home stays the service hub: three transport cards + the school
+/// line. The grocery tile was a duplicate of the market entry in the drawer, so
+/// it is deliberately gone from this grid.
 void main() {
-  testWidgets('renders four service cards and the school card',
+  testWidgets('renders the three service cards and the school card',
       (WidgetTester tester) async {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
 
-    for (final String id in <String>['intra', 'inter', 'ship', 'grocery']) {
+    for (final String id in <String>['intra', 'inter', 'ship']) {
       expect(find.byKey(ValueKey<String>('home-card-$id')), findsOneWidget);
     }
+    expect(find.byKey(const ValueKey<String>('home-card-grocery')), findsNothing);
     // The school line sits below the grid, so it has to be scrolled to.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey<String>('home-card-school')),
