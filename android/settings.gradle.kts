@@ -19,7 +19,9 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.3.1" apply false
+    // 9.3.2 is the first AGP in this line whose lint does not crash during
+    // lintVitalAnalyzeRelease on JDK 17 (issuetracker.google.com/issues/522845800).
+    id("com.android.application") version "9.3.2" apply false
     id("org.jetbrains.kotlin.android") version "2.4.20" apply false
 }
 
