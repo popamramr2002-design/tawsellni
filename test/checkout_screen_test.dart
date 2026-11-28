@@ -10,6 +10,7 @@ import 'package:tawsellni/features/grocery/presentation/checkout_screen.dart';
 import 'package:tawsellni/features/grocery/providers/grocery_providers.dart';
 
 import 'support/grocery_harness.dart';
+import 'support/payment_picker.dart';
 
 GroceryProduct demo(String id) =>
     DemoGroceryRepository.demoProducts.firstWhere((GroceryProduct p) => p.id == id);
@@ -32,8 +33,14 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('checkout-address-card')), findsOneWidget);
     expect(find.text('المنزل'), findsOneWidget);
+    // One combo field now opens the methods instead of painting them all.
+    expect(find.byKey(const ValueKey<String>('payment-method-field')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-field')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
+    await tester.pumpAndSettle();
     // 37 + 15 + 3 = 55.
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-total'))).data,
@@ -110,8 +117,7 @@ void main() {
     container.read(groceryCartProvider.notifier).add(demo(tomatoId));
     await pumpCheckout(tester, container);
 
-    await tester.tap(find.byKey(const ValueKey<String>('payment-method-wallet')));
-    await tester.pump();
+    await pickPaymentMethod(tester, 'wallet');
 
     expect(container.read(checkoutProvider).paymentMethod, 'wallet');
   });

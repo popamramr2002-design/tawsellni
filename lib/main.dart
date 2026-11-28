@@ -50,8 +50,9 @@ Future<void> main() async {
     await SystemChrome.setPreferredOrientations(<DeviceOrientation>[DeviceOrientation.portraitUp]);
   }
 
-  // Language is device-local and defaults to Arabic.
+  // Language and appearance are device-local and default to Arabic/light.
   await LocalePreference.load();
+  await AppearancePreference.load();
 
   // A project linked from the in-app `/connect` screen wins over --dart-define.
   final ProjectConfig? stored = await const ProjectConfigStore().read();
@@ -105,6 +106,12 @@ class TawsellniApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeMode themeMode = ref.watch(themeModeProvider);
+    // The two local colour choices (Settings → المظهر) are layered over the
+    // brand palette; `null` keeps the brand accent/background.
+    AppColors.setOverrides(
+      accent: ref.watch(accentColorProvider),
+      background: ref.watch(backgroundColorProvider),
+    );
     // Screens read their colours from [AppColors] (not from the theme alone),
     // so the static dark switch has to follow the theme on every build. It used
     // to be set only inside the four toggle handlers, which meant a dark theme

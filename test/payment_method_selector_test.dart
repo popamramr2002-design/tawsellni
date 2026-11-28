@@ -9,7 +9,8 @@ import 'package:tawsellni/features/wallet/presentation/widgets/payment_method_se
 
 import 'package:material_ui/material_ui.dart';
 
-/// Phase A — Step 5: the selector only shows what the admin enabled.
+/// Phase A — Step 5: the selector only shows what the admin enabled, inside one
+/// combo field instead of a wall of chips.
 void main() {
   tearDown(() => FeatureFlags.setPaymentSelectorEnabled(false));
 
@@ -25,10 +26,19 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           home: Scaffold(
-            body: PaymentMethodSelector(selected: selected, onSelected: onSelected),
+            body: PaymentMethodSelector(
+              selected: selected,
+              onSelected: onSelected ?? (_) {},
+            ),
           ),
         ),
       );
+
+  /// Opens the method picker sheet (the combo field's popup).
+  Future<void> openPicker(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey<String>(PaymentMethodSelector.fieldKey)));
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('with the flag off it renders nothing at all', (WidgetTester tester) async {
     FeatureFlags.setPaymentSelectorEnabled(false);
@@ -41,7 +51,19 @@ void main() {
     expect(find.text('طريقة الدفع'), findsNothing);
   });
 
-  testWidgets('with the flag on it lists only the enabled methods',
+  testWidgets('the screen keeps one field, not fifteen chips', (WidgetTester tester) async {
+    FeatureFlags.setPaymentSelectorEnabled(true);
+    await tester.pumpWidget(
+      app(load: (_) => Future<PaymentMethodsSnapshot>.value(PaymentMethodsSnapshot.all)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>(PaymentMethodSelector.fieldKey)), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsNothing);
+  });
+
+  testWidgets('the picker lists only the enabled methods for this request',
       (WidgetTester tester) async {
     FeatureFlags.setPaymentSelectorEnabled(true);
     await tester.pumpWidget(
@@ -55,6 +77,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openPicker(tester);
 
     expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
@@ -69,11 +92,14 @@ void main() {
       app(load: (_) => Future<PaymentMethodsSnapshot>.value(PaymentMethodsSnapshot.all)),
     );
     await tester.pumpAndSettle();
+    await openPicker(tester);
 
-    expect(find.byType(ChoiceChip), findsNWidgets(15));
-    for (final PaymentMethodOption option in PaymentMethodCatalog.all) {
-      expect(find.byKey(ValueKey<String>('payment-method-${option.code}')), findsOneWidget);
-    }
+    // The first rows are on screen; the rest are reached by scrolling the sheet.
+    expect(find.byKey(const ValueKey<String>('payment-method-vodafone')), findsOneWidget);
+    final Finder last = find.byKey(const ValueKey<String>('payment-method-points'));
+    await tester.scrollUntilVisible(last, 120, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    expect(last, findsOneWidget);
   });
 
   testWidgets('an empty enabled set falls back to the built-in methods',
@@ -87,12 +113,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openPicker(tester);
 
     // An empty admin list used to leave the rider with no way to pay at all, so
-    // the selector keeps a small built-in set on screen instead.
+    // the selector keeps a small built-in set in the picker instead.
     expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsWidgets);
   });
 
   testWidgets('the loading state shows a progress bar', (WidgetTester tester) async {
@@ -115,6 +141,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('payment-methods-error')), findsOneWidget);
+    await openPicker(tester);
     for (final String code in PaymentMethodSelector.fallbackCodes) {
       expect(find.byKey(ValueKey<String>('payment-method-$code')), findsOneWidget);
     }
@@ -122,6 +149,11 @@ void main() {
 
   testWidgets('every one of the fifteen methods can be picked',
       (WidgetTester tester) async {
+    // A tall surface so the whole picker sheet is on screen at once.
+    tester.view.physicalSize = const Size(800, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     FeatureFlags.setPaymentSelectorEnabled(true);
     final List<String> picked = <String>[];
     await tester.pumpWidget(
@@ -133,14 +165,18 @@ void main() {
     await tester.pumpAndSettle();
 
     for (final PaymentMethodOption option in PaymentMethodCatalog.all) {
-      await tester.tap(find.byKey(ValueKey<String>('payment-method-${option.code}')));
+      await openPicker(tester);
+      final Finder row = find.byKey(ValueKey<String>('payment-method-${option.code}'));
+      await tester.scrollUntilVisible(row, 120, scrollable: find.byType(Scrollable).last);
+      await tester.tap(row);
       await tester.pumpAndSettle();
     }
 
     expect(picked, PaymentMethodCatalog.all.map((PaymentMethodOption o) => o.code).toList());
   });
 
-  testWidgets('tapping a chip reports its code', (WidgetTester tester) async {
+  testWidgets('picking a method reports its code and shows it in the field',
+      (WidgetTester tester) async {
     FeatureFlags.setPaymentSelectorEnabled(true);
     final List<String> picked = <String>[];
     await tester.pumpWidget(
@@ -150,6 +186,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await openPicker(tester);
 
     await tester.tap(find.byKey(const ValueKey<String>('payment-method-instapay')));
     await tester.pumpAndSettle();
@@ -157,7 +194,8 @@ void main() {
     expect(picked, <String>['instapay']);
   });
 
-  testWidgets('the selected method is highlighted', (WidgetTester tester) async {
+  testWidgets('the selected method is shown on the field and ticked in the picker',
+      (WidgetTester tester) async {
     FeatureFlags.setPaymentSelectorEnabled(true);
     await tester.pumpWidget(
       app(
@@ -167,12 +205,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final ChoiceChip cash =
-        tester.widget<ChoiceChip>(find.byKey(const ValueKey<String>('payment-method-cash')));
-    final ChoiceChip visa =
-        tester.widget<ChoiceChip>(find.byKey(const ValueKey<String>('payment-method-visa')));
-    expect(cash.selected, isTrue);
-    expect(visa.selected, isFalse);
+    expect(find.text('كاش'), findsOneWidget);
+    expect(find.text('اختر طريقة الدفع'), findsNothing);
+
+    await openPicker(tester);
+    final Finder cash = find.byKey(const ValueKey<String>('payment-method-cash'));
+    await tester.scrollUntilVisible(cash, 120, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: cash, matching: find.byIcon(Icons.check_rounded)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the catalogue and the repository codes agree',

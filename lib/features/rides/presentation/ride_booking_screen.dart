@@ -15,7 +15,6 @@ import '../../navigation/widgets/service_scaffold.dart';
 import '../../safety/data/safety_settings.dart';
 import '../../safety/providers/safety_providers.dart';
 import '../../safety/widgets/female_captain_banner.dart';
-import '../../safety/widgets/safety_settings_panel.dart';
 import '../../wallet/presentation/widgets/payment_method_selector.dart';
 import '../data/ride_repository.dart';
 import '../domain/entities/ride_models.dart';
@@ -126,7 +125,12 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   AppSpacing.h16,
                   if (tier != null) _VehicleSelector(mode: widget.mode),
                   if (tier != null) AppSpacing.h16,
-                  const SafetySettingsPanel(),
+                  // The eleven safety switches live on `/settings/safety` (and
+                  // the captain/rider profile menus). Rendering them inline made
+                  // the booking form three screens long, so the ride only keeps
+                  // the switch that changes who may take it (the banner above)
+                  // and this one-row shortcut.
+                  const _SafetyLink(),
                   AppSpacing.h16,
                   _PaymentSection(),
                   if (quote != null) ...<Widget>[
@@ -302,6 +306,33 @@ class _PlaceRow extends StatelessWidget {
             const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One row that opens the safety settings instead of inlining all of them.
+class _SafetyLink extends StatelessWidget {
+  const _SafetyLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: const ValueKey<String>('ride-open-safety'),
+      onTap: () => context.pushSafetySettings(),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: 10),
+      child: Row(
+        children: <Widget>[
+          const Icon(Icons.shield_rounded, size: 18, color: AppColors.success),
+          AppSpacing.w12,
+          Expanded(
+            child: Text(
+              'إعدادات الأمان والخصوصية',
+              style: AppTextStyles.body13(AppColors.textPrimary),
+            ),
+          ),
+          const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
+        ],
       ),
     );
   }

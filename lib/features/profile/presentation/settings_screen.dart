@@ -11,10 +11,12 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import 'package:go_router/go_router.dart';
 
-/// `/settings` — language, numerals, theme, notifications, support and logout.
+/// `/settings` — language, numerals, appearance (mode + colours), safety,
+/// notifications, support and logout.
 ///
 /// Kept to switches and links the app already honours: nothing here promises a
-/// preference that no screen reads.
+/// preference that no screen reads. The appearance choices are device-local and
+/// persisted, so a dark choice survives a restart.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -49,7 +51,14 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final bool arabicNumerals = ref.watch(arabicNumeralsProvider);
     final ThemeMode mode = ref.watch(themeModeProvider);
-    final bool dark = mode == ThemeMode.dark;
+    final Color? accent = ref.watch(accentColorProvider);
+    final Color? background = ref.watch(backgroundColorProvider);
+
+    void setMode(ThemeMode next) {
+      ref.read(themeModeProvider.notifier).state = next;
+      AppColors.setDark(next == ThemeMode.dark);
+      AppearancePreference.saveMode(next);
+    }
 
     return ServiceScaffold(
       serviceId: 'settings',
@@ -83,16 +92,75 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const Divider(),
           SectionHeader(title: l10n.t('settingsAppearanceSection')),
-          SwitchListTile(
-            key: const ValueKey<String>('settings-dark-mode'),
-            secondary: const Icon(Icons.dark_mode_outlined),
-            title: Text(l10n.t('settingsDarkMode')),
-            value: dark,
-            onChanged: (bool value) {
-              AppColors.setDark(value);
-              ref.read(themeModeProvider.notifier).state = value ? ThemeMode.dark : ThemeMode.light;
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(l10n.t('settingsDarkMode'), style: Theme.of(context).textTheme.titleSmall),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final (mode: ThemeMode value, :String label, :IconData icon)
+                    in AppearanceChoices.modes)
+                  ChoiceChip(
+                    key: ValueKey<String>('settings-theme-${value.name}'),
+                    avatar: Icon(icon, size: 18),
+                    label: Text(label),
+                    selected: mode == value,
+                    onSelected: (_) => setMode(value),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text('لون الواجهة', style: Theme.of(context).textTheme.titleSmall),
+          ),
+          _SwatchRow(
+            keyPrefix: 'settings-accent',
+            swatches: AppearanceChoices.accents,
+            selected: accent,
+            resolved: AppColors.palette.primary,
+            onPick: (Color? color) {
+              ref.read(accentColorProvider.notifier).state = color;
+              AppearancePreference.saveAccent(color);
             },
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text('لون الخلفية', style: Theme.of(context).textTheme.titleSmall),
+          ),
+          _SwatchRow(
+            keyPrefix: 'settings-background',
+            swatches: AppearanceChoices.backgrounds,
+            selected: background,
+            resolved: AppColors.palette.background,
+            onPick: (Color? color) {
+              ref.read(backgroundColorProvider.notifier).state = color;
+              AppearancePreference.saveBackground(color);
+            },
+            withBorder: true,
+          ),
+          const Divider(),
+          const SectionHeader(title: 'الأمان والخصوصية'),
+          ListTile(
+            key: const ValueKey<String>('settings-safety'),
+            leading: const Icon(Icons.shield_rounded),
+            title: const Text('إعدادات الأمان'),
+            subtitle: const Text('للكابتن والراكب: مشاركة الرحلة، التسجيل، رمز PIN…'),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => context.push(AppRoutes.safetySettings),
+          ),
+          ListTile(
+            key: const ValueKey<String>('settings-emergency-contacts'),
+            leading: const Icon(Icons.emergency_share_rounded),
+            title: const Text('جهات الطوارئ'),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => context.push(AppRoutes.emergencySettings),
+          ),
+          const Divider(),
           ListTile(
             key: const ValueKey<String>('settings-notifications'),
             leading: const Icon(Icons.notifications_none_rounded),
@@ -114,6 +182,73 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l10n.t('drawer_logout'), style: TextStyle(color: AppColors.danger)),
             onTap: () => _confirmLogout(context, ref),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One row of colour swatches; the first (default) entry means "the brand".
+class _SwatchRow extends StatelessWidget {
+  const _SwatchRow({
+    required this.keyPrefix,
+    required this.swatches,
+    required this.selected,
+    required this.resolved,
+    required this.onPick,
+    this.withBorder = false,
+  });
+
+  final String keyPrefix;
+  final List<AppearanceSwatch> swatches;
+  final Color? selected;
+  final Color resolved;
+  final ValueChanged<Color?> onPick;
+  final bool withBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color active = selected ?? resolved;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: <Widget>[
+          for (int i = 0; i < swatches.length; i++)
+            Semantics(
+              button: true,
+              selected: active.toARGB32() == swatches[i].color.toARGB32(),
+              label: swatches[i].name,
+              child: InkWell(
+                key: ValueKey<String>('$keyPrefix-$i'),
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => onPick(i == 0 ? null : swatches[i].color),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: swatches[i].color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: active.toARGB32() == swatches[i].color.toARGB32()
+                          ? AppColors.primary
+                          : (withBorder ? AppColors.border : Colors.transparent),
+                      width: 2.5,
+                    ),
+                  ),
+                  child: active.toARGB32() == swatches[i].color.toARGB32()
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: swatches[i].color.computeLuminance() > 0.6
+                              ? AppColors.textPrimary
+                              : Colors.white,
+                        )
+                      : null,
+                ),
+              ),
+            ),
         ],
       ),
     );

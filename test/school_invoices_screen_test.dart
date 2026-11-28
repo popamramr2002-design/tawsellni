@@ -5,6 +5,7 @@ import 'package:tawsellni/core/utils/formatters.dart';
 import 'package:tawsellni/features/school/presentation/invoices_screen.dart';
 
 import 'support/school_harness.dart';
+import 'support/payment_picker.dart';
 
 Future<void> pumpInvoices(WidgetTester tester, ProviderContainer container) async {
   useTallScreen(tester, height: 2200);
@@ -80,9 +81,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('invoice-pay-inv-omar-oct')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('payment-method-wallet')));
-    await tester.pump();
+    await pickPaymentMethod(tester, 'wallet');
     await tester.tap(find.byKey(const ValueKey<String>('invoice-confirm-pay')));
     await tester.pumpAndSettle();
     await tester.pump();

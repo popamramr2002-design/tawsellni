@@ -229,9 +229,10 @@ class DrawerEntry {
 
 /// The app's only cross-service navigation.
 ///
-/// Two groups and nothing else: the three new services (طازة ماركت، دورات،
-/// صنايعي) and the account shortcuts. Home stays the service hub, so the drawer
-/// never lists Ride/Ship/Grocery/School a second time.
+/// Two groups: the transport services (داخل المدينة، خارج المدينة، الشحن، طازة
+/// ماركت، دورات، صنايعي) and the account shortcuts. The ride and shipping rows
+/// belong here: a rider who is on `/market` or `/wallet` should reach a booking
+/// without walking back to Home first.
 class ServiceDrawer extends ConsumerWidget {
   const ServiceDrawer({super.key, required this.currentService});
 
@@ -240,6 +241,9 @@ class ServiceDrawer extends ConsumerWidget {
   final String currentService;
 
   static const List<DrawerEntry> services = <DrawerEntry>[
+    DrawerEntry('intra', Icons.local_taxi_rounded, 'ride_intra', AppRoutes.rideIntra),
+    DrawerEntry('inter', Icons.add_road_rounded, 'ride_inter', AppRoutes.rideInter),
+    DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
     DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
     DrawerEntry('courses', Icons.school_outlined, 'drawer_courses', AppRoutes.courses),
     DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman),
@@ -389,6 +393,9 @@ class LogoutDrawerItem extends ConsumerWidget {
 void _go(BuildContext context, String location, String currentService) {
   final GoRouter router = GoRouter.of(context);
   final String id = switch (location) {
+    AppRoutes.rideIntra => 'intra',
+    AppRoutes.rideInter => 'inter',
+    AppRoutes.ship => 'ship',
     AppRoutes.market => 'market',
     AppRoutes.courses => 'courses',
     AppRoutes.handyman => 'handyman',

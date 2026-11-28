@@ -42,6 +42,26 @@ class AppPalette {
   /// and keeps [defaults] (see the fallback note there).
   static const Color legacyPrimary = Color(0xFF12A5DC);
 
+  /// A copy with the user-facing colour choices applied on top of the brand.
+  AppPalette copyWith({
+    Color? primary,
+    Color? accent,
+    Color? background,
+    Color? surface,
+    Color? textPrimary,
+    Color? textSecondary,
+  }) =>
+      AppPalette(
+        primary: primary ?? this.primary,
+        accent: accent ?? this.accent,
+        warning: warning,
+        danger: danger,
+        background: background ?? this.background,
+        surface: surface ?? this.surface,
+        textPrimary: textPrimary ?? this.textPrimary,
+        textSecondary: textSecondary ?? this.textSecondary,
+      );
+
   /// True when this palette is the retired one (cyan primary).
   bool get isLegacy => primary.toARGB32() == legacyPrimary.toARGB32();
 
@@ -184,6 +204,20 @@ class AppColors {
     _dark = value;
   }
 
+  /// Local colour choices (Settings → المظهر), layered over the brand palette.
+  /// Kept separate from [_palette] so re-applying the remote theme never eats a
+  /// user choice and a user choice never compounds on itself.
+  static Color? _accentOverride;
+  static Color? _backgroundOverride;
+
+  static Color get _effectivePrimary => _accentOverride ?? _palette.primary;
+  static Color get _effectiveBackground => _backgroundOverride ?? _palette.background;
+
+  static void setOverrides({Color? accent, Color? background}) {
+    _accentOverride = accent;
+    _backgroundOverride = background;
+  }
+
   static AppPalette get palette => _palette;
 
   static void apply(AppPalette palette) => _palette = palette;
@@ -191,14 +225,16 @@ class AppColors {
   static void reset() {
     _palette = AppPalette.defaults;
     _dark = false;
+    _accentOverride = null;
+    _backgroundOverride = null;
   }
 
   static const Color darkPrimary = Color(0xFF3FC4F0);
 
-  static Color get primary => _dark ? darkPrimary : _palette.primary;
-  static Color get primaryDark => _dark ? darkPrimary : _palette.primaryDark;
-  static Color get primaryDeep => _dark ? darkPrimary : _palette.primaryDeep;
-  static Color get primarySoft => _dark ? primarySoftDark : _palette.primarySoft;
+  static Color get primary => _dark ? darkPrimary : _effectivePrimary;
+  static Color get primaryDark => _dark ? darkPrimary : _palette.copyWith(primary: _effectivePrimary).primaryDark;
+  static Color get primaryDeep => _dark ? darkPrimary : _palette.copyWith(primary: _effectivePrimary).primaryDeep;
+  static Color get primarySoft => _dark ? primarySoftDark : _palette.copyWith(primary: _effectivePrimary).primarySoft;
 
   static Color get accent => _palette.accent;
 
@@ -214,10 +250,12 @@ class AppColors {
   static const Color purple = Color(0xFF7C3AED);
   static const Color info = Color(0xFF3B82F6);
 
-  static Color get background => _dark ? darkBackground : _palette.background;
+  static Color get background => _dark ? darkBackground : _effectiveBackground;
   static Color get surface => _dark ? darkSurface : _palette.surface;
-  static Color get surfaceMuted => _dark ? darkSurfaceMuted : _palette.surfaceMuted;
-  static Color get border => _dark ? darkBorder : _palette.border;
+  static Color get surfaceMuted =>
+      _dark ? darkSurfaceMuted : _palette.copyWith(background: _effectiveBackground).surfaceMuted;
+  static Color get border =>
+      _dark ? darkBorder : _palette.copyWith(background: _effectiveBackground).border;
 
   /// The brief's fixed border (#E6EBF2) for surfaces that must not tint with
   /// the palette (admin tables, cards on white).

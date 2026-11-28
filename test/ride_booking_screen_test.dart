@@ -9,6 +9,7 @@ import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
 import 'package:tawsellni/features/rides/providers/ride_providers.dart';
 
 import 'support/ride_harness.dart';
+import 'support/payment_picker.dart';
 
 /// Fails the create call so the screen's error path can be asserted.
 class _FailingRepository extends DemoRideRepository {
@@ -119,10 +120,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_ctaEnabled(tester), isFalse);
-    expect(find.textContaining('اختر طريقة الدفع'), findsOneWidget);
+    expect(find.textContaining('اختر طريقة الدفع'), findsWidgets);
 
-    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
-    await tester.pumpAndSettle();
+    await pickPaymentMethod(tester, 'cash');
 
     expect(_ctaEnabled(tester), isTrue);
   });
@@ -192,12 +192,15 @@ void main() {
     expect(find.textContaining('تعذّر إنشاء الطلب'), findsOneWidget);
   });
 
-  testWidgets('the safety panel is part of the booking screen', (WidgetTester tester) async {
+  testWidgets('the safety switches moved to the settings screen', (WidgetTester tester) async {
     useTallScreen(tester);
     final ProviderContainer container = rideContainer();
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('safety-panel')), findsOneWidget);
+    // The eleven switches are no longer inline: the form keeps one row that
+    // opens `/settings/safety` (also reachable from the profile menu).
+    expect(find.byKey(const ValueKey<String>('safety-panel')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ride-open-safety')), findsOneWidget);
   });
 }

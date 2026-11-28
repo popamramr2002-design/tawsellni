@@ -18,7 +18,12 @@ void main() {
     expect(find.byKey(const ValueKey<String>('service-drawer')), findsOneWidget);
   });
 
-  testWidgets('lists exactly three services and four account rows', (WidgetTester tester) async {
+  testWidgets('lists the ride, in-city, inter-city and shipping services',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
     await openDrawer(tester, 'home');
@@ -26,18 +31,32 @@ void main() {
     expect(find.text('الخدمات'), findsOneWidget);
     expect(find.text('الحساب'), findsOneWidget);
 
-    for (final String id in <String>['market', 'courses', 'handyman']) {
+    // A rider anywhere in the app reaches a booking from the drawer: the three
+    // transport services are no longer Home-only.
+    for (final String id in <String>['intra', 'inter', 'ship', 'market', 'courses', 'handyman']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
     }
+    // Home also names these services on its cards, so the labels are matched
+    // inside the drawer itself.
+    Finder inDrawer(String label) => find.descendant(
+          of: find.byType(ServiceDrawer),
+          matching: find.text(label),
+        );
+    expect(inDrawer('نقل داخل المدينة'), findsOneWidget);
+    expect(inDrawer('نقل خارج المدينة'), findsOneWidget);
+    expect(inDrawer('الشحن'), findsOneWidget);
     for (final String id in <String>['wallet', 'orders', 'notifications', 'settings']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
     }
-    // Services that already have a Home card are not repeated here.
-    expect(find.byKey(const ValueKey<String>('drawer-item-ride')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('drawer-item-ship')), findsNothing);
   });
 
   testWidgets('highlights the open screen', (WidgetTester tester) async {
+    // A tall surface so the six service rows and the four account rows are all
+    // built; the list is lazy and would leave the last rows unmounted.
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(navigationApp(home: const HomeScreen(), initial: '/home'));
     await tester.pump();
     await openDrawer(tester, 'home');
@@ -51,7 +70,16 @@ void main() {
 
     expect(materialOf('settings').color, Colors.transparent);
     // Nothing is active on Home, so no row is painted with the soft tint.
-    for (final String id in <String>['market', 'courses', 'handyman', 'wallet', 'orders']) {
+    for (final String id in <String>[
+      'intra',
+      'inter',
+      'ship',
+      'market',
+      'courses',
+      'handyman',
+      'wallet',
+      'orders',
+    ]) {
       expect(materialOf(id).color, isNot(AppColors.primarySoft));
     }
   });

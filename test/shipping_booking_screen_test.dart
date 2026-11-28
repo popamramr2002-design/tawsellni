@@ -12,6 +12,7 @@ import 'package:tawsellni/features/shipping/presentation/shipping_booking_screen
 import 'package:tawsellni/features/shipping/providers/shipment_providers.dart';
 
 import 'support/ship_harness.dart';
+import 'support/payment_picker.dart';
 
 Future<void> _pumpScreen(WidgetTester tester, ProviderContainer container) async {
   useTallScreen(tester);
@@ -178,8 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_ctaEnabled(tester), isFalse);
 
-    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
-    await tester.pumpAndSettle();
+    await pickPaymentMethod(tester, 'cash');
 
     expect(_ctaEnabled(tester), isTrue);
     expect(find.byKey(const ValueKey<String>('ship-cta-hint')), findsNothing);
@@ -191,8 +191,7 @@ void main() {
     await _pumpScreen(tester, container);
     _pickRoute(container, to: maadiStreet());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
-    await tester.pumpAndSettle();
+    await pickPaymentMethod(tester, 'cash');
 
     await tester.tap(find.byKey(const ValueKey<String>('ship-schedule-later')));
     await tester.pumpAndSettle();
@@ -249,8 +248,7 @@ void main() {
 
     _pickRoute(container, to: maadiStreet());
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
-    await tester.pumpAndSettle();
+    await pickPaymentMethod(tester, 'cash');
     await tester.tap(find.byKey(const ValueKey<String>('ship-cta')));
     await tester.pumpAndSettle();
 

@@ -62,6 +62,19 @@ class _DeniedLocation extends LocationService {
   Future<GeoPoint> currentPosition() async => throw StateError('no device');
 }
 
+/// A search double: no geocoder on the test host.
+class _SearchLocation extends LocationService {
+  const _SearchLocation({this.found = const <GeoPoint>[]});
+
+  final List<GeoPoint> found;
+
+  @override
+  Future<List<GeoPoint>> searchAddress(String query) async => found;
+
+  @override
+  Future<String> reverseGeocode(double lat, double lng) async => '';
+}
+
 class _BrokenLocation extends LocationService {
   const _BrokenLocation();
 
@@ -190,6 +203,61 @@ void main() {
     expect(find.byKey(const ValueKey<String>('picker-location-error')), findsOneWidget);
     expect(find.textContaining('تعذّر تحديد موقعك'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
+  });
+
+  testWidgets('the map tab searches, pins the result and confirms it',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    await _open(
+      tester,
+      locationService: const _SearchLocation(
+        found: <GeoPoint>[GeoPoint(lat: 30.0444, lng: 31.2357, address: 'شارع التحرير')],
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('picker-view-map')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('picker-map')), findsOneWidget);
+    expect(find.text('لم يتم وضع الدبوس بعد'), findsOneWidget);
+    expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).enabled, isFalse);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('picker-map-search')),
+      'التحرير',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('picker-map-result-0')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('لم يتم وضع الدبوس بعد'), findsNothing);
+    expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).enabled, isTrue);
+
+    await tester.tap(find.text('تأكيد الموقع'));
+    await tester.pumpAndSettle();
+
+    final Text result = tester.widget<Text>(find.byKey(const ValueKey<String>('picker-result')));
+    expect(result.data, contains('شارع التحرير'));
+  });
+
+  testWidgets('an empty map search explains itself and keeps the map usable',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    await _open(tester, locationService: const _SearchLocation());
+
+    await tester.tap(find.byKey(const ValueKey<String>('picker-view-map')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('picker-map-search')),
+      'شارع التحرير',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('لا نتائج'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('picker-map')), findsOneWidget);
   });
 
   testWidgets('dismissing the sheet returns nothing', (WidgetTester tester) async {

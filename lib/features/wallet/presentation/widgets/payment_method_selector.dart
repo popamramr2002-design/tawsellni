@@ -54,11 +54,13 @@ final FutureProvider<PaymentMethodsSnapshot> paymentMethodsProvider =
   (ref) => ref.watch(paymentSettingsRepositoryProvider).load(),
 );
 
-/// Horizontal picker for the enabled payment methods.
+/// One compact combo field for the payment methods.
 ///
-/// Behind `payment_selector_enabled` (default false) until the checkout screen
-/// consumes it in Step 8. Renders nothing while the flag is off, so dropping it
-/// into a screen now is safe.
+/// It used to be a `Wrap` of up to fifteen `ChoiceChip`s, which buried the rest
+/// of the booking screen under two or three rows of badges. Now the screen shows
+/// a single field («طريقة الدفع: كاش») and the methods appear in a picker sheet:
+/// every method is still reachable — the sheet lists all of them — but the form
+/// keeps one row whether the dashboard enabled four methods or fifteen.
 class PaymentMethodSelector extends ConsumerWidget {
   const PaymentMethodSelector({
     super.key,
@@ -70,6 +72,9 @@ class PaymentMethodSelector extends ConsumerWidget {
   final ValueChanged<String>? onSelected;
 
   static const String widgetKey = 'payment-method-selector';
+
+  /// The field the rider taps to open the method picker.
+  static const String fieldKey = 'payment-method-field';
 
   /// The methods that need no dashboard row to work: cash, the in-app wallet and
   /// the two most used Egyptian wallets plus InstaPay. Used when the settings
@@ -107,15 +112,15 @@ class PaymentMethodSelector extends ConsumerWidget {
               padding: EdgeInsets.symmetric(vertical: AppSpacing.s12),
               child: LinearProgressIndicator(minHeight: 3),
             ),
-            // A failed request must not remove every chip: fall back to the
-            // methods that work without a settings row, with a short note.
+            // A failed request must not remove the methods: fall back to the
+            // ones that work without a settings row, with a short note.
             error: (Object error, _) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                _chips(_fallbackOptions(), selected, onSelected),
+                _field(context, _fallbackOptions()),
                 AppSpacing.h4,
                 Text(
-                  'تعذّر تحميل كل طرق الدفع — المتاح الآن ما يظهر بالأعلى.',
+                  'تعذّر تحميل كل طرق الدفع — المتاح الآن ما يظهر في القائمة.',
                   key: const ValueKey<String>('payment-methods-error'),
                   style: AppTextStyles.caption11(AppColors.danger),
                 ),
@@ -126,10 +131,7 @@ class PaymentMethodSelector extends ConsumerWidget {
                 for (final PaymentMethodOption option in PaymentMethodCatalog.all)
                   if (snapshot.isEnabled(option.code)) option,
               ];
-              if (enabled.isEmpty) {
-                return _chips(_fallbackOptions(), selected, onSelected);
-              }
-              return _chips(enabled, selected, onSelected);
+              return _field(context, enabled.isEmpty ? _fallbackOptions() : enabled);
             },
           ),
         ],
@@ -137,27 +139,86 @@ class PaymentMethodSelector extends ConsumerWidget {
     );
   }
 
-  Widget _chips(
-    List<PaymentMethodOption> options,
-    String? selected,
-    ValueChanged<String>? onSelected,
-  ) =>
-      Wrap(
-        spacing: AppSpacing.s8,
-        runSpacing: AppSpacing.s8,
-        children: <Widget>[
-          for (final PaymentMethodOption option in options)
-            ChoiceChip(
-              key: ValueKey<String>('payment-method-${option.code}'),
-              avatar: Icon(
-                option.icon,
-                size: 16,
-                color: selected == option.code ? Colors.white : AppColors.primary,
+  Widget _field(BuildContext context, List<PaymentMethodOption> options) {
+    final PaymentMethodOption? chosen =
+        selected == null ? null : PaymentMethodCatalog.forCode(selected!);
+    final bool empty = chosen == null;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey<String>(fieldKey),
+        borderRadius: AppRadius.mdAll,
+        onTap: onSelected == null ? null : () => _openPicker(context, options),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: AppRadius.mdAll,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                chosen?.icon ?? Icons.payments_outlined,
+                size: 20,
+                color: empty ? AppColors.textSecondary : AppColors.primary,
               ),
-              label: Text(option.label),
-              selected: selected == option.code,
-              onSelected: (_) => onSelected?.call(option.code),
-            ),
-        ],
-      );
+              AppSpacing.w12,
+              Expanded(
+                child: Text(
+                  empty ? 'اختر طريقة الدفع' : chosen.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body13(
+                    empty ? AppColors.textSecondary : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              if (!empty)
+                Text(
+                  'تغيير',
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              Icon(Icons.expand_more_rounded, size: 20, color: AppColors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openPicker(BuildContext context, List<PaymentMethodOption> options) async {
+    final String? picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * 0.7),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s20, 0, AppSpacing.s20, AppSpacing.s8),
+                child: Text('اختر طريقة الدفع', style: AppTextStyles.h3(AppColors.textPrimary)),
+              ),
+              for (final PaymentMethodOption option in options)
+                ListTile(
+                  key: ValueKey<String>('payment-method-${option.code}'),
+                  leading: Icon(option.icon, color: AppColors.primary),
+                  title: Text(option.label, style: AppTextStyles.body13(AppColors.textPrimary)),
+                  trailing: selected == option.code
+                      ? const Icon(Icons.check_rounded, color: AppColors.success)
+                      : null,
+                  onTap: () => Navigator.of(sheet).pop(option.code),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null) onSelected?.call(picked);
+  }
 }
