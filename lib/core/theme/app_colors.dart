@@ -173,16 +173,32 @@ class AppColors {
 
   static AppPalette _palette = AppPalette.defaults;
 
+  /// Whether the user-facing dark theme is active. Screens read colours through
+  /// the getters below, so flipping this repaints the whole app.
+  static bool _dark = false;
+
+  static bool get isDark => _dark;
+
+  static void setDark(bool value) {
+    if (_dark == value) return;
+    _dark = value;
+  }
+
   static AppPalette get palette => _palette;
 
   static void apply(AppPalette palette) => _palette = palette;
 
-  static void reset() => _palette = AppPalette.defaults;
+  static void reset() {
+    _palette = AppPalette.defaults;
+    _dark = false;
+  }
 
-  static Color get primary => _palette.primary;
-  static Color get primaryDark => _palette.primaryDark;
-  static Color get primaryDeep => _palette.primaryDeep;
-  static Color get primarySoft => _palette.primarySoft;
+  static const Color darkPrimary = Color(0xFF3FC4F0);
+
+  static Color get primary => _dark ? darkPrimary : _palette.primary;
+  static Color get primaryDark => _dark ? darkPrimary : _palette.primaryDark;
+  static Color get primaryDeep => _dark ? darkPrimary : _palette.primaryDeep;
+  static Color get primarySoft => _dark ? primarySoftDark : _palette.primarySoft;
 
   static Color get accent => _palette.accent;
 
@@ -198,17 +214,17 @@ class AppColors {
   static const Color purple = Color(0xFF7C3AED);
   static const Color info = Color(0xFF3B82F6);
 
-  static Color get background => _palette.background;
-  static Color get surface => _palette.surface;
-  static Color get surfaceMuted => _palette.surfaceMuted;
-  static Color get border => _palette.border;
+  static Color get background => _dark ? darkBackground : _palette.background;
+  static Color get surface => _dark ? darkSurface : _palette.surface;
+  static Color get surfaceMuted => _dark ? darkSurfaceMuted : _palette.surfaceMuted;
+  static Color get border => _dark ? darkBorder : _palette.border;
 
   /// The brief's fixed border (#E6EBF2) for surfaces that must not tint with
   /// the palette (admin tables, cards on white).
   static const Color lightBorder = Color(0xFFE6EBF2);
 
-  static Color get textPrimary => _palette.textPrimary;
-  static Color get textSecondary => _palette.textSecondary;
+  static Color get textPrimary => _dark ? darkTextPrimary : _palette.textPrimary;
+  static Color get textSecondary => _dark ? darkTextSecondary : _palette.textSecondary;
   static const Color textTertiary = Color(0xFFC3CBD8);
   static const Color textOnPrimary = Colors.white;
 

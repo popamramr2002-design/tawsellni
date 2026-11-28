@@ -133,8 +133,11 @@ class AccountScreen extends ConsumerWidget {
               children: <Widget>[
                 SwitchListTile(
                   value: mode == ThemeMode.dark,
-                  onChanged: (bool value) => ref.read(themeModeProvider.notifier).state =
-                      value ? ThemeMode.dark : ThemeMode.light,
+                  onChanged: (bool value) {
+                    AppColors.setDark(value);
+                    ref.read(themeModeProvider.notifier).state =
+                        value ? ThemeMode.dark : ThemeMode.light;
+                  },
                   secondary: const Icon(Icons.dark_mode_outlined),
                   title: const Text('الوضع الليلي'),
                 ),

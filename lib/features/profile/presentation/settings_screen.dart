@@ -88,8 +88,10 @@ class SettingsScreen extends ConsumerWidget {
             secondary: const Icon(Icons.dark_mode_outlined),
             title: Text(l10n.t('settingsDarkMode')),
             value: dark,
-            onChanged: (bool value) =>
-                ref.read(themeModeProvider.notifier).state = value ? ThemeMode.dark : ThemeMode.light,
+            onChanged: (bool value) {
+              AppColors.setDark(value);
+              ref.read(themeModeProvider.notifier).state = value ? ThemeMode.dark : ThemeMode.light;
+            },
           ),
           ListTile(
             key: const ValueKey<String>('settings-notifications'),

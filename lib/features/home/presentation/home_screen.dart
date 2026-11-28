@@ -99,15 +99,7 @@ class HomeScreen extends ConsumerWidget {
                 color: const Color(0xFF0F766E),
                 onTap: () => context.push(AppRoutes.ship),
               ),
-              _ServiceTile(
-                id: 'grocery',
-                icon: Icons.shopping_basket_rounded,
-                title: l10n.t('drawer_grocery'),
-                subtitle: l10n.t('home_grocery_desc'),
-                color: const Color(0xFF15803D),
-                badge: cart,
-                onTap: () => context.push(AppRoutes.grocery),
-              ),
+
             ],
           ),
           AppSpacing.h16,

@@ -200,8 +200,11 @@ class MoreScreen extends ConsumerWidget {
               children: <Widget>[
                 SwitchListTile(
                   value: mode == ThemeMode.dark,
-                  onChanged: (bool value) => ref.read(themeModeProvider.notifier).state =
-                      value ? ThemeMode.dark : ThemeMode.light,
+                  onChanged: (bool value) {
+                    AppColors.setDark(value);
+                    ref.read(themeModeProvider.notifier).state =
+                        value ? ThemeMode.dark : ThemeMode.light;
+                  },
                   secondary: const Icon(Icons.dark_mode_outlined),
                   title: Text(context.l10n.t('darkMode')),
                 ),

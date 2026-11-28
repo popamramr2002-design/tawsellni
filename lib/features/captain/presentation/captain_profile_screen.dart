@@ -117,8 +117,11 @@ class CaptainProfileScreen extends ConsumerWidget {
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             value: mode == ThemeMode.dark,
-                            onChanged: (bool value) => ref.read(themeModeProvider.notifier).state =
-                                value ? ThemeMode.dark : ThemeMode.light,
+                            onChanged: (bool value) {
+                              AppColors.setDark(value);
+                              ref.read(themeModeProvider.notifier).state =
+                                  value ? ThemeMode.dark : ThemeMode.light;
+                            },
                             secondary: Icon(Icons.dark_mode_outlined, color: AppColors.primary),
                             title: const Text('الوضع الليلي'),
                           ),

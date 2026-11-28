@@ -14,8 +14,8 @@ void main() {
     expect(FeatureFlags.safetyPanelEnabledKey, 'safety_panel_enabled');
   });
 
-  test('it is off by default', () {
-    expect(FeatureFlags.safetyPanelEnabled, isFalse);
+  test('it is on by default', () {
+    expect(FeatureFlags.safetyPanelEnabled, isTrue);
   });
 
   test('it can be switched for a preview', () {

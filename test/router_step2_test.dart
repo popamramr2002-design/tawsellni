@@ -10,6 +10,26 @@ import 'package:tawsellni/features/_placeholders/placeholder_screen.dart';
 /// Phase A — Step 2: every new route opens, every shell has four tabs, and the
 /// `use_new_shells` flag picks between the old and the new shells.
 void main() {
+  setUp(() {
+    FeatureFlags.setSafetyPanelEnabled(false);
+    FeatureFlags.setRideBookingEnabled(false);
+    FeatureFlags.setRideTrackingEnabled(false);
+    FeatureFlags.setRideChatEnabled(false);
+    FeatureFlags.setRideRatingEnabled(false);
+    FeatureFlags.setShipBookingEnabled(false);
+    FeatureFlags.setShipTrackingEnabled(false);
+    FeatureFlags.setGroceryEnabled(false);
+    FeatureFlags.setGroceryTrackingEnabled(false);
+    FeatureFlags.setSchoolParentEnabled(false);
+    FeatureFlags.setSchoolTrackingEnabled(false);
+    FeatureFlags.setSchoolCaptainEnabled(false);
+    FeatureFlags.setCaptainPinEnabled(false);
+    FeatureFlags.setCaptainTripEnabled(false);
+    FeatureFlags.setCaptainVehicleEnabled(false);
+    FeatureFlags.setCaptainStatsEnabled(false);
+    FeatureFlags.setCaptainWithdrawEnabled(false);
+    FeatureFlags.setCaptainDashboardEnabled(false);
+  });
   group('المسارات الجديدة تُفتح دون crash', () {
     const List<String> paths = <String>[
       '/ride/intra',
