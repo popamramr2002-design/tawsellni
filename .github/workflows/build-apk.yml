@@ -26,10 +26,18 @@ jobs:
         run: flutter pub get
 
       - name: Build APK (split per ABI)
-        run: flutter build apk --release --split-per-abi
+        run: |
+          set -o pipefail
+          flutter build apk --release --split-per-abi 2>&1 | tee build-split.log | tail -40
 
       - name: Build APK (universal)
-        run: flutter build apk --release
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee build-universal.log | tail -40
+
+      - name: Show build error
+        if: failure()
+        run: tail -100 build-split.log build-universal.log 2>/dev/null || true
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
