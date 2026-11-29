@@ -244,16 +244,18 @@ class _ContactsCard extends StatelessWidget {
     if (!hasSender && !hasRecipient && !hasAddress) return const SizedBox.shrink();
     return AppCard(
       key: const ValueKey<String>('ship-contacts-card'),
-      semanticLabel: 'بيانات المرسل والمستلم',
+      semanticLabel: 'بيانات التسليم للكابتن',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          Text('بيانات التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
+          AppSpacing.h8,
           if (hasSender) ...<Widget>[
             Text('المرسل', style: AppTextStyles.h4(AppColors.textPrimary)),
             if (shipment.senderName.isNotEmpty)
               Text(shipment.senderName, style: AppTextStyles.body13(AppColors.textSecondary)),
             if (shipment.senderPhone.isNotEmpty)
-              Text(shipment.senderPhone, style: AppTextStyles.body13(AppColors.textSecondary)),
+              _PhoneRow(phone: shipment.senderPhone, id: 'sender'),
             AppSpacing.h8,
           ],
           if (hasRecipient) ...<Widget>[
@@ -261,7 +263,7 @@ class _ContactsCard extends StatelessWidget {
             if (shipment.recipientName.isNotEmpty)
               Text(shipment.recipientName, style: AppTextStyles.body13(AppColors.textSecondary)),
             if (shipment.recipientPhone.isNotEmpty)
-              Text(shipment.recipientPhone, style: AppTextStyles.body13(AppColors.textSecondary)),
+              _PhoneRow(phone: shipment.recipientPhone, id: 'recipient'),
             AppSpacing.h8,
           ],
           Text('عنوان التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
@@ -279,6 +281,39 @@ class _ContactsCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The captain's quick actions for a delivery contact: call or WhatsApp.
+class _PhoneRow extends StatelessWidget {
+  const _PhoneRow({required this.phone, required this.id});
+
+  final String phone;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      key: ValueKey<String>('ship-$id-actions'),
+      children: <Widget>[
+        Expanded(
+          child: Text(phone, style: AppTextStyles.body13(AppColors.textSecondary)),
+        ),
+        IconButton.filledTonal(
+          key: ValueKey<String>('ship-$id-call'),
+          tooltip: 'اتصال',
+          onPressed: () => launchUrl(Uri.parse('tel:$phone')),
+          icon: const Icon(Icons.call_rounded, size: 18),
+        ),
+        AppSpacing.w8,
+        IconButton.filledTonal(
+          key: ValueKey<String>('ship-$id-whatsapp'),
+          tooltip: 'واتساب',
+          onPressed: () => launchUrl(Uri.parse('https://wa.me/$phone')),
+          icon: const Icon(Icons.chat_rounded, size: 18),
+        ),
+      ],
     );
   }
 }

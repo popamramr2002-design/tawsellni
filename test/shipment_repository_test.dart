@@ -11,6 +11,14 @@ import 'package:tawsellni/features/shipping/domain/ship_pricing.dart';
 ShipmentBookingDraft _draft({
   RideTier tier = RideTier.intra,
   DateTime? scheduledAt,
+  String senderName = '',
+  String senderPhone = '',
+  String recipientName = '',
+  String recipientPhone = '',
+  String building = '',
+  String apartment = '',
+  String floor = '',
+  String deliveryNotes = '',
 }) =>
     ShipmentBookingDraft(
       from: const RidePlace(
@@ -44,6 +52,14 @@ ShipmentBookingDraft _draft({
       ),
       addOnKeys: const <String>{'insurance', 'proof'},
       scheduledAt: scheduledAt,
+      senderName: senderName,
+      senderPhone: senderPhone,
+      recipientName: recipientName,
+      recipientPhone: recipientPhone,
+      building: building,
+      apartment: apartment,
+      floor: floor,
+      deliveryNotes: deliveryNotes,
     );
 
 void main() {
@@ -134,6 +150,33 @@ void main() {
     expect(created.paymentMethod, 'cash');
     expect(created.price, 45);
     expect(created.isScheduled, isTrue);
+  });
+
+  test('createShipment keeps the sender, recipient and detailed address', () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+
+    final Shipment created = await repository.createShipment(
+      _draft(
+        senderName: 'أحمد علي',
+        senderPhone: '01000000001',
+        recipientName: 'منى حسن',
+        recipientPhone: '01000000002',
+        building: '12',
+        apartment: '4',
+        floor: '3',
+        deliveryNotes: 'اتصل قبل الوصول',
+      ),
+    );
+
+    expect(created.senderName, 'أحمد علي');
+    expect(created.senderPhone, '01000000001');
+    expect(created.recipientName, 'منى حسن');
+    expect(created.recipientPhone, '01000000002');
+    expect(created.building, '12');
+    expect(created.apartment, '4');
+    expect(created.floor, '3');
+    expect(created.deliveryNotes, 'اتصل قبل الوصول');
   });
 
   test('cancelling a pending parcel clears the current shipment', () async {

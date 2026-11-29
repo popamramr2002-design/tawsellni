@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- توصّلني — Tawsellni: تطبيق المخطط كاملًا بنقرة واحدة
 -- ===========================================================================
--- يضم هذا الملف: الترحيلات 0001…0052 (52 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
+-- يضم هذا الملف: الترحيلات 0001…0053 (53 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
 -- فحصًا نهائيًا. لا يحتاج سطر أوامر، ولا كلمة مرور قاعدة بيانات، ولا توكن.
 --
 -- الخطوات:
@@ -6053,6 +6053,65 @@ grant execute on function public.count_eligible_captains(
 
 
 -- ---------------------------------------------------------------------------
+-- 0053_shipment_contacts
+-- ---------------------------------------------------------------------------
+-- 0053_shipment_contacts.sql
+--
+-- Why this exists
+-- ---------------
+-- The shipping form now collects the sender's and recipient's names and
+-- phones and a detailed delivery address (building, floor, apartment, notes)
+-- so the captain can actually hand the parcel over. Until now those values
+-- lived only in the local draft and were dropped on submit, so the captain's
+-- delivery screen had no way to show them.
+--
+-- `default ''` keeps every existing row valid and makes the columns safe to
+-- read from older deployments (the Flutter repository treats an empty string
+-- as "not provided"). All statements are idempotent.
+
+alter table public.shipments
+  add column if not exists sender_name text not null default '';
+
+alter table public.shipments
+  add column if not exists sender_phone text not null default '';
+
+alter table public.shipments
+  add column if not exists recipient_name text not null default '';
+
+alter table public.shipments
+  add column if not exists recipient_phone text not null default '';
+
+alter table public.shipments
+  add column if not exists building text not null default '';
+
+alter table public.shipments
+  add column if not exists apartment text not null default '';
+
+alter table public.shipments
+  add column if not exists floor text not null default '';
+
+alter table public.shipments
+  add column if not exists delivery_notes text not null default '';
+
+comment on column public.shipments.sender_name is
+  'اسم المرسل — shown to the captain on the delivery screen.';
+comment on column public.shipments.sender_phone is
+  'جوال المرسل — the captain can call it.';
+comment on column public.shipments.recipient_name is
+  'اسم المستلم — the person the parcel is handed to.';
+comment on column public.shipments.recipient_phone is
+  'جوال المستلم — the captain calls it on arrival.';
+comment on column public.shipments.building is
+  'رقم المبنى/العمارة في عنوان التسليم.';
+comment on column public.shipments.floor is
+  'الدور في عنوان التسليم.';
+comment on column public.shipments.apartment is
+  'رقم الشقة في عنوان التسليم.';
+comment on column public.shipments.delivery_notes is
+  'ملاحظات المندوب الخاصة بالتسليم.';
+
+
+-- ---------------------------------------------------------------------------
 -- سجل الترحيلات: يمنع supabase db push لاحقًا من إعادة تطبيق ما طُبّق
 -- ---------------------------------------------------------------------------
 create schema if not exists supabase_migrations;
@@ -6109,6 +6168,7 @@ insert into supabase_migrations.schema_migrations (version, name) values ('0049'
 insert into supabase_migrations.schema_migrations (version, name) values ('0050', 'place_grocery_order') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0051', 'offers_realtime') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0052', 'count_eligible_captains') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0053', 'shipment_contacts') on conflict (version) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- فحص المخطط: كل الصفوف يجب أن تكون OK، والصف الأخير schema_ready = 1
@@ -6350,7 +6410,7 @@ select (to_regclass('public.app_settings') is not null)::int as schema_ready;
 
 -- ---------------------------------------------------------------------------
 -- النتيجة النهائية (هذا آخر ما يظهر في محرّر SQL):
---   result = OK — المخطط جاهز   وجدول migrations_recorded = 52
+--   result = OK — المخطط جاهز   وجدول migrations_recorded = 53
 -- ---------------------------------------------------------------------------
 select
   case

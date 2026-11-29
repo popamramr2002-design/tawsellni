@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/logic/tier_detector.dart';
 import 'package:tawsellni/core/widgets/state_views.dart';
 import 'package:tawsellni/features/shipping/data/demo_shipment_repository.dart';
+import 'package:tawsellni/features/shipping/data/shipment_repository.dart';
 import 'package:tawsellni/features/shipping/domain/entities/shipment_models.dart';
+import 'package:tawsellni/features/shipping/domain/ship_pricing.dart';
 import 'package:tawsellni/features/shipping/presentation/ship_tracking_screen.dart';
 import 'package:tawsellni/features/shipping/presentation/widgets/ship_map.dart';
 import 'package:tawsellni/features/shipping/providers/shipment_providers.dart';
@@ -208,6 +211,53 @@ void main() {
     await tester.pump();
 
     expect(find.byType(LoadingSkeleton), findsOneWidget);
+  });
+
+  testWidgets('the captain sees the recipient and delivery address',
+      (WidgetTester tester) async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+    final Shipment shipment = await repository.createShipment(
+      ShipmentBookingDraft(
+        from: maadiStreet(),
+        to: maadiStreet(label: 'شارع 9، المعادي'),
+        tier: RideTier.intra,
+        size: ShipmentSize.small,
+        vehicleKey: 'bike',
+        vehicleLabel: 'دراجة',
+        paymentMethod: 'cash',
+        quote: const ShipQuote(
+          sizeFee: 5,
+          distanceFee: 15,
+          addOnsFee: 0,
+          codFee: 0,
+          tierMultiplier: 1,
+          serviceFee: 5,
+          total: 25,
+          distanceKm: 0.4,
+        ),
+        senderName: 'أحمد علي',
+        senderPhone: '01000000001',
+        recipientName: 'منى حسن',
+        recipientPhone: '01000000002',
+        building: '12',
+        apartment: '4',
+        floor: '3',
+        deliveryNotes: 'اتصل قبل الوصول',
+      ),
+    );
+    final ProviderContainer container = shipContainer(repository: repository);
+    await _pumpTracking(tester, container, shipment.id);
+
+    expect(find.byKey(const ValueKey<String>('ship-contacts-card')), findsOneWidget);
+    expect(find.text('منى حسن'), findsOneWidget);
+    expect(find.text('01000000002'), findsOneWidget);
+    expect(find.textContaining('مبنى 12'), findsOneWidget);
+    expect(find.textContaining('دور 3'), findsOneWidget);
+    expect(find.textContaining('شقة 4'), findsOneWidget);
+    expect(find.text('اتصل قبل الوصول'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ship-recipient-call')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ship-recipient-whatsapp')), findsOneWidget);
   });
 
   testWidgets('the price of the shipment is on the status card',

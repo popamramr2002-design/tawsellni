@@ -26,7 +26,9 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       'id, status, tier, package_size, pickup_address, pickup_lat, pickup_lng, '
       'drop_address, drop_lat, drop_lng, vehicle_type, payment_method, price, '
       'add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
-      'proof_signature_url, cancel_reason, updated_at';
+      'proof_signature_url, cancel_reason, updated_at, sender_name, '
+      'sender_phone, recipient_name, recipient_phone, building, apartment, '
+      'floor, delivery_notes';
 
   final Map<String, ShipmentCarrier> _carrierCache = <String, ShipmentCarrier>{};
 
@@ -78,6 +80,14 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           'price': draft.quote.total,
           'payment_method': draft.paymentMethod,
           'scheduled_at': draft.scheduledAt?.toUtc().toIso8601String(),
+          'sender_name': draft.senderName,
+          'sender_phone': draft.senderPhone,
+          'recipient_name': draft.recipientName,
+          'recipient_phone': draft.recipientPhone,
+          'building': draft.building,
+          'apartment': draft.apartment,
+          'floor': draft.floor,
+          'delivery_notes': draft.deliveryNotes,
           'status': ShipmentStatus.pending.dbValue,
         })
         .select(_shipmentColumns)
@@ -139,6 +149,14 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       proofSignatureUrl:
           row['proof_signature_url'] == null ? null : '${row['proof_signature_url']}',
       notes: '${row['cancel_reason'] ?? ''}',
+      senderName: '${row['sender_name'] ?? ''}',
+      senderPhone: '${row['sender_phone'] ?? ''}',
+      recipientName: '${row['recipient_name'] ?? ''}',
+      recipientPhone: '${row['recipient_phone'] ?? ''}',
+      building: '${row['building'] ?? ''}',
+      apartment: '${row['apartment'] ?? ''}',
+      floor: '${row['floor'] ?? ''}',
+      deliveryNotes: '${row['delivery_notes'] ?? ''}',
       serviceFee: 0,
     );
   }
