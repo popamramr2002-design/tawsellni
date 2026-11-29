@@ -50,3 +50,8 @@ admin/public/app/
 /artifacts/
 /.logs/
 /supabase/.temp/
+
+# Build artifacts (APKs)
+apk/*.apk
+apk/*.zip
+*.apk
