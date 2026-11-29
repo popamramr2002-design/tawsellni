@@ -73,7 +73,13 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
       // ---- Ride ----
       // Part I: `/ride` keeps working for old links but opens the in-city
       // product; the two real entry points are `/ride/intra` and `/ride/inter`.
-      GoRoute(path: AppRoutes.ride, redirect: (_, __) => AppRoutes.rideIntra),
+      GoRoute(
+        path: AppRoutes.ride,
+        builder: (_, GoRouterState state) => RideBookingScreen(
+          referenceId: routeReferenceId(state),
+          mode: RideMode.any,
+        ),
+      ),
       GoRoute(
         path: AppRoutes.rideIntra,
         builder: (_, GoRouterState state) => RideBookingScreen(

@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tier_badge.dart';
@@ -104,6 +105,8 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
                 onPickFrom: () => _pick(isFrom: true),
                 onPickTo: () => _pick(isFrom: false),
               ),
+              AppSpacing.h16,
+              _ContactsSection(),
               if (tier != null) ...<Widget>[
                 AppSpacing.h12,
                 Row(
@@ -231,6 +234,14 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               quote: quote,
               addOnKeys: draft.addOnKeys,
               scheduledAt: draft.scheduledAt,
+              senderName: draft.senderName,
+              senderPhone: draft.senderPhone,
+              recipientName: draft.recipientName,
+              recipientPhone: draft.recipientPhone,
+              building: draft.building,
+              apartment: draft.apartment,
+              floor: draft.floor,
+              deliveryNotes: draft.deliveryNotes,
             ),
           );
       if (!mounted) return;
@@ -381,6 +392,96 @@ class _PlaceRow extends StatelessWidget {
             const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ContactsSection extends ConsumerWidget {
+  const _ContactsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ShipmentBookingState draft = ref.watch(shipBookingProvider);
+    final ShipmentBookingController c = ref.read(shipBookingProvider.notifier);
+    return AppCard(
+      semanticLabel: 'بيانات المرسل والمستلم',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('بيانات المرسل', style: AppTextStyles.h4(AppColors.textPrimary)),
+          AppSpacing.h8,
+          AppTextField(
+            fieldKey: const ValueKey<String>('ship-sender-name'),
+            label: 'اسم المرسل',
+            initialValue: draft.senderName,
+            onChanged: c.setSenderName,
+          ),
+          AppSpacing.h8,
+          AppTextField(
+            fieldKey: const ValueKey<String>('ship-sender-phone'),
+            label: 'جوال المرسل',
+            initialValue: draft.senderPhone,
+            keyboardType: TextInputType.phone,
+            onChanged: c.setSenderPhone,
+          ),
+          AppSpacing.h12,
+          Text('بيانات المستلم', style: AppTextStyles.h4(AppColors.textPrimary)),
+          AppSpacing.h8,
+          AppTextField(
+            fieldKey: const ValueKey<String>('ship-recipient-name'),
+            label: 'اسم المستلم',
+            initialValue: draft.recipientName,
+            onChanged: c.setRecipientName,
+          ),
+          AppSpacing.h8,
+          AppTextField(
+            fieldKey: const ValueKey<String>('ship-recipient-phone'),
+            label: 'جوال المستلم',
+            initialValue: draft.recipientPhone,
+            keyboardType: TextInputType.phone,
+            onChanged: c.setRecipientPhone,
+          ),
+          AppSpacing.h12,
+          Text('تفاصيل عنوان التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
+          AppSpacing.h8,
+          AppTextField(
+            fieldKey: const ValueKey<String>('ship-building'),
+            label: 'رقم المبنى/العمارة',
+            initialValue: draft.building,
+            onChanged: c.setBuilding,
+          ),
+          AppSpacing.h8,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: AppTextField(
+                  fieldKey: const ValueKey<String>('ship-floor'),
+                  label: 'الدور',
+                  initialValue: draft.floor,
+                  onChanged: c.setFloor,
+                ),
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: AppTextField(
+                  fieldKey: const ValueKey<String>('ship-apartment'),
+                  label: 'رقم الشقة',
+                  initialValue: draft.apartment,
+                  onChanged: c.setApartment,
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          AppTextField(
+            fieldKey: const ValueKey<String>('ship-delivery-notes'),
+            label: 'ملاحظات للمندوب',
+            initialValue: draft.deliveryNotes,
+            maxLines: 3,
+            onChanged: c.setDeliveryNotes,
+          ),
+        ],
       ),
     );
   }

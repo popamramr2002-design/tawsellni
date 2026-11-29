@@ -22,6 +22,10 @@ Widget navigationApp({
         routes: <RouteBase>[
           GoRoute(path: '/home', builder: (_, __) => home),
           GoRoute(
+            path: '/ride',
+            builder: (_, __) => const Scaffold(body: Text('marker-ride')),
+          ),
+          GoRoute(
             path: '/ride/intra',
             builder: (_, __) => const Scaffold(body: Text('marker-ride-intra')),
           ),

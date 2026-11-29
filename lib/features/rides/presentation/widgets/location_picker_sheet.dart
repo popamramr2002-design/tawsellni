@@ -131,29 +131,41 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   }
 
   /// «الأحياء» / «الخريطة» — two tabs, one picker.
-  Widget _viewSwitcher() => Row(
-        children: <Widget>[
-          Expanded(
-            child: _ViewTab(
-              id: 'list',
-              label: 'الأحياء',
-              icon: Icons.list_alt_rounded,
-              active: !_mapView,
-              onTap: () => setState(() => _mapView = false),
-            ),
+  ///
+  /// Inside-the-city rides may only pick a destination in the same governorate,
+  /// so the free-form map tab (which could land anywhere) is hidden there once
+  /// a pickup exists; the rider must switch to «توصيل → خارج المدينة» for a
+  /// cross-city point.
+  bool get _mapAllowed =>
+      !(widget.mode == LocationPickerMode.intra &&
+          (widget.origin?.governorateId ?? '').isNotEmpty);
+
+  Widget _viewSwitcher() {
+    if (!_mapAllowed) return const SizedBox.shrink();
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: _ViewTab(
+            id: 'list',
+            label: 'الأحياء',
+            icon: Icons.list_alt_rounded,
+            active: !_mapView,
+            onTap: () => setState(() => _mapView = false),
           ),
-          AppSpacing.w8,
-          Expanded(
-            child: _ViewTab(
-              id: 'map',
-              label: 'الخريطة',
-              icon: Icons.map_rounded,
-              active: _mapView,
-              onTap: () => setState(() => _mapView = true),
-            ),
+        ),
+        AppSpacing.w8,
+        Expanded(
+          child: _ViewTab(
+            id: 'map',
+            label: 'الخريطة',
+            icon: Icons.map_rounded,
+            active: _mapView,
+            onTap: () => setState(() => _mapView = true),
           ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 
   List<Widget> _listBody(
     AsyncValue<List<Governorate>> governorates,

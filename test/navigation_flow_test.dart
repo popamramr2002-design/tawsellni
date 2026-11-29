@@ -7,13 +7,13 @@ import 'support/navigation_harness.dart';
 /// Part I — one card opens one screen, the drawer opens another, and Back
 /// returns to Home instead of walking through every service.
 void main() {
-  testWidgets('Home card → intra screen → back → Home', (WidgetTester tester) async {
+  testWidgets('Home card → delivery screen → back → Home', (WidgetTester tester) async {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
 
-    await tester.tap(find.byKey(const ValueKey<String>('home-card-intra')));
+    await tester.tap(find.byKey(const ValueKey<String>('home-card-delivery')));
     await tester.pumpAndSettle();
-    expect(find.text('marker-ride-intra'), findsOneWidget);
+    expect(find.text('marker-ride'), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();

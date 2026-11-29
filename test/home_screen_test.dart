@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
 
-    for (final String id in <String>['intra', 'inter', 'ship']) {
+    for (final String id in <String>['delivery', 'ship']) {
       expect(find.byKey(ValueKey<String>('home-card-$id')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey<String>('home-card-grocery')), findsNothing);
@@ -25,8 +25,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.byKey(const ValueKey<String>('home-card-school')), findsOneWidget);
-    expect(find.text('نقل داخل المدينة'), findsOneWidget);
-    expect(find.text('نقل خارج المدينة'), findsOneWidget);
+    expect(find.text('توصيل'), findsOneWidget);
     expect(find.text('نقل مدرسي'), findsOneWidget);
     // No service grid and no mixed booking form on Home any more.
     expect(find.byKey(const ValueKey<String>('ride-from-field')), findsNothing);

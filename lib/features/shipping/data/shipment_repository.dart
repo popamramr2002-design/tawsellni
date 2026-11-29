@@ -16,6 +16,14 @@ class ShipmentBookingDraft {
     required this.quote,
     this.addOnKeys = const <String>{},
     this.scheduledAt,
+    this.senderName = '',
+    this.senderPhone = '',
+    this.recipientName = '',
+    this.recipientPhone = '',
+    this.building = '',
+    this.apartment = '',
+    this.floor = '',
+    this.deliveryNotes = '',
   });
 
   final RidePlace from;
@@ -28,6 +36,14 @@ class ShipmentBookingDraft {
   final ShipQuote quote;
   final Set<String> addOnKeys;
   final DateTime? scheduledAt;
+  final String senderName;
+  final String senderPhone;
+  final String recipientName;
+  final String recipientPhone;
+  final String building;
+  final String apartment;
+  final String floor;
+  final String deliveryNotes;
 }
 
 /// Storage boundary of the two Step 7 screens.

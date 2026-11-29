@@ -39,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>(RideBookingScreen.screenKey)), findsOneWidget);
-    expect(find.text('اطلب رحلتك'), findsOneWidget);
+    expect(find.text('توصيل'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('ride-from-field')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-to-field')), findsOneWidget);
     expect(_ctaEnabled(tester), isFalse);
@@ -91,7 +91,7 @@ void main() {
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
-    expect(find.text('بين المحافظات'), findsOneWidget);
+    expect(find.text('خارج المدينة'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsNothing);

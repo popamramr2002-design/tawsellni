@@ -226,6 +226,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'drawer_switch_language': 'English',
   'drawer_ship': 'الشحن',
   'drawer_grocery': 'البقالة',
+  'ride_delivery': 'توصيل',
   'ride_intra': 'نقل داخل المدينة',
   'ride_inter': 'نقل خارج المدينة',
   'ride_intra_desc': 'داخل الحي والمناطق المجاورة',

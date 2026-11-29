@@ -76,20 +76,12 @@ class HomeScreen extends ConsumerWidget {
             crossAxisSpacing: AppSpacing.s12,
             children: <Widget>[
               _ServiceTile(
-                id: 'intra',
+                id: 'delivery',
                 icon: Icons.local_taxi_rounded,
-                title: l10n.t('ride_intra'),
-                subtitle: l10n.t('ride_intra_desc'),
+                title: 'توصيل',
+                subtitle: 'داخل المدينة وخارجها',
                 color: AppColors.primary,
-                onTap: () => context.push(AppRoutes.rideIntra),
-              ),
-              _ServiceTile(
-                id: 'inter',
-                icon: Icons.add_road_rounded,
-                title: l10n.t('ride_inter'),
-                subtitle: l10n.t('ride_inter_desc'),
-                color: AppColors.primaryDark,
-                onTap: () => context.push(AppRoutes.rideInter),
+                onTap: () => context.push(AppRoutes.ride),
               ),
               _ServiceTile(
                 id: 'ship',

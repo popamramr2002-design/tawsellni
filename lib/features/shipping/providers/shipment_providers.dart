@@ -95,6 +95,14 @@ class ShipmentBookingState {
     this.scheduleMode = ShipScheduleMode.now,
     this.scheduledAt,
     this.paymentMethod,
+    this.senderName = '',
+    this.senderPhone = '',
+    this.recipientName = '',
+    this.recipientPhone = '',
+    this.building = '',
+    this.apartment = '',
+    this.floor = '',
+    this.deliveryNotes = '',
   });
 
   final RidePlace from;
@@ -108,6 +116,14 @@ class ShipmentBookingState {
   final ShipScheduleMode scheduleMode;
   final DateTime? scheduledAt;
   final String? paymentMethod;
+  final String senderName;
+  final String senderPhone;
+  final String recipientName;
+  final String recipientPhone;
+  final String building;
+  final String apartment;
+  final String floor;
+  final String deliveryNotes;
 
   bool get hasRoute => !from.isEmpty && !to.isEmpty;
 
@@ -122,6 +138,14 @@ class ShipmentBookingState {
     ShipScheduleMode? scheduleMode,
     Object? scheduledAt = _sentinel,
     Object? paymentMethod = _sentinel,
+    String? senderName,
+    String? senderPhone,
+    String? recipientName,
+    String? recipientPhone,
+    String? building,
+    String? apartment,
+    String? floor,
+    String? deliveryNotes,
   }) =>
       ShipmentBookingState(
         from: from ?? this.from,
@@ -135,6 +159,14 @@ class ShipmentBookingState {
         paymentMethod: identical(paymentMethod, _sentinel)
             ? this.paymentMethod
             : paymentMethod as String?,
+        senderName: senderName ?? this.senderName,
+        senderPhone: senderPhone ?? this.senderPhone,
+        recipientName: recipientName ?? this.recipientName,
+        recipientPhone: recipientPhone ?? this.recipientPhone,
+        building: building ?? this.building,
+        apartment: apartment ?? this.apartment,
+        floor: floor ?? this.floor,
+        deliveryNotes: deliveryNotes ?? this.deliveryNotes,
       );
 
   static const Object _sentinel = Object();
@@ -177,6 +209,15 @@ class ShipmentBookingController extends Notifier<ShipmentBookingState> {
       );
 
   void setPaymentMethod(String? code) => state = state.copyWith(paymentMethod: code);
+
+  void setSenderName(String v) => state = state.copyWith(senderName: v);
+  void setSenderPhone(String v) => state = state.copyWith(senderPhone: v);
+  void setRecipientName(String v) => state = state.copyWith(recipientName: v);
+  void setRecipientPhone(String v) => state = state.copyWith(recipientPhone: v);
+  void setBuilding(String v) => state = state.copyWith(building: v);
+  void setApartment(String v) => state = state.copyWith(apartment: v);
+  void setFloor(String v) => state = state.copyWith(floor: v);
+  void setDeliveryNotes(String v) => state = state.copyWith(deliveryNotes: v);
 
   void reset() => state = ShipmentBookingState(
         addOnKeys: ShipmentAddOnCatalog.defaultsFor(RideTier.intra),

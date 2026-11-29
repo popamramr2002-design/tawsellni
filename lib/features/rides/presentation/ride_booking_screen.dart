@@ -49,22 +49,30 @@ class RideBookingScreen extends ConsumerStatefulWidget {
 
 class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   bool _submitting = false;
+  late RideMode _mode = widget.mode;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  void _setMode(RideMode mode) {
+    if (mode == _mode) return;
+    setState(() => _mode = mode);
+    ref.read(rideBookingProvider.notifier).reset();
+  }
 
   @override
   Widget build(BuildContext context) {
     final RideBookingState draft = ref.watch(rideBookingProvider);
-    final RideTier? tier = ref.watch(bookingModeTierProvider(widget.mode));
-    final RideQuote? quote = ref.watch(bookingModeQuoteProvider(widget.mode));
-    final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(widget.mode));
+    final RideTier? tier = ref.watch(bookingModeTierProvider(_mode));
+    final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
+    final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
     final bool canOrder = draft.hasRoute && draft.paymentMethod != null && vehicle != null;
-    final String title = switch (widget.mode) {
-      RideMode.any => context.l10n.t('rideBookingTitle'),
-      RideMode.intra => context.l10n.t('ride_intra'),
-      RideMode.inter => context.l10n.t('ride_inter'),
-    };
+    final String title = 'توصيل';
 
     return ServiceScaffold(
-      serviceId: 'ride_${widget.mode.name}',
+      serviceId: 'ride_${_mode.name}',
       title: title,
       screenKey: const ValueKey<String>(RideBookingScreen.screenKey),
       body: SafeArea(
@@ -76,20 +84,11 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                 children: <Widget>[
                   RideMap(from: draft.from, to: draft.to, height: 180),
                   AppSpacing.h12,
-                  if (widget.mode != RideMode.any)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: StatusBadge(
-                        key: const ValueKey<String>('ride-mode-badge'),
-                        label: title,
-                        icon: widget.mode == RideMode.intra
-                            ? Icons.location_city_rounded
-                            : Icons.add_road_rounded,
-                        color: widget.mode == RideMode.intra
-                            ? AppColors.primary
-                            : AppColors.primaryDark,
-                      ),
-                    ),
+                  // Segmented control: inside vs outside the city, in one tab.
+                  _ModeToggle(
+                    mode: _mode,
+                    onChanged: _setMode,
+                  ),
                   AppSpacing.h16,
                   _RouteCard(
                     from: draft.from,
@@ -123,7 +122,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     ),
                   ],
                   AppSpacing.h16,
-                  if (tier != null) _VehicleSelector(mode: widget.mode),
+                  if (tier != null) _VehicleSelector(mode: _mode),
                   if (tier != null) AppSpacing.h16,
                   // The eleven safety switches live on `/settings/safety` (and
                   // the captain/rider profile menus). Rendering them inline made
@@ -164,7 +163,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RidePlace? place = await showRideLocationPicker(
       context,
       title: context.l10n.t(isFrom ? 'rideFrom' : 'rideTo'),
-      mode: switch (widget.mode) {
+      mode: switch (_mode) {
         RideMode.any => LocationPickerMode.any,
         RideMode.intra => LocationPickerMode.intra,
         RideMode.inter => LocationPickerMode.inter,
@@ -182,8 +181,8 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
 
   Future<void> _submit() async {
     final RideBookingState draft = ref.read(rideBookingProvider);
-    final RideQuote? quote = ref.read(bookingModeQuoteProvider(widget.mode));
-    final RideVehicle? vehicle = ref.read(bookingModeVehicleProvider(widget.mode));
+    final RideQuote? quote = ref.read(bookingModeQuoteProvider(_mode));
+    final RideVehicle? vehicle = ref.read(bookingModeVehicleProvider(_mode));
     if (quote == null || vehicle == null || !draft.hasRoute) return;
 
     setState(() => _submitting = true);
@@ -312,6 +311,86 @@ class _PlaceRow extends StatelessWidget {
 }
 
 /// One row that opens the safety settings instead of inlining all of them.
+class _ModeToggle extends StatelessWidget {
+  const _ModeToggle({required this.mode, required this.onChanged});
+
+  final RideMode mode;
+  final ValueChanged<RideMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.s4),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: _ModeChip(
+              key: const ValueKey<String>('ride-mode-intra'),
+              label: 'داخل المدينة',
+              icon: Icons.location_city_rounded,
+              selected: mode != RideMode.inter,
+              onTap: () => onChanged(RideMode.intra),
+            ),
+          ),
+          AppSpacing.w8,
+          Expanded(
+            child: _ModeChip(
+              key: const ValueKey<String>('ride-mode-inter'),
+              label: 'خارج المدينة',
+              icon: Icons.add_road_rounded,
+              selected: mode == RideMode.inter,
+              onTap: () => onChanged(RideMode.inter),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeChip extends StatelessWidget {
+  const _ModeChip({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadius.mdAll,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : Colors.transparent,
+          borderRadius: AppRadius.mdAll,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 18, color: selected ? Colors.white : AppColors.textSecondary),
+            AppSpacing.w8,
+            Text(
+              label,
+              style: AppTextStyles.body13(
+                selected ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _SafetyLink extends StatelessWidget {
   const _SafetyLink();
 

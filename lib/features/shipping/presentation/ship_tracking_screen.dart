@@ -79,6 +79,8 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
       children: <Widget>[
         ShipMap(from: shipment.from, to: shipment.to, carrier: shipment.carrier, height: 240),
         AppSpacing.h16,
+        _ContactsCard(shipment: shipment),
+        AppSpacing.h16,
         AppCard(
           semanticLabel: 'حالة الشحنة',
           child: Row(
@@ -222,6 +224,62 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+}
+
+class _ContactsCard extends StatelessWidget {
+  const _ContactsCard({required this.shipment});
+
+  final Shipment shipment;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasSender = shipment.senderName.isNotEmpty || shipment.senderPhone.isNotEmpty;
+    final bool hasRecipient =
+        shipment.recipientName.isNotEmpty || shipment.recipientPhone.isNotEmpty;
+    final bool hasAddress = shipment.building.isNotEmpty ||
+        shipment.apartment.isNotEmpty ||
+        shipment.floor.isNotEmpty ||
+        shipment.deliveryNotes.isNotEmpty;
+    if (!hasSender && !hasRecipient && !hasAddress) return const SizedBox.shrink();
+    return AppCard(
+      key: const ValueKey<String>('ship-contacts-card'),
+      semanticLabel: 'بيانات المرسل والمستلم',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (hasSender) ...<Widget>[
+            Text('المرسل', style: AppTextStyles.h4(AppColors.textPrimary)),
+            if (shipment.senderName.isNotEmpty)
+              Text(shipment.senderName, style: AppTextStyles.body13(AppColors.textSecondary)),
+            if (shipment.senderPhone.isNotEmpty)
+              Text(shipment.senderPhone, style: AppTextStyles.body13(AppColors.textSecondary)),
+            AppSpacing.h8,
+          ],
+          if (hasRecipient) ...<Widget>[
+            Text('المستلم', style: AppTextStyles.h4(AppColors.textPrimary)),
+            if (shipment.recipientName.isNotEmpty)
+              Text(shipment.recipientName, style: AppTextStyles.body13(AppColors.textSecondary)),
+            if (shipment.recipientPhone.isNotEmpty)
+              Text(shipment.recipientPhone, style: AppTextStyles.body13(AppColors.textSecondary)),
+            AppSpacing.h8,
+          ],
+          Text('عنوان التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
+          Text(
+            <String>[
+              if (shipment.building.isNotEmpty) 'مبنى ${shipment.building}',
+              if (shipment.floor.isNotEmpty) 'دور ${shipment.floor}',
+              if (shipment.apartment.isNotEmpty) 'شقة ${shipment.apartment}',
+            ].join(' • '),
+            style: AppTextStyles.body13(AppColors.textSecondary),
+          ),
+          if (shipment.deliveryNotes.isNotEmpty) ...<Widget>[
+            AppSpacing.h4,
+            Text(shipment.deliveryNotes, style: AppTextStyles.caption11(AppColors.textTertiary)),
+          ],
+        ],
+      ),
+    );
   }
 }
 

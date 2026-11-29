@@ -322,6 +322,14 @@ class Shipment {
     this.proofPhotoUrl,
     this.proofSignatureUrl,
     this.notes = '',
+    this.senderName = '',
+    this.senderPhone = '',
+    this.recipientName = '',
+    this.recipientPhone = '',
+    this.building = '',
+    this.apartment = '',
+    this.floor = '',
+    this.deliveryNotes = '',
   });
 
   final String id;
@@ -350,6 +358,16 @@ class Shipment {
   final String? proofSignatureUrl;
   final String notes;
 
+  /// تفاصيل المرسل والمستلم وعنوان التسليم (للكابتن).
+  final String senderName;
+  final String senderPhone;
+  final String recipientName;
+  final String recipientPhone;
+  final String building;
+  final String apartment;
+  final String floor;
+  final String deliveryNotes;
+
   List<ShipmentStatus> get timeline => ShipmentTimeline.forTier(tier);
 
   int get stepIndex => ShipmentTimeline.indexOf(status, tier);
@@ -373,6 +391,14 @@ class Shipment {
     String? proofPhotoUrl,
     String? proofSignatureUrl,
     String? notes,
+    String? senderName,
+    String? senderPhone,
+    String? recipientName,
+    String? recipientPhone,
+    String? building,
+    String? apartment,
+    String? floor,
+    String? deliveryNotes,
   }) =>
       Shipment(
         id: id,
@@ -395,5 +421,13 @@ class Shipment {
         proofPhotoUrl: proofPhotoUrl ?? this.proofPhotoUrl,
         proofSignatureUrl: proofSignatureUrl ?? this.proofSignatureUrl,
         notes: notes ?? this.notes,
+        senderName: senderName ?? this.senderName,
+        senderPhone: senderPhone ?? this.senderPhone,
+        recipientName: recipientName ?? this.recipientName,
+        recipientPhone: recipientPhone ?? this.recipientPhone,
+        building: building ?? this.building,
+        apartment: apartment ?? this.apartment,
+        floor: floor ?? this.floor,
+        deliveryNotes: deliveryNotes ?? this.deliveryNotes,
       );
 }

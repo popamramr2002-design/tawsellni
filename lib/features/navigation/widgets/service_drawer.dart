@@ -241,8 +241,7 @@ class ServiceDrawer extends ConsumerWidget {
   final String currentService;
 
   static const List<DrawerEntry> services = <DrawerEntry>[
-    DrawerEntry('intra', Icons.local_taxi_rounded, 'ride_intra', AppRoutes.rideIntra),
-    DrawerEntry('inter', Icons.add_road_rounded, 'ride_inter', AppRoutes.rideInter),
+         DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.ride),
     DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
     DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
     DrawerEntry('courses', Icons.school_outlined, 'drawer_courses', AppRoutes.courses),
@@ -393,8 +392,9 @@ class LogoutDrawerItem extends ConsumerWidget {
 void _go(BuildContext context, String location, String currentService) {
   final GoRouter router = GoRouter.of(context);
   final String id = switch (location) {
-    AppRoutes.rideIntra => 'intra',
-    AppRoutes.rideInter => 'inter',
+    AppRoutes.ride => 'delivery',
+    AppRoutes.rideIntra => 'delivery',
+    AppRoutes.rideInter => 'delivery',
     AppRoutes.ship => 'ship',
     AppRoutes.market => 'market',
     AppRoutes.courses => 'courses',

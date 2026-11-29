@@ -33,7 +33,7 @@ void main() {
 
     // A rider anywhere in the app reaches a booking from the drawer: the three
     // transport services are no longer Home-only.
-    for (final String id in <String>['intra', 'inter', 'ship', 'market', 'courses', 'handyman']) {
+    for (final String id in <String>['delivery', 'ship', 'market', 'courses', 'handyman']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
     }
     // Home also names these services on its cards, so the labels are matched
@@ -42,8 +42,7 @@ void main() {
           of: find.byType(ServiceDrawer),
           matching: find.text(label),
         );
-    expect(inDrawer('نقل داخل المدينة'), findsOneWidget);
-    expect(inDrawer('نقل خارج المدينة'), findsOneWidget);
+    expect(inDrawer('توصيل'), findsOneWidget);
     expect(inDrawer('الشحن'), findsOneWidget);
     for (final String id in <String>['wallet', 'orders', 'notifications', 'settings']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
@@ -71,8 +70,7 @@ void main() {
     expect(materialOf('settings').color, Colors.transparent);
     // Nothing is active on Home, so no row is painted with the soft tint.
     for (final String id in <String>[
-      'intra',
-      'inter',
+      'delivery',
       'ship',
       'market',
       'courses',

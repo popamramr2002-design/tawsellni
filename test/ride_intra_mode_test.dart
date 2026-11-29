@@ -24,8 +24,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('ride-mode-badge')), findsOneWidget);
-    expect(find.text('نقل داخل المدينة'), findsWidgets);
+    expect(find.byKey(const ValueKey<String>('ride-mode-intra')), findsOneWidget);
+    expect(find.text('داخل المدينة'), findsWidgets);
     expect(find.text('داخل الحي'), findsOneWidget);
     expect(find.text('بين المحافظات'), findsNothing);
   });
