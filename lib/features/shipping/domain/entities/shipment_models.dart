@@ -74,9 +74,69 @@ extension ShipmentStatusX on ShipmentStatus {
       case 'cancelled':
       case 'expired':
         return ShipmentStatus.cancelled;
+      // 0054 adds `assigned` for the auction step. The rider-facing timeline
+      // still starts at `pending`; the carrier card and the payment banner are
+      // what tell the two apart, so no checkpoint appears before pickup.
+      case 'assigned':
+        return ShipmentStatus.pending;
       default:
         return ShipmentStatus.pending;
     }
+  }
+}
+
+/// How the freight value is settled between the captain, the platform and the
+/// recipient (migration 0054, `shipments.payment_status`).
+enum ShipmentPaymentStatus { pending, paidToPlatform, codToCarrier, codCollected, refunded }
+
+extension ShipmentPaymentStatusX on ShipmentPaymentStatus {
+  String get dbValue => switch (this) {
+        ShipmentPaymentStatus.pending => 'pending',
+        ShipmentPaymentStatus.paidToPlatform => 'paid_to_platform',
+        ShipmentPaymentStatus.codToCarrier => 'cod_to_carrier',
+        ShipmentPaymentStatus.codCollected => 'cod_collected',
+        ShipmentPaymentStatus.refunded => 'refunded',
+      };
+
+  String get label => switch (this) {
+        ShipmentPaymentStatus.pending => 'بانتظار دفع الكابتن',
+        ShipmentPaymentStatus.paidToPlatform => 'مدفوعة للمنصة',
+        ShipmentPaymentStatus.codToCarrier => 'الدفع عند الاستلام',
+        ShipmentPaymentStatus.codCollected => 'تم تحصيل المبلغ',
+        ShipmentPaymentStatus.refunded => 'مستردّة',
+      };
+
+  /// The captain still owes the platform for this shipment.
+  bool get awaitsPayment => this == ShipmentPaymentStatus.pending;
+
+  /// The recipient pays the captain on delivery.
+  bool get isCod =>
+      this == ShipmentPaymentStatus.codToCarrier || this == ShipmentPaymentStatus.codCollected;
+
+  static ShipmentPaymentStatus fromDb(Object? value) {
+    for (final ShipmentPaymentStatus status in ShipmentPaymentStatus.values) {
+      if (status.dbValue == '$value') return status;
+    }
+    return ShipmentPaymentStatus.pending;
+  }
+}
+
+/// Which side pays for the freight (0054, `shipments.payment_channel`).
+enum ShipmentPaymentChannel { wallet, cod }
+
+extension ShipmentPaymentChannelX on ShipmentPaymentChannel {
+  String get dbValue => name;
+
+  String get label => switch (this) {
+        ShipmentPaymentChannel.wallet => 'محفظة الكابتن',
+        ShipmentPaymentChannel.cod => 'الدفع عند الاستلام',
+      };
+
+  static ShipmentPaymentChannel? fromDb(Object? value) {
+    for (final ShipmentPaymentChannel channel in ShipmentPaymentChannel.values) {
+      if (channel.dbValue == '$value') return channel;
+    }
+    return null;
   }
 }
 
@@ -330,6 +390,14 @@ class Shipment {
     this.apartment = '',
     this.floor = '',
     this.deliveryNotes = '',
+    this.carrierId = '',
+    this.assignedAt,
+    this.paymentStatus = ShipmentPaymentStatus.pending,
+    this.paymentChannel,
+    this.paymentDeadline,
+    this.codAmount,
+    this.platformFee,
+    this.codCollectedAt,
   });
 
   final String id;
@@ -368,6 +436,28 @@ class Shipment {
   final String floor;
   final String deliveryNotes;
 
+  /// The captain who won the auction, even before the carrier card resolves.
+  final String carrierId;
+
+  /// Auction / settlement state (0054).
+  final DateTime? assignedAt;
+  final ShipmentPaymentStatus paymentStatus;
+  final ShipmentPaymentChannel? paymentChannel;
+  final DateTime? paymentDeadline;
+  final double? codAmount;
+  final double? platformFee;
+  final DateTime? codCollectedAt;
+
+  /// True when the signed-in captain is the one holding this parcel.
+  bool isCarriedBy(String? userId) => userId != null && carrierId == userId;
+
+  /// True while the captain still owes the platform and the grace has not run out.
+  bool get awaitsWalletPayment =>
+      paymentStatus == ShipmentPaymentStatus.pending && paymentChannel == ShipmentPaymentChannel.wallet;
+
+  /// The amount the recipient hands over on delivery.
+  double get collectOnDelivery => codAmount ?? price;
+
   List<ShipmentStatus> get timeline => ShipmentTimeline.forTier(tier);
 
   int get stepIndex => ShipmentTimeline.indexOf(status, tier);
@@ -399,6 +489,14 @@ class Shipment {
     String? apartment,
     String? floor,
     String? deliveryNotes,
+    String? carrierId,
+    Object? assignedAt = _sentinel,
+    ShipmentPaymentStatus? paymentStatus,
+    Object? paymentChannel = _sentinel,
+    Object? paymentDeadline = _sentinel,
+    Object? codAmount = _sentinel,
+    Object? platformFee = _sentinel,
+    Object? codCollectedAt = _sentinel,
   }) =>
       Shipment(
         id: id,
@@ -429,5 +527,21 @@ class Shipment {
         apartment: apartment ?? this.apartment,
         floor: floor ?? this.floor,
         deliveryNotes: deliveryNotes ?? this.deliveryNotes,
+        carrierId: carrierId ?? this.carrierId,
+        assignedAt: identical(assignedAt, _sentinel) ? this.assignedAt : assignedAt as DateTime?,
+        paymentStatus: paymentStatus ?? this.paymentStatus,
+        paymentChannel: identical(paymentChannel, _sentinel)
+            ? this.paymentChannel
+            : paymentChannel as ShipmentPaymentChannel?,
+        paymentDeadline:
+            identical(paymentDeadline, _sentinel) ? this.paymentDeadline : paymentDeadline as DateTime?,
+        codAmount:
+            identical(codAmount, _sentinel) ? this.codAmount : (codAmount as num?)?.toDouble(),
+        platformFee:
+            identical(platformFee, _sentinel) ? this.platformFee : (platformFee as num?)?.toDouble(),
+        codCollectedAt:
+            identical(codCollectedAt, _sentinel) ? this.codCollectedAt : codCollectedAt as DateTime?,
       );
+
+  static const Object _sentinel = Object();
 }

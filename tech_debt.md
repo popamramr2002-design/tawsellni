@@ -1638,13 +1638,12 @@ route opens it. Either fold its promo strip into `CaptainDashboardScreen` and
 delete it, or bring it back as `/captain/feed`; doing neither leaves dead UI in
 the tree.
 
-## DEBT-058 — captains have no shipment feed
+## DEBT-058 — captains have no shipment feed — **closed (Part K)**
 
-`/captain/ship-requests` exists, is in the drawer and has its three filters, but
-the backend exposes only `watchShipment(id)` and `watchCurrentShipment()`: there
-is no query that lists the shipments waiting for a carrier, and `Shipment` has
-no `fromMap` yet. Until `shipments` gets a captain RLS policy and the repository
-a list method, the screen shows the honest empty state (`captain_ship_empty`).
+Closed by migration 0054 and `SupabaseShipmentRepository.watchAvailableShipments`:
+`/captain/ship-requests` now lists `pending` parcels with no carrier, a captain
+read policy exposes exactly those rows, and `captain_accept_shipment` locks the
+row (`for update skip locked`) so only the first tap wins.
 
 ## DEBT-059 — `trips` carries no `service_type_id`
 
@@ -1668,3 +1667,32 @@ ships). `ParentShell` and `AdminShell` in `lib/core/router/shells.dart` are stil
 `StatefulShellRoute.indexedStack` with an `AppNavigationBar` over placeholder
 screens, behind `use_new_shells`. When Parent and Admin get real screens they
 should adopt the drawer, and `AppNavigationBar`/`ShellTab` can then be deleted.
+
+## DEBT-063 — the auction still has three operational gaps
+
+The auction itself works end to end in code (0054 + repository + captain screen +
+tracking banner), but three pieces of operations are missing:
+
+1. **No «شحناتي» tab.** `assigned` / `in_progress` on the captain screen still
+   explain where the parcel went instead of listing it. The captain reaches the
+   parcel through the accept flow and through that shipment's tracking link, not
+   from a list.
+2. **No admin screen for the two settings.** `shipment_payment_grace_minutes`
+   and `shipment_platform_fee_percent` live in `app_settings`; an admin edits
+   them in the SQL editor today.
+3. **Deadlines need pg_cron.** `check_shipment_payment_deadlines()` is scheduled
+   only when the extension exists. A project without pg_cron keeps `pending`
+   assignments forever (the captain can still pay; the parcel is just never
+   returned to the auction automatically).
+
+## DEBT-064 — COD settlement books the commission before the cash is banked
+
+`captain_collect_cod` marks the parcel delivered, records `cod_collected` and
+debits the platform commission from the captain's wallet immediately. That
+matches the «captain holds the cash» model, but it has two consequences nobody
+has designed yet:
+
+* the wallet may go **negative** (a debt the next top-up clears) — intentional,
+  so a delivery is never blocked, but the wallet screen does not explain it;
+* there is no refund, dispute or `cod_collected → refunded` path, and no proof of
+  the cash handover beyond the delivered checkpoint.

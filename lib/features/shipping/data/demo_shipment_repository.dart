@@ -153,6 +153,13 @@ class DemoShipmentRepository implements ShipmentRepository {
       apartment: draft.apartment,
       floor: draft.floor,
       deliveryNotes: draft.deliveryNotes,
+      paymentChannel: draft.paymentChannel,
+      paymentStatus: draft.paymentChannel == ShipmentPaymentChannel.cod
+          ? ShipmentPaymentStatus.codToCarrier
+          : ShipmentPaymentStatus.pending,
+      codAmount: draft.paymentChannel == ShipmentPaymentChannel.cod
+          ? draft.quote.total
+          : null,
       transitions: <ShipmentStatus, DateTime>{ShipmentStatus.pending: DateTime.now()},
       createdAt: DateTime.now(),
     );
@@ -174,6 +181,98 @@ class DemoShipmentRepository implements ShipmentRepository {
       notes: reason ?? shipment.notes,
     ));
     if (_currentId == shipmentId) _currentId = null;
+  }
+
+  @override
+  Stream<List<Shipment>> watchAvailableShipments() async* {
+    List<Shipment> open() => <Shipment>[
+          for (final Shipment shipment in _shipments.values)
+            if (shipment.status == ShipmentStatus.pending && shipment.carrierId.isEmpty) shipment,
+        ];
+
+    yield open();
+    yield* _controller.stream.map((Shipment _) => open());
+  }
+
+  @override
+  Future<ShipmentActionOutcome> acceptShipment(String shipmentId) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null ||
+        shipment.status != ShipmentStatus.pending ||
+        shipment.carrierId.isNotEmpty) {
+      return const ShipmentActionOutcome(
+        error: 'shipment_not_available',
+        message: 'الشحنة غير متاحة أو تم إسنادها بالفعل',
+      );
+    }
+    final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
+    final Shipment assigned = shipment.copyWith(
+      carrierId: demoCarrier.id,
+      carrier: demoCarrier,
+      assignedAt: DateTime.now(),
+      paymentStatus:
+          cod ? ShipmentPaymentStatus.codToCarrier : ShipmentPaymentStatus.paidToPlatform,
+      codAmount: cod ? shipment.collectOnDelivery : null,
+    );
+    _put(assigned);
+    return ShipmentActionOutcome(
+      ok: true,
+      paymentStatus: assigned.paymentStatus,
+      walletBalance: 500,
+      amountDue: 0,
+      codAmount: cod ? assigned.collectOnDelivery : null,
+    );
+  }
+
+  @override
+  Future<ShipmentActionOutcome> payShipment(String shipmentId) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null ||
+        shipment.carrierId.isEmpty ||
+        shipment.paymentStatus != ShipmentPaymentStatus.pending) {
+      return const ShipmentActionOutcome(error: 'not_found_or_paid');
+    }
+    final Shipment paid = shipment.copyWith(
+      paymentStatus: ShipmentPaymentStatus.paidToPlatform,
+      paymentChannel: ShipmentPaymentChannel.wallet,
+    );
+    _put(paid);
+    return ShipmentActionOutcome(
+      ok: true,
+      paymentStatus: paid.paymentStatus,
+      walletBalance: 500 - paid.price,
+    );
+  }
+
+  @override
+  Future<ShipmentActionOutcome> collectCod(String shipmentId) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null || shipment.paymentStatus != ShipmentPaymentStatus.codToCarrier) {
+      return const ShipmentActionOutcome(error: 'not_cod_or_not_yours');
+    }
+    final DateTime now = DateTime.now();
+    final Map<ShipmentStatus, DateTime> transitions =
+        Map<ShipmentStatus, DateTime>.from(shipment.transitions)
+          ..[ShipmentStatus.delivered] = now;
+    final double fee = (shipment.collectOnDelivery * 0.15 * 100).round() / 100;
+    final Shipment delivered = shipment.copyWith(
+      status: ShipmentStatus.delivered,
+      paymentStatus: ShipmentPaymentStatus.codCollected,
+      platformFee: fee,
+      codCollectedAt: now,
+      deliveredAt: now,
+      transitions: transitions,
+      proofPhotoUrl: 'demo://proof/${shipment.id}.jpg',
+    );
+    _put(delivered);
+    if (_currentId == shipmentId) _currentId = null;
+    return ShipmentActionOutcome(
+      ok: true,
+      paymentStatus: delivered.paymentStatus,
+      codAmount: delivered.collectOnDelivery,
+      platformFee: fee,
+      walletBalance: 500 - fee,
+    );
   }
 
   /// Moves the shipment one step along its tier timeline.

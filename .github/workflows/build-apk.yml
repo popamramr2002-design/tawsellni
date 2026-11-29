@@ -32,6 +32,8 @@ jobs:
         run: |
           set -o pipefail
           flutter build apk --release --split-per-abi \
+            --dart-define=ENV=production \
+            --dart-define=DEMO_MODE=false \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 2>&1 | tee build-split.log | tail -40
 
@@ -42,6 +44,8 @@ jobs:
         run: |
           set -o pipefail
           flutter build apk --release \
+            --dart-define=ENV=production \
+            --dart-define=DEMO_MODE=false \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 2>&1 | tee build-universal.log | tail -40
 

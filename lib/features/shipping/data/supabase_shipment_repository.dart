@@ -28,7 +28,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       'add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
       'proof_signature_url, cancel_reason, updated_at, sender_name, '
       'sender_phone, recipient_name, recipient_phone, building, apartment, '
-      'floor, delivery_notes';
+      'floor, delivery_notes, assigned_at, payment_status, payment_deadline, '
+      'payment_channel, cod_amount, platform_fee, cod_collected_at';
 
   final Map<String, ShipmentCarrier> _carrierCache = <String, ShipmentCarrier>{};
 
@@ -88,6 +89,17 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           'apartment': draft.apartment,
           'floor': draft.floor,
           'delivery_notes': draft.deliveryNotes,
+          // 0054: the parcel enters the auction unassigned. `payment_method`
+          // keeps the rider's chosen method code; the settlement channel is a
+          // separate column, and COD rows start as `cod_to_carrier` so the
+          // captain's accept RPC never touches their wallet.
+          'payment_channel': draft.paymentChannel.dbValue,
+          'payment_status': draft.paymentChannel == ShipmentPaymentChannel.cod
+              ? ShipmentPaymentStatus.codToCarrier.dbValue
+              : ShipmentPaymentStatus.pending.dbValue,
+          'cod_amount': draft.paymentChannel == ShipmentPaymentChannel.cod
+              ? draft.quote.total
+              : null,
           'status': ShipmentStatus.pending.dbValue,
         })
         .select(_shipmentColumns)
@@ -113,6 +125,49 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       'status': ShipmentStatus.cancelled.dbValue,
       if (reason != null && reason.isNotEmpty) 'cancel_reason': reason,
     }).eq('id', shipmentId).eq('rider_id', userId);
+  }
+
+  @override
+  Stream<List<Shipment>> watchAvailableShipments() => client
+      .from('shipments')
+      .stream(primaryKey: <String>['id'])
+      .eq('status', ShipmentStatus.pending.dbValue)
+      .asyncMap((List<Map<String, dynamic>> rows) async {
+        final List<Map<String, dynamic>> open = <Map<String, dynamic>>[
+          for (final Map<String, dynamic> row in rows)
+            if (row['carrier_id'] == null) row,
+        ];
+        open.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
+            '${b['created_at']}'.compareTo('${a['created_at']}'));
+        return <Shipment>[
+          for (final Map<String, dynamic> row in open) await _toShipment(row),
+        ];
+      });
+
+  @override
+  Future<ShipmentActionOutcome> acceptShipment(String shipmentId) =>
+      _rpc('captain_accept_shipment', shipmentId);
+
+  @override
+  Future<ShipmentActionOutcome> payShipment(String shipmentId) =>
+      _rpc('captain_pay_shipment', shipmentId);
+
+  @override
+  Future<ShipmentActionOutcome> collectCod(String shipmentId) =>
+      _rpc('captain_collect_cod', shipmentId);
+
+  /// The three 0054 functions all take `p_shipment_id` and answer a jsonb
+  /// object; a missing function (a deployment stopped at 0053) becomes a
+  /// readable error instead of a screen that never resolves.
+  Future<ShipmentActionOutcome> _rpc(String name, String shipmentId) async {
+    final dynamic result = await client.rpc(
+      name,
+      params: <String, dynamic>{'p_shipment_id': shipmentId},
+    );
+    if (result is! Map) {
+      return const ShipmentActionOutcome(error: 'empty_response');
+    }
+    return ShipmentActionOutcome.fromJson(Map<String, dynamic>.from(result));
   }
 
   Future<Shipment> _toShipment(Map<String, dynamic> row) async {
@@ -149,6 +204,14 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       proofSignatureUrl:
           row['proof_signature_url'] == null ? null : '${row['proof_signature_url']}',
       notes: '${row['cancel_reason'] ?? ''}',
+      carrierId: '${row['carrier_id'] ?? ''}',
+      assignedAt: _dateOrNull(row['assigned_at']),
+      paymentStatus: ShipmentPaymentStatusX.fromDb(row['payment_status']),
+      paymentChannel: ShipmentPaymentChannelX.fromDb(row['payment_channel']),
+      paymentDeadline: _dateOrNull(row['payment_deadline']),
+      codAmount: row['cod_amount'] == null ? null : _dbl(row['cod_amount']),
+      platformFee: row['platform_fee'] == null ? null : _dbl(row['platform_fee']),
+      codCollectedAt: _dateOrNull(row['cod_collected_at']),
       senderName: '${row['sender_name'] ?? ''}',
       senderPhone: '${row['sender_phone'] ?? ''}',
       recipientName: '${row['recipient_name'] ?? ''}',

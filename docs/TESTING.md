@@ -78,7 +78,23 @@ npm ci
 npm run lint && npm run typecheck
 npm test            # vitest
 npm run build
+npm run test:e2e    # Playwright عبر متصفح Browserless مُدار
 ```
+
+**Browserless:** `npm run test:e2e` يشغّل `admin/e2e/browserless.smoke.spec.ts`
+على متصفح Chrome مُدار لدى Browserless بدل Chromium محلي، فيعمل على أي جهاز بلا
+تنزيل متصفحات. المفتاح يُقرأ من `BROWSERLESS_TOKEN` في البيئة أو من
+`admin/.env.local` (فارغ في `.env.local.example`، و`.env.local` مستثنى من Git):
+
+```bash
+cd admin && BROWSERLESS_TOKEN=... npm run test:e2e   # أو ضعه في admin/.env.local
+```
+
+أنشئ المفتاح من https://browserless.io/account. عند وجوده يتصل Playwright بـ
+`wss://production-sfo.browserless.io?token=…` عبر CDP (الطريقة الموصى بها في
+[quick-start](https://docs.browserless.io/baas/quick-start)) ثم يفتح صفحة عامة
+(example.com) ويتحقق من عنوانها؛ وبدونه تُتخطّى الحزمة برسالة واضحة ولا تفشل.
+الحزمة تعمل بتسلسل (`workers: 1`) لأن الخطة المجانية تسمح بجلسة واحدة.
 
 ## 8) التكامل والحمل
 

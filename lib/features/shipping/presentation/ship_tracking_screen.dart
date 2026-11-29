@@ -14,6 +14,8 @@ import '../../../core/widgets/rating_stars.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/trip_timeline.dart';
 import '../domain/entities/shipment_models.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../data/shipment_repository.dart';
 import '../providers/shipment_providers.dart';
 import 'widgets/ship_map.dart';
 import 'widgets/ship_status_badge.dart';
@@ -78,6 +80,8 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
       padding: AppSpacing.page,
       children: <Widget>[
         ShipMap(from: shipment.from, to: shipment.to, carrier: shipment.carrier, height: 240),
+        AppSpacing.h16,
+        _SettlementCard(shipment: shipment),
         AppSpacing.h16,
         _ContactsCard(shipment: shipment),
         AppSpacing.h16,
@@ -219,6 +223,183 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
         const SnackBar(
           key: ValueKey<String>('ship-cancel-done'),
           content: Text('تم إلغاء الشحنة'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+}
+
+/// Settlement state (0054): the COD amount, the captain's payment grace or the
+/// «paid to platform» confirmation.
+///
+/// The countdown is computed at build time instead of from a periodic timer: the
+/// shipment stream already re-emits every few seconds (realtime or the 3-second
+/// poll), so a timer would only add a leak and make widget tests never settle.
+class _SettlementCard extends ConsumerStatefulWidget {
+  const _SettlementCard({required this.shipment});
+
+  final Shipment shipment;
+
+  @override
+  ConsumerState<_SettlementCard> createState() => _SettlementCardState();
+}
+
+class _SettlementCardState extends ConsumerState<_SettlementCard> {
+  bool _busy = false;
+
+  bool get _isCaptain =>
+      ref.watch(currentUserProvider)?.id == widget.shipment.carrierId &&
+      widget.shipment.carrierId.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final Shipment shipment = widget.shipment;
+    final ShipmentPaymentStatus status = shipment.paymentStatus;
+
+    if (status == ShipmentPaymentStatus.codToCarrier) {
+      return AppCard(
+        key: const ValueKey<String>('ship-payment-banner'),
+        semanticLabel: 'الدفع عند الاستلام',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(Icons.payments_rounded, size: 18, color: AppColors.success),
+                AppSpacing.w8,
+                Text(
+                  'الدفع عند الاستلام: ${shipment.collectOnDelivery.toStringAsFixed(0)} ج',
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                ),
+              ],
+            ),
+            AppSpacing.h8,
+            Text(
+              _isCaptain
+                  ? 'استلم المبلغ من المستلم ثم اضغط «تم التسليم واستلمت».'
+                  : 'سيدفع المستلم ${shipment.collectOnDelivery.toStringAsFixed(0)} ج للمندوب عند التسليم.',
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            if (_isCaptain) ...<Widget>[
+              AppSpacing.h12,
+              PrimaryButton(
+                key: const ValueKey<String>('ship-cod-collect'),
+                label: 'تم التسليم واستلمت ${shipment.collectOnDelivery.toStringAsFixed(0)} ج',
+                onPressed: _busy ? null : () => _collect(shipment),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    if (status == ShipmentPaymentStatus.pending && shipment.paymentChannel == ShipmentPaymentChannel.wallet) {
+      final DateTime? deadline = shipment.paymentDeadline;
+      final Duration? remaining = deadline?.difference(DateTime.now());
+      final String countdown = remaining == null
+          ? ''
+          : remaining.isNegative
+              ? 'انتهت المهلة — ستعود الشحنة للمزاد'
+              : 'متبقٍ ${remaining.inMinutes} دقيقة';
+      if (!_isCaptain) {
+        return AppCard(
+          key: const ValueKey<String>('ship-payment-banner'),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.schedule_rounded, size: 18, color: AppColors.warning),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  'بانتظار دفع الكابتن لقيمة الشحنة.',
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      return AppCard(
+        key: const ValueKey<String>('ship-payment-banner'),
+        semanticLabel: 'مهلة دفع الشحنة',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              'مهلة الدفع: $countdown',
+              key: const ValueKey<String>('ship-payment-countdown'),
+              style: AppTextStyles.h4(AppColors.danger),
+            ),
+            AppSpacing.h8,
+            Text(
+              'رصيد محفظتك لا يكفي. ادفع ${shipment.price.toStringAsFixed(0)} ج قبل انتهاء المهلة، وإلا عادت الشحنة إلى المزاد.',
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            AppSpacing.h12,
+            PrimaryButton(
+              key: const ValueKey<String>('ship-pay-now'),
+              label: 'ادفع الآن من المحفظة',
+              onPressed: _busy ? null : () => _pay(shipment),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (status == ShipmentPaymentStatus.paidToPlatform ||
+        status == ShipmentPaymentStatus.codCollected) {
+      return AppCard(
+        key: const ValueKey<String>('ship-payment-banner'),
+        child: Row(
+          children: <Widget>[
+            const Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
+            AppSpacing.w8,
+            Expanded(
+              child: Text(
+                status == ShipmentPaymentStatus.codCollected
+                    ? 'تم تحصيل ${shipment.collectOnDelivery.toStringAsFixed(0)} ج نقدًا وعمولة المنصة ${(shipment.platformFee ?? 0).toStringAsFixed(0)} ج.'
+                    : 'قيمة الشحنة مدفوعة للمنصة.',
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Future<void> _pay(Shipment shipment) async {
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome =
+          await ref.read(shipmentRepositoryProvider).payShipment(shipment.id);
+      if (!mounted) return;
+      final String message = outcome.ok
+          ? 'تم دفع قيمة الشحنة من محفظتك'
+          : outcome.insufficientBalance
+              ? 'رصيدك غير كافٍ. اشحن محفظتك أولاً'
+              : 'تعذّر الدفع. أعد المحاولة';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), key: const ValueKey<String>('ship-pay-result')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _collect(Shipment shipment) async {
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome =
+          await ref.read(shipmentRepositoryProvider).collectCod(shipment.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ship-cod-result'),
+          content: Text(outcome.ok ? 'تم تسجيل التسليم والتحصيل' : 'تعذّر تسجيل التحصيل'),
         ),
       );
     } finally {

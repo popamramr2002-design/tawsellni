@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart' show immutable;
+
 import '../../../core/logic/tier_detector.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../domain/entities/shipment_models.dart';
@@ -24,6 +26,7 @@ class ShipmentBookingDraft {
     this.apartment = '',
     this.floor = '',
     this.deliveryNotes = '',
+    this.paymentChannel = ShipmentPaymentChannel.wallet,
   });
 
   final RidePlace from;
@@ -44,6 +47,9 @@ class ShipmentBookingDraft {
   final String apartment;
   final String floor;
   final String deliveryNotes;
+
+  /// Who settles the freight: the captain's wallet or the recipient on delivery.
+  final ShipmentPaymentChannel paymentChannel;
 }
 
 /// Storage boundary of the two Step 7 screens.
@@ -62,4 +68,72 @@ abstract class ShipmentRepository {
   Future<Shipment> createShipment(ShipmentBookingDraft draft);
 
   Future<void> cancelShipment(String shipmentId, {String? reason});
+
+  /// The auction feed: `pending` parcels with no carrier, newest first.
+  Stream<List<Shipment>> watchAvailableShipments();
+
+  /// Locks an available parcel to the signed-in captain (RPC 0054).
+  Future<ShipmentActionOutcome> acceptShipment(String shipmentId);
+
+  /// Pays the freight value from the captain's wallet after a grace period.
+  Future<ShipmentActionOutcome> payShipment(String shipmentId);
+
+  /// Marks a COD parcel delivered and records the cash the captain collected.
+  Future<ShipmentActionOutcome> collectCod(String shipmentId);
+}
+
+/// What an auction RPC answered.
+///
+/// The SQL functions return `{success: true, …}` or `{error: code, …}` instead
+/// of raising, so a race (two captains, one parcel) is a normal result the UI
+/// can show rather than an exception the screen has to guess at.
+@immutable
+class ShipmentActionOutcome {
+  const ShipmentActionOutcome({
+    this.ok = false,
+    this.error,
+    this.message,
+    this.paymentStatus,
+    this.walletBalance,
+    this.amountDue,
+    this.graceUntil,
+    this.codAmount,
+    this.platformFee,
+  });
+
+  final bool ok;
+  final String? error;
+  final String? message;
+  final ShipmentPaymentStatus? paymentStatus;
+  final double? walletBalance;
+  final double? amountDue;
+  final DateTime? graceUntil;
+  final double? codAmount;
+  final double? platformFee;
+
+  bool get insufficientBalance => error == 'insufficient_balance';
+  bool get alreadyTaken => error == 'shipment_not_available';
+
+  factory ShipmentActionOutcome.fromJson(Map<String, dynamic> json) => ShipmentActionOutcome(
+        ok: json['success'] == true,
+        error: json['error'] == null ? null : '${json['error']}',
+        message: json['message'] == null ? null : '${json['message']}',
+        paymentStatus:
+            json['payment_status'] == null ? null : ShipmentPaymentStatusX.fromDb(json['payment_status']),
+        // `captain_pay_shipment` answers `balance`/`required` when the balance
+        // is short, while `captain_accept_shipment` answers
+        // `wallet_balance`/`amount_due`; both shapes feed the same fields.
+        walletBalance: _num(json['wallet_balance']) ?? _num(json['balance']),
+        amountDue: _num(json['amount_due']) ?? _num(json['required']),
+        graceUntil: json['grace_until'] == null
+            ? null
+            : DateTime.tryParse('${json['grace_until']}')?.toLocal(),
+        codAmount: _num(json['cod_amount']),
+        platformFee: _num(json['platform_fee']),
+      );
+
+  static double? _num(Object? value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse('$value');
+  }
 }

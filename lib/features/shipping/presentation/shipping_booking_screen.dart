@@ -144,6 +144,8 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               ),
               AppSpacing.h16,
               _PaymentSection(),
+              AppSpacing.h16,
+              const _SettlementSection(),
               if (quote != null) ...<Widget>[
                 AppSpacing.h16,
                 _PriceCard(quote: quote, vehicle: vehicle),
@@ -242,6 +244,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               apartment: draft.apartment,
               floor: draft.floor,
               deliveryNotes: draft.deliveryNotes,
+              paymentChannel: draft.paymentChannel,
             ),
           );
       if (!mounted) return;
@@ -790,6 +793,71 @@ class _PaymentSection extends ConsumerWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Who settles the freight value (0054).
+///
+/// This is deliberately separate from the method selector above: a rider may pay
+/// the platform by InstaPay today, while the captain still settles the freight
+/// from their wallet (or collects it in cash from the recipient).
+class _SettlementSection extends ConsumerWidget {
+  const _SettlementSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ShipmentBookingState draft = ref.watch(shipBookingProvider);
+    final ShipQuote? quote = ref.watch(shipQuoteProvider);
+    final ShipmentBookingController controller = ref.read(shipBookingProvider.notifier);
+    final bool cod = draft.paymentChannel == ShipmentPaymentChannel.cod;
+
+    return AppCard(
+      semanticLabel: 'من يدفع قيمة الشحنة',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('من يدفع قيمة الشحنة؟', style: AppTextStyles.h4(AppColors.textPrimary)),
+          AppSpacing.h8,
+          Material(
+            type: MaterialType.transparency,
+            child: RadioGroup<ShipmentPaymentChannel>(
+              groupValue: draft.paymentChannel,
+              onChanged: (ShipmentPaymentChannel? value) {
+                if (value != null) controller.setPaymentChannel(value);
+              },
+              child: Column(
+                children: <Widget>[
+                  RadioListTile<ShipmentPaymentChannel>(
+                    key: const ValueKey<String>('ship-settlement-wallet'),
+                    value: ShipmentPaymentChannel.wallet,
+                    title: const Text('محفظة الكابتن'),
+                    subtitle: const Text('يدفع الكابتن قيمة الشحنة للمنصة عند القبول'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                  RadioListTile<ShipmentPaymentChannel>(
+                    key: const ValueKey<String>('ship-settlement-cod'),
+                    value: ShipmentPaymentChannel.cod,
+                    title: const Text('الدفع عند الاستلام (COD)'),
+                    subtitle: const Text('يدفع المستلم للمندوب نقدًا عند التسليم'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (cod && quote != null) ...<Widget>[
+            AppSpacing.h8,
+            Text(
+              'سيدفع المستلم ${quote.total.toStringAsFixed(0)} ج للمندوب عند التسليم',
+              key: const ValueKey<String>('ship-settlement-note'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

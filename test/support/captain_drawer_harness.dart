@@ -14,6 +14,10 @@ import 'package:tawsellni/features/rider_orders/data/orders_repository.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/offer_and_trip.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart';
 import 'package:tawsellni/features/school/domain/entities/school_models.dart';
+import 'package:tawsellni/features/shipping/data/shipment_repository.dart';
+import 'package:tawsellni/features/shipping/domain/entities/shipment_models.dart';
+import 'package:tawsellni/features/shipping/data/demo_shipment_repository.dart';
+import 'package:tawsellni/features/shipping/providers/shipment_providers.dart';
 import 'package:tawsellni/features/school/presentation/providers/school_providers.dart';
 import 'package:tawsellni/features/support/domain/entities/support_models.dart';
 import 'package:tawsellni/features/support/presentation/notifications_screen.dart';
@@ -41,6 +45,8 @@ ProviderContainer captainDrawerContainer({
   List<AppNotification> notifications = const <AppNotification>[],
   WalletSummary? summary,
   List<WalletTransaction> transactions = const <WalletTransaction>[],
+  List<Shipment> availableShipments = const <Shipment>[],
+  ShipmentRepository? shipmentRepository,
   Map<CaptainPeriod, CaptainStats>? stats,
 }) {
   final ProviderContainer container = ProviderContainer(
@@ -53,6 +59,14 @@ ProviderContainer captainDrawerContainer({
         OrdersRepository(client: null, demo: true, userId: DemoStore.captainId),
       ),
       // A StreamProvider needs a stream even for static data.
+      // The auction feed is a stream even when the test only cares about an
+      // empty list; overriding it keeps the screen off the demo repository.
+      shipmentRepositoryProvider.overrideWithValue(
+        shipmentRepository ?? DemoShipmentRepository(),
+      ),
+      availableShipmentsProvider.overrideWith(
+        (Ref ref) => Stream<List<Shipment>>.value(availableShipments),
+      ),
       nearbyRequestsProvider.overrideWith(
         (Ref ref) => failPending
             ? Stream<List<RideRequest>>.error(const AppException('feed down'))
@@ -131,6 +145,11 @@ Widget captainDrawerApp(Widget child, ProviderContainer container) {
       GoRoute(
         path: '/captain/ship-requests',
         builder: (_, __) => const Scaffold(body: Text('marker-ship-requests')),
+      ),
+      GoRoute(
+        path: '/ship/tracking/:id',
+        builder: (_, GoRouterState state) =>
+            Scaffold(body: Text('marker-ship-tracking-${state.pathParameters['id']}')),
       ),
       GoRoute(
         path: '/captain/school-trips',

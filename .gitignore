@@ -20,6 +20,7 @@ build/
 .env
 .env.*
 !.env.example
+!admin/.env.local.example
 admin/.env.local
 admin/.env
 google-services.json
@@ -35,6 +36,8 @@ admin/node_modules/
 admin/.next/
 admin/out/
 admin/next-env.d.ts
+admin/test-results/
+admin/playwright-report/
 
 # OS / editors
 .DS_Store

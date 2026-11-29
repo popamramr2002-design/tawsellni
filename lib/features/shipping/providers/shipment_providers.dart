@@ -33,6 +33,27 @@ final Provider<ShipmentRepository> shipmentRepositoryProvider = Provider<Shipmen
   return SupabaseShipmentRepository(client: client, userId: userId);
 });
 
+/// The captain's auction feed: `pending` parcels with no carrier (0054).
+///
+/// Realtime when `realtime_enabled` is on, the 3-second poll otherwise, so a
+/// parcel another captain just accepted disappears from this list.
+final StreamProvider<List<Shipment>> availableShipmentsProvider =
+    StreamProvider<List<Shipment>>((ref) {
+  final ShipmentRepository repository = ref.watch(shipmentRepositoryProvider);
+  if (!FeatureFlags.realtimeEnabled) return _pollAvailable(repository);
+  return withPollFallback<List<Shipment>>(
+    repository.watchAvailableShipments(),
+    () => _pollAvailable(repository),
+  );
+});
+
+Stream<List<Shipment>> _pollAvailable(ShipmentRepository repository) async* {
+  yield await repository.watchAvailableShipments().first;
+  await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
+    yield await repository.watchAvailableShipments().first;
+  }
+}
+
 /// One shipment, straight from the repository stream. Kept for callers that want
 /// the subscription itself; the tracking screen reads [shipmentLiveProvider].
 final StreamProviderFamily<Shipment?, String> shipmentByIdProvider =
@@ -103,6 +124,7 @@ class ShipmentBookingState {
     this.apartment = '',
     this.floor = '',
     this.deliveryNotes = '',
+    this.paymentChannel = ShipmentPaymentChannel.wallet,
   });
 
   final RidePlace from;
@@ -125,6 +147,9 @@ class ShipmentBookingState {
   final String floor;
   final String deliveryNotes;
 
+  /// Who pays for the freight (0054): the captain's wallet or the recipient.
+  final ShipmentPaymentChannel paymentChannel;
+
   bool get hasRoute => !from.isEmpty && !to.isEmpty;
 
   bool get hasSchedule => scheduleMode == ShipScheduleMode.now || scheduledAt != null;
@@ -146,6 +171,7 @@ class ShipmentBookingState {
     String? apartment,
     String? floor,
     String? deliveryNotes,
+    ShipmentPaymentChannel? paymentChannel,
   }) =>
       ShipmentBookingState(
         from: from ?? this.from,
@@ -167,6 +193,7 @@ class ShipmentBookingState {
         apartment: apartment ?? this.apartment,
         floor: floor ?? this.floor,
         deliveryNotes: deliveryNotes ?? this.deliveryNotes,
+        paymentChannel: paymentChannel ?? this.paymentChannel,
       );
 
   static const Object _sentinel = Object();
@@ -218,6 +245,9 @@ class ShipmentBookingController extends Notifier<ShipmentBookingState> {
   void setApartment(String v) => state = state.copyWith(apartment: v);
   void setFloor(String v) => state = state.copyWith(floor: v);
   void setDeliveryNotes(String v) => state = state.copyWith(deliveryNotes: v);
+
+  void setPaymentChannel(ShipmentPaymentChannel channel) =>
+      state = state.copyWith(paymentChannel: channel);
 
   void reset() => state = ShipmentBookingState(
         addOnKeys: ShipmentAddOnCatalog.defaultsFor(RideTier.intra),
