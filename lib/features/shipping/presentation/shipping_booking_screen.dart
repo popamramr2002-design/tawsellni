@@ -15,6 +15,7 @@ import '../../../core/widgets/tier_badge.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../../rides/presentation/widgets/location_picker_sheet.dart';
 import '../../rides/providers/ride_providers.dart';
+import '../../wallet/data/payment_settings_repository.dart';
 import '../../wallet/presentation/widgets/payment_method_selector.dart';
 import '../data/shipment_repository.dart';
 import '../domain/entities/shipment_models.dart';
@@ -811,6 +812,18 @@ class _SettlementSection extends ConsumerWidget {
     final ShipQuote? quote = ref.watch(shipQuoteProvider);
     final ShipmentBookingController controller = ref.read(shipBookingProvider.notifier);
     final bool cod = draft.paymentChannel == ShipmentPaymentChannel.cod;
+    // Cash on delivery is only real when the platform accepts cash. Until the
+    // settings row answers (loading/offline) keep the option, so a slow request
+    // never hides a method the admin did enable.
+    final PaymentMethodsSnapshot? methods =
+        ref.watch(paymentMethodsProvider).valueOrNull;
+    final bool cashEnabled = methods?.isEnabled('cash') ?? true;
+
+    if (!cashEnabled && cod) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.setPaymentChannel(ShipmentPaymentChannel.wallet);
+      });
+    }
 
     return AppCard(
       semanticLabel: 'من يدفع قيمة الشحنة',
@@ -836,14 +849,15 @@ class _SettlementSection extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                   ),
-                  RadioListTile<ShipmentPaymentChannel>(
-                    key: const ValueKey<String>('ship-settlement-cod'),
-                    value: ShipmentPaymentChannel.cod,
-                    title: const Text('الدفع عند الاستلام (COD)'),
-                    subtitle: const Text('يدفع المستلم للمندوب نقدًا عند التسليم'),
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                  ),
+                  if (cashEnabled)
+                    RadioListTile<ShipmentPaymentChannel>(
+                      key: const ValueKey<String>('ship-settlement-cod'),
+                      value: ShipmentPaymentChannel.cod,
+                      title: const Text('الدفع عند الاستلام (COD)'),
+                      subtitle: const Text('يدفع المستلم للمندوب نقدًا عند التسليم'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
                 ],
               ),
             ),

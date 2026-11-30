@@ -300,6 +300,10 @@
   "@handyman_desc": {
     "description": "handyman desc"
   },
+  "payment_no_methods": "No payment methods are available — contact support",
+  "@payment_no_methods": {
+    "description": "no payment method enabled by the admin"
+  },
   "market_coming_soon": "Coming soon: Fresh Market",
   "@market_coming_soon": {
     "description": "market coming soon"

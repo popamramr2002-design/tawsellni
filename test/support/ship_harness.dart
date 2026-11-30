@@ -10,6 +10,8 @@ import 'package:tawsellni/features/rides/providers/ride_providers.dart';
 import 'package:tawsellni/features/shipping/data/demo_shipment_repository.dart';
 import 'package:tawsellni/features/shipping/data/shipment_repository.dart';
 import 'package:tawsellni/features/shipping/providers/shipment_providers.dart';
+import 'package:tawsellni/features/wallet/data/payment_settings_repository.dart';
+import 'package:tawsellni/features/wallet/presentation/widgets/payment_method_selector.dart';
 
 export 'ride_harness.dart' show dokki, maadi, nasrCity, useTallScreen;
 
@@ -42,12 +44,15 @@ ProviderContainer shipContainer({
   ShipmentRepository? repository,
   bool tiles = false,
   ShipGovernorates governorates = ShipGovernorates.data,
+  PaymentMethodsSnapshot? paymentMethods,
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       shipmentRepositoryProvider.overrideWithValue(repository ?? DemoShipmentRepository()),
       mapTilesEnabledProvider.overrideWithValue(tiles),
       governoratesProvider.overrideWith((Ref ref) => _governorates(governorates)),
+      if (paymentMethods != null)
+        paymentMethodsProvider.overrideWith((Ref ref) async => paymentMethods),
     ],
   );
   addTearDown(container.dispose);

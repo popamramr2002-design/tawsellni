@@ -65,10 +65,35 @@ const PAYMENTS_DEFAULTS: Payments = {
   instaPayEnabled: true,
 };
 
+/// The three shipment settings migration 0054/0055 stores as scalars.
+/// They used to be editable only with a hand-written SQL update, which made
+/// «مهلة الدفع» and «نسبة المنصة» the one part of the money path an operator
+/// could not change from the dashboard.
+type ShipmentSettings = {
+  graceMinutes: string;
+  autoAssignMinutes: string;
+  platformFeePercent: string;
+};
+
+const SHIPMENT_DEFAULTS: ShipmentSettings = {
+  graceMinutes: '30',
+  autoAssignMinutes: '5',
+  platformFeePercent: '15',
+};
+
+/// `app_settings` stores these scalars as JSON numbers (`30`); a hand-written
+/// row may hold a JSON string (`"30"`). Both must land in the input as `30`.
+const scalar = (value: unknown, fallback: string): string => {
+  if (value == null) return fallback;
+  const text = String(value).trim();
+  return text === '' ? fallback : text;
+};
+
 export default function SettingsPage() {
   const [colors, setColors] = useState<Record<string, string>>(DEFAULTS);
   const [rules, setRules] = useState<Rules>(RULES_DEFAULTS);
   const [payments, setPayments] = useState<Payments>(PAYMENTS_DEFAULTS);
+  const [shipment, setShipment] = useState<ShipmentSettings>(SHIPMENT_DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -77,10 +102,18 @@ export default function SettingsPage() {
     const sb = getSupabase();
     if (!sb) return;
     setLoading(true);
-    const [themeRow, rulesRow, paymentsRow] = await Promise.all([
+    const [themeRow, rulesRow, paymentsRow, shipmentRows] = await Promise.all([
       sb.from('app_settings').select('value').eq('key', 'theme').maybeSingle(),
       sb.from('app_settings').select('value').eq('key', 'booking_rules').maybeSingle(),
       sb.from('app_settings').select('value').eq('key', 'payments').maybeSingle(),
+      sb
+        .from('app_settings')
+        .select('key, value')
+        .in('key', [
+          'shipment_payment_grace_minutes',
+          'shipment_auto_assign_deadline_minutes',
+          'shipment_platform_fee_percent',
+        ]),
     ]);
     if (themeRow.error) {
       setMessage({
@@ -112,9 +145,28 @@ export default function SettingsPage() {
         rawPayments.min_withdrawal != null
           ? String(rawPayments.min_withdrawal)
           : PAYMENTS_DEFAULTS.minWithdrawal,
-      vodafoneEnabled: enabled.includes('vodafone_cash'),
-      etisalatEnabled: enabled.includes('etisalat_cash'),
+      // Older rows hold the pre-0028 names (`vodafone_cash`); the catalogue and
+      // «إعدادات متقدمة» use the plain codes. Accept both so the switch reads
+      // correctly whichever writer touched the row last.
+      vodafoneEnabled: enabled.includes('vodafone') || enabled.includes('vodafone_cash'),
+      etisalatEnabled: enabled.includes('etisalat') || enabled.includes('etisalat_cash'),
       instaPayEnabled: enabled.includes('instapay'),
+    });
+
+    const shipmentValues: Record<string, unknown> = {};
+    for (const row of (shipmentRows.data ?? []) as { key: string; value: unknown }[]) {
+      shipmentValues[row.key] = row.value;
+    }
+    setShipment({
+      graceMinutes: scalar(shipmentValues.shipment_payment_grace_minutes, SHIPMENT_DEFAULTS.graceMinutes),
+      autoAssignMinutes: scalar(
+        shipmentValues.shipment_auto_assign_deadline_minutes,
+        SHIPMENT_DEFAULTS.autoAssignMinutes,
+      ),
+      platformFeePercent: scalar(
+        shipmentValues.shipment_platform_fee_percent,
+        SHIPMENT_DEFAULTS.platformFeePercent,
+      ),
     });
     setLoading(false);
   }, []);
@@ -186,19 +238,38 @@ export default function SettingsPage() {
   const savePayments = async () => {
     const sb = getSupabase();
     if (!sb) return;
-    const enabled = [
-      ...(payments.vodafoneEnabled ? ['vodafone_cash'] : []),
-      ...(payments.etisalatEnabled ? ['etisalat_cash'] : []),
-      ...(payments.instaPayEnabled ? ['instapay'] : []),
-    ];
-    if (enabled.length === 0) {
-      setMessage({ tone: 'error', text: 'فعّل طريقة دفع واحدة على الأقل.' });
-      return;
-    }
+    // Keep the fifteen methods managed by «إعدادات متقدمة» and only rewrite the
+    // three manual-wallet switches this card owns.
+    const { data: existingRow } = await sb
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'payments')
+      .maybeSingle();
+    const existingValue = (existingRow?.value ?? {}) as Record<string, unknown>;
+    const existingEnabled = Array.isArray(existingValue.enabled)
+      ? (existingValue.enabled as string[])
+      : [];
+    // This card owns three of the fifteen switches. It used to write the legacy
+    // `vodafone_cash` / `etisalat_cash` names, which left the array holding both
+    // the old and the new code for the same method while «إعدادات متقدمة» wrote
+    // the plain ones. Normalise first, then flip only this card's three.
+    const aliases: Record<string, string> = { vodafone_cash: 'vodafone', etisalat_cash: 'etisalat' };
+    const enabledSet = new Set<string>(
+      existingEnabled.map((code) => aliases[code] ?? code),
+    );
+    const setSwitch = (code: string, on: boolean) => {
+      if (on) enabledSet.add(code);
+      else enabledSet.delete(code);
+    };
+    setSwitch('vodafone', payments.vodafoneEnabled);
+    setSwitch('etisalat', payments.etisalatEnabled);
+    setSwitch('instapay', payments.instaPayEnabled);
+    const enabled = [...enabledSet];
     setBusy(true);
     const { error } = await sb.from('app_settings').upsert({
       key: 'payments',
       value: {
+        ...existingValue,
         vodafone_number: payments.vodafoneNumber.trim(),
         etisalat_number: payments.etisalatNumber.trim(),
         instapay_address: payments.instaPayAddress.trim(),
@@ -206,6 +277,11 @@ export default function SettingsPage() {
         min_withdrawal: Number(payments.minWithdrawal) || 0,
         enabled,
       },
+      // The app reads the payment_* columns first, so the three switches must
+      // reach the mirror columns too or this card would stop working.
+      payment_vodafone: payments.vodafoneEnabled,
+      payment_etisalat: payments.etisalatEnabled,
+      payment_instapay: payments.instaPayEnabled,
       updated_at: new Date().toISOString(),
     });
     setBusy(false);
@@ -213,6 +289,42 @@ export default function SettingsPage() {
       error
         ? { tone: 'error', text: 'تعذّر حفظ أرقام الدفع.' }
         : { tone: 'ok', text: 'تم حفظ إعدادات الدفع — التطبيق يقرأها فورًا.' },
+    );
+  };
+
+  const saveShipment = async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const grace = Number(shipment.graceMinutes);
+    const autoAssign = Number(shipment.autoAssignMinutes);
+    const fee = Number(shipment.platformFeePercent);
+    if (!Number.isInteger(grace) || grace < 1 || grace > 1440) {
+      setMessage({ tone: 'error', text: 'مهلة الدفع يجب أن تكون بين 1 و1440 دقيقة.' });
+      return;
+    }
+    if (!Number.isInteger(autoAssign) || autoAssign < 1 || autoAssign > 120) {
+      setMessage({ tone: 'error', text: 'مهلة الإسناد التلقائي يجب أن تكون بين 1 و120 دقيقة.' });
+      return;
+    }
+    if (!Number.isFinite(fee) || fee < 0 || fee > 50) {
+      setMessage({ tone: 'error', text: 'نسبة المنصة يجب أن تكون بين 0 و50٪.' });
+      return;
+    }
+    setBusy(true);
+    const { data: auth } = await sb.auth.getUser();
+    const updatedAt = new Date().toISOString();
+    const updatedBy = auth.user?.id ?? null;
+    const rows = [
+      { key: 'shipment_payment_grace_minutes', value: grace },
+      { key: 'shipment_auto_assign_deadline_minutes', value: autoAssign },
+      { key: 'shipment_platform_fee_percent', value: fee },
+    ].map((row) => ({ ...row, updated_at: updatedAt, updated_by: updatedBy }));
+    const { error } = await sb.from('app_settings').upsert(rows, { onConflict: 'key' });
+    setBusy(false);
+    setMessage(
+      error
+        ? { tone: 'error', text: `تعذّر حفظ إعدادات الشحن: ${error.message}` }
+        : { tone: 'ok', text: 'تم حفظ إعدادات الشحن — تسري على الشحنات الجديدة.' },
     );
   };
 
@@ -483,6 +595,88 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
           <button onClick={() => void savePayments()} disabled={busy || loading}>
             {busy ? 'جارٍ الحفظ…' : 'حفظ إعدادات الدفع'}
+          </button>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <h2 style={{ fontSize: 16, marginTop: 0 }}>إعدادات الشحن</h2>
+        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+          القيم الثلاث التي تحكم مسار الشحنة: مهلة دفع الكابتن، مهلة الإسناد التلقائي، ونسبة
+          منصة توصّلني من كل شحنة. تُقرأ من <code>app_settings</code> وتُطبَّق داخل
+          <code>captain_accept_shipment</code> و<code>captain_collect_cod</code>.
+        </p>
+        {loading ? (
+          <p>جارٍ تحميل إعدادات الشحن…</p>
+        ) : (
+          <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+            <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+              <label htmlFor="shipment-grace">مهلة دفع الكابتن (دقيقة)</label>
+              <input
+                id="shipment-grace"
+                type="number"
+                min={1}
+                max={1440}
+                value={shipment.graceMinutes}
+                onChange={(e) => setShipment((prev) => ({ ...prev, graceMinutes: e.target.value }))}
+              />
+              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                بعد قبول الشحنة برصيد غير كافٍ، يُمنح الكابتن هذه المدة لتعبئة المحفظة قبل إلغاء
+                الإسناد. الافتراضي 30.
+              </div>
+            </div>
+            <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+              <label htmlFor="shipment-auto-assign">مهلة الإسناد التلقائي (دقيقة)</label>
+              <input
+                id="shipment-auto-assign"
+                type="number"
+                min={1}
+                max={120}
+                value={shipment.autoAssignMinutes}
+                onChange={(e) =>
+                  setShipment((prev) => ({ ...prev, autoAssignMinutes: e.target.value }))
+                }
+              />
+              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                المهلة قبل أن تُعاد الشحنة إلى المزاد بعد انتهاء مهلة الدفع. الافتراضي 5.
+              </div>
+            </div>
+            <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+              <label htmlFor="shipment-platform-fee">نسبة المنصة (٪)</label>
+              <input
+                id="shipment-platform-fee"
+                type="number"
+                min={0}
+                max={50}
+                step="0.5"
+                value={shipment.platformFeePercent}
+                onChange={(e) =>
+                  setShipment((prev) => ({ ...prev, platformFeePercent: e.target.value }))
+                }
+              />
+              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                تُخصم من تحصيل الدفع عند التسليم (COD). الافتراضي 15.
+              </div>
+            </div>
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
+          <button
+            data-testid="shipment-settings-save"
+            onClick={() => void saveShipment()}
+            disabled={busy || loading}
+          >
+            {busy ? 'جارٍ الحفظ…' : 'حفظ إعدادات الشحن'}
+          </button>
+          <button
+            className="ghost"
+            disabled={busy}
+            onClick={() => {
+              setShipment(SHIPMENT_DEFAULTS);
+              setMessage({ tone: 'ok', text: 'تمت استعادة إعدادات الشحن الافتراضية — اضغط حفظ لتطبيقها.' });
+            }}
+          >
+            استعادة الافتراضي
           </button>
         </div>
       </div>

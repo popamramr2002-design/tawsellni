@@ -22,7 +22,7 @@ import {
   PAYMENT_METHODS,
   TIER_COLOR_DEFAULTS,
 } from '@/lib/constants';
-import { readSetting, requireClient, updateSettingsRow } from '@/lib/settings';
+import { readSetting, requireClient, updateSettingsRow, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
 type Notifications = { sms: boolean; email: boolean; push: boolean };
@@ -171,6 +171,14 @@ export function AdvancedSettings() {
         await updateSettingsRow('payments', mirrorPatch);
       }
 
+      // Keep the legacy JSONB list in step with the columns: anything that still
+      // reads `payments.value.enabled` must see the same fifteen switches.
+      const currentPayments = await readSetting<Record<string, unknown>>('payments', {});
+      const enabledCodes = PAYMENT_METHODS.filter(
+        (method) => methods[method.code] ?? true,
+      ).map((method) => method.code);
+      await writeSetting('payments', { ...currentPayments, enabled: enabledCodes });
+
       const { error: notifyError } = await sb.from('app_settings').upsert(
         {
           key: 'notifications',
@@ -285,7 +293,7 @@ export function AdvancedSettings() {
 
       <Panel
         title={`رايات الميزات (${FEATURE_FLAGS.length})`}
-        description="كل مفتاح صف في app_settings يقرأه التطبيق عند بدء التشغيل. الراية المغلقة تُبقي الشاشة السابقة."
+        description="ثلاث رايات فقط يقرأها التطبيق من القاعدة عند بدء التشغيل: use_new_shells و safety_panel_enabled و realtime_enabled. بقية الرايات محلية داخل التطبيق (مفعّلة دائمًا) حتى لا تُعيد صفٌّ قديمة الشاشات المنشورة إلى «قيد التطوير»، وتُحفظ هنا استعدادًا لإعادة تشغيلها عن بُعد."
       >
         <div className="flex flex-col gap-4">
           {groups.map((group) => (
@@ -309,12 +317,40 @@ export function AdvancedSettings() {
 
       <Panel
         title="طرق الدفع (15)"
-        description="يُحدّث payment_methods.active وأعمدة payment_* المرآة على صف theme."
+        description="يُحدّث payment_methods.active وأعمدة payment_* والقائمة payments.value.enabled على صف app_settings."
+        actions={
+          <>
+            <button
+              type="button"
+              data-testid="payment-enable-all"
+              className={ghostCls}
+              onClick={() =>
+                setMethods(Object.fromEntries(PAYMENT_METHODS.map((method) => [method.code, true])))
+              }
+            >
+              تفعيل الكل
+            </button>
+            <button
+              type="button"
+              data-testid="payment-disable-all"
+              className={ghostCls}
+              onClick={() =>
+                setMethods(Object.fromEntries(PAYMENT_METHODS.map((method) => [method.code, false])))
+              }
+            >
+              تعطيل الكل
+            </button>
+            <Badge tone="info">
+              {Object.values(methods).filter(Boolean).length}/{PAYMENT_METHODS.length} مفعّلة
+            </Badge>
+          </>
+        }
       >
         <div className="grid gap-1.5 sm:grid-cols-3">
           {PAYMENT_METHODS.map((method) => (
             <Toggle
               key={method.code}
+              testId={`payment-toggle-${method.code}`}
               checked={methods[method.code] ?? true}
               onChange={(next) => setMethods({ ...methods, [method.code]: next })}
               label={method.label}
@@ -324,7 +360,7 @@ export function AdvancedSettings() {
         </div>
         <p className="m-0 mt-2 text-[11px] text-muted">
           يُحدَّث payment_methods.active وأعمدة payment_* على صف app_settings المفتاح <code>payments</code>، وهي نفس
-          الأعمدة التي يقرأها تطبيق المحفظة. القائمة القديمة payments.value.enabled تبقى كما هي.
+          الأعمدة التي يقرأها تطبيق المحفظة. ويُحفظ العدد المفعّل في <code>payments.value.enabled</code> أيضًا.
         </p>
       </Panel>
 
@@ -362,7 +398,9 @@ export function AdvancedSettings() {
           إعادة التحميل من القاعدة
         </button>
         <Badge tone="info">{FEATURE_FLAGS.filter((flag) => flags[flag.key] ?? flag.defaultOn).length} راية مفعّلة</Badge>
-        <Badge tone="info">{Object.values(methods).filter(Boolean).length} طريقة دفع مفعّلة</Badge>
+        <Badge tone="info">
+          {Object.values(methods).filter(Boolean).length}/{PAYMENT_METHODS.length} طريقة دفع مفعّلة
+        </Badge>
       </div>
     </div>
   );

@@ -71,17 +71,72 @@ class PaymentMethodsSnapshot {
   );
 }
 
+/// A five-minute snapshot cache.
+///
+/// The payment list changes only when an admin saves it, so re-reading it for
+/// every booking form is wasteful. Keeping the cache in one small object makes
+/// the TTL explicit and testable without a Supabase client.
+class PaymentMethodsCache {
+  PaymentMethodsCache(this._clock);
+
+  static const Duration ttl = Duration(minutes: 5);
+
+  final DateTime Function() _clock;
+  PaymentMethodsSnapshot? _snapshot;
+  DateTime? _storedAt;
+
+  /// The cached snapshot, or `null` once it is five minutes old.
+  PaymentMethodsSnapshot? read() {
+    final PaymentMethodsSnapshot? snapshot = _snapshot;
+    final DateTime? storedAt = _storedAt;
+    if (snapshot == null || storedAt == null) return null;
+    if (_clock().difference(storedAt) >= ttl) return null;
+    return snapshot;
+  }
+
+  void write(PaymentMethodsSnapshot snapshot) {
+    _snapshot = snapshot;
+    _storedAt = _clock();
+  }
+
+  void clear() {
+    _snapshot = null;
+    _storedAt = null;
+  }
+}
+
 /// Reads the enabled payment methods from the new columns, falling back to the
 /// legacy JSONB row. Read-only by design: the dashboard owns the writes.
 class PaymentSettingsRepository {
-  const PaymentSettingsRepository({required SupabaseClient? client, required bool demo})
-      : _client = client,
-        _demo = demo;
+  PaymentSettingsRepository({
+    required SupabaseClient? client,
+    required bool demo,
+    DateTime Function()? clock,
+  })  : _client = client,
+        _demo = demo,
+        _clock = clock ?? DateTime.now {
+    _cache = PaymentMethodsCache(_clock);
+  }
 
   final SupabaseClient? _client;
   final bool _demo;
+  final DateTime Function() _clock;
+  late final PaymentMethodsCache _cache;
 
-  Future<PaymentMethodsSnapshot> load() async {
+  /// Reads the snapshot, reusing one younger than [PaymentMethodsCache.ttl].
+  /// Pass `forceRefresh: true` after an admin edit to skip the cache.
+  Future<PaymentMethodsSnapshot> load({bool forceRefresh = false}) async {
+    if (!forceRefresh) {
+      final PaymentMethodsSnapshot? cached = _cache.read();
+      if (cached != null) return cached;
+    }
+
+    final PaymentMethodsSnapshot snapshot = await _fetch();
+    _cache.write(snapshot);
+    return snapshot;
+  }
+
+  Future<PaymentMethodsSnapshot> _fetch() async {
     if (_demo || _client == null) return PaymentMethodsSnapshot.all;
 
     final Set<String>? fromColumns = await _readColumns();

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/feature_flags.dart';
+import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -49,6 +50,9 @@ class PaymentMethodCatalog {
 
 /// Which methods the admin has enabled. Read through the Step 4 repository,
 /// which prefers the `payment_*` columns and falls back to the legacy JSONB row.
+///
+/// The repository behind it answers from a five-minute cache, so a rebuild or a
+/// second booking form does not re-read the settings row.
 final FutureProvider<PaymentMethodsSnapshot> paymentMethodsProvider =
     FutureProvider<PaymentMethodsSnapshot>(
   (ref) => ref.watch(paymentSettingsRepositoryProvider).load(),
@@ -76,16 +80,13 @@ class PaymentMethodSelector extends ConsumerWidget {
   /// The field the rider taps to open the method picker.
   static const String fieldKey = 'payment-method-field';
 
-  /// The methods that need no dashboard row to work: cash, the in-app wallet and
-  /// the two most used Egyptian wallets plus InstaPay. Used when the settings
-  /// request fails or returns nothing enabled, so a rider is never left with no
-  /// way to pay (and therefore no way to finish the booking).
+  /// The only two methods that need no dashboard row to work: cash and the
+  /// in-app wallet. Used when the settings request fails, so a rider can still
+  /// finish a booking offline. An admin who enables nothing is a different
+  /// case: the form then says so instead of inventing methods.
   static const List<String> fallbackCodes = <String>[
     'cash',
     'wallet',
-    'vodafone',
-    'instapay',
-    'visa',
   ];
 
   static List<PaymentMethodOption> _fallbackOptions() => <PaymentMethodOption>[
@@ -131,7 +132,16 @@ class PaymentMethodSelector extends ConsumerWidget {
                 for (final PaymentMethodOption option in PaymentMethodCatalog.all)
                   if (snapshot.isEnabled(option.code)) option,
               ];
-              return _field(context, enabled.isEmpty ? _fallbackOptions() : enabled);
+              // Nothing enabled is an admin decision, not a network failure:
+              // never invent a method the platform is not accepting.
+              if (enabled.isEmpty) {
+                return Text(
+                  context.l10n.t('payment_no_methods'),
+                  key: const ValueKey<String>('payment-methods-empty'),
+                  style: AppTextStyles.body13(AppColors.danger),
+                );
+              }
+              return _field(context, enabled);
             },
           ),
         ],

@@ -99,15 +99,20 @@ export function Toggle({
   label,
   hint,
   disabled,
+  testId,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   label: string;
   hint?: string;
   disabled?: boolean;
+  testId?: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface2/60 px-3 py-2.5">
+    <label
+      data-testid={testId}
+      className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface2/60 px-3 py-2.5"
+    >
       <button
         type="button"
         role="switch"

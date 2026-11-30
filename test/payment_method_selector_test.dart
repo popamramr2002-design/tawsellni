@@ -102,7 +102,7 @@ void main() {
     expect(last, findsOneWidget);
   });
 
-  testWidgets('an empty enabled set falls back to the built-in methods',
+  testWidgets('an empty enabled set shows the contact-support message',
       (WidgetTester tester) async {
     FeatureFlags.setPaymentSelectorEnabled(true);
     await tester.pumpWidget(
@@ -113,12 +113,27 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    // The admin switched every method off: the rider gets a clear answer, not
+    // an invented list the platform will not accept.
+    expect(find.byKey(const ValueKey<String>('payment-methods-empty')), findsOneWidget);
+    expect(find.text('لا توجد طرق دفع متاحة — تواصل مع الدعم'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>(PaymentMethodSelector.fieldKey)), findsNothing);
+  });
+
+  testWidgets('the offline fallback is cash and wallet only',
+      (WidgetTester tester) async {
+    FeatureFlags.setPaymentSelectorEnabled(true);
+    await tester.pumpWidget(
+      app(load: (_) => Future<PaymentMethodsSnapshot>.error(Exception('offline'))),
+    );
+    await tester.pumpAndSettle();
     await openPicker(tester);
 
-    // An empty admin list used to leave the rider with no way to pay at all, so
-    // the selector keeps a small built-in set in the picker instead.
+    expect(PaymentMethodSelector.fallbackCodes, <String>['cash', 'wallet']);
     expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('payment-method-visa')), findsNothing);
   });
 
   testWidgets('the loading state shows a progress bar', (WidgetTester tester) async {
@@ -226,5 +241,14 @@ void main() {
     );
     expect(PaymentMethodCatalog.forCode('cash')!.label, 'كاش');
     expect(PaymentMethodCatalog.forCode('nope'), isNull);
+  });
+
+  group('the fifteen methods of migration 0028', () {
+    for (final PaymentMethodOption option in PaymentMethodCatalog.all) {
+      test('${option.code} is in the catalogue with a label', () {
+        expect(PaymentMethodCatalog.forCode(option.code), same(option));
+        expect(option.label.trim(), isNotEmpty);
+      });
+    }
   });
 }

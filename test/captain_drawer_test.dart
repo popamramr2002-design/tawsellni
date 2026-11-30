@@ -69,6 +69,17 @@ void main() {
     await disposeCaptain(tester);
   });
 
+  testWidgets('never lists the rider-only handyman service', (WidgetTester tester) async {
+    final ProviderContainer container = captainDrawerContainer();
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-handyman')), findsNothing);
+    expect(CaptainDrawer.all.map((CaptainDrawerEntry entry) => entry.id), isNot(contains('handyman')));
+    expect(find.text(testL10n.t('drawer_handyman')), findsNothing);
+    await disposeCaptain(tester);
+  });
+
   testWidgets('the header switch turns availability on', (WidgetTester tester) async {
     final ProviderContainer container = captainDrawerContainer();
     await pumpCaptain(tester, container);

@@ -49,6 +49,22 @@ void main() {
     }
   });
 
+  testWidgets('keeps the rider handyman placeholder', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(navigationApp(home: const HomeScreen()));
+    await tester.pump();
+    await openDrawer(tester, 'home');
+
+    expect(find.byKey(const ValueKey<String>('drawer-item-handyman')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(ServiceDrawer), matching: find.text('صنايعي')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('highlights the open screen', (WidgetTester tester) async {
     // A tall surface so the six service rows and the four account rows are all
     // built; the list is lazy and would leave the last rows unmounted.

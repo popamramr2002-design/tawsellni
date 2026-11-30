@@ -21,6 +21,16 @@ class DemoShipmentRepository implements ShipmentRepository {
   String? _currentId;
   int _sequence = 0;
 
+  /// The three `app_settings` values migration 0054 introduces, mirrored here so
+  /// demo mode behaves like `captain_accept_shipment`, `captain_pay_shipment`,
+  /// `captain_collect_cod` and `check_shipment_payment_deadlines` instead of
+  /// hardcoding them. A test (or a demo operator) sets them the way the admin
+  /// page writes the rows.
+  double walletBalance = 500;
+  double platformFeePercent = 15;
+  int graceMinutes = 30;
+  int autoAssignDeadlineMinutes = 5;
+
   static RidePlace get _maadi => const RidePlace(
         label: 'المعادي، القاهرة',
         lat: 29.9603,
@@ -71,6 +81,9 @@ class DemoShipmentRepository implements ShipmentRepository {
       vehicleKey: 'bike',
       vehicleLabel: 'دراجة',
       paymentMethod: 'cash',
+      // A wallet parcel: the captain settles it from their balance, which is what
+      // `awaitsWalletPayment` and the grace banner key off.
+      paymentChannel: ShipmentPaymentChannel.wallet,
       price: 68,
       serviceFee: 5,
       addOnKeys: const <String>['insurance', 'proof'],
@@ -87,6 +100,7 @@ class DemoShipmentRepository implements ShipmentRepository {
       vehicleKey: 'dyna',
       vehicleLabel: 'دينا',
       paymentMethod: 'wallet',
+      paymentChannel: ShipmentPaymentChannel.wallet,
       price: 240,
       serviceFee: 5,
       addOnKeys: const <String>['insurance', 'proof', 'cod'],
@@ -206,20 +220,33 @@ class DemoShipmentRepository implements ShipmentRepository {
       );
     }
     final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
+    final DateTime now = DateTime.now();
+    // A wallet parcel is settled from the captain's balance at acceptance. When
+    // the balance does not cover it the parcel is still assigned, but it carries
+    // a payment deadline instead of a receipt — exactly what 0054 does and what
+    // the grace-period banner is built for.
+    final bool covered = !cod && walletBalance >= shipment.price;
+    final ShipmentPaymentStatus status = cod
+        ? ShipmentPaymentStatus.codToCarrier
+        : covered
+            ? ShipmentPaymentStatus.paidToPlatform
+            : ShipmentPaymentStatus.pending;
+    if (covered) walletBalance = ((walletBalance - shipment.price) * 100).round() / 100;
     final Shipment assigned = shipment.copyWith(
       carrierId: demoCarrier.id,
       carrier: demoCarrier,
-      assignedAt: DateTime.now(),
-      paymentStatus:
-          cod ? ShipmentPaymentStatus.codToCarrier : ShipmentPaymentStatus.paidToPlatform,
+      assignedAt: now,
+      paymentStatus: status,
+      paymentDeadline:
+          status == ShipmentPaymentStatus.pending ? now.add(Duration(minutes: graceMinutes)) : null,
       codAmount: cod ? shipment.collectOnDelivery : null,
     );
     _put(assigned);
     return ShipmentActionOutcome(
       ok: true,
       paymentStatus: assigned.paymentStatus,
-      walletBalance: 500,
-      amountDue: 0,
+      walletBalance: walletBalance,
+      amountDue: status == ShipmentPaymentStatus.pending ? shipment.price : 0,
       codAmount: cod ? assigned.collectOnDelivery : null,
     );
   }
@@ -232,15 +259,26 @@ class DemoShipmentRepository implements ShipmentRepository {
         shipment.paymentStatus != ShipmentPaymentStatus.pending) {
       return const ShipmentActionOutcome(error: 'not_found_or_paid');
     }
+    if (walletBalance < shipment.price) {
+      // No message on purpose: the UI maps the error code, so the demo layer
+      // stays free of new hard-coded Arabic (i18n_hardcoded_guard_test).
+      return ShipmentActionOutcome(
+        error: 'insufficient_balance',
+        walletBalance: walletBalance,
+        amountDue: shipment.price,
+      );
+    }
+    walletBalance = ((walletBalance - shipment.price) * 100).round() / 100;
     final Shipment paid = shipment.copyWith(
       paymentStatus: ShipmentPaymentStatus.paidToPlatform,
       paymentChannel: ShipmentPaymentChannel.wallet,
+      paymentDeadline: null,
     );
     _put(paid);
     return ShipmentActionOutcome(
       ok: true,
       paymentStatus: paid.paymentStatus,
-      walletBalance: 500 - paid.price,
+      walletBalance: walletBalance,
     );
   }
 
@@ -254,7 +292,9 @@ class DemoShipmentRepository implements ShipmentRepository {
     final Map<ShipmentStatus, DateTime> transitions =
         Map<ShipmentStatus, DateTime>.from(shipment.transitions)
           ..[ShipmentStatus.delivered] = now;
-    final double fee = (shipment.collectOnDelivery * 0.15 * 100).round() / 100;
+    final double fee =
+        (shipment.collectOnDelivery * platformFeePercent / 100 * 100).round() / 100;
+    walletBalance = ((walletBalance - fee) * 100).round() / 100;
     final Shipment delivered = shipment.copyWith(
       status: ShipmentStatus.delivered,
       paymentStatus: ShipmentPaymentStatus.codCollected,
@@ -271,8 +311,32 @@ class DemoShipmentRepository implements ShipmentRepository {
       paymentStatus: delivered.paymentStatus,
       codAmount: delivered.collectOnDelivery,
       platformFee: fee,
-      walletBalance: 500 - fee,
+      walletBalance: walletBalance,
     );
+  }
+
+  /// Demo counterpart of `check_shipment_payment_deadlines()` (0054).
+  ///
+  /// A parcel whose captain never topped up loses its carrier and returns to the
+  /// auction, so the next captain can take it. Returns the ids that were
+  /// released, which is what the real RPC reports.
+  List<String> expireUnpaid({DateTime? now}) {
+    final DateTime at = now ?? DateTime.now();
+    final List<String> released = <String>[];
+    for (final Shipment shipment in _shipments.values.toList()) {
+      final DateTime? deadline = shipment.paymentDeadline;
+      if (shipment.carrierId.isEmpty || deadline == null) continue;
+      if (shipment.paymentStatus != ShipmentPaymentStatus.pending) continue;
+      if (!deadline.isBefore(at)) continue;
+      _put(shipment.copyWith(
+        status: ShipmentStatus.pending,
+        carrierId: '',
+        assignedAt: null,
+        paymentDeadline: null,
+      ));
+      released.add(shipment.id);
+    }
+    return released;
   }
 
   /// Moves the shipment one step along its tier timeline.

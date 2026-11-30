@@ -300,6 +300,10 @@
   "@handyman_desc": {
     "description": "handyman desc"
   },
+  "payment_no_methods": "لا توجد طرق دفع متاحة — تواصل مع الدعم",
+  "@payment_no_methods": {
+    "description": "no payment method enabled by the admin"
+  },
   "market_coming_soon": "قريباً: طازة ماركت",
   "@market_coming_soon": {
     "description": "market coming soon"

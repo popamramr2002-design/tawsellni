@@ -94,6 +94,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         return location == AppRoutes.role ? null : AppRoutes.role;
       }
 
+      // Handyman is rider-only while it is under development. A captain who
+      // follows an old link (or a bookmark) lands on their dashboard instead.
+      if (location == AppRoutes.handyman && user.isCaptain) {
+        return AppRoutes.captainDashboard;
+      }
+
       if (isPublic || onSplash) {
         // The `use_new_shells` flag decides whether landing opens the original
         // home or the matching four-tab shell branch.

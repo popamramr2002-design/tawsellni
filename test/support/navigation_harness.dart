@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
+import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
+import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/support/domain/entities/support_models.dart';
 import 'package:tawsellni/features/support/presentation/notifications_screen.dart';
 
@@ -69,6 +71,17 @@ Widget navigationApp({
       );
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
+      // A rider session, so the drawer header and the role-gated screens do not
+      // initialise the auth backend just to answer who is signed in.
+      currentUserProvider.overrideWithValue(
+        const AppUser(
+          id: 'rider-test',
+          phone: '201000000000',
+          role: UserRole.rider,
+          name: 'راكب',
+          roleSelected: true,
+        ),
+      ),
       // The drawer asks for the unread badge; no test needs the support backend.
       notificationsProvider.overrideWith((Ref ref) async => const <AppNotification>[]),
     ],

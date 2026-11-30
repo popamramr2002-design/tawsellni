@@ -23,6 +23,44 @@ void main() {
     });
   });
 
+  group('cache', () {
+    test('is five minutes', () {
+      expect(PaymentMethodsCache.ttl, const Duration(minutes: 5));
+    });
+
+    test('reuses a snapshot for four minutes and fifty-nine seconds', () {
+      DateTime now = DateTime(2026, 11, 29, 12);
+      final PaymentMethodsCache cache = PaymentMethodsCache(() => now);
+      const PaymentMethodsSnapshot snapshot = PaymentMethodsSnapshot(
+        enabled: <String>{'cash', 'wallet'},
+        source: 'app_settings_columns',
+      );
+
+      expect(cache.read(), isNull);
+      cache.write(snapshot);
+      now = now.add(const Duration(minutes: 4, seconds: 59));
+      expect(cache.read(), same(snapshot));
+    });
+
+    test('expires the snapshot once it is five minutes old', () {
+      DateTime now = DateTime(2026, 11, 29, 12);
+      final PaymentMethodsCache cache = PaymentMethodsCache(() => now);
+      cache.write(PaymentMethodsSnapshot.all);
+
+      now = now.add(const Duration(minutes: 5));
+      expect(cache.read(), isNull);
+    });
+
+    test('clear drops the snapshot immediately', () {
+      final PaymentMethodsCache cache = PaymentMethodsCache(() => DateTime(2026, 11, 29, 12));
+      cache.write(PaymentMethodsSnapshot.all);
+      expect(cache.read(), isNotNull);
+
+      cache.clear();
+      expect(cache.read(), isNull);
+    });
+  });
+
   group('columns source', () {
     test('reads the boolean columns', () {
       final Set<String>? enabled = PaymentSettingsRepository.parseColumnsRow(<String, dynamic>{

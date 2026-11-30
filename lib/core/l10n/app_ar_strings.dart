@@ -235,6 +235,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'courses_desc': 'دروس خصوصية ودورات تعليمية قريباً',
   'handyman_coming_soon': 'قريباً: صنايعي',
   'handyman_desc': 'صيانة منزلية (تكييف، سباكة، كهرباء) قريباً',
+  'payment_no_methods': 'لا توجد طرق دفع متاحة — تواصل مع الدعم',
   'market_coming_soon': 'قريباً: طازة ماركت',
   'market_coming_desc': 'طلبات السوبر ماركت مش مفعّلة في هذه النسخة.',
   'notify_me': 'إشعارني عند الإطلاق',

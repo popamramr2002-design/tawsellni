@@ -5,6 +5,7 @@ import 'package:tawsellni/features/shipping/data/demo_shipment_repository.dart';
 import 'package:tawsellni/features/shipping/domain/entities/shipment_models.dart';
 import 'package:tawsellni/features/shipping/presentation/shipping_booking_screen.dart';
 import 'package:tawsellni/features/shipping/providers/shipment_providers.dart';
+import 'package:tawsellni/features/wallet/data/payment_settings_repository.dart';
 
 import 'support/payment_picker.dart';
 import 'support/ship_harness.dart';
@@ -103,6 +104,37 @@ void main() {
     expect(created.price, total);
     expect(created.carrierId, isEmpty);
     expect(created.status, ShipmentStatus.pending);
+  });
+
+  testWidgets('COD is hidden when the admin turned cash off',
+      (WidgetTester tester) async {
+    final ProviderContainer container = shipContainer(
+      paymentMethods: const PaymentMethodsSnapshot(
+        enabled: <String>{'wallet'},
+        source: 'app_settings_columns',
+      ),
+    );
+    await pump(tester, container);
+
+    expect(find.byKey(const ValueKey<String>('ship-settlement-wallet')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ship-settlement-cod')), findsNothing);
+    expect(container.read(shipBookingProvider).paymentChannel, ShipmentPaymentChannel.wallet);
+  });
+
+  testWidgets('a COD choice falls back to the wallet when cash is disabled',
+      (WidgetTester tester) async {
+    final ProviderContainer container = shipContainer(
+      paymentMethods: const PaymentMethodsSnapshot(
+        enabled: <String>{'wallet'},
+        source: 'app_settings_columns',
+      ),
+    );
+    // Simulate a draft saved before the admin disabled cash.
+    container.read(shipBookingProvider.notifier).setPaymentChannel(ShipmentPaymentChannel.cod);
+    await pump(tester, container);
+
+    expect(container.read(shipBookingProvider).paymentChannel, ShipmentPaymentChannel.wallet);
+    expect(find.byKey(const ValueKey<String>('ship-settlement-cod')), findsNothing);
   });
 
   testWidgets('the default wallet order stays unpaid for the captain',

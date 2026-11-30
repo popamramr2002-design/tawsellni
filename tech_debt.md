@@ -1677,9 +1677,11 @@ tracking banner), but three pieces of operations are missing:
    explain where the parcel went instead of listing it. The captain reaches the
    parcel through the accept flow and through that shipment's tracking link, not
    from a list.
-2. **No admin screen for the two settings.** `shipment_payment_grace_minutes`
-   and `shipment_platform_fee_percent` live in `app_settings`; an admin edits
-   them in the SQL editor today.
+2. ~~**No admin screen for the two settings.**~~ **Resolved (Alpha audit).**
+   `shipment_payment_grace_minutes`, `shipment_platform_fee_percent` **and**
+   `shipment_auto_assign_deadline_minutes` now have an «إعدادات الشحن» card in
+   `/settings` (`admin/app/settings/page.tsx`, tested by
+   `admin/tests/admin_shipment_settings.test.tsx`).
 3. **Deadlines need pg_cron.** `check_shipment_payment_deadlines()` is scheduled
    only when the extension exists. A project without pg_cron keeps `pending`
    assignments forever (the captain can still pay; the parcel is just never
@@ -1696,3 +1698,113 @@ has designed yet:
   so a delivery is never blocked, but the wallet screen does not explain it;
 * there is no refund, dispute or `cod_collected → refunded` path, and no proof of
   the cash handover beyond the delivered checkpoint.
+
+## DEBT-065 — the audit's live-DB scenarios have never run
+
+`supabase/FULL_AUDIT.sql` and the RPC scenarios in
+`docs/COMPREHENSIVE_TEST_PLAN.md` were written during the Alpha audit but could not
+be executed: the `SUPABASE_ACCESS_TOKEN` in that environment returned
+`401 {"message":"Invalid access token"}`, and no `DATABASE_URL` / DB password was
+available. Every schema number in `supabase/FULL_AUDIT_RESULTS.md` is derived from the
+54 migration files, not from production. The payment scenarios in particular are ready
+but unexecuted: `supabase/verify_0056.sql` (read-only) and
+`supabase/test_0056_payment_rpc.sql` (each block rolled back). Unblock: set a fresh token
+under Settings → Project settings → Secrets, then run the audit script.
+
+## DEBT-066 — migrations 0055 + 0056 are written but not applied
+
+`supabase/migrations/0055_alpha_audit_fixes.sql` fixes two critical findings
+(`otp_requests` had RLS off; the backend accepted only 2–4 of the 15 admin-enabled
+payment methods), and `0056_payment_methods_unify.sql` closes the last three writers
+(`grocery_orders`, `shipments`, `school_invoices` / `pay_school_invoice`). Both are
+idempotent and `verify_0055.sql` / `verify_0056.sql` prove each change, but neither has
+been run against `myptlgscewojxsisulwt`. Until they are, anon clients can read every
+pending OTP hash and 11 of 15 payment methods stay unstorable.
+
+## DEBT-067 — no `ride-recordings` bucket
+
+The acceptance checklist names `service-images`, `vehicle-images`, `school-logos` and
+`ride-recordings`. The first three exist (plus `service-art`, `market`,
+`payment-proofs`, `avatars`, `documents` = 8). `ride-recordings` is created by **no**
+migration, and nothing in `lib/` uploads a recording yet.
+
+## DEBT-068 — grace deadlines need pg_cron
+
+Restates the third point of DEBT-063 with the audit's evidence: `pg_cron` is not
+installed on the project, so `check_shipment_payment_deadlines()` never fires on its
+own. A captain can hold a parcel forever with an unpaid balance; the parcel is only
+returned to the auction if an operator calls the function by hand. There is now a demo
+counterpart (`DemoShipmentRepository.expireUnpaid`) and a dashboard control for the
+grace value, so the only missing piece is the schedule.
+
+## DEBT-069 — Market (طازة) has no feature flag
+
+`FeatureFlags` has `grocery_enabled` (the grocery chain) but no `market_enabled`. The
+dashboard cannot hide the طازة market. Adding it needs a route guard as well as a flag,
+which is why it was documented rather than implemented in a test-only pass.
+
+## DEBT-070 — Market delivery price and minimum order are hardcoded
+
+`AppConfig.marketDeliveryFee = 15` and `AppConfig.marketMinOrder = 50`. Every other
+money value is admin-editable; these two are not.
+
+## DEBT-071 — tax, cancellation fee and waiting fee are editable but never applied
+
+`PricingRules` parses `tax_pct`, `cancellation_fee` and `waiting_fee` from
+`app_settings.pricing_rules`, and `/pricing` lets an admin set them — but no checkout
+or receipt adds a tax line, and no screen charges the two fees. An admin who sets 14 %
+VAT sees no change, which is worse than not offering the field.
+
+## DEBT-072 — `pricing_rules` is never seeded
+
+No migration inserts the `pricing_rules` row. The app falls back to
+`PricingRules.defaults` (1 / 1.4 / 2.8, 10 % commission, 0 % tax), so behaviour is
+correct — but the first admin save is also the first insert, and a dashboard that has
+never been saved looks like it has no pricing at all.
+
+## DEBT-073 — nineteen dashboard flag toggles are inert
+
+22 toggles are rendered; only `use_new_shells`, `safety_panel_enabled` and
+`realtime_enabled` are read from the database. This is deliberate (a stale `false` row
+used to replace shipped screens with «قيد التطوير»). The panel copy now says so
+instead of claiming every row is read. Open question for the product owner: hide the
+other nineteen, or keep them as a staging area.
+
+## DEBT-074 — no payment gateway for any method
+
+All fifteen methods are selectable and storable; none charges anything. Visa,
+Mastercard, Meeza, Apple Pay, Google Pay, ValU and the four cash wallets have no
+provider integration, so an Alpha that enables them is promising a flow it cannot
+complete. Either restrict the enabled set to `cash` + `wallet` for Alpha, or label the
+rest «قريباً».
+
+## DEBT-075 — index naming is split
+
+25 of 84 explicit indexes use the `idx_` prefix; the rest end in `_idx` or have no
+convention. The audit target of «138 `idx_*`» cannot be reached by counting alone — it
+was almost certainly counting primary-key and unique indexes too (~140 total).
+
+## DEBT-076 — طازة orders store no payment method
+
+`market_orders` (`0001_schema.sql:278`) has `subtotal`, `delivery_fee`,
+`discount_amount`, `total`, `promo_code` and `status` — and **no `payment_method`**. The
+method exists only on the `requests` row the order points at (`request_id`, and
+`requests.market_order_id` back), which `0055` constrains to the fifteen codes. An earlier
+draft of `0055` assumed the column existed, added a `NOT VALID` check on it and aborted
+the whole migration with `42703 column "payment_method" does not exist`; that statement is
+removed and `verify_0056.sql` §1c now asserts the stale constraint is gone.
+
+**Why it matters:** «كيف دفع هذا الطلب؟» cannot be answered from the market order alone —
+it needs a join, and if the order was created without a ride request there is no method
+at all.
+
+**Closes with:** `alter table public.market_orders add column payment_method text` +
+the fifteen-code check + writing it from the طازة checkout, or an explicit decision that
+طازة always settles through the linked request.
+
+## DEBT-077 — demo mode has no UI for the grace flow
+
+`DemoShipmentRepository` now exposes `walletBalance`, `platformFeePercent`,
+`graceMinutes` and `expireUnpaid()`, so the insufficient-balance and deadline cases are
+testable and behave like `0054`. No screen drives them: a sales demo still cannot show
+«قبضت الشحنة بلا رصيد» without editing a test.

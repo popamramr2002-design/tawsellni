@@ -139,7 +139,7 @@ describe('إعدادات متقدمة', () => {
     const mock = useSupabaseMock(makeMock());
     renderPage(<AdvancedSettings />);
     await screen.findByLabelText('نوع الخط');
-    await waitFor(() => expect(screen.getByText('15 طريقة دفع مفعّلة')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('15/15 طريقة دفع مفعّلة')).toBeInTheDocument());
 
     await user.click(screen.getByRole('switch', { name: 'فوري' }));
     await user.click(screen.getByRole('button', { name: /حفظ الكل/ }));
