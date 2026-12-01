@@ -276,6 +276,10 @@
   "@ride_inter": {
     "description": "ride inter"
   },
+  "ride_delivery": "توصيل",
+  "@ride_delivery": {
+    "description": "ride delivery"
+  },
   "ride_intra_desc": "داخل الحي والمناطق المجاورة",
   "@ride_intra_desc": {
     "description": "ride intra desc"

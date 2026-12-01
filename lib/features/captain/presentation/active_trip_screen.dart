@@ -224,8 +224,6 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
               if (mounted && _locationTimer == null) _ensureLocationLoop();
             });
           }
-          final bool pickedUp = trip.status == TripStatus.started ||
-              trip.status == TripStatus.completed;
           final CaptainProfile? me = FeatureFlags.captainTripEnabled
               ? ref.watch(captainProfileProvider).valueOrNull
               : null;
@@ -379,7 +377,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               ],
                             ),
                           ),
-                        if (!pickedUp) ...<Widget>[
+                        if (trip.status == TripStatus.accepted ||
+                            trip.status == TripStatus.arriving) ...<Widget>[
                           AppSpacing.h8,
                           SizedBox(
                             width: double.infinity,

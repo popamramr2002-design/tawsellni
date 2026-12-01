@@ -35,7 +35,7 @@
 --   6. one captain never holds two live rides at once (partial unique index).
 --
 -- Idempotent and re-runnable: `add column if not exists`, `create or replace`,
--- guarded index creation. Nothing is dropped or truncated.
+-- guarded index creation. Nothing is dropped or shortened.
 
 -- ── 1. the missing column ──────────────────────────────────────────────────
 alter table public.trips add column if not exists status public.trip_status;

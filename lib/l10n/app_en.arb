@@ -276,6 +276,10 @@
   "@ride_inter": {
     "description": "ride inter"
   },
+  "ride_delivery": "Delivery",
+  "@ride_delivery": {
+    "description": "ride delivery"
+  },
   "ride_intra_desc": "Inside your neighbourhood and nearby areas",
   "@ride_intra_desc": {
     "description": "ride intra desc"
