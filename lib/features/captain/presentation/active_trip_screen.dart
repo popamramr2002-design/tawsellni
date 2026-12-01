@@ -43,6 +43,8 @@ class ActiveTripScreen extends ConsumerStatefulWidget {
 
 class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   Timer? _locationTimer;
+  Timer? _deliveryTimer;
+  int _deliveryRemainingSec = 0;
   bool _busy = false;
   LocationBroadcast? _broadcast;
   StreamController<Map<String, dynamic>>? _positions;
@@ -54,6 +56,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   @override
   void dispose() {
     _locationTimer?.cancel();
+    _deliveryTimer?.cancel();
     _positions?.close();
     unawaited(_broadcast?.dispose());
     super.dispose();
@@ -105,13 +108,42 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     return verified == true;
   }
 
+  void _ensureDeliveryCountdown(DateTime? startedAt) {
+    _deliveryTimer?.cancel();
+    _deliveryTimer = null;
+    if (startedAt == null) {
+      _deliveryRemainingSec = 0;
+      return;
+    }
+    void tick() {
+      final int elapsed = DateTime.now().difference(startedAt).inSeconds;
+      final int remaining = (120 - elapsed).clamp(0, 120);
+      if (mounted) setState(() => _deliveryRemainingSec = remaining);
+      if (remaining <= 0) {
+        _deliveryTimer?.cancel();
+        _deliveryTimer = null;
+      }
+    }
+
+    tick();
+    _deliveryTimer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+  }
+
   Future<void> _advance(TripStatus status) async {
     if (status == TripStatus.started && !await _pinCleared()) return;
     setState(() => _busy = true);
     try {
-      await ref.read(captainRepositoryProvider).advanceTrip(widget.tripId, status);
+      final Trip updated = await ref.read(captainRepositoryProvider).advanceTrip(widget.tripId, status);
       ref.invalidate(tripStreamProvider(widget.tripId));
-      if (status == TripStatus.started) _ensureLocationLoop();
+      if (status == TripStatus.started) {
+        _ensureLocationLoop();
+        _ensureDeliveryCountdown(updated.startedAt ?? DateTime.now());
+      }
+      if (status == TripStatus.arrived) {
+        _deliveryTimer?.cancel();
+        _deliveryTimer = null;
+        if (mounted) setState(() => _deliveryRemainingSec = 0);
+      }
       if (status == TripStatus.delivered || status == TripStatus.completed) {
         _locationTimer?.cancel();
         _locationTimer = null;
@@ -140,6 +172,14 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       icon: Icons.check_circle_outline_rounded,
     );
     if (!confirmed || !mounted) return;
+    if (_deliveryRemainingSec > 0) {
+      showAppSnack(
+        context,
+        'يمكنك التسليم بعد ${_deliveryRemainingSec ~/ 60}:${(_deliveryRemainingSec % 60).toString().padLeft(2, '0')}',
+        error: true,
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       await ref.read(captainRepositoryProvider).completeTrip(widget.tripId);
@@ -232,16 +272,39 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                   .watch(commissionCalculatorProvider)
                   .breakdown(price: trip.finalPrice, level: me?.level)
               : null;
+          // Keep the delivery countdown in sync with the persisted stage even
+          // when the screen is rebuilt from the stream (e.g. after a reconnect).
+          if (trip.status == TripStatus.started && _deliveryTimer == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && trip.startedAt != null) {
+                _ensureDeliveryCountdown(trip.startedAt);
+              }
+            });
+          }
+          if (trip.status != TripStatus.started && _deliveryTimer != null) {
+            _deliveryTimer?.cancel();
+            _deliveryTimer = null;
+            if (_deliveryRemainingSec != 0) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _deliveryRemainingSec = 0);
+              });
+            }
+          }
+          final bool canDeliverNow = trip.status != TripStatus.started || _deliveryRemainingSec <= 0;
           final String actionLabel = switch (trip.status) {
             TripStatus.arrived => 'ابدأ التوصيلة',
-            TripStatus.started => 'تم التسليم',
+            TripStatus.started => _deliveryRemainingSec > 0
+                ? 'تم التسليم (بعد ${_deliveryRemainingSec ~/ 60}:${(_deliveryRemainingSec % 60).toString().padLeft(2, '0')})'
+                : 'تم التسليم',
             _ => 'لقد وصلت لنقطة الالتقاء',
           };
           final VoidCallback? action = trip.isFinished
               ? null
-              : () => trip.status == TripStatus.started
-                  ? _complete()
-                  : _advance(trip.status == TripStatus.arrived ? TripStatus.started : TripStatus.arrived);
+              : trip.status == TripStatus.started && !canDeliverNow
+                  ? null
+                  : () => trip.status == TripStatus.started
+                      ? _complete()
+                      : _advance(trip.status == TripStatus.arrived ? TripStatus.started : TripStatus.arrived);
 
           return Column(
             children: <Widget>[
@@ -436,6 +499,15 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                           CommissionCard(breakdown: breakdown),
                         ],
                         AppSpacing.h12,
+                        if (trip.isFinished) ...<Widget>[
+                          Center(
+                            child: Text(
+                              'تم إكمال الرحلة — لا يمكن اتخاذ إجراء إضافي.',
+                              style: theme.textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
+                            ),
+                          ),
+                          AppSpacing.h8,
+                        ],
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(

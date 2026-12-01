@@ -282,7 +282,7 @@ class _TrackingBody extends ConsumerWidget {
             ],
           ),
         ),
-        if (current.status == TripStatus.arrived || current.status == TripStatus.started) ...<Widget>[
+        if (current.status == TripStatus.started) ...<Widget>[
           AppSpacing.h16,
           AppButton(
             label: 'تأكيد الاستلام',
