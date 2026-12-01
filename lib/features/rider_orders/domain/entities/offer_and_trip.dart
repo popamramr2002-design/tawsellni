@@ -173,6 +173,22 @@ class Trip {
       completedAt != null ||
       status == TripStatus.completed ||
       status == TripStatus.cancelled;
+
+  /// The trip stage when the payload has no `status` field.
+  ///
+  /// `trips` gained a `status` column in 0057; before that — and for any cached
+  /// or hand-built payload — the stage can only be read from the timestamps the
+  /// transitions wrote. This is the same order the migration used to backfill,
+  /// newest first. Without it every trip looked `accepted` forever, which is
+  /// exactly why «لقد وصلت» redrew the same screen.
+  static TripStatus _stageFromTimestamps(Map<String, dynamic> map) {
+    if (map['cancel_reason'] != null) return TripStatus.cancelled;
+    if (map['completed_at'] != null) return TripStatus.completed;
+    if (map['started_at'] != null) return TripStatus.started;
+    if (map['arrived_at'] != null) return TripStatus.arrived;
+    return TripStatus.accepted;
+  }
+
   bool get needsRating => status == TripStatus.completed && riderRating == null;
 
   factory Trip.fromMap(Map<String, dynamic> map) {
@@ -183,7 +199,7 @@ class Trip {
       id: Json.str(map['id']),
       requestId: Json.str(map['request_id']),
       captainId: Json.str(map['captain_id']),
-      status: enumByName(TripStatus.values, map['status'], TripStatus.accepted),
+      status: enumByName(TripStatus.values, map['status'], _stageFromTimestamps(map)),
       finalPrice: Json.dbl(map['final_price']),
       commissionRate: Json.dbl(map['commission_rate'], 10),
       commissionAmount: Json.dbl(map['commission_amount']),

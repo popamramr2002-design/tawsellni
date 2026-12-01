@@ -36,6 +36,8 @@ class OrdersRepository {
       'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
       'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
       'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
+  /// See `CaptainRepository._tripColumns`: `status` belongs to 0057 and is
+  /// derived from the timestamps until the migration is everywhere.
   static const String _tripColumns =
       'id, request_id, captain_id, accepted_at, arrived_at, started_at, completed_at, '
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '

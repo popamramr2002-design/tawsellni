@@ -608,5 +608,25 @@
   "captain_vehicle_none": "No vehicle on file",
   "@captain_vehicle_none": {
     "description": "no vehicle on file"
+  },
+  "captainConfirmDelivery": "Has the rider arrived safely?",
+  "@captainConfirmDelivery": {
+    "description": "confirmation before closing a ride"
+  },
+  "captainRideTooShort": "This ride is too short to close yet — wait a moment.",
+  "@captainRideTooShort": {
+    "description": "advance_trip(delivered) refused: started_at is younger than 2 minutes"
+  },
+  "captainRidePinNotVerified": "Verify the ride PIN before starting the trip.",
+  "@captainRidePinNotVerified": {
+    "description": "advance_trip(started) refused: no fresh verify_ride_pin"
+  },
+  "captainRideNotStarted": "This ride has not started yet.",
+  "@captainRideNotStarted": {
+    "description": "complete_trip refused: started_at is null"
+  },
+  "captainRideInvalidStep": "That step is not possible in the ride's current state.",
+  "@captainRideInvalidStep": {
+    "description": "advance_trip refused: the requested stage does not follow the current one"
   }
 }

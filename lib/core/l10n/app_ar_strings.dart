@@ -226,7 +226,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'drawer_switch_language': 'English',
   'drawer_ship': 'الشحن',
   'drawer_grocery': 'البقالة',
-  'ride_delivery': 'توصيل',
   'ride_intra': 'نقل داخل المدينة',
   'ride_inter': 'نقل خارج المدينة',
   'ride_intra_desc': 'داخل الحي والمناطق المجاورة',
@@ -311,4 +310,9 @@ const Map<String, String> kArabicStrings = <String, String>{
   'captain_request_accept': 'قبول',
   'captain_request_reject': 'رفض',
   'captain_vehicle_none': 'بدون مركبة مسجلة',
+  'captainConfirmDelivery': 'هل تأكدت من وصول الراكب؟',
+  'captainRideTooShort': 'الرحلة قصيرة جدًا — انتظر لحظات قبل الإنهاء.',
+  'captainRidePinNotVerified': 'تحقق من رمز الرحلة قبل بدء التوصيل.',
+  'captainRideNotStarted': 'لم تبدأ الرحلة بعد.',
+  'captainRideInvalidStep': 'لا يمكن تنفيذ هذه الخطوة في حالة الرحلة الحالية.',
 };

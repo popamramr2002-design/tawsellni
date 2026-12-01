@@ -608,5 +608,25 @@
   "captain_vehicle_none": "بدون مركبة مسجلة",
   "@captain_vehicle_none": {
     "description": "no vehicle on file"
+  },
+  "captainConfirmDelivery": "هل تأكدت من وصول الراكب؟",
+  "@captainConfirmDelivery": {
+    "description": "confirmation before closing a ride"
+  },
+  "captainRideTooShort": "الرحلة قصيرة جدًا — انتظر لحظات قبل الإنهاء.",
+  "@captainRideTooShort": {
+    "description": "advance_trip(delivered) refused: started_at is younger than 2 minutes"
+  },
+  "captainRidePinNotVerified": "تحقق من رمز الرحلة قبل بدء التوصيل.",
+  "@captainRidePinNotVerified": {
+    "description": "advance_trip(started) refused: no fresh verify_ride_pin"
+  },
+  "captainRideNotStarted": "لم تبدأ الرحلة بعد.",
+  "@captainRideNotStarted": {
+    "description": "complete_trip refused: started_at is null"
+  },
+  "captainRideInvalidStep": "لا يمكن تنفيذ هذه الخطوة في حالة الرحلة الحالية.",
+  "@captainRideInvalidStep": {
+    "description": "advance_trip refused: the requested stage does not follow the current one"
   }
 }

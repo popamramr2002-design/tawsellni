@@ -37,6 +37,9 @@ class CaptainRepository {
       'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
       'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
       'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
+  /// `trips.status` (0057) is deliberately *not* listed: selecting it would fail
+  /// on a database where the migration has not run yet, while [Trip.fromMap]
+  /// already recovers the stage from the four timestamps.
   static const String _tripColumns =
       'id, request_id, captain_id, accepted_at, arrived_at, started_at, completed_at, '
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '
@@ -271,6 +274,15 @@ class CaptainRepository {
       return DemoStore.instance.trips.firstWhere((Trip t) => t.id == tripId);
     }
     try {
+      // A trip must be delivered before it can be closed: `complete_trip`
+      // charges the commission and refuses a trip with no `completed_at`
+      // (0003, and explicitly since 0057), while «تم التسليم» used to call it
+      // directly — the second half of the accepted → completed break. The
+      // advance is idempotent, so a retry after a dropped response is safe.
+      await _db.rpc('advance_trip', params: <String, dynamic>{
+        'p_trip_id': tripId,
+        'p_status': TripStatus.delivered.name,
+      });
       final dynamic result = await _db.rpc('complete_trip', params: <String, dynamic>{
         'p_trip_id': tripId,
       });

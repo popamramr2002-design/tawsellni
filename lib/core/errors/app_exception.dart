@@ -49,7 +49,9 @@ class AppException implements Exception {
 class AppErrors {
   const AppErrors._();
 
-  /// Code → ARB key. Every entry also exists in [_messages].
+  /// Code → ARB key. Legacy entries also exist in [_messages]; newer ones
+  /// (0057's lifecycle gates) rely on the ARB alone and reach Arabic through
+  /// `kArabicStrings`, so no duplicate sentence lives in this file.
   static const Map<String, String> _keys = <String, String>{
     'OFFER_NOT_FOUND': 'errorOfferNotFound',
     'OFFER_NOT_PENDING': 'errorOfferNotPending',
@@ -61,6 +63,13 @@ class AppErrors {
     'NOT_TRIP_CAPTAIN': 'errorNotTripCaptain',
     'NOT_REQUEST_OWNER': 'errorNotRequestOwner',
     'TRIP_NOT_DELIVERED': 'errorTripNotDelivered',
+    // 0057 gates the ride lifecycle in the database; without a key these codes
+    // collapsed into the repository's generic sentence and the captain could not
+    // tell a wrong PIN from a two-minute rule.
+    'TOO_EARLY_TO_COMPLETE': 'captainRideTooShort',
+    'PIN_NOT_VERIFIED': 'captainRidePinNotVerified',
+    'TRIP_NOT_STARTED': 'captainRideNotStarted',
+    'INVALID_TRANSITION': 'captainRideInvalidStep',
     'rate_limited': 'errorRateLimited',
     'invalid_phone': 'errorInvalidPhone',
     'invalid_code': 'errorInvalidCode',
@@ -107,14 +116,33 @@ class AppErrors {
   static String? known(String? code) => code == null ? null : _messages[code];
 
   /// Every code this map knows — used to pull a code out of a raw error body.
-  static Iterable<String> get codes => _messages.keys;
+  ///
+  /// Both maps: [_keys] also carries codes that are localised purely through the
+  /// ARB (0057's lifecycle gates), and they must still be recognised on the wire.
+  static Iterable<String> get codes => <String>{..._messages.keys, ..._keys.keys};
 
   /// The code carried by [error]: an [AppException.code], or the first known
   /// code contained in a raw message (PostgREST returns `CODE: …`).
+  ///
+  /// `AppException.backend` labels everything `backend`, which hid the real
+  /// database code; the underlying cause is scanned first so `TOO_EARLY_TO_COMPLETE`
+  /// reaches the captain as a sentence instead of a generic failure.
   static String? codeOf(Object error) {
-    if (error is AppException && error.code != null) return error.code;
-    final String raw = error.toString();
-    for (final String code in _messages.keys) {
+    if (error is AppException) {
+      final String? code = error.code;
+      if (code != null && code != 'backend') return code;
+      final Object? cause = error.cause;
+      if (cause != null) {
+        final String? fromCause = _scan(cause.toString());
+        if (fromCause != null) return fromCause;
+      }
+      return code;
+    }
+    return _scan(error.toString());
+  }
+
+  static String? _scan(String raw) {
+    for (final String code in codes) {
       if (raw.contains(code)) return code;
     }
     return null;

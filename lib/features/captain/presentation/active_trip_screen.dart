@@ -9,6 +9,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/router/app_router.dart';
@@ -17,6 +18,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/map_canvas.dart';
 import '../../rider_orders/domain/entities/offer_and_trip.dart';
@@ -123,7 +125,21 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     }
   }
 
+  /// «تم التسليم»: confirms first, then delivers and closes the trip.
+  ///
+  /// `completeTrip` now advances to `delivered` itself — calling `complete_trip`
+  /// on a `started` trip raised `TRIP_NOT_DELIVERED` (0003), which is why the
+  /// last step of the ride never worked either.
   Future<void> _complete() async {
+    final bool confirmed = await ConfirmationDialog.show(
+      context,
+      title: context.l10n.t('confirm'),
+      message: context.l10n.t('captainConfirmDelivery'),
+      confirmLabel: context.l10n.t('yes'),
+      cancelLabel: context.l10n.t('cancel'),
+      icon: Icons.check_circle_outline_rounded,
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _busy = true);
     try {
       await ref.read(captainRepositoryProvider).completeTrip(widget.tripId);
