@@ -1,0 +1,636 @@
+{
+  "@@locale": "ar",
+  "appName": "توصّلني",
+  "@appName": {
+    "description": "اسم التطبيق"
+  },
+  "language": "اللغة",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "retry": "إعادة المحاولة",
+  "cancel": "إلغاء",
+  "confirm": "تأكيد",
+  "loading": "جارٍ التحميل…",
+  "offlineBanner": "وضع محدود — نعرض آخر بيانات محفوظة",
+  "errorGeneric": "حدث خطأ غير متوقع",
+  "sosSent": "تم إرسال التنبيه",
+  "sosFailed": "تعذّر إرسال التنبيه — اتصل بالطوارئ 122",
+  "femaleDriverRequired": "الراكبة تفضل سائقة. هذه الرحلة غير متاحة لك.",
+  "noFemaleDriversOnline": "لا سائقات متاحات حاليًا — قد يطول الانتظار",
+  "rideTracking": "تتبع المشوار",
+  "rideStatus": "حالة الرحلة",
+  "requestRide": "اطلب رحلة",
+  "settings": "الإعدادات",
+  "signOut": "تسجيل الخروج",
+  "more": "المزيد",
+  "save": "حفظ",
+  "close": "إغلاق",
+  "search": "بحث",
+  "continueLabel": "متابعة",
+  "next": "التالي",
+  "back": "رجوع",
+  "yes": "نعم",
+  "no": "لا",
+  "now": "الآن",
+  "today": "اليوم",
+  "tomorrow": "غدًا",
+  "errorNetwork": "لا يوجد اتصال — تحقق من الإنترنت",
+  "errorTimeout": "الاتصال بطيء — جرّب مرة أخرى",
+  "errorServer": "خطأ في الخادم — نعمل على إصلاحه",
+  "errorSessionExpired": "انتهت الجلسة — سجّل الدخول من جديد",
+  "errorValidation": "راجع البيانات المدخلة",
+  "errorRequired": "هذا الحقل مطلوب",
+  "errorGpsOff": "فعّل الموقع للاستمرار",
+  "errorPermissionCamera": "نحتاج إذن الكاميرا لالتقاط الصورة",
+  "errorPermissionStorage": "نحتاج إذن التخزين لاختيار الملف",
+  "errorOpenSettings": "فتح الإعدادات",
+  "emptyGenericTitle": "لا يوجد شيء هنا بعد",
+  "emptyGenericBody": "جرّب مرة أخرى بعد قليل.",
+  "authLoginTitle": "سجّل دخولك برقم موبايلك، وهنبعتلك كود تحقق على واتساب أو رسالة قصيرة.",
+  "authInvalidPhone": "أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)",
+  "authDigitCounter": "{filled} / {total} رقم",
+  "authPrivacyNote": "بياناتك محمية. الكود صالح 5 دقائق ولا تشاركه مع أي شخص.",
+  "authChangeProject": "تغيير مشروع Supabase",
+  "authConnectProject": "ربط مشروع Supabase",
+  "authChannelIntro": "الكود بيوصل خلال ثوانٍ. لو محتاج تجرب تاني اختار الوسيلة الأسهل لك.",
+  "authChannelFastest": "الأسرع والأكثر استخدامًا",
+  "authChannelSmsNote": "مناسب لو الواتساب مش متاح",
+  "authChannelLastChoice": "آخر اختيار",
+  "authOtpSentNew": "تم إرسال كود جديد عبر {channel}",
+  "authOtpSentVia": "تم إرسال الكود عبر {channel}",
+  "authOtpTitle": "أدخل كود التحقق",
+  "authOtpSubtitle": "بعتنا كود 4 أرقام عبر {channel} إلى {phone}",
+  "authOtpDevCode": "كود التطوير: {code}",
+  "authOtpNoCode": "لم تستلم الكود؟",
+  "authOtpResendIn": "يمكنك إعادة الإرسال بعد {seconds} ثانية",
+  "authOtpResend": "إعادة إرسال الكود",
+  "authOtpChangeChannel": "تغيير طريقة الإرسال",
+  "authOtpSecurityNote": "لأمان حسابك: بعد 5 محاولات خاطئة يجب طلب كود جديد. لا تشارك الكود مع أي شخص.",
+  "authRoleStep": "خطوة أخيرة",
+  "authRoleTitle": "اختر نوع الحساب",
+  "authRoleSubtitle": "تقدر تغيّر النوع لاحقًا من الإعدادات، لكن كل حساب له شاشته وتدفقاته.",
+  "authRoleRider": "عميل",
+  "authRoleRiderDesc": "اطلب مشاوير، شحن، طرود، ماركت — وتابع السعر والعروض.",
+  "authRoleRiderBullet1": "طلب فوري أو مجدول",
+  "authRoleRiderBullet2": "تفاوض وعروض من الكباتن",
+  "authRoleRiderBullet3": "تتبع لحظي وتقييم",
+  "authRoleCaptain": "كابتن",
+  "authRoleCaptainDesc": "استقبل الطلبات القريبة، قدّم تسعيرتك، وأرباحك ومستواك في مكان واحد.",
+  "authRoleCaptainBullet1": "طلبات قريبة ومجدولة",
+  "authRoleCaptainBullet2": "مستويات وعمولة أقل",
+  "authRoleCaptainBullet3": "محفظة وتقرير شهري",
+  "authRoleTerms": "بالاستمرار أنت تؤكد أن بياناتك صحيحة وأنك تحقق شروط الاستخدام.",
+  "homeLocationSet": "تم تحديد موقعك: {address}",
+  "homeMaxStops": "الحد الأقصى {count} محطات إضافية في الرحلة الواحدة",
+  "homeSetStop": "حدّد المحطة {ordinal}",
+  "homeEditStop": "عدّل المحطة {ordinal}",
+  "homePickServiceFirst": "اختر الخدمة والوجهة أولًا",
+  "homeBelowMinFare": "السعر أقل من الحد الأدنى لهذه الخدمة ({fare} ج.م)",
+  "homeRideTime": "موعد الرحلة",
+  "homeDeparture": "وقت الانطلاق",
+  "homePickFuture": "اختر موعدًا في المستقبل",
+  "homeScheduleSet": "تم تحديد الموعد: {time}",
+  "homeCatalogError": "تعذّر تحميل كتالوج الخدمات. اسحب الشاشة للتحديث أو أعد المحاولة.",
+  "homeNoServices": "لا توجد خدمات توصيل متاحة الآن. اسحب الشاشة للتحديث أو أعد المحاولة.",
+  "homeFavAdded": "أضفنا الوجهة للمفضلة",
+  "homeFavRemoved": "تمت إزالة الوجهة من المفضلة",
+  "homeTripMode": "نمط الرحلة",
+  "homeDistanceDuration": "{km} كم • {minutes} د",
+  "homePlannerEmpty": "اختر المركبة وحدّد الوجهة لعرض السعر والمسافة والزمن وطريقة الدفع في مكان واحد.",
+  "homeGroceryCart": "سلة طازة ({count})",
+  "homeSchoolDelivery": "توصيل الطلاب للمدارس",
+  "homeNew": "جديد",
+  "homeSchoolDesc": "اشتراك شهري في فان مدرسي أو ملاكي بمواعيد ثابتة",
+  "homeGreeting": "أهلًا {name}",
+  "rideBookingTitle": "اطلب رحلتك",
+  "ridePickDestination": "اختر الوجهة أولًا",
+  "ridePickPayment": "اختر طريقة الدفع",
+  "rideFrom": "من فين؟",
+  "rideTo": "رايح فين؟",
+  "rideCreateFailed": "تعذّر إنشاء الطلب: {error}",
+  "rideRoute": "مسار الرحلة",
+  "rideFromLabel": "من",
+  "rideSetPickup": "حدّد نقطة الانطلاق",
+  "rideToLabel": "إلى",
+  "rideSetDropoff": "حدّد الوجهة",
+  "rideChooseVehicle": "اختر المركبة",
+  "rideEta": "يصل خلال ~{minutes} د",
+  "ridePriceShort": "{price} ج",
+  "rideCash": "كاش",
+  "rideWallet": "المحفظة",
+  "rideVisa": "فيزا",
+  "ridePaymentMethod": "طريقة الدفع",
+  "rideFareDetails": "تفاصيل السعر",
+  "rideBaseFare": "الأجرة الأساسية ({km} كم)",
+  "ridePeak": "ذروة الوقت",
+  "rideTierMultiplier": "معامل الفئة ×{multiplier}",
+  "rideServiceFee": "رسوم الخدمة",
+  "rideTotal": "الإجمالي",
+  "rideRequest": "اطلب الرحلة",
+  "rideRequestWithPrice": "اطلب {price} ج",
+  "rideLoadFailed": "تعذّر تحميل الرحلة.",
+  "rideNotFound": "لا توجد رحلة بهذا المعرّف",
+  "rideNotFoundDesc": "قد تكون أُلغيت أو انتهت.",
+  "ridePinHint": "رمز الرحلة: أعطه للكابتن",
+  "ridePinLabel": "رمز الرحلة",
+  "ridePinDesc": "أعط هذا الرمز للكابتن قبل الانطلاق",
+  "rideStages": "مراحل الرحلة",
+  "rideCancel": "إلغاء الرحلة",
+  "rideStageConfirmed": "تم تأكيد الطلب",
+  "rideStageBeforeCaptain": "قبل الكابتن",
+  "rideStageStarted": "بدأ المشوار",
+  "rideStageArrived": "وصل الكابتن",
+  "rideStageEnded": "انتهت الرحلة",
+  "rideSosConfirmTitle": "تأكيد نداء الطوارئ",
+  "rideSosConfirmBody": "سنُرسل تنبيهًا فوريًا للإدارة ولجهات اتصالك المسجّلة.",
+  "rideSosSend": "أرسل التنبيه",
+  "rideCancelConfirmTitle": "إلغاء الرحلة",
+  "rideCancelConfirmBody": "هل تريد إلغاء الرحلة؟ قد تُحتسب رسوم إلغاء.",
+  "rideCancelYes": "نعم، ألغِ",
+  "rideCancelledByRider": "ألغى العميل",
+  "rideCancelled": "تم إلغاء الرحلة",
+  "rideCaptainData": "بيانات الكابتن {name}",
+  "rideCaptainExperience": "خبرة {years} سنوات",
+  "rideCall": "اتصال",
+  "rideChat": "محادثة",
+  "rideShare": "مشاركة",
+  "rideShareTitle": "رحلة {id} — تتبع مباشر",
+  "rideShareCopied": "تم نسخ رابط الرحلة",
+  "rideSosLongPress": "نداء الطوارئ — اضغط مطوّلًا ثانيتين",
+  "ridesCount": "{count, plural, zero{لا رحلات} one{رحلة واحدة} two{رحلتان} few{# رحلات} many{# رحلة} other{# رحلة}}",
+  "stopsCount": "{count, plural, zero{بدون محطات} one{محطة واحدة} two{محطتان} few{# محطات} many{# محطة} other{# محطة}}",
+  "minutesCount": "{count, plural, zero{أقل من دقيقة} one{دقيقة} two{دقيقتان} few{# دقائق} many{# دقيقة} other{# دقيقة}}",
+  "phoneNumber": "رقم الهاتف",
+  "send": "إرسال",
+  "terms": "بالضغط على إرسال أنت توافق على الشروط والأحكام وسياسة الخصوصية",
+  "chooseOtpChannel": "اختر طريقة استلام الكود",
+  "channelWhatsapp": "واتساب",
+  "channelSms": "رسالة قصيرة",
+  "homeWelcome": "أهلًا بك",
+  "rideStatusConfirmed": "تم تأكيد الطلب",
+  "rideStatusAccepted": "قبل الكابتن",
+  "rideStatusInProgress": "الشوارع في الطريق",
+  "rideStatusArrived": "وصل الكابتن",
+  "rideStatusCompleted": "انتهت الرحلة",
+  "rideStatusCancelled": "ملغية",
+  "errorOfferNotFound": "هذا العرض لم يعد متاحًا.",
+  "errorOfferNotPending": "تم التعامل مع هذا العرض بالفعل.",
+  "errorRequestClosed": "تم إغلاق الطلب بالفعل.",
+  "errorRequestNotFound": "لم يعد الطلب موجودًا.",
+  "errorDocsNotApproved": "لا يمكنك استقبال الطلبات قبل اعتماد وثائقك.",
+  "errorTripNotFound": "الرحلة غير موجودة.",
+  "errorNotTripCaptain": "هذه الرحلة ليست لك.",
+  "errorNotRequestOwner": "هذا الطلب ليس لك.",
+  "errorTripNotDelivered": "لم يتم تأكيد التسليم بعد.",
+  "errorRateLimited": "انتظر قليلًا قبل طلب كود جديد.",
+  "errorInvalidPhone": "رقم الهاتف غير صحيح.",
+  "errorInvalidCode": "الكود غير صحيح. جرّب مرة أخرى.",
+  "errorCodeExpired": "انتهت صلاحية الكود. اطلب كودًا جديدًا.",
+  "errorNoCode": "لم يتم إرسال كود لهذا الرقم.",
+  "errorTooManyAttempts": "تم تجاوز عدد المحاولات. اطلب كودًا جديدًا.",
+  "errorDeliveryFailed": "تعذّر إرسال الكود. جرّب وسيلة أخرى.",
+  "errorInsufficientStock": "بعض الأصناف لم تعد متوفرة بالكمية المطلوبة.",
+  "errorLoadFailed": "تعذّر التحميل",
+  "loadingSemantics": "جارٍ التحميل",
+  "darkMode": "الوضع الليلي",
+  "fontSize": "حجم الخط",
+  "switchToRider": "التبديل إلى وضع العميل",
+  "arabicNumerals": "الأرقام العربية (٠١٢٣)",
+  "arabicNumeralsHint": "اعرض الأسعار والتواريخ بالأرقام العربية",
+  "cartEmptyTitle": "سلتك فارغة",
+  "cartEmptyBody": "أضف منتجات من السوبر ماركت لتظهر هنا.",
+  "shopNow": "تسوق الآن",
+  "groceryNoProducts": "لا منتجات في هذا القسم",
+  "groceryNoResults": "لا نتائج للبحث",
+  "groceryEmptyAisleHint": "جرّب قسمًا آخر، أو عُد لاحقًا بعد تحديث المتجر.",
+  "groceryEmptySearchHint": "جرّب كلمة أخرى، أو اختر «الكل» للبحث في كل الأقسام.",
+  "productUnavailable": "المنتج غير متوفر",
+  "productUnavailableBody": "ربما نفد من المتجر أو أزاله المسؤول.",
+  "orderNotFound": "لا يوجد طلب بهذا الرقم",
+  "orderNotFoundBody": "قد يكون الطلب ملغيًا أو محذوفًا.",
+  "productLoadFailed": "تعذّر تحميل المنتج.",
+  "orderLoadFailed": "تعذّر تحميل الطلب.",
+  "clear": "تفريغ",
+  "emptyGeneric": "لا يوجد شيء هنا بعد",
+  "drawer_services": "الخدمات",
+  "@drawer_services": {
+    "description": "drawer services"
+  },
+  "drawer_account": "الحساب",
+  "@drawer_account": {
+    "description": "drawer account"
+  },
+  "drawer_market": "طازة ماركت",
+  "@drawer_market": {
+    "description": "drawer market"
+  },
+  "drawer_courses": "دورات مدرسية",
+  "@drawer_courses": {
+    "description": "drawer courses"
+  },
+  "drawer_handyman": "صنايعي",
+  "@drawer_handyman": {
+    "description": "drawer handyman"
+  },
+  "drawer_wallet": "المحفظة",
+  "@drawer_wallet": {
+    "description": "drawer wallet"
+  },
+  "drawer_orders": "طلباتي",
+  "@drawer_orders": {
+    "description": "drawer orders"
+  },
+  "drawer_notifications": "الإشعارات",
+  "@drawer_notifications": {
+    "description": "drawer notifications"
+  },
+  "drawer_settings": "الإعدادات",
+  "@drawer_settings": {
+    "description": "drawer settings"
+  },
+  "drawer_logout": "تسجيل الخروج",
+  "@drawer_logout": {
+    "description": "drawer logout"
+  },
+  "drawer_logout_confirm": "هل تريد تسجيل الخروج؟",
+  "@drawer_logout_confirm": {
+    "description": "drawer logout confirm"
+  },
+  "drawer_switch_language": "English",
+  "@drawer_switch_language": {
+    "description": "drawer switch language"
+  },
+  "drawer_ship": "الشحن",
+  "@drawer_ship": {
+    "description": "drawer ship"
+  },
+  "drawer_grocery": "البقالة",
+  "@drawer_grocery": {
+    "description": "drawer grocery"
+  },
+  "ride_intra": "نقل داخل المدينة",
+  "@ride_intra": {
+    "description": "ride intra"
+  },
+  "ride_inter": "نقل خارج المدينة",
+  "@ride_inter": {
+    "description": "ride inter"
+  },
+  "ride_delivery": "توصيل",
+  "@ride_delivery": {
+    "description": "ride delivery"
+  },
+  "ride_intra_desc": "داخل الحي والمناطق المجاورة",
+  "@ride_intra_desc": {
+    "description": "ride intra desc"
+  },
+  "ride_inter_desc": "بين المدن والمحافظات",
+  "@ride_inter_desc": {
+    "description": "ride inter desc"
+  },
+  "courses_coming_soon": "قريباً: دورات مدرسية",
+  "@courses_coming_soon": {
+    "description": "courses coming soon"
+  },
+  "courses_desc": "دروس خصوصية ودورات تعليمية قريباً",
+  "@courses_desc": {
+    "description": "courses desc"
+  },
+  "handyman_coming_soon": "قريباً: صنايعي",
+  "@handyman_coming_soon": {
+    "description": "handyman coming soon"
+  },
+  "handyman_desc": "صيانة منزلية (تكييف، سباكة، كهرباء) قريباً",
+  "@handyman_desc": {
+    "description": "handyman desc"
+  },
+  "payment_no_methods": "لا توجد طرق دفع متاحة — تواصل مع الدعم",
+  "@payment_no_methods": {
+    "description": "no payment method enabled by the admin"
+  },
+  "market_coming_soon": "قريباً: طازة ماركت",
+  "@market_coming_soon": {
+    "description": "market coming soon"
+  },
+  "market_coming_desc": "طلبات السوبر ماركت مش مفعّلة في هذه النسخة.",
+  "@market_coming_desc": {
+    "description": "market coming desc"
+  },
+  "notify_me": "إشعارني عند الإطلاق",
+  "@notify_me": {
+    "description": "notify me"
+  },
+  "notify_me_done": "سجّلنا اهتمامك — هنبلغك أول ما تفتح الخدمة.",
+  "@notify_me_done": {
+    "description": "notify me done"
+  },
+  "homeTitle": "الرئيسية",
+  "@homeTitle": {
+    "description": "homeTitle"
+  },
+  "homeChooseService": "اختر خدمة",
+  "@homeChooseService": {
+    "description": "homeChooseService"
+  },
+  "home_active_order": "طلب نشط",
+  "@home_active_order": {
+    "description": "home active order"
+  },
+  "home_ship_desc": "أرسل شحنة داخل المدينة وبين المحافظات",
+  "@home_ship_desc": {
+    "description": "home ship desc"
+  },
+  "home_grocery_desc": "طلبات سوبر ماركت حتى باب البيت",
+  "@home_grocery_desc": {
+    "description": "home grocery desc"
+  },
+  "home_school_title": "نقل مدرسي",
+  "@home_school_title": {
+    "description": "home school title"
+  },
+  "home_school_desc": "اشتراك شهري لنقل أبنائك",
+  "@home_school_desc": {
+    "description": "home school desc"
+  },
+  "home_grocery_cart": "السلة ({count})",
+  "@home_grocery_cart": {
+    "description": "home grocery cart"
+  },
+  "settingsArabicNumerals": "الأرقام العربية (٠١٢٣)",
+  "@settingsArabicNumerals": {
+    "description": "settingsArabicNumerals"
+  },
+  "settingsDarkMode": "الوضع الليلي",
+  "@settingsDarkMode": {
+    "description": "settingsDarkMode"
+  },
+  "settingsLanguageSection": "اللغة والأرقام",
+  "@settingsLanguageSection": {
+    "description": "settingsLanguageSection"
+  },
+  "settingsAppearanceSection": "المظهر والتنبيهات",
+  "@settingsAppearanceSection": {
+    "description": "settingsAppearanceSection"
+  },
+  "ride_intra_need_origin": "اختر نقطة الانطلاق أولًا",
+  "@ride_intra_need_origin": {
+    "description": "ride intra need origin"
+  },
+  "ride_intra_need_origin_hint": "الوجهات داخل المدينة تُعرض حسب منطقة الانطلاق.",
+  "@ride_intra_need_origin_hint": {
+    "description": "ride intra need origin hint"
+  },
+  "ride_intra_empty": "لا مناطق أخرى في نفس المحافظة",
+  "@ride_intra_empty": {
+    "description": "ride intra empty"
+  },
+  "groceryAppBarTitle": "طازة — سوبر ماركت",
+  "@groceryAppBarTitle": {
+    "description": "groceryAppBarTitle"
+  },
+  "schoolAppBarTitle": "مدرستي",
+  "@schoolAppBarTitle": {
+    "description": "schoolAppBarTitle"
+  },
+  "drawer_user_fallback": "مستخدم توصّلني",
+  "@drawer_user_fallback": {
+    "description": "drawer header name fallback"
+  },
+  "shipBookingTitle": "شحن وتوصيل",
+  "@shipBookingTitle": {
+    "description": "shipBookingTitle",
+    "placeholders": {}
+  },
+  "pickerLabelWithCity": "{area}، {city}",
+  "@pickerLabelWithCity": {
+    "description": "pickerLabelWithCity",
+    "placeholders": {}
+  },
+  "captain_drawer_main": "الرئيسية",
+  "@captain_drawer_main": {
+    "description": "captain drawer section heading"
+  },
+  "captain_drawer_trips": "الرحلات",
+  "@captain_drawer_trips": {
+    "description": "captain drawer section heading"
+  },
+  "captain_drawer_account": "الحساب",
+  "@captain_drawer_account": {
+    "description": "captain drawer section heading"
+  },
+  "captain_drawer_dashboard": "لوحة التحكم",
+  "@captain_drawer_dashboard": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_ride_requests": "طلبات الرحلات",
+  "@captain_drawer_ride_requests": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_ship_requests": "طلبات الشحن",
+  "@captain_drawer_ship_requests": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_school_trips": "الرحلات المدرسية",
+  "@captain_drawer_school_trips": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_earnings": "الأرباح",
+  "@captain_drawer_earnings": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_trips_history": "رحلاتي",
+  "@captain_drawer_trips_history": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_notifications": "الإشعارات",
+  "@captain_drawer_notifications": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_settings": "الإعدادات",
+  "@captain_drawer_settings": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_logout": "تسجيل الخروج",
+  "@captain_drawer_logout": {
+    "description": "captain drawer item"
+  },
+  "captain_drawer_online": "متصل",
+  "@captain_drawer_online": {
+    "description": "captain online state"
+  },
+  "captain_drawer_offline": "غير متصل",
+  "@captain_drawer_offline": {
+    "description": "captain offline state"
+  },
+  "captain_drawer_toggle_failed": "تعذّر تحديث حالة الاستقبال.",
+  "@captain_drawer_toggle_failed": {
+    "description": "captain availability failure"
+  },
+  "captain_dashboard_title": "لوحة التحكم",
+  "@captain_dashboard_title": {
+    "description": "captain dashboard title"
+  },
+  "captain_ride_requests_title": "طلبات الرحلات",
+  "@captain_ride_requests_title": {
+    "description": "captain ride requests screen title"
+  },
+  "captain_ship_requests_title": "طلبات الشحن",
+  "@captain_ship_requests_title": {
+    "description": "captain ship requests screen title"
+  },
+  "captain_school_trips_title": "الرحلات المدرسية",
+  "@captain_school_trips_title": {
+    "description": "captain school trips screen title"
+  },
+  "captain_earnings_title": "الأرباح",
+  "@captain_earnings_title": {
+    "description": "captain earnings screen title"
+  },
+  "captain_trips_history_title": "رحلاتي",
+  "@captain_trips_history_title": {
+    "description": "captain trips history screen title"
+  },
+  "captain_notifications_title": "إشعارات الكابتن",
+  "@captain_notifications_title": {
+    "description": "captain notifications screen title"
+  },
+  "captain_filter_pending": "قيد الانتظار",
+  "@captain_filter_pending": {
+    "description": "request filter"
+  },
+  "captain_filter_assigned": "مُسندة",
+  "@captain_filter_assigned": {
+    "description": "request filter"
+  },
+  "captain_filter_in_progress": "جارية",
+  "@captain_filter_in_progress": {
+    "description": "request filter"
+  },
+  "captain_requests_empty": "لا توجد طلبات هنا",
+  "@captain_requests_empty": {
+    "description": "empty ride requests"
+  },
+  "captain_requests_empty_hint": "أي طلب جديد في منطقتك يظهر في هذا التبويب.",
+  "@captain_requests_empty_hint": {
+    "description": "empty ride requests hint"
+  },
+  "captain_ship_empty": "لا توجد شحنات معروضة عليك",
+  "@captain_ship_empty": {
+    "description": "empty ship requests"
+  },
+  "captain_ship_empty_hint": "الشحنة تُسند من لوحة التشغيل؛ لا قائمة شحن مباشرة للكابتن بعد.",
+  "@captain_ship_empty_hint": {
+    "description": "empty ship requests hint"
+  },
+  "captain_school_empty": "لا توجد خطوط مدرسية مُسندة إليك",
+  "@captain_school_empty": {
+    "description": "empty school runs"
+  },
+  "captain_school_empty_hint": "اطلب من إدارة المدرسة إسناد خط لك لتظهر رحلاته هنا.",
+  "@captain_school_empty_hint": {
+    "description": "empty school runs hint"
+  },
+  "captain_school_start": "بدء الرحلة",
+  "@captain_school_start": {
+    "description": "start a school run"
+  },
+  "captain_history_empty": "لا رحلات مكتملة بعد",
+  "@captain_history_empty": {
+    "description": "empty trips history"
+  },
+  "captain_history_ride": "رحلات",
+  "@captain_history_ride": {
+    "description": "history filter"
+  },
+  "captain_history_ship": "شحن",
+  "@captain_history_ship": {
+    "description": "history filter"
+  },
+  "captain_history_school": "مدرسة",
+  "@captain_history_school": {
+    "description": "history filter"
+  },
+  "captain_earnings_today": "اليوم",
+  "@captain_earnings_today": {
+    "description": "earnings period"
+  },
+  "captain_earnings_week": "٧ أيام",
+  "@captain_earnings_week": {
+    "description": "earnings period"
+  },
+  "captain_earnings_month": "٣٠ يوم",
+  "@captain_earnings_month": {
+    "description": "earnings period"
+  },
+  "captain_earnings_balance": "الرصيد الحالي",
+  "@captain_earnings_balance": {
+    "description": "wallet balance label"
+  },
+  "captain_earnings_gross": "إجمالي الدخل",
+  "@captain_earnings_gross": {
+    "description": "gross earnings label"
+  },
+  "captain_earnings_commission": "العمولة",
+  "@captain_earnings_commission": {
+    "description": "commission label"
+  },
+  "captain_earnings_trips": "{count} رحلة",
+  "@captain_earnings_trips": {
+    "description": "trips in the period",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "captain_earnings_transactions": "الحركات",
+  "@captain_earnings_transactions": {
+    "description": "transactions heading"
+  },
+  "captain_earnings_withdraw": "سحب",
+  "@captain_earnings_withdraw": {
+    "description": "withdraw button"
+  },
+  "captain_earnings_empty": "لا حركات في هذه الفترة",
+  "@captain_earnings_empty": {
+    "description": "empty transactions"
+  },
+  "captain_notifications_empty": "لا إشعارات",
+  "@captain_notifications_empty": {
+    "description": "empty notifications"
+  },
+  "captain_notifications_mark_all": "تعليم الكل كمقروء",
+  "@captain_notifications_mark_all": {
+    "description": "mark all notifications read"
+  },
+  "captain_request_accept": "قبول",
+  "@captain_request_accept": {
+    "description": "accept a request"
+  },
+  "captain_request_reject": "رفض",
+  "@captain_request_reject": {
+    "description": "reject a request"
+  },
+  "captain_vehicle_none": "بدون مركبة مسجلة",
+  "@captain_vehicle_none": {
+    "description": "no vehicle on file"
+  },
+  "captainConfirmDelivery": "هل تأكدت من وصول الراكب؟",
+  "@captainConfirmDelivery": {
+    "description": "confirmation before closing a ride"
+  },
+  "captainRideTooShort": "الرحلة قصيرة جدًا — انتظر لحظات قبل الإنهاء.",
+  "@captainRideTooShort": {
+    "description": "advance_trip(delivered) refused: started_at is younger than 2 minutes"
+  },
+  "captainRidePinNotVerified": "تحقق من رمز الرحلة قبل بدء التوصيل.",
+  "@captainRidePinNotVerified": {
+    "description": "advance_trip(started) refused: no fresh verify_ride_pin"
+  },
+  "captainRideNotStarted": "لم تبدأ الرحلة بعد.",
+  "@captainRideNotStarted": {
+    "description": "complete_trip refused: started_at is null"
+  },
+  "captainRideInvalidStep": "لا يمكن تنفيذ هذه الخطوة في حالة الرحلة الحالية.",
+  "@captainRideInvalidStep": {
+    "description": "advance_trip refused: the requested stage does not follow the current one"
+  }
+}
