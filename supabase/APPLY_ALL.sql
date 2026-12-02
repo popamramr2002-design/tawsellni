@@ -675,7 +675,6 @@ declare
   v_trips int;
   v_complaints int;
   v_level uuid;
-  v_city uuid;
 begin
   select count(*) into v_trips
     from trips where captain_id = p_captain and completed_at >= date_trunc('month', now());
@@ -683,12 +682,11 @@ begin
     from complaints c join trips t on t.id = c.trip_id
    where t.captain_id = p_captain and c.created_at >= date_trunc('month', now());
 
-  select v.city_id into v_city
-    from vehicles v where v.captain_id = p_captain limit 1;
-
+  -- vehicles has no city_id and no table stores a captain's city, so only the
+  -- global levels (city_id is null) can be resolved here. See 0058.
   select l.id into v_level
     from levels l
-   where (l.city_id is null or l.city_id = v_city)
+   where l.city_id is null
      and l.min_trips <= v_trips
      and l.max_complaints >= v_complaints
    order by l.sort desc limit 1;

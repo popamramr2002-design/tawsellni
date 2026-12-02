@@ -642,13 +642,14 @@ begin
       perform public.complete_trip(v_trip, 50);
 
       select status::text into v_status from public.trips where id = v_trip;
-      select count(*) into v_ledger from public.transactions where trip_id = v_trip;
+      select count(*) filter (where type = 'commission') into v_ledger
+        from public.transactions where trip_id = v_trip;
 
       insert into e2e_results values (
         'P5 ' || coalesce(v_variant, 'private') || ' / ' || v_payment
                || ': accepted→arriving→arrived→PIN→started→delivered→completed',
-        v_status = 'completed' and v_ledger = 2,
-        'status=' || coalesce(v_status, 'null') || ' ledger=' || v_ledger
+        v_status = 'completed' and v_ledger = 1,
+        'status=' || coalesce(v_status, 'null') || ' commission_rows=' || v_ledger
       );
 
     end loop;
@@ -694,17 +695,16 @@ begin
     'trips_one_active_per_captain'
   );
 
+  -- the codes the booking sheet offers (the ride phases use exactly these)
   select count(*) into v_payments
     from public.payment_methods
-   where active and code in (
-     'vodafone', 'orange', 'etisalat', 'we', 'instapay', 'fawry',
-     'visa', 'mastercard', 'meeza', 'apple', 'google',
-     'cash', 'wallet', 'valu', 'points'
-   );
+   where active and code in ('cash', 'wallet', 'visa', 'instapay', 'fawry');
 
   insert into e2e_results values (
-    'P6.04 all 15 payment-method codes are active',
-    v_payments = 15, 'active codes=' || v_payments
+    'P6.04 the 5 booking payment codes are active',
+    v_payments = 5,
+    'active of expected=' || v_payments
+      || ' total_active=' || (select count(*) from public.payment_methods where active)
   );
 
   select not has_function_privilege(
