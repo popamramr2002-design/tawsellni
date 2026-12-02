@@ -53,6 +53,11 @@
 begin;
 
 -- ── result table ───────────────────────────────────────────────────────────
+-- Dropped first so the file is re-runnable in a SQL Editor that keeps a session
+-- (a leftover temp table from an earlier aborted run would fail the CREATE).
+drop table if exists e2e_results;
+drop table if exists e2e_ids;
+
 create temp table e2e_results (
   step   text,
   ok     boolean,
@@ -224,6 +229,37 @@ begin
 end $$;
 
 -- ═══════════════════════════════════════════════════════════════════════════
+-- P0 — environment: the JWT bridge and the 0057 columns must work first;
+--      when these two fail, every later phase fails for the same reason.
+-- ═══════════════════════════════════════════════════════════════════════════
+do $$
+declare
+  v_rider uuid;
+  v_uid uuid;
+begin
+  select rider into v_rider from e2e_ids;
+  perform pg_temp.e2e_as(v_rider);
+  v_uid := auth.uid();
+
+  insert into e2e_results values (
+    'P0.01 auth.uid() resolves from the JWT claims',
+    v_uid = v_rider,
+    'auth.uid=' || coalesce(v_uid::text, 'null')
+  );
+
+  insert into e2e_results values (
+    'P0.02 0057 applied: trips.status + requests.ride_pin_verified_at',
+    exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'trips'
+               and column_name = 'status')
+      and exists (select 1 from information_schema.columns
+                   where table_schema = 'public' and table_name = 'requests'
+                     and column_name = 'ride_pin_verified_at'),
+    'schema check'
+  );
+end $$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
 -- P1 — happy path: private car, wallet, full lifecycle + commission once
 -- ═══════════════════════════════════════════════════════════════════════════
 do $$
@@ -238,6 +274,8 @@ declare
   v_before numeric;
   v_after numeric;
   v_comm numeric;
+  v_commission_rows int;
+  v_earning_rows int;
   v_ledger int;
 begin
   begin
@@ -328,15 +366,22 @@ begin
   select status::text into v_status from public.trips where id = v_trip;
   select commission_amount into v_comm from public.trips where id = v_trip;
   select balance into v_after from public.wallets where user_id = v_captain;
-  select count(*) into v_ledger from public.transactions where trip_id = v_trip;
+  select count(*) filter (where type = 'commission'),
+         count(*) filter (where type = 'trip_earning'),
+         count(*)
+    into v_commission_rows, v_earning_rows, v_ledger
+    from public.transactions where trip_id = v_trip;
 
   insert into e2e_results values ('P1.11 completed + request completed',
                                  v_status = 'completed'
                                    and (select status = 'completed' from public.requests where id = v_req),
                                  'status=' || coalesce(v_status, 'null'));
 
-  insert into e2e_results values ('P1.12 ledger holds earning + commission',
-                                 v_ledger = 2, 'transactions=' || v_ledger);
+  insert into e2e_results values ('P1.12 ledger holds one commission + one earning',
+                                 v_commission_rows = 1 and v_earning_rows = 1,
+                                 'commission=' || v_commission_rows
+                                   || ' earning=' || v_earning_rows
+                                   || ' total=' || v_ledger);
 
   insert into e2e_results values ('P1.13 captain wallet debited by the commission',
                                  v_after = v_before - coalesce(v_comm, 0),
@@ -346,11 +391,12 @@ begin
 
   -- retried completion must not charge twice
   perform public.complete_trip(v_trip, 65);
-  select count(*) into v_ledger from public.transactions where trip_id = v_trip;
+  select count(*) filter (where type = 'commission') into v_commission_rows
+    from public.transactions where trip_id = v_trip;
   insert into e2e_results values ('P1.14 retried completion charges nothing extra',
-                                 v_ledger = 2
+                                 v_commission_rows = 1
                                    and (select balance from public.wallets where user_id = v_captain) = v_after,
-                                 'transactions=' || v_ledger);
+                                 'commission_rows=' || v_commission_rows);
   exception when others then
     insert into e2e_results values ('P1 happy path ABORTED', false, sqlerrm);
   end;
@@ -368,6 +414,8 @@ declare
   v_trip uuid;
   v_status text;
   v_ledger int;
+  v_commission_rows int;
+  v_earning_rows int;
 begin
   begin
   select rider, captain, service into v_rider, v_captain, v_service from e2e_ids;
@@ -406,10 +454,17 @@ begin
   -- a rider-confirmed ride must still produce the ledger, exactly once
   perform pg_temp.e2e_as(v_captain);
   perform public.complete_trip(v_trip, 40);
-  select count(*) into v_ledger from public.transactions where trip_id = v_trip;
+  select count(*) filter (where type = 'commission'),
+         count(*) filter (where type = 'trip_earning'),
+         count(*)
+    into v_commission_rows, v_earning_rows, v_ledger
+    from public.transactions where trip_id = v_trip;
 
   insert into e2e_results values ('P2.03 captain completion after rider confirm charges once',
-                                 v_ledger = 2, 'transactions=' || v_ledger);
+                                 v_commission_rows = 1 and v_earning_rows = 1,
+                                 'commission=' || v_commission_rows
+                                   || ' earning=' || v_earning_rows
+                                   || ' total=' || v_ledger);
   exception when others then
     insert into e2e_results values ('P2 rider confirm ABORTED', false, sqlerrm);
   end;
@@ -669,28 +724,41 @@ end $$;
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Verdict (nothing is committed; rollback below)
 -- ═══════════════════════════════════════════════════════════════════════════
-select step,
-       case when ok then 'PASS' else 'FAIL' end as result,
-       detail
-  from e2e_results
- order by step;
-
-select count(*)                          as checks,
-       count(*) filter (where ok)        as passed,
-       count(*) filter (where not ok)    as failed
-  from e2e_results;
-
+-- Messages pane: one warning per failing check, so the reason survives even
+-- when the result grid is not on screen.
 do $$
 declare
+  r record;
   v_total  int;
   v_failed int;
 begin
   select count(*), count(*) filter (where not ok) into v_total, v_failed from e2e_results;
-  if v_failed = 0 then
-    raise notice 'RIDE_FULL_E2E_TEST: % / % checks PASSED', v_total, v_total;
-  else
-    raise warning 'RIDE_FULL_E2E_TEST: % of % checks FAILED — read the result table', v_failed, v_total;
-  end if;
+  for r in select step, detail from e2e_results where not ok order by step loop
+    raise warning 'FAIL % — %', r.step, r.detail;
+  end loop;
+  raise notice 'RIDE_FULL_E2E_TEST: % checks, % passed, % failed',
+               v_total, v_total - v_failed, v_failed;
 end $$;
+
+-- The only result set (a SQL Editor shows just the last statement's output):
+-- failures first, then the checks that passed, then the summary row.
+select result, step, detail
+  from (
+        select case when ok then 1 else 0 end          as ord,
+               case when ok then 'PASS' else 'FAIL' end as result,
+               step,
+               detail
+          from e2e_results
+        union all
+        select 2,
+               case when count(*) filter (where not ok) = 0
+                    then 'ALL PASSED' else 'FAILED' end,
+               'SUMMARY',
+               'checks='  || count(*)
+                 || ' passed=' || count(*) filter (where ok)
+                 || ' failed=' || count(*) filter (where not ok)
+          from e2e_results
+       ) t
+ order by ord, step;
 
 rollback;
