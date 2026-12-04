@@ -107,7 +107,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
                 onPickTo: () => _pick(isFrom: false),
               ),
               AppSpacing.h16,
-              _ContactsSection(),
+              const _ContactsSection(),
               if (tier != null) ...<Widget>[
                 AppSpacing.h12,
                 Row(
@@ -841,20 +841,20 @@ class _SettlementSection extends ConsumerWidget {
               },
               child: Column(
                 children: <Widget>[
-                  RadioListTile<ShipmentPaymentChannel>(
-                    key: const ValueKey<String>('ship-settlement-wallet'),
+                  const RadioListTile<ShipmentPaymentChannel>(
+                    key: ValueKey<String>('ship-settlement-wallet'),
                     value: ShipmentPaymentChannel.wallet,
-                    title: const Text('محفظة الكابتن'),
-                    subtitle: const Text('يدفع الكابتن قيمة الشحنة للمنصة عند القبول'),
+                    title: Text('محفظة الكابتن'),
+                    subtitle: Text('يدفع الكابتن قيمة الشحنة للمنصة عند القبول'),
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                   ),
                   if (cashEnabled)
-                    RadioListTile<ShipmentPaymentChannel>(
-                      key: const ValueKey<String>('ship-settlement-cod'),
+                    const RadioListTile<ShipmentPaymentChannel>(
+                      key: ValueKey<String>('ship-settlement-cod'),
                       value: ShipmentPaymentChannel.cod,
-                      title: const Text('الدفع عند الاستلام (COD)'),
-                      subtitle: const Text('يدفع المستلم للمندوب نقدًا عند التسليم'),
+                      title: Text('الدفع عند الاستلام (COD)'),
+                      subtitle: Text('يدفع المستلم للمندوب نقدًا عند التسليم'),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),

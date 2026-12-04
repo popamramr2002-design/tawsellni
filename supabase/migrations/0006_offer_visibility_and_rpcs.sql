@@ -2,6 +2,7 @@
 
 -- A rider must see the name/rating/vehicle of captains who bid on their request,
 -- before any trip exists. Only captains with a live offer on that rider's request.
+drop policy if exists "rider sees captains who offered" on users;
 create policy "rider sees captains who offered" on users for select
 using (exists (
   select 1 from offers o
@@ -11,6 +12,7 @@ using (exists (
     and o.status in ('pending', 'accepted')
 ));
 
+drop policy if exists "rider sees offering captain profiles" on captain_profiles;
 create policy "rider sees offering captain profiles" on captain_profiles for select
 using (exists (
   select 1 from offers o
@@ -20,6 +22,7 @@ using (exists (
     and o.status in ('pending', 'accepted')
 ));
 
+drop policy if exists "rider sees offering captain vehicles" on vehicles;
 create policy "rider sees offering captain vehicles" on vehicles for select
 using (exists (
   select 1 from offers o

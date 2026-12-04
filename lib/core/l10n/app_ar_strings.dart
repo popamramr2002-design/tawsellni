@@ -316,4 +316,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'captainRidePinNotVerified': 'تحقق من رمز الرحلة قبل بدء التوصيل.',
   'captainRideNotStarted': 'لم تبدأ الرحلة بعد.',
   'captainRideInvalidStep': 'لا يمكن تنفيذ هذه الخطوة في حالة الرحلة الحالية.',
+  'tripCompletedEarnings': 'تم إتمام الرحلة وتحديث أرباحك',
+  'tripFinishedNoAction': 'تم إكمال الرحلة — لا يمكن اتخاذ إجراء إضافي.',
 };

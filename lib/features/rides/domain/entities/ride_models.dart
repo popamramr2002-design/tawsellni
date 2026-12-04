@@ -276,7 +276,7 @@ class Ride {
   final double serviceFee;
   final RideCaptain? captain;
 
-  /// `requests.ride_pin`; shown only while [RideStatus.accepted].
+  /// `requests.ride_pin`; shown until the ride completes or is cancelled.
   final String? pin;
 
   final DateTime? createdAt;

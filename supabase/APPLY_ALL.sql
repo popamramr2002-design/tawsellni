@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- توصّلني — Tawsellni: تطبيق المخطط كاملًا بنقرة واحدة
 -- ===========================================================================
--- يضم هذا الملف: الترحيلات 0001…0054 (54 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
+-- يضم هذا الملف: الترحيلات 0001…0062 (62 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
 -- فحصًا نهائيًا. لا يحتاج سطر أوامر، ولا كلمة مرور قاعدة بيانات، ولا توكن.
 --
 -- الخطوات:
@@ -320,6 +320,7 @@ create table if not exists market_order_items (
 );
 create index if not exists market_order_items_order_idx on market_order_items (order_id);
 
+alter table requests drop constraint if exists requests_market_order_fk;
 alter table requests
   add constraint requests_market_order_fk
   foreign key (market_order_id) references market_orders(id) on delete set null;
@@ -506,128 +507,171 @@ alter table violations        enable row level security;
 alter table notifications     enable row level security;
 
 -- ---------- reference data ----------
+drop policy if exists "reference readable" on cities;
 create policy "reference readable" on cities for select using (true);
+drop policy if exists "reference readable" on service_types;
 create policy "reference readable" on service_types for select using (true);
+drop policy if exists "reference readable" on levels;
 create policy "reference readable" on levels for select using (true);
+drop policy if exists "admin writes cities" on cities;
 create policy "admin writes cities" on cities for all using (is_admin()) with check (is_admin());
+drop policy if exists "admin writes service_types" on service_types;
 create policy "admin writes service_types" on service_types for all using (is_admin()) with check (is_admin());
+drop policy if exists "admin writes levels" on levels;
 create policy "admin writes levels" on levels for all using (is_admin()) with check (is_admin());
 
 -- ---------- users ----------
+drop policy if exists "read own user" on users;
 create policy "read own user" on users for select
   using (id = auth.uid() or is_admin());
 -- captains must be able to show their name/rating to the rider of an active trip
+drop policy if exists "trip counterpart user" on users;
 create policy "trip counterpart user" on users for select
   using (exists (
     select 1 from trips t join requests r on r.id = t.request_id
     where (t.captain_id = users.id and r.rider_id = auth.uid())
        or (r.rider_id = users.id and t.captain_id = auth.uid())
   ));
+drop policy if exists "update own user" on users;
 create policy "update own user" on users for update
   using (id = auth.uid() or is_admin())
   with check (id = auth.uid() or is_admin());
+drop policy if exists "insert own user" on users;
 create policy "insert own user" on users for insert with check (id = auth.uid());
 
 -- ---------- captain profiles & vehicles ----------
+drop policy if exists "read captain profile" on captain_profiles;
 create policy "read captain profile" on captain_profiles for select
   using (user_id = auth.uid() or is_admin()
     or exists (select 1 from trips t join requests r on r.id = t.request_id
                where t.captain_id = captain_profiles.user_id and r.rider_id = auth.uid()));
+drop policy if exists "write own captain profile" on captain_profiles;
 create policy "write own captain profile" on captain_profiles for all
   using (user_id = auth.uid() or is_admin())
   with check (user_id = auth.uid() or is_admin());
 
+drop policy if exists "read vehicle" on vehicles;
 create policy "read vehicle" on vehicles for select
   using (captain_id = auth.uid() or is_admin()
     or exists (select 1 from trips t join requests r on r.id = t.request_id
                where t.captain_id = vehicles.captain_id and r.rider_id = auth.uid()));
+drop policy if exists "write own vehicle" on vehicles;
 create policy "write own vehicle" on vehicles for all
   using (captain_id = auth.uid() or is_admin())
   with check (captain_id = auth.uid() or is_admin());
 
 -- ---------- documents ----------
+drop policy if exists "read own documents" on documents;
 create policy "read own documents" on documents for select
   using (captain_id = auth.uid() or is_admin());
+drop policy if exists "captain inserts documents" on documents;
 create policy "captain inserts documents" on documents for insert
   with check (captain_id = auth.uid());
+drop policy if exists "captain updates own pending documents" on documents;
 create policy "captain updates own pending documents" on documents for update
   using (captain_id = auth.uid() and status in ('missing', 'rejected', 'pending'))
   with check (captain_id = auth.uid());
+drop policy if exists "admin reviews documents" on documents;
 create policy "admin reviews documents" on documents for update
   using (is_admin()) with check (is_admin());
 
 -- ---------- requests ----------
+drop policy if exists "rider reads own requests" on requests;
 create policy "rider reads own requests" on requests for select
   using (rider_id = auth.uid()
     or is_admin()
     or (status in ('searching', 'offered') and my_captain_verified())
     or exists (select 1 from offers o where o.request_id = requests.id and o.captain_id = auth.uid()));
+drop policy if exists "rider creates requests" on requests;
 create policy "rider creates requests" on requests for insert
   with check (rider_id = auth.uid());
+drop policy if exists "rider updates own requests" on requests;
 create policy "rider updates own requests" on requests for update
   using (rider_id = auth.uid() or is_admin())
   with check (rider_id = auth.uid() or is_admin());
 
 -- ---------- offers ----------
+drop policy if exists "read offers" on offers;
 create policy "read offers" on offers for select
   using (captain_id = auth.uid() or is_admin()
     or exists (select 1 from requests r where r.id = offers.request_id and r.rider_id = auth.uid()));
+drop policy if exists "captain creates offer" on offers;
 create policy "captain creates offer" on offers for insert
   with check (captain_id = auth.uid() and my_captain_verified());
+drop policy if exists "captain updates own offer" on offers;
 create policy "captain updates own offer" on offers for update
   using (captain_id = auth.uid() or is_admin())
   with check (captain_id = auth.uid() or is_admin());
 
 -- ---------- trips ----------
+drop policy if exists "read trips" on trips;
 create policy "read trips" on trips for select
   using (captain_id = auth.uid() or is_admin()
     or exists (select 1 from requests r where r.id = trips.request_id and r.rider_id = auth.uid()));
+drop policy if exists "captain updates own trip" on trips;
 create policy "captain updates own trip" on trips for update
   using (captain_id = auth.uid() or is_admin())
   with check (captain_id = auth.uid() or is_admin());
 
+drop policy if exists "read trip location" on trip_locations;
 create policy "read trip location" on trip_locations for select
   using (exists (select 1 from trips t join requests r on r.id = t.request_id
                  where t.id = trip_locations.trip_id
                    and (t.captain_id = auth.uid() or r.rider_id = auth.uid() or is_admin())));
+drop policy if exists "captain writes trip location" on trip_locations;
 create policy "captain writes trip location" on trip_locations for all
   using (exists (select 1 from trips t where t.id = trip_locations.trip_id and t.captain_id = auth.uid()))
   with check (exists (select 1 from trips t where t.id = trip_locations.trip_id and t.captain_id = auth.uid()));
 
 -- ---------- market ----------
+drop policy if exists "market readable" on market_categories;
 create policy "market readable" on market_categories for select using (true);
+drop policy if exists "market products readable" on market_products;
 create policy "market products readable" on market_products for select using (true);
+drop policy if exists "admin writes market categories" on market_categories;
 create policy "admin writes market categories" on market_categories for all
   using (is_admin()) with check (is_admin());
+drop policy if exists "admin writes market products" on market_products;
 create policy "admin writes market products" on market_products for all
   using (is_admin()) with check (is_admin());
 
+drop policy if exists "own market orders" on market_orders;
 create policy "own market orders" on market_orders for select
   using (user_id = auth.uid() or is_admin());
+drop policy if exists "create own market order" on market_orders;
 create policy "create own market order" on market_orders for insert
   with check (user_id = auth.uid());
+drop policy if exists "update own market order" on market_orders;
 create policy "update own market order" on market_orders for update
   using (user_id = auth.uid() or is_admin()) with check (user_id = auth.uid() or is_admin());
 
+drop policy if exists "own market order items" on market_order_items;
 create policy "own market order items" on market_order_items for select
   using (exists (select 1 from market_orders o where o.id = market_order_items.order_id
                  and (o.user_id = auth.uid() or is_admin())));
+drop policy if exists "create own market order items" on market_order_items;
 create policy "create own market order items" on market_order_items for insert
   with check (exists (select 1 from market_orders o where o.id = market_order_items.order_id
                  and o.user_id = auth.uid()));
+drop policy if exists "admin reads promos" on promo_codes;
 create policy "admin reads promos" on promo_codes for select using (is_admin());
+drop policy if exists "admin writes promos" on promo_codes;
 create policy "admin writes promos" on promo_codes for all using (is_admin()) with check (is_admin());
 
 -- ---------- wallet / finance ----------
+drop policy if exists "own wallet" on wallets;
 create policy "own wallet" on wallets for select using (user_id = auth.uid() or is_admin());
+drop policy if exists "own transactions" on transactions;
 create policy "own transactions" on transactions for select
   using (user_id = auth.uid() or is_admin());
 -- wallets/transactions are written by server-side RPCs / service role only.
 
 -- ---------- ratings ----------
+drop policy if exists "read ratings" on ratings;
 create policy "read ratings" on ratings for select
   using (from_user = auth.uid() or to_user = auth.uid() or is_admin()
     or exists (select 1 from users u where u.id = ratings.to_user and u.role = 'captain'));
+drop policy if exists "rate own trip" on ratings;
 create policy "rate own trip" on ratings for insert
   with check (from_user = auth.uid()
     and exists (select 1 from trips t join requests r on r.id = t.request_id
@@ -635,19 +679,26 @@ create policy "rate own trip" on ratings for insert
                   and (r.rider_id = auth.uid() or t.captain_id = auth.uid())));
 
 -- ---------- complaints / violations / notifications ----------
+drop policy if exists "own complaints" on complaints;
 create policy "own complaints" on complaints for select
   using (from_user = auth.uid() or is_admin());
+drop policy if exists "create complaint" on complaints;
 create policy "create complaint" on complaints for insert with check (from_user = auth.uid());
+drop policy if exists "admin handles complaints" on complaints;
 create policy "admin handles complaints" on complaints for update
   using (is_admin()) with check (is_admin());
 
+drop policy if exists "own violations" on violations;
 create policy "own violations" on violations for select
   using (captain_id = auth.uid() or is_admin());
+drop policy if exists "admin writes violations" on violations;
 create policy "admin writes violations" on violations for all
   using (is_admin()) with check (is_admin());
 
+drop policy if exists "own notifications" on notifications;
 create policy "own notifications" on notifications for select
   using (user_id = auth.uid() or is_admin());
+drop policy if exists "mark own notification read" on notifications;
 create policy "mark own notification read" on notifications for update
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
@@ -669,6 +720,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Recompute a captain's level from monthly trips/complaints and the levels table.
+-- 0058: levels.city_id is nullable (null = applies everywhere); nothing in the
+-- schema stores a captain's city, so only global levels are resolved.
 create or replace function refresh_captain_level(p_captain uuid) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
@@ -682,8 +735,7 @@ begin
     from complaints c join trips t on t.id = c.trip_id
    where t.captain_id = p_captain and c.created_at >= date_trunc('month', now());
 
-  -- vehicles has no city_id and no table stores a captain's city, so only the
-  -- global levels (city_id is null) can be resolved here. See 0058.
+  -- global levels only: nothing in the schema stores a captain's city.
   select l.id into v_level
     from levels l
    where l.city_id is null
@@ -992,25 +1044,36 @@ values ('market', 'market', true, 2097152, array['image/jpeg','image/png','image
 on conflict (id) do nothing;
 
 -- Captain uploads only inside their own folder: documents/<auth.uid()>/...
+drop policy if exists "captain uploads own documents" on storage.objects;
 create policy "captain uploads own documents" on storage.objects for insert to authenticated
 with check (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
+drop policy if exists "owner reads own documents" on storage.objects;
 create policy "owner reads own documents" on storage.objects for select to authenticated
 using (
   bucket_id = 'documents'
   and ((storage.foldername(name))[1] = auth.uid()::text or is_admin())
 );
 
+drop policy if exists "owner deletes own pending documents" on storage.objects;
 create policy "owner deletes own pending documents" on storage.objects for delete to authenticated
 using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
+drop policy if exists "avatar upload" on storage.objects;
 create policy "avatar upload" on storage.objects for insert to authenticated
 with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "avatar public read" on storage.objects;
 create policy "avatar public read" on storage.objects for select using (bucket_id = 'avatars');
+
+drop policy if exists "avatar owner update" on storage.objects;
 create policy "avatar owner update" on storage.objects for update to authenticated
 using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
+drop policy if exists "market public read" on storage.objects;
 create policy "market public read" on storage.objects for select using (bucket_id = 'market');
+
+drop policy if exists "admin market write" on storage.objects;
 create policy "admin market write" on storage.objects for insert to authenticated
 with check (bucket_id = 'market' and is_admin());
 
@@ -1022,6 +1085,7 @@ with check (bucket_id = 'market' and is_admin());
 
 -- A rider must see the name/rating/vehicle of captains who bid on their request,
 -- before any trip exists. Only captains with a live offer on that rider's request.
+drop policy if exists "rider sees captains who offered" on users;
 create policy "rider sees captains who offered" on users for select
 using (exists (
   select 1 from offers o
@@ -1031,6 +1095,7 @@ using (exists (
     and o.status in ('pending', 'accepted')
 ));
 
+drop policy if exists "rider sees offering captain profiles" on captain_profiles;
 create policy "rider sees offering captain profiles" on captain_profiles for select
 using (exists (
   select 1 from offers o
@@ -1040,6 +1105,7 @@ using (exists (
     and o.status in ('pending', 'accepted')
 ));
 
+drop policy if exists "rider sees offering captain vehicles" on vehicles;
 create policy "rider sees offering captain vehicles" on vehicles for select
 using (exists (
   select 1 from offers o
@@ -5387,8 +5453,6 @@ revoke all on function public._recovery_code() from public, anon, authenticated;
 
 -- ---------- 4. status ----------
 -- 0046 returned two columns; the panel also needs "verified in this window".
-drop function if exists public.admin_2fa_status();
-
 create or replace function public.admin_2fa_status()
 returns table (enabled boolean, confirmed boolean, verified boolean)
 language sql stable security definer set search_path = public as $$
@@ -6625,6 +6689,1952 @@ end $$;
 
 
 -- ---------------------------------------------------------------------------
+-- 0055_alpha_audit_fixes
+-- ---------------------------------------------------------------------------
+-- Phase 13 — Alpha-readiness fixes found by the full audit (FULL_AUDIT.sql).
+--
+-- The findings below, all additive and idempotent. No row is deleted, no column is
+-- dropped, and every statement can run twice safely. The only rows rewritten are
+-- legacy payment spellings, mapped to their catalogue code (FINDING 0/2).
+--
+-- FINDING 1 (critical, security) — `otp_requests` was the only table in the
+--   schema with row level security OFF. It holds `phone`, `code_hash`, `attempts`
+--   and `expires_at`, so any client holding the publishable anon key could
+--   `select * from otp_requests` and read every pending OTP hash in the system.
+--   The table is written and read exclusively by the `request-otp` and
+--   `verify-otp` Edge Functions, which use the service-role client
+--   (`supabase/functions/*/index.ts` → `admin`), and service_role bypasses RLS.
+--   RLS is therefore enabled with **no policy**: closed to anon and
+--   authenticated, unchanged for the Edge Functions.
+--
+-- FINDING 2 (blocking, payments) — the dashboard can enable all fifteen payment
+--   methods (migration 0028 seeds them, `payment_methods.active` and the
+--   `payment_*` mirror columns drive the app), but the write path only accepted
+--   four codes in grocery, three in ride and two in school. Enabling «فودافون
+--   كاش» in the dashboard produced a method the UI offered and the backend
+--   rejected with `invalid_payment_method`. The constraints are widened to the
+--   full catalogue.
+--
+-- FINDING 3 (withdrawn, was wrong) — the audit claimed
+--   `market_orders.payment_method` was an unconstrained text column. It is not:
+--   `market_orders` (0001) has no `payment_method` column at all — the طازة order
+--   carries only money columns and reaches payment through the `requests` row it
+--   points at (`request_id` / `requests.market_order_id`). Wrapping this table in
+--   the constraint therefore aborted the migration with
+--   `42703 column "payment_method" does not exist`. The statement is removed and
+--   the real gap is recorded as DEBT-076: طازة orders do not store the method
+--   themselves.
+--
+-- The canonical fifteen codes come from `payment_methods.code` (0028):
+--   vodafone, orange, etisalat, we, instapay, fawry, visa, mastercard, meeza,
+--   apple, google, cash, wallet, valu, points
+--
+-- Verify afterwards with: supabase/verify_0055.sql
+
+-- =============================================================================
+-- ONE TRANSACTION. Everything below runs between `begin` and `commit`, so a
+-- failure anywhere (a missing column, a lock, a constraint an old row still
+-- violates) rolls the entire file back instead of leaving a half-migrated
+-- database — which is exactly what happened when the first draft touched a
+-- `market_orders.payment_method` that does not exist (42703): FINDING 1 and the
+-- `requests` / `school_subscriptions` constraints stayed behind.
+--
+-- Keep these two lines when pasting: delete `begin;` and the file is no longer
+-- atomic. PostgreSQL DDL is transactional, so nothing here needs to run outside
+-- a transaction block.
+-- =============================================================================
+begin;
+
+-- =============================================================================
+-- FINDING 0 (backward compatibility) — one mapping from the names older builds
+-- wrote to the fifteen codes the catalogue actually stores.
+--
+-- 0014 stored `card`, 0018/0021 stored `vodafone_cash` / `etisalat_cash`, and the
+-- dashboard used to mirror those legacy names into `app_settings`. A new CHECK
+-- constraint refuses to be created while such a row exists, so the mapping has
+-- to exist before FINDING 2: it is used both to rewrite the old rows and, at
+-- runtime, by the grocery RPC and by `pay_school_invoice` (0056).
+-- =============================================================================
+create or replace function public.normalize_payment_method(p_method text)
+returns text
+language sql
+immutable
+as $$
+  select case
+    when p_method is null or btrim(p_method) = '' then null
+    else case replace(lower(btrim(p_method)), '-', '_')
+      when 'card'           then 'visa'
+      when 'credit_card'    then 'visa'
+      when 'debit_card'     then 'visa'
+      when 'vodafone_cash'  then 'vodafone'
+      when 'orange_cash'    then 'orange'
+      when 'etisalat_cash'  then 'etisalat'
+      when 'we_pay'         then 'we'
+      when 'apple_pay'      then 'apple'
+      when 'google_pay'     then 'google'
+      when 'fawry_pay'      then 'fawry'
+      when 'loyalty_points' then 'points'
+      else replace(lower(btrim(p_method)), '-', '_')
+    end
+  end;
+$$;
+
+comment on function public.normalize_payment_method(text) is
+  'Maps a legacy payment spelling (card, vodafone_cash, loyalty_points, …) to the '
+  'code seeded in public.payment_methods (0028). Null-safe and idempotent.';
+
+grant execute on function public.normalize_payment_method(text) to authenticated, anon;
+
+-- =============================================================================
+-- FINDING 1 — otp_requests must not be readable with the publishable key.
+-- =============================================================================
+
+alter table public.otp_requests enable row level security;
+
+-- No policy on purpose: only the service role (the OTP Edge Functions) needs
+-- this table. Dropping any policy left behind by an earlier experiment keeps the
+-- intent explicit and the migration re-runnable.
+drop policy if exists "otp requests are readable" on public.otp_requests;
+drop policy if exists "otp requests readable" on public.otp_requests;
+drop policy if exists "otp_requests_all" on public.otp_requests;
+
+-- Belt and braces: even if a future migration adds a permissive policy by
+-- accident, anon/authenticated must not be able to select the table directly.
+revoke all on table public.otp_requests from anon, authenticated;
+
+-- =============================================================================
+-- FINDING 2 — let every admin-enabled method reach the service tables.
+-- =============================================================================
+
+-- 2–. Rewrite the legacy spellings before any constraint is added. Without this
+--     step the `add constraint` statements below would fail on a live
+--     database that still holds one `card` (0014) or `vodafone_cash` (0018) row.
+--     Only the spelling changes: the method keeps its meaning (`card` → `visa`).
+--     `school_invoices` (0036) is included because `pay_school_invoice` writes it.
+do $$
+declare
+  t text;
+begin
+  -- Only the tables that really carry the column. `market_orders` does not, and a
+  -- blind `execute` on it aborted the whole migration (42703), so the list is
+  -- resolved from the catalogue instead of hardcoded.
+  for t in
+    select c.table_name
+      from information_schema.columns c
+     where c.table_schema = 'public'
+       and c.column_name = 'payment_method'
+       and c.table_name = any (array['requests', 'school_subscriptions',
+                                     'grocery_orders', 'shipments', 'school_invoices'])
+     order by c.table_name
+  loop
+    execute format(
+      'update public.%I set payment_method = public.normalize_payment_method(payment_method) '
+      'where payment_method is not null '
+      '  and payment_method <> public.normalize_payment_method(payment_method)',
+      t
+    );
+  end loop;
+end $$;
+
+-- 2a. Ride requests (0014 allowed cash / wallet / card only; `card` was a
+--     placeholder that the catalogue never used).
+alter table public.requests drop constraint if exists requests_payment_method_check;
+alter table public.requests
+  add constraint requests_payment_method_check
+  check (
+    payment_method is null
+    or payment_method in (
+      'vodafone', 'orange', 'etisalat', 'we', 'instapay', 'fawry',
+      'visa', 'mastercard', 'meeza', 'apple', 'google',
+      'cash', 'wallet', 'valu', 'points'
+    )
+  );
+
+-- 2b. School subscriptions (0022 allowed cash / wallet).
+alter table public.school_subscriptions
+  drop constraint if exists school_subscriptions_payment_method_check;
+alter table public.school_subscriptions
+  add constraint school_subscriptions_payment_method_check
+  check (
+    payment_method is null
+    or payment_method in (
+      'vodafone', 'orange', 'etisalat', 'we', 'instapay', 'fawry',
+      'visa', 'mastercard', 'meeza', 'apple', 'google',
+      'cash', 'wallet', 'valu', 'points'
+    )
+  );
+
+-- 2c. طازة market orders — deliberately skipped: `market_orders` has no
+--     `payment_method` column (see FINDING 3). Nothing to constrain here; the
+--     method lives on the linked `requests` row, which 2a already covers.
+--     Any constraint left behind by an earlier draft of this file is removed, so
+--     a database that ran that draft ends up in the same state as a fresh one.
+alter table public.market_orders
+  drop constraint if exists market_orders_payment_method_check;
+
+-- 2d. Grocery (0050 rejected anything outside cash / wallet / visa / instapay
+--     inside the SECURITY DEFINER function). The body is reproduced verbatim
+--     from 0050 with two changes only:
+--       * the accepted list is the full catalogue;
+--       * the method must also be switched on in `payment_methods`, so a code
+--         the admin disabled cannot be forced through with a hand-written call.
+--     Everything else — re-pricing, coupon handling, idempotency, totals — is
+--     byte-for-byte the audited implementation.
+create or replace function public.place_grocery_order(
+  p_items jsonb,
+  p_address jsonb,
+  p_payment_method text,
+  p_delivery_slot text default null,
+  p_coupon_code text default null,
+  p_idempotency_key text default null,
+  p_scheduled_at timestamptz default null,
+  p_notes text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_subtotal numeric := 0;
+  v_delivery_fee numeric := 15;
+  v_service_fee numeric := 3;
+  v_discount numeric := 0;
+  v_total numeric;
+  v_order_id uuid;
+  v_item jsonb;
+  v_product_price numeric;
+  v_coupon_result jsonb;
+  v_existing jsonb;
+  v_items_count int := 0;
+  v_method_active boolean;
+begin
+  if v_user_id is null then
+    return jsonb_build_object('error', 'unauthorized');
+  end if;
+
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    return jsonb_build_object('error', 'empty_cart');
+  end if;
+
+  if p_address is null or jsonb_typeof(p_address) <> 'object' then
+    return jsonb_build_object('error', 'missing_address');
+  end if;
+
+  -- Legacy spellings reach the same catalogue row: 0014 wrote `card`, the
+  -- pre-0028 wallet card wrote `vodafone_cash` / `etisalat_cash`.
+  p_payment_method := public.normalize_payment_method(p_payment_method);
+
+  -- The catalogue is `payment_methods` (0028); the admin owns `active`.
+  if p_payment_method is null then
+    return jsonb_build_object('error', 'invalid_payment_method');
+  end if;
+
+  select active into v_method_active
+    from public.payment_methods
+   where code = p_payment_method;
+
+  if v_method_active is null or v_method_active is false then
+    return jsonb_build_object('error', 'invalid_payment_method',
+                              'payment_method', p_payment_method);
+  end if;
+
+  -- Idempotency check (cached for 24h by 0045).
+  if p_idempotency_key is not null and p_idempotency_key <> '' then
+    select response into v_existing
+      from public.idempotency_keys
+      where key = p_idempotency_key and user_id = v_user_id;
+    if found then
+      return v_existing;
+    end if;
+  end if;
+
+  -- 1. Re-price every line from the catalogue; never trust client prices.
+  for v_item in select * from jsonb_array_elements(p_items)
+  loop
+    select price into v_product_price
+      from public.grocery_products
+      where id = (v_item->>'product_id')::uuid and active = true;
+    if v_product_price is null then
+      return jsonb_build_object('error', 'product_not_found',
+        'product_id', v_item->>'product_id');
+    end if;
+    v_subtotal := v_subtotal + (v_product_price * coalesce((v_item->>'qty')::int, 0));
+    v_items_count := v_items_count + 1;
+  end loop;
+
+  if v_subtotal <= 0 then
+    return jsonb_build_object('error', 'empty_cart');
+  end if;
+
+  -- 2. Apply the coupon through the single source of truth.
+  if p_coupon_code is not null and p_coupon_code <> '' then
+    select to_jsonb(r) into v_coupon_result
+      from public.validate_promo(p_coupon_code, v_subtotal) r;
+    if coalesce((v_coupon_result->>'valid')::boolean, false) is true then
+      v_discount := coalesce((v_coupon_result->>'discount')::numeric, 0);
+    else
+      return v_coupon_result;
+    end if;
+  end if;
+
+  -- 3. Total is computed here, not by the client.
+  v_total := v_subtotal + v_delivery_fee + v_service_fee - v_discount;
+
+  -- 4. Insert the row with the server-computed receipt.
+  insert into public.grocery_orders (
+    user_id, items, subtotal, delivery_fee, service_fee, discount, total,
+    address, payment_method, slot_label, scheduled_at, notes, coupon_code, status
+  ) values (
+    v_user_id, p_items, v_subtotal, v_delivery_fee, v_service_fee, v_discount, v_total,
+    p_address, p_payment_method, p_delivery_slot, p_scheduled_at, p_notes,
+    nullif(trim(p_coupon_code), ''), 'pending'
+  ) returning id into v_order_id;
+
+  -- 5. Cache the receipt for idempotent retries.
+  if p_idempotency_key is not null and p_idempotency_key <> '' then
+    insert into public.idempotency_keys (key, user_id, operation, response)
+    values (
+      p_idempotency_key, v_user_id, 'place_grocery_order',
+      jsonb_build_object(
+        'order_id', v_order_id, 'subtotal', v_subtotal,
+        'delivery_fee', v_delivery_fee, 'service_fee', v_service_fee,
+        'discount', v_discount, 'total', v_total, 'status', 'pending'
+      )
+    )
+    on conflict (key) do nothing;
+  end if;
+
+  return jsonb_build_object(
+    'order_id', v_order_id,
+    'subtotal', v_subtotal,
+    'delivery_fee', v_delivery_fee,
+    'service_fee', v_service_fee,
+    'discount', v_discount,
+    'total', v_total,
+    'status', 'pending'
+  );
+end $$;
+
+grant execute on function public.place_grocery_order(
+  jsonb, jsonb, text, text, text, text, timestamptz, text
+) to authenticated;
+revoke execute on function public.place_grocery_order(
+  jsonb, jsonb, text, text, text, text, timestamptz, text
+) from public, anon;
+
+-- =============================================================================
+-- FINDING 4 (support for the fix above) — one place to ask "is this method on?".
+--
+-- The app already falls back to the `payment_*` columns and then to
+-- `payments.value.enabled`; the SQL side needs the same single answer. A stable
+-- helper keeps every future RPC from re-implementing the three-column rule.
+-- =============================================================================
+create or replace function public.payment_method_enabled(p_code text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select active from public.payment_methods where code = p_code),
+    false
+  );
+$$;
+
+grant execute on function public.payment_method_enabled(text) to authenticated, anon;
+
+-- =============================================================================
+-- FINDING 5 (documentation-as-code) — record the three shipment settings in
+-- app_settings with defaults that match migration 0054, so the new dashboard
+-- panel has a row to read even on a database where 0054 was hand-edited.
+-- `on conflict do nothing` keeps an operator's tuned value.
+-- =============================================================================
+insert into public.app_settings (key, value) values
+  ('shipment_payment_grace_minutes', '30'::jsonb),
+  ('shipment_auto_assign_deadline_minutes', '5'::jsonb),
+  ('shipment_platform_fee_percent', '15'::jsonb)
+on conflict (key) do nothing;
+
+-- All or nothing: everything above is committed here, or none of it is.
+commit;
+
+
+-- ---------------------------------------------------------------------------
+-- 0056_payment_methods_unify
+-- ---------------------------------------------------------------------------
+-- 0056_payment_methods_unify.sql
+--
+-- Migration 0055 opened the payment catalogue to `requests` and
+-- `school_subscriptions` (and to the grocery RPC). Three writers were
+-- still outside it, so the dashboard could enable a method the backend refused:
+--
+--   * `grocery_orders.payment_method` (0035) — plain `text not null default 'cash'`,
+--     guarded only inside `place_grocery_order`. Any direct insert stored any string.
+--   * `shipments.payment_method` (0033) — plain `text not null default 'cash'`, no
+--     constraint at all. (`payment_channel` — who settles the freight — is a
+--     separate three-value enum and stays untouched: a parcel paid on delivery can
+--     still have been booked with «فيزا».)
+--   * `school_invoices.payment_method` (0027) — plain `text`, stamped by
+--     `pay_school_invoice` (0036) with whatever the client sent.
+--
+-- `market_orders` (0001) is **not** on this list because it has no
+-- `payment_method` column: a طازة order pays through the `requests` row it points
+-- at, and that row has been constrained since 0055. (The first draft of 0055
+-- assumed the column existed and aborted on 42703; see DEBT-076.)
+--
+-- This file closes all three, and gives `pay_school_invoice` the same guard the
+-- grocery RPC already has: the code must exist in `payment_methods` AND be
+-- `active`. There is no `place_school_subscription` function in this schema — the
+-- school writers are `school_subscriptions` (a table, constrained by 0055) and
+-- `pay_school_invoice` (rewritten below).
+--
+-- Canonical codes are the fifteen seeded in 0028:
+--   vodafone, orange, etisalat, we, instapay, fawry, visa, mastercard, meeza,
+--   apple, google, cash, wallet, valu, points
+--
+-- Legacy spellings (`card`, `vodafone_cash`, `loyalty_points`, …) are rewritten by
+-- `normalize_payment_method` (0055) before the constraints are added, and are
+-- accepted at runtime by both RPCs, so an older build keeps working.
+--
+-- Everything here is idempotent and additive: no column, row or table is dropped.
+-- Verify with supabase/verify_0056.sql; exercise the RPCs with
+-- supabase/test_0056_payment_rpc.sql (transactional, rolled back).
+
+-- =============================================================================
+-- ONE TRANSACTION. Everything below runs between `begin` and `commit`: if one
+-- constraint fails (a legacy row 0055 did not normalise, a lock, a typo), the
+-- whole file rolls back and the database stays on the pre-0056 state instead of
+-- carrying some constraints and not others. Keep both lines when pasting —
+-- PostgreSQL DDL is transactional, nothing here needs to run outside a block.
+-- =============================================================================
+begin;
+
+-- =============================================================================
+-- 1. Legacy spellings first, so the constraints can be created on a live row set.
+--    (0055 already ran this for the same five tables; repeating it here keeps the
+--    file correct on its own and costs one indexed pass per table. `market_orders`
+--    is not among them — it has no `payment_method` column, see the header.)
+-- =============================================================================
+do $$
+declare
+  t text;
+begin
+  -- Resolved from the catalogue, not hardcoded: `market_orders` has no
+  -- `payment_method` column, and an `execute` on it aborts the migration (42703).
+  for t in
+    select c.table_name
+      from information_schema.columns c
+     where c.table_schema = 'public'
+       and c.column_name = 'payment_method'
+       and c.table_name = any (array['grocery_orders', 'shipments', 'school_invoices',
+                                     'requests', 'school_subscriptions'])
+     order by c.table_name
+  loop
+    execute format(
+      'update public.%I set payment_method = public.normalize_payment_method(payment_method) '
+      'where payment_method is not null '
+      '  and payment_method <> public.normalize_payment_method(payment_method)',
+      t
+    );
+  end loop;
+end $$;
+
+-- =============================================================================
+-- 2. Grocery orders — the table, not only the RPC.
+--    `not null default 'cash'`, so no null branch is needed.
+-- =============================================================================
+alter table public.grocery_orders
+  drop constraint if exists grocery_orders_payment_method_check;
+alter table public.grocery_orders
+  add constraint grocery_orders_payment_method_check
+  check (
+    payment_method in (
+      'vodafone', 'orange', 'etisalat', 'we', 'instapay', 'fawry',
+      'visa', 'mastercard', 'meeza', 'apple', 'google',
+      'cash', 'wallet', 'valu', 'points'
+    )
+  );
+
+comment on constraint grocery_orders_payment_method_check on public.grocery_orders is
+  'The fifteen codes from payment_methods (0028). The RPC additionally requires '
+  'the code to be active; this check stops a direct insert of an unknown string.';
+
+-- =============================================================================
+-- 3. Shipments — the rider's chosen method (not the settlement channel).
+--    `not null default 'cash'`; the null branch is defensive only.
+-- =============================================================================
+alter table public.shipments
+  drop constraint if exists shipments_payment_method_check;
+alter table public.shipments
+  add constraint shipments_payment_method_check
+  check (
+    payment_method is null
+    or payment_method in (
+      'vodafone', 'orange', 'etisalat', 'we', 'instapay', 'fawry',
+      'visa', 'mastercard', 'meeza', 'apple', 'google',
+      'cash', 'wallet', 'valu', 'points'
+    )
+  );
+
+comment on constraint shipments_payment_method_check on public.shipments is
+  'How the sender pays for the parcel. `payment_channel` (wallet / cod / prepaid) '
+  'answers the different question of who settles the freight.';
+
+-- =============================================================================
+-- 4. School invoices — the table `pay_school_invoice` stamps.
+-- =============================================================================
+alter table public.school_invoices
+  drop constraint if exists school_invoices_payment_method_check;
+alter table public.school_invoices
+  add constraint school_invoices_payment_method_check
+  check (
+    payment_method in (
+      'vodafone', 'orange', 'etisalat', 'we', 'instapay', 'fawry',
+      'visa', 'mastercard', 'meeza', 'apple', 'google',
+      'cash', 'wallet', 'valu', 'points'
+    )
+  );
+
+comment on constraint school_invoices_payment_method_check on public.school_invoices is
+  'The fifteen codes from payment_methods (0028).';
+
+-- =============================================================================
+-- 5. `pay_school_invoice` — validate the method the way the grocery RPC does.
+--
+--    Two changes only (everything else is 0036 line for line):
+--      * the method is normalised and must be active in `payment_methods`, so a
+--        code the dashboard disabled cannot be forced through a direct call;
+--      * the guard runs before the update, so an invalid method raises
+--        `invalid_payment_method` instead of a misleading `invoice_not_payable`.
+--    The invoice is still fetched only by its owner, and the amount is still the
+--    server-stored one — the caller never sends money.
+-- =============================================================================
+create or replace function public.pay_school_invoice(p_invoice uuid, p_method text)
+returns public.school_invoices
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_method text := coalesce(public.normalize_payment_method(p_method), 'cash');
+  paid public.school_invoices;
+begin
+  if not public.payment_method_enabled(v_method) then
+    raise exception 'invalid_payment_method'
+      using errcode = 'P0001',
+            hint = 'طريقة الدفع غير مدعومة أو معطّلة من الإدارة: ' || v_method;
+  end if;
+
+  update public.school_invoices
+     set status = 'paid',
+         paid_at = now(),
+         payment_method = v_method
+   where id = p_invoice
+     and guardian_id = auth.uid()
+     and status <> 'paid'
+  returning * into paid;
+
+  if paid.id is null then
+    raise exception 'invoice_not_payable' using errcode = 'P0001';
+  end if;
+
+  return paid;
+end;
+$$;
+
+revoke all on function public.pay_school_invoice(uuid, text) from public;
+grant execute on function public.pay_school_invoice(uuid, text) to authenticated;
+
+-- =============================================================================
+-- 6. Receipt.
+-- =============================================================================
+do $$
+begin
+  raise notice
+    '0056 applied: grocery_orders, shipments and school_invoices now accept the fifteen catalogue codes; pay_school_invoice checks payment_methods.active';
+end $$;
+
+-- All or nothing: everything above is committed here, or none of it is.
+commit;
+
+
+-- ---------------------------------------------------------------------------
+-- 0057_trip_lifecycle
+-- ---------------------------------------------------------------------------
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 0057 — Ride lifecycle: persist the trip stage and gate every transition
+-- ═══════════════════════════════════════════════════════════════════════════
+--
+-- Reported bug: after a captain accepts a ride, tapping «لقد وصلت» (arrived)
+-- does nothing — the screen stays exactly as it was.
+--
+-- Root cause (diagnosed on the schema, not guessed):
+--   * `public.trips` (0001) has NO `status` column. The enum `trip_status`
+--     exists, `advance_trip(p_trip_id uuid, p_status trip_status)` takes a stage
+--     as a parameter, and the Flutter model reads `map['status']` — but the
+--     function only wrote a timestamp and never stored the stage, and there was
+--     nowhere to store it.
+--   * `Trip.fromMap` therefore always fell back to `TripStatus.accepted`
+--     (`enumByName(..., TripStatus.accepted)`), so after a successful
+--     `advance_trip('arrived')` the stream delivered the same-looking row and
+--     the screen rebuilt the same «لقد وصلت» button. `started` — and with it
+--     `delivered` and completion — was unreachable from the UI.
+--   * A second, independent break sat behind it: the «تم التسليم» button called
+--     `complete_trip` directly, which raises `TRIP_NOT_DELIVERED` unless
+--     `advance_trip('delivered')` ran first. Nothing did.
+--
+-- This migration makes the database own the stage, enforces the allowed graph
+-- server-side, and closes the anti-fraud gaps the UI used to carry alone:
+--
+--   accepted → arriving → arrived → started → delivered → completed
+--   searching/accepted/arrived/started → cancelled
+--
+-- Rules enforced here (never in the UI only):
+--   1. only the trip's captain (or an admin) drives the trip;
+--   2. `started` requires a fresh, successful `verify_ride_pin` for the ride;
+--   3. `delivered` requires at least 2 minutes of `started_at` age;
+--   4. a cancelled or finished trip cannot move again;
+--   5. `complete_trip` is idempotent and refuses a trip that never started;
+--   6. one captain never holds two live rides at once (partial unique index).
+--
+-- Idempotent and re-runnable: `add column if not exists`, `create or replace`,
+-- guarded index creation. Nothing is dropped or shortened.
+
+-- ── 1. the missing column ──────────────────────────────────────────────────
+alter table public.trips add column if not exists status public.trip_status;
+
+-- Backfill from the timestamps that *were* written, newest stage first. A row
+-- with a cancel_reason was cancelled by `cancel_request`; a row with a
+-- completed_at was closed by `advance_trip('delivered')` or rider confirmation.
+update public.trips
+   set status = case
+         when cancel_reason is not null then 'cancelled'::public.trip_status
+         when completed_at is not null then 'completed'::public.trip_status
+         when started_at is not null then 'started'::public.trip_status
+         when arrived_at is not null then 'arrived'::public.trip_status
+         else 'accepted'::public.trip_status
+       end
+ where status is null;
+
+alter table public.trips alter column status set default 'accepted'::public.trip_status;
+alter table public.trips alter column status set not null;
+
+comment on column public.trips.status is
+  'Stage of the ride, owned by advance_trip/complete_trip/cancel_request since 0057. '
+  'The timestamps (arrived_at/started_at/completed_at) are the audit trail, not the state.';
+
+-- ── 2. the PIN marker ──────────────────────────────────────────────────────
+-- `verify_ride_pin` already owns the three attempts and the 60-second lockout.
+-- On success it now leaves a short-lived marker, and `started` requires one, so
+-- a captain cannot skip the PIN by calling advance_trip directly. Single use:
+-- the transition clears it.
+alter table public.requests add column if not exists ride_pin_verified_at timestamptz;
+
+comment on column public.requests.ride_pin_verified_at is
+  'Set by verify_ride_pin on a correct PIN; required (and cleared) by advance_trip(started).';
+
+-- ── 3. verify_ride_pin: record the successful check ────────────────────────
+create or replace function public.verify_ride_pin(p_trip_id uuid, p_pin text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_request uuid;
+  v_allowed boolean := false;
+  v_pin text;
+  v_attempts int := 0;
+  v_locked timestamptz;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'code', 'unauthorized', 'remaining', 0);
+  end if;
+
+  select t.request_id, (t.captain_id = v_uid or public.is_admin())
+    into v_request, v_allowed
+    from public.trips t
+   where t.id = p_trip_id;
+
+  if v_request is null then
+    return jsonb_build_object('ok', false, 'code', 'trip_not_found', 'remaining', 0);
+  end if;
+
+  if not coalesce(v_allowed, false) then
+    return jsonb_build_object('ok', false, 'code', 'forbidden', 'remaining', 0);
+  end if;
+
+  select r.ride_pin, r.ride_pin_attempts, r.ride_pin_locked_until
+    into v_pin, v_attempts, v_locked
+    from public.requests r
+   where r.id = v_request;
+
+  if v_locked is not null and v_locked > now() then
+    return jsonb_build_object(
+      'ok', false,
+      'code', 'locked',
+      'remaining', 0,
+      'retry_after', ceil(extract(epoch from (v_locked - now())))::int
+    );
+  end if;
+
+  -- An expired lock gives a clean slate before this attempt is judged.
+  if v_locked is not null then
+    update public.requests
+       set ride_pin_attempts = 0, ride_pin_locked_until = null
+     where id = v_request;
+    v_attempts := 0;
+  end if;
+
+  if v_pin is null or btrim(v_pin) = '' then
+    return jsonb_build_object('ok', false, 'code', 'no_pin', 'remaining', 3 - v_attempts);
+  end if;
+
+  if v_pin = btrim(p_pin) then
+    -- 0057: the marker `advance_trip('started')` insists on.
+    update public.requests
+       set ride_pin_attempts = 0,
+           ride_pin_locked_until = null,
+           ride_pin_verified_at = now()
+     where id = v_request;
+    return jsonb_build_object('ok', true, 'code', 'ok', 'remaining', 3);
+  end if;
+
+  v_attempts := least(v_attempts + 1, 10);
+  if v_attempts >= 3 then
+    update public.requests
+       set ride_pin_attempts = v_attempts,
+           ride_pin_locked_until = now() + interval '60 seconds'
+     where id = v_request;
+    return jsonb_build_object('ok', false, 'code', 'locked', 'remaining', 0, 'retry_after', 60);
+  end if;
+
+  update public.requests set ride_pin_attempts = v_attempts where id = v_request;
+  return jsonb_build_object('ok', false, 'code', 'wrong', 'remaining', 3 - v_attempts);
+end;
+$$;
+
+-- ── 4. advance_trip: validate the graph, then store the stage ──────────────
+create or replace function public.advance_trip(p_trip_id uuid, p_status public.trip_status)
+returns public.trips
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_trip public.trips;
+  v_now timestamptz := now();
+  v_min_ride interval := interval '2 minutes';
+begin
+  if auth.uid() is null then
+    raise exception 'UNAUTHORIZED';
+  end if;
+
+  select * into v_trip from public.trips where id = p_trip_id for update;
+  if v_trip.id is null then
+    raise exception 'TRIP_NOT_FOUND';
+  end if;
+  if v_trip.captain_id <> auth.uid() and not public.is_admin() then
+    raise exception 'NOT_TRIP_CAPTAIN';
+  end if;
+
+  -- Rule 4: a dead trip never moves again.
+  if v_trip.status = 'cancelled' then
+    raise exception 'TRIP_CANCELLED';
+  end if;
+  if v_trip.status = 'completed' and p_status <> 'completed'::public.trip_status then
+    raise exception 'TRIP_ALREADY_FINISHED';
+  end if;
+
+  -- ── accepted → arriving ──
+  if p_status = 'arriving' then
+    if v_trip.status not in ('accepted', 'arriving') then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    update public.trips
+       set status = 'arriving',
+           accepted_at = coalesce(accepted_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+  -- ── accepted/arriving → arrived  (the button that was broken) ──
+  elsif p_status = 'arrived' then
+    if v_trip.status not in ('accepted', 'arriving', 'arrived') then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    update public.trips
+       set status = 'arrived',
+           arrived_at = coalesce(arrived_at, v_now),
+           accepted_at = coalesce(accepted_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+  -- ── arrived → started  (rule 2: a fresh PIN, single use) ──
+  elsif p_status = 'started' then
+    if v_trip.status = 'started' then
+      return v_trip;                       -- idempotent: never asks for a second PIN
+    end if;
+    if v_trip.status <> 'arrived' then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    if not exists (
+      select 1 from public.requests r
+       where r.id = v_trip.request_id
+         and r.ride_pin_verified_at is not null
+         and r.ride_pin_verified_at > v_now - interval '10 minutes'
+    ) then
+      raise exception 'PIN_NOT_VERIFIED';
+    end if;
+
+    update public.trips
+       set status = 'started',
+           started_at = coalesce(started_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+    update public.requests
+       set status = 'in_progress',
+           ride_pin_verified_at = null   -- single use
+     where id = v_trip.request_id;
+
+  -- ── started → delivered  (rule 3: the ride must have lasted) ──
+  elsif p_status = 'delivered' then
+    if v_trip.status = 'delivered' or v_trip.completed_at is not null then
+      return v_trip;                       -- idempotent
+    end if;
+    if v_trip.status <> 'started' then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    if v_trip.started_at is null or v_now - v_trip.started_at < v_min_ride then
+      raise exception 'TOO_EARLY_TO_COMPLETE';
+    end if;
+
+    update public.trips
+       set status = 'delivered',
+           completed_at = coalesce(completed_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+  else
+    -- 'completed' is `complete_trip`'s job, 'cancelled' is `cancel_request`'s.
+    raise exception 'INVALID_TRANSITION'
+      using detail = format('advance_trip cannot set %s', p_status);
+  end if;
+
+  return v_trip;
+end;
+$$;
+
+-- ── 5. complete_trip: refuse an unstarted trip, charge once ────────────────
+create or replace function public.complete_trip(p_trip_id uuid, p_final_price numeric default null)
+returns public.trips
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_trip public.trips;
+  v_rate numeric;
+  v_amount numeric;
+  v_wallet public.wallets;
+begin
+  select * into v_trip from public.trips where id = p_trip_id for update;
+  if v_trip.id is null then
+    raise exception 'TRIP_NOT_FOUND';
+  end if;
+  if v_trip.captain_id <> auth.uid() and not public.is_admin() then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  -- Idempotent: charge once, however many times the client retries. Keyed on
+  -- the ledger, not on `status`, so a trip the rider confirmed first (which
+  -- jumps straight to completed) is still charged exactly once.
+  if exists (
+    select 1 from public.transactions
+     where trip_id = p_trip_id and type = 'commission'
+  ) then
+    return v_trip;
+  end if;
+
+  -- Rule 5: the ride must have been delivered (and therefore started).
+  if v_trip.started_at is null then
+    raise exception 'TRIP_NOT_STARTED';
+  end if;
+  if v_trip.completed_at is null then
+    raise exception 'TRIP_NOT_DELIVERED';
+  end if;
+
+  v_rate := public.commission_rate_for(v_trip.captain_id);
+  v_amount := round(coalesce(p_final_price, v_trip.final_price, 0) * v_rate / 100.0, 2);
+
+  update public.trips
+     set final_price = coalesce(p_final_price, final_price),
+         commission_rate = v_rate,
+         commission_amount = v_amount,
+         status = 'completed',
+         updated_at = now()
+   where id = p_trip_id
+  returning * into v_trip;
+
+  update public.requests set status = 'completed' where id = v_trip.request_id;
+
+  insert into public.wallets (user_id, balance) values (v_trip.captain_id, 0)
+  on conflict (user_id) do nothing;
+  update public.wallets set balance = balance - v_amount, updated_at = now()
+   where user_id = v_trip.captain_id returning * into v_wallet;
+
+  insert into public.transactions (user_id, trip_id, type, amount, status, note)
+  values (v_trip.captain_id, p_trip_id, 'commission', -v_amount, 'completed',
+          'عمولة المنصة على الرحلة');
+
+  insert into public.transactions (user_id, trip_id, type, amount, status, note)
+  values (v_trip.captain_id, p_trip_id, 'trip_earning',
+          coalesce(v_trip.final_price, 0) - v_amount, 'completed',
+          'صافي أرباح الرحلة (تحصيل نقدي)');
+
+  perform public.refresh_captain_level(v_trip.captain_id);
+  return v_trip;
+end;
+$$;
+
+-- ── 6. cancellation keeps the stage truthful ───────────────────────────────
+create or replace function public.cancel_request(p_request_id uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_request public.requests;
+  v_recent int;
+begin
+  select * into v_request from public.requests where id = p_request_id for update;
+  if v_request.id is null then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if v_request.rider_id <> auth.uid() then raise exception 'NOT_REQUEST_OWNER'; end if;
+  if v_request.status in ('completed', 'cancelled') then return; end if;
+
+  update public.requests set status = 'cancelled' where id = p_request_id;
+  update public.offers set status = 'rejected' where request_id = p_request_id and status = 'pending';
+  update public.trips
+     set cancel_reason = p_reason,
+         status = 'cancelled',
+         updated_at = now()
+   where request_id = p_request_id
+     and completed_at is null;
+
+  select count(*) into v_recent from public.requests
+   where rider_id = auth.uid() and status = 'cancelled'
+     and created_at > now() - interval '7 days';
+  if v_recent >= 3 then
+    update public.users set rating = greatest(1, rating - 0.2) where id = auth.uid();
+  end if;
+end;
+$$;
+
+-- ── 7. rider confirmation closes the stage too ─────────────────────────────
+create or replace function public.rider_confirm_delivery(p_trip_id uuid)
+returns public.trips
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_trip public.trips;
+  v_rider uuid;
+begin
+  select * into v_trip from public.trips where id = p_trip_id for update;
+  if v_trip.id is null then raise exception 'TRIP_NOT_FOUND'; end if;
+  select rider_id into v_rider from public.requests where id = v_trip.request_id;
+  if v_rider <> auth.uid() then raise exception 'NOT_REQUEST_OWNER'; end if;
+
+  update public.trips
+     set completed_at = coalesce(completed_at, now()),
+         status = 'completed',
+         updated_at = now()
+   where id = p_trip_id
+  returning * into v_trip;
+  update public.requests set status = 'completed' where id = v_trip.request_id;
+  return v_trip;
+end;
+$$;
+
+-- ── 8. one live ride per captain (rule 6) ──────────────────────────────────
+-- 'delivered' is deliberately excluded: a trip waiting to be closed must not
+-- lock the captain out of the next request (`complete_trip` closes it).
+do $$
+begin
+  if not exists (
+    select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relname = 'trips_one_active_per_captain'
+  ) then
+    begin
+      create unique index trips_one_active_per_captain
+        on public.trips (captain_id)
+        where status in ('accepted', 'arriving', 'arrived', 'started');
+    exception when unique_violation then
+      raise notice 'trips_one_active_per_captain not created: a captain already holds two live rides; clean them up and re-run 0057';
+    end;
+  end if;
+end $$;
+
+-- ── 9. privileges ──────────────────────────────────────────────────────────
+-- Postgres grants EXECUTE to PUBLIC on every new function; the client only ever
+-- needs `authenticated`. (`anon` calling these hits the auth.uid() guard, but it
+-- should not be reachable at all.)
+revoke all on function public.advance_trip(uuid, public.trip_status) from public;
+revoke all on function public.complete_trip(uuid, numeric) from public;
+revoke all on function public.verify_ride_pin(uuid, text) from public;
+revoke all on function public.cancel_request(uuid, text) from public;
+revoke all on function public.rider_confirm_delivery(uuid) from public;
+
+grant execute on function public.advance_trip(uuid, public.trip_status) to authenticated;
+grant execute on function public.complete_trip(uuid, numeric) to authenticated;
+grant execute on function public.verify_ride_pin(uuid, text) to authenticated;
+grant execute on function public.cancel_request(uuid, text) to authenticated;
+grant execute on function public.rider_confirm_delivery(uuid) to authenticated;
+
+-- ── 10. verification — run after applying, every row must be OK ────────────
+--
+-- select 'trips.status exists' as check,
+--        exists (select 1 from information_schema.columns
+--                 where table_schema='public' and table_name='trips' and column_name='status') as ok
+-- union all
+-- select 'ride_pin_verified_at exists',
+--        exists (select 1 from information_schema.columns
+--                 where table_schema='public' and table_name='requests'
+--                   and column_name='ride_pin_verified_at')
+-- union all
+-- select 'no trip without a stage', not exists (select 1 from public.trips where status is null)
+-- union all
+-- select 'advance_trip stores the stage',
+--        (select prosrc like '%set status = ''arrived''%' from pg_proc
+--          where proname='advance_trip')
+-- union all
+-- select 'advance_trip requires the PIN marker',
+--        (select prosrc like '%PIN_NOT_VERIFIED%' from pg_proc where proname='advance_trip')
+-- union all
+-- select 'advance_trip enforces 2 minutes',
+--        (select prosrc like '%TOO_EARLY_TO_COMPLETE%' from pg_proc where proname='advance_trip')
+-- union all
+-- select 'complete_trip charges once',
+--        (select prosrc like '%if v_trip.status = ''completed'' then%' from pg_proc where proname='complete_trip')
+-- union all
+-- select 'one live ride index',
+--        exists (select 1 from pg_class where relname='trips_one_active_per_captain')
+-- union all
+-- select 'anon cannot execute advance_trip',
+--        not has_function_privilege('anon','public.advance_trip(uuid, public.trip_status)','execute');
+
+
+-- ---------------------------------------------------------------------------
+-- 0058_fix_refresh_captain_level
+-- ---------------------------------------------------------------------------
+-- Tawsellni — 0058: repair refresh_captain_level (trip completion was failing)
+--
+-- 0003 resolved the captain's city with `select v.city_id from vehicles v`, but
+-- `vehicles` has no city_id column and no other table records a captain's city,
+-- so every call raised:
+--     ERROR: 42703: column v.city_id does not exist
+-- complete_trip() calls this function, so the last step of the ride lifecycle
+-- ("completed") failed for every ride: the trip stayed "delivered", no ledger
+-- rows were written and the captain was never charged.
+--
+-- levels.city_id is nullable (null = applies everywhere). Without a captain
+-- city only the global levels can be resolved, so those are the ones selected.
+--
+-- The privileges are re-asserted because a database that applied an earlier
+-- 0057 without its privilege section still exposes these RPCs to `anon`.
+
+create or replace function public.refresh_captain_level(p_captain uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_trips int;
+  v_complaints int;
+  v_level uuid;
+begin
+  select count(*) into v_trips
+    from public.trips
+   where captain_id = p_captain
+     and completed_at >= date_trunc('month', now());
+
+  select count(*) into v_complaints
+    from public.complaints c
+    join public.trips t on t.id = c.trip_id
+   where t.captain_id = p_captain
+     and c.created_at >= date_trunc('month', now());
+
+  -- global levels only: nothing in the schema stores a captain's city.
+  select l.id into v_level
+    from public.levels l
+   where l.city_id is null
+     and l.min_trips <= v_trips
+     and l.max_complaints >= v_complaints
+   order by l.sort desc
+   limit 1;
+
+  update public.captain_profiles
+     set level_id = coalesce(v_level, level_id),
+         trips_count = (select count(*) from public.trips
+                         where captain_id = p_captain and completed_at is not null),
+         complaints_count = v_complaints,
+         level_renewed_at = now()
+   where user_id = p_captain;
+
+  return v_level;
+end;
+$$;
+
+-- ── privileges: the client only ever needs `authenticated` ──────────────────
+revoke all on function public.advance_trip(uuid, public.trip_status) from public, anon;
+revoke all on function public.complete_trip(uuid, numeric)           from public, anon;
+revoke all on function public.verify_ride_pin(uuid, text)            from public, anon;
+revoke all on function public.cancel_request(uuid, text)             from public, anon;
+revoke all on function public.rider_confirm_delivery(uuid)           from public, anon;
+
+grant execute on function public.advance_trip(uuid, public.trip_status) to authenticated;
+grant execute on function public.complete_trip(uuid, numeric)           to authenticated;
+grant execute on function public.verify_ride_pin(uuid, text)            to authenticated;
+grant execute on function public.cancel_request(uuid, text)             to authenticated;
+grant execute on function public.rider_confirm_delivery(uuid)           to authenticated;
+
+-- ── verification — both rows must read OK ───────────────────────────────────
+select 'refresh_captain_level has no broken city lookup' as check,
+       case when exists (
+         select 1
+           from pg_proc p
+           join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public'
+            and p.proname = 'refresh_captain_level'
+            and p.prosrc not like '%v.city_id%'
+       ) then 'OK' else 'FAIL' end as result
+union all
+select 'anon cannot execute advance_trip',
+       case when not has_function_privilege(
+                    'anon', 'public.advance_trip(uuid, public.trip_status)', 'execute'
+                  )
+            then 'OK' else 'FAIL' end;
+
+
+-- ---------------------------------------------------------------------------
+-- 0059_rider_wallet_debit
+-- ---------------------------------------------------------------------------
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 0059 — Rider wallet debit on wallet payments + seed test rider wallet
+-- ═══════════════════════════════════════════════════════════════════════════
+--
+-- Bug (reported, pre-flight confirmed): `complete_trip` (0057) only ever
+-- deducted the platform commission from the *captain's* wallet and recorded a
+-- `trip_earning` line assuming cash collection. It never touched the rider's
+-- wallet, so a ride paid with `payment_method = 'wallet'` was effectively
+-- free for the rider. Pre-flight also showed the test rider has no wallet row
+-- at all (only the captain does).
+--
+-- This migration:
+--   1. Re-creates `complete_trip` (copy of 0057 §5, unchanged behaviour for
+--      cash/visa/vodafone/...) and ADDS, only when
+--      `requests.payment_method = 'wallet'`:
+--        * `wallet_not_found` if the rider has no wallet row;
+--        * `insufficient_balance` if `wallets.balance < requests.rider_price`;
+--        * a debit of `requests.rider_price` from the rider's wallet;
+--        * an `adjustment` transaction (trip_id, note "دفع رحلة #<id>")
+--          guarded by an idempotency check on (trip_id, type='adjustment',
+--          user_id=rider).
+--   2. Seeds the test rider's wallet with 500.00 EGP (idempotent,
+--      GREATEST(existing, 500)).
+--
+-- The captain's commission/earning behaviour is preserved byte-for-byte.
+-- Idempotent and re-runnable.
+
+-- ── 1. complete_trip (0057 §5 + rider wallet debit) ────────────────────────
+create or replace function public.complete_trip(p_trip_id uuid, p_final_price numeric default null)
+returns public.trips
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_trip public.trips;
+  v_request public.requests;
+  v_rate numeric;
+  v_amount numeric;
+  v_wallet public.wallets;
+  v_rider_wallet public.wallets;
+  v_rider_price numeric;
+begin
+  select * into v_trip from public.trips where id = p_trip_id for update;
+  if v_trip.id is null then
+    raise exception 'TRIP_NOT_FOUND';
+  end if;
+  if v_trip.captain_id <> auth.uid() and not public.is_admin() then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  -- request row carries payment_method + rider_id + rider_price
+  select * into v_request from public.requests where id = v_trip.request_id for update;
+
+  -- Idempotent: charge once, however many times the client retries. Keyed on
+  -- the ledger, not on `status`, so a trip the rider confirmed first (which
+  -- jumps straight to completed) is still charged exactly once.
+  if exists (
+    select 1 from public.transactions
+     where trip_id = p_trip_id and type = 'commission'
+  ) then
+    return v_trip;
+  end if;
+
+  -- Rule 5: the ride must have been delivered (and therefore started).
+  if v_trip.started_at is null then
+    raise exception 'TRIP_NOT_STARTED';
+  end if;
+  if v_trip.completed_at is null then
+    raise exception 'TRIP_NOT_DELIVERED';
+  end if;
+
+  -- 0059: validate the rider's wallet BEFORE any write, so an insufficient
+  -- balance or a missing wallet aborts the whole completion atomically.
+  if coalesce(v_request.payment_method, 'cash') = 'wallet' then
+    if not exists (
+      select 1 from public.wallets where user_id = v_request.rider_id
+    ) then
+      raise exception 'wallet_not_found: %', v_request.rider_id;
+    end if;
+    v_rider_price := coalesce(v_request.rider_price, v_trip.final_price, 0);
+    select * into v_rider_wallet
+      from public.wallets where user_id = v_request.rider_id for update;
+    if v_rider_wallet.balance < v_rider_price then
+      raise exception 'insufficient_balance';
+    end if;
+  end if;
+
+  v_rate := public.commission_rate_for(v_trip.captain_id);
+  v_amount := round(coalesce(p_final_price, v_trip.final_price, 0) * v_rate / 100.0, 2);
+
+  update public.trips
+     set final_price = coalesce(p_final_price, final_price),
+         commission_rate = v_rate,
+         commission_amount = v_amount,
+         status = 'completed',
+         updated_at = now()
+   where id = p_trip_id
+  returning * into v_trip;
+
+  update public.requests set status = 'completed' where id = v_trip.request_id;
+
+  -- captain commission (unchanged from 0057)
+  insert into public.wallets (user_id, balance) values (v_trip.captain_id, 0)
+  on conflict (user_id) do nothing;
+  update public.wallets set balance = balance - v_amount, updated_at = now()
+   where user_id = v_trip.captain_id returning * into v_wallet;
+
+  insert into public.transactions (user_id, trip_id, type, amount, status, note)
+  values (v_trip.captain_id, p_trip_id, 'commission', -v_amount, 'completed',
+          'عمولة المنصة على الرحلة');
+
+  insert into public.transactions (user_id, trip_id, type, amount, status, note)
+  values (v_trip.captain_id, p_trip_id, 'trip_earning',
+          coalesce(v_trip.final_price, 0) - v_amount, 'completed',
+          'صافي أرباح الرحلة (تحصيل نقدي)');
+
+  -- 0059: rider wallet debit (wallet payments only)
+  if coalesce(v_request.payment_method, 'cash') = 'wallet' then
+    v_rider_price := coalesce(v_request.rider_price, v_trip.final_price, 0);
+    -- idempotent guard on (trip_id, type='adjustment', rider)
+    if not exists (
+      select 1 from public.transactions
+       where trip_id = p_trip_id
+         and type = 'adjustment'
+         and user_id = v_request.rider_id
+    ) then
+      update public.wallets
+         set balance = balance - v_rider_price, updated_at = now()
+       where user_id = v_request.rider_id;
+      insert into public.transactions (user_id, trip_id, type, amount, status, note)
+      values (v_request.rider_id, p_trip_id, 'adjustment', -v_rider_price, 'completed',
+              'دفع رحلة #' || p_trip_id::text);
+    end if;
+  end if;
+
+  perform public.refresh_captain_level(v_trip.captain_id);
+  return v_trip;
+end;
+$$;
+
+-- ── 2. seed test rider wallet (idempotent) ─────────────────────────────────
+insert into public.wallets (user_id, balance, currency)
+select id, 500.00, 'EGP'
+  from public.users
+ where id = '95f920d7-e480-0873-46c5-64920fe5a4cb'
+on conflict (user_id) do update
+   set balance = greatest(public.wallets.balance, excluded.balance),
+       updated_at = now();
+
+-- ── 3. privileges (signature unchanged) ────────────────────────────────────
+revoke all on function public.complete_trip(uuid, numeric) from public;
+grant execute on function public.complete_trip(uuid, numeric) to authenticated;
+
+-- ── 4. verification ────────────────────────────────────────────────────────
+-- select 'complete_trip debits rider on wallet' as check,
+--        (select prosrc like '%wallet_not_found%' and prosrc like '%insufficient_balance%'
+--                and prosrc like '%adjustment%' from pg_proc where proname='complete_trip') as ok;
+-- select 'rider wallet seeded' as check,
+--        exists (select 1 from public.wallets where user_id='95f920d7-e480-0873-46c5-64920fe5a4cb' and balance >= 500) as ok;
+
+
+-- ---------------------------------------------------------------------------
+-- 0060_captain_negative_balance_floor
+-- ---------------------------------------------------------------------------
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 0060_captain_negative_balance_floor.sql — admin-controlled negative floor
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Adds app_settings.captain_min_wallet_balance (jsonb number, default -200).
+-- A captain may still accept orders while balance is above the floor (grace
+-- applies for wallet shipments), but at or below the floor every acceptance is
+-- refused with `wallet_below_limit` until the wallet is topped up.
+--
+-- Enforced in:
+--   * captain_accept_shipment  → returns {"error":"wallet_below_limit",...}
+--   * captain_accept_request   → raises exception 'WALLET_BELOW_LIMIT'
+--
+-- The functions are reproduced verbatim from pg_get_functiondef (Arabic copy
+-- included); only the declarations and the floor gate are added.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+begin;
+
+insert into public.app_settings (key, value)
+select 'captain_min_wallet_balance', '-200'::jsonb
+where not exists (
+  select 1 from public.app_settings where key = 'captain_min_wallet_balance'
+);
+
+CREATE OR REPLACE FUNCTION public.captain_accept_shipment(p_shipment_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_captain_id uuid := auth.uid();
+  v_is_captain boolean;
+  v_shipment public.shipments%rowtype;
+  v_balance numeric(12,2);
+  v_grace int;
+  v_deadline timestamptz;
+  v_cod numeric(10,2);
+  v_floor numeric(12,2);
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select coalesce(u.role = 'captain', false) into v_is_captain
+  from public.users u where u.id = v_captain_id;
+  if not coalesce(v_is_captain, false) then
+    return jsonb_build_object('error', 'not_a_captain');
+  end if;
+
+  -- The row lock is what makes two captains tapping «قبول» at the same time
+  -- resolvable: the second caller gets `shipment_not_available`, never a
+  -- double assignment.
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and status = 'pending'
+    and carrier_id is null
+  for update skip locked;
+
+  if not found then
+    return jsonb_build_object(
+      'error', 'shipment_not_available',
+      'message', 'الشحنة غير متاحة أو تم إسنادها بالفعل'
+    );
+  end if;
+
+  -- A captain without a wallet row gets one so the balance lookup is total.
+  insert into public.wallets (user_id, balance)
+  values (v_captain_id, 0)
+  on conflict (user_id) do nothing;
+
+  select balance into v_balance
+  from public.wallets where user_id = v_captain_id
+  for update;
+
+  select coalesce((value #>> '{}')::int, 30) into v_grace
+  from public.app_settings where key = 'shipment_payment_grace_minutes';
+  v_grace := coalesce(v_grace, 30);
+
+  select coalesce((value #>> '{}')::numeric, -200) into v_floor
+  from public.app_settings where key = 'captain_min_wallet_balance';
+  v_floor := coalesce(v_floor, -200);
+
+  if v_balance <= v_floor then
+    return jsonb_build_object(
+      'error', 'wallet_below_limit',
+      'balance', v_balance,
+      'floor', v_floor,
+      'topup_required', round(greatest(0, -v_balance), 2)
+    );
+  end if;
+
+  -- COD: the recipient pays the captain, so no wallet movement at acceptance.
+  if v_shipment.payment_status = 'cod_to_carrier' or v_shipment.payment_channel = 'cod' then
+    v_cod := coalesce(v_shipment.cod_amount, v_shipment.price);
+    update public.shipments set
+      carrier_id = v_captain_id,
+      status = 'assigned',
+      assigned_at = now(),
+      payment_status = 'cod_to_carrier',
+      payment_channel = 'cod',
+      cod_amount = v_cod,
+      payment_deadline = null
+    where id = v_shipment.id;
+
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'cod_to_carrier',
+      'wallet_balance', v_balance,
+      'amount_due', 0,
+      'cod_amount', v_cod,
+      'grace_until', null
+    );
+  end if;
+
+  if v_balance >= v_shipment.price then
+    update public.wallets
+    set balance = balance - v_shipment.price, updated_at = now()
+    where user_id = v_captain_id;
+
+    insert into public.transactions (user_id, type, amount, status, ref, note)
+    values (
+      v_captain_id,
+      'adjustment',
+      -v_shipment.price,
+      'completed',
+      v_shipment.id::text,
+      'دفع قيمة شحنة #' || left(v_shipment.id::text, 8)
+    );
+
+    update public.shipments set
+      carrier_id = v_captain_id,
+      status = 'assigned',
+      assigned_at = now(),
+      payment_status = 'paid_to_platform',
+      payment_channel = 'wallet',
+      payment_deadline = null
+    where id = v_shipment.id;
+
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'paid_to_platform',
+      'wallet_balance', v_balance - v_shipment.price,
+      'amount_due', 0,
+      'cod_amount', null,
+      'grace_until', null
+    );
+  end if;
+
+  -- Not enough balance: assign anyway and give the captain a grace window,
+  -- measured from now, that a cron returns to the auction when it lapses.
+  v_deadline := now() + make_interval(mins => v_grace);
+
+  update public.shipments set
+    carrier_id = v_captain_id,
+    status = 'assigned',
+    assigned_at = now(),
+    payment_status = 'pending',
+    payment_channel = 'wallet',
+    payment_deadline = v_deadline
+  where id = v_shipment.id;
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'payment_status', 'pending',
+    'wallet_balance', v_balance,
+    'amount_due', v_shipment.price - v_balance,
+    'cod_amount', null,
+    'grace_until', v_deadline
+  );
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.captain_accept_request(p_request_id uuid, p_price numeric DEFAULT NULL::numeric)
+ RETURNS trips
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_request requests;
+  v_trip trips;
+  v_price numeric;
+  v_verified boolean;
+  v_captain_is_female boolean;
+  v_female_only boolean;
+  v_balance numeric(12,2);
+  v_floor numeric(12,2);
+begin
+  select docs_verified, is_female_verified
+    into v_verified, v_captain_is_female
+    from captain_profiles where user_id = auth.uid();
+  if not coalesce(v_verified, false) then raise exception 'DOCS_NOT_APPROVED'; end if;
+
+  insert into public.wallets (user_id, balance)
+  values (auth.uid(), 0)
+  on conflict (user_id) do nothing;
+
+  select balance into v_balance
+    from public.wallets where user_id = auth.uid();
+
+  select coalesce((value #>> '{}')::numeric, -200) into v_floor
+    from public.app_settings where key = 'captain_min_wallet_balance';
+  v_floor := coalesce(v_floor, -200);
+
+  if v_balance <= v_floor then
+    raise exception 'WALLET_BELOW_LIMIT'
+      using detail = format('balance=%s floor=%s topup_required=%s',
+                            v_balance, v_floor, round(greatest(0, -v_balance), 2)),
+            hint = 'Top up your wallet to receive new orders.';
+  end if;
+
+  -- Lock first, then read the rider preference from the locked row: the rider
+  -- may turn the switch off between the read and the accept otherwise.
+  select * into v_request from requests where id = p_request_id for update;
+  if v_request.id is null then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if v_request.status not in ('searching', 'offered') then raise exception 'REQUEST_CLOSED'; end if;
+
+  select female_driver_only into v_female_only
+    from user_safety_settings
+   where user_id = v_request.rider_id;
+
+  if coalesce(v_female_only, false) and not coalesce(v_captain_is_female, false) then
+    raise exception 'female_driver_required'
+      using hint = 'الراكبة تفضل سائقة. هذه الرحلة غير متاحة لك.',
+            detail = 'FEMALE_DRIVER_ONLY';
+  end if;
+
+  v_price := coalesce(p_price, nullif(v_request.rider_price, 0), v_request.suggested_price);
+
+  update requests set status = 'accepted' where id = p_request_id;
+  update offers set status = 'rejected' where request_id = p_request_id and status = 'pending';
+
+  insert into offers (request_id, captain_id, price, status)
+  values (p_request_id, auth.uid(), v_price, 'accepted')
+  on conflict (request_id, captain_id) do update set price = excluded.price, status = 'accepted';
+
+  insert into trips (request_id, captain_id, final_price, commission_rate, distance_km, duration_min)
+  values (p_request_id, auth.uid(), v_price, commission_rate_for(auth.uid()),
+          v_request.distance_km, v_request.duration_min)
+  returning * into v_trip;
+
+  insert into notifications (user_id, title, body, payload)
+  values (v_request.rider_id, 'تم قبول طلبك', 'كابتن في الطريق إليك',
+          jsonb_build_object('trip_id', v_trip.id, 'type', 'trip_accepted'));
+  return v_trip;
+end $function$;
+
+commit;
+
+
+-- ---------------------------------------------------------------------------
+-- 0061_clear_cancel_reason_on_accept
+-- ---------------------------------------------------------------------------
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 0061_clear_cancel_reason_on_accept.sql
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Fix: a shipment released by check_shipment_payment_deadlines() keeps
+-- cancel_reason = 'payment_timeout'. Accepting it again made it assigned while
+-- still flagged as cancelled, so rider/captain screens could show an active
+-- shipment as "cancelled for non-payment".
+--
+-- Every accept path (COD, wallet paid, wallet grace) now clears cancel_reason,
+-- because an accepted shipment is by definition no longer cancelled.
+-- Body copied verbatim from pg_get_functiondef() so the Arabic copy is exact.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+CREATE OR REPLACE FUNCTION public.captain_accept_shipment(p_shipment_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_captain_id uuid := auth.uid();
+  v_is_captain boolean;
+  v_shipment public.shipments%rowtype;
+  v_balance numeric(12,2);
+  v_grace int;
+  v_deadline timestamptz;
+  v_cod numeric(10,2);
+  v_floor numeric(12,2);
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select coalesce(u.role = 'captain', false) into v_is_captain
+  from public.users u where u.id = v_captain_id;
+  if not coalesce(v_is_captain, false) then
+    return jsonb_build_object('error', 'not_a_captain');
+  end if;
+
+  -- The row lock is what makes two captains tapping «قبول» at the same time
+  -- resolvable: the second caller gets `shipment_not_available`, never a
+  -- double assignment.
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and status = 'pending'
+    and carrier_id is null
+  for update skip locked;
+
+  if not found then
+    return jsonb_build_object(
+      'error', 'shipment_not_available',
+      'message', 'الشحنة غير متاحة أو تم إسنادها بالفعل'
+    );
+  end if;
+
+  -- A captain without a wallet row gets one so the balance lookup is total.
+  insert into public.wallets (user_id, balance)
+  values (v_captain_id, 0)
+  on conflict (user_id) do nothing;
+
+  select balance into v_balance
+  from public.wallets where user_id = v_captain_id
+  for update;
+
+  select coalesce((value #>> '{}')::int, 30) into v_grace
+  from public.app_settings where key = 'shipment_payment_grace_minutes';
+  v_grace := coalesce(v_grace, 30);
+
+  select coalesce((value #>> '{}')::numeric, -200) into v_floor
+  from public.app_settings where key = 'captain_min_wallet_balance';
+  v_floor := coalesce(v_floor, -200);
+
+  if v_balance <= v_floor then
+    return jsonb_build_object(
+      'error', 'wallet_below_limit',
+      'balance', v_balance,
+      'floor', v_floor,
+      'topup_required', round(greatest(0, -v_balance), 2)
+    );
+  end if;
+
+  -- COD: the recipient pays the captain, so no wallet movement at acceptance.
+  if v_shipment.payment_status = 'cod_to_carrier' or v_shipment.payment_channel = 'cod' then
+    v_cod := coalesce(v_shipment.cod_amount, v_shipment.price);
+    update public.shipments set
+      carrier_id = v_captain_id,
+      status = 'assigned',
+      assigned_at = now(),
+      payment_status = 'cod_to_carrier',
+      payment_channel = 'cod',
+      cod_amount = v_cod,
+      cancel_reason = null,
+      payment_deadline = null
+    where id = v_shipment.id;
+
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'cod_to_carrier',
+      'wallet_balance', v_balance,
+      'amount_due', 0,
+      'cod_amount', v_cod,
+      'grace_until', null
+    );
+  end if;
+
+  if v_balance >= v_shipment.price then
+    update public.wallets
+    set balance = balance - v_shipment.price, updated_at = now()
+    where user_id = v_captain_id;
+
+    insert into public.transactions (user_id, type, amount, status, ref, note)
+    values (
+      v_captain_id,
+      'adjustment',
+      -v_shipment.price,
+      'completed',
+      v_shipment.id::text,
+      'دفع قيمة شحنة #' || left(v_shipment.id::text, 8)
+    );
+
+    update public.shipments set
+      carrier_id = v_captain_id,
+      status = 'assigned',
+      assigned_at = now(),
+      payment_status = 'paid_to_platform',
+      payment_channel = 'wallet',
+      cancel_reason = null,
+      payment_deadline = null
+    where id = v_shipment.id;
+
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'paid_to_platform',
+      'wallet_balance', v_balance - v_shipment.price,
+      'amount_due', 0,
+      'cod_amount', null,
+      'grace_until', null
+    );
+  end if;
+
+  -- Not enough balance: assign anyway and give the captain a grace window,
+  -- measured from now, that a cron returns to the auction when it lapses.
+  v_deadline := now() + make_interval(mins => v_grace);
+
+  update public.shipments set
+    carrier_id = v_captain_id,
+    status = 'assigned',
+    assigned_at = now(),
+    payment_status = 'pending',
+    payment_channel = 'wallet',
+    cancel_reason = null,
+    payment_deadline = v_deadline
+  where id = v_shipment.id;
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'payment_status', 'pending',
+    'wallet_balance', v_balance,
+    'amount_due', v_shipment.price - v_balance,
+    'cod_amount', null,
+    'grace_until', v_deadline
+  );
+end $function$;
+
+
+-- ---------------------------------------------------------------------------
+-- 0062_captain_accept_prepaid
+-- ---------------------------------------------------------------------------
+-- 0062_captain_accept_prepaid.sql
+--
+-- PART 2.5 (payment matrix) found the third shipping channel unhandled:
+-- `shipments.payment_channel` is limited to wallet / cod / prepaid (0054), but
+-- `captain_accept_shipment` only branched on 'cod'. A `prepaid` booking — the
+-- sender already paid the platform, e.g. by card — therefore fell through to:
+--
+--     if v_balance >= v_shipment.price then  -- wallet debit + adjustment row
+--
+-- so accepting a paid parcel charged the captain 100 EGP and wrote a ledger row
+-- for money that had already been collected from the sender; a captain with a
+-- zero balance instead got a 30-minute grace window and the parcel was returned
+-- to the auction by check_shipment_payment_deadlines() even though it was paid.
+--
+-- The fix is one branch, in the same style as the existing COD branch: a prepaid
+-- acceptance assigns the shipment, keeps 'paid_to_platform', clears any old
+-- cancel_reason and sets no deadline. No other line of the function changes —
+-- the body below is `pg_get_functiondef()` output with the branch inserted, so
+-- the Arabic messages/comments are preserved byte for byte.
+--
+-- Applied through the Management API; like 0055–0061 it is not registered in
+-- supabase_migrations. Verify with supabase/SHIPPING_PAYMENT_MATRIX.sql (42/42).
+
+CREATE OR REPLACE FUNCTION public.captain_accept_shipment(p_shipment_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_captain_id uuid := auth.uid();
+  v_is_captain boolean;
+  v_shipment public.shipments%rowtype;
+  v_balance numeric(12,2);
+  v_grace int;
+  v_deadline timestamptz;
+  v_cod numeric(10,2);
+  v_floor numeric(12,2);
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select coalesce(u.role = 'captain', false) into v_is_captain
+  from public.users u where u.id = v_captain_id;
+  if not coalesce(v_is_captain, false) then
+    return jsonb_build_object('error', 'not_a_captain');
+  end if;
+
+  -- The row lock is what makes two captains tapping «قبول» at the same time
+  -- resolvable: the second caller gets `shipment_not_available`, never a
+  -- double assignment.
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and status = 'pending'
+    and carrier_id is null
+  for update skip locked;
+
+  if not found then
+    return jsonb_build_object(
+      'error', 'shipment_not_available',
+      'message', 'الشحنة غير متاحة أو تم إسنادها بالفعل'
+    );
+  end if;
+
+  -- A captain without a wallet row gets one so the balance lookup is total.
+  insert into public.wallets (user_id, balance)
+  values (v_captain_id, 0)
+  on conflict (user_id) do nothing;
+
+  select balance into v_balance
+  from public.wallets where user_id = v_captain_id
+  for update;
+
+  select coalesce((value #>> '{}')::int, 30) into v_grace
+  from public.app_settings where key = 'shipment_payment_grace_minutes';
+  v_grace := coalesce(v_grace, 30);
+
+  select coalesce((value #>> '{}')::numeric, -200) into v_floor
+  from public.app_settings where key = 'captain_min_wallet_balance';
+  v_floor := coalesce(v_floor, -200);
+
+  if v_balance <= v_floor then
+    return jsonb_build_object(
+      'error', 'wallet_below_limit',
+      'balance', v_balance,
+      'floor', v_floor,
+      'topup_required', round(greatest(0, -v_balance), 2)
+    );
+  end if;
+
+  -- COD: the recipient pays the captain, so no wallet movement at acceptance.
+  if v_shipment.payment_status = 'cod_to_carrier' or v_shipment.payment_channel = 'cod' then
+    v_cod := coalesce(v_shipment.cod_amount, v_shipment.price);
+    update public.shipments set
+      carrier_id = v_captain_id,
+      status = 'assigned',
+      assigned_at = now(),
+      payment_status = 'cod_to_carrier',
+      payment_channel = 'cod',
+      cod_amount = v_cod,
+      cancel_reason = null,
+      payment_deadline = null
+    where id = v_shipment.id;
+
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'cod_to_carrier',
+      'wallet_balance', v_balance,
+      'amount_due', 0,
+      'cod_amount', v_cod,
+      'grace_until', null
+    );
+  end if;
+
+  -- Prepaid: the sender has already settled the freight with the platform, so
+  -- accepting the parcel moves no money. Before this branch the prepaid channel
+  -- fell through to the wallet branch below and charged the captain for a parcel
+  -- that was already paid (and turned a zero balance into a grace window).
+  if v_shipment.payment_channel = 'prepaid' then
+    update public.shipments set
+      carrier_id = v_captain_id,
+      status = 'assigned',
+      assigned_at = now(),
+      payment_status = 'paid_to_platform',
+      payment_channel = 'prepaid',
+      cod_amount = null,
+      cancel_reason = null,
+      payment_deadline = null
+    where id = v_shipment.id;
+
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'paid_to_platform',
+      'wallet_balance', v_balance,
+      'amount_due', 0,
+      'cod_amount', null,
+      'grace_until', null
+    );
+  end if;
+
+  if v_balance >= v_shipment.price then
+    update public.wallets
+    set balance = balance - v_shipment.price, updated_at = now()
+    where user_id = v_captain_id;
+
+    insert into public.transactions (user_id, type, amount, status, ref, note)
+    values (
+      v_captain_id,
+      'adjustment',
+      -v_shipment.price,
+      'completed',
+      v_shipment.id::text,
+      'دفع قيمة شحنة #' || left(v_shipment.id::text, 8)
+    );
+
+    update public.shipments set
+      carrier_id = v_captain_id,
+      status = 'assigned',
+      assigned_at = now(),
+      payment_status = 'paid_to_platform',
+      payment_channel = 'wallet',
+      cancel_reason = null,
+      payment_deadline = null
+    where id = v_shipment.id;
+
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'paid_to_platform',
+      'wallet_balance', v_balance - v_shipment.price,
+      'amount_due', 0,
+      'cod_amount', null,
+      'grace_until', null
+    );
+  end if;
+
+  -- Not enough balance: assign anyway and give the captain a grace window,
+  -- measured from now, that a cron returns to the auction when it lapses.
+  v_deadline := now() + make_interval(mins => v_grace);
+
+  update public.shipments set
+    carrier_id = v_captain_id,
+    status = 'assigned',
+    assigned_at = now(),
+    payment_status = 'pending',
+    payment_channel = 'wallet',
+    cancel_reason = null,
+    payment_deadline = v_deadline
+  where id = v_shipment.id;
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'payment_status', 'pending',
+    'wallet_balance', v_balance,
+    'amount_due', v_shipment.price - v_balance,
+    'cod_amount', null,
+    'grace_until', v_deadline
+  );
+end $function$;
+
+
+
+-- ---------------------------------------------------------------------------
 -- سجل الترحيلات: يمنع supabase db push لاحقًا من إعادة تطبيق ما طُبّق
 -- ---------------------------------------------------------------------------
 create schema if not exists supabase_migrations;
@@ -6683,6 +8693,14 @@ insert into supabase_migrations.schema_migrations (version, name) values ('0051'
 insert into supabase_migrations.schema_migrations (version, name) values ('0052', 'count_eligible_captains') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0053', 'shipment_contacts') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0054', 'shipment_auction') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0055', 'alpha_audit_fixes') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0056', 'payment_methods_unify') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0057', 'trip_lifecycle') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0058', 'fix_refresh_captain_level') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0059', 'rider_wallet_debit') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0060', 'captain_negative_balance_floor') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0061', 'clear_cancel_reason_on_accept') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0062', 'captain_accept_prepaid') on conflict (version) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- فحص المخطط: كل الصفوف يجب أن تكون OK، والصف الأخير schema_ready = 1
@@ -6924,7 +8942,7 @@ select (to_regclass('public.app_settings') is not null)::int as schema_ready;
 
 -- ---------------------------------------------------------------------------
 -- النتيجة النهائية (هذا آخر ما يظهر في محرّر SQL):
---   result = OK — المخطط جاهز   وجدول migrations_recorded = 54
+--   result = OK — المخطط جاهز   وجدول migrations_recorded = 62
 -- ---------------------------------------------------------------------------
 select
   case

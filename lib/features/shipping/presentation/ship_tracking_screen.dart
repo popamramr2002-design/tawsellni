@@ -267,7 +267,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Icon(Icons.payments_rounded, size: 18, color: AppColors.success),
+                const Icon(Icons.payments_rounded, size: 18, color: AppColors.success),
                 AppSpacing.w8,
                 Text(
                   'الدفع عند الاستلام: ${shipment.collectOnDelivery.toStringAsFixed(0)} ج',

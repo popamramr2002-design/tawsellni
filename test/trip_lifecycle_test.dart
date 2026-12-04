@@ -208,7 +208,7 @@ void main() {
 
     Future<void> pumpTrip(WidgetTester tester, ProviderContainer container) async {
       useTallCaptainScreen(tester, height: 2400);
-      await tester.pumpWidget(captainRouterApp(ActiveTripScreen(tripId: pinnedTripId), container));
+      await tester.pumpWidget(captainRouterApp(const ActiveTripScreen(tripId: pinnedTripId), container));
       await tester.pump();
       await tester.pump();
     }
@@ -260,11 +260,11 @@ void main() {
       await disposeTrip(tester);
     });
 
-    testWidgets('«تم التسليم» asks first and can be cancelled', (WidgetTester tester) async {
+    testWidgets('«انتهاء الرحله» asks first and can be cancelled', (WidgetTester tester) async {
       seedDemoTrip(status: TripStatus.started);
       await pumpTrip(tester, captainContainer());
 
-      await tester.tap(find.text('تم التسليم'));
+      await tester.tap(find.text('انتهاء الرحله'));
       await tester.pumpAndSettle();
       expect(find.text('هل تأكدت من وصول الراكب؟'), findsOneWidget);
 
@@ -274,11 +274,11 @@ void main() {
       await disposeTrip(tester);
     });
 
-    testWidgets('confirming «تم التسليم» completes the ride', (WidgetTester tester) async {
+    testWidgets('confirming «انتهاء الرحله» completes the ride', (WidgetTester tester) async {
       seedDemoTrip(status: TripStatus.started);
       await pumpTrip(tester, captainContainer());
 
-      await tester.tap(find.text('تم التسليم'));
+      await tester.tap(find.text('انتهاء الرحله'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('نعم'));
       await tester.pumpAndSettle();
@@ -291,7 +291,7 @@ void main() {
       seedDemoTrip(status: TripStatus.completed);
       await pumpTrip(tester, captainContainer());
 
-      expect(find.text('تم التسليم'), findsNothing);
+      expect(find.text('انتهاء الرحله'), findsNothing);
       expect(find.text('لقد وصلت'), findsNothing);
       await disposeTrip(tester);
     });

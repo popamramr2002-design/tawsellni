@@ -632,5 +632,13 @@
   "captainRideInvalidStep": "لا يمكن تنفيذ هذه الخطوة في حالة الرحلة الحالية.",
   "@captainRideInvalidStep": {
     "description": "advance_trip refused: the requested stage does not follow the current one"
+  },
+  "tripCompletedEarnings": "تم إتمام الرحلة وتحديث أرباحك",
+  "@tripCompletedEarnings": {
+    "description": "Snack after the captain completes the trip"
+  },
+  "tripFinishedNoAction": "تم إكمال الرحلة — لا يمكن اتخاذ إجراء إضافي.",
+  "@tripFinishedNoAction": {
+    "description": "Shown under a finished trip instead of the action buttons"
   }
 }

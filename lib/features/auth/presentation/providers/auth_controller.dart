@@ -44,6 +44,19 @@ class AuthController extends AsyncNotifier<AppUser?> {
     state = AsyncData<AppUser?>(user);
   }
 
+  Future<AppUser> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final AppUser user = await _repo.signInWithEmail(email: email, password: password);
+    state = AsyncData<AppUser?>(user);
+    return user;
+  }
+
+  Future<void> resetPasswordForEmail(String email) async {
+    await _repo.resetPasswordForEmail(email);
+  }
+
   Future<void> updateProfile({
     String? name,
     String? nationality,

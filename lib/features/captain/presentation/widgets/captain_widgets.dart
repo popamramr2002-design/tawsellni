@@ -236,7 +236,7 @@ class TripActionBar extends StatelessWidget {
     }
     final (String label, IconData icon, VoidCallback action) next = switch (trip.status) {
       TripStatus.arrived => ('ابدأ التوصيلة', Icons.play_arrow_rounded, () => onAdvance(TripStatus.started)),
-      TripStatus.started => ('تم التسليم', Icons.check_circle_rounded, onComplete),
+      TripStatus.started => ('انتهاء الرحله', Icons.check_circle_rounded, onComplete),
       _ => ('وصلت لنقطة الالتقاء', Icons.location_on_rounded, () => onAdvance(TripStatus.arrived)),
     };
     return AppButton(

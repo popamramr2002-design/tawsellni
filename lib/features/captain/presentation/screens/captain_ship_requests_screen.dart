@@ -89,7 +89,7 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
                           )
                         : _feed(shipments),
                   )
-                : EmptyState(
+                : const EmptyState(
                     title: 'لا توجد شحنات في هذا التبويب',
                     message: 'الشحنات التي تقبلها تظهر في شاشة التتبع وتختفي من هذه القائمة.',
                     icon: Icons.assignment_turned_in_outlined,
@@ -222,7 +222,7 @@ class _ShipmentOfferCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Icon(Icons.arrow_back_rounded, size: 16, color: AppColors.textTertiary),
+              const Icon(Icons.arrow_back_rounded, size: 16, color: AppColors.textTertiary),
               Expanded(
                 child: Text(
                   shipment.to.label,

@@ -163,6 +163,53 @@ class AuthRepository {
     }
   }
 
+  /// Sign in with email and password (Supabase Auth).
+  Future<AppUser> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final AppUser user = AppUser(
+        id: DemoStore.riderId,
+        phone: '',
+        name: 'مستخدم تجريبي',
+        rating: 4.9,
+        ratingsCount: 34,
+        roleSelected: true,
+      );
+      DemoStore.instance.sessionUser = user;
+      return user;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      final sb.AuthResponse response = await client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final sb.User? authUser = response.user;
+      if (authUser == null) throw AppException.unauthorized();
+      final AppUser user = await _loadProfile(authUser.id, authUser.phone ?? '');
+      return user;
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تسجيل الدخول. تحقّق من البريد وكلمة المرور.');
+    }
+  }
+
+  /// Send password reset email.
+  Future<void> resetPasswordForEmail(String email) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      return;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      await client.auth.resetPasswordForEmail(email.trim());
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرسال رابط الاستعادة.');
+    }
+  }
+
   Future<AppUser> updateProfile({
     String? name,
     String? nationality,
