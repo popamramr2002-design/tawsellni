@@ -24,6 +24,7 @@ class OnboardingFlowScreen extends ConsumerStatefulWidget {
   ConsumerState<OnboardingFlowScreen> createState() => _OnboardingFlowScreenState();
 }
 
+
 class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   final ImagePicker _picker = ImagePicker();
   final Map<String, String> _uploaded = <String, String>{};
@@ -275,6 +276,24 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
               ),
             ),
           AppSpacing.h12,
+          AppCard(
+            color: AppColors.primarySoft,
+            borderColor: AppColors.primarySoft,
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.info_rounded, color: AppColors.primaryDark),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(
+                    'جميع المستندات تُرفع ويُراجعها الإدارة مجمّعة تحت اسمك ككابتن (مجلد واحد)، '
+                    'وليس كل مستند بمفرده، لتسهيل المراجعة.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.h12,
           if (_step == 0) ..._basicStep(theme) else if (_step == 1) ..._licenseStep(theme) else ..._vehicleStep(theme),
         ],
       ),
@@ -353,7 +372,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           onTap: () => _pick(DocumentKind.selfie, DocumentSide.single),
         ),
         _DocumentTile(
-          title: 'بطاقة الرقم القومي — أمامي',
+          title: 'بطاقة الرقم Carnegie — أمامي',
           kind: DocumentKind.nationalId,
           status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.nationalId, DocumentSide.front),
           uploading: _busyKeys.contains('national_id:front'),
@@ -361,7 +380,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           onTap: () => _pick(DocumentKind.nationalId, DocumentSide.front),
         ),
         _DocumentTile(
-          title: 'بطاقة الرقم القومي — خلفي',
+          title: 'بطاقة الرقم Carnegie — خلفي',
           kind: DocumentKind.nationalId,
           side: DocumentSide.back,
           status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.nationalId, DocumentSide.back),
@@ -590,6 +609,7 @@ class VehicleTypeLabels {
   };
 }
 
+
 class _DocumentTile extends StatelessWidget {
   const _DocumentTile({
     required this.title,
@@ -667,6 +687,7 @@ class _DocumentTile extends StatelessWidget {
     );
   }
 }
+
 
 class _DateField extends StatelessWidget {
   const _DateField({
