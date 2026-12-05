@@ -69,7 +69,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
     final bool canOrder = draft.hasRoute && draft.paymentMethod != null && vehicle != null;
-    final String title = 'توصيل';
+    const String title = 'توصيل';
 
     return ServiceScaffold(
       serviceId: 'ride_${_mode.name}',

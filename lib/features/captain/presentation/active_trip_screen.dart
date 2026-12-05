@@ -190,7 +190,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       ref.invalidate(activeTripProvider);
       ref.invalidate(walletSummaryProvider);
       if (!mounted) return;
-      showAppSnack(context, 'تم إتمام الرحلة وتحديث أرباحك');
+      showAppSnack(context, context.l10n.t('tripCompletedEarnings'));
       context.go(AppRoutes.captainWallet);
     } catch (error) {
       if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
@@ -249,7 +249,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
               title: 'الرحلة غير متاحة',
               message: 'قد تكون أُلغيت أو أُغلقت.',
               icon: Icons.info_outline_rounded,
-              actionLabel: 'رجوع',
+              actionLabel: context.l10n.t('back'),
               onAction: () => context.go(AppRoutes.captainHome),
             );
           }
@@ -294,8 +294,8 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
           final String actionLabel = switch (trip.status) {
             TripStatus.arrived => 'ابدأ التوصيلة',
             TripStatus.started => _deliveryRemainingSec > 0
-                ? 'تم التسليم (بعد ${_deliveryRemainingSec ~/ 60}:${(_deliveryRemainingSec % 60).toString().padLeft(2, '0')})'
-                : 'تم التسليم',
+                ? 'انتهاء الرحله (بعد ${_deliveryRemainingSec ~/ 60}:${(_deliveryRemainingSec % 60).toString().padLeft(2, '0')})'
+                : 'انتهاء الرحله',
             _ => 'لقد وصلت لنقطة الالتقاء',
           };
           final VoidCallback? action = trip.isFinished
@@ -331,7 +331,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                           children: <Widget>[
                             MapCircleButton(
                               icon: Icons.close_rounded,
-                              tooltip: 'رجوع',
+                              tooltip: context.l10n.t('back'),
                               onTap: () => context.go(AppRoutes.captainHome),
                             ),
                             const Spacer(),
@@ -502,7 +502,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                         if (trip.isFinished) ...<Widget>[
                           Center(
                             child: Text(
-                              'تم إكمال الرحلة — لا يمكن اتخاذ إجراء إضافي.',
+                              context.l10n.t('tripFinishedNoAction'),
                               style: theme.textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
                             ),
                           ),

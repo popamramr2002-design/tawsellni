@@ -88,6 +88,32 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                 selected: _selected == UserRole.captain,
                 onTap: () => setState(() => _selected = UserRole.captain),
               ),
+              AppSpacing.h16,
+              _RoleCard(
+                title: 'صنايعي',
+                subtitle: 'تقديم خدمات صيانة منزلية (تكييف، سباكة، كهرباء)',
+                icon: Icons.handyman_rounded,
+                bullets: <String>[
+                  'عرض خدماتك للمستخدمين',
+                  'استقبال طلبات الصيانة',
+                  'تقييمات ومراجعات',
+                ],
+                selected: _selected == UserRole.rider,
+                onTap: () => setState(() => _selected = UserRole.rider),
+              ),
+              AppSpacing.h16,
+              _RoleCard(
+                title: 'مدرسة / نقل طلاب',
+                subtitle: 'إدارة نقل الطلاب وجدولة الرحلات المدرسية',
+                icon: Icons.school_rounded,
+                bullets: <String>[
+                  'تسجيل الطلاب',
+                  'جدولة الرحلات',
+                  'متابعة الحضور',
+                ],
+                selected: _selected == UserRole.rider,
+                onTap: () => setState(() => _selected = UserRole.rider),
+              ),
               const Spacer(),
               AppButton(
                 label: context.l10n.t('continueLabel'),

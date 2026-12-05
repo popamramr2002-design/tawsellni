@@ -12,13 +12,14 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Recompute a captain's level from monthly trips/complaints and the levels table.
+-- 0058: levels.city_id is nullable (null = applies everywhere); nothing in the
+-- schema stores a captain's city, so only global levels are resolved.
 create or replace function refresh_captain_level(p_captain uuid) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
   v_trips int;
   v_complaints int;
   v_level uuid;
-  v_city uuid;
 begin
   select count(*) into v_trips
     from trips where captain_id = p_captain and completed_at >= date_trunc('month', now());
@@ -26,12 +27,10 @@ begin
     from complaints c join trips t on t.id = c.trip_id
    where t.captain_id = p_captain and c.created_at >= date_trunc('month', now());
 
-  select v.city_id into v_city
-    from vehicles v where v.captain_id = p_captain limit 1;
-
+  -- global levels only: nothing in the schema stores a captain's city.
   select l.id into v_level
     from levels l
-   where (l.city_id is null or l.city_id = v_city)
+   where l.city_id is null
      and l.min_trips <= v_trips
      and l.max_complaints >= v_complaints
    order by l.sort desc limit 1;

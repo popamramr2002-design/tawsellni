@@ -632,5 +632,13 @@
   "captainRideInvalidStep": "That step is not possible in the ride's current state.",
   "@captainRideInvalidStep": {
     "description": "advance_trip refused: the requested stage does not follow the current one"
+  },
+  "tripCompletedEarnings": "Trip completed — your earnings are updated",
+  "@tripCompletedEarnings": {
+    "description": "Snack after the captain completes the trip"
+  },
+  "tripFinishedNoAction": "Trip finished — no further action is possible.",
+  "@tripFinishedNoAction": {
+    "description": "Shown under a finished trip instead of the action buttons"
   }
 }

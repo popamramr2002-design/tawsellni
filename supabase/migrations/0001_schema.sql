@@ -301,6 +301,7 @@ create table if not exists market_order_items (
 );
 create index if not exists market_order_items_order_idx on market_order_items (order_id);
 
+alter table requests drop constraint if exists requests_market_order_fk;
 alter table requests
   add constraint requests_market_order_fk
   foreign key (market_order_id) references market_orders(id) on delete set null;

@@ -19,8 +19,11 @@ enum CaptainPeriod {
   /// Start of the window, inclusive. `today` starts at midnight local time so
   /// "اليوم" means the calendar day, not the last 24 hours.
   DateTime from(DateTime now) {
-    if (days == 1) return DateTime(now.year, now.month, now.day);
-    return DateTime(now.year, now.month, now.day).subtract(Duration(days: days - 1));
+    // Calendar arithmetic, not `subtract(Duration(days: …))`: a Duration is an
+    // absolute span, so it lands on 01:00 instead of midnight whenever the
+    // window crosses a DST change (Egypt is UTC+2/+3). `DateTime` normalises an
+    // out-of-range day into the previous month, so this stays exact.
+    return DateTime(now.year, now.month, now.day - (days - 1));
   }
 }
 

@@ -52,7 +52,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.dark(),
-          home: Directionality(
+          home: const Directionality(
             textDirection: TextDirection.rtl,
             child: RideBookingScreen(mode: RideMode.any),
           ),
@@ -74,9 +74,9 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.dark(),
-          home: Directionality(
+          home: const Directionality(
             textDirection: TextDirection.rtl,
-            child: const ShippingBookingScreen(),
+            child: ShippingBookingScreen(),
           ),
         ),
       ),

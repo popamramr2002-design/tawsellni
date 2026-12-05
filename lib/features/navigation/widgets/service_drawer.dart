@@ -11,6 +11,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../auth/domain/entities/app_user.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
 
@@ -310,6 +311,18 @@ class ServiceDrawer extends ConsumerWidget {
                           : null,
                       badge: entry.id == 'notifications' ? unread : 0,
                       onTap: () => _go(context, entry.location, currentService),
+                    ),
+                  // Switch to captain (for riders who want to become captains)
+                  if (user != null && !user.isCaptain)
+                    DrawerNavItem(
+                      id: 'switch-to-captain',
+                      icon: Icons.local_taxi_rounded,
+                      label: 'التبديل إلى كابتن',
+                      subtitle: 'رفع المستندات للتحقق',
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        context.push(AppRoutes.onboarding);
+                      },
                     ),
                 ],
               ),
