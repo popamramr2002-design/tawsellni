@@ -17,6 +17,7 @@ import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/pin_display.dart';
 import '../../../core/widgets/rating_stars.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../../core/logic/tier_detector.dart';
 import '../../../core/widgets/trip_timeline.dart';
 import '../domain/entities/ride_models.dart';
 import '../providers/ride_providers.dart';
@@ -112,6 +113,24 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                               'price': ride.price.toStringAsFixed(0),
                             }),
                             style: AppTextStyles.h4(AppColors.primaryDeep),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AppSpacing.h16,
+                    AppCard(
+                      key: const ValueKey<String>('tracking-distance'),
+                      semanticLabel: context.l10n.t('rideFareDetails'),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(Icons.route_rounded, size: 18, color: AppColors.primary),
+                          AppSpacing.w12,
+                          Expanded(
+                            child: Text(
+                              'المسافة: ${distanceKm(ride.from.asLocation, ride.to.asLocation).toStringAsFixed(1)} كم',
+                              key: const ValueKey<String>('tracking-distance-text'),
+                              style: AppTextStyles.body13(AppColors.textPrimary),
+                            ),
                           ),
                         ],
                       ),

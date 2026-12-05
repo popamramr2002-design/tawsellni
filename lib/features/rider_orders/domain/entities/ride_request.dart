@@ -45,7 +45,7 @@ extension RequestStatusX on RequestStatus {
         RequestStatus.offered => 'وصلت عروض',
         RequestStatus.accepted => 'تم القبول',
         RequestStatus.inProgress => 'جاري التوصيل',
-        RequestStatus.completed => 'تم التسليم',
+        RequestStatus.completed => 'انتهاء الرحله',
         RequestStatus.cancelled => 'ملغي',
         RequestStatus.expired => 'منتهي',
       };

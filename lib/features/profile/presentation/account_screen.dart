@@ -165,11 +165,29 @@ class AccountScreen extends ConsumerWidget {
           const SectionHeader(title: 'الخصوصية'),
           AppCard(
             padding: EdgeInsets.zero,
-            child: _Tile(
-              icon: Icons.delete_forever_rounded,
-              title: 'حذف الحساب',
-              subtitle: 'تعطيل فوري ثم حذف نهائي بعد 30 يومًا',
-              onTap: () => _confirmDeleteAccount(context, ref),
+            child: Column(
+              children: <Widget>[
+                _Tile(
+                  icon: Icons.lock_reset_rounded,
+                  title: 'تغيير كلمة المرور',
+                  subtitle: 'تحديث كلمة مرور حسابك',
+                  onTap: () => _changePassword(context, ref),
+                ),
+                const Divider(height: 1),
+                _Tile(
+                  icon: Icons.email_rounded,
+                  title: 'تغيير البريد الإلكتروني',
+                  subtitle: 'تحديث بريدك الإلكتروني المسجّل',
+                  onTap: () => _changeEmail(context, ref),
+                ),
+                const Divider(height: 1),
+                _Tile(
+                  icon: Icons.delete_forever_rounded,
+                  title: 'حذف الحساب',
+                  subtitle: 'تعطيل فوري ثم حذف نهائي بعد 30 يومًا',
+                  onTap: () => _confirmDeleteAccount(context, ref),
+                ),
+              ],
             ),
           ),
           AppSpacing.h16,
@@ -186,6 +204,109 @@ class AccountScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Change the signed-in user's password via a simple dialog.
+Future<void> _changePassword(BuildContext context, WidgetRef ref) async {
+  final TextEditingController controller = TextEditingController();
+  final String? newPassword = await showDialog<String>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: const Text('تغيير كلمة المرور'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Text('أدخل كلمة المرور الجديدة (6 أحرف على الأقل).'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'كلمة المرور الجديدة',
+              prefixIcon: Icon(Icons.lock_rounded),
+            ),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+          child: const Text('تغيير'),
+        ),
+      ],
+    ),
+  );
+  if (newPassword == null || newPassword.trim().length < 6) return;
+  try {
+    await ref.read(authControllerProvider.notifier).changePassword(newPassword.trim());
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تغيير كلمة المرور بنجاح.')),
+      );
+    }
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppErrors.message(error))),
+      );
+    }
+  }
+}
+
+/// Change the signed-in user's email via a simple dialog.
+Future<void> _changeEmail(BuildContext context, WidgetRef ref) async {
+  final TextEditingController controller = TextEditingController();
+  final String? newEmail = await showDialog<String>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      title: const Text('تغيير البريد الإلكتروني'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Text('أدخل البريد الإلكتروني الجديد.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(
+              labelText: 'البريد الإلكتروني',
+              prefixIcon: Icon(Icons.email_rounded),
+            ),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+          child: const Text('تغيير'),
+        ),
+      ],
+    ),
+  );
+  if (newEmail == null || !newEmail.contains('@')) return;
+  try {
+    await ref.read(authControllerProvider.notifier).changeEmail(newEmail.trim());
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إرسال رابط تأكيد إلى البريد الجديد.')),
+      );
+    }
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppErrors.message(error))),
+      );
+    }
   }
 }
 

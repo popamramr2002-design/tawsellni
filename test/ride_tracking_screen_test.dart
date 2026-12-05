@@ -50,7 +50,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>(RideMap.fallbackKey)), findsOneWidget);
   });
 
-  testWidgets('shows the PIN only while the captain is accepted', (WidgetTester tester) async {
+  testWidgets('keeps the PIN visible until the ride completes', (WidgetTester tester) async {
     useTallScreen(tester);
     final DemoRideRepository repository = demoRideRepository();
     final String id = await seedDemoRide(repository);
@@ -62,6 +62,15 @@ void main() {
     expect(find.byKey(const ValueKey<String>('tracking-pin')), findsOneWidget);
     expect(find.text('أعط هذا الرمز للكابتن قبل الانطلاق'), findsOneWidget);
 
+    // The PIN stays visible while the captain is on the way so the rider can
+    // still read it and hand it over.
+    repository.advance(id);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('tracking-pin')), findsOneWidget);
+
+    // It disappears once the ride is finished.
+    repository.advance(id);
+    repository.advance(id);
     repository.advance(id);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('tracking-pin')), findsNothing);

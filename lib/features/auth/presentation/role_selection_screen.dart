@@ -22,6 +22,7 @@ class RoleSelectionScreen extends ConsumerStatefulWidget {
 
 class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
   UserRole? _selected;
+  String _serviceType = 'rider';
   bool _saving = false;
 
   Future<void> _submit() async {
@@ -72,8 +73,11 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                   context.l10n.t('authRoleRiderBullet2'),
                   context.l10n.t('authRoleRiderBullet3'),
                 ],
-                selected: _selected == UserRole.rider,
-                onTap: () => setState(() => _selected = UserRole.rider),
+                selected: _selected == UserRole.rider && _serviceType == 'rider',
+                onTap: () => setState(() {
+                  _selected = UserRole.rider;
+                  _serviceType = 'rider';
+                }),
               ),
               AppSpacing.h16,
               _RoleCard(
@@ -86,7 +90,10 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                   context.l10n.t('authRoleCaptainBullet3'),
                 ],
                 selected: _selected == UserRole.captain,
-                onTap: () => setState(() => _selected = UserRole.captain),
+                onTap: () => setState(() {
+                  _selected = UserRole.captain;
+                  _serviceType = 'captain';
+                }),
               ),
               AppSpacing.h16,
               _RoleCard(
@@ -98,8 +105,11 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                   'استقبال طلبات الصيانة',
                   'تقييمات ومراجعات',
                 ],
-                selected: _selected == UserRole.rider,
-                onTap: () => setState(() => _selected = UserRole.rider),
+                selected: _selected == UserRole.rider && _serviceType == 'handyman',
+                onTap: () => setState(() {
+                  _selected = UserRole.rider;
+                  _serviceType = 'handyman';
+                }),
               ),
               AppSpacing.h16,
               _RoleCard(
@@ -111,8 +121,11 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                   'جدولة الرحلات',
                   'متابعة الحضور',
                 ],
-                selected: _selected == UserRole.rider,
-                onTap: () => setState(() => _selected = UserRole.rider),
+                selected: _selected == UserRole.rider && _serviceType == 'school',
+                onTap: () => setState(() {
+                  _selected = UserRole.rider;
+                  _serviceType = 'school';
+                }),
               ),
               const Spacer(),
               AppButton(
