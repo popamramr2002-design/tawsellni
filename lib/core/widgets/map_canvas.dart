@@ -179,7 +179,8 @@ class _MapCanvasState extends State<MapCanvas> {
               ),
               children: <Widget>[
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=YOUR_CARTO_API_KEY',
+                  subdomains: const <String>['a', 'b', 'c', 'd'],
                   userAgentPackageName: 'com.tawsellni.app',
                   maxNativeZoom: 19,
                   tileProvider: NetworkTileProvider(),
@@ -233,7 +234,7 @@ class _MapCanvasState extends State<MapCanvas> {
                   borderRadius: AppRadius.pillAll,
                 ),
                 child: Text(
-                  '© OpenStreetMap',
+                  '© OpenStreetMap contributors, © CARTO',
                   style: theme.textTheme.labelSmall?.copyWith(fontSize: 9),
                 ),
               ),
