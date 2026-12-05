@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +13,6 @@ import '../../../../core/widgets/map_canvas.dart';
 import '../../../../core/widgets/state_views.dart';
 import 'package:osm_nominatim/osm_nominatim.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
@@ -436,13 +436,13 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     });
     await _describe(point);
   }
-n  Future<void> _pinNominatimResult(SearchResult result) async {
+  Future<void> _pinNominatimResult(SearchResult result) async {
     setState(() {
       _nominatimResults = const <SearchResult>[];
       _pinned = GeoPoint(lat: result.lat, lng: result.lng, address: result.displayName);
       _pinnedAddress = result.displayName;
     });
-    await _describe(result.lat, result.lng);
+    await _describe(GeoPoint(lat: result.lat, lng: result.lng));
   }
 
   Future<void> _pinPoint(GeoPoint point) async {
@@ -465,16 +465,6 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       // keep the coordinates
     }
   }
-n  Future<void> _describe(double lat, double lng) async {
-    try {
-      final String address = await ref.read(locationServiceProvider).reverseGeocode(lat, lng);
-      // An empty answer (no geocoder on the device) must not wipe the address a      // search result already gave us.      if (!mounted || address.trim().isEmpty) return;
-      setState(() => _pinnedAddress = address);
-    } catch (_) {
-      // keep the coordinates
-    }
-  }
-
   void _confirmPin() {
     final GeoPoint point = _pinned!;
     Navigator.of(context).pop(

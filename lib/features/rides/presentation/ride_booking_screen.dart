@@ -111,7 +111,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     totalPrice: quote?.total,
                   ),
                   AppSpacing.h12,
-                  // DEBT-033: with «سائقات فقط» on, say whether anyone can take
+                  // DEBT-033: with «سائقات فقط» on, say whether anyone can take
                   // the ride before the request starts searching (0043 still
                   // enforces it at accept time).
                   FemaleCaptainBanner(
@@ -172,7 +172,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     if (draft.paymentMethod == null) return context.l10n.t('ridePickPayment');
     return null;
   }
-n  double _calculateRouteDistance(RidePlace from, RidePlace to) {
+  double _calculateRouteDistance(RidePlace from, RidePlace to) {
     return distanceBetween(
       GeoPoint(lat: from.lat, lng: from.lng),
       GeoPoint(lat: to.lat, lng: to.lng),
@@ -722,6 +722,7 @@ class _RouteSummaryCard extends StatelessWidget {
     );
   }
 
+}
 class _StickyCta extends StatelessWidget {
   const _StickyCta({
     required this.quote,
