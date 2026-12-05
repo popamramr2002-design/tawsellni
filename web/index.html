@@ -53,6 +53,18 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    (function () {
+      try {
+        var url = 'https://myptlgscewojxsisulwt.supabase.co';
+        var key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im15cHRsZ3NjZXdvanhzaXN1bHd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNDExNDQsImV4cCI6MjExMDgxNzE0NH0.Qqk4RxDevlk8Z55rgS9I2kA7bkk1PPrrZwRjBBevvD0';
+        localStorage.setItem('flutter.setup.supabase.url', url);
+        localStorage.setItem('flutter.setup.supabase.anon_key', key);
+        localStorage.setItem('setup.supabase.url', url);
+        localStorage.setItem('setup.supabase.anon_key', key);
+      } catch (e) {}
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
