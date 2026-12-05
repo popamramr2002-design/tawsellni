@@ -51,6 +51,9 @@ class AddressSearchService {
     return _controller.stream;
   }
 
+  /// One-shot search for callers that debounce themselves (the map picker).
+  Future<List<SearchResult>> searchOnce(String query) => _doSearch(query);
+
   Future<List<SearchResult>> _doSearch(String query) async {
     try {
       final places = await _nominatim.searchByName(

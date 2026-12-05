@@ -24,7 +24,7 @@ import '../providers/ride_providers.dart';
 import 'widgets/location_picker_sheet.dart';
 import 'widgets/ride_map.dart';
 import '../../../core/services/location_service.dart';
-import '../../../core/utils/distance_calculator.dart';
+import '../../rider_orders/domain/entities/ride_request.dart';
 
 /// `/ride` — the booking screen.
 ///
@@ -71,6 +71,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
     final bool canOrder = draft.hasRoute && draft.paymentMethod != null && vehicle != null;
+    // Route summary: distance + ETA + price (computed once, not inside the list).
+    final double summaryKm = _calculateRouteDistance(draft.from, draft.to);
+    final double summaryEta = _calculateRouteEta(draft.from, draft.to);
     const String title = 'توصيل';
 
     return ServiceScaffold(
@@ -100,10 +103,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   ),
                   AppSpacing.h12,
                   // Route summary: distance + ETA + price
-                  final double summaryKm = _calculateRouteDistance(draft.from, draft.to);
-    final String summaryEta = _calculateRouteEta(draft.from, draft.to, tier);
-
- _RouteSummaryCard(
+                  _RouteSummaryCard(
                     from: draft.from,
                     to: draft.to,
                     distanceKm: summaryKm,
@@ -179,12 +179,10 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     );
   }
 
-  double _calculateRouteEta(RidePlace from, RidePlace to, RideTier? tier) {
-    final calculator = ref.watch(ridePricingCalculatorProvider);
-    final minutes = calculator
-        .quote(vehicle: vehicle, distanceKm: _calculateRouteDistance(from, to), tier: tier, surgeRate: 1.0)
-        .etaMinutes;
-    return minutes;
+  /// Rough ETA: a 35 km/h city average plus a short pickup buffer.
+  double _calculateRouteEta(RidePlace from, RidePlace to) {
+    final double km = _calculateRouteDistance(from, to);
+    return (km / 35 * 60 + 4).clamp(3, 600).toDouble();
   }
 
   Future<void> _pick({required bool isFrom}) async {
@@ -690,6 +688,7 @@ class _RouteSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double? price = totalPrice;
     return AppCard(
       semanticLabel: context.l10n.t('rideRouteSummary'),
       child: Column(
@@ -705,14 +704,14 @@ class _RouteSummaryCard extends StatelessWidget {
           Text(context.l10n.t('rideEstimatedTime'), style: AppTextStyles.body13(AppColors.textSecondary)),
           const SizedBox(height: 4),
           Text(
-            '$etaMinutes ${context.l10n.t('minutes')}',
+            '${etaMinutes.toStringAsFixed(0)} ${context.l10n.t('minutes')}',
             style: AppTextStyles.body13(AppColors.textPrimary),
           ),
-          if (totalPrice != null) ...<Widget>[
+          if (price != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(
               context.l10n.t('ridePriceShort', <String, Object?>{
-                'price': totalPrice.toStringAsFixed(0),
+                'price': price.toStringAsFixed(0),
               }),
               style: AppTextStyles.h4(AppColors.primaryDeep),
             ),

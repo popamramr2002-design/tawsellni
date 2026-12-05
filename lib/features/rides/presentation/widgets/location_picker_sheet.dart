@@ -11,8 +11,6 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/map_canvas.dart';
 import '../../../../core/widgets/state_views.dart';
-import 'package:osm_nominatim/osm_nominatim.dart';
-import 'package:flutter/material.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
@@ -76,7 +74,6 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   GeoPoint? _pinned;
   String _pinnedAddress = '';
   bool _searching = false;
-  List<GeoPoint> _results = const <GeoPoint>[];
   List<SearchResult> _nominatimResults = const <SearchResult>[];
   final AddressSearchService _searchService = AddressSearchService();
 
@@ -324,7 +321,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
               child: Row(
                 key: ValueKey<String>('picker-map-result-nominatim-$i'),
                 children: <Widget>[
-                  const Icon(Icons.location_search_rounded, size: 18),
+                  const Icon(Icons.place_rounded, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -392,7 +389,6 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     _lastSearch = trimmed;
     if (trimmed.length < 3) {
       setState(() {
-        _results = const <GeoPoint>[];
         _nominatimResults = const <SearchResult>[];
         _locationError = 'اكتب ثلاثة أحرف على الأقل للبحث.';
       });
@@ -408,7 +404,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         _locationError = null;
       });
       try {
-        final List<SearchResult> found = await _searchService._doSearch(trimmed);
+        final List<SearchResult> found = await _searchService.searchOnce(trimmed);
         if (!mounted) return;
         setState(() {
           _searching = false;
@@ -428,14 +424,6 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     });
   }
 
-  Future<void> _pinResult(GeoPoint point) async {
-    setState(() {
-      _results = const <GeoPoint>[];
-      _pinned = point;
-      _pinnedAddress = point.address;
-    });
-    await _describe(point);
-  }
   Future<void> _pinNominatimResult(SearchResult result) async {
     setState(() {
       _nominatimResults = const <SearchResult>[];
