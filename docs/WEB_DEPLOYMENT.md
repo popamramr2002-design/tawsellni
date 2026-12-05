@@ -1,201 +1,154 @@
-# نشر تطبيق Tawsellni (Flutter) على Cloudflare Pages
+# Web build — Flutter Web on Cloudflare Pages
 
-دليل خطوة بخطوة لرفع التطبيق (ويب) على Cloudflare Pages مع بقاء المستودع خاصاً.
+The web build is hosted on Cloudflare Pages so the repository can stay
+**private** (GitHub Pages needs a paid plan for private repositories; Pages on
+Cloudflare is free for private repos).
 
-## 0) المتطلبات المسبقة
+- Project name: `tawsellni` → <https://tawsellni.pages.dev>
+- Build script: `scripts/build_web_pages.sh`
+- Output directory: `build/web`
+- Branch: `main` (production), every other branch gets a preview deployment
+- APK workflow: `.github/workflows/build-apk.yml` — unchanged, runs in parallel
 
-- حساب Cloudflare (مجاني يكفي).
-- حساب GitHub (المستودع `popamramr2002-design/tawsellni`).
-- Flutter SDK مُثبّت محلياً (لتجربة البناء قبل الرفع — اختياري لكن مُستحسن).
-- مشروع Supabase (للحصول على `SUPABASE_URL` و`SUPABASE_ANON_KEY`).
+The GitHub Pages workflow (`deploy-web.yml`) was removed; it published to the
+`gh-pages` branch, which is no longer used. To bring it back:
+`git show b5d3e63:.github/workflows/deploy-web.yml`.
 
-## 1) تأكد من وجود ملفات البناء (محلية)
+## 1. Connect the repository
 
-قبل الرفع، تأكد أن هذه الملفات موجودة في جذر المشروع (إن لم تكن موجودة، أنشئها كما هي أدناه):
+1. <https://dash.cloudflare.com> → **Workers & Pages** → **Create** →
+   **Pages** → **Connect to Git**.
+2. Authorize the Cloudflare GitHub app. Choose **Only select repositories** and
+   pick `popamramr2002-design/tawsellni` — the repo stays private.
+3. **Begin setup**:
+   - Project name: `tawsellni` (this becomes the `*.pages.dev` subdomain; if it
+     is taken, pick another and the URL follows it).
+   - Production branch: `main`.
+4. **Build settings** (see §2), then **Save and Deploy**.
 
-### `scripts/build_web_pages.sh`
+## 2. Build settings
 
-```bash
-#!/usr/bin/env bash
-# Cloudflare Pages build for the web app.
-set -euo pipefail
-
-FLUTTER_VERSION="${FLUTTER_VERSION:-3.50.1}"
-FLUTTER_ROOT="${FLUTTER_ROOT:-$HOME/flutter}"
-
-if [ ! -x "$FLUTTER_ROOT/bin/flutter" ]; then
-  echo "Cloning Flutter $FLUTTER_VERSION into $FLUTTER_ROOT"
-  git clone --depth 1 --branch "$FLUTTER_VERSION" \
-    https://github.com/flutter/flutter.git "$FLUTTER_ROOT"
-fi
-
-git config --global --add safe.directory "$FLUTTER_ROOT" || true
-export PATH="$FLUTTER_ROOT/bin:$PATH"
-
-flutter --version
-flutter config --enable-web
-flutter pub get
-
-flutter build web --release \
-  --base-href / \
-  --dart-define=ENV=production \
-  --dart-define=DEMO_MODE=false \
-  --dart-define=SUPABASE_URL="${SUPABASE_URL:-}" \
-  --dart-define=SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}"
-
-cp web/_headers build/web/_headers
-
-echo "Built build/web with base href / ($(du -sh build/web | cut -f1))"
-```
-
-### `web/_headers`
-
-```text
-/*
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(self), camera=(self), microphone=()
-
-/
-  Cache-Control: no-cache
-
-/index.html
-  Cache-Control: no-cache
-
-/flutter_bootstrap.js
-  Cache-Control: no-cache
-
-/flutter_service_worker.js
-  Cache-Control: no-cache
-
-/manifest.json
-  Cache-Control: no-cache
-
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/canvaskit/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/icons/*
-  Cache-Control: public, max-age=604800
-```
-
-> **ملاحظة:** `_redirects` **غير مطلوب** لأن الراوتر يستخدم hash URLs (`/#/route`). Cloudflare يخدم `/index.html` تلقائياً.
-
-## 2) أودع التغييرات وادفعها إلى GitHub
-
-Cloudflare يبني من GitHub، لذا **يجب** أن تكون الملفات في `main`:
-
-```bash
-git add scripts/build_web_pages.sh web/_headers
-git rm .github/workflows/deploy-web.yml   # إن كان لا يزال موجوداً
-git commit -m "ci(web): switch deployment to Cloudflare Pages"
-git push origin main
-```
-
-تحقق:
-
-```bash
-git log origin/main --oneline -1
-git ls-tree -r --name-only origin/main | grep build_web_pages
-```
-
-## 3) أنشئ مشروع Cloudflare Pages
-
-1. افتح <https://dash.cloudflare.com> → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. امنح صلاحية تطبيق Cloudflare على GitHub واختر **Only select repositories** → `popamramr2002-design/tawsellni`. (المستودع يبقى خاصاً — Pages على الخطة المجانية يدعم المستودعات الخاصة.)
-3. **Project name**: `tawsellni` (يصبح `https://tawsellni.pages.dev`؛ إن كان محجوزاً اختر اسماً آخر).
-4. **Production branch**: `main`.
-
-## 4) إعدادات البناء
-
-| الحقل | القيمة |
+| field | value |
 |---|---|
 | Framework preset | **None** |
 | Build command | `bash scripts/build_web_pages.sh` |
 | Build output directory | `build/web` |
-| Root directory | *(فارغ)* |
-| Build system version | v3 (الافتراضي) |
+| Root directory | *(leave empty — repository root)* |
+| Build system version | v3 (default) |
 
-> **لماذا سكربت؟** صورة بناء Cloudflare Pages **لا تحتوي Flutter/Dart** (اللغات: Go, Node, Bun, Python, Ruby). السكربت يستنسخ Flutter `3.50.1` بنفسه. أول بناء يأخذ 5–8 دقائق.
+The Pages build image ships Node, Python, Ruby and Go but **no Flutter/Dart
+SDK**, so the script clones Flutter `3.50.1` (the same version the APK workflow
+pins) into `$HOME/flutter` and adds it to `PATH`. That adds roughly 2–3 minutes
+to the first build; later builds in the same container reuse the clone when
+Cloudflare keeps the build cache warm.
 
-## 5) إضافة الأسرار (Secrets)
+The script runs:
 
-**Workers & Pages → tawsellni → Settings → Variables and Secrets → Add** — لكل متغير على حدة:
+```bash
+flutter pub get
+flutter build web --release --base-href / \
+  --dart-define=ENV=production \
+  --dart-define=DEMO_MODE=false \
+  --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+  --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+cp web/_headers build/web/_headers
+```
 
-| الاسم | القيمة | النوع | البيئة |
-|---|---|---|---|
-| `SUPABASE_URL` | رابط مشروع Supabase | Secret | Production and Preview |
-| `SUPABASE_ANON_KEY` | مفتاح anon (publishable) | Secret | Production and Preview |
+`--base-href /` because Pages serves the project at its own root. The GitHub
+Pages build needed `/tawsellni/`; passing that here would 404 every asset.
 
-- تُحقن وقت **البناء** عبر `--dart-define` (تصبح داخل حزمة JavaScript — طبيعي لمفتاح anon، لكن **RLS وحدها تحمي البيانات** في نسخة الويب).
-- **لا تضع `service_role` هنا أبداً.**
-- بعد تعديل أي متغير: **Deployments → Retry deployment** (التعديل لا يؤثر على نشر قائم).
+`web/index.html` keeps `<base href="$FLUTTER_BASE_HREF">`. That is Flutter's
+placeholder and `--base-href` replaces it in the generated
+`build/web/index.html`. Never hard-code a literal path there.
 
-## 6) أضف دومين Cloudflare إلى Supabase
+## 3. Secrets / environment variables
 
-**Supabase → Authentication → URL Configuration:**
+Workers & Pages → `tawsellni` → **Settings** → **Variables and Secrets** →
+**Add**, once per variable, type **Secret**, environment **Production and
+Preview**:
 
-- **Site URL**: `https://tawsellni.pages.dev`
-- **Redirect URLs**:
-  - `https://tawsellni.pages.dev/**`
-  - `https://*.tawsellni.pages.dev/**`
-
-بدونها تعود تأكيدات البريد/OAuth إلى صفحة بيضاء.
-
-## 7) انشر (أول مرة)
-
-- في Cloudflare: **Save and Deploy** (أو ادفع commit — كل push إلى `main` يُطلق بناءً).
-- راقب **Deployments → View build log**. التقدم المتوقع:
-  1. `Cloning repository...`
-  2. `Cloning Flutter 3.50.1...` (2–3 دقائق)
-  3. `flutter pub get`
-  4. `flutter build web --release`
-  5. `Built build/web with base href /`
-
-## 8) الرابط النهائي
-
-- الإنتاج: **`https://tawsellni.pages.dev`**
-- معاينة لكل فرع: `https://<branch>.tawsellni.pages.dev` (مثلاً `freebuff-task.tawsellni.pages.dev`)
-
-## 9) إعدادات إضافية (اختيارية)
-
-- **Preview deployments**: كل push إلى أي فرع يُطلق preview. لتجنب استنزاف 500 build/شهر (الخطة المجانية)، قيد **Builds** في Settings إلى Production branch فقط.
-- **Custom domain**: Settings → Custom domains → أضف دومينك (Cloudflare يُنشئ شهادة SSL تلقائياً).
-- **حذف فرع `gh-pages` القديم** (إن وُجد): `git push origin --delete gh-pages`.
-
-## 10) استكشاف الأخطاء
-
-| المشكلة | السبب / الحل |
+| name | value |
 |---|---|
-| `bash: scripts/build_web_pages.sh: No such file` | الملف غير مُودَع/مدفوع. نفّذ `git add` + `commit` + `push` (الخطوة 2). |
-| `fatal: unable to access 'https://github.com/...'` | Cloudflare لا يملك صلاحية على المستودع. أعد ربط GitHub App واختر المستودع. |
-| بناء بطيء جداً (>10 min) | استنساخ Flutter normal. تحقق من أن `FLUTTER_ROOT` لم يُتجاوز بمسار خاطئ. |
-| صفحة بيضاء بعد OAuth/تأكيد بريد | إعدادات Supabase (الخطوة 6) غير مكتملة. |
-| `X-Frame-Options` يمنع iframe | عدّل `web/_headers` (غيّر `SAMEORIGIN` إلى `ALLOW-FROM` إن لزم — نادر). |
-| تغيير Secrets لا يؤثر | **Retry deployment** (الخطوة 5). |
+| `SUPABASE_URL` | the project URL |
+| `SUPABASE_ANON_KEY` | the anon (publishable) key |
 
-## 11) بناء محلي (للتحقق قبل الرفع)
+Both are consumed at **build time** by `--dart-define`, so they end up inside
+the JavaScript bundle. That is expected for a Supabase anon key — it is public
+by design — but it means **RLS is the only thing protecting the data** in the
+web build. The service-role key must never be added here.
+
+Changing a variable only affects the next deployment: open **Deployments** →
+**Retry deployment** (or push a commit) after editing one.
+
+Optional: `FLUTTER_VERSION` overrides the SDK version the script installs
+(default `3.50.1`).
+
+## 4. Extra files
+
+| file | needed? | why |
+|---|---|---|
+| `web/_headers` | **yes** (committed) | Cache policy for the entry points and hashed assets, plus `nosniff` / `SAMEORIGIN` / `Referrer-Policy`. Copied to `build/web/_headers` by the build script — Pages only reads it from the output root, and `flutter build web` does not guarantee it carries underscore-prefixed files. |
+| `_redirects` | **no** | The router uses the default hash strategy (`/#/wallet`), so every URL is `/index.html` on the server. A `/* /index.html 200` fallback would only mask genuine 404s for missing assets. Add one only if the app switches to `usePathUrlStrategy()`. |
+| `wrangler.toml` | **no** | Not used by a Git-connected project with no Functions. |
+| `404.html` | **no** | Same reason as `_redirects`. |
+
+## 5. URL
+
+- Production: <https://tawsellni.pages.dev>
+- Preview per branch: `https://<branch>.tawsellni.pages.dev`
+  (branch names are slugified; `freebuff/task` becomes `freebuff-task`)
+- Custom domain: optional, **Custom domains** tab; still free, adds HTTPS
+  automatically.
+
+The URL only exists after the first successful deployment.
+
+## Supabase configuration
+
+Add the Pages origin to **Authentication → URL Configuration**:
+
+- Site URL: `https://tawsellni.pages.dev`
+- Redirect URLs: `https://tawsellni.pages.dev/**` and
+  `https://*.tawsellni.pages.dev/**` (preview deployments)
+
+Without this, an email-confirmation or OAuth redirect lands on a blank page.
+Local development keeps `http://localhost:*` in the same list.
+
+## Local build
 
 ```bash
-bash scripts/build_web_pages.sh
-# ثم خدمة build/web (مثلاً python -m http.server 8080 -d build/web)
+bash scripts/build_web_pages.sh        # writes build/web
+cd build/web && python -m http.server 8000
+# → http://127.0.0.1:8000/
 ```
 
-أو:
+For day-to-day checks `flutter run -d chrome` is faster and keeps hot reload.
+Deploying by hand (when not going through Git):
 
 ```bash
-flutter build web --release --base-href /
+npx wrangler pages deploy build/web --project-name tawsellni
 ```
 
-## ملاحظات أخيرة
+## What does not work the same on the web
 
-- **`--base-href /`** (وليس `/tawsellni/`). Pages يخدم المشروع على جذره. تمرير المسار القديم → 404 لكل الأصول.
-- `.github/workflows/build-apk.yml` **لم يُلمس** — يبقى موازياً (بناء APK).
-- `web/manifest.json` ما زال قالب Flutter ("A new Flutter project.") — عدّله لاحقاً (اسم/وصف/لون `#0175C2`) إن أردت.
-- `lib/core/config/app_config.dart`: `demoMode => !hasSupabase || ...` — بناء بلا Secrets يعمل في وضع demo (لا يُعطّل النشر).
+| area | behaviour on web |
+|---|---|
+| **Push notifications** | `firebase_messaging` needs a web Firebase app, a VAPID key and `firebase-messaging-sw.js`. None are configured, so push is silent; in-app notification rows still work. |
+| **Local notifications** | `flutter_local_notifications` has no web implementation; the service catches the failure and logs it. |
+| **Maps** | `flutter_map` + OpenStreetMap tiles render fine. No Google Maps plugin, so no Google keys are involved. |
+| **Geolocation** | Browser `geolocation` works only on HTTPS and after permission. Accuracy is coarser than GPS; the "current location" button can time out indoors. |
+| **Camera / gallery** | `image_picker` opens a file picker instead of the camera UI; HEIC and very large photos are possible. Upload limits still apply. |
+| **Image compression** | `flutter_image_compress` uses its web (WASM) path — slower than on device for large images. |
+| **Deep links** | `tawsila://` links are a mobile concern; on web the hash route (`/#/ride/<id>`) is the address. |
+| **Storage / uploads** | Work, subject to bucket policies and browser CORS; PDFs open in a new tab instead of the native viewer. |
+| **Offline** | No service-worker caching configured — a refresh without network shows the browser error page. |
+| **Bundle size** | CanvasKit is a few MB; first paint on a slow connection is noticeably slower than a native launch. |
 
----
-*أُعدّ هذا الدليل بناءً على إعدادات Cloudflare Pages (build image v3: Ubuntu 22.04, لا Flutter/Dart) وبنية تطبيق Tawsellni (hash routing, Supabase).*
+## Troubleshooting
+
+| symptom | cause |
+|---|---|
+| Build fails: `flutter: command not found` | The build command is not `bash scripts/build_web_pages.sh`, or `FLUTTER_VERSION` names a tag that does not exist. |
+| Blank page, 404s for `main.dart.js` / `canvaskit` | `--base-href` is not `/`. |
+| Blank page, console `Failed to fetch` on Supabase | `SUPABASE_URL` / `SUPABASE_ANON_KEY` missing, or RLS/auth redirect URL not configured. |
+| Old bundle after a deploy | `_headers` not deployed — check `build/web/_headers` exists after the build. |
+| Build times out | Flutter SDK clone plus a cold `pub get`; retry once, the clone is cached afterwards. |
