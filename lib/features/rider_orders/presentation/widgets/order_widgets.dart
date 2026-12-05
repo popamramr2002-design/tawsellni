@@ -519,7 +519,7 @@ class TripTimeline extends StatelessWidget {
     'في الطريق',
     'وصل',
     'جاري التوصيل',
-    'تم التسليم',
+    'تم الوصول',
   ];
 
   @override

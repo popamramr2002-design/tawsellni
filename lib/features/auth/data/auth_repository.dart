@@ -210,6 +210,34 @@ class AuthRepository {
     }
   }
 
+  /// Change the current user's password (requires a signed-in session).
+  Future<void> changePassword(String newPassword) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      return;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      await client.auth.updateUser(sb.UserAttributes(password: newPassword));
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تغيير كلمة المرور.');
+    }
+  }
+
+  /// Change the current user's email (requires a signed-in session).
+  Future<void> changeEmail(String newEmail) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      return;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      await client.auth.updateUser(sb.UserAttributes(email: newEmail.trim()));
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تغيير البريد الإلكتروني.');
+    }
+  }
+
   Future<AppUser> updateProfile({
     String? name,
     String? nationality,

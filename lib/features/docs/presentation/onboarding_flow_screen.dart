@@ -275,6 +275,24 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
               ),
             ),
           AppSpacing.h12,
+          AppCard(
+            color: AppColors.primarySoft,
+            borderColor: AppColors.primarySoft,
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.info_rounded, color: AppColors.primaryDark),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(
+                    'جميع المستندات تُرفع ويُراجعها الإدارة مجمّعة تحت اسمك ككابتن (مجلد واحد)، '
+                    'وليس كل مستند بمفرده، لتسهيل المراجعة.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.h12,
           if (_step == 0) ..._basicStep(theme) else if (_step == 1) ..._licenseStep(theme) else ..._vehicleStep(theme),
         ],
       ),

@@ -216,7 +216,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                 context.l10n.t('authLoginTitle'),
                 style: theme.textTheme.bodyMedium,
               ),
-              AppSpacing.h24,
+                            AppSpacing.h24,
+              AppCard(
+                color: AppColors.primarySoft,
+                borderColor: AppColors.primarySoft,
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.verified_user_outlined, color: AppColors.primaryDark),
+                    AppSpacing.w8,
+                    Expanded(
+                      child: Text(
+                        'سجّل الدخول برقم الهاتف (OTP) أو بالبريد الإلكتروني. '
+                        'يمكنك استعادة كلمة المرور أو البريد، أو تغييرهما من حسابك بعد الدخول.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AppSpacing.h16,
               // Tab bar for phone vs email
               Container(
                 decoration: BoxDecoration(

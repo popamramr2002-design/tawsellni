@@ -66,7 +66,7 @@ extension TripStatusX on TripStatus {
         TripStatus.arriving => 'في الطريق إليك',
         TripStatus.arrived => 'وصل نقطة الالتقاء',
         TripStatus.started => 'جاري التوصيل',
-        TripStatus.delivered => 'تم التسليم',
+        TripStatus.delivered => 'تم الوصول',
         TripStatus.completed => 'مكتملة',
         TripStatus.cancelled => 'ملغاة',
       };
