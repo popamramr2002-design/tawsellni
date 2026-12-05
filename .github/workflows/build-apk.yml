@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, freebuff/task]
   workflow_dispatch:
 
 jobs:
@@ -53,10 +53,14 @@ jobs:
         if: failure()
         run: tail -100 build-split.log build-universal.log 2>/dev/null || true
 
+      - name: List built APKs
+        run: ls -la build/app/outputs/flutter-apk/ || true
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-apk
-          path: |
-            build/app/outputs/flutter-apk/app-*-release.apk
-            build/app/outputs/flutter-apk/app-release.apk
+          name: release-apk-${{ github.run_number }}
+          path: build/app/outputs/flutter-apk/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
