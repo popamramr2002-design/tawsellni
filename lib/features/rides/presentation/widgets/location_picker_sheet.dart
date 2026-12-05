@@ -10,6 +10,10 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/map_canvas.dart';
 import '../../../../core/widgets/state_views.dart';
+import 'package:osm_nominatim/osm_nominatim.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:tawsellni/features/rides/data/address_search_service.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
@@ -73,6 +77,11 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   String _pinnedAddress = '';
   bool _searching = false;
   List<GeoPoint> _results = const <GeoPoint>[];
+  List<SearchResult> _nominatimResults = const <SearchResult>[];
+  final AddressSearchService _searchService = AddressSearchService();
+
+  /// Debounce timer for Nominatim search.
+  Timer? _debounce;
 
   @override
   Widget build(BuildContext context) {
@@ -306,22 +315,22 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
             ),
           ],
         ),
-        if (_results.isNotEmpty) ...<Widget>[
+        if (_nominatimResults.isNotEmpty) ...<Widget>[
           AppSpacing.h8,
-          for (int i = 0; i < _results.length; i++)
+          for (int i = 0; i < _nominatimResults.length; i++)
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              onTap: () => _pinResult(_results[i]),
+              onTap: () => _pinNominatimResult(_nominatimResults[i]),
               child: Row(
-                key: ValueKey<String>('picker-map-result-$i'),
+                key: ValueKey<String>('picker-map-result-nominatim-$i'),
                 children: <Widget>[
-                  const Icon(Icons.place_outlined, size: 18),
+                  const Icon(Icons.location_search_rounded, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      _results[i].address.isEmpty
-                          ? '${_results[i].lat.toStringAsFixed(4)}, ${_results[i].lng.toStringAsFixed(4)}'
-                          : _results[i].address,
+                      _nominatimResults[i].displayName.isEmpty
+                          ? '${_nominatimResults[i].lat.toStringAsFixed(4)}, ${_nominatimResults[i].lng.toStringAsFixed(4)}'
+                          : _nominatimResults[i].displayName,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.body13(AppColors.textPrimary),
@@ -378,38 +387,45 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
 
   String _lastSearch = '';
 
-  Future<void> _searchPlace(String query) async {
+  void _searchPlace(String query) {
     final String trimmed = query.trim();
     _lastSearch = trimmed;
     if (trimmed.length < 3) {
       setState(() {
         _results = const <GeoPoint>[];
+        _nominatimResults = const <SearchResult>[];
         _locationError = 'اكتب ثلاثة أحرف على الأقل للبحث.';
       });
       return;
     }
-    setState(() {
-      _searching = true;
-      _locationError = null;
+
+    // Debounce 800ms for Nominatim (1 req/sec limit)
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 800), () async {
+      if (!mounted) return;
+      setState(() {
+        _searching = true;
+        _locationError = null;
+      });
+      try {
+        final List<SearchResult> found = await _searchService._doSearch(trimmed);
+        if (!mounted) return;
+        setState(() {
+          _searching = false;
+          _nominatimResults = found;
+          if (found.isEmpty) {
+            _locationError = 'لا نتائج لهذا البحث — حرّك الخريطة وحدد المكان بالدبوس.';
+          }
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _searching = false;
+          _nominatimResults = const <SearchResult>[];
+          _locationError = 'تعذّر البحث الآن — حرّك الخريطة وحدد المكان بالدبوس.';
+        });
+      }
     });
-    try {
-      final List<GeoPoint> found = await ref.read(locationServiceProvider).searchAddress(trimmed);
-      if (!mounted) return;
-      setState(() {
-        _searching = false;
-        _results = found;
-        if (found.isEmpty) {
-          _locationError = 'لا نتائج لهذا البحث — حرّك الخريطة وحدد المكان بالدبوس.';
-        }
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _searching = false;
-        _results = const <GeoPoint>[];
-        _locationError = 'تعذّر البحث الآن — حرّك الخريطة وحدد المكان بالدبوس.';
-      });
-    }
   }
 
   Future<void> _pinResult(GeoPoint point) async {
@@ -420,6 +436,14 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     });
     await _describe(point);
   }
+n  Future<void> _pinNominatimResult(SearchResult result) async {
+    setState(() {
+      _nominatimResults = const <SearchResult>[];
+      _pinned = GeoPoint(lat: result.lat, lng: result.lng, address: result.displayName);
+      _pinnedAddress = result.displayName;
+    });
+    await _describe(result.lat, result.lng);
+  }
 
   Future<void> _pinPoint(GeoPoint point) async {
     setState(() {
@@ -429,14 +453,22 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     await _describe(point);
   }
 
-  /// Reverse-geocodes the pin so the booking shows a street, not a pair of
-  /// numbers. A failed lookup keeps the coordinates and never blocks the pick.
+  /// Reverse-geocodes the pin so the booking shows a street, not a pair of  /// numbers. A failed lookup keeps the coordinates and never blocks the pick.
   Future<void> _describe(GeoPoint point) async {
     try {
       final String address = await ref.read(locationServiceProvider).reverseGeocode(point.lat, point.lng);
       // An empty answer (no geocoder on the device) must not wipe the address a
       // search result already gave us.
       if (!mounted || address.trim().isEmpty) return;
+      setState(() => _pinnedAddress = address);
+    } catch (_) {
+      // keep the coordinates
+    }
+  }
+n  Future<void> _describe(double lat, double lng) async {
+    try {
+      final String address = await ref.read(locationServiceProvider).reverseGeocode(lat, lng);
+      // An empty answer (no geocoder on the device) must not wipe the address a      // search result already gave us.      if (!mounted || address.trim().isEmpty) return;
       setState(() => _pinnedAddress = address);
     } catch (_) {
       // keep the coordinates

@@ -23,6 +23,8 @@ import '../domain/ride_vehicles.dart';
 import '../providers/ride_providers.dart';
 import 'widgets/location_picker_sheet.dart';
 import 'widgets/ride_map.dart';
+import '../../../core/services/location_service.dart';
+import '../../../core/utils/distance_calculator.dart';
 
 /// `/ride` — the booking screen.
 ///
@@ -90,14 +92,26 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     onChanged: _setMode,
                   ),
                   AppSpacing.h16,
-                  _RouteCard(
+                   _RouteCard(
                     from: draft.from,
                     to: draft.to,
                     onPickFrom: () => _pick(isFrom: true),
                     onPickTo: () => _pick(isFrom: false),
                   ),
                   AppSpacing.h12,
-                  // DEBT-033: with «سائقات فقط» on, say whether anyone can take
+                  // Route summary: distance + ETA + price
+                  final double summaryKm = _calculateRouteDistance(draft.from, draft.to);
+    final String summaryEta = _calculateRouteEta(draft.from, draft.to, tier);
+
+ _RouteSummaryCard(
+                    from: draft.from,
+                    to: draft.to,
+                    distanceKm: summaryKm,
+                    etaMinutes: summaryEta,
+                    totalPrice: quote?.total,
+                  ),
+                  AppSpacing.h12,
+                  // DEBT-033: with «سائقات فقط» on, say whether anyone can take
                   // the ride before the request starts searching (0043 still
                   // enforces it at accept time).
                   FemaleCaptainBanner(
@@ -157,6 +171,20 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     if (!draft.hasRoute) return context.l10n.t('ridePickDestination');
     if (draft.paymentMethod == null) return context.l10n.t('ridePickPayment');
     return null;
+  }
+n  double _calculateRouteDistance(RidePlace from, RidePlace to) {
+    return distanceBetween(
+      GeoPoint(lat: from.lat, lng: from.lng),
+      GeoPoint(lat: to.lat, lng: to.lng),
+    );
+  }
+
+  double _calculateRouteEta(RidePlace from, RidePlace to, RideTier? tier) {
+    final calculator = ref.watch(ridePricingCalculatorProvider);
+    final minutes = calculator
+        .quote(vehicle: vehicle, distanceKm: _calculateRouteDistance(from, to), tier: tier, surgeRate: 1.0)
+        .etaMinutes;
+    return minutes;
   }
 
   Future<void> _pick({required bool isFrom}) async {
@@ -644,6 +672,55 @@ class _PriceCard extends StatelessWidget {
         ),
       );
 }
+
+class _RouteSummaryCard extends StatelessWidget {
+  const _RouteSummaryCard({
+    required this.from,
+    required this.to,
+    required this.distanceKm,
+    required this.etaMinutes,
+    required this.totalPrice,
+  });
+
+  final RidePlace from;
+  final RidePlace to;
+  final double distanceKm;
+  final double etaMinutes;
+  final double? totalPrice;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      semanticLabel: context.l10n.t('rideRouteSummary'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(context.l10n.t('rideDistance'), style: AppTextStyles.body13(AppColors.textSecondary)),
+          const SizedBox(height: 4),
+          Text(
+            '$distanceKm km',
+            style: AppTextStyles.body13(AppColors.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(context.l10n.t('rideEstimatedTime'), style: AppTextStyles.body13(AppColors.textSecondary)),
+          const SizedBox(height: 4),
+          Text(
+            '$etaMinutes ${context.l10n.t('minutes')}',
+            style: AppTextStyles.body13(AppColors.textPrimary),
+          ),
+          if (totalPrice != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.t('ridePriceShort', <String, Object?>{
+                'price': totalPrice.toStringAsFixed(0),
+              }),
+              style: AppTextStyles.h4(AppColors.primaryDeep),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
 class _StickyCta extends StatelessWidget {
   const _StickyCta({

@@ -40,6 +40,7 @@ dependencies:
   url_launcher: ^6.2.6
   collection: ^1.18.0
   geocoding: ^5.0.1
+  osm_nominatim: ^4.0.1
 
   cupertino_ui: ^1.1.7
   material_ui: ^1.11.0

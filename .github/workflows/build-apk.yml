@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -58,9 +60,22 @@ jobs:
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: release-apk-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG=apk-latest
+          gh release delete "$TAG" -y 2>/dev/null || true
+          gh release create "$TAG" build/app/outputs/flutter-apk/*.apk \
+            --title "Latest APK (build ${{ github.run_number }})" \
+            --notes "Auto-built from commit ${{ github.sha }}" \
+            --prerelease
