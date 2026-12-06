@@ -204,10 +204,10 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
                           return ListTile(
                             key: ValueKey<String>('phonebook-contact-$index'),
                             dense: true,
-                            leading: const CircleAvatar(
+                            leading: CircleAvatar(
                               radius: 18,
                               backgroundColor: AppColors.primarySoft,
-                              child: Icon(Icons.person_rounded, size: 18),
+                              child: const Icon(Icons.person_rounded, size: 18),
                             ),
                             title: Text(
                               contact.name,
