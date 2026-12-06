@@ -77,7 +77,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     super.initState();
     final RidePlace? origin = widget.origin;
     if (origin != null && !origin.isEmpty) {
-      _pinned = origin.asLocation;
+      _pinned = GeoPoint(lat: origin.lat, lng: origin.lng, address: origin.label);
       _address = origin.label;
     }
     _loadFavorites();
