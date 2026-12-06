@@ -23,6 +23,7 @@ import 'core/observability/error_boundary.dart';
 import 'core/observability/sentry_config.dart';
 import 'core/router/app_router.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/payment_preference.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
@@ -30,6 +31,8 @@ import 'core/theme/theme_settings.dart';
 import 'core/theme/theme_providers.dart';
 import 'core/theme/tier_palette.dart';
 import 'features/market/data/market_zones.dart';
+import 'features/rides/providers/ride_payment_defaults.dart';
+import 'features/rides/providers/ride_providers.dart';
 import 'features/rider_orders/data/booking_rules.dart';
 import 'features/rider_orders/data/service_art_settings.dart';
 import 'features/rider_orders/data/vehicle_details.dart';
@@ -49,10 +52,11 @@ Future<void> main() async {
   if (!kIsWeb) {
     await SystemChrome.setPreferredOrientations(<DeviceOrientation>[DeviceOrientation.portraitUp]);
   }
-
   // Language and appearance are device-local and default to Arabic/light.
   await LocalePreference.load();
   await AppearancePreference.load();
+  // Cash is the shipped payment method; a rider's earlier pick wins.
+  await PaymentPreference.load();
 
   // A project linked from the in-app `/connect` screen wins over --dart-define.
   final ProjectConfig? stored = await const ProjectConfigStore().read();
@@ -95,7 +99,14 @@ Future<void> main() async {
   // `FlutterError.onError` covers build/layout errors; this zone covers the
   // futures nobody awaited. Both reach the same scrubbed logger and reporter.
   runZonedGuarded(
-    () => runApp(const ProviderScope(child: TawsellniApp())),
+    () => runApp(
+      ProviderScope(
+        overrides: <Override>[
+          rideBookingProvider.overrideWith(RidePaymentBookingController.new),
+        ],
+        child: const TawsellniApp(),
+      ),
+    ),
     AppErrorBoundary.reportAsync,
   );
 }
@@ -125,7 +136,6 @@ class TawsellniApp extends ConsumerWidget {
     // Digits are baked into strings at build time, so a toggle must rebuild the
     // whole tree — hence part of the MaterialApp key below.
     final bool arabicNumerals = ref.watch(arabicNumeralsProvider);
-
     // `tawsila://ride/<id>` / `tawsila://order/<id>`; a foreign scheme never
     // reaches the router (DeepLinkHandler.parse).
     ref.listen<AsyncValue<DeepLinkTarget>>(deepLinkStreamProvider, (
