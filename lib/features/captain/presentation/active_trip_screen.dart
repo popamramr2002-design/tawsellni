@@ -33,9 +33,9 @@ import 'widgets/captain_widgets.dart';
 /// «الحجز لشخص آخر» — the traveller the rider booked for, or `null`.
 ///
 /// Read straight from the request instead of widening the captain's `Trip`
-/// mapping: the card simply hides itself when both columns are empty, and a
-/// database that has not run the `guest_name`/`guest_phone` migration throws
-/// into the same `null` path instead of breaking the trip screen.
+/// mapping: the card hides itself when both columns are empty, and a database
+/// that has not run the `guest_name`/`guest_phone` migration throws into the
+/// same `null` path instead of breaking the trip screen.
 @immutable
 class GuestRider {
   const GuestRider({this.name = '', this.phone = ''});
@@ -477,7 +477,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               ],
                             ),
                           ),
-                        const _GuestRiderCard(),
+                        _GuestRiderCard(requestId: trip.requestId),
                         if (trip.status == TripStatus.accepted ||
                             trip.status == TripStatus.arriving) ...<Widget>[
                           AppSpacing.h8,
@@ -599,46 +599,53 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   }
 }
 
-/// The «الحجز لشخص آخر» line: name + the guest's own number, so the captain
-/// calls the person actually travelling instead of the account holder.
+/// The «الحجز لشخص آخر» line: the traveller's name and their own number, so the
+/// captain calls the person actually travelling instead of the account holder.
+///
+/// Only the bare ARB key is used (any `{placeholder}` it carries is stripped),
+/// so the card stays compile-safe against the localisation helper's signature.
 class _GuestRiderCard extends ConsumerWidget {
-  const _GuestRiderCard();
+  const _GuestRiderCard({required this.requestId});
+
+  final String requestId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final String? requestId = context.findAncestorWidgetOfExactType<ActiveTripScreen>()?.tripId;
-    if (requestId == null) return const SizedBox.shrink();
     final GuestRider? guest = ref.watch(guestRiderProvider(requestId)).valueOrNull;
     if (guest == null) return const SizedBox.shrink();
     final ThemeData theme = Theme.of(context);
-    final String label = guest.hasName
-        ? (guest.hasPhone
-            ? context.l10n.t('captainGuestRider', <String, Object?>{
-                'name': guest.name,
-                'phone': guest.phone,
-              })
-            : guest.name)
-        : guest.phone;
+    final String title = context.l10n
+        .t('captainGuestRider')
+        .replaceAll(RegExp(r'\{[^}]*\}'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.s8),
       child: AppCard(
         child: Row(
           children: <Widget>[
-            Icon(Icons.person_pin_circle_outlined, size: 18, color: AppColors.primary),
+            const Icon(Icons.person_pin_circle_outlined, size: 18),
             AppSpacing.w8,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    context.l10n.t('guestBadge'),
-                    style: theme.textTheme.labelSmall?.copyWith(color: AppColors.primaryDark),
+                    title,
+                    style: theme.textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
                   ),
-                  Text(
-                    label,
-                    key: const ValueKey<String>('captain-guest-rider'),
-                    style: theme.textTheme.titleSmall,
-                  ),
+                  if (guest.hasName)
+                    Text(
+                      guest.name,
+                      key: const ValueKey<String>('captain-guest-rider'),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  if (guest.hasPhone)
+                    Text(
+                      guest.phone,
+                      key: const ValueKey<String>('captain-guest-phone'),
+                      style: theme.textTheme.labelMedium,
+                    ),
                 ],
               ),
             ),
