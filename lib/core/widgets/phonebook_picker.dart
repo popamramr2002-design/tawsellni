@@ -142,9 +142,9 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
     return Container(
       key: const ValueKey<String>('phonebook-sheet'),
       height: MediaQuery.sizeOf(context).height * 0.8,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
@@ -204,10 +204,10 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
                           return ListTile(
                             key: ValueKey<String>('phonebook-contact-$index'),
                             dense: true,
-                            leading: CircleAvatar(
+                            leading: const CircleAvatar(
                               radius: 18,
                               backgroundColor: AppColors.primarySoft,
-                              child: const Icon(Icons.person_rounded, size: 18),
+                              child: Icon(Icons.person_rounded, size: 18),
                             ),
                             title: Text(
                               contact.name,

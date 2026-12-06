@@ -110,9 +110,9 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     return Container(
       key: const ValueKey<String>('location-picker-sheet'),
       height: MediaQuery.sizeOf(context).height * 0.92,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
