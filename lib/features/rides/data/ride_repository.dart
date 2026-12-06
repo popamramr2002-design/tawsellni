@@ -11,6 +11,8 @@ class RideBookingDraft {
     required this.paymentMethod,
     required this.quote,
     this.notes,
+    this.guestName,
+    this.guestPhone,
   });
 
   final RidePlace from;
@@ -20,6 +22,11 @@ class RideBookingDraft {
   final String paymentMethod;
   final RideQuote quote;
   final String? notes;
+
+  /// «الحجز لشخص آخر» — the traveller when the booking is not for the account
+  /// holder. `null` for a normal booking.
+  final String? guestName;
+  final String? guestPhone;
 }
 
 /// Storage boundary of the four Step 6 screens.

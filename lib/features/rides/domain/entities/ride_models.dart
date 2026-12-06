@@ -262,6 +262,8 @@ class Ride {
     this.startedAt,
     this.completedAt,
     this.ratingSubmitted = false,
+    this.guestName = '',
+    this.guestPhone = '',
   });
 
   final String id;
@@ -286,8 +288,19 @@ class Ride {
   final DateTime? completedAt;
   final bool ratingSubmitted;
 
+  /// «الحجز لشخص آخر»: the person travelling when the booking is not for the
+  /// account holder (`requests.guest_name` / `guest_phone`). Empty otherwise.
+  final String guestName;
+  final String guestPhone;
+
   bool get hasPin => (pin ?? '').trim().isNotEmpty;
   bool get canRate => status == RideStatus.completed && !ratingSubmitted;
+
+  /// True when the captain must reach someone other than the account holder.
+  bool get isGuest => guestName.trim().isNotEmpty || guestPhone.trim().isNotEmpty;
+
+  /// The number the captain should dial for this ride.
+  String get contactPhone => guestPhone.trim().isNotEmpty ? guestPhone.trim() : (captain?.phone ?? '');
 
   Ride copyWith({
     RideStatus? status,
@@ -298,6 +311,8 @@ class Ride {
     DateTime? startedAt,
     DateTime? completedAt,
     bool? ratingSubmitted,
+    String? guestName,
+    String? guestPhone,
   }) =>
       Ride(
         id: id,
@@ -318,6 +333,8 @@ class Ride {
         startedAt: startedAt ?? this.startedAt,
         completedAt: completedAt ?? this.completedAt,
         ratingSubmitted: ratingSubmitted ?? this.ratingSubmitted,
+        guestName: guestName ?? this.guestName,
+        guestPhone: guestPhone ?? this.guestPhone,
       );
 }
 
