@@ -3,15 +3,18 @@ import 'package:flutter/widgets.dart';
 export 'app_radius.dart';
 export 'app_shadows.dart';
 
-/// Spacing scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 48.
+/// Spacing scale: 2 / 4 / 6 / 8 / 10 / 12 / 16 / 20 / 24 / 32 / 48.
 ///
 /// The short names (`xs`, `md`, …) are the original API and stay valid; the
 /// `s<n>` names spell the pixel value so new code reads unambiguously.
 class AppSpacing {
   const AppSpacing._();
 
+  static const double s2 = 2;
   static const double s4 = 4;
+  static const double s6 = 6;
   static const double s8 = 8;
+  static const double s10 = 10;
   static const double s12 = 12;
   static const double s16 = 16;
   static const double s20 = 20;
@@ -34,8 +37,11 @@ class AppSpacing {
   /// Symmetric page padding for scrolling content with a 20px gutter.
   static const EdgeInsets pageWide = EdgeInsets.symmetric(horizontal: s20, vertical: s16);
 
+  static const SizedBox h2 = SizedBox(height: s2);
   static const SizedBox h4 = SizedBox(height: s4);
+  static const SizedBox h6 = SizedBox(height: s6);
   static const SizedBox h8 = SizedBox(height: s8);
+  static const SizedBox h10 = SizedBox(height: s10);
   static const SizedBox h12 = SizedBox(height: s12);
   static const SizedBox h16 = SizedBox(height: s16);
   static const SizedBox h20 = SizedBox(height: s20);

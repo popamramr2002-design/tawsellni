@@ -423,12 +423,12 @@ class _ModeChip extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 18, color: selected ? Colors.white : AppColors.textSecondary),
+            Icon(icon, size: 18, color: selected ? AppColors.surface : AppColors.textSecondary),
             AppSpacing.w8,
             Text(
               label,
               style: AppTextStyles.body13(
-                selected ? Colors.white : AppColors.textPrimary,
+                selected ? AppColors.surface : AppColors.textPrimary,
               ),
             ),
           ],
@@ -446,7 +446,7 @@ class _SafetyLink extends StatelessWidget {
     return AppCard(
       key: const ValueKey<String>('ride-open-safety'),
       onTap: () => context.pushSafetySettings(),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
       child: Row(
         children: <Widget>[
           const Icon(Icons.shield_rounded, size: 18, color: AppColors.success),
@@ -535,7 +535,7 @@ class _VehicleTile extends StatelessWidget {
             child: Icon(
               vehicle.icon,
               size: 21,
-              color: selected ? Colors.white : AppColors.primary,
+              color: selected ? AppColors.surface : AppColors.primary,
             ),
           ),
           AppSpacing.w12,
@@ -544,14 +544,14 @@ class _VehicleTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(vehicle.label, style: AppTextStyles.h4(AppColors.textPrimary)),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   vehicle.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption11(AppColors.textSecondary),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpacing.s2),
                 Text(
                   context.l10n.t('rideEta', <String, Object?>{
                     'minutes': vehicle.etaMinutes,
@@ -610,10 +610,17 @@ class _PaymentSection extends ConsumerWidget {
                 avatar: Icon(
                   option.icon,
                   size: 16,
-                  color: draft.paymentMethod == option.code ? Colors.white : AppColors.primary,
+                  color: draft.paymentMethod == option.code ? AppColors.surface : AppColors.primary,
                 ),
                 label: Text(option.label),
                 selected: draft.paymentMethod == option.code,
+                selectedColor: AppColors.primary.withOpacity(0.1),
+                backgroundColor: AppColors.surface,
+                side: BorderSide(
+                  color: draft.paymentMethod == option.code ? AppColors.primary : AppColors.border,
+                  width: 1.5,
+                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 onSelected: (_) => controller.setPaymentMethod(option.code),
               ),
           ],
@@ -673,7 +680,7 @@ class _PriceCard extends StatelessWidget {
   }
 
   Widget _line(BuildContext context, String label, double? amount) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -716,20 +723,20 @@ class _RouteSummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(context.l10n.t('rideDistance'), style: AppTextStyles.body13(AppColors.textSecondary)),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             '$distanceKm km',
             style: AppTextStyles.body13(AppColors.textPrimary),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.s8),
           Text(context.l10n.t('rideEstimatedTime'), style: AppTextStyles.body13(AppColors.textSecondary)),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.s4),
           Text(
             '${etaMinutes.toStringAsFixed(0)} ${context.l10n.t('minutes')}',
             style: AppTextStyles.body13(AppColors.textPrimary),
           ),
           if (price != null) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s8),
             Text(
               context.l10n.t('ridePriceShort', <String, Object?>{
                 'price': price.toStringAsFixed(0),
@@ -783,7 +790,7 @@ class _StickyCta extends StatelessWidget {
             onPressed: onPressed,
           ),
           if (!enabled && hint != null) ...<Widget>[
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.s6),
             Text(
               hint!,
               key: const ValueKey<String>('ride-cta-hint'),
