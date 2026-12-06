@@ -179,7 +179,7 @@ class _MapCanvasState extends State<MapCanvas> {
               ),
               children: <Widget>[
                 TileLayer(
-                  urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=YOUR_CARTO_API_KEY',
+                  urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
                   subdomains: const <String>['a', 'b', 'c', 'd'],
                   userAgentPackageName: 'com.tawsellni.app',
                   maxNativeZoom: 19,
