@@ -76,9 +76,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       screenKey: const ValueKey<String>(RideBookingScreen.screenKey),
       actions: <Widget>[
         IconButton(
-          icon: const Icon(Icons.shield_outlined, color: AppColors.primary),
+          icon: Icon(Icons.shield_outlined, color: AppColors.primary),
           tooltip: context.l10n.t('safetyAndPrivacy'),
-          onPressed: () => context.push('/settings/safety'),
+          onPressed: () => context.pushSafetySettings(),
           key: const Key('ride-safety-btn'),
         ),
       ],
@@ -99,7 +99,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                           onPressed: () => _centerOnMyLocation(context, ref),
                           backgroundColor: AppColors.surface,
                           elevation: 2,
-                          child: const Icon(Icons.my_location, color: AppColors.primary),
+                          child: Icon(Icons.my_location, color: AppColors.primary),
                           key: const Key('ride-my-location-fab'),
                         ),
                       ),
