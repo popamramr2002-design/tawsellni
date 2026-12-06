@@ -30,6 +30,43 @@ import 'pin_entry_screen.dart';
 import 'providers/captain_providers.dart';
 import 'widgets/captain_widgets.dart';
 
+/// «الحجز لشخص آخر» — the traveller the rider booked for, or `null`.
+///
+/// Read straight from the request instead of widening the captain's `Trip`
+/// mapping: the card simply hides itself when both columns are empty, and a
+/// database that has not run the `guest_name`/`guest_phone` migration throws
+/// into the same `null` path instead of breaking the trip screen.
+@immutable
+class GuestRider {
+  const GuestRider({this.name = '', this.phone = ''});
+
+  final String name;
+  final String phone;
+
+  bool get hasName => name.trim().isNotEmpty;
+  bool get hasPhone => phone.trim().isNotEmpty;
+}
+
+final AutoDisposeFutureProviderFamily<GuestRider?, String> guestRiderProvider =
+    FutureProvider.autoDispose.family<GuestRider?, String>((ref, String requestId) async {
+  final client = ref.watch(supabaseClientProvider);
+  if (client == null || requestId.isEmpty) return null;
+  try {
+    final dynamic row = await client
+        .from('requests')
+        .select('guest_name, guest_phone')
+        .eq('id', requestId)
+        .maybeSingle();
+    if (row is! Map) return null;
+    final String name = '${row['guest_name'] ?? ''}'.trim();
+    final String phone = '${row['guest_phone'] ?? ''}'.trim();
+    if (name.isEmpty && phone.isEmpty) return null;
+    return GuestRider(name: name, phone: phone);
+  } catch (_) {
+    return null;
+  }
+});
+
 /// Captain trip execution, laid out like the reference: map on top, a rounded
 /// bottom sheet with the rider, contacts, "لقد وصلت", and start/cancel actions.
 class ActiveTripScreen extends ConsumerStatefulWidget {
@@ -440,6 +477,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               ],
                             ),
                           ),
+                        const _GuestRiderCard(),
                         if (trip.status == TripStatus.accepted ||
                             trip.status == TripStatus.arriving) ...<Widget>[
                           AppSpacing.h8,
@@ -559,5 +597,67 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       ),
     );
   }
+}
 
+/// The «الحجز لشخص آخر» line: name + the guest's own number, so the captain
+/// calls the person actually travelling instead of the account holder.
+class _GuestRiderCard extends ConsumerWidget {
+  const _GuestRiderCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String? requestId = context.findAncestorWidgetOfExactType<ActiveTripScreen>()?.tripId;
+    if (requestId == null) return const SizedBox.shrink();
+    final GuestRider? guest = ref.watch(guestRiderProvider(requestId)).valueOrNull;
+    if (guest == null) return const SizedBox.shrink();
+    final ThemeData theme = Theme.of(context);
+    final String label = guest.hasName
+        ? (guest.hasPhone
+            ? context.l10n.t('captainGuestRider', <String, Object?>{
+                'name': guest.name,
+                'phone': guest.phone,
+              })
+            : guest.name)
+        : guest.phone;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
+      child: AppCard(
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.person_pin_circle_outlined, size: 18, color: AppColors.primary),
+            AppSpacing.w8,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    context.l10n.t('guestBadge'),
+                    style: theme.textTheme.labelSmall?.copyWith(color: AppColors.primaryDark),
+                  ),
+                  Text(
+                    label,
+                    key: const ValueKey<String>('captain-guest-rider'),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ],
+              ),
+            ),
+            if (guest.hasPhone)
+              IconButton.filledTonal(
+                key: const ValueKey<String>('captain-guest-call'),
+                onPressed: () => launchUrl(Uri.parse('tel:${guest.phone}')),
+                icon: const Icon(Icons.call_rounded, size: 18),
+              ),
+            if (guest.hasPhone) AppSpacing.w8,
+            if (guest.hasPhone)
+              IconButton.filledTonal(
+                key: const ValueKey<String>('captain-guest-whatsapp'),
+                onPressed: () => launchUrl(Uri.parse('https://wa.me/${guest.phone}')),
+                icon: const Icon(Icons.chat_rounded, size: 18),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
