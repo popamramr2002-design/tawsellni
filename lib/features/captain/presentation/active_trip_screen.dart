@@ -36,7 +36,6 @@ import 'widgets/captain_widgets.dart';
 /// mapping: the card hides itself when both columns are empty, and a database
 /// that has not run the `guest_name`/`guest_phone` migration throws into the
 /// same `null` path instead of breaking the trip screen.
-@immutable
 class GuestRider {
   const GuestRider({this.name = '', this.phone = ''});
 
