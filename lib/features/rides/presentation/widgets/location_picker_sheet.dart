@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/ux_strings.dart';
+import '../../../../core/network/supabase_providers.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/saved_places_service.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -13,6 +14,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/location_permission_dialog.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../data/address_search_service.dart';
 import '../../domain/entities/ride_models.dart';
@@ -57,7 +59,13 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   final MapController _mapController = MapController();
   final TextEditingController _search = TextEditingController();
   final AddressSearchService _searchService = AddressSearchService();
-  final SavedPlacesService _savedPlaces = const SavedPlacesService();
+
+  /// Bound to the signed-in rider so favourites live in `saved_places`; the
+  /// device cache inside the service keeps them usable offline.
+  SavedPlacesService get _savedPlaces => SavedPlacesService(
+        client: ref.read(supabaseClientProvider),
+        userId: ref.read(currentUserProvider)?.id,
+      );
 
   Timer? _searchDebounce;
   Timer? _pinDebounce;
