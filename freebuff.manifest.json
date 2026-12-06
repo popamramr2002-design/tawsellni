@@ -4,6 +4,6 @@
   "modules": [
     { "name": "index.js", "type": "esm", "path": "./worker.js" }
   ],
-  "assetsDirectory": "./deploy_web",
+  "assetsDirectory": "./build/web",
   "spa": true
 }
