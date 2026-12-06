@@ -179,11 +179,9 @@ class _MapCanvasState extends State<MapCanvas> {
               ),
               children: <Widget>[
                 TileLayer(
-                  urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-                  subdomains: const <String>['a', 'b', 'c', 'd'],
-                  userAgentPackageName: 'com.tawsellni.app',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.tawsila.app',
                   maxNativeZoom: 19,
-                  tileProvider: NetworkTileProvider(),
                 ),
                 if (_routePoints.length >= 2)
                   PolylineLayer(
@@ -234,7 +232,7 @@ class _MapCanvasState extends State<MapCanvas> {
                   borderRadius: AppRadius.pillAll,
                 ),
                 child: Text(
-                  '© OpenStreetMap contributors, © CARTO',
+                  '© OpenStreetMap contributors',
                   style: theme.textTheme.labelSmall?.copyWith(fontSize: 9),
                 ),
               ),
