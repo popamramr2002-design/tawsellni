@@ -27,18 +27,6 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build APK (split per ABI)
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: |
-          set -o pipefail
-          flutter build apk --release --split-per-abi \
-            --dart-define=ENV=production \
-            --dart-define=DEMO_MODE=false \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 2>&1 | tee build-split.log | tail -40
-
       - name: Build APK (universal)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -53,7 +41,7 @@ jobs:
 
       - name: Show build error
         if: failure()
-        run: tail -100 build-split.log build-universal.log 2>/dev/null || true
+        run: tail -100 build-universal.log 2>/dev/null || true
 
       - name: List built APKs
         run: ls -la build/app/outputs/flutter-apk/ || true
