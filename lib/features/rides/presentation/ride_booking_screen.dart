@@ -52,6 +52,13 @@ class RideBookingScreen extends ConsumerStatefulWidget {
 class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   bool _submitting = false;
   late RideMode _mode = widget.mode;
+  final TextEditingController _notesController = TextEditingController();
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -109,6 +116,16 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     distanceKm: summaryKm,
                     etaMinutes: summaryEta,
                     totalPrice: quote?.total,
+                  ),
+                  AppSpacing.h12,
+                  TextField(
+                    controller: _notesController,
+                    maxLength: 200,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.t('notesForCaptain'),
+                      hintText: context.l10n.t('notesHint'),
+                      prefixIcon: const Icon(Icons.note_outlined),
+                    ),
                   ),
                   AppSpacing.h12,
                   // DEBT-033: with «سائقات فقط» on, say whether anyone can take
@@ -221,10 +238,14 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               vehicleLabel: vehicle.label,
               paymentMethod: draft.paymentMethod ?? 'cash',
               quote: quote,
+              notes: _notesController.text.trim().isEmpty
+                  ? null
+                  : _notesController.text.trim(),
             ),
           );
       if (!mounted) return;
       ref.read(rideBookingProvider.notifier).reset();
+      _notesController.clear();
       await context.pushRideTracking(ride.id);
     } catch (error) {
       if (!mounted) return;

@@ -640,5 +640,13 @@
   "tripFinishedNoAction": "تم إكمال الرحلة — لا يمكن اتخاذ إجراء إضافي.",
   "@tripFinishedNoAction": {
     "description": "Shown under a finished trip instead of the action buttons"
+  },
+  "notesForCaptain": "ملاحظات للكابتن",
+  "@notesForCaptain": {
+    "description": "notes for captain label"
+  },
+  "notesHint": "ملاحظة اختيارية (حتى 200 حرف)",
+  "@notesHint": {
+    "description": "notes hint"
   }
 }

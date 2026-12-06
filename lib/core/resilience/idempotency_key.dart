@@ -31,6 +31,7 @@ class IdempotencyKey {
       draft.to.lng.toStringAsFixed(5),
       draft.quote.total.toStringAsFixed(2),
       draft.paymentMethod,
+      draft.notes?.trim() ?? '',
       bucket,
     ].join('|');
     return 'ride_${_fnv1a64(material)}';

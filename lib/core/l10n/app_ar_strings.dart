@@ -318,4 +318,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'captainRideInvalidStep': 'لا يمكن تنفيذ هذه الخطوة في حالة الرحلة الحالية.',
   'tripCompletedEarnings': 'تم إتمام الرحلة وتحديث أرباحك',
   'tripFinishedNoAction': 'تم إكمال الرحلة — لا يمكن اتخاذ إجراء إضافي.',
+  'notesForCaptain': 'ملاحظات للكابتن',
+  'notesHint': 'ملاحظة اختيارية (حتى 200 حرف)',
 };

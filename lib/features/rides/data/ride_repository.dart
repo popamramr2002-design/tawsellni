@@ -10,6 +10,7 @@ class RideBookingDraft {
     required this.vehicleLabel,
     required this.paymentMethod,
     required this.quote,
+    this.notes,
   });
 
   final RidePlace from;
@@ -18,6 +19,7 @@ class RideBookingDraft {
   final String vehicleLabel;
   final String paymentMethod;
   final RideQuote quote;
+  final String? notes;
 }
 
 /// Storage boundary of the four Step 6 screens.

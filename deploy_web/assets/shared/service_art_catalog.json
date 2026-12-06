@@ -1,0 +1,116 @@
+{
+  "tabs": [
+    {
+      "code": "inside_city",
+      "title": "داخل المدينة",
+      "icon": "location_city",
+      "art": "city",
+      "services": [],
+      "variantSources": ["inside_city"],
+      "baseWhenNoVariants": false,
+      "opensMarket": false,
+      "rank": {
+        "موتوسيكل": 0,
+        "سكوتر": 0,
+        "ملاكي": 1,
+        "سيارة": 1,
+        "مميز": 2,
+        "فان": 3,
+        "طرود": 4,
+        "الطرود": 4,
+        "بيك اب": 5,
+        "تروسيكل": 6,
+        "ربع نقل": 7,
+        "نص نقل": 8
+      }
+    },
+    {
+      "code": "intercity",
+      "title": "خارج المدينة",
+      "icon": "map",
+      "art": "intercity",
+      "services": [],
+      "variantSources": ["intercity"],
+      "baseWhenNoVariants": true,
+      "opensMarket": false,
+      "rank": {
+        "موتوسيكل": 0,
+        "سكوتر": 0,
+        "ملاكي": 1,
+        "سيارة": 1,
+        "مميز": 2,
+        "فان": 3,
+        "طرود": 4,
+        "الطرود": 4,
+        "بيك اب": 5
+      }
+    },
+    {
+      "code": "freight",
+      "title": "الشحن والنقل",
+      "icon": "local_shipping",
+      "art": "freight",
+      "services": [],
+      "variantSources": ["freight"],
+      "baseWhenNoVariants": true,
+      "opensMarket": false,
+      "rank": {
+        "تروسيكل": 0,
+        "ربع نقل": 1,
+        "نص نقل": 2,
+        "نقل": 3,
+        "فان": 4
+      }
+    },
+    {
+      "code": "market",
+      "title": "طازة",
+      "icon": "shopping_basket",
+      "art": "market",
+      "services": [],
+      "variantSources": [],
+      "baseWhenNoVariants": false,
+      "opensMarket": true,
+      "rank": {}
+    }
+  ],
+  "labelRules": [
+    { "contains": ["تروسيكل", "توك توك"], "art": "rickshaw", "icon": "electric_rickshaw" },
+    { "contains": ["ربع", "نص"], "art": "lightTruck", "icon": "local_shipping" },
+    { "contains": ["نقل ثقيل", "نقل"], "art": "truck", "icon": "fire_truck" },
+    { "contains": ["فان"], "art": "van", "icon": "airport_shuttle" },
+    { "contains": ["مميز", "vip"], "art": "premiumCar", "icon": "workspace_premium" },
+    { "contains": ["ملاكي", "سيارة"], "art": "car", "icon": "directions_car" },
+    { "contains": ["طرود", "شحنة"], "art": "parcel", "icon": "inventory_2" },
+    { "contains": ["موتوسيكل", "سكوتر", "دراجة"], "art": "motorbike", "icon": "two_wheeler" }
+  ],
+  "serviceArt": {
+    "inside_city": "city",
+    "intercity": "car",
+    "freight": "truck",
+    "market": "market",
+    "parcel": "parcel",
+    "scooter": "motorbike",
+    "premium": "premiumCar",
+    "sedan": "car",
+    "pickup": "pickup"
+  },
+  "icons": [
+    { "name": "location_city", "label": "مدينة", "glyph": "🏙️" },
+    { "name": "map", "label": "خريطة / طريق", "glyph": "🗺️" },
+    { "name": "local_shipping", "label": "شاحنة", "glyph": "🚚" },
+    { "name": "shopping_basket", "label": "سلة طازة", "glyph": "🧺" },
+    { "name": "two_wheeler", "label": "موتوسيكل / سكوتر", "glyph": "🛵" },
+    { "name": "directions_car", "label": "سيارة", "glyph": "🚗" },
+    { "name": "directions_car_filled", "label": "سيارة ملاكي", "glyph": "🚘" },
+    { "name": "workspace_premium", "label": "مميز", "glyph": "⭐" },
+    { "name": "airport_shuttle", "label": "فان", "glyph": "🚐" },
+    { "name": "inventory_2", "label": "طرود", "glyph": "📦" },
+    { "name": "electric_rickshaw", "label": "تروسيكل / توك توك", "glyph": "🛺" },
+    { "name": "pedal_bike", "label": "دراجة", "glyph": "🚲" },
+    { "name": "local_taxi", "label": "تاكسي", "glyph": "🚕" },
+    { "name": "delivery_dining", "label": "دليفري", "glyph": "🛵" },
+    { "name": "agriculture", "label": "نقل زراعي", "glyph": "🚜" },
+    { "name": "fire_truck", "label": "نقل ثقيل", "glyph": "🚒" }
+  ]
+}

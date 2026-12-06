@@ -136,6 +136,8 @@ class SupabaseRideRepository implements RideRepository {
           'ride_pin': pin,
           'tier': tier.dbValue,
           'idempotency_key': idempotencyKey,
+          if (draft.notes != null && draft.notes!.trim().isNotEmpty)
+            'notes': draft.notes!.trim(),
     };
     try {
       final Map<String, dynamic> row =
