@@ -30,7 +30,8 @@ class SupabaseRideRepository implements RideRepository {
       'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
       'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
       'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
-      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
+      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key, '
+      'guest_name, guest_phone';
 
   /// `requests.service_type_id` is required: the tier decides which service row
   /// the request belongs to (`inside_city` for intra, `travel` otherwise).
@@ -119,6 +120,8 @@ class SupabaseRideRepository implements RideRepository {
       riderId: userId,
       at: DateTime.now(),
     );
+    final String guestName = (draft.guestName ?? '').trim();
+    final String guestPhone = (draft.guestPhone ?? '').trim();
     final Map<String, dynamic> payload = <String, dynamic>{
           'rider_id': userId,
           'service_type_id': serviceId,
@@ -136,6 +139,8 @@ class SupabaseRideRepository implements RideRepository {
           'ride_pin': pin,
           'tier': tier.dbValue,
           'idempotency_key': idempotencyKey,
+          if (guestName.isNotEmpty) 'guest_name': guestName,
+          if (guestPhone.isNotEmpty) 'guest_phone': guestPhone,
           if (draft.notes != null && draft.notes!.trim().isNotEmpty)
             'notes': draft.notes!.trim(),
     };
@@ -290,6 +295,8 @@ class SupabaseRideRepository implements RideRepository {
       arrivedAt: arrivedAt,
       startedAt: _dateOrNull(trip?['started_at']),
       completedAt: _dateOrNull(trip?['completed_at']),
+      guestName: '${row['guest_name'] ?? ''}',
+      guestPhone: '${row['guest_phone'] ?? ''}',
     );
   }
 
