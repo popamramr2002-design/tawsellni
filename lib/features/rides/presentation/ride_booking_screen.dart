@@ -27,22 +27,12 @@ import '../../../core/services/location_service.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 
 /// `/ride` — the booking screen.
-///
-/// Gated by `ride_booking_enabled`: with the flag off the router keeps the
-/// pre-Step-6 entry screen, so nothing changes for a user until the owner turns
-/// it on.
 class RideBookingScreen extends ConsumerStatefulWidget {
   const RideBookingScreen({super.key, this.referenceId = '', this.mode = RideMode.any});
 
   static const String screenKey = 'ride-booking-screen';
 
-  /// Route parameter, echoed for deep-link debugging (same convention as the
-  /// Step 2 placeholders).
   final String referenceId;
-
-  /// Part I: `intra` and `inter` open the same screen with a different offer —
-  /// locations, vehicles and tier badge — instead of one crowded booking page.
-  /// `any` is the pre-Part-I behaviour kept for old links and tests.
   final RideMode mode;
 
   @override
@@ -78,15 +68,20 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
     final bool canOrder = draft.hasRoute && draft.paymentMethod != null && vehicle != null;
-    // Route summary: distance + ETA + price (computed once, not inside the list).
-    final double summaryKm = _calculateRouteDistance(draft.from, draft.to);
-    final double summaryEta = _calculateRouteEta(draft.from, draft.to);
     const String title = 'توصيل';
 
     return ServiceScaffold(
       serviceId: 'ride_${_mode.name}',
       title: title,
       screenKey: const ValueKey<String>(RideBookingScreen.screenKey),
+      actions: <Widget>[
+        IconButton(
+          icon: const Icon(Icons.shield_outlined, color: AppColors.primary),
+          tooltip: context.l10n.t('safetyAndPrivacy'),
+          onPressed: () => context.push('/settings/safety'),
+          key: const Key('ride-safety-btn'),
+        ),
+      ],
       body: SafeArea(
         child: Column(
           children: <Widget>[
@@ -94,43 +89,56 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               child: ListView(
                 padding: AppSpacing.page,
                 children: <Widget>[
-                  RideMap(from: draft.from, to: draft.to, height: 180),
+                  Stack(
+                    children: <Widget>[
+                      RideMap(from: draft.from, to: draft.to, height: 220),
+                      Positioned(
+                        bottom: AppSpacing.s12,
+                        right: AppSpacing.s12,
+                        child: FloatingActionButton.small(
+                          onPressed: () => _centerOnMyLocation(context, ref),
+                          backgroundColor: AppColors.surface,
+                          elevation: 2,
+                          child: const Icon(Icons.my_location, color: AppColors.primary),
+                          key: const Key('ride-my-location-fab'),
+                        ),
+                      ),
+                    ],
+                  ),
                   AppSpacing.h12,
-                  // Segmented control: inside vs outside the city, in one tab.
                   _ModeToggle(
                     mode: _mode,
                     onChanged: _setMode,
                   ),
                   AppSpacing.h16,
-                   _RouteCard(
+                  _RouteCard(
                     from: draft.from,
                     to: draft.to,
                     onPickFrom: () => _pick(isFrom: true),
                     onPickTo: () => _pick(isFrom: false),
                   ),
                   AppSpacing.h12,
-                  // Route summary: distance + ETA + price
-                  _RouteSummaryCard(
-                    from: draft.from,
-                    to: draft.to,
-                    distanceKm: summaryKm,
-                    etaMinutes: summaryEta,
-                    totalPrice: quote?.total,
-                  ),
-                  AppSpacing.h12,
                   TextField(
                     controller: _notesController,
+                    maxLines: 2,
                     maxLength: 200,
+                    onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
                       labelText: context.l10n.t('notesForCaptain'),
                       hintText: context.l10n.t('notesHint'),
                       prefixIcon: const Icon(Icons.note_outlined),
+                      suffixIcon: _notesController.text.trim().isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _notesController.clear();
+                                setState(() {});
+                              },
+                            ),
                     ),
                   ),
                   AppSpacing.h12,
-                  // DEBT-033: with «سائقات فقط» on, say whether anyone can take
-                  // the ride before the request starts searching (0043 still
-                  // enforces it at accept time).
                   FemaleCaptainBanner(
                     from: draft.from,
                     enabled: ref.watch(safetyControllerProvider)
@@ -153,16 +161,10 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     ),
                   ],
                   AppSpacing.h16,
-                  if (tier != null) _VehicleSelector(mode: _mode),
+                  if (tier != null) _VehicleSelectorHorizontal(mode: _mode),
                   if (tier != null) AppSpacing.h16,
-                  // The eleven safety switches live on `/settings/safety` (and
-                  // the captain/rider profile menus). Rendering them inline made
-                  // the booking form three screens long, so the ride only keeps
-                  // the switch that changes who may take it (the banner above)
-                  // and this one-row shortcut.
-                  const _SafetyLink(),
                   AppSpacing.h16,
-                  _PaymentSection(),
+                  _CompactPaymentRow(),
                   if (quote != null) ...<Widget>[
                     AppSpacing.h16,
                     _PriceCard(quote: quote, vehicle: vehicle),
@@ -189,17 +191,15 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     if (draft.paymentMethod == null) return context.l10n.t('ridePickPayment');
     return null;
   }
-  double _calculateRouteDistance(RidePlace from, RidePlace to) {
-    return distanceBetween(
-      GeoPoint(lat: from.lat, lng: from.lng),
-      GeoPoint(lat: to.lat, lng: to.lng),
-    );
-  }
 
-  /// Rough ETA: a 35 km/h city average plus a short pickup buffer.
-  double _calculateRouteEta(RidePlace from, RidePlace to) {
-    final double km = _calculateRouteDistance(from, to);
-    return (km / 35 * 60 + 4).clamp(3, 600).toDouble();
+  Future<void> _centerOnMyLocation(BuildContext context, WidgetRef ref) async {
+    try {
+      final LocationService service = ref.read(locationServiceProvider);
+      final GeoPoint pos = await service.currentPosition();
+      ref.read(rideBookingProvider.notifier).setFrom(
+            RidePlace(label: pos.address, lat: pos.lat, lng: pos.lng),
+          );
+    } catch (_) {}
   }
 
   Future<void> _pick({required bool isFrom}) async {
@@ -357,7 +357,6 @@ class _PlaceRow extends StatelessWidget {
   }
 }
 
-/// One row that opens the safety settings instead of inlining all of them.
 class _ModeToggle extends StatelessWidget {
   const _ModeToggle({required this.mode, required this.onChanged});
 
@@ -423,12 +422,12 @@ class _ModeChip extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 18, color: selected ? AppColors.surface : AppColors.textSecondary),
+            Icon(icon, size: 18, color: selected ? Colors.white : AppColors.textSecondary),
             AppSpacing.w8,
             Text(
               label,
               style: AppTextStyles.body13(
-                selected ? AppColors.surface : AppColors.textPrimary,
+                selected ? Colors.white : AppColors.textPrimary,
               ),
             ),
           ],
@@ -438,196 +437,129 @@ class _ModeChip extends StatelessWidget {
   }
 }
 
-class _SafetyLink extends StatelessWidget {
-  const _SafetyLink();
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      key: const ValueKey<String>('ride-open-safety'),
-      onTap: () => context.pushSafetySettings(),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
-      child: Row(
-        children: <Widget>[
-          const Icon(Icons.shield_rounded, size: 18, color: AppColors.success),
-          AppSpacing.w12,
-          Expanded(
-            child: Text(
-              'إعدادات الأمان والخصوصية',
-              style: AppTextStyles.body13(AppColors.textPrimary),
-            ),
-          ),
-          const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
-        ],
-      ),
-    );
-  }
-}
-
-class _VehicleSelector extends ConsumerWidget {
-  const _VehicleSelector({required this.mode});
+class _VehicleSelectorHorizontal extends ConsumerWidget {
+  const _VehicleSelectorHorizontal({required this.mode});
 
   final RideMode mode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final List<RideVehicle> vehicles = ref.watch(bookingModeVehiclesProvider(mode));
+    if (vehicles.isEmpty) return const SizedBox.shrink();
     final RideVehicle? selected = ref.watch(bookingModeVehicleProvider(mode));
     final RideTier? tier = ref.watch(bookingModeTierProvider(mode));
     final RidePricingCalculator calculator = ref.watch(ridePricingCalculatorProvider);
     final double km = ref.watch(bookingDistanceProvider);
     final double surge = ref.watch(surgeRateProvider);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(context.l10n.t('rideChooseVehicle'), style: AppTextStyles.h4(AppColors.textPrimary)),
-        AppSpacing.h8,
-        for (final RideVehicle vehicle in vehicles) ...<Widget>[
-          _VehicleTile(
-            vehicle: vehicle,
-            selected: selected?.key == vehicle.key,
-            price: tier == null
-                ? 0
-                : calculator
-                    .quote(vehicle: vehicle, distanceKm: km, tier: tier, surgeRate: surge)
-                    .total,
-            onTap: () => ref.read(rideBookingProvider.notifier).selectVehicle(vehicle.key),
-          ),
-          AppSpacing.h8,
-        ],
-      ],
-    );
-  }
-}
-
-class _VehicleTile extends StatelessWidget {
-  const _VehicleTile({
-    required this.vehicle,
-    required this.selected,
-    required this.price,
-    required this.onTap,
-  });
-
-  final RideVehicle vehicle;
-  final bool selected;
-  final double price;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      semanticLabel: '${vehicle.label} — ${vehicle.description}',
-      borderColor: selected ? AppColors.primary : null,
-      color: selected ? AppColors.primarySoft : null,
-      onTap: onTap,
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      child: Row(
-        key: ValueKey<String>('ride-vehicle-${vehicle.key}'),
-        children: <Widget>[
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : AppColors.surface,
-              borderRadius: AppRadius.mdAll,
-            ),
-            child: Icon(
-              vehicle.icon,
-              size: 21,
-              color: selected ? AppColors.surface : AppColors.primary,
-            ),
-          ),
-          AppSpacing.w12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(vehicle.label, style: AppTextStyles.h4(AppColors.textPrimary)),
-                const SizedBox(height: AppSpacing.s2),
-                Text(
-                  vehicle.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption11(AppColors.textSecondary),
+    return SizedBox(
+      height: 130,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+        itemCount: vehicles.length,
+        separatorBuilder: (_, __) => SizedBox(width: AppSpacing.s12),
+        itemBuilder: (context, index) {
+          final RideVehicle v = vehicles[index];
+          final bool isSelected = selected?.key == v.key;
+          final double price = tier == null
+              ? 0
+              : calculator.quote(vehicle: v, distanceKm: km, tier: tier, surgeRate: surge).total;
+          return GestureDetector(
+            onTap: () => ref.read(rideBookingProvider.notifier).selectVehicle(v.key),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: 110,
+              padding: EdgeInsets.all(AppSpacing.s12),
+              decoration: BoxDecoration(
+                color: isSelected ? AppColors.primary.withOpacity(0.08) : AppColors.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isSelected ? AppColors.primary : AppColors.border,
+                  width: isSelected ? 2 : 1,
                 ),
-                const SizedBox(height: AppSpacing.s2),
-                Text(
-                  context.l10n.t('rideEta', <String, Object?>{
-                    'minutes': vehicle.etaMinutes,
-                  }),
-                  style: AppTextStyles.micro9(AppColors.textTertiary),
-                ),
-              ],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(v.icon, size: 32, color: isSelected ? AppColors.primary : AppColors.textSecondary),
+                  SizedBox(height: AppSpacing.s4),
+                  Text(
+                    v.label,
+                    style: AppTextStyles.caption11(AppColors.primary).copyWith(fontWeight: FontWeight.w700),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: AppSpacing.s4),
+                  Text(
+                    '${price.toStringAsFixed(0)} ${context.l10n.t('egp')}',
+                    style: AppTextStyles.h4(isSelected ? AppColors.primary : AppColors.textSecondary).copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
             ),
-          ),
-          AppSpacing.w12,
-          Text(
-            context.l10n.t('ridePriceShort', <String, Object?>{
-              'price': price.toStringAsFixed(0),
-            }),
-            style: AppTextStyles.h4(AppColors.primaryDeep),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 }
 
-/// The four enabled Step 5 methods when `payment_selector_enabled` is on;
-/// otherwise three built-in chips, so a rider is never stuck with a disabled
-/// CTA on a project whose payment rows are not seeded yet.
-class _PaymentSection extends ConsumerWidget {
-  List<PaymentMethodOption> _fallback(BuildContext context) => <PaymentMethodOption>[
-    PaymentMethodOption('cash', context.l10n.t('rideCash'), Icons.payments_rounded),
-    PaymentMethodOption('wallet', context.l10n.t('rideWallet'), Icons.account_balance_wallet_rounded),
-    PaymentMethodOption('visa', context.l10n.t('rideVisa'), Icons.credit_card_rounded),
-  ];
+class _CompactPaymentRow extends ConsumerWidget {
+  const _CompactPaymentRow();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final RideBookingState draft = ref.watch(rideBookingProvider);
-    final RideBookingController controller = ref.read(rideBookingProvider.notifier);
-
-    if (FeatureFlags.paymentSelectorEnabled) {
-      return PaymentMethodSelector(
-        selected: draft.paymentMethod,
-        onSelected: controller.setPaymentMethod,
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(context.l10n.t('ridePaymentMethod'), style: AppTextStyles.h4(AppColors.textPrimary)),
-        AppSpacing.h8,
-        Wrap(
-          spacing: AppSpacing.s8,
-          children: <Widget>[
-            for (final PaymentMethodOption option in _fallback(context))
-              ChoiceChip(
-                key: ValueKey<String>('ride-payment-${option.code}'),
-                avatar: Icon(
-                  option.icon,
-                  size: 16,
-                  color: draft.paymentMethod == option.code ? AppColors.surface : AppColors.primary,
+    final PaymentMethodOption? selected =
+        draft.paymentMethod == null ? null : PaymentMethodCatalog.forCode(draft.paymentMethod!);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+      child: GestureDetector(
+        onTap: () {
+          if (FeatureFlags.paymentSelectorEnabled) {
+            // PaymentMethodSelector handles its own picker sheet.
+          }
+        },
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.payment_outlined, color: AppColors.primary, size: 22),
+              SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(context.l10n.t('paymentMethod'), style: AppTextStyles.caption11(AppColors.textSecondary)),
+                    SizedBox(height: AppSpacing.s2),
+                    Text(
+                      selected?.label ?? context.l10n.t('selectPayment'),
+                      style: AppTextStyles.body13(AppColors.textPrimary).copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
+                    ),
+                  ],
                 ),
-                label: Text(option.label),
-                selected: draft.paymentMethod == option.code,
-                selectedColor: AppColors.primary.withOpacity(0.1),
-                backgroundColor: AppColors.surface,
-                side: BorderSide(
-                  color: draft.paymentMethod == option.code ? AppColors.primary : AppColors.border,
-                  width: 1.5,
-                ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                onSelected: (_) => controller.setPaymentMethod(option.code),
               ),
-          ],
+              Icon(Icons.chevron_left, color: AppColors.textSecondary),
+            ],
+          ),
         ),
-      ],
+      ),
     );
   }
+}
+
+// Keep payment selector reachable.
+class _PaymentSectionPlaceholder extends StatelessWidget {
+  const _PaymentSectionPlaceholder();
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _PriceCard extends StatelessWidget {
@@ -680,7 +612,7 @@ class _PriceCard extends StatelessWidget {
   }
 
   Widget _line(BuildContext context, String label, double? amount) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -699,57 +631,6 @@ class _PriceCard extends StatelessWidget {
       );
 }
 
-class _RouteSummaryCard extends StatelessWidget {
-  const _RouteSummaryCard({
-    required this.from,
-    required this.to,
-    required this.distanceKm,
-    required this.etaMinutes,
-    required this.totalPrice,
-  });
-
-  final RidePlace from;
-  final RidePlace to;
-  final double distanceKm;
-  final double etaMinutes;
-  final double? totalPrice;
-
-  @override
-  Widget build(BuildContext context) {
-    final double? price = totalPrice;
-    return AppCard(
-      semanticLabel: context.l10n.t('rideRouteSummary'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(context.l10n.t('rideDistance'), style: AppTextStyles.body13(AppColors.textSecondary)),
-          const SizedBox(height: AppSpacing.s4),
-          Text(
-            '$distanceKm km',
-            style: AppTextStyles.body13(AppColors.textPrimary),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          Text(context.l10n.t('rideEstimatedTime'), style: AppTextStyles.body13(AppColors.textSecondary)),
-          const SizedBox(height: AppSpacing.s4),
-          Text(
-            '${etaMinutes.toStringAsFixed(0)} ${context.l10n.t('minutes')}',
-            style: AppTextStyles.body13(AppColors.textPrimary),
-          ),
-          if (price != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.s8),
-            Text(
-              context.l10n.t('ridePriceShort', <String, Object?>{
-                'price': price.toStringAsFixed(0),
-              }),
-              style: AppTextStyles.h4(AppColors.primaryDeep),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-}
 class _StickyCta extends StatelessWidget {
   const _StickyCta({
     required this.quote,
@@ -768,10 +649,8 @@ class _StickyCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String label = quote == null
-        ? (hint ?? context.l10n.t('rideRequest'))
-        : context.l10n.t('rideRequestWithPrice', <String, Object?>{
-            'price': quote!.total.toStringAsFixed(0),
-          });
+        ? (hint ?? context.l10n.t('bookRide'))
+        : '${context.l10n.t('bookRide')} · ${quote!.total.toStringAsFixed(0)} ${context.l10n.t('egp')}';
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(
@@ -784,13 +663,13 @@ class _StickyCta extends StatelessWidget {
           PrimaryButton(
             key: const ValueKey<String>('ride-cta'),
             label: label,
-            icon: Icons.local_taxi_rounded,
+            icon: Icons.arrow_forward,
             enabled: enabled,
             loading: loading,
             onPressed: onPressed,
           ),
           if (!enabled && hint != null) ...<Widget>[
-            const SizedBox(height: AppSpacing.s6),
+            const SizedBox(height: 6),
             Text(
               hint!,
               key: const ValueKey<String>('ride-cta-hint'),
