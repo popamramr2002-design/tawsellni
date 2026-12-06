@@ -5,11 +5,13 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/services/phonebook_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/phonebook_picker.dart';
 import '../../../core/widgets/tier_badge.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../safety/data/safety_settings.dart';
@@ -41,12 +43,20 @@ class RideBookingScreen extends ConsumerStatefulWidget {
 
 class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   bool _submitting = false;
+
+  /// «الحجز لشخص آخر» — off by default, so a normal booking is unchanged.
+  bool _forSomeoneElse = false;
+
   late RideMode _mode = widget.mode;
   final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _guestNameController = TextEditingController();
+  final TextEditingController _guestPhoneController = TextEditingController();
 
   @override
   void dispose() {
     _notesController.dispose();
+    _guestNameController.dispose();
+    _guestPhoneController.dispose();
     super.dispose();
   }
 
@@ -139,6 +149,14 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     ),
                   ),
                   AppSpacing.h12,
+                  _GuestSection(
+                    enabled: _forSomeoneElse,
+                    nameController: _guestNameController,
+                    phoneController: _guestPhoneController,
+                    onToggle: (bool value) => setState(() => _forSomeoneElse = value),
+                    onPickContact: _pickGuestContact,
+                  ),
+                  AppSpacing.h12,
                   FemaleCaptainBanner(
                     from: draft.from,
                     enabled: ref.watch(safetyControllerProvider)
@@ -202,6 +220,27 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     } catch (_) {}
   }
 
+  /// Reads the phonebook once and prefills the guest rider: name + number.
+  /// A refused permission is handled by the picker itself (retry / settings).
+  Future<void> _pickGuestContact() async {
+    final PhonebookContact? picked = await showPhonebookPicker(context);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _forSomeoneElse = true;
+      _guestNameController.text = picked.name;
+      _guestPhoneController.text = PhonebookService.normalizeEgyptian(picked.phone);
+    });
+  }
+
+  void _showGuestError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        key: const ValueKey<String>('ride-guest-error'),
+        content: Text(message),
+      ),
+    );
+  }
+
   Future<void> _pick({required bool isFrom}) async {
     final RidePlace? place = await showRideLocationPicker(
       context,
@@ -228,6 +267,20 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideVehicle? vehicle = ref.read(bookingModeVehicleProvider(_mode));
     if (quote == null || vehicle == null || !draft.hasRoute) return;
 
+    final String guestName = _guestNameController.text.trim();
+    final String guestPhone = _guestPhoneController.text.trim();
+    if (_forSomeoneElse) {
+      if (guestName.isEmpty) {
+        _showGuestError(context.l10n.t('guestNameRequired'));
+        return;
+      }
+      final String? phoneError = egyptianPhoneError(guestPhone);
+      if (phoneError != null) {
+        _showGuestError(phoneError);
+        return;
+      }
+    }
+
     setState(() => _submitting = true);
     try {
       final Ride ride = await ref.read(rideRepositoryProvider).requestRide(
@@ -241,11 +294,16 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               notes: _notesController.text.trim().isEmpty
                   ? null
                   : _notesController.text.trim(),
+              guestName: _forSomeoneElse ? guestName : null,
+              guestPhone: _forSomeoneElse ? guestPhone : null,
             ),
           );
       if (!mounted) return;
       ref.read(rideBookingProvider.notifier).reset();
       _notesController.clear();
+      _guestNameController.clear();
+      _guestPhoneController.clear();
+      setState(() => _forSomeoneElse = false);
       await context.pushRideTracking(ride.id);
     } catch (error) {
       if (!mounted) return;
@@ -260,6 +318,83 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+}
+
+/// «الحجز لشخص آخر» — one switch, a phonebook shortcut and the two fields the
+/// captain actually needs. Off by default: the booking is for the account holder.
+class _GuestSection extends StatelessWidget {
+  const _GuestSection({
+    required this.enabled,
+    required this.nameController,
+    required this.phoneController,
+    required this.onToggle,
+    required this.onPickContact,
+  });
+
+  final bool enabled;
+  final TextEditingController nameController;
+  final TextEditingController phoneController;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onPickContact;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      semanticLabel: context.l10n.t('guestSectionTitle'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              key: const ValueKey<String>('ride-guest-toggle'),
+              contentPadding: EdgeInsets.zero,
+              value: enabled,
+              onChanged: onToggle,
+              title: Text(
+                context.l10n.t('guestSectionTitle'),
+                style: AppTextStyles.body13(AppColors.textPrimary),
+              ),
+              subtitle: Text(
+                context.l10n.t('guestSectionSubtitle'),
+                style: AppTextStyles.micro9(AppColors.textSecondary),
+              ),
+            ),
+          ),
+          if (enabled) ...<Widget>[
+            AppSpacing.h8,
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('ride-guest-pick-contact'),
+                onPressed: onPickContact,
+                icon: const Icon(Icons.contacts_rounded, size: 18),
+                label: Text(context.l10n.t('guestPickContact')),
+              ),
+            ),
+            AppSpacing.h8,
+            TextField(
+              key: const ValueKey<String>('ride-guest-name'),
+              controller: nameController,
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(labelText: context.l10n.t('guestNameLabel')),
+            ),
+            AppSpacing.h8,
+            TextField(
+              key: const ValueKey<String>('ride-guest-phone'),
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                labelText: context.l10n.t('guestPhoneLabel'),
+                hintText: '01xxxxxxxxx',
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 
