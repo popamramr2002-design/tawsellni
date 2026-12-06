@@ -5,7 +5,7 @@ import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 
 /// Orange call-to-action used for the single most important action on a screen.
-class PrimaryButton extends StatelessWidget {
+class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
     required this.label,
@@ -28,51 +28,90 @@ class PrimaryButton extends StatelessWidget {
   final String? semanticLabel;
 
   @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final bool canPress = enabled && !loading && onPressed != null;
+    final bool canPress = widget.enabled && !widget.loading && widget.onPressed != null;
     return Semantics(
       button: true,
       enabled: canPress,
-      label: semanticLabel ?? label,
-      child: SizedBox(
-        width: expand ? double.infinity : null,
-        height: height,
-        child: FilledButton(
-          key: ValueKey<String>('primary-button-$label'),
-          onPressed: canPress ? onPressed : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.secondary,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: AppColors.border,
-            disabledForegroundColor: AppColors.textTertiary,
-            textStyle: AppTextStyles.h4(Colors.white),
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
-          ),
-          child: loading
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (icon != null) ...<Widget>[
-                      Icon(icon, size: 19, color: Colors.white),
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.h4(Colors.white),
-                      ),
-                    ),
-                  ],
+      label: widget.semanticLabel ?? widget.label,
+      child: GestureDetector(
+        onTapDown: canPress ? (_) => setState(() => _pressed = true) : null,
+        onTapUp: canPress ? (_) => setState(() => _pressed = false) : null,
+        onTapCancel: canPress ? () => setState(() => _pressed = false) : null,
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          child: SizedBox(
+            width: widget.expand ? double.infinity : null,
+            height: widget.height,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: canPress
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: <Color>[Color(0xFFFF6B35), Color(0xFFFF9264)],
+                      )
+                    : null,
+                color: canPress ? null : AppColors.border,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
+                boxShadow: canPress
+                    ? <BoxShadow>[
+                        BoxShadow(
+                          color: const Color(0xFFFF6B35).withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
+                child: InkWell(
+                  key: ValueKey<String>('primary-button-${widget.label}'),
+                  onTap: canPress ? widget.onPressed : null,
+                  borderRadius: const BorderRadius.all(Radius.circular(16)),
+                  child: Center(
+                    child: widget.loading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (widget.icon != null) ...<Widget>[
+                                Icon(widget.icon, size: 19, color: Colors.white),
+                                const SizedBox(width: 8),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  widget.label,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.h4(Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
+              ),
+            ),
+          ),
         ),
-      ),
     );
   }
 }
