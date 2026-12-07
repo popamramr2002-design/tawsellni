@@ -40,12 +40,49 @@ class LocationService {
     }
   }
 
-  /// Opens the OS settings page so a permanently denied permission can be
-  /// granted; the caller re-checks on resume.
+  /// The raw permission state, without ever showing the system prompt.
+  Future<LocationPermission> permission() async {
+    try {
+      return await Geolocator.checkPermission();
+    } catch (_) {
+      return LocationPermission.denied;
+    }
+  }
+
+  /// Whether the phone's location switch (GPS) is on. A granted permission is
+  /// useless while this is off, and it lives on a different settings screen.
+  Future<bool> isServiceEnabled() async {
+    try {
+      return await Geolocator.isLocationServiceEnabled();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Permission granted *and* the GPS switch on: the only state in which a
+  /// position can actually be read.
+  Future<bool> isReady() async {
+    if (!await isServiceEnabled()) return false;
+    return isGranted();
+  }
+
+  /// Opens the app's own settings page (permissions of this app only).
   Future<bool> openAppSettings() => Geolocator.openAppSettings();
+
+  /// Opens the *system location settings* — the screen that holds the GPS
+  /// switch next to the app's location permission. The app settings page has no
+  /// location switch at all, which is why riders kept landing on a page with no
+  /// location option.
+  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 
   Future<GeoPoint> currentPosition() async {
     try {
+      if (!await isServiceEnabled()) {
+        throw const AppException(
+          'خدمة الموقع (GPS) مغلقة. فعّلها من إعدادات الموقع ثم أعد المحاولة.',
+          code: 'location_service_off',
+        );
+      }
       if (!await hasPermission()) {
         throw const AppException(
           'لم يتم منح صلاحية الموقع.',

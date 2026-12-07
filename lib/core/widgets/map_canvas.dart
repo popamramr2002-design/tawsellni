@@ -211,9 +211,10 @@ class _MapCanvasState extends State<MapCanvas> {
               ),
               children: <Widget>[
                 TileLayer(
-                  urlTemplate:
-                      'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=YOUR_CARTO_API_KEY',
-                  subdomains: const <String>['a', 'b', 'c', 'd'],
+                  // Key-less tiles. CARTO's raster basemaps now require an API
+                  // key and answer keyless requests with an «API KEY REQUIRED»
+                  // watermark, which is what the rider saw instead of streets.
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.tawsellni.app',
                   maxNativeZoom: 19,
                   tileProvider: NetworkTileProvider(),
@@ -267,7 +268,7 @@ class _MapCanvasState extends State<MapCanvas> {
                   borderRadius: AppRadius.pillAll,
                 ),
                 child: Text(
-                  '© OpenStreetMap contributors, © CARTO',
+                  '© OpenStreetMap contributors',
                   style: theme.textTheme.labelSmall?.copyWith(fontSize: 9),
                 ),
               ),
