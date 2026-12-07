@@ -312,7 +312,7 @@ class _ContactEditorSheetState extends State<_ContactEditorSheet> {
             hint: '01xxxxxxxxx',
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
-            validator: egyptianPhoneError,
+            validator: (String? v) => egyptianPhoneError(v ?? ''),
           ),
           AppSpacing.h12,
           AppTextField(
