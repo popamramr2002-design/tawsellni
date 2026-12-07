@@ -81,7 +81,6 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
             final RideCaptain? liveCaptain = position == null || ride.captain == null
                 ? ride.captain
                 : ride.captain!.copyWith(lat: position.lat, lng: position.lng);
-            final double _distance = distanceKm(ride.from.asLocation, ride.to.asLocation);
             return Stack(
               children: <Widget>[
                 ListView(
@@ -119,38 +118,24 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       ),
                     ),
                     AppSpacing.h16,
-                    Container(
+                    AppCard(
                       key: const ValueKey<String>('tracking-distance'),
-                      margin: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-                      padding: EdgeInsets.all(AppSpacing.s16),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                      ),
+                      semanticLabel: context.l10n.t('rideFareDetails'),
                       child: Row(
                         children: <Widget>[
+                          Icon(Icons.route_rounded, size: 18, color: AppColors.primary),
+                          AppSpacing.w12,
                           Expanded(
-                            child: _TrackDetail(
-                              icon: Icons.route_outlined,
-                              label: context.l10n.t('distance'),
-                              value:
-                                  '${_distance.toStringAsFixed(1)} ${context.l10n.t('km')}',
-                            ),
-                          ),
-                          Container(width: 1, height: 40, color: AppColors.border),
-                          Expanded(
-                            child: _TrackDetail(
-                              icon: Icons.access_time_rounded,
-                              label: context.l10n.t('estimatedTime'),
-                              value:
-                                  '${_estimateMinutes(_distance)} ${context.l10n.t('minutes')}',
+                            child: Text(
+                              'المسافة: ${distanceKm(ride.from.asLocation, ride.to.asLocation).toStringAsFixed(1)} كم',
+                              key: const ValueKey<String>('tracking-distance-text'),
+                              style: AppTextStyles.body13(AppColors.textPrimary),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (ride.hasPin && ride.status != RideStatus.completed && ride.status != RideStatus.cancelled) ...<Widget>[
+                    if (ride.hasPin && ride.captain != null && ride.status != RideStatus.completed && ride.status != RideStatus.cancelled) ...<Widget>[
                       AppSpacing.h16,
                       AppCard(
                         key: const ValueKey<String>('tracking-pin'),
@@ -254,11 +239,6 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
     final String hh = value.hour.toString().padLeft(2, '0');
     final String mm = value.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
-  }
-
-  int _estimateMinutes(double km) {
-    if (km <= 0) return 0;
-    return (km / 30 * 60).ceil();
   }
 
   void _startSosHold() {
@@ -465,28 +445,6 @@ class _CaptainCard extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.t('rideShareCopied'))),
-    );
-  }
-}
-
-class _TrackDetail extends StatelessWidget {
-  const _TrackDetail({required this.icon, required this.label, required this.value});
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(icon, color: AppColors.primary, size: 22),
-        SizedBox(height: AppSpacing.s8),
-        Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
-        SizedBox(height: AppSpacing.s4),
-        Text(value, style: AppTextStyles.h4(AppColors.textPrimary).copyWith(fontWeight: FontWeight.w800)),
-      ],
     );
   }
 }
