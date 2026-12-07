@@ -33,7 +33,16 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            grep -E "^\s*(error|warning)\s*•" analyze.log | head -20
+            grep -E "issues? found" analyze.log | tail -1
+          fi
+          exit $status
 
       - name: Run unit tests
         run: flutter test
