@@ -3,7 +3,6 @@ import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/services/location_service.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart';
-import 'package:tawsellni/core/widgets/buttons.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
 import 'package:tawsellni/features/rides/domain/entities/ride_models.dart';
 import 'package:tawsellni/features/rides/presentation/widgets/location_picker_sheet.dart';
@@ -149,7 +148,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
   });
 
-  testWidgets('the map tab searches, pins the result and confirms it',
+  testWidgets('the map searches, pins the result and confirms it',
       (WidgetTester tester) async {
     useTallScreen(tester);
     await _open(
@@ -162,11 +161,8 @@ void main() {
       ]),
     );
 
-    await tester.tap(find.byKey(const ValueKey<String>('picker-view-map')));
-    await tester.pumpAndSettle();
-
     expect(find.byKey(const ValueKey<String>('picker-map')), findsOneWidget);
-    expect(find.text('لم يتم وضع الدبوس بعد'), findsOneWidget);
+    expect(find.textContaining('لم يتم وضع الدبوس بعد'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const ValueKey<String>('picker-map-search')),
@@ -178,7 +174,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('picker-map-result-nominatim-0')));
     await tester.pumpAndSettle();
 
-    expect(find.text('لم يتم وضع الدبوس بعد'), findsNothing);
+    expect(find.textContaining('لم يتم وضع الدبوس بعد'), findsNothing);
 
     await tester.tap(find.text('تأكيد الموقع'));
     await tester.pumpAndSettle();
@@ -194,9 +190,6 @@ void main() {
       tester,
       searchService: _FakeSearchService(const <SearchResult>[]),
     );
-
-    await tester.tap(find.byKey(const ValueKey<String>('picker-view-map')));
-    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.byKey(const ValueKey<String>('picker-map-search')),
