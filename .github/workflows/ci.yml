@@ -32,9 +32,10 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            grep -E "• (error|warning)" analyze.log | head -10 | while IFS= read -r line; do
+            grep -E "^ *(error|warning) " analyze.log | head -10 | while IFS= read -r line; do
               echo "::error title=flutter analyze::$line"
             done
+            grep -E "issues? found" analyze.log | tail -1
           fi
           exit "$status"
 
