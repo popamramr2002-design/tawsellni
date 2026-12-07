@@ -173,9 +173,12 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
     return Container(
       key: const ValueKey<String>('phonebook-sheet'),
       height: MediaQuery.sizeOf(context).height * 0.8,
-      decoration: const BoxDecoration(
+      // `AppColors.surface` is a themed getter, not a constant, so neither this
+      // decoration nor its call can be `const`.
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
