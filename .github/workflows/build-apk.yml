@@ -4,9 +4,66 @@ on:
   push:
     branches: [main, freebuff/task]
   workflow_dispatch:
+    inputs:
+      update_goldens:
+        description: 'Regenerate golden baselines'
+        type: boolean
+        default: false
 
 jobs:
+  quality:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Run golden tests
+        run: flutter test test/golden/
+
+      - name: Update golden baselines
+        if: ${{ inputs.update_goldens == true }}
+        run: flutter test --update-goldens test/golden/
+
+      - name: Commit updated baselines
+        if: ${{ inputs.update_goldens == true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add test/golden/baselines/ || true
+          git diff --cached --quiet || git commit -m "chore: regenerate golden baselines"
+          git push || true
+
+      - name: Upload golden diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-diffs
+          path: test/golden/failures/
+          if-no-files-found: ignore
+
   build:
+    needs: quality
     runs-on: ubuntu-latest
     permissions:
       contents: write
