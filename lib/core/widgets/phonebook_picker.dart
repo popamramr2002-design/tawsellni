@@ -15,6 +15,14 @@ import '../theme/app_text_styles.dart';
 /// re-opens the system prompt, so the button only ever led to a dead end.
 enum _PermissionChoice { settings, cancel }
 
+/// Set once the rider has been to system Settings in this app session and still
+/// did not grant the permission.
+///
+/// `flutter_contacts` cannot report the state without asking, so every retry
+/// looked like a first refusal and reopened the same dialog: request → Settings
+/// → request. After one trip the picker now returns quietly instead.
+bool _refusedAfterSettings = false;
+
 /// Opens the phonebook and returns the chosen contact, or `null` when the
 /// rider cancels, shares no permission, or the phonebook has no numbers.
 ///
@@ -30,6 +38,8 @@ Future<PhonebookContact?> showPhonebookPicker(
   if (!context.mounted) return null;
 
   if (!granted) {
+    // Already been through Settings this session: no second dialog, no loop.
+    if (_refusedAfterSettings) return null;
     final _PermissionChoice? choice = await _askPermission(context);
     if (!context.mounted ||
         choice == null ||
@@ -37,8 +47,13 @@ Future<PhonebookContact?> showPhonebookPicker(
       return null;
     }
     granted = await _openSettingsAndWait(service);
-    if (!context.mounted || !granted) return null;
+    if (!context.mounted) return null;
+    if (!granted) {
+      _refusedAfterSettings = true;
+      return null;
+    }
   }
+  _refusedAfterSettings = false;
 
   List<PhonebookContact> contacts = const <PhonebookContact>[];
   try {
