@@ -53,5 +53,6 @@ Future<bool> ensureLocationAccess(
   final bool opened = serviceOn
       ? await service.openAppSettings()
       : await service.openLocationSettings();
-  return opened && service.isGranted();
+  if (!opened) return false;
+  return service.isGranted();
 }

@@ -1,27 +1,23 @@
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
 
 void main() {
-  final service = AddressSearchService();
-
   group('AddressSearchService', () {
-    test('service instance created', () {
+    test('can be constructed and disposed', () {
+      final service = AddressSearchService();
       expect(service, isNotNull);
+      service.dispose();
     });
 
-    test('search query minimum length', () async {
-      // This tests the internal _doSearch length check
-      // Note: actual Nominatim calls may fail without network, so we test the structure
-      final result = await service._doSearch('test');
-      // If query < 3, should return empty
-      expect(result.isEmpty, isTrue);
-    });
-
-    test('search with valid query structure', () async {
-      // Test that the service can be called (may return empty due to network)
-      // The important thing is no crash
-      final result = await service._doSearch(' Cairo ');
-      expect(result, isA<List<SearchResult>>());
+    test('SearchResult keeps the place coordinates', () {
+      const result = SearchResult(
+        displayName: 'شارع التحرير',
+        lat: 30.04,
+        lng: 31.23,
+      );
+      expect(result.displayName, 'شارع التحرير');
+      expect(result.lat, 30.04);
+      expect(result.lng, 31.23);
     });
   });
 }
