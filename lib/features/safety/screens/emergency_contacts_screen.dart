@@ -1,21 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/services/phonebook_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../../core/widgets/phonebook_picker.dart';
+import '../../../core/widgets/buttons.dart';
 import '../data/safety_exception.dart';
 import '../data/safety_settings.dart';
 import '../providers/safety_providers.dart';
 
 /// `/settings/emergency` — up to three trusted contacts with add / edit / delete.
-///
-/// Adding offers both ways a rider expects: «اختيار من جهات الاتصال» reads the
-/// device phonebook (name + number prefilled), and the same dialog keeps the
-/// manual fields for a number that is not saved on the phone.
 class EmergencyContactsScreen extends ConsumerStatefulWidget {
   const EmergencyContactsScreen({super.key});
 
@@ -60,9 +56,11 @@ class _EmergencyContactsScreenState extends ConsumerState<EmergencyContactsScree
   Future<void> _openEditor({int? index}) async {
     final List<EmergencyContact> contacts = ref.read(safetyControllerProvider).contacts;
     final EmergencyContact? existing = index == null ? null : contacts[index];
-    final EmergencyContact? result = await showDialog<EmergencyContact>(
+    final EmergencyContact? result = await showModalBottomSheet<EmergencyContact>(
       context: context,
-      builder: (BuildContext dialogContext) => _ContactDialog(initial: existing),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) => _ContactEditorSheet(initial: existing),
     );
     if (result == null || !mounted) return;
 
@@ -219,16 +217,16 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _ContactDialog extends StatefulWidget {
-  const _ContactDialog({this.initial});
+class _ContactEditorSheet extends StatefulWidget {
+  const _ContactEditorSheet({this.initial});
 
   final EmergencyContact? initial;
 
   @override
-  State<_ContactDialog> createState() => _ContactDialogState();
+  State<_ContactEditorSheet> createState() => _ContactEditorSheetState();
 }
 
-class _ContactDialogState extends State<_ContactDialog> {
+class _ContactEditorSheetState extends State<_ContactEditorSheet> {
   late final TextEditingController _name =
       TextEditingController(text: widget.initial?.name ?? '');
   late final TextEditingController _phone =
@@ -236,6 +234,7 @@ class _ContactDialogState extends State<_ContactDialog> {
   late final TextEditingController _relation =
       TextEditingController(text: widget.initial?.relation ?? '');
   String? _error;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -245,23 +244,11 @@ class _ContactDialogState extends State<_ContactDialog> {
     super.dispose();
   }
 
-  /// Reads the phonebook and prefills name + number. A refused permission is
-  /// handled by the picker itself (retry / open settings), and the manual
-  /// fields below are always available as the fallback.
-  Future<void> _pickFromPhonebook() async {
-    final PhonebookContact? picked = await showPhonebookPicker(context);
-    if (picked == null || !mounted) return;
-    setState(() {
-      _name.text = picked.name;
-      _phone.text = PhonebookService.normalizeEgyptian(picked.phone);
-      _error = null;
-    });
-  }
-
   void _submit() {
+    if (_saving) return;
     final String name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'أدخل اسم جهة الاتصال');
+    if (name.length < 3) {
+      setState(() => _error = 'أدخل اسمًا (3 أحرف على الأقل)');
       return;
     }
     final String? phoneError = egyptianPhoneError(_phone.text);
@@ -269,6 +256,7 @@ class _ContactDialogState extends State<_ContactDialog> {
       setState(() => _error = phoneError);
       return;
     }
+    setState(() => _saving = true);
     Navigator.of(context).pop(
       EmergencyContact(name: name, phone: _phone.text.trim(), relation: _relation.text.trim()),
     );
@@ -276,73 +264,94 @@ class _ContactDialogState extends State<_ContactDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.initial == null ? 'جهة اتصال جديدة' : 'تعديل جهة الاتصال'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const ValueKey<String>('emergency-pick-contact'),
-                onPressed: _pickFromPhonebook,
-                icon: const Icon(Icons.contacts_rounded, size: 18),
-                label: const Text('اختيار من جهات الاتصال'),
+    final EdgeInsets insets = MediaQuery.of(context).viewInsets;
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.only(
+        left: AppSpacing.s20,
+        right: AppSpacing.s20,
+        top: AppSpacing.s20,
+        bottom: insets.bottom + AppSpacing.s16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-            AppSpacing.h8,
-            Text(
-              'أو أدخل البيانات يدوياً',
-              style: AppTextStyles.caption11(AppColors.textSecondary),
-            ),
+          ),
+          AppSpacing.h16,
+          Text(
+            widget.initial == null ? 'إضافة جهة اتصال' : 'تعديل جهة الاتصال',
+            style: AppTextStyles.h3(AppColors.textPrimary),
+            textAlign: TextAlign.center,
+          ),
+          AppSpacing.h16,
+          AppTextField(
+            fieldKey: const ValueKey<String>('emergency-contact-name-field'),
+            controller: _name,
+            label: 'الاسم',
+            textInputAction: TextInputAction.next,
+            validator: (String? v) => (v == null || v.trim().length < 3) ? 'اسم قصير جدًا' : null,
+          ),
+          AppSpacing.h12,
+          AppTextField(
+            fieldKey: const ValueKey<String>('emergency-contact-phone-field'),
+            controller: _phone,
+            label: 'رقم الهاتف',
+            hint: '01xxxxxxxxx',
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            validator: egyptianPhoneError,
+          ),
+          AppSpacing.h12,
+          AppTextField(
+            fieldKey: const ValueKey<String>('emergency-contact-relation-field'),
+            controller: _relation,
+            label: 'صلة القرابة (اختياري)',
+          ),
+          if (_error != null) ...<Widget>[
             AppSpacing.h12,
-            TextField(
-              key: const ValueKey<String>('emergency-name-field'),
-              controller: _name,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'الاسم'),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                _error!,
+                key: const ValueKey<String>('emergency-contact-error'),
+                style: AppTextStyles.caption11(AppColors.danger),
+              ),
             ),
-            AppSpacing.h12,
-            TextField(
-              key: const ValueKey<String>('emergency-phone-field'),
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              textDirection: TextDirection.ltr,
-              decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '01xxxxxxxxx'),
-            ),
-            AppSpacing.h12,
-            TextField(
-              key: const ValueKey<String>('emergency-relation-field'),
-              controller: _relation,
-              decoration: const InputDecoration(labelText: 'صفة القرابة (اختياري)'),
-            ),
-            if (_error != null) ...<Widget>[
-              AppSpacing.h12,
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  _error!,
-                  key: const ValueKey<String>('emergency-contact-error'),
-                  style: AppTextStyles.caption11(AppColors.danger),
+          ],
+          AppSpacing.h16,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: SecondaryButton(
+                  label: 'إلغاء',
+                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                ),
+              ),
+              AppSpacing.w12,
+              Expanded(
+                child: PrimaryButton(
+                  label: 'حفظ',
+                  loading: _saving,
+                  onPressed: _submit,
                 ),
               ),
             ],
-          ],
-        ),
+          ),
+        ],
       ),
-      actions: <Widget>[
-        TextButton(
-          key: const ValueKey<String>('emergency-cancel-contact'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          key: const ValueKey<String>('emergency-save-contact'),
-          onPressed: _submit,
-          child: const Text('حفظ'),
-        ),
-      ],
     );
   }
 }
