@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/services/location_service.dart';
+import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart';
 import 'package:tawsellni/core/widgets/buttons.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
 import 'package:tawsellni/features/rides/domain/entities/ride_models.dart';
@@ -161,6 +162,9 @@ void main() {
       ]),
     );
 
+    await tester.tap(find.byKey(const ValueKey<String>('picker-view-map')));
+    await tester.pumpAndSettle();
+
     expect(find.byKey(const ValueKey<String>('picker-map')), findsOneWidget);
     expect(find.text('لم يتم وضع الدبوس بعد'), findsOneWidget);
 
@@ -190,6 +194,9 @@ void main() {
       tester,
       searchService: _FakeSearchService(const <SearchResult>[]),
     );
+
+    await tester.tap(find.byKey(const ValueKey<String>('picker-view-map')));
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.byKey(const ValueKey<String>('picker-map-search')),
