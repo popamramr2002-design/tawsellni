@@ -5,7 +5,7 @@ void main() {
   group('LocationPicker search', () {
     test('showRideLocationPicker creates sheet', () {
       // Just verify the function exists and has correct signature
-      expect(showRideLocationPicker, returnsNonNull);
+      expect(showRideLocationPicker, isNotNull);
     });
 
     test('picker supports map mode', () {
