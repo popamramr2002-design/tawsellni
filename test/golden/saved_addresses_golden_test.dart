@@ -7,6 +7,7 @@ import 'package:tawsellni/features/profile/presentation/saved_addresses_screen.d
 
 import 'golden_harness.dart';
 
+@Tags(['golden'])
 void main() {
   setUpAll(loadGoldenFonts);
 

@@ -45,9 +45,10 @@ jobs:
           exit $status
 
       - name: Run unit tests
-        run: flutter test
+        run: flutter test --exclude-tags golden
 
       - name: Run golden tests
+        if: ${{ inputs.update_goldens != true }}
         run: flutter test test/golden/
 
       - name: Update golden baselines

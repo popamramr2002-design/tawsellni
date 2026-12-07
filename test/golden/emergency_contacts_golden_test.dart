@@ -6,6 +6,7 @@ import 'package:tawsellni/features/safety/screens/emergency_contacts_screen.dart
 
 import 'golden_harness.dart';
 
+@Tags(['golden'])
 void main() {
   setUpAll(loadGoldenFonts);
 

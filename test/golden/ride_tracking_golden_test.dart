@@ -6,6 +6,7 @@ import 'package:tawsellni/features/rides/presentation/ride_tracking_screen.dart'
 
 import 'golden_harness.dart';
 
+@Tags(['golden'])
 void main() {
   setUpAll(loadGoldenFonts);
 
