@@ -31,8 +31,6 @@ import 'core/theme/theme_settings.dart';
 import 'core/theme/theme_providers.dart';
 import 'core/theme/tier_palette.dart';
 import 'features/market/data/market_zones.dart';
-import 'features/rides/providers/ride_payment_defaults.dart';
-import 'features/rides/providers/ride_providers.dart';
 import 'features/rider_orders/data/booking_rules.dart';
 import 'features/rider_orders/data/service_art_settings.dart';
 import 'features/rider_orders/data/vehicle_details.dart';
@@ -47,15 +45,21 @@ Future<void> main() async {
   // the error is logged with PII scrubbed. No DSN yet, so the transport is a
   // no-op (DEBT-037).
   AppErrorBoundary.install(transport: initSentry());
-  AppLogger.instance.info('app_boot', data: <String, Object?>{'demo': AppConfig.demoMode});
-  // Orientation locking is a mobile-only concern: the web engine never answers it.
+  AppLogger.instance.info(
+    'app_boot',
+    data: <String, Object?>{'demo': AppConfig.demoMode},
+  );
+  // Orientation locking is a mobile-only concern: the web engine never answers
+  // it.
   if (!kIsWeb) {
-    await SystemChrome.setPreferredOrientations(<DeviceOrientation>[DeviceOrientation.portraitUp]);
+    await SystemChrome.setPreferredOrientations(
+      <DeviceOrientation>[DeviceOrientation.portraitUp],
+    );
   }
-  // Language and appearance are device-local and default to Arabic/light.
+  // Language, appearance and the preferred payment method are device-local and
+  // default to Arabic / light / cash.
   await LocalePreference.load();
   await AppearancePreference.load();
-  // Cash is the shipped payment method; a rider's earlier pick wins.
   await PaymentPreference.load();
 
   // A project linked from the in-app `/connect` screen wins over --dart-define.
@@ -93,20 +97,14 @@ Future<void> main() async {
   await BookingRules.applyRemote();
   await MarketZones.applyRemote();
 
-  // Notifications are best-effort: a missing Firebase config must never block startup.
+  // Notifications are best-effort: a missing Firebase config must never block
+  // startup.
   unawaited(NotificationService().initialise());
 
   // `FlutterError.onError` covers build/layout errors; this zone covers the
   // futures nobody awaited. Both reach the same scrubbed logger and reporter.
   runZonedGuarded(
-    () => runApp(
-      ProviderScope(
-        overrides: <Override>[
-          rideBookingProvider.overrideWith(RidePaymentBookingController.new),
-        ],
-        child: const TawsellniApp(),
-      ),
-    ),
+    () => runApp(const ProviderScope(child: TawsellniApp())),
     AppErrorBoundary.reportAsync,
   );
 }
