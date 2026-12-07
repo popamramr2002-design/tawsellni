@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/services/location_service.dart';
 import 'package:tawsellni/core/widgets/buttons.dart';
@@ -64,12 +65,12 @@ class _DeniedLocation extends LocationService {
 
 /// A search double: no geocoder on the test host.
 class _SearchLocation extends LocationService {
-  const _SearchLocation({this.found = const <GeoPoint>[]});
+  const _SearchLocation({this.found = const <LatLng>[]});
 
-  final List<GeoPoint> found;
+  final List<LatLng> found;
 
   @override
-  Future<List<GeoPoint>> searchAddress(String query) async => found;
+  Future<List<LatLng>> searchAddress(String query) async => found;
 
   @override
   Future<String> reverseGeocode(double lat, double lng) async => '';
@@ -211,7 +212,7 @@ void main() {
     await _open(
       tester,
       locationService: const _SearchLocation(
-        found: <GeoPoint>[GeoPoint(lat: 30.0444, lng: 31.2357, address: 'شارع التحرير')],
+        found: <LatLng>[LatLng(lat: 30.0444, lng: 31.2357, address: 'شارع التحرير')],
       ),
     );
 
