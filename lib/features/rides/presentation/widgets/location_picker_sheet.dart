@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/lifecycle/resume_listener.dart';
@@ -99,7 +100,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   void _onResumed() {
     if (!mounted || !_awaitingSettings) return;
     _awaitingSettings = false;
-    unawaited(_locate(recheck: true));
+    unawaited(_resumeAfterSettings());
   }
 
   @override
@@ -378,15 +379,15 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
 
   /// Asks for the location permission and pins the device position.
   ///
-  /// When the permission is refused the dialog offers «فتح الإعدادات» only;
-  /// `ResumeListener` re-runs this method with [recheck] on the way back, so a
-  /// permission granted in Settings finishes the action without a second tap.
+  /// Each refusal state needs its own screen, and sending all of them to the
+  /// app's settings page is what left the rider on a page with no location
+  /// option: the GPS switch is not there. See [_explainRefusal].
   Future<void> _locate({bool recheck = false}) async {
     final LocationService service = ref.read(locationServiceProvider);
     bool allowed;
     try {
       allowed =
-          recheck ? await service.isGranted() : await service.hasPermission();
+          recheck ? await service.isReady() : await service.hasPermission();
     } catch (_) {
       allowed = false;
     }
@@ -397,9 +398,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         _locating = false;
         _error = null;
       });
-      final bool open = await _askForSettings();
-      if (!mounted || !open) return;
-      await _openSettings(service);
+      await _explainRefusal(service);
       return;
     }
 
@@ -427,31 +426,110 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     }
   }
 
-  Future<void> _openSettings(LocationService service) async {
+  /// Picks the screen that can actually fix the refusal:
+  ///  * GPS switch off → the system location settings, which hold that switch;
+  ///  * permanently denied → the app's own settings page;
+  ///  * merely denied → nothing to open, because the system prompt answers the
+  ///    next tap. Opening Settings here is what produced the request → Settings
+  ///    → request loop.
+  Future<void> _explainRefusal(LocationService service) async {
+    final bool serviceOn = await service.isServiceEnabled();
+    final LocationPermission permission = await service.permission();
+    if (!mounted) return;
+
+    if (!serviceOn) {
+      final bool open = await _askForSettings(
+        title: 'خدمة الموقع مغلقة',
+        message: 'خدمة الموقع (GPS) مغلقة على هاتفك. اضغط «فتح إعدادات الموقع» '
+            'وفعّلها، وسنكمل تلقائيًا بعد عودتك.',
+        action: 'فتح إعدادات الموقع',
+      );
+      if (!mounted || !open) return;
+      await _openSettings(service, locationSettings: true);
+      return;
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      final bool open = await _askForSettings(
+        title: 'صلاحية الموقع مرفوضة',
+        message: 'صلاحية الموقع مرفوضة لهذا التطبيق. اضغط «فتح الإعدادات» '
+            'وامنح «توصّلني» صلاحية الموقع، وسنكمل تلقائيًا بعد عودتك.',
+        action: 'فتح الإعدادات',
+      );
+      if (!mounted || !open) return;
+      await _openSettings(service, locationSettings: false);
+      return;
+    }
+
+    setState(() {
+      _error =
+          'لم يُمنح إذن الموقع بعد. اضغط «استخدام موقعي الحالي» لإظهار نافذة الإذن.';
+    });
+  }
+
+  Future<void> _openSettings(
+    LocationService service, {
+    required bool locationSettings,
+  }) async {
     _awaitingSettings = true;
     bool opened = false;
     try {
-      opened = await service.openAppSettings();
+      opened = locationSettings
+          ? await service.openLocationSettings()
+          : await service.openAppSettings();
     } catch (_) {
       opened = false;
     }
     if (!opened && mounted) {
       // Nothing to open: re-check straight away instead of waiting forever.
       _awaitingSettings = false;
-      unawaited(_locate(recheck: true));
+      unawaited(_resumeAfterSettings());
     }
   }
 
-  Future<bool> _askForSettings() async {
+  /// Runs when the rider is back from Settings: re-checks the permission *and*
+  /// the GPS switch, and pins the position when both are on. When they are not,
+  /// the rider gets a message — the dialog is not reopened, so there is no loop.
+  Future<void> _resumeAfterSettings() async {
+    final LocationService service = ref.read(locationServiceProvider);
+    bool ready = false;
+    try {
+      ready = await service.isReady();
+    } catch (_) {
+      ready = false;
+    }
+    if (!mounted) return;
+    if (!ready) {
+      // One silent re-check: the GPS switch may have been the only problem.
+      try {
+        ready = await service.hasPermission();
+      } catch (_) {
+        ready = false;
+      }
+      if (!mounted) return;
+    }
+    if (ready) {
+      await _locate(recheck: true);
+      return;
+    }
+    setState(() {
+      _locating = false;
+      _error =
+          'لم يتم تفعيل الموقع بعد. اضغط «استخدام موقعي الحالي» للمحاولة مجددًا.';
+    });
+  }
+
+  Future<bool> _askForSettings({
+    required String title,
+    required String message,
+    required String action,
+  }) async {
     final bool? open = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         key: const ValueKey<String>('picker-location-permission-dialog'),
-        title: const Text('الوصول إلى الموقع'),
-        content: const Text(
-          'لم نتمكن من الوصول إلى موقعك. اضغط «فتح الإعدادات» وامنح صلاحية '
-          'الموقع، وسنكمل تلقائيًا بعد عودتك.',
-        ),
+        title: Text(title),
+        content: Text(message),
         actions: <Widget>[
           TextButton(
             key: const ValueKey<String>('picker-location-permission-cancel'),
@@ -461,7 +539,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
           FilledButton(
             key: const ValueKey<String>('picker-location-permission-settings'),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('فتح الإعدادات'),
+            child: Text(action),
           ),
         ],
       ),
