@@ -34,13 +34,14 @@ Future<RidePlace?> showRideLocationPicker(
   required String title,
   LocationPickerMode mode = LocationPickerMode.any,
   RidePlace? origin,
+  AddressSearchService? searchService,
 }) {
   return showModalBottomSheet<RidePlace>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (BuildContext context) =>
-        _LocationPickerSheet(title: title, mode: mode, origin: origin),
+        _LocationPickerSheet(title: title, mode: mode, origin: origin, searchService: searchService),
   );
 }
 
@@ -49,11 +50,13 @@ class _LocationPickerSheet extends ConsumerStatefulWidget {
     required this.title,
     required this.mode,
     this.origin,
+    this.searchService,
   });
 
   final String title;
   final LocationPickerMode mode;
   final RidePlace? origin;
+  final AddressSearchService? searchService;
 
   @override
   ConsumerState<_LocationPickerSheet> createState() =>
@@ -63,7 +66,7 @@ class _LocationPickerSheet extends ConsumerStatefulWidget {
 class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   final TextEditingController _search = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
-  final AddressSearchService _searchService = AddressSearchService();
+  late final AddressSearchService _searchService;
   late final ResumeListener _resume;
 
   /// The pin dropped on the map (or picked from a search result).
@@ -83,6 +86,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   @override
   void initState() {
     super.initState();
+    _searchService = widget.searchService ?? AddressSearchService();
     // Returning from Settings must re-check the permission instead of leaving
     // the rider on a stale «مرفوض» message: `_onResumed` continues the flow.
     _resume = ResumeListener(onResume: _onResumed).attach();
