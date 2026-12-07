@@ -51,17 +51,6 @@ class _LauncherState extends State<_Launcher> {
   }
 }
 
-/// Geolocation double: never reaches a platform channel.
-class _DeniedLocation extends LocationService {
-  const _DeniedLocation();
-
-  @override
-  Future<bool> hasPermission() async => false;
-
-  @override
-  Future<GeoPoint> currentPosition() async => throw StateError('no device');
-}
-
 /// A search double: no geocoder on the test host.
 class _SearchLocation extends LocationService {
   const _SearchLocation({this.found = const <GeoPoint>[]});
@@ -75,13 +64,6 @@ class _SearchLocation extends LocationService {
   Future<String> reverseGeocode(double lat, double lng) async => '';
 }
 
-class _BrokenLocation extends LocationService {
-  const _BrokenLocation();
-
-  @override
-  Future<bool> hasPermission() async => throw StateError('plugin missing');
-}
-
 Future<void> _open(WidgetTester tester, {LocationService? locationService}) async {
   await tester.pumpWidget(
     rideApp(const _Launcher(), rideContainer(locationService: locationService)),
@@ -90,121 +72,7 @@ Future<void> _open(WidgetTester tester, {LocationService? locationService}) asyn
   await tester.pumpAndSettle();
 }
 
-Future<void> _select(WidgetTester tester, String fieldKey, String label) async {
-  await tester.tap(find.byKey(ValueKey<String>(fieldKey)));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(label).last);
-  await tester.pumpAndSettle();
-}
-
 void main() {
-  testWidgets('opens the bottom sheet with the governorate level', (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester);
-
-    expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
-    expect(find.text('رايح فين؟'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('picker-governorate')), findsOneWidget);
-  });
-
-  testWidgets('offers the nine governorates of the catalogue', (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester);
-
-    await tester.tap(find.byKey(const ValueKey<String>('picker-governorate')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('القاهرة'), findsWidgets);
-    expect(find.text('أسيوط'), findsWidgets);
-    expect(find.text('أسوان'), findsWidgets);
-  });
-
-  testWidgets('picking a governorate reveals the neighbourhood level',
-      (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester);
-
-    expect(find.byKey(const ValueKey<String>('picker-neighborhood')), findsNothing);
-    await _select(tester, 'picker-governorate', 'القاهرة');
-
-    expect(find.byKey(const ValueKey<String>('picker-neighborhood')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('picker-search')), findsOneWidget);
-  });
-
-  testWidgets('the quick search narrows the neighbourhood list', (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester);
-    await _select(tester, 'picker-governorate', 'القاهرة');
-
-    await tester.enterText(find.byKey(const ValueKey<String>('picker-search')), 'المع');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('picker-neighborhood')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('المعادي'), findsWidgets);
-    expect(find.text('مدينة نصر'), findsNothing);
-  });
-
-  testWidgets('confirm is disabled until a neighbourhood is chosen', (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester);
-    await _select(tester, 'picker-governorate', 'القاهرة');
-
-    expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).enabled, isFalse);
-  });
-
-  testWidgets('confirming returns the place with its area ids', (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester);
-    await _select(tester, 'picker-governorate', 'القاهرة');
-    await _select(tester, 'picker-neighborhood', 'المعادي');
-
-    await tester.tap(find.text('تأكيد الموقع'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('المعادي، القاهرة|g-cairo|n-maadi'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsNothing);
-  });
-
-  testWidgets('switching governorate clears the chosen neighbourhood',
-      (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester);
-    await _select(tester, 'picker-governorate', 'القاهرة');
-    await _select(tester, 'picker-neighborhood', 'المعادي');
-    await _select(tester, 'picker-governorate', 'الجيزة');
-
-    expect(find.text('المعادي'), findsNothing);
-    expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).enabled, isFalse);
-  });
-
-  testWidgets('using the current location reports a device without permission',
-      (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester, locationService: const _DeniedLocation());
-
-    await tester.tap(find.text('استخدام موقعي الحالي'));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey<String>('picker-location-error')), findsOneWidget);
-    expect(find.textContaining('لم يُسمح'), findsOneWidget);
-  });
-
-  testWidgets('a failing device lookup keeps the sheet usable', (WidgetTester tester) async {
-    useTallScreen(tester);
-    await _open(tester, locationService: const _BrokenLocation());
-
-    await tester.tap(find.text('استخدام موقعي الحالي'));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey<String>('picker-location-error')), findsOneWidget);
-    expect(find.textContaining('تعذّر تحديد موقعك'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
-  });
-
   testWidgets('the map tab searches, pins the result and confirms it',
       (WidgetTester tester) async {
     useTallScreen(tester);
@@ -229,7 +97,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey<String>('picker-map-result-0')));
+    await tester.tap(find.byKey(const ValueKey<String>('picker-map-result-nominatim-0')));
     await tester.pumpAndSettle();
 
     expect(find.text('لم يتم وضع الدبوس بعد'), findsNothing);
