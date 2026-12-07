@@ -9,7 +9,9 @@ import '../theme/app_spacing.dart';
 /// Marker glyph for a vehicle label, shared by the map and the tracking card.
 IconData vehicleIconFor(String? label) {
   final String value = (label ?? '').toLowerCase();
-  if (value.contains('موتوسيكل') || value.contains('سكوتر') || value.contains('دراجة')) {
+  if (value.contains('موتوسيكل') ||
+      value.contains('سكوتر') ||
+      value.contains('دراجة')) {
     return Icons.two_wheeler_rounded;
   }
   if (value.contains('تروسيكل') || value.contains('توك توك')) {
@@ -46,7 +48,8 @@ class MapCanvas extends StatefulWidget {
   final ({double lat, double lng})? captain;
   final List<GeoPoint> stops;
 
-  /// Decoded Directions polyline; when empty the pickup → stops → drop chain is used.
+  /// Decoded Directions polyline; when empty the pickup → stops → drop chain is
+  /// used.
   final List<GeoPoint> route;
   final double height;
   final bool interactive;
@@ -79,7 +82,8 @@ class _MapCanvasState extends State<MapCanvas> {
       ...widget.stops,
       if (widget.dropoff != null) widget.dropoff!,
     ];
-    final List<GeoPoint> source = widget.route.isNotEmpty ? widget.route : points;
+    final List<GeoPoint> source =
+        widget.route.isNotEmpty ? widget.route : points;
     return source
         .where((GeoPoint point) => point.isValid)
         .map((GeoPoint point) => LatLng(point.lat, point.lng))
@@ -92,7 +96,11 @@ class _MapCanvasState extends State<MapCanvas> {
     if (points.length < 2) return;
     final LatLngBounds bounds = LatLngBounds.fromPoints(points);
     _controller.fitCamera(
-      CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(48), maxZoom: 16),
+      CameraFit.bounds(
+        bounds: bounds,
+        padding: const EdgeInsets.all(48),
+        maxZoom: 16,
+      ),
     );
   }
 
@@ -105,6 +113,18 @@ class _MapCanvasState extends State<MapCanvas> {
         oldWidget.route.length != widget.route.length;
     if (changed) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
+    }
+    // A single moving pin (the picker's search result or tap) is not a route:
+    // `_fit` has nothing to fit, so centre the camera on it instead of leaving
+    // the rider staring at a different part of the city.
+    final GeoPoint? pin = widget.pickup;
+    if (oldWidget.pickup != widget.pickup &&
+        widget.dropoff == null &&
+        pin != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_ready) return;
+        _controller.move(LatLng(pin.lat, pin.lng), widget.zoom);
+      });
     }
   }
 
@@ -119,7 +139,14 @@ class _MapCanvasState extends State<MapCanvas> {
     final ThemeData theme = Theme.of(context);
     final List<Marker> markers = <Marker>[
       if (widget.pickup != null)
-        _marker(widget.pickup!, _MapDot(color: AppColors.primary, icon: Icons.trip_origin_rounded, label: 'الالتقاء')),
+        _marker(
+          widget.pickup!,
+          _MapDot(
+            color: AppColors.primary,
+            icon: Icons.trip_origin_rounded,
+            label: 'الالتقاء',
+          ),
+        ),
       for (int i = 0; i < widget.stops.length; i++)
         _marker(
           widget.stops[i],
@@ -138,7 +165,10 @@ class _MapCanvasState extends State<MapCanvas> {
           ),
         ),
       if (widget.dropoff != null)
-        _marker(widget.dropoff!, _MapDot(color: AppColors.danger, icon: Icons.place_rounded)),
+        _marker(
+          widget.dropoff!,
+          _MapDot(color: AppColors.danger, icon: Icons.place_rounded),
+        ),
       if (widget.captain != null && widget.captain!.lat != 0)
         _marker(
           GeoPoint(lat: widget.captain!.lat, lng: widget.captain!.lng),
@@ -165,7 +195,9 @@ class _MapCanvasState extends State<MapCanvas> {
                   WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
                 },
                 interactionOptions: InteractionOptions(
-                  flags: widget.interactive ? InteractiveFlag.all : InteractiveFlag.none,
+                  flags: widget.interactive
+                      ? InteractiveFlag.all
+                      : InteractiveFlag.none,
                 ),
                 onTap: widget.onTap == null
                     ? null
@@ -179,9 +211,12 @@ class _MapCanvasState extends State<MapCanvas> {
               ),
               children: <Widget>[
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.tawsila.app',
+                  urlTemplate:
+                      'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=YOUR_CARTO_API_KEY',
+                  subdomains: const <String>['a', 'b', 'c', 'd'],
+                  userAgentPackageName: 'com.tawsellni.app',
                   maxNativeZoom: 19,
+                  tileProvider: NetworkTileProvider(),
                 ),
                 if (_routePoints.length >= 2)
                   PolylineLayer(
@@ -232,7 +267,7 @@ class _MapCanvasState extends State<MapCanvas> {
                   borderRadius: AppRadius.pillAll,
                 ),
                 child: Text(
-                  '© OpenStreetMap contributors',
+                  '© OpenStreetMap contributors, © CARTO',
                   style: theme.textTheme.labelSmall?.copyWith(fontSize: 9),
                 ),
               ),
@@ -276,10 +311,15 @@ class _MapDot extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: Colors.white, width: 2),
             boxShadow: const <BoxShadow>[
-              BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+              BoxShadow(
+                color: Colors.black26,
+                blurRadius: 4,
+                offset: Offset(0, 2),
+              ),
             ],
           ),
-          child: child ?? Icon(icon ?? Icons.place_rounded, color: Colors.white, size: 18),
+          child: child ??
+              Icon(icon ?? Icons.place_rounded, color: Colors.white, size: 18),
         ),
         if (label != null)
           Container(
@@ -288,7 +328,11 @@ class _MapDot extends StatelessWidget {
               color: Colors.white,
               borderRadius: AppRadius.pillAll,
             ),
-            child: Text(label!, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8)),
+            child: Text(
+              label!,
+              style:
+                  Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8),
+            ),
           ),
       ],
     );
