@@ -1,49 +1,43 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../lifecycle/resume_listener.dart';
 import '../l10n/ux_strings.dart';
 import '../services/phonebook_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
-enum _PermissionChoice { retry, settings }
+/// What the refusal dialog offers: grant the permission in Settings, or leave.
+///
+/// There is deliberately no «إعادة المحاولة»: asking again after a denial never
+/// re-opens the system prompt, so the button only ever led to a dead end.
+enum _PermissionChoice { settings, cancel }
 
 /// Opens the phonebook and returns the chosen contact, or `null` when the
 /// rider cancels, shares no permission, or the phonebook has no numbers.
 ///
 /// The permission is handled here (not by the caller) so every screen that
-/// needs a phone number gets the same UX: «السماح» → system prompt, and a
-/// refusal always ends with an «فتح الإعدادات» button rather than a dead end.
+/// needs a phone number gets the same UX: ask → on refusal offer «فتح
+/// الإعدادات» → when the rider comes back from Settings the permission is
+/// re-checked and the phonebook opens, instead of the flow staying refused.
 Future<PhonebookContact?> showPhonebookPicker(
   BuildContext context, {
   PhonebookService service = const PhonebookService(),
 }) async {
-  bool granted;
-  try {
-    granted = await service.requestPermission();
-  } catch (_) {
-    granted = false;
-  }
+  bool granted = await _isGranted(service);
   if (!context.mounted) return null;
 
   if (!granted) {
     final _PermissionChoice? choice = await _askPermission(context);
-    if (!context.mounted || choice == null) return null;
-    if (choice == _PermissionChoice.settings) {
-      await service.openSettings();
+    if (!context.mounted ||
+        choice == null ||
+        choice == _PermissionChoice.cancel) {
       return null;
     }
-    bool retry = false;
-    try {
-      retry = await service.requestPermission();
-    } catch (_) {
-      retry = false;
-    }
-    if (!context.mounted) return null;
-    if (!retry) {
-      await service.openSettings();
-      return null;
-    }
+    granted = await _openSettingsAndWait(service);
+    if (!context.mounted || !granted) return null;
   }
 
   List<PhonebookContact> contacts = const <PhonebookContact>[];
@@ -81,6 +75,46 @@ Future<PhonebookContact?> showPhonebookPicker(
   );
 }
 
+/// `flutter_contacts` answers a plain bool and exposes no separate status call,
+/// so asking while the permission is already granted returns `true` without a
+/// prompt — which makes it double as the re-check after Settings.
+Future<bool> _isGranted(PhonebookService service) async {
+  try {
+    return await service.requestPermission();
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Opens the OS settings page and waits for the app to come back, then re-checks
+/// the permission, so granting it there continues the flow automatically.
+Future<bool> _openSettingsAndWait(PhonebookService service) async {
+  final Completer<bool> resumed = Completer<bool>();
+  final ResumeListener listener = ResumeListener(
+    onResume: () {
+      if (resumed.isCompleted) return;
+      unawaited(_isGranted(service).then((bool now) {
+        if (!resumed.isCompleted) resumed.complete(now);
+      }));
+    },
+  ).attach();
+  try {
+    final bool opened = await service.openSettings();
+    if (!opened && !resumed.isCompleted) {
+      // No settings screen to open (or it refused): check without waiting.
+      resumed.complete(await _isGranted(service));
+    }
+    return await resumed.future.timeout(
+      const Duration(minutes: 3),
+      onTimeout: () => false,
+    );
+  } catch (_) {
+    return false;
+  } finally {
+    listener.detach();
+  }
+}
+
 Future<_PermissionChoice?> _askPermission(BuildContext context) {
   return showDialog<_PermissionChoice>(
     context: context,
@@ -91,18 +125,15 @@ Future<_PermissionChoice?> _askPermission(BuildContext context) {
       actions: <Widget>[
         TextButton(
           key: const ValueKey<String>('phonebook-permission-cancel'),
-          onPressed: () => Navigator.of(dialogContext).pop(),
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(_PermissionChoice.cancel),
           child: Text(UxStrings.of(context, 'picker_cancel')),
         ),
-        TextButton(
-          key: const ValueKey<String>('phonebook-permission-settings'),
-          onPressed: () => Navigator.of(dialogContext).pop(_PermissionChoice.settings),
-          child: Text(UxStrings.of(context, 'phonebook_open_settings')),
-        ),
         FilledButton(
-          key: const ValueKey<String>('phonebook-permission-retry'),
-          onPressed: () => Navigator.of(dialogContext).pop(_PermissionChoice.retry),
-          child: Text(UxStrings.of(context, 'phonebook_retry')),
+          key: const ValueKey<String>('phonebook-permission-settings'),
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(_PermissionChoice.settings),
+          child: Text(UxStrings.of(context, 'phonebook_open_settings')),
         ),
       ],
     ),
@@ -142,9 +173,9 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
     return Container(
       key: const ValueKey<String>('phonebook-sheet'),
       height: MediaQuery.sizeOf(context).height * 0.8,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
@@ -183,7 +214,8 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
                   ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 ),
               ),
               AppSpacing.h8,
@@ -218,7 +250,8 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
                             subtitle: Text(
                               contact.phone,
                               textDirection: TextDirection.ltr,
-                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                              style:
+                                  AppTextStyles.caption11(AppColors.textSecondary),
                             ),
                             onTap: () => Navigator.of(context).pop(contact),
                           );
