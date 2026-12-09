@@ -1,5 +1,4 @@
 import json
-import os
 
 names = {}
 urls = {}
@@ -25,16 +24,19 @@ with open('/tmp/t.jsonl', encoding='utf-8', errors='replace') as handle:
         elif kind == 'error':
             errors.append(event.get('testID'))
 
-keys = ('Expected', 'Actual', 'Which', 'rror', 'xception', 'Found', 'timed out', 'was thrown')
-part = int(os.environ.get('PART', '0'))
-chunk = errors[part * 10:(part + 1) * 10]
-print('PART', part, 'TOTAL', len(errors))
-for test_id in chunk:
+out = ['FAIL COUNT %d' % len(errors), '']
+for test_id in errors:
+    out.append('## [' + urls.get(test_id, '?') + '] ' + names.get(test_id, '?'))
     lines = []
     for message in prints.get(test_id, []):
         for line in message.split('\n'):
             line = ' '.join(line.split())
-            if line and any(key in line for key in keys):
-                lines.append(line[:150])
-    print('- ' + urls.get(test_id, '?') + ' :: ' + names.get(test_id, '?')[:70])
-    print('  ' + ' | '.join(lines[:2]))
+            if line:
+                lines.append(line[:300])
+    for line in lines[:14]:
+        out.append('   ' + line)
+    out.append('')
+
+with open('diag-report.txt', 'w', encoding='utf-8') as handle:
+    handle.write('\n'.join(out))
+print('reported', len(errors))
