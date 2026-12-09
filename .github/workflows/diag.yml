@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [a, b]
+        part: ['0', '1', '2']
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -29,44 +29,4 @@ jobs:
           PART: ${{ matrix.part }}
         run: |
           flutter test --reporter json > /tmp/t.jsonl || true
-          python3 - <<'PY'
-          import json
-          import os
-
-          names = {}
-          urls = {}
-          prints = {}
-          errors = []
-          with open('/tmp/t.jsonl', encoding='utf-8', errors='replace') as handle:
-              for raw in handle:
-                  raw = raw.strip()
-                  if not raw.startswith('{'):
-                      continue
-                  try:
-                      event = json.loads(raw)
-                  except Exception:
-                      continue
-                  kind = event.get('type')
-                  if kind == 'testStart':
-                      test = event.get('test') or {}
-                      names[test.get('id')] = test.get('name') or ''
-                      urls[test.get('id')] = (test.get('url') or '').split('/')[-1]
-                  elif kind == 'print':
-                      prints.setdefault(event.get('testID'), []).append(event.get('message') or '')
-                  elif kind == 'error':
-                      errors.append(event.get('testID'))
-
-          keys = ['Expected', 'Actual', 'Which', 'rror', 'xception', 'Found', 'timed out', 'was thrown', 'overflowed']
-          print('FAIL COUNT', len(errors))
-          part = os.environ.get('PART', 'a')
-          chunk = errors[:15] if part == 'a' else errors[15:]
-          for test_id in chunk:
-              lines = []
-              for message in prints.get(test_id, []):
-                  for line in message.split('\n'):
-                      line = ' '.join(line.split())
-                      if line and any(key in line for key in keys):
-                          lines.append(line[:190])
-              print('## [' + urls.get(test_id, '?') + '] ' + names.get(test_id, '?')[:90])
-              print('   ' + ' | '.join(lines[:4]))
-          PY
+          python3 tools/diag_digest.py
