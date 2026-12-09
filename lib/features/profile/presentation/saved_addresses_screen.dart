@@ -1,8 +1,5 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
@@ -11,114 +8,16 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../../rides/presentation/widgets/location_picker_sheet.dart';
+import '../data/saved_addresses_store.dart';
 
-/// One saved address: the name the rider gave it, the map label, and — when the
-/// rider picked it on the map — the coordinates used to prefill a booking.
-class SavedAddress {
-  const SavedAddress({required this.label, required this.address, this.lat, this.lng});
-
-  final String label;
-  final String address;
-  final double? lat;
-  final double? lng;
-
-  bool get hasCoordinates => lat != null && lng != null;
-
-  SavedAddress copyWith({String? label, String? address, double? lat, double? lng}) => SavedAddress(
-        label: label ?? this.label,
-        address: address ?? this.address,
-        lat: lat ?? this.lat,
-        lng: lng ?? this.lng,
-      );
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        'label': label,
-        'address': address,
-        if (lat != null) 'lat': lat,
-        if (lng != null) 'lng': lng,
-      };
-
-  /// Tolerant: a row written by an older build has no coordinates, and the card
-  /// then shows the text only.
-  factory SavedAddress.fromJson(Map<String, dynamic> json) => SavedAddress(
-        label: json['label']?.toString() ?? '',
-        address: json['address']?.toString() ?? '',
-        lat: json['lat'] is num ? (json['lat'] as num).toDouble() : null,
-        lng: json['lng'] is num ? (json['lng'] as num).toDouble() : null,
-      );
-}
-
-/// Offline-first saved addresses (device storage) used to prefill pickup/drop-off.
-class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
-  SavedAddressesController() : super(const <SavedAddress>[]) {
-    _load();
-  }
-
-  static const String _key = 'saved_addresses';
-
-  Future<void> _load() async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? raw = prefs.getString(_key);
-      if (raw == null || !mounted) return;
-      final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
-      final List<SavedAddress> stored = decoded
-          .map((dynamic item) =>
-              SavedAddress.fromJson(Map<String, dynamic>.from(item as Map<dynamic, dynamic>)))
-          .toList();
-      if (!mounted) return;
-      // A save that landed while the read was in flight must not be dropped.
-      final List<SavedAddress> merged = <SavedAddress>[...stored];
-      for (final SavedAddress address in state) {
-        final bool known = merged.any((SavedAddress other) =>
-            other.label == address.label && other.address == address.address);
-        if (!known) merged.add(address);
-      }
-      state = merged;
-    } catch (_) {
-      if (mounted && state.isEmpty) state = const <SavedAddress>[];
-    }
-  }
-
-  /// Adds the address. A second address with the same name replaces the first,
-  /// so «المنزل» is one card and never two.
-  Future<void> add(SavedAddress address) async {
-    if (!mounted) return;
-    state = <SavedAddress>[
-      for (final SavedAddress other in state)
-        if (other.label != address.label) other,
-      address,
-    ];
-    await _persist();
-  }
-
-  Future<void> remove(int index) async {
-    if (!mounted || index < 0 || index >= state.length) return;
-    final List<SavedAddress> next = List<SavedAddress>.of(state)..removeAt(index);
-    state = next;
-    await _persist();
-  }
-
-  Future<void> _persist() async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, jsonEncode(state.map((SavedAddress a) => a.toJson()).toList()));
-    } catch (_) {
-      // The card stays on screen; the next save tries again.
-    }
-  }
-}
-
-final StateNotifierProvider<SavedAddressesController, List<SavedAddress>> savedAddressesProvider =
-    StateNotifierProvider<SavedAddressesController, List<SavedAddress>>(
-  (ref) => SavedAddressesController(),
-);
+// Kept for code that still imports the model and the provider from this file.
+export '../data/saved_addresses_store.dart' show SavedAddress, savedAddressesProvider;
 
 class SavedAddressesScreen extends ConsumerWidget {
   const SavedAddressesScreen({super.key});
 
-  /// Pick the place on the map first, then name it. A saved address without a
-  /// point cannot prefill a booking, so the map is the first step.
+  /// Pick the place on the map first, then name it. The map gives the
+  /// coordinates that prefill a booking later.
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final RidePlace? place = await showRideLocationPicker(
       context,
