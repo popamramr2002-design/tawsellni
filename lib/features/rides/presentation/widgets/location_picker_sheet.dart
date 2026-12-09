@@ -14,8 +14,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/map_canvas.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
-import '../../../profile/presentation/saved_addresses_screen.dart'
-    show SavedAddress, savedAddressesProvider;
+import '../../../profile/data/saved_addresses_store.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
@@ -355,8 +354,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   }
 
   /// Opens the saved addresses («العناوين المحفوظة») and drops the pin on the
-  /// chosen one. Old entries carry no coordinates, so the address text is
-  /// geocoded first; the rider can still move the pin afterwards.
+  /// chosen one. See [_pinSavedAddress].
   Future<void> _openSavedPlaces() async {
     final List<SavedAddress> saved = ref.read(savedAddressesProvider);
     if (saved.isEmpty) {
@@ -376,8 +374,30 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     await _pinSavedAddress(choice);
   }
 
+  /// Drops the pin on a saved address.
+  ///
+  /// The stored coordinates go straight to the map, so the pin lands where the
+  /// rider saved it and no network call is needed. Only an entry written by an
+  /// older build has no coordinates; its text is then geocoded as a fallback.
   Future<void> _pinSavedAddress(SavedAddress address) async {
-    final String query = address.address.trim().isEmpty ? address.label : address.address;
+    final double? lat = address.lat;
+    final double? lng = address.lng;
+    final String savedLabel =
+        address.address.trim().isEmpty ? address.label : address.address;
+
+    if (lat != null && lng != null) {
+      setState(() {
+        _searching = false;
+        _results = const <SearchResult>[];
+        _error = null;
+        _pinned = GeoPoint(lat: lat, lng: lng, address: savedLabel);
+        _pinnedAddress = savedLabel;
+        _search.text = savedLabel;
+      });
+      return;
+    }
+
+    final String query = savedLabel.trim().isEmpty ? address.label : savedLabel;
     setState(() {
       _searching = true;
       _error = null;
@@ -393,7 +413,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         return;
       }
       final SearchResult first = found.first;
-      final String label = first.displayName.isEmpty ? address.address : first.displayName;
+      final String label = first.displayName.isEmpty ? savedLabel : first.displayName;
       setState(() {
         _searching = false;
         _results = const <SearchResult>[];
