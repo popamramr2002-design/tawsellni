@@ -5,51 +5,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_exception.dart';
-import '../../../core/services/saved_places_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../../rides/presentation/widgets/location_picker_sheet.dart';
 
-/// One shortcut the rider keeps: a name («المنزل»، «العمل»…) plus the point the
-/// map returned. `lat`/`lng` are nullable only so an entry written by an older
-/// build still loads.
+/// One saved address: the name the rider gave it, the map label, and — when the
+/// rider picked it on the map — the coordinates used to prefill a booking.
 class SavedAddress {
-  const SavedAddress({
-    required this.label,
-    required this.address,
-    this.lat,
-    this.lng,
-  });
+  const SavedAddress({required this.label, required this.address, this.lat, this.lng});
 
   final String label;
   final String address;
   final double? lat;
   final double? lng;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        'label': label,
-        'address': address,
-        'lat': lat,
-        'lng': lng,
-      };
+  bool get hasCoordinates => lat != null && lng != null;
 
-  factory SavedAddress.fromJson(Map<String, dynamic> json) => SavedAddress(
-        label: json['label']?.toString() ?? '',
-        address: json['address']?.toString() ?? '',
-        lat: (json['lat'] as num?)?.toDouble(),
-        lng: (json['lng'] as num?)?.toDouble(),
-      );
-
-  /// «المنزل» can move: a second save with the same name replaces the first.
-  SavedAddress copyWith({String? label, String? address, double? lat, double? lng}) =>
-      SavedAddress(
+  SavedAddress copyWith({String? label, String? address, double? lat, double? lng}) => SavedAddress(
         label: label ?? this.label,
         address: address ?? this.address,
         lat: lat ?? this.lat,
         lng: lng ?? this.lng,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'label': label,
+        'address': address,
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
+      };
+
+  /// Tolerant: a row written by an older build has no coordinates, and the card
+  /// then shows the text only.
+  factory SavedAddress.fromJson(Map<String, dynamic> json) => SavedAddress(
+        label: json['label']?.toString() ?? '',
+        address: json['address']?.toString() ?? '',
+        lat: json['lat'] is num ? (json['lat'] as num).toDouble() : null,
+        lng: json['lng'] is num ? (json['lng'] as num).toDouble() : null,
       );
 }
 
@@ -65,30 +59,40 @@ class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final String? raw = prefs.getString(_key);
-      if (raw == null || raw.isEmpty) return;
+      if (raw == null || !mounted) return;
       final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
       final List<SavedAddress> stored = decoded
           .map((dynamic item) =>
               SavedAddress.fromJson(Map<String, dynamic>.from(item as Map<dynamic, dynamic>)))
           .toList();
-      // A place saved while this read was in flight must survive it.
-      state = <SavedAddress>[...stored, ...state];
+      if (!mounted) return;
+      // A save that landed while the read was in flight must not be dropped.
+      final List<SavedAddress> merged = <SavedAddress>[...stored];
+      for (final SavedAddress address in state) {
+        final bool known = merged.any((SavedAddress other) =>
+            other.label == address.label && other.address == address.address);
+        if (!known) merged.add(address);
+      }
+      state = merged;
     } catch (_) {
-      // A corrupt entry or no plugin: keep whatever is already in memory.
+      if (mounted && state.isEmpty) state = const <SavedAddress>[];
     }
   }
 
+  /// Adds the address. A second address with the same name replaces the first,
+  /// so «المنزل» is one card and never two.
   Future<void> add(SavedAddress address) async {
-    final List<SavedAddress> next = <SavedAddress>[
+    if (!mounted) return;
+    state = <SavedAddress>[
+      for (final SavedAddress other in state)
+        if (other.label != address.label) other,
       address,
-      ...state.where((SavedAddress a) => a.label != address.label),
     ];
-    state = next;
     await _persist();
   }
 
   Future<void> remove(int index) async {
-    if (index < 0 || index >= state.length) return;
+    if (!mounted || index < 0 || index >= state.length) return;
     final List<SavedAddress> next = List<SavedAddress>.of(state)..removeAt(index);
     state = next;
     await _persist();
@@ -99,7 +103,7 @@ class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, jsonEncode(state.map((SavedAddress a) => a.toJson()).toList()));
     } catch (_) {
-      // Storage unavailable: the list still shows for this session.
+      // The card stays on screen; the next save tries again.
     }
   }
 }
@@ -112,11 +116,8 @@ final StateNotifierProvider<SavedAddressesController, List<SavedAddress>> savedA
 class SavedAddressesScreen extends ConsumerWidget {
   const SavedAddressesScreen({super.key});
 
-  static const String screenKey = 'saved-addresses-screen';
-
-  /// Two steps, in this order: pick the point on the map, then name it. The
-  /// name is the card and the coordinate is what the next booking reuses, so a
-  /// save stores both — nothing closes on an empty name.
+  /// Pick the place on the map first, then name it. A saved address without a
+  /// point cannot prefill a booking, so the map is the first step.
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final RidePlace? place = await showRideLocationPicker(
       context,
@@ -127,35 +128,22 @@ class SavedAddressesScreen extends ConsumerWidget {
 
     final String? label = await showDialog<String>(
       context: context,
-      builder: (BuildContext dialogContext) => _LabelDialog(address: place.label),
+      builder: (BuildContext dialogContext) => const _LabelDialog(),
     );
     if (label == null || !context.mounted) return;
 
     await ref.read(savedAddressesProvider.notifier).add(
-          SavedAddress(
-            label: label,
-            address: place.label,
-            lat: place.lat,
-            lng: place.lng,
-          ),
+          SavedAddress(label: label, address: place.label, lat: place.lat, lng: place.lng),
         );
-    if (context.mounted) showAppSnack(context, 'تم حفظ $label');
-  }
-
-  Future<void> _remove(BuildContext context, WidgetRef ref, int index) async {
-    final List<SavedAddress> before = ref.read(savedAddressesProvider);
-    if (index < 0 || index >= before.length) return;
-    final String label = before[index].label;
-    await ref.read(savedAddressesProvider.notifier).remove(index);
-    if (context.mounted) showAppSnack(context, 'تم حذف $label');
+    if (context.mounted) showAppSnack(context, 'تم حفظ العنوان');
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final List<SavedAddress> addresses = ref.watch(savedAddressesProvider);
+    final ThemeData theme = Theme.of(context);
 
     return Scaffold(
-      key: const ValueKey<String>(SavedAddressesScreen.screenKey),
       appBar: AppBar(title: const Text('العناوين المحفوظة')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _add(context, ref),
@@ -165,41 +153,40 @@ class SavedAddressesScreen extends ConsumerWidget {
       body: addresses.isEmpty
           ? StateViews.empty(
               title: 'لا توجد عناوين محفوظة',
-              message: 'حدد بيتك ومكان عملك على الخريطة لتسريع طلبك في المرات القادمة.',
+              message: 'احفظ بيتك ومكان عملك لتسريع طلبك في المرات القادمة.',
               icon: Icons.bookmark_border_rounded,
               actionLabel: 'إضافة عنوان',
               onAction: () => _add(context, ref),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md, AppSpacing.md, AppSpacing.md, 96),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 96),
               itemCount: addresses.length,
               separatorBuilder: (_, __) => AppSpacing.h8,
               itemBuilder: (BuildContext context, int index) => AppCard(
                 key: ValueKey<String>('saved-address-$index'),
                 child: Row(
                   children: <Widget>[
-                    Icon(_iconOf(addresses[index].label), color: AppColors.primary),
+                    Icon(Icons.location_on_rounded, color: AppColors.primary),
                     AppSpacing.w12,
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(addresses[index].label, style: AppTextStyles.h4(AppColors.textPrimary)),
-                          const SizedBox(height: 2),
-                          Text(
-                            _subtitleOf(addresses[index]),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption11(AppColors.textSecondary),
-                          ),
+                          Text(addresses[index].label, style: theme.textTheme.titleSmall),
+                          Text(addresses[index].address, style: theme.textTheme.bodySmall),
+                          if (addresses[index].hasCoordinates)
+                            Text(
+                              '${addresses[index].lat!.toStringAsFixed(5)}, '
+                              '${addresses[index].lng!.toStringAsFixed(5)}',
+                              textDirection: TextDirection.ltr,
+                              style: theme.textTheme.labelSmall,
+                            ),
                         ],
                       ),
                     ),
                     IconButton(
                       key: ValueKey<String>('saved-address-delete-$index'),
-                      tooltip: 'حذف',
-                      onPressed: () => _remove(context, ref, index),
+                      onPressed: () => ref.read(savedAddressesProvider.notifier).remove(index),
                       icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                     ),
                   ],
@@ -208,29 +195,11 @@ class SavedAddressesScreen extends ConsumerWidget {
             ),
     );
   }
-
-  IconData _iconOf(String label) {
-    if (label == SavedPlacesService.homeLabel) return Icons.home_rounded;
-    if (label == SavedPlacesService.workLabel) return Icons.work_rounded;
-    return Icons.location_on_rounded;
-  }
-
-  String _subtitleOf(SavedAddress place) {
-    final String address = place.address.trim();
-    if (address.isNotEmpty) return address;
-    final double? lat = place.lat;
-    final double? lng = place.lng;
-    if (lat == null || lng == null) return 'بدون إحداثيات';
-    return '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
-  }
 }
 
-/// Names the picked point. «المنزل» and «العمل» are one tap; anything else is
-/// typed, and an empty name never closes the dialog.
+/// Asks for the card name: the two labels riders use most, plus a free field.
 class _LabelDialog extends StatefulWidget {
-  const _LabelDialog({required this.address});
-
-  final String address;
+  const _LabelDialog();
 
   @override
   State<_LabelDialog> createState() => _LabelDialogState();
@@ -246,20 +215,13 @@ class _LabelDialogState extends State<_LabelDialog> {
     super.dispose();
   }
 
-  void _quick(String value) {
-    setState(() {
-      _label.text = value;
-      _error = null;
-    });
-  }
-
-  void _submit() {
-    final String value = _label.text.trim();
-    if (value.isEmpty) {
-      setState(() => _error = 'اكتب اسم العنوان (بيت، عمل…)');
+  void _save() {
+    final String name = _label.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'أدخل اسم العنوان');
       return;
     }
-    Navigator.of(context).pop(value);
+    Navigator.of(context).pop(name);
   }
 
   @override
@@ -268,27 +230,19 @@ class _LabelDialogState extends State<_LabelDialog> {
       title: const Text('اسم العنوان'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            widget.address,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.caption11(AppColors.textSecondary),
-          ),
-          AppSpacing.h12,
           Wrap(
             spacing: AppSpacing.s8,
             children: <Widget>[
               ActionChip(
                 key: const ValueKey<String>('saved-address-label-home'),
                 label: const Text('المنزل'),
-                onPressed: () => _quick(SavedPlacesService.homeLabel),
+                onPressed: () => Navigator.of(context).pop('المنزل'),
               ),
               ActionChip(
                 key: const ValueKey<String>('saved-address-label-work'),
                 label: const Text('العمل'),
-                onPressed: () => _quick(SavedPlacesService.workLabel),
+                onPressed: () => Navigator.of(context).pop('العمل'),
               ),
             ],
           ),
@@ -297,17 +251,19 @@ class _LabelDialogState extends State<_LabelDialog> {
             key: const ValueKey<String>('saved-address-label-field'),
             controller: _label,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'الاسم',
-              hintText: 'بيت العائلة، النادي…',
-            ),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: const InputDecoration(labelText: 'اسم مخصص (بيت، عمل...)'),
           ),
           if (_error != null) ...<Widget>[
             AppSpacing.h8,
-            Text(
-              _error!,
-              key: const ValueKey<String>('saved-address-label-error'),
-              style: AppTextStyles.caption11(AppColors.danger),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                _error!,
+                key: const ValueKey<String>('saved-address-label-error'),
+                style: AppTextStyles.caption11(AppColors.danger),
+              ),
             ),
           ],
         ],
@@ -320,7 +276,7 @@ class _LabelDialogState extends State<_LabelDialog> {
         ),
         FilledButton(
           key: const ValueKey<String>('saved-address-save'),
-          onPressed: _submit,
+          onPressed: _save,
           child: const Text('حفظ'),
         ),
       ],
