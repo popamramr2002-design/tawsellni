@@ -14,6 +14,8 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/map_canvas.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
+import '../../../profile/presentation/saved_addresses_screen.dart'
+    show SavedAddress, savedAddressesProvider;
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
@@ -26,9 +28,9 @@ enum LocationPickerMode { any, intra, inter }
 
 /// Opens the location picker and returns the chosen place, or `null` on dismiss.
 ///
-/// One view only: an instant search field (Nominatim suggestions from three
-/// characters), the OpenStreetMap canvas, and the pin. Tapping the map or a
-/// suggestion moves the map and drops the pin; «تأكيد الموقع» returns the pin.
+/// One view: an instant search field (Nominatim suggestions from three
+/// characters), the OpenStreetMap canvas, the pin, and the saved addresses the
+/// rider already stored (one tap drops the pin on them).
 Future<RidePlace?> showRideLocationPicker(
   BuildContext context, {
   required String title,
@@ -59,8 +61,7 @@ class _LocationPickerSheet extends ConsumerStatefulWidget {
   final AddressSearchService? searchService;
 
   @override
-  ConsumerState<_LocationPickerSheet> createState() =>
-      _LocationPickerSheetState();
+  ConsumerState<_LocationPickerSheet> createState() => _LocationPickerSheetState();
 }
 
 class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
@@ -182,6 +183,13 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                   label: 'استخدام موقعي الحالي',
                   icon: Icons.my_location_rounded,
                   onPressed: _locating ? null : _useCurrentLocation,
+                ),
+                AppSpacing.h8,
+                SecondaryButton(
+                  key: const ValueKey<String>('picker-saved-places'),
+                  label: 'عرض المواقع المحفوظة',
+                  icon: Icons.bookmark_rounded,
+                  onPressed: _openSavedPlaces,
                 ),
                 AppSpacing.h12,
                 PrimaryButton(
@@ -344,6 +352,62 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       _pinnedAddress = point.address;
     });
     await _describe(point);
+  }
+
+  /// Opens the saved addresses («العناوين المحفوظة») and drops the pin on the
+  /// chosen one. Old entries carry no coordinates, so the address text is
+  /// geocoded first; the rider can still move the pin afterwards.
+  Future<void> _openSavedPlaces() async {
+    final List<SavedAddress> saved = ref.read(savedAddressesProvider);
+    if (saved.isEmpty) {
+      setState(() {
+        _error = 'لا توجد عناوين محفوظة — أضفها من «العناوين المحفوظة» في حسابك.';
+      });
+      return;
+    }
+    _searchFocus.unfocus();
+    final SavedAddress? choice = await showModalBottomSheet<SavedAddress>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) => _SavedPlacesSheet(addresses: saved),
+    );
+    if (choice == null || !mounted) return;
+    await _pinSavedAddress(choice);
+  }
+
+  Future<void> _pinSavedAddress(SavedAddress address) async {
+    final String query = address.address.trim().isEmpty ? address.label : address.address;
+    setState(() {
+      _searching = true;
+      _error = null;
+    });
+    try {
+      final List<SearchResult> found = await _searchService.searchOnce(query);
+      if (!mounted) return;
+      if (found.isEmpty) {
+        setState(() {
+          _searching = false;
+          _error = 'تعذّر تحديد «${address.label}» على الخريطة — حرّك الدبوس يدويًا.';
+        });
+        return;
+      }
+      final SearchResult first = found.first;
+      final String label = first.displayName.isEmpty ? address.address : first.displayName;
+      setState(() {
+        _searching = false;
+        _results = const <SearchResult>[];
+        _pinned = GeoPoint(lat: first.lat, lng: first.lng, address: label);
+        _pinnedAddress = label;
+        _search.text = label;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _error = 'تعذّر تحميل «${address.label}» الآن — حرّك الدبوس على الخريطة.';
+      });
+    }
   }
 
   /// Reverse-geocodes the pin so the booking shows a street, not a pair of
@@ -549,5 +613,77 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       ),
     );
     return open ?? false;
+  }
+}
+
+/// The saved addresses as a short list; tapping one returns it to the picker.
+class _SavedPlacesSheet extends StatelessWidget {
+  const _SavedPlacesSheet({required this.addresses});
+
+  final List<SavedAddress> addresses;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('saved-places-sheet'),
+      height: MediaQuery.sizeOf(context).height * 0.55,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              AppSpacing.h12,
+              Text(
+                'المواقع المحفوظة',
+                key: const ValueKey<String>('saved-places-title'),
+                style: AppTextStyles.h3(AppColors.textPrimary),
+              ),
+              AppSpacing.h12,
+              Expanded(
+                child: ListView.separated(
+                  itemCount: addresses.length,
+                  separatorBuilder: (BuildContext context, int index) => const Divider(height: 1),
+                  itemBuilder: (BuildContext context, int index) {
+                    final SavedAddress address = addresses[index];
+                    return ListTile(
+                      key: ValueKey<String>('saved-place-$index'),
+                      leading: Icon(Icons.bookmark_rounded, color: AppColors.primary),
+                      title: Text(
+                        address.label,
+                        style: AppTextStyles.body13(AppColors.textPrimary),
+                      ),
+                      subtitle: Text(
+                        address.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                      ),
+                      trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+                      onTap: () => Navigator.of(context).pop(address),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
