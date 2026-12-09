@@ -1,0 +1,52 @@
+name: diag
+
+on:
+  push:
+    branches: [diag]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: collect failures
+        run: |
+          flutter test --reporter json > /tmp/t.jsonl || true
+          python3 - <<'PY'
+          import json
+          names = {}
+          urls = {}
+          fails = []
+          with open('/tmp/t.jsonl', encoding='utf-8', errors='replace') as handle:
+              for raw in handle:
+                  raw = raw.strip()
+                  if not raw.startswith('{'):
+                      continue
+                  try:
+                      event = json.loads(raw)
+                  except Exception:
+                      continue
+                  kind = event.get('type')
+                  if kind == 'testStart':
+                      test = event.get('test') or {}
+                      names[test.get('id')] = test.get('name') or ''
+                      urls[test.get('id')] = (test.get('url') or '').split('/')[-1]
+                  elif kind == 'error':
+                      parts = [p.strip() for p in (event.get('error') or '').split('\n') if p.strip()]
+                      fails.append((urls.get(event.get('testID'), '?'), names.get(event.get('testID'), '?'), ' / '.join(parts)[:280]))
+          print('FAIL COUNT', len(fails))
+          for url, name, message in fails:
+              print('## [' + url + '] ' + name)
+              print('   ' + message)
+          PY
