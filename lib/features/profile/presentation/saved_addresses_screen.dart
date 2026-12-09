@@ -3,40 +3,57 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/config/app_config.dart';
-import '../../../core/config/environment.dart';
 import '../../../core/errors/app_exception.dart';
-import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/saved_places_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../auth/presentation/providers/auth_controller.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../../rides/presentation/widgets/location_picker_sheet.dart';
 
-/// Legacy device-only shortcut (label + free text, no coordinates).
-///
-/// Kept so older callers keep compiling; the screen below stores through
-/// [SavedPlacesService], which also keeps `lat`/`lng` and syncs to
-/// `public.saved_places` for a signed-in rider.
+/// One shortcut the rider keeps: a name («المنزل»، «العمل»…) plus the point the
+/// map returned. `lat`/`lng` are nullable only so an entry written by an older
+/// build still loads.
 class SavedAddress {
-  const SavedAddress({required this.label, required this.address});
+  const SavedAddress({
+    required this.label,
+    required this.address,
+    this.lat,
+    this.lng,
+  });
 
   final String label;
   final String address;
+  final double? lat;
+  final double? lng;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{'label': label, 'address': address};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'label': label,
+        'address': address,
+        'lat': lat,
+        'lng': lng,
+      };
 
   factory SavedAddress.fromJson(Map<String, dynamic> json) => SavedAddress(
         label: json['label']?.toString() ?? '',
         address: json['address']?.toString() ?? '',
+        lat: (json['lat'] as num?)?.toDouble(),
+        lng: (json['lng'] as num?)?.toDouble(),
+      );
+
+  /// «المنزل» can move: a second save with the same name replaces the first.
+  SavedAddress copyWith({String? label, String? address, double? lat, double? lng}) =>
+      SavedAddress(
+        label: label ?? this.label,
+        address: address ?? this.address,
+        lat: lat ?? this.lat,
+        lng: lng ?? this.lng,
       );
 }
 
+/// Offline-first saved addresses (device storage) used to prefill pickup/drop-off.
 class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
   SavedAddressesController() : super(const <SavedAddress>[]) {
     _load();
@@ -48,33 +65,42 @@ class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();
       final String? raw = prefs.getString(_key);
-      if (raw == null) return;
+      if (raw == null || raw.isEmpty) return;
       final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
       final List<SavedAddress> stored = decoded
           .map((dynamic item) =>
               SavedAddress.fromJson(Map<String, dynamic>.from(item as Map<dynamic, dynamic>)))
           .toList();
-      // A place added while the read was in flight must survive it.
+      // A place saved while this read was in flight must survive it.
       state = <SavedAddress>[...stored, ...state];
     } catch (_) {
-      // Keep whatever is already in memory.
+      // A corrupt entry or no plugin: keep whatever is already in memory.
     }
   }
 
   Future<void> add(SavedAddress address) async {
-    state = <SavedAddress>[...state, address];
+    final List<SavedAddress> next = <SavedAddress>[
+      address,
+      ...state.where((SavedAddress a) => a.label != address.label),
+    ];
+    state = next;
     await _persist();
   }
 
   Future<void> remove(int index) async {
+    if (index < 0 || index >= state.length) return;
     final List<SavedAddress> next = List<SavedAddress>.of(state)..removeAt(index);
     state = next;
     await _persist();
   }
 
   Future<void> _persist() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode(state.map((SavedAddress a) => a.toJson()).toList()));
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, jsonEncode(state.map((SavedAddress a) => a.toJson()).toList()));
+    } catch (_) {
+      // Storage unavailable: the list still shows for this session.
+    }
   }
 }
 
@@ -83,49 +109,14 @@ final StateNotifierProvider<SavedAddressesController, List<SavedAddress>> savedA
   (ref) => SavedAddressesController(),
 );
 
-/// Server-backed saved places: `saved_places` when a rider is signed in, the
-/// device cache otherwise (demo mode, offline).
-final Provider<SavedPlacesService> savedPlacesServiceProvider =
-    Provider<SavedPlacesService>((Ref ref) {
-  final SupabaseClient? client = ref.watch(supabaseClientProvider);
-  final String? userId = ref.watch(currentUserProvider)?.id;
-  if (!EnvironmentConfig.useBackend ||
-      AppConfig.demoMode ||
-      client == null ||
-      userId == null) {
-    return const SavedPlacesService();
-  }
-  return SavedPlacesService(client: client, userId: userId);
-});
-
-/// The list the screen renders. Every write returns the new list, so the cards
-/// appear as soon as the store accepted the place.
-class SavedPlacesController extends AsyncNotifier<List<SavedPlace>> {
-  @override
-  Future<List<SavedPlace>> build() => ref.watch(savedPlacesServiceProvider).load();
-
-  Future<void> add(SavedPlace place) async {
-    final List<SavedPlace> next = await ref.read(savedPlacesServiceProvider).upsert(place);
-    state = AsyncData<List<SavedPlace>>(next);
-  }
-
-  Future<void> remove(String label) async {
-    final List<SavedPlace> next = await ref.read(savedPlacesServiceProvider).remove(label);
-    state = AsyncData<List<SavedPlace>>(next);
-  }
-}
-
-final AsyncNotifierProvider<SavedPlacesController, List<SavedPlace>> savedPlacesProvider =
-    AsyncNotifierProvider<SavedPlacesController, List<SavedPlace>>(SavedPlacesController.new);
-
 class SavedAddressesScreen extends ConsumerWidget {
   const SavedAddressesScreen({super.key});
 
   static const String screenKey = 'saved-addresses-screen';
 
-  /// Two steps, in this order: pick the point on the map, then name it.
-  /// The name is what makes the card («المنزل»، «العمل»…) and the coordinate
-  /// is what makes the next booking faster, so both are stored.
+  /// Two steps, in this order: pick the point on the map, then name it. The
+  /// name is the card and the coordinate is what the next booking reuses, so a
+  /// save stores both — nothing closes on an empty name.
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final RidePlace? place = await showRideLocationPicker(
       context,
@@ -140,28 +131,28 @@ class SavedAddressesScreen extends ConsumerWidget {
     );
     if (label == null || !context.mounted) return;
 
-    try {
-      await ref.read(savedPlacesProvider.notifier).add(
-            SavedPlace(label: label, lat: place.lat, lng: place.lng, address: place.label),
-          );
-      if (context.mounted) showAppSnack(context, 'تم حفظ $label');
-    } catch (error) {
-      if (context.mounted) showAppSnack(context, AppErrors.message(error), error: true);
-    }
+    await ref.read(savedAddressesProvider.notifier).add(
+          SavedAddress(
+            label: label,
+            address: place.label,
+            lat: place.lat,
+            lng: place.lng,
+          ),
+        );
+    if (context.mounted) showAppSnack(context, 'تم حفظ $label');
   }
 
-  Future<void> _remove(BuildContext context, WidgetRef ref, String label) async {
-    try {
-      await ref.read(savedPlacesProvider.notifier).remove(label);
-      if (context.mounted) showAppSnack(context, 'تم حذف $label');
-    } catch (error) {
-      if (context.mounted) showAppSnack(context, AppErrors.message(error), error: true);
-    }
+  Future<void> _remove(BuildContext context, WidgetRef ref, int index) async {
+    final List<SavedAddress> before = ref.read(savedAddressesProvider);
+    if (index < 0 || index >= before.length) return;
+    final String label = before[index].label;
+    await ref.read(savedAddressesProvider.notifier).remove(index);
+    if (context.mounted) showAppSnack(context, 'تم حذف $label');
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<SavedPlace>> places = ref.watch(savedPlacesProvider);
+    final List<SavedAddress> addresses = ref.watch(savedAddressesProvider);
 
     return Scaffold(
       key: const ValueKey<String>(SavedAddressesScreen.screenKey),
@@ -171,59 +162,50 @@ class SavedAddressesScreen extends ConsumerWidget {
         icon: const Icon(Icons.add_location_alt_rounded),
         label: const Text('إضافة'),
       ),
-      body: places.when(
-        loading: () => StateViews.loading(label: 'جارٍ تحميل العناوين…'),
-        error: (Object error, _) => Center(
-          child: ErrorView(
-            message: AppErrors.message(error),
-            onRetry: () => ref.invalidate(savedPlacesProvider),
-          ),
-        ),
-        data: (List<SavedPlace> list) => list.isEmpty
-            ? StateViews.empty(
-                title: 'لا توجد عناوين محفوظة',
-                message: 'حدد بيتك ومكان عملك على الخريطة لتسريع طلبك في المرات القادمة.',
-                icon: Icons.bookmark_border_rounded,
-                actionLabel: 'إضافة عنوان',
-                onAction: () => _add(context, ref),
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md, AppSpacing.md, AppSpacing.md, 96),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => AppSpacing.h8,
-                itemBuilder: (BuildContext context, int index) => AppCard(
-                  key: ValueKey<String>('saved-place-${list[index].label}'),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(_iconOf(list[index].label), color: AppColors.primary),
-                      AppSpacing.w12,
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(list[index].label, style: AppTextStyles.h4(AppColors.textPrimary)),
-                            const SizedBox(height: 2),
-                            Text(
-                              _subtitleOf(list[index]),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.caption11(AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
+      body: addresses.isEmpty
+          ? StateViews.empty(
+              title: 'لا توجد عناوين محفوظة',
+              message: 'حدد بيتك ومكان عملك على الخريطة لتسريع طلبك في المرات القادمة.',
+              icon: Icons.bookmark_border_rounded,
+              actionLabel: 'إضافة عنوان',
+              onAction: () => _add(context, ref),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md, AppSpacing.md, AppSpacing.md, 96),
+              itemCount: addresses.length,
+              separatorBuilder: (_, __) => AppSpacing.h8,
+              itemBuilder: (BuildContext context, int index) => AppCard(
+                key: ValueKey<String>('saved-address-$index'),
+                child: Row(
+                  children: <Widget>[
+                    Icon(_iconOf(addresses[index].label), color: AppColors.primary),
+                    AppSpacing.w12,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(addresses[index].label, style: AppTextStyles.h4(AppColors.textPrimary)),
+                          const SizedBox(height: 2),
+                          Text(
+                            _subtitleOf(addresses[index]),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        key: ValueKey<String>('saved-place-delete-${list[index].label}'),
-                        tooltip: 'حذف',
-                        onPressed: () => _remove(context, ref, list[index].label),
-                        icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-                      ),
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      key: ValueKey<String>('saved-address-delete-$index'),
+                      tooltip: 'حذف',
+                      onPressed: () => _remove(context, ref, index),
+                      icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                    ),
+                  ],
                 ),
               ),
-      ),
+            ),
     );
   }
 
@@ -233,10 +215,13 @@ class SavedAddressesScreen extends ConsumerWidget {
     return Icons.location_on_rounded;
   }
 
-  String _subtitleOf(SavedPlace place) {
+  String _subtitleOf(SavedAddress place) {
     final String address = place.address.trim();
     if (address.isNotEmpty) return address;
-    return '${place.lat.toStringAsFixed(5)}, ${place.lng.toStringAsFixed(5)}';
+    final double? lat = place.lat;
+    final double? lng = place.lng;
+    if (lat == null || lng == null) return 'بدون إحداثيات';
+    return '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
   }
 }
 
@@ -296,12 +281,12 @@ class _LabelDialogState extends State<_LabelDialog> {
             spacing: AppSpacing.s8,
             children: <Widget>[
               ActionChip(
-                key: const ValueKey<String>('saved-place-label-home'),
+                key: const ValueKey<String>('saved-address-label-home'),
                 label: const Text('المنزل'),
                 onPressed: () => _quick(SavedPlacesService.homeLabel),
               ),
               ActionChip(
-                key: const ValueKey<String>('saved-place-label-work'),
+                key: const ValueKey<String>('saved-address-label-work'),
                 label: const Text('العمل'),
                 onPressed: () => _quick(SavedPlacesService.workLabel),
               ),
@@ -309,7 +294,7 @@ class _LabelDialogState extends State<_LabelDialog> {
           ),
           AppSpacing.h12,
           TextField(
-            key: const ValueKey<String>('saved-place-label-field'),
+            key: const ValueKey<String>('saved-address-label-field'),
             controller: _label,
             autofocus: true,
             decoration: const InputDecoration(
@@ -321,7 +306,7 @@ class _LabelDialogState extends State<_LabelDialog> {
             AppSpacing.h8,
             Text(
               _error!,
-              key: const ValueKey<String>('saved-place-label-error'),
+              key: const ValueKey<String>('saved-address-label-error'),
               style: AppTextStyles.caption11(AppColors.danger),
             ),
           ],
@@ -329,12 +314,12 @@ class _LabelDialogState extends State<_LabelDialog> {
       ),
       actions: <Widget>[
         TextButton(
-          key: const ValueKey<String>('saved-place-cancel'),
+          key: const ValueKey<String>('saved-address-cancel'),
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('إلغاء'),
         ),
         FilledButton(
-          key: const ValueKey<String>('saved-place-save'),
+          key: const ValueKey<String>('saved-address-save'),
           onPressed: _submit,
           child: const Text('حفظ'),
         ),
