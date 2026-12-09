@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/buttons.dart';
 import '../data/safety_exception.dart';
 import '../data/safety_settings.dart';
 import '../providers/safety_providers.dart';
@@ -218,6 +219,9 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// The editor. The fields carry `emergency-contact-*` keys and the actions are
+/// the shared [PrimaryButton] / [SecondaryButton], so the form reads the same as
+/// every other editor in the app.
 class _ContactDialog extends StatefulWidget {
   const _ContactDialog({this.initial});
 
@@ -228,6 +232,8 @@ class _ContactDialog extends StatefulWidget {
 }
 
 class _ContactDialogState extends State<_ContactDialog> {
+  static const String nameError = 'أدخل اسمًا (3 أحرف على الأقل)';
+
   late final TextEditingController _name =
       TextEditingController(text: widget.initial?.name ?? '');
   late final TextEditingController _phone =
@@ -293,8 +299,8 @@ class _ContactDialogState extends State<_ContactDialog> {
 
   void _submit() {
     final String name = _name.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'أدخل اسم جهة الاتصال');
+    if (name.length < 3) {
+      setState(() => _error = nameError);
       return;
     }
     final String? phoneError = egyptianPhoneError(_phone.text);
@@ -311,68 +317,72 @@ class _ContactDialogState extends State<_ContactDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.initial == null ? 'جهة اتصال جديدة' : 'تعديل جهة الاتصال'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const ValueKey<String>('emergency-pick-contact'),
-              onPressed: _picking ? null : _pickFromPhonebook,
-              icon: _picking
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.contacts_rounded, size: 18),
-              label: Text(_picking ? 'جارٍ القراءة…' : 'اختيار من جهات الاتصال'),
-            ),
-          ),
-          AppSpacing.h12,
-          TextField(
-            key: const ValueKey<String>('emergency-name-field'),
-            controller: _name,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'الاسم'),
-          ),
-          AppSpacing.h12,
-          TextField(
-            key: const ValueKey<String>('emergency-phone-field'),
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '01xxxxxxxxx'),
-          ),
-          AppSpacing.h12,
-          TextField(
-            key: const ValueKey<String>('emergency-relation-field'),
-            controller: _relation,
-            decoration: const InputDecoration(labelText: 'صفة القرابة (اختياري)'),
-          ),
-          if (_error != null) ...<Widget>[
-            AppSpacing.h12,
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                _error!,
-                key: const ValueKey<String>('emergency-contact-error'),
-                style: AppTextStyles.caption11(AppColors.danger),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('emergency-pick-contact'),
+                onPressed: _picking ? null : _pickFromPhonebook,
+                icon: _picking
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.contacts_rounded, size: 18),
+                label: Text(_picking ? 'جارٍ القراءة…' : 'اختيار من جهات الاتصال'),
               ),
             ),
+            AppSpacing.h12,
+            TextField(
+              key: const ValueKey<String>('emergency-contact-name-field'),
+              controller: _name,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(labelText: 'الاسم'),
+            ),
+            AppSpacing.h12,
+            TextField(
+              key: const ValueKey<String>('emergency-contact-phone-field'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '01xxxxxxxxx'),
+            ),
+            AppSpacing.h12,
+            TextField(
+              key: const ValueKey<String>('emergency-contact-relation-field'),
+              controller: _relation,
+              decoration: const InputDecoration(labelText: 'صفة القرابة (اختياري)'),
+            ),
+            if (_error != null) ...<Widget>[
+              AppSpacing.h12,
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  _error!,
+                  key: const ValueKey<String>('emergency-contact-error'),
+                  style: AppTextStyles.caption11(AppColors.danger),
+                ),
+              ),
+            ],
           ],
-        ],
-      ),
-      actions: <Widget>[
-        TextButton(
-          key: const ValueKey<String>('emergency-cancel-contact'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
         ),
-        FilledButton(
-          key: const ValueKey<String>('emergency-save-contact'),
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s16),
+      actions: <Widget>[
+        SecondaryButton(
+          label: 'إلغاء',
+          expand: false,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        PrimaryButton(
+          label: 'حفظ',
+          expand: false,
+          height: 48,
           onPressed: _submit,
-          child: const Text('حفظ'),
         ),
       ],
     );
