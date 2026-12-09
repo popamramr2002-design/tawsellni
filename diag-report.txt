@@ -103,7 +103,7 @@ FAIL COUNT 24
    "baselines/saved_addresses_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "SavedAddressesScreen": [
    SavedAddressesScreen(dependencies: [InheritedCupertinoTheme, UncontrolledProviderScope,
-   _InheritedTheme, _LocalizationsScope-[GlobalKey#6096c]], state: _ConsumerState#3e248),
+   _InheritedTheme, _LocalizationsScope-[GlobalKey#af86f]], state: _ConsumerState#96196),
    ]>
    Which: Could not be compared against non-existent file: "baselines/saved_addresses_default.png"
    When the exception was thrown, this was the stack:
@@ -151,7 +151,7 @@ FAIL COUNT 24
    "baselines/emergency_contacts_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "EmergencyContactsScreen": [
    EmergencyContactsScreen(dependencies: [UncontrolledProviderScope], state:
-   _EmergencyContactsScreenState#98b91),
+   _EmergencyContactsScreenState#5e668),
    ]>
    Which: Could not be compared against non-existent file:
    "baselines/emergency_contacts_default.png"
@@ -167,7 +167,7 @@ FAIL COUNT 24
    "baselines/ride_history_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "DeliveriesScreen": [
    DeliveriesScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#29c39]], state: _ConsumerState#9f849),
+   _LocalizationsScope-[GlobalKey#b12c0]], state: _ConsumerState#a1ef3),
    ]>
    Which: Could not be compared against non-existent file: "baselines/ride_history_default.png"
    When the exception was thrown, this was the stack:
@@ -183,7 +183,7 @@ FAIL COUNT 24
    "baselines/ride_tracking_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
    RideTrackingScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#e3fb6]], state: _RideTrackingScreenState#001f3),
+   _LocalizationsScope-[GlobalKey#cf5d5]], state: _RideTrackingScreenState#d2ab0),
    ]>
    Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
    When the exception was thrown, this was the stack:
@@ -240,22 +240,6 @@ FAIL COUNT 24
    <asynchronous suspension>
    #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
-## [widget_tester.dart] safety settings - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/safety_settings_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
-   SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
-   _ConsumerState#4a460),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
 ## [widget_tester.dart] ride booking — dark palette
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following assertion was thrown while running async test code:
@@ -271,6 +255,22 @@ FAIL COUNT 24
    <asynchronous suspension>
    <asynchronous suspension>
    #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] safety settings - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/safety_settings_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
+   SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
+   _ConsumerState#25f30),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
 
 ## [widget_tester.dart] login screen renders phone field and disabled send button
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
