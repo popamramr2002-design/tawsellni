@@ -16,10 +16,10 @@ import 'ride_repository.dart';
 /// of the deployment degrades to `null`/empty instead of throwing, so the
 /// screens keep their loading and error states meaningful.
 class SupabaseRideRepository implements RideRepository {
-  SupabaseRideRepository({required this.client, required this.userId});
+  SupabaseRideRepository({required this.client, this.userId});
 
   final SupabaseClient client;
-  final String userId;
+  final String? userId;
 
   final Map<String, RideCaptain> _captainCache = <String, RideCaptain>{};
   final Map<String, Map<String, dynamic>?> _tripCache = <String, Map<String, dynamic>?>{};
@@ -94,10 +94,12 @@ class SupabaseRideRepository implements RideRepository {
       });
 
   @override
-  Stream<Ride?> watchCurrentRide() => client
+  Stream<Ride?> watchCurrentRide() {
+    if (userId == null) return Stream<Ride?>.value(null);
+    return client
       .from('requests')
       .stream(primaryKey: <String>['id'])
-      .eq('rider_id', userId)
+      .eq('rider_id', userId!)
       .asyncMap((List<Map<String, dynamic>> rows) async {
         final List<Map<String, dynamic>> live = <Map<String, dynamic>>[
           for (final Map<String, dynamic> row in rows)
@@ -110,6 +112,7 @@ class SupabaseRideRepository implements RideRepository {
         );
         return _toRide(live.first);
       });
+  }
 
   @override
   Future<Ride> requestRide(RideBookingDraft draft) async {
@@ -121,13 +124,13 @@ class SupabaseRideRepository implements RideRepository {
     final String pin = (1000 + DateTime.now().millisecond * 9 % 9000).toString();
     // F8.1: `requests_rider_idempotency_key` (0045) makes a retried insert
     // return the ride that already exists instead of a second one.
+    final String guestName = (draft.guestName ?? '').trim();
+    final String guestPhone = (draft.guestPhone ?? '').trim().replaceAll(RegExp(r'\D'), '');
     final String idempotencyKey = IdempotencyKey.forBooking(
       draft: draft,
-      riderId: userId,
+      riderId: userId ?? (guestPhone.isNotEmpty ? guestPhone : 'guest'),
       at: DateTime.now(),
     );
-    final String guestName = (draft.guestName ?? '').trim();
-    final String guestPhone = (draft.guestPhone ?? '').trim();
     if (!_guestColumnsChecked) {
       try {
         await client.from('requests').select('guest_name').limit(1);
@@ -166,11 +169,11 @@ class SupabaseRideRepository implements RideRepository {
           await client.from('requests').insert(payload).select(_requestColumns).single();
       return await _toRide(Map<String, dynamic>.from(row));
     } on PostgrestException catch (error) {
-      if (error.code == '23505') {
+      if (error.code == '23505' && userId != null) {
         final Map<String, dynamic>? existing = await client
             .from('requests')
             .select(_requestColumns)
-            .eq('rider_id', userId)
+            .eq('rider_id', userId!)
             .eq('idempotency_key', idempotencyKey)
             .maybeSingle();
         // Only a live ride may be handed back: a ride the rider cancelled or
@@ -196,14 +199,16 @@ class SupabaseRideRepository implements RideRepository {
 
   @override
   Future<void> cancelRide(String rideId, {String? reason}) async {
+    if (userId == null) return;
     await client.from('requests').update(<String, dynamic>{
       'status': 'cancelled',
       if (reason != null && reason.isNotEmpty) 'notes': reason,
-    }).eq('id', rideId).eq('rider_id', userId);
+    }).eq('id', rideId).eq('rider_id', userId!);
   }
 
   @override
   Future<void> triggerSos(String rideId) async {
+    if (userId == null) return;
     await client
         .from('requests')
         .update(<String, dynamic>{'sos_triggered_at': DateTime.now().toUtc().toIso8601String()})
@@ -219,14 +224,14 @@ class SupabaseRideRepository implements RideRepository {
           .from('emergency_alerts')
           .select('id')
           .eq('request_id', rideId)
-          .eq('user_id', userId)
-          .eq('status', 'open')
+                     .eq('user_id', userId!)
+           .eq('status', 'open')
           // `maybeSingle` throws when two open alerts already exist, which would
           // be swallowed by the catch below and silently skip the alert.
           .limit(1)
           .maybeSingle();
       final Map<String, dynamic>? plan = SosAlertPolicy(hasOpenAlert: open != null)
-          .plan(userId: userId, rideId: rideId);
+          .plan(userId: userId!, rideId: rideId);
       if (plan != null) {
         await client.from('emergency_alerts').insert(plan);
       }
@@ -243,7 +248,7 @@ class SupabaseRideRepository implements RideRepository {
       .map((List<Map<String, dynamic>> rows) {
         final List<RideMessage> list = <RideMessage>[
           for (final Map<String, dynamic> row in rows)
-            RideMessage.fromMap(row, myId: userId),
+            RideMessage.fromMap(row, myId: userId ?? ''),
         ]..sort((RideMessage a, RideMessage b) => a.createdAt.compareTo(b.createdAt));
         return List<RideMessage>.unmodifiable(list);
       });

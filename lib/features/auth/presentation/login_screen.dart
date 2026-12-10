@@ -10,10 +10,12 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../safety/data/safety_settings.dart' show egyptianPhoneError;
 import '../data/auth_repository.dart';
 import '../domain/entities/app_user.dart';
-import 'providers/auth_controller.dart';
+import 'providers/auth_controller.dart';
+import 'providers/auth_controller.dart' show guestModeProvider, guestInfoProvider, GuestInfo;
 import 'providers/auth_flow_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -137,6 +139,83 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     }
   }
 
+  Future<void> _continueAsGuest() async {
+    final TextEditingController nameCtrl = TextEditingController();
+    final TextEditingController phoneCtrl = TextEditingController();
+    String? error;
+    final bool? ok = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (BuildContext ctx) {
+        return StatefulBuilder(
+          builder: (BuildContext ctx, StateSetter setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: AppSpacing.lg,
+                  right: AppSpacing.lg,
+                  top: AppSpacing.lg,
+                  bottom: MediaQuery.of(ctx).viewInsets.bottom + AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('المتابعة كضيف', style: Theme.of(ctx).textTheme.titleLarge),
+                    AppSpacing.h8,
+                    Text('أدخل اسمك ورقمك لإنشاء طلب.', style: Theme.of(ctx).textTheme.bodySmall),
+                    AppSpacing.h16,
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(labelText: 'الاسم'),
+                    ),
+                    AppSpacing.h8,
+                    TextField(
+                      controller: phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        labelText: 'رقم الهاتف',
+                        errorText: error,
+                      ),
+                    ),
+                    AppSpacing.h16,
+                    AppButton(
+                      label: 'متابعة',
+                      onPressed: () {
+                        final String name = nameCtrl.text.trim();
+                        final String phone = phoneCtrl.text.trim();
+                        final String? phoneErr = egyptianPhoneError(phone);
+                        if (name.length < 3) {
+                          setSheetState(() => error = 'الاسم قصير');
+                          return;
+                        }
+                        if (phoneErr != null) {
+                          setSheetState(() => error = phoneErr);
+                          return;
+                        }
+                        Navigator.of(ctx).pop(true);
+                      },
+                      icon: Icons.arrow_back_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (ok != true || !mounted) return;
+    final String name = nameCtrl.text.trim();
+    final String phone = phoneCtrl.text.trim();
+    ref.read(guestModeProvider.notifier).state = true;
+    ref.read(guestInfoProvider.notifier).state = GuestInfo(name: name, phone: phone);
+    if (!mounted) return;
+    context.go(AppRoutes.home);
+  }
+
   Future<void> _forgotPassword() async {
     final String? email = await showDialog<String>(
       context: context,
@@ -285,9 +364,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
               ),
-              AppSpacing.h16,
-              Center(
-                child: TextButton.icon(
+                            AppSpacing.h16,
+              Center(
+                child: OutlinedButton.icon(
+                  key: const ValueKey<String>('login-continue-guest'),
+                  onPressed: _continueAsGuest,
+                  icon: const Icon(Icons.person_outline_rounded, size: 18),
+                  label: const Text('المتابعة كضيف'),
+                ),
+              ),
+              AppSpacing.h16,
+              Center(
+                child: TextButton.icon(
                   key: const ValueKey<String>('login-connect-project'),
                   onPressed: () => context.push(AppRoutes.connect),
                   icon: const Icon(Icons.link_rounded, size: 18),

@@ -13,6 +13,7 @@ import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/services/payment_preference.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider;
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
 import '../data/ride_repository.dart';
@@ -28,10 +29,11 @@ final Provider<RideRepository> rideRepositoryProvider =
     Provider<RideRepository>((ref) {
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
   final String? userId = ref.watch(currentUserProvider)?.id;
+  final bool guestMode = ref.watch(guestModeProvider);
   if (!EnvironmentConfig.useBackend ||
       AppConfig.demoMode ||
       client == null ||
-      userId == null) {
+      (userId == null && !guestMode)) {
     final DemoRideRepository demo = DemoRideRepository();
     ref.onDispose(demo.dispose);
     return demo;

@@ -27,6 +27,7 @@ import 'widgets/location_picker_sheet.dart';
 import 'widgets/ride_map.dart';
 import '../../../core/services/location_service.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider, guestInfoProvider, GuestInfo;
 
 /// `/ride` — the booking screen.
 class RideBookingScreen extends ConsumerStatefulWidget {
@@ -74,10 +75,30 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   @override
   Widget build(BuildContext context) {
     final RideBookingState draft = ref.watch(rideBookingProvider);
+    final bool isGuest = ref.watch(guestModeProvider);
+    final GuestInfo? guestInfo = ref.watch(guestInfoProvider);
+    if (isGuest && guestInfo != null) {
+      if (_guestNameController.text.trim().isEmpty) {
+        _guestNameController.text = guestInfo.name;
+      }
+      if (_guestPhoneController.text.trim().isEmpty) {
+        _guestPhoneController.text = guestInfo.phone;
+      }
+      if (!_forSomeoneElse) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _forSomeoneElse = true);
+        });
+      }
+    }
     final RideTier? tier = ref.watch(bookingModeTierProvider(_mode));
     final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
-    final bool canOrder = draft.hasRoute && draft.paymentMethod != null && vehicle != null;
+    final bool canOrder = draft.hasRoute &&
+        draft.paymentMethod != null &&
+        vehicle != null &&
+        (!isGuest ||
+            (_guestNameController.text.trim().isNotEmpty &&
+                _guestPhoneController.text.trim().isNotEmpty));
     const String title = 'توصيل';
 
     return ServiceScaffold(
@@ -267,9 +288,16 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideVehicle? vehicle = ref.read(bookingModeVehicleProvider(_mode));
     if (quote == null || vehicle == null || !draft.hasRoute) return;
 
-    final String guestName = _guestNameController.text.trim();
-    final String guestPhone = _guestPhoneController.text.trim();
-    if (_forSomeoneElse) {
+    final bool isGuest = ref.read(guestModeProvider);
+    final GuestInfo? guestInfo = ref.read(guestInfoProvider);
+    final bool forSomeoneElse = _forSomeoneElse || isGuest;
+    String guestName = _guestNameController.text.trim();
+    String guestPhone = _guestPhoneController.text.trim();
+    if (isGuest && guestInfo != null) {
+      if (guestName.isEmpty) guestName = guestInfo.name;
+      if (guestPhone.isEmpty) guestPhone = guestInfo.phone;
+    }
+    if (forSomeoneElse) {
       if (guestName.isEmpty) {
         _showGuestError(context.l10n.t('guestNameRequired'));
         return;
@@ -294,8 +322,8 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               notes: _notesController.text.trim().isEmpty
                   ? null
                   : _notesController.text.trim(),
-              guestName: _forSomeoneElse ? guestName : null,
-              guestPhone: _forSomeoneElse ? guestPhone : null,
+              guestName: forSomeoneElse ? guestName : null,
+              guestPhone: forSomeoneElse ? guestPhone : null,
             ),
           );
       if (!mounted) return;

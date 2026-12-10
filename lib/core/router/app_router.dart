@@ -67,6 +67,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
     authControllerProvider,
     (AsyncValue<AppUser?>? previous, AsyncValue<AppUser?> next) => refresh.value++,
   );
+  ref.listen<bool>(
+    guestModeProvider,
+    (bool? previous, bool next) => refresh.value++,
+  );
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
@@ -81,14 +85,24 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       if (auth.isLoading && !auth.hasValue) return onSplash ? null : AppRoutes.splash;
 
       final AppUser? user = auth.valueOrNull;
+      final bool isGuest = ref.read(guestModeProvider);
       final bool isPublic = location == AppRoutes.login ||
           location == AppRoutes.otp ||
           location == AppRoutes.role ||
           location == AppRoutes.connect ||
           location == AppRoutes.diagnostics;
 
-      // Session restored and signed out: leave the splash for the login screen.
-      if (user == null) return isPublic ? null : AppRoutes.login;
+      // Session restored and signed out: leave the splash for the login screen,
+      // unless the rider chose "continue as guest".
+      if (user == null) {
+        if (isGuest) {
+          if (location.startsWith('/captain') || location.startsWith('/admin')) {
+            return AppRoutes.login;
+          }
+          return null;
+        }
+        return isPublic ? null : AppRoutes.login;
+      }
 
       if (user.needsRoleSelection) {
         return location == AppRoutes.role ? null : AppRoutes.role;

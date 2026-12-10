@@ -100,9 +100,25 @@ final Provider<AppUser?> currentUserProvider = Provider<AppUser?>((ref) {
   return ref.watch(authControllerProvider).valueOrNull;
 });
 
+
+/// Minimal "continue as guest" state: no account, but the rider can still
+/// book a ride that is persisted with `rider_id = null`.
+class GuestInfo {
+  const GuestInfo({required this.name, required this.phone});
+  final String name;
+  final String phone;
+}
+
+final StateProvider<bool> guestModeProvider =
+    StateProvider<bool>((ref) => false);
+
+final StateProvider<GuestInfo?> guestInfoProvider =
+    StateProvider<GuestInfo?>((ref) => null);
+
 final Provider<bool> isCaptainProvider = Provider<bool>((ref) {
   return ref.watch(currentUserProvider)?.role == UserRole.captain;
 });
+
 
 /// Rebuilds screens when authentication fails with an expired session.
 String describeError(Object error) => AppErrors.message(error);
