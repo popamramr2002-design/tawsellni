@@ -1,4 +1,4 @@
-FAIL COUNT 30
+FAIL COUNT 33
 
 ## [widget_tester.dart] a valid contact is added and saved
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -95,6 +95,24 @@ FAIL COUNT 30
    <asynchronous suspension>
    <asynchronous suspension>
    (elided one frame from package:stack_trace)
+
+## [widget_tester.dart] using the current location reports a device without permission
+   [1m[flutter_map][0m
+   We want to help keep OpenStreetMap available for everyone. Our examples
+   and demo app use the public tile servers, but they are NOT free to use by
+   everyone! Please review whether the OpenStreetMap tile servers are suitable
+   for your project.
+   See:
+   * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+   * https://docs.fleaflet.dev/osm-warn for more information about this warning
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'picker-location-error'>]: []>
+   Which: means none were found but one was expected
+   When the exception was thrown, this was the stack:
+
+## [payment_matrix_test.dart] the catalogue has exactly fifteen unique codes
 
 ## [widget_tester.dart] lists exactly the vehicles the intra tier allows
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -210,6 +228,22 @@ FAIL COUNT 30
    Which: means none were found but some were expected
    When the exception was thrown, this was the stack:
 
+## [widget_tester.dart] the catalogue and the repository codes agree
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: [
+   'vodafone',
+   'orange',
+   'etisalat',
+   'we',
+   'instapay',
+   'fawry',
+   'visa',
+   'mastercard',
+   'meeza',
+   'apple',
+   'google',
+
 ## [widget_tester.dart] emergency contacts - default (light, RTL)
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following TestFailure was thrown running a test:
@@ -217,7 +251,7 @@ FAIL COUNT 30
    "baselines/emergency_contacts_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "EmergencyContactsScreen": [
    EmergencyContactsScreen(dependencies: [UncontrolledProviderScope], state:
-   _EmergencyContactsScreenState#ba2c2),
+   _EmergencyContactsScreenState#e0a69),
    ]>
    Which: Could not be compared against non-existent file:
    "baselines/emergency_contacts_default.png"
@@ -290,22 +324,6 @@ FAIL COUNT 30
    <asynchronous suspension>
    #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
-## [widget_tester.dart] ride tracking - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/ride_tracking_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
-   RideTrackingScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#504ee]], state: _RideTrackingScreenState#45756),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
 ## [widget_tester.dart] ride booking — inter city
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following assertion was thrown while running async test code:
@@ -321,6 +339,22 @@ FAIL COUNT 30
    <asynchronous suspension>
    <asynchronous suspension>
    #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride tracking - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/ride_tracking_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
+   RideTrackingScreen(dependencies: [UncontrolledProviderScope,
+   _LocalizationsScope-[GlobalKey#0385c]], state: _RideTrackingScreenState#b8686),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
 
 ## [widget_tester.dart] grocery — filled cart
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -345,7 +379,7 @@ FAIL COUNT 30
    "baselines/safety_settings_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
    SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
-   _ConsumerState#71cf3),
+   _ConsumerState#1f4eb),
    ]>
    Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
    When the exception was thrown, this was the stack:
@@ -361,7 +395,7 @@ FAIL COUNT 30
    "baselines/saved_addresses_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "SavedAddressesScreen": [
    SavedAddressesScreen(dependencies: [InheritedCupertinoTheme, UncontrolledProviderScope,
-   _InheritedTheme, _LocalizationsScope-[GlobalKey#0de90]], state: _ConsumerState#be81c),
+   _InheritedTheme, _LocalizationsScope-[GlobalKey#8e712]], state: _ConsumerState#ff04a),
    ]>
    Which: Could not be compared against non-existent file: "baselines/saved_addresses_default.png"
    When the exception was thrown, this was the stack:
@@ -377,7 +411,7 @@ FAIL COUNT 30
    "baselines/ride_history_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "DeliveriesScreen": [
    DeliveriesScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#eebd0]], state: _ConsumerState#1de69),
+   _LocalizationsScope-[GlobalKey#c2f79]], state: _ConsumerState#0fb72),
    ]>
    Which: Could not be compared against non-existent file: "baselines/ride_history_default.png"
    When the exception was thrown, this was the stack:
