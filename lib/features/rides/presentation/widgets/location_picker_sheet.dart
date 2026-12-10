@@ -37,7 +37,7 @@ Future<RidePlace?> showRideLocationPicker(
   RidePlace? origin,
   AddressSearchService? searchService,
 }) {
-return showModalBottomSheet<RidePlace>(
+  return showModalBottomSheet<RidePlace>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -47,7 +47,7 @@ return showModalBottomSheet<RidePlace>(
 }
 
 class _LocationPickerSheet extends ConsumerStatefulWidget {
-const _LocationPickerSheet({
+  const _LocationPickerSheet({
     required this.title,
     required this.mode,
     this.origin,
@@ -62,6 +62,7 @@ const _LocationPickerSheet({
   @override
   ConsumerState<_LocationPickerSheet> createState() => _LocationPickerSheetState();
 }
+
 class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   final TextEditingController _search = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
@@ -69,8 +70,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   late final ResumeListener _resume;
 
   /// The pin dropped on the map (or picked from a search result).
-  GeoPoint?
-_pinned;
+  GeoPoint? _pinned;
   String _pinnedAddress = '';
   bool _searching = false;
   bool _locating = false;
@@ -82,7 +82,8 @@ _pinned;
 
   /// `true` while waiting for the rider to come back from system Settings.
   bool _awaitingSettings = false;
-@override
+
+  @override
   void initState() {
     super.initState();
     _searchService = widget.searchService ?? AddressSearchService();
@@ -90,7 +91,8 @@ _pinned;
     // the rider on a stale «مرفوض» message: `_onResumed` continues the flow.
     _resume = ResumeListener(onResume: _onResumed).attach();
   }
-@override
+
+  @override
   void dispose() {
     _resume.detach();
     _debounce?.cancel();
@@ -107,7 +109,7 @@ _pinned;
 
   @override
   Widget build(BuildContext context) {
-return Container(
+    return Container(
       key: const ValueKey<String>('location-picker-sheet'),
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.9,
@@ -116,7 +118,7 @@ return Container(
         color: AppColors.surface,
         borderRadius:
             const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
-),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -127,7 +129,7 @@ return Container(
             top: AppSpacing.s12,
           ),
           child: SingleChildScrollView(
-child: Column(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -136,7 +138,7 @@ child: Column(
                     width: 42,
                     height: 5,
                     decoration: BoxDecoration(
-color: AppColors.border,
+                      color: AppColors.border,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -145,8 +147,7 @@ color: AppColors.border,
                 Text(
                   widget.title,
                   key: const ValueKey<String>('picker-title'),
-                  style:
-AppTextStyles.h3(AppColors.textPrimary),
+                  style: AppTextStyles.h3(AppColors.textPrimary),
                 ),
                 AppSpacing.h12,
                 _searchField(),
@@ -156,7 +157,7 @@ AppTextStyles.h3(AppColors.textPrimary),
                 ],
                 if (_results.isNotEmpty) ...<Widget>[
                   AppSpacing.h8,
-_resultsList(),
+                  _resultsList(),
                 ],
                 AppSpacing.h12,
                 MapCanvas(
@@ -166,7 +167,7 @@ _resultsList(),
                   zoom: _pinned == null ? 12 : 16,
                   onTap: _pinPoint,
                 ),
-AppSpacing.h8,
+                AppSpacing.h8,
                 _pinLine(),
                 if (_error != null) ...<Widget>[
                   AppSpacing.h8,
@@ -175,7 +176,7 @@ AppSpacing.h8,
                     key: const ValueKey<String>('picker-location-error'),
                     style: AppTextStyles.caption11(AppColors.danger),
                   ),
-],
+                ],
                 AppSpacing.h12,
                 SecondaryButton(
                   label: 'استخدام موقعي الحالي',
@@ -184,14 +185,14 @@ AppSpacing.h8,
                 ),
                 AppSpacing.h8,
                 SecondaryButton(
-key: const ValueKey<String>('picker-saved-places'),
+                  key: const ValueKey<String>('picker-saved-places'),
                   label: 'عرض المواقع المحفوظة',
                   icon: Icons.bookmark_rounded,
                   onPressed: _openSavedPlaces,
                 ),
                 AppSpacing.h12,
                 PrimaryButton(
-label: 'تأكيد الموقع',
+                  label: 'تأكيد الموقع',
                   icon: Icons.check_rounded,
                   enabled: _pinned != null,
                   loading: _locating,
@@ -204,7 +205,8 @@ label: 'تأكيد الموقع',
       ),
     );
   }
-Widget _searchField() => AppTextField(
+
+  Widget _searchField() => AppTextField(
         fieldKey: const ValueKey<String>('picker-map-search'),
         controller: _search,
         focusNode: _searchFocus,
@@ -212,7 +214,7 @@ Widget _searchField() => AppTextField(
         hint: 'ابحث عن شارع أو مكان…',
         prefixIcon: Icons.search_rounded,
         textInputAction: TextInputAction.search,
-onChanged: _onQueryChanged,
+        onChanged: _onQueryChanged,
         onSubmitted: _submitSearch,
       );
 
@@ -222,15 +224,14 @@ onChanged: _onQueryChanged,
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: AppCard(
-                padding: const
-EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 onTap: () => _pinResult(_results[i]),
                 child: Row(
                   key: ValueKey<String>('picker-map-result-nominatim-$i'),
                   children: <Widget>[
                     const Icon(Icons.place_rounded, size: 18),
                     const SizedBox(width: 10),
-Expanded(
+                    Expanded(
                       child: Text(
                         _labelOf(_results[i]),
                         maxLines: 2,
@@ -238,7 +239,7 @@ Expanded(
                         style: AppTextStyles.body13(AppColors.textPrimary),
                       ),
                     ),
-const Icon(Icons.chevron_left_rounded, size: 18),
+                    const Icon(Icons.chevron_left_rounded, size: 18),
                   ],
                 ),
               ),
@@ -253,7 +254,7 @@ const Icon(Icons.chevron_left_rounded, size: 18),
         Icon(
           Icons.push_pin_rounded,
           size: 16,
-color: point == null ? AppColors.textTertiary : AppColors.primary,
+          color: point == null ? AppColors.textTertiary : AppColors.primary,
         ),
         const SizedBox(width: 6),
         Expanded(
@@ -261,8 +262,7 @@ color: point == null ? AppColors.textTertiary : AppColors.primary,
             point == null
                 ? 'لم يتم وضع الدبوس بعد — ابحث أو اضغط على الخريطة.'
                 : (_pinnedAddress.isEmpty
-                    ?
-'${point.lat.toStringAsFixed(5)}, ${point.lng.toStringAsFixed(5)}'
+                    ? '${point.lat.toStringAsFixed(5)}, ${point.lng.toStringAsFixed(5)}'
                     : _pinnedAddress),
             key: const ValueKey<String>('picker-map-pin-label'),
             maxLines: 2,
@@ -273,7 +273,8 @@ color: point == null ? AppColors.textTertiary : AppColors.primary,
       ],
     );
   }
-String _labelOf(SearchResult result) => result.displayName.isEmpty
+
+  String _labelOf(SearchResult result) => result.displayName.isEmpty
       ? '${result.lat.toStringAsFixed(4)}, ${result.lng.toStringAsFixed(4)}'
       : result.displayName;
 
@@ -282,7 +283,7 @@ String _labelOf(SearchResult result) => result.displayName.isEmpty
     _debounce?.cancel();
     if (query.length < 3) {
       if (_results.isNotEmpty || _searching) {
-setState(() {
+        setState(() {
           _results = const <SearchResult>[];
           _searching = false;
         });
@@ -292,7 +293,7 @@ setState(() {
     // Instant suggestions: the rider types three characters and Nominatim
     // answers without pressing the keyboard's search key.
     _debounce = Timer(const Duration(milliseconds: 700), () {
-if (mounted) unawaited(_runSearch(query));
+      if (mounted) unawaited(_runSearch(query));
     });
   }
 
@@ -308,14 +309,14 @@ if (mounted) unawaited(_runSearch(query));
       _searching = true;
       _error = null;
     });
-try {
+    try {
       final List<SearchResult> found = await _searchService.searchOnce(query);
       if (!mounted) return;
       setState(() {
         _searching = false;
         _results = found.take(6).toList(growable: false);
         if (found.isEmpty) {
-_error = 'لا نتائج لهذا البحث — حرّك الخريطة واضغط على المكان.';
+          _error = 'لا نتائج لهذا البحث — حرّك الخريطة واضغط على المكان.';
         }
       });
     } catch (_) {
@@ -323,7 +324,7 @@ _error = 'لا نتائج لهذا البحث — حرّك الخريطة واض
       setState(() {
         _searching = false;
         _results = const <SearchResult>[];
-_error = 'تعذّر البحث الآن — حرّك الخريطة واضغط على المكان.';
+        _error = 'تعذّر البحث الآن — حرّك الخريطة واضغط على المكان.';
       });
     }
   }
@@ -334,7 +335,7 @@ _error = 'تعذّر البحث الآن — حرّك الخريطة واضغط 
     setState(() {
       _results = const <SearchResult>[];
       _error = null;
-_pinned = GeoPoint(lat: result.lat, lng: result.lng, address: label);
+      _pinned = GeoPoint(lat: result.lat, lng: result.lng, address: label);
       _pinnedAddress = label;
     });
     if (result.displayName.isNotEmpty) _search.text = result.displayName;
@@ -344,7 +345,7 @@ _pinned = GeoPoint(lat: result.lat, lng: result.lng, address: label);
   Future<void> _pinPoint(GeoPoint point) async {
     _searchFocus.unfocus();
     setState(() {
-_results = const <SearchResult>[];
+      _results = const <SearchResult>[];
       _error = null;
       _pinned = point;
       _pinnedAddress = point.address;
@@ -355,7 +356,7 @@ _results = const <SearchResult>[];
   /// Opens the saved addresses («العناوين المحفوظة») and drops the pin on the
   /// chosen one. See [_pinSavedAddress].
   Future<void> _openSavedPlaces() async {
-final List<SavedAddress> saved = ref.read(savedAddressesProvider);
+    final List<SavedAddress> saved = ref.read(savedAddressesProvider);
     if (saved.isEmpty) {
       setState(() {
         _error = 'لا توجد عناوين محفوظة — أضفها من «العناوين المحفوظة» في حسابك.';
@@ -363,8 +364,7 @@ final List<SavedAddress> saved = ref.read(savedAddressesProvider);
       return;
     }
     _searchFocus.unfocus();
-    final SavedAddress?
-choice = await showModalBottomSheet<SavedAddress>(
+    final SavedAddress? choice = await showModalBottomSheet<SavedAddress>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -373,13 +373,14 @@ choice = await showModalBottomSheet<SavedAddress>(
     if (choice == null || !mounted) return;
     await _pinSavedAddress(choice);
   }
-/// Drops the pin on a saved address.
+
+  /// Drops the pin on a saved address.
   ///
   /// The stored coordinates go straight to the map, so the pin lands where the
   /// rider saved it and no network call is needed. Only an entry written by an
   /// older build has no coordinates; its text is then geocoded as a fallback.
   Future<void> _pinSavedAddress(SavedAddress address) async {
-final double? lat = address.lat;
+    final double? lat = address.lat;
     final double? lng = address.lng;
     final String savedLabel =
         address.address.trim().isEmpty ? address.label : address.address;
@@ -389,7 +390,7 @@ final double? lat = address.lat;
         _searching = false;
         _results = const <SearchResult>[];
         _error = null;
-_pinned = GeoPoint(lat: lat, lng: lng, address: savedLabel);
+        _pinned = GeoPoint(lat: lat, lng: lng, address: savedLabel);
         _pinnedAddress = savedLabel;
         _search.text = savedLabel;
       });
@@ -402,7 +403,7 @@ _pinned = GeoPoint(lat: lat, lng: lng, address: savedLabel);
       _error = null;
     });
     try {
-final List<SearchResult> found = await _searchService.searchOnce(query);
+      final List<SearchResult> found = await _searchService.searchOnce(query);
       if (!mounted) return;
       if (found.isEmpty) {
         setState(() {
@@ -411,14 +412,14 @@ final List<SearchResult> found = await _searchService.searchOnce(query);
         });
         return;
       }
-final SearchResult first = found.first;
+      final SearchResult first = found.first;
       final String label = first.displayName.isEmpty ? savedLabel : first.displayName;
       setState(() {
         _searching = false;
         _results = const <SearchResult>[];
         _pinned = GeoPoint(lat: first.lat, lng: first.lng, address: label);
         _pinnedAddress = label;
-_search.text = label;
+        _search.text = label;
       });
     } catch (_) {
       if (!mounted) return;
@@ -430,8 +431,7 @@ _search.text = label;
   }
 
   /// Reverse-geocodes the pin so the booking shows a street, not a pair of
-  /// numbers.
-A failed lookup keeps the coordinates and never blocks the pick.
+  /// numbers. A failed lookup keeps the coordinates and never blocks the pick.
   Future<void> _describe(GeoPoint point) async {
     try {
       final String address = await ref
@@ -439,7 +439,7 @@ A failed lookup keeps the coordinates and never blocks the pick.
           .reverseGeocode(point.lat, point.lng);
       if (!mounted || address.trim().isEmpty) return;
       setState(() => _pinnedAddress = address);
-} catch (_) {
+    } catch (_) {
       // Keep the coordinates.
     }
   }
@@ -452,8 +452,7 @@ A failed lookup keeps the coordinates and never blocks the pick.
             ? '${point.lat.toStringAsFixed(5)}, ${point.lng.toStringAsFixed(5)}'
             : _pinnedAddress,
         lat: point.lat,
-        lng:
-point.lng,
+        lng: point.lng,
       ),
     );
   }
@@ -469,15 +468,14 @@ point.lng,
   /// Asks for the location permission and pins the device position.
   ///
   /// Each refusal state needs its own screen, and sending all of them to the
-/// app's settings page is what left the rider on a page with no location
+  /// app's settings page is what left the rider on a page with no location
   /// option: the GPS switch is not there. See [_explainRefusal].
   Future<void> _locate({bool recheck = false}) async {
     final LocationService service = ref.read(locationServiceProvider);
     bool allowed;
     try {
       allowed =
-          recheck ? await
-service.isReady() : await service.hasPermission();
+          recheck ? await service.isReady() : await service.hasPermission();
     } catch (_) {
       allowed = false;
     }
@@ -494,7 +492,7 @@ service.isReady() : await service.hasPermission();
 
     setState(() => _locating = true);
     try {
-final GeoPoint position = await service.currentPosition();
+      final GeoPoint position = await service.currentPosition();
       String address = position.address;
       try {
         address = await service.reverseGeocode(position.lat, position.lng);
@@ -504,7 +502,7 @@ final GeoPoint position = await service.currentPosition();
       if (!mounted) return;
       setState(() {
         _locating = false;
-_pinned = GeoPoint(lat: position.lat, lng: position.lng, address: address);
+        _pinned = GeoPoint(lat: position.lat, lng: position.lng, address: address);
         _pinnedAddress = address;
       });
     } catch (_) {
@@ -515,12 +513,12 @@ _pinned = GeoPoint(lat: position.lat, lng: position.lng, address: address);
       });
     }
   }
-/// Picks the screen that can actually fix the refusal:
+
+  /// Picks the screen that can actually fix the refusal:
   ///  * GPS switch off → the system location settings, which hold that switch;
   ///  * permanently denied → the app's own settings page;
   ///  * merely denied → nothing to open, because the system prompt answers the
-  ///    next tap.
-Opening Settings here is what produced the request → Settings
+  ///    next tap. Opening Settings here is what produced the request → Settings
   ///    → request loop.
   Future<void> _explainRefusal(LocationService service) async {
     final bool serviceOn = await service.isServiceEnabled();
@@ -528,12 +526,12 @@ Opening Settings here is what produced the request → Settings
     if (!mounted) return;
 
     if (!serviceOn) {
-final bool open = await _askForSettings(
+      final bool open = await _askForSettings(
         title: 'خدمة الموقع مغلقة',
         message: 'خدمة الموقع (GPS) مغلقة على هاتفك. اضغط «فتح إعدادات الموقع» '
             'وفعّلها، وسنكمل تلقائيًا بعد عودتك.',
         action: 'فتح إعدادات الموقع',
-);
+      );
       if (!mounted || !open) return;
       await _openSettings(service, locationSettings: true);
       return;
@@ -542,12 +540,12 @@ final bool open = await _askForSettings(
     if (permission == LocationPermission.deniedForever) {
       final bool open = await _askForSettings(
         title: 'صلاحية الموقع مرفوضة',
-message: 'صلاحية الموقع مرفوضة لهذا التطبيق. اضغط «فتح الإعدادات» '
+        message: 'صلاحية الموقع مرفوضة لهذا التطبيق. اضغط «فتح الإعدادات» '
             'وامنح «توصّلني» صلاحية الموقع، وسنكمل تلقائيًا بعد عودتك.',
         action: 'فتح الإعدادات',
       );
       if (!mounted || !open) return;
-await _openSettings(service, locationSettings: false);
+      await _openSettings(service, locationSettings: false);
       return;
     }
 
@@ -559,7 +557,7 @@ await _openSettings(service, locationSettings: false);
 
   Future<void> _openSettings(
     LocationService service, {
-required bool locationSettings,
+    required bool locationSettings,
   }) async {
     _awaitingSettings = true;
     bool opened = false;
@@ -571,7 +569,7 @@ required bool locationSettings,
       opened = false;
     }
     if (!opened && mounted) {
-// Nothing to open: re-check straight away instead of waiting forever.
+      // Nothing to open: re-check straight away instead of waiting forever.
       _awaitingSettings = false;
       unawaited(_resumeAfterSettings());
     }
@@ -579,7 +577,7 @@ required bool locationSettings,
 
   /// Runs when the rider is back from Settings: re-checks the permission *and*
   /// the GPS switch, and pins the position when both are on. When they are not,
-/// the rider gets a message — the dialog is not reopened, so there is no loop.
+  /// the rider gets a message — the dialog is not reopened, so there is no loop.
   Future<void> _resumeAfterSettings() async {
     final LocationService service = ref.read(locationServiceProvider);
     bool ready = false;
@@ -589,8 +587,7 @@ required bool locationSettings,
       ready = false;
     }
     if (!mounted) return;
-    if
-(!ready) {
+    if (!ready) {
       // One silent re-check: the GPS switch may have been the only problem.
       try {
         ready = await service.hasPermission();
@@ -606,7 +603,7 @@ required bool locationSettings,
     setState(() {
       _locating = false;
       _error =
-'لم يتم تفعيل الموقع بعد. اضغط «استخدام موقعي الحالي» للمحاولة مجددًا.';
+          'لم يتم تفعيل الموقع بعد. اضغط «استخدام موقعي الحالي» للمحاولة مجددًا.';
     });
   }
 
@@ -617,15 +614,14 @@ required bool locationSettings,
   }) async {
     final bool? open = await showDialog<bool>(
       context: context,
-builder: (BuildContext dialogContext) => AlertDialog(
+      builder: (BuildContext dialogContext) => AlertDialog(
         key: const ValueKey<String>('picker-location-permission-dialog'),
         title: Text(title),
         content: Text(message),
         actions: <Widget>[
           TextButton(
             key: const ValueKey<String>('picker-location-permission-cancel'),
-            onPressed: () =>
-Navigator.of(dialogContext).pop(false),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('إلغاء'),
           ),
           FilledButton(
@@ -637,7 +633,7 @@ Navigator.of(dialogContext).pop(false),
       ),
     );
     return open ?? false;
-}
+  }
 }
 
 /// The saved addresses as a short list; tapping one returns it to the picker.
@@ -650,16 +646,16 @@ class _SavedPlacesSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const ValueKey<String>('saved-places-sheet'),
-height: MediaQuery.sizeOf(context).height * 0.55,
+      height: MediaQuery.sizeOf(context).height * 0.55,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s16),
-child: Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Center(
@@ -668,7 +664,7 @@ child: Column(
                   height: 5,
                   decoration: BoxDecoration(
                     color: AppColors.border,
-borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
               ),
@@ -677,27 +673,27 @@ borderRadius: BorderRadius.circular(3),
                 'المواقع المحفوظة',
                 key: const ValueKey<String>('saved-places-title'),
                 style: AppTextStyles.h3(AppColors.textPrimary),
-),
+              ),
               AppSpacing.h12,
               Expanded(
                 child: ListView.separated(
                   itemCount: addresses.length,
                   separatorBuilder: (BuildContext context, int index) => const Divider(height: 1),
                   itemBuilder: (BuildContext context, int index) {
-final SavedAddress address = addresses[index];
+                    final SavedAddress address = addresses[index];
                     return ListTile(
                       key: ValueKey<String>('saved-place-$index'),
                       leading: Icon(Icons.bookmark_rounded, color: AppColors.primary),
                       title: Text(
                         address.label,
-style: AppTextStyles.body13(AppColors.textPrimary),
+                        style: AppTextStyles.body13(AppColors.textPrimary),
                       ),
                       subtitle: Text(
                         address.address,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption11(AppColors.textSecondary),
-),
+                      ),
                       trailing: const Icon(Icons.chevron_left_rounded, size: 18),
                       onTap: () => Navigator.of(context).pop(address),
                     );
