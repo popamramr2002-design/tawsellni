@@ -1,12 +1,148 @@
-FAIL COUNT 39
+FAIL COUNT 40
 
-## [] loading /home/runner/work/tawsellni/tawsellni/test/router_step2_test.dart
+## [] loading /home/runner/work/tawsellni/tawsellni/test/captain_drawer_test.dart
 
-## [] loading /home/runner/work/tawsellni/tawsellni/test/widget_test.dart
+## [] loading /home/runner/work/tawsellni/tawsellni/test/service_drawer_test.dart
 
 ## [] loading /home/runner/work/tawsellni/tawsellni/test/captain_dashboard_test.dart
 
+## [] loading /home/runner/work/tawsellni/tawsellni/test/trip_lifecycle_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/router_step2_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/accessibility_semantics_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/ride_booking_screen_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/active_trip_pin_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/location_picker_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/ride_intra_mode_test.dart
+
 ## [] loading /home/runner/work/tawsellni/tawsellni/test/captain_navigation_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/saved_addresses_golden_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/ride_modes_golden_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/rider_home_golden_test.dart
+
+## [widget_tester.dart] emergency contacts - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/emergency_contacts_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "EmergencyContactsScreen": [
+   EmergencyContactsScreen(dependencies: [UncontrolledProviderScope], state:
+   _EmergencyContactsScreenState#79635),
+   ]>
+   Which: Could not be compared against non-existent file:
+   "baselines/emergency_contacts_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/ride_history_golden_test.dart
+
+## [widget_tester.dart] ride tracking - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/ride_tracking_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
+   RideTrackingScreen(dependencies: [UncontrolledProviderScope,
+   _LocalizationsScope-[GlobalKey#81aaf]], state: _RideTrackingScreenState#35c55),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/ride_booking_golden_test.dart
+
+## [widget_tester.dart] grocery — filled cart
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/grocery_cart.png": Pixel test failed, 6.28%, 18083px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/login_widget_test.dart
+
+## [widget_tester.dart] safety settings - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/safety_settings_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
+   SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
+   _ConsumerState#f9928),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/ride_inter_mode_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/dark_mode_readability_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/location_picker_search_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/shipping_cod_selection_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/rtl_test.dart
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/connect_project_screen_test.dart
+
+## [widget_tester.dart] the submit button is disabled until a star is picked
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following StateError was thrown running a test:
+   Bad state: No element
+   When the exception was thrown, this was the stack:
+   #0 Iterable.single (dart:core/iterable.dart:694:25)
+   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
+   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
+   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:57:12)
+   <asynchronous suspension>
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+
+## [widget_tester.dart] picking four stars shows its label
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following StateError was thrown running a test:
+   Bad state: No element
+   When the exception was thrown, this was the stack:
+   #0 Iterable.single (dart:core/iterable.dart:694:25)
+   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
+   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
+   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:74:12)
+   <asynchronous suspension>
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/widget_test.dart
 
 ## [widget_tester.dart] a valid contact is added and saved
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -23,6 +159,8 @@ FAIL COUNT 39
    #9 WidgetTester.enterText (package:flutter_test/src/widget_tester.dart:1160:27)
    #10 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/emergency_contacts_test.dart:76:18)
    <asynchronous suspension>
+
+## [] loading /home/runner/work/tawsellni/tawsellni/test/handyman_hidden_test.dart
 
 ## [widget_tester.dart] an invalid phone keeps the editor open with an Arabic error
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -104,144 +242,8 @@ FAIL COUNT 39
    <asynchronous suspension>
    (elided one frame from package:stack_trace)
 
-## [] loading /home/runner/work/tawsellni/tawsellni/test/location_picker_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/rtl_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/ride_booking_screen_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/pin_entry_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/login_widget_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/captain_drawer_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/handyman_hidden_test.dart
+## [] loading /home/runner/work/tawsellni/tawsellni/test/shipping_booking_screen_test.dart
 
 ## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
 
-## [] loading /home/runner/work/tawsellni/tawsellni/test/accessibility_semantics_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/ride_intra_mode_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/active_trip_pin_test.dart
-
-## [widget_tester.dart] emergency contacts - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/emergency_contacts_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "EmergencyContactsScreen": [
-   EmergencyContactsScreen(dependencies: [UncontrolledProviderScope], state:
-   _EmergencyContactsScreenState#e7e5b),
-   ]>
-   Which: Could not be compared against non-existent file:
-   "baselines/emergency_contacts_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/ride_booking_golden_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/ride_modes_golden_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/rider_home_golden_test.dart
-
-## [widget_tester.dart] ride tracking - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/ride_tracking_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
-   RideTrackingScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#85bd1]], state: _RideTrackingScreenState#36649),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
-## [widget_tester.dart] grocery — filled cart
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/grocery_cart.png": Pixel test failed, 6.28%, 18083px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
-## [widget_tester.dart] safety settings - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/safety_settings_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
-   SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
-   _ConsumerState#489e4),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/saved_addresses_golden_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/golden/ride_history_golden_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/trip_lifecycle_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/location_picker_search_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/shipping_booking_screen_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/dark_mode_readability_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/ride_inter_mode_test.dart
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/shipping_cod_selection_test.dart
-
-## [widget_tester.dart] the submit button is disabled until a star is picked
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following StateError was thrown running a test:
-   Bad state: No element
-   When the exception was thrown, this was the stack:
-   #0 Iterable.single (dart:core/iterable.dart:694:25)
-   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
-   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
-   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
-   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:57:12)
-   <asynchronous suspension>
-   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-   <asynchronous suspension>
-   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
-   <asynchronous suspension>
-
-## [widget_tester.dart] picking four stars shows its label
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following StateError was thrown running a test:
-   Bad state: No element
-   When the exception was thrown, this was the stack:
-   #0 Iterable.single (dart:core/iterable.dart:694:25)
-   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
-   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
-   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
-   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:74:12)
-   <asynchronous suspension>
-   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-   <asynchronous suspension>
-   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
-   <asynchronous suspension>
-
-## [] loading /home/runner/work/tawsellni/tawsellni/test/connect_project_screen_test.dart
+## [] loading /home/runner/work/tawsellni/tawsellni/test/pin_entry_test.dart
