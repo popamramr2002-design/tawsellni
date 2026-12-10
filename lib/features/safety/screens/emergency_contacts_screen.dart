@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/phonebook_picker.dart';
 import '../data/safety_exception.dart';
 import '../data/safety_settings.dart';
 import '../providers/safety_providers.dart';
@@ -269,12 +270,31 @@ class _ContactDialogState extends State<_ContactDialog> {
             decoration: const InputDecoration(labelText: 'الاسم'),
           ),
           AppSpacing.h12,
-          TextField(
-            key: const ValueKey<String>('emergency-phone-field'),
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '01xxxxxxxxx'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: TextField(
+                  key: const ValueKey<String>('emergency-phone-field'),
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '01xxxxxxxxx'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                key: const ValueKey<String>('emergency-pick-phonebook'),
+                tooltip: 'اختيار من جهات الاتصال',
+                onPressed: () async {
+                  final String? picked = await showPhonebookPicker(context);
+                  if (picked != null && mounted) {
+                    setState(() => _phone.text = picked);
+                  }
+                },
+                icon: const Icon(Icons.contacts_rounded),
+              ),
+            ],
           ),
           AppSpacing.h12,
           TextField(
