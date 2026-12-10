@@ -21,12 +21,12 @@ void main() {
   });
 
   test('distance approximate for known route', () {
-    // Maadi to downtown Cairo approx 15km
+    // Maadi to downtown Cairo is a couple of kilometres, not 15 km.
     final maadi = LatLng(30.0400, 31.2500);
     final downtown = LatLng(30.0444, 31.2357);
     final dist = distanceKm(maadi, downtown);
-    expect(dist, greaterThan(10));
-    expect(dist, lessThan(20));
+    expect(dist, greaterThan(1));
+    expect(dist, lessThan(3));
   });
 
   test('longitude change produces distance change', () {

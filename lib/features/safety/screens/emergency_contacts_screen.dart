@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/phonebook_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -231,6 +232,7 @@ class _ContactDialogState extends State<_ContactDialog> {
   late final TextEditingController _relation =
       TextEditingController(text: widget.initial?.relation ?? '');
   String? _error;
+  bool _picking = false;
 
   @override
   void dispose() {
@@ -238,6 +240,23 @@ class _ContactDialogState extends State<_ContactDialog> {
     _phone.dispose();
     _relation.dispose();
     super.dispose();
+  }
+
+  /// Opens the device phonebook (permission, search sheet and all) and fills
+  /// the two fields from the picked contact. [showPhonebookPicker] handles the
+  /// refusal cases, so a missing permission never ends in a dead button.
+  Future<void> _pickFromPhonebook() async {
+    if (_picking) return;
+    setState(() => _picking = true);
+    final PhonebookContact? contact = await showPhonebookPicker(context);
+    if (!mounted) return;
+    setState(() => _picking = false);
+    if (contact == null) return;
+    setState(() {
+      _name.text = contact.name;
+      _phone.text = PhonebookService.normalizeEgyptian(contact.phone);
+      _error = null;
+    });
   }
 
   void _submit() {
@@ -260,60 +279,52 @@ class _ContactDialogState extends State<_ContactDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.initial == null ? 'جهة اتصال جديدة' : 'تعديل جهة الاتصال'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TextField(
-            key: const ValueKey<String>('emergency-name-field'),
-            controller: _name,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'الاسم'),
-          ),
-          AppSpacing.h12,
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: TextField(
-                  key: const ValueKey<String>('emergency-phone-field'),
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '01xxxxxxxxx'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                key: const ValueKey<String>('emergency-pick-phonebook'),
-                tooltip: 'اختيار من جهات الاتصال',
-                onPressed: () async {
-                  final String? picked = await showPhonebookPicker(context);
-                  if (picked != null && mounted) {
-                    setState(() => _phone.text = picked);
-                  }
-                },
-                icon: const Icon(Icons.contacts_rounded),
-              ),
-            ],
-          ),
-          AppSpacing.h12,
-          TextField(
-            key: const ValueKey<String>('emergency-relation-field'),
-            controller: _relation,
-            decoration: const InputDecoration(labelText: 'صفة القرابة (اختياري)'),
-          ),
-          if (_error != null) ...<Widget>[
-            AppSpacing.h12,
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                _error!,
-                key: const ValueKey<String>('emergency-contact-error'),
-                style: AppTextStyles.caption11(AppColors.danger),
+              child: TextButton.icon(
+                key: const ValueKey<String>('emergency-pick-contact'),
+                onPressed: _picking ? null : _pickFromPhonebook,
+                icon: const Icon(Icons.contacts_rounded, size: 18),
+                label: Text(_picking ? 'جارٍ فتح جهات الاتصال…' : 'اختيار من جهات الاتصال'),
               ),
             ),
+            TextField(
+              key: const ValueKey<String>('emergency-name-field'),
+              controller: _name,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(labelText: 'الاسم'),
+            ),
+            AppSpacing.h12,
+            TextField(
+              key: const ValueKey<String>('emergency-phone-field'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(labelText: 'رقم الهاتف', hintText: '01xxxxxxxxx'),
+            ),
+            AppSpacing.h12,
+            TextField(
+              key: const ValueKey<String>('emergency-relation-field'),
+              controller: _relation,
+              decoration: const InputDecoration(labelText: 'صفة القرابة (اختياري)'),
+            ),
+            if (_error != null) ...<Widget>[
+              AppSpacing.h12,
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  _error!,
+                  key: const ValueKey<String>('emergency-contact-error'),
+                  style: AppTextStyles.caption11(AppColors.danger),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       actions: <Widget>[
         TextButton(

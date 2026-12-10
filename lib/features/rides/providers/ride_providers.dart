@@ -11,6 +11,7 @@ import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/services/payment_preference.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
@@ -23,7 +24,8 @@ import '../domain/ride_vehicles.dart';
 
 /// Demo mode (or a signed-out session) keeps the in-memory repository; with
 /// credentials the rider-scoped Supabase one is the only source.
-final Provider<RideRepository> rideRepositoryProvider = Provider<RideRepository>((ref) {
+final Provider<RideRepository> rideRepositoryProvider =
+    Provider<RideRepository>((ref) {
   final SupabaseClient? client = ref.watch(supabaseClientProvider);
   final String? userId = ref.watch(currentUserProvider)?.id;
   if (!EnvironmentConfig.useBackend ||
@@ -48,12 +50,14 @@ final Provider<bool> mapTilesEnabledProvider = Provider<bool>((ref) => true);
 
 /// Governates of `public.governorates` for the location picker.
 final FutureProvider<List<Governorate>> governoratesProvider =
-    FutureProvider<List<Governorate>>((ref) => ref.watch(rideRepositoryProvider).governorates());
+    FutureProvider<List<Governorate>>(
+        (ref) => ref.watch(rideRepositoryProvider).governorates());
 
 /// Neighborhoods of one governorate.
 final FutureProviderFamily<List<Neighborhood>, String> neighborhoodsProvider =
     FutureProvider.family<List<Neighborhood>, String>(
-  (ref, String governorateId) => ref.watch(rideRepositoryProvider).neighborhoods(governorateId),
+  (ref, String governorateId) =>
+      ref.watch(rideRepositoryProvider).neighborhoods(governorateId),
 );
 
 /// One ride, live. Realtime (Supabase stream) when `realtime_enabled` is on,
@@ -84,8 +88,8 @@ Stream<Ride?> _pollRide(RideRepository repository, String rideId) async* {
 }
 
 /// The rider's newest live ride (used by the home screen shortcut and tests).
-final StreamProvider<Ride?> currentRideProvider =
-    StreamProvider<Ride?>((ref) => ref.watch(rideRepositoryProvider).watchCurrentRide());
+final StreamProvider<Ride?> currentRideProvider = StreamProvider<Ride?>(
+    (ref) => ref.watch(rideRepositoryProvider).watchCurrentRide());
 
 /// The chat thread: realtime subscription when the flag is on, 3-second poll
 /// otherwise (and on a channel error) — the same two paths as the ride itself.
@@ -99,7 +103,8 @@ final StreamProviderFamily<List<RideMessage>, String> rideMessagesProvider =
   );
 });
 
-Stream<List<RideMessage>> _pollMessages(RideRepository repository, String rideId) async* {
+Stream<List<RideMessage>> _pollMessages(
+    RideRepository repository, String rideId) async* {
   yield await repository.watchMessages(rideId).first;
   await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
     yield await repository.watchMessages(rideId).first;
@@ -118,7 +123,8 @@ final Provider<PricingRepository?> pricingRepositoryProvider =
 
 /// Always resolves: a missing row, a failed read or demo mode all return
 /// [PricingRules.defaults], so the booking screen never loses its price card.
-final FutureProvider<PricingRules> pricingRulesProvider = FutureProvider<PricingRules>((ref) async {
+final FutureProvider<PricingRules> pricingRulesProvider =
+    FutureProvider<PricingRules>((ref) async {
   final PricingRepository? repository = ref.watch(pricingRepositoryProvider);
   if (repository == null) return PricingRules.defaults;
   try {
@@ -141,12 +147,12 @@ final Provider<RidePricingCalculator> ridePricingCalculatorProvider =
 /// stateless calculator the quote providers use, so a test override of either
 /// provider changes every fare on the booking screen.
 final Provider<RidePricingCalculator> pricingProvider =
-    Provider<RidePricingCalculator>((ref) => ref.watch(ridePricingCalculatorProvider));
+    Provider<RidePricingCalculator>(
+        (ref) => ref.watch(ridePricingCalculatorProvider));
 
 /// Peak surge that applies right now; tests override it to `0`.
 final Provider<double> surgeRateProvider = Provider<double>(
-  (ref) => ref.watch(pricingProvider).surgeRateAt(DateTime.now()),
-);
+    (ref) => ref.watch(pricingProvider).surgeRateAt(DateTime.now()));
 
 /// What the booking screen has collected so far.
 class RideBookingState {
@@ -154,7 +160,7 @@ class RideBookingState {
     this.from = RidePlace.none,
     this.to = RidePlace.none,
     this.vehicleKey = '',
-    this.paymentMethod,
+    this.paymentMethod = PaymentPreference.cash,
   });
 
   final RidePlace from;
@@ -174,16 +180,20 @@ class RideBookingState {
         from: from ?? this.from,
         to: to ?? this.to,
         vehicleKey: vehicleKey ?? this.vehicleKey,
-        paymentMethod:
-            identical(paymentMethod, _sentinel) ? this.paymentMethod : paymentMethod as String?,
+        paymentMethod: identical(paymentMethod, _sentinel)
+            ? this.paymentMethod
+            : paymentMethod as String?,
       );
 
   static const Object _sentinel = Object();
 }
 
 class RideBookingController extends Notifier<RideBookingState> {
+  /// Cash is preselected (or the rider's remembered method), so a draft that
+  /// was never touched still books instead of failing on a missing choice.
   @override
-  RideBookingState build() => const RideBookingState();
+  RideBookingState build() =>
+      RideBookingState(paymentMethod: PaymentPreference.cached);
 
   void setFrom(RidePlace place) => state = state.copyWith(from: place);
 
@@ -191,13 +201,19 @@ class RideBookingController extends Notifier<RideBookingState> {
 
   void selectVehicle(String key) => state = state.copyWith(vehicleKey: key);
 
-  void setPaymentMethod(String? code) => state = state.copyWith(paymentMethod: code);
+  void setPaymentMethod(String? code) {
+    final String resolved = PaymentPreference.resolve(code);
+    state = state.copyWith(paymentMethod: resolved);
+    unawaited(PaymentPreference.save(resolved));
+  }
 
-  void reset() => state = const RideBookingState();
+  void reset() =>
+      state = RideBookingState(paymentMethod: PaymentPreference.cached);
 }
 
-final NotifierProvider<RideBookingController, RideBookingState> rideBookingProvider =
-    NotifierProvider<RideBookingController, RideBookingState>(RideBookingController.new);
+final NotifierProvider<RideBookingController, RideBookingState>
+    rideBookingProvider = NotifierProvider<RideBookingController,
+        RideBookingState>(RideBookingController.new);
 
 /// The tier of the route being planned, or `null` until both ends are picked.
 final Provider<RideTier?> bookingTierProvider = Provider<RideTier?>((ref) {
@@ -214,14 +230,16 @@ final Provider<double> bookingDistanceProvider = Provider<double>((ref) {
 });
 
 /// Vehicle cards allowed for the current tier (empty before the tier exists).
-final Provider<List<RideVehicle>> bookingVehiclesProvider = Provider<List<RideVehicle>>((ref) {
+final Provider<List<RideVehicle>> bookingVehiclesProvider =
+    Provider<List<RideVehicle>>((ref) {
   final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
   return RideVehicleCatalog.forTier(tier);
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.
-final Provider<RideVehicle?> bookingVehicleProvider = Provider<RideVehicle?>((ref) {
+final Provider<RideVehicle?> bookingVehicleProvider =
+    Provider<RideVehicle?>((ref) {
   final List<RideVehicle> vehicles = ref.watch(bookingVehiclesProvider);
   if (vehicles.isEmpty) return null;
   final String selected = ref.watch(rideBookingProvider).vehicleKey;
@@ -242,10 +260,12 @@ final Provider<LocationBroadcast?> locationBroadcastProvider =
 /// Live captain positions of one ride. The channel is removed when the screen
 /// stops watching (autoDispose → onCancel in LocationBroadcast).
 final AutoDisposeStreamProviderFamily<LocationBroadcastPayload, String>
-    captainPositionProvider =
-    StreamProvider.autoDispose.family<LocationBroadcastPayload, String>((ref, String rideId) {
+    captainPositionProvider = StreamProvider.autoDispose
+        .family<LocationBroadcastPayload, String>((ref, String rideId) {
   final LocationBroadcast? broadcast = ref.watch(locationBroadcastProvider);
-  if (broadcast == null) return const Stream<LocationBroadcastPayload>.empty();
+  if (broadcast == null) {
+    return const Stream<LocationBroadcastPayload>.empty();
+  }
   return broadcast.subscribeToLocation(rideId);
 });
 
@@ -265,7 +285,8 @@ RideTier? tierForMode(RideMode mode, RideTier? detected) {
   return switch (mode) {
     RideMode.any => detected,
     RideMode.intra => RideTier.intra,
-    RideMode.inter => detected == RideTier.travel ? RideTier.travel : RideTier.inter,
+    RideMode.inter =>
+      detected == RideTier.travel ? RideTier.travel : RideTier.inter,
   };
 }
 
@@ -283,15 +304,18 @@ final ProviderFamily<List<RideVehicle>, RideMode> bookingModeVehiclesProvider =
   if (tier == null) return const <RideVehicle>[];
   if (mode != RideMode.inter) return RideVehicleCatalog.forTier(tier);
   final Map<String, RideVehicle> byKey = <String, RideVehicle>{
-    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.inter)) v.key: v,
-    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.travel)) v.key: v,
+    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.inter))
+      v.key: v,
+    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.travel))
+      v.key: v,
   };
   return byKey.values.toList(growable: false);
 });
 
 final ProviderFamily<RideVehicle?, RideMode> bookingModeVehicleProvider =
     Provider.family<RideVehicle?, RideMode>((ref, RideMode mode) {
-  final List<RideVehicle> vehicles = ref.watch(bookingModeVehiclesProvider(mode));
+  final List<RideVehicle> vehicles =
+      ref.watch(bookingModeVehiclesProvider(mode));
   if (vehicles.isEmpty) return null;
   final String selected = ref.watch(rideBookingProvider).vehicleKey;
   for (final RideVehicle vehicle in vehicles) {

@@ -1,249 +1,284 @@
-import 'package:flutter_contacts/flutter_contacts.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../lifecycle/resume_listener.dart';
+import '../l10n/ux_strings.dart';
 import '../services/phonebook_service.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
 
-/// Opens the phonebook picker and returns the selected phone number, or `null`.
-Future<String?> showPhonebookPicker(BuildContext context) {
-  return showModalBottomSheet<String>(
+/// What the refusal dialog offers: grant the permission in Settings, or leave.
+///
+/// There is deliberately no «إعادة المحاولة»: asking again after a denial never
+/// re-opens the system prompt, so the button only ever led to a dead end.
+enum _PermissionChoice { settings, cancel }
+
+/// Set once the rider has been to system Settings in this app session and still
+/// did not grant the permission.
+///
+/// `flutter_contacts` cannot report the state without asking, so every retry
+/// looked like a first refusal and reopened the same dialog: request → Settings
+/// → request. After one trip the picker now returns quietly instead.
+bool _refusedAfterSettings = false;
+
+/// Opens the phonebook and returns the chosen contact, or `null` when the
+/// rider cancels, shares no permission, or the phonebook has no numbers.
+///
+/// The permission is handled here (not by the caller) so every screen that
+/// needs a phone number gets the same UX: ask → on refusal offer «فتح
+/// الإعدادات» → when the rider comes back from Settings the permission is
+/// re-checked and the phonebook opens, instead of the flow staying refused.
+Future<PhonebookContact?> showPhonebookPicker(
+  BuildContext context, {
+  PhonebookService service = const PhonebookService(),
+}) async {
+  bool granted = await _isGranted(service);
+  if (!context.mounted) return null;
+
+  if (!granted) {
+    // Already been through Settings this session: no second dialog, no loop.
+    if (_refusedAfterSettings) return null;
+    final _PermissionChoice? choice = await _askPermission(context);
+    if (!context.mounted ||
+        choice == null ||
+        choice == _PermissionChoice.cancel) {
+      return null;
+    }
+    granted = await _openSettingsAndWait(service);
+    if (!context.mounted) return null;
+    if (!granted) {
+      _refusedAfterSettings = true;
+      return null;
+    }
+  }
+  _refusedAfterSettings = false;
+
+  List<PhonebookContact> contacts = const <PhonebookContact>[];
+  try {
+    contacts = await service.loadContacts();
+  } catch (_) {
+    contacts = const <PhonebookContact>[];
+  }
+  if (!context.mounted) return null;
+
+  if (contacts.isEmpty) {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        key: const ValueKey<String>('phonebook-empty-dialog'),
+        title: Text(UxStrings.of(context, 'phonebook_title')),
+        content: Text(UxStrings.of(context, 'phonebook_empty')),
+        actions: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('phonebook-empty-close'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('حسناً'),
+          ),
+        ],
+      ),
+    );
+    return null;
+  }
+
+  return showModalBottomSheet<PhonebookContact>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (BuildContext context) => const _PhonebookSheet(),
+    builder: (BuildContext sheetContext) => _PhonebookSheet(contacts: contacts),
+  );
+}
+
+/// `flutter_contacts` answers a plain bool and exposes no separate status call,
+/// so asking while the permission is already granted returns `true` without a
+/// prompt — which makes it double as the re-check after Settings.
+Future<bool> _isGranted(PhonebookService service) async {
+  try {
+    return await service.requestPermission();
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Opens the OS settings page and waits for the app to come back, then re-checks
+/// the permission, so granting it there continues the flow automatically.
+Future<bool> _openSettingsAndWait(PhonebookService service) async {
+  final Completer<bool> resumed = Completer<bool>();
+  final ResumeListener listener = ResumeListener(
+    onResume: () {
+      if (resumed.isCompleted) return;
+      unawaited(_isGranted(service).then((bool now) {
+        if (!resumed.isCompleted) resumed.complete(now);
+      }));
+    },
+  ).attach();
+  try {
+    final bool opened = await service.openSettings();
+    if (!opened && !resumed.isCompleted) {
+      // No settings screen to open (or it refused): check without waiting.
+      resumed.complete(await _isGranted(service));
+    }
+    return await resumed.future.timeout(
+      const Duration(minutes: 3),
+      onTimeout: () => false,
+    );
+  } catch (_) {
+    return false;
+  } finally {
+    listener.detach();
+  }
+}
+
+Future<_PermissionChoice?> _askPermission(BuildContext context) {
+  return showDialog<_PermissionChoice>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      key: const ValueKey<String>('phonebook-permission-dialog'),
+      title: Text(UxStrings.of(context, 'phonebook_permission_title')),
+      content: Text(UxStrings.of(context, 'phonebook_permission_message')),
+      actions: <Widget>[
+        TextButton(
+          key: const ValueKey<String>('phonebook-permission-cancel'),
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(_PermissionChoice.cancel),
+          child: Text(UxStrings.of(context, 'picker_cancel')),
+        ),
+        FilledButton(
+          key: const ValueKey<String>('phonebook-permission-settings'),
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(_PermissionChoice.settings),
+          child: Text(UxStrings.of(context, 'phonebook_open_settings')),
+        ),
+      ],
+    ),
   );
 }
 
 class _PhonebookSheet extends StatefulWidget {
-  const _PhonebookSheet();
+  const _PhonebookSheet({required this.contacts});
+
+  final List<PhonebookContact> contacts;
 
   @override
   State<_PhonebookSheet> createState() => _PhonebookSheetState();
 }
 
 class _PhonebookSheetState extends State<_PhonebookSheet> {
-  final PhonebookService _service = const PhonebookService();
-  final TextEditingController _search = TextEditingController();
-
-  bool _loading = true;
-  String? _error;
-  PermissionStatus _permission = PermissionStatus.notDetermined;
-  List<PhonebookContact> _contacts = <PhonebookContact>[];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  final TextEditingController _filter = TextEditingController();
 
   @override
   void dispose() {
-    _search.dispose();
+    _filter.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    if (!mounted) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      PermissionStatus status = await _service.checkPermission();
-      if (status == PermissionStatus.notDetermined ||
-          status == PermissionStatus.denied) {
-        status = await _service.requestPermission();
-      }
-      _permission = status;
-      if (status == PermissionStatus.granted ||
-          status == PermissionStatus.limited) {
-        final List<PhonebookContact> loaded = await _service.loadContacts();
-        if (!mounted) return;
-        setState(() {
-          _contacts = loaded;
-          _loading = false;
-        });
-      } else {
-        if (!mounted) return;
-        setState(() => _loading = false);
-      }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'تعذّر تحميل جهات الاتصال. حاول مرة أخرى.';
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _openSettings() async {
-    await _service.openSettings();
-    // Re-check after returning from settings; do not permanently block.
-    await _load();
-  }
-
-  List<PhonebookContact> get _filtered {
-    final String q = _search.text.trim();
-    if (q.isEmpty) return _contacts;
-    return _contacts
+  List<PhonebookContact> get _visible {
+    final String query = _filter.text.trim().toLowerCase();
+    if (query.isEmpty) return widget.contacts;
+    return widget.contacts
         .where((PhonebookContact c) =>
-            c.name.contains(q) || c.phone.contains(q))
-        .toList();
+            c.name.toLowerCase().contains(query) || c.phone.contains(query))
+        .toList(growable: false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final List<PhonebookContact> contacts = _visible;
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-      ),
+      key: const ValueKey<String>('phonebook-sheet'),
+      height: MediaQuery.sizeOf(context).height * 0.8,
+      // `AppColors.surface` is a themed getter, not a constant, so neither this
+      // decoration nor its call can be `const`.
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        color: AppColors.surface,
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 12,
-            bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
-          ),
+          padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade400,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'اختيار من جهات الاتصال',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 12),
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: CircularProgressIndicator(),
-                )
-              else if (_error != null)
-                _ErrorView(message: _error!, onRetry: _load)
-              else if (_permission != PermissionStatus.granted &&
-                  _permission != PermissionStatus.limited)
-                _PermissionView(
-                  permanent: _permission == PermissionStatus.permanentlyDenied ||
-                      _permission == PermissionStatus.restricted,
-                  onGrant: _load,
-                  onOpenSettings: _openSettings,
-                )
-              else if (_contacts.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('لا توجد جهات اتصال'),
-                )
-              else ...<Widget>[
-                TextField(
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    hintText: 'بحث…',
-                    prefixIcon: Icon(Icons.search_rounded),
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _filtered.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final PhonebookContact c = _filtered[index];
-                      return ListTile(
-                        key: ValueKey<String>('phonebook-contact-$index'),
-                        leading: const Icon(Icons.person_rounded),
-                        title: Text(c.name),
-                        subtitle: Text(
-                          c.phone,
-                          textDirection: TextDirection.ltr,
+              ),
+              AppSpacing.h12,
+              Text(
+                UxStrings.of(context, 'phonebook_title'),
+                style: AppTextStyles.h3(AppColors.textPrimary),
+              ),
+              AppSpacing.h12,
+              TextField(
+                key: const ValueKey<String>('phonebook-search'),
+                controller: _filter,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: UxStrings.of(context, 'phonebook_search'),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  filled: true,
+                  fillColor: AppColors.surfaceMuted,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+              ),
+              AppSpacing.h8,
+              Expanded(
+                child: contacts.isEmpty
+                    ? Center(
+                        child: Text(
+                          UxStrings.of(context, 'phonebook_empty'),
+                          style: AppTextStyles.body13(AppColors.textSecondary),
                         ),
-                        onTap: () => Navigator.of(context).pop(c.phone),
-                      );
-                    },
-                  ),
-                ),
-              ],
+                      )
+                    : ListView.separated(
+                        itemCount: contacts.length,
+                        separatorBuilder: (BuildContext context, int index) =>
+                            const Divider(height: 1),
+                        itemBuilder: (BuildContext context, int index) {
+                          final PhonebookContact contact = contacts[index];
+                          return ListTile(
+                            key: ValueKey<String>('phonebook-contact-$index'),
+                            dense: true,
+                            leading: CircleAvatar(
+                              radius: 18,
+                              backgroundColor: AppColors.primarySoft,
+                              child: const Icon(Icons.person_rounded, size: 18),
+                            ),
+                            title: Text(
+                              contact.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.body13(AppColors.textPrimary),
+                            ),
+                            subtitle: Text(
+                              contact.phone,
+                              textDirection: TextDirection.ltr,
+                              style:
+                                  AppTextStyles.caption11(AppColors.textSecondary),
+                            ),
+                            onTap: () => Navigator.of(context).pop(contact),
+                          );
+                        },
+                      ),
+              ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
-        ],
-      ),
-    );
-  }
-}
-
-class _PermissionView extends StatelessWidget {
-  const _PermissionView({
-    required this.permanent,
-    required this.onGrant,
-    required this.onOpenSettings,
-  });
-
-  final bool permanent;
-  final VoidCallback onGrant;
-  final VoidCallback onOpenSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          const Icon(Icons.contacts_rounded, size: 40),
-          const SizedBox(height: 12),
-          Text(
-            permanent
-                ? 'تم رفض صلاحية جهات الاتصال. افتح الإعدادات لمنحها.'
-                : 'نحتاج صلاحية جهات الاتصال لاختيار رقم بسرعة.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          if (permanent)
-            FilledButton(
-              onPressed: onOpenSettings,
-              child: const Text('فتح الإعدادات'),
-            )
-          else
-            FilledButton(
-              onPressed: onGrant,
-              child: const Text('منح الصلاحية'),
-            ),
-        ],
       ),
     );
   }

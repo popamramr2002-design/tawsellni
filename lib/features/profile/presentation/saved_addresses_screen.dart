@@ -1,111 +1,41 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../rides/domain/entities/ride_models.dart';
+import '../../rides/presentation/widgets/location_picker_sheet.dart';
+import '../data/saved_addresses_store.dart';
 
-class SavedAddress {
-  const SavedAddress({required this.label, required this.address});
-
-  final String label;
-  final String address;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{'label': label, 'address': address};
-
-  factory SavedAddress.fromJson(Map<String, dynamic> json) => SavedAddress(
-        label: json['label']?.toString() ?? '',
-        address: json['address']?.toString() ?? '',
-      );
-}
-
-/// Offline-first saved addresses (device storage) used to prefill pickup/drop-off.
-class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
-  SavedAddressesController() : super(const <SavedAddress>[]) {
-    _load();
-  }
-
-  static const String _key = 'saved_addresses';
-
-  Future<void> _load() async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final String? raw = prefs.getString(_key);
-      if (raw == null) return;
-      final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
-      state = decoded
-          .map((dynamic item) => SavedAddress.fromJson(Map<String, dynamic>.from(item as Map<dynamic, dynamic>)))
-          .toList();
-    } catch (_) {
-      state = const <SavedAddress>[];
-    }
-  }
-
-  Future<void> add(SavedAddress address) async {
-    state = <SavedAddress>[...state, address];
-    await _persist();
-  }
-
-  Future<void> remove(int index) async {
-    final List<SavedAddress> next = List<SavedAddress>.of(state)..removeAt(index);
-    state = next;
-    await _persist();
-  }
-
-  Future<void> _persist() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode(state.map((SavedAddress a) => a.toJson()).toList()));
-  }
-}
-
-final StateNotifierProvider<SavedAddressesController, List<SavedAddress>> savedAddressesProvider =
-    StateNotifierProvider<SavedAddressesController, List<SavedAddress>>(
-  (ref) => SavedAddressesController(),
-);
+// Kept for code that still imports the model and the provider from this file.
+export '../data/saved_addresses_store.dart' show SavedAddress, savedAddressesProvider;
 
 class SavedAddressesScreen extends ConsumerWidget {
   const SavedAddressesScreen({super.key});
 
+  /// Pick the place on the map first, then name it. The map gives the
+  /// coordinates that prefill a booking later.
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final TextEditingController label = TextEditingController();
-    final TextEditingController address = TextEditingController();
-    final bool? saved = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('عنوان جديد'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: label,
-              decoration: const InputDecoration(labelText: 'اسم العنوان (بيت، عمل...)'),
-            ),
-            AppSpacing.h12,
-            TextField(
-              controller: address,
-              decoration: const InputDecoration(labelText: 'العنوان بالتفصيل'),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('إلغاء')),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('حفظ'),
-          ),
-        ],
-      ),
+    final RidePlace? place = await showRideLocationPicker(
+      context,
+      title: 'اختر موقع العنوان',
+      mode: LocationPickerMode.any,
     );
-    if (saved == true && label.text.trim().isNotEmpty && address.text.trim().isNotEmpty) {
-      await ref
-          .read(savedAddressesProvider.notifier)
-          .add(SavedAddress(label: label.text.trim(), address: address.text.trim()));
-      if (context.mounted) showAppSnack(context, 'تم حفظ العنوان');
-    }
+    if (place == null || !context.mounted) return;
+
+    final String? label = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => const _LabelDialog(),
+    );
+    if (label == null || !context.mounted) return;
+
+    await ref.read(savedAddressesProvider.notifier).add(
+          SavedAddress(label: label, address: place.label, lat: place.lat, lng: place.lng),
+        );
+    if (context.mounted) showAppSnack(context, 'تم حفظ العنوان');
   }
 
   @override
@@ -133,6 +63,7 @@ class SavedAddressesScreen extends ConsumerWidget {
               itemCount: addresses.length,
               separatorBuilder: (_, __) => AppSpacing.h8,
               itemBuilder: (BuildContext context, int index) => AppCard(
+                key: ValueKey<String>('saved-address-$index'),
                 child: Row(
                   children: <Widget>[
                     Icon(Icons.location_on_rounded, color: AppColors.primary),
@@ -143,18 +74,112 @@ class SavedAddressesScreen extends ConsumerWidget {
                         children: <Widget>[
                           Text(addresses[index].label, style: theme.textTheme.titleSmall),
                           Text(addresses[index].address, style: theme.textTheme.bodySmall),
+                          if (addresses[index].hasCoordinates)
+                            Text(
+                              '${addresses[index].lat!.toStringAsFixed(5)}, '
+                              '${addresses[index].lng!.toStringAsFixed(5)}',
+                              textDirection: TextDirection.ltr,
+                              style: theme.textTheme.labelSmall,
+                            ),
                         ],
                       ),
                     ),
                     IconButton(
-                      onPressed: () =>
-                          ref.read(savedAddressesProvider.notifier).remove(index),
+                      key: ValueKey<String>('saved-address-delete-$index'),
+                      onPressed: () => ref.read(savedAddressesProvider.notifier).remove(index),
                       icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                     ),
                   ],
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// Asks for the card name: the two labels riders use most, plus a free field.
+class _LabelDialog extends StatefulWidget {
+  const _LabelDialog();
+
+  @override
+  State<_LabelDialog> createState() => _LabelDialogState();
+}
+
+class _LabelDialogState extends State<_LabelDialog> {
+  final TextEditingController _label = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _label.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final String name = _label.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'أدخل اسم العنوان');
+      return;
+    }
+    Navigator.of(context).pop(name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('اسم العنوان'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Wrap(
+            spacing: AppSpacing.s8,
+            children: <Widget>[
+              ActionChip(
+                key: const ValueKey<String>('saved-address-label-home'),
+                label: const Text('المنزل'),
+                onPressed: () => Navigator.of(context).pop('المنزل'),
+              ),
+              ActionChip(
+                key: const ValueKey<String>('saved-address-label-work'),
+                label: const Text('العمل'),
+                onPressed: () => Navigator.of(context).pop('العمل'),
+              ),
+            ],
+          ),
+          AppSpacing.h12,
+          TextField(
+            key: const ValueKey<String>('saved-address-label-field'),
+            controller: _label,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: const InputDecoration(labelText: 'اسم مخصص (بيت، عمل...)'),
+          ),
+          if (_error != null) ...<Widget>[
+            AppSpacing.h8,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                _error!,
+                key: const ValueKey<String>('saved-address-label-error'),
+                style: AppTextStyles.caption11(AppColors.danger),
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const ValueKey<String>('saved-address-cancel'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          key: const ValueKey<String>('saved-address-save'),
+          onPressed: _save,
+          child: const Text('حفظ'),
+        ),
+      ],
     );
   }
 }

@@ -10,6 +10,18 @@ import 'safety_test_doubles.dart';
 void main() {
   late FakeSafetyRepository repository;
 
+  // The editor is a bottom sheet: the fields are AppTextFields keyed through
+  // their `fieldKey`, and the actions expose the keys built by
+  // PrimaryButton / SecondaryButton.
+  const ValueKey<String> nameKey =
+      ValueKey<String>('emergency-contact-name-field');
+  const ValueKey<String> phoneKey =
+      ValueKey<String>('emergency-contact-phone-field');
+  const ValueKey<String> relationKey =
+      ValueKey<String>('emergency-contact-relation-field');
+  const ValueKey<String> saveKey = ValueKey<String>('primary-button-حفظ');
+  const ValueKey<String> cancelKey = ValueKey<String>('secondary-button-إلغاء');
+
   setUp(() {
     repository = FakeSafetyRepository(initial: settingsWithContacts());
   });
@@ -61,23 +73,17 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('emergency-add-contact')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey<String>('emergency-name-field')), 'هدى');
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('emergency-phone-field')),
-      '01055555555',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('emergency-relation-field')),
-      'الأخت',
-    );
-    await tester.tap(find.byKey(const ValueKey<String>('emergency-save-contact')));
+    await tester.enterText(find.byKey(nameKey), 'هدى');
+    await tester.enterText(find.byKey(phoneKey), '01055555555');
+    await tester.enterText(find.byKey(relationKey), 'الأخت');
+    await tester.tap(find.byKey(saveKey));
     await tester.pumpAndSettle();
 
     expect(find.text('هدى'), findsOneWidget);
     expect(repository.saved.single.contacts.single.phone, '01055555555');
   });
 
-  testWidgets('an invalid phone keeps the dialog open with an Arabic error',
+  testWidgets('an invalid phone keeps the editor open with an Arabic error',
       (WidgetTester tester) async {
     useTallScreen(tester);
     repository = FakeSafetyRepository();
@@ -85,9 +91,9 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('emergency-add-contact')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey<String>('emergency-name-field')), 'هدى');
-    await tester.enterText(find.byKey(const ValueKey<String>('emergency-phone-field')), '12345');
-    await tester.tap(find.byKey(const ValueKey<String>('emergency-save-contact')));
+    await tester.enterText(find.byKey(nameKey), 'هدى');
+    await tester.enterText(find.byKey(phoneKey), '12345');
+    await tester.tap(find.byKey(saveKey));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('emergency-contact-error')), findsOneWidget);
@@ -102,25 +108,22 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('emergency-add-contact')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('emergency-phone-field')),
-      '01055555555',
-    );
-    await tester.tap(find.byKey(const ValueKey<String>('emergency-save-contact')));
+    await tester.enterText(find.byKey(phoneKey), '01055555555');
+    await tester.tap(find.byKey(saveKey));
     await tester.pumpAndSettle();
 
-    expect(find.text('أدخل اسم جهة الاتصال'), findsOneWidget);
+    expect(find.text('أدخل اسمًا (3 أحرف على الأقل)'), findsOneWidget);
   });
 
-  testWidgets('cancelling the dialog changes nothing', (WidgetTester tester) async {
+  testWidgets('cancelling the editor changes nothing', (WidgetTester tester) async {
     useTallScreen(tester);
     repository = FakeSafetyRepository();
     await open(tester);
 
     await tester.tap(find.byKey(const ValueKey<String>('emergency-add-contact')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey<String>('emergency-name-field')), 'ملغاة');
-    await tester.tap(find.byKey(const ValueKey<String>('emergency-cancel-contact')));
+    await tester.enterText(find.byKey(nameKey), 'ملغاة');
+    await tester.tap(find.byKey(cancelKey));
     await tester.pumpAndSettle();
 
     expect(find.text('ملغاة'), findsNothing);
@@ -133,8 +136,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('emergency-contact-0')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey<String>('emergency-name-field')), 'منى م.');
-    await tester.tap(find.byKey(const ValueKey<String>('emergency-save-contact')));
+    await tester.enterText(find.byKey(nameKey), 'منى م.');
+    await tester.tap(find.byKey(saveKey));
     await tester.pumpAndSettle();
 
     expect(find.text('منى م.'), findsOneWidget);
@@ -178,8 +181,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('emergency-add-contact')));
     await tester.pumpAndSettle();
 
-    final TextField phone =
-        tester.widget<TextField>(find.byKey(const ValueKey<String>('emergency-phone-field')));
+    final EditableText phone = tester.widget<EditableText>(
+      find.descendant(of: find.byKey(phoneKey), matching: find.byType(EditableText)),
+    );
     expect(phone.textDirection, TextDirection.ltr);
   });
 

@@ -6,8 +6,10 @@ import '../../features/rider_orders/domain/entities/ride_request.dart';
 import '../errors/app_exception.dart';
 import '../utils/formatters.dart';
 
-/// Device location + address lookup. All failures degrade to Cairo city centre so the
-/// rider can still order manually (with a clear message) instead of hitting a dead end.
+/// Device location + address lookup.
+///
+/// All failures degrade to Cairo city centre so the rider can still order
+/// manually (with a clear message) instead of hitting a dead end.
 class LocationService {
   const LocationService();
 
@@ -23,23 +25,87 @@ class LocationService {
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    return permission == LocationPermission.always || permission == LocationPermission.whileInUse;
+    return permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
   }
+
+  /// The permission alone, without ever showing the system prompt.
+  Future<bool> isGranted() async {
+    try {
+      final LocationPermission permission = await Geolocator.checkPermission();
+      return permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The raw permission state, without ever showing the system prompt.
+  Future<LocationPermission> permission() async {
+    try {
+      return await Geolocator.checkPermission();
+    } catch (_) {
+      return LocationPermission.denied;
+    }
+  }
+
+  /// Whether the phone's location switch (GPS) is on. A granted permission is
+  /// useless while this is off, and it lives on a different settings screen.
+  Future<bool> isServiceEnabled() async {
+    try {
+      return await Geolocator.isLocationServiceEnabled();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Permission granted *and* the GPS switch on: the only state in which a
+  /// position can actually be read.
+  Future<bool> isReady() async {
+    if (!await isServiceEnabled()) return false;
+    return isGranted();
+  }
+
+  /// Opens the app's own settings page (permissions of this app only).
+  Future<bool> openAppSettings() => Geolocator.openAppSettings();
+
+  /// Opens the *system location settings* — the screen that holds the GPS
+  /// switch next to the app's location permission. The app settings page has no
+  /// location switch at all, which is why riders kept landing on a page with no
+  /// location option.
+  Future<bool> openLocationSettings() => Geolocator.openLocationSettings();
 
   Future<GeoPoint> currentPosition() async {
     try {
+      if (!await isServiceEnabled()) {
+        throw const AppException(
+          'خدمة الموقع (GPS) مغلقة. فعّلها من إعدادات الموقع ثم أعد المحاولة.',
+          code: 'location_service_off',
+        );
+      }
       if (!await hasPermission()) {
-        throw const AppException('لم يتم منح صلاحية الموقع.', code: 'location_denied');
+        throw const AppException(
+          'لم يتم منح صلاحية الموقع.',
+          code: 'location_denied',
+        );
       }
       final Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 12),
       );
       if (!GeoMath.coversEgypt(position.latitude, position.longitude)) {
-        throw const AppException('موقعك خارج نطاق الخدمة (مصر).', code: 'location_outside');
+        throw const AppException(
+          'موقعك خارج نطاق الخدمة (مصر).',
+          code: 'location_outside',
+        );
       }
-      final String address = await reverseGeocode(position.latitude, position.longitude);
-      return GeoPoint(lat: position.latitude, lng: position.longitude, address: address);
+      final String address =
+          await reverseGeocode(position.latitude, position.longitude);
+      return GeoPoint(
+        lat: position.latitude,
+        lng: position.longitude,
+        address: address,
+      );
     } on AppException {
       rethrow;
     } catch (error) {
@@ -49,7 +115,8 @@ class LocationService {
 
   Future<String> reverseGeocode(double lat, double lng) async {
     try {
-      final List<geo.Placemark> placemarks = await _geocoder.placemarkFromCoordinates(lat, lng);
+      final List<geo.Placemark> placemarks =
+          await _geocoder.placemarkFromCoordinates(lat, lng);
       if (placemarks.isEmpty) return '$lat, $lng';
       final geo.Placemark place = placemarks.first;
       final List<String?> parts = <String?>[
@@ -57,7 +124,10 @@ class LocationService {
         place.locality ?? place.subAdministrativeArea,
         place.administrativeArea,
       ];
-      final String text = parts.whereType<String>().where((String s) => s.isNotEmpty).join('، ');
+      final String text = parts
+          .whereType<String>()
+          .where((String s) => s.isNotEmpty)
+          .join('، ');
       return text.isEmpty ? '$lat, $lng' : text;
     } catch (_) {
       return '$lat, $lng';
@@ -67,9 +137,14 @@ class LocationService {
   Future<List<GeoPoint>> searchAddress(String query) async {
     if (query.trim().length < 3) return const <GeoPoint>[];
     try {
-      final List<geo.Location> results = await _geocoder.locationFromAddress(query);
+      final List<geo.Location> results =
+          await _geocoder.locationFromAddress(query);
       return results
-          .map((geo.Location l) => GeoPoint(lat: l.latitude, lng: l.longitude, address: query))
+          .map((geo.Location l) => GeoPoint(
+                lat: l.latitude,
+                lng: l.longitude,
+                address: query,
+              ))
           .toList();
     } catch (_) {
       return const <GeoPoint>[];
@@ -78,4 +153,5 @@ class LocationService {
 }
 
 /// Distance helpers shared by captain feed and rider confirmation.
-double distanceBetween(GeoPoint a, GeoPoint b) => GeoMath.roadKm(a.lat, a.lng, b.lat, b.lng);
+double distanceBetween(GeoPoint a, GeoPoint b) =>
+    GeoMath.roadKm(a.lat, a.lng, b.lat, b.lng);

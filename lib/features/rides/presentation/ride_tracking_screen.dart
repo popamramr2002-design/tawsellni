@@ -135,7 +135,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                         ],
                       ),
                     ),
-                    if (ride.hasPin && ride.status != RideStatus.completed && ride.status != RideStatus.cancelled) ...<Widget>[
+                    if (ride.hasPin && ride.captain != null && ride.status != RideStatus.completed && ride.status != RideStatus.cancelled) ...<Widget>[
                       AppSpacing.h16,
                       AppCard(
                         key: const ValueKey<String>('tracking-pin'),

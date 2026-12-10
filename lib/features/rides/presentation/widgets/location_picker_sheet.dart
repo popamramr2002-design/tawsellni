@@ -1,98 +1,123 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/lifecycle/resume_listener.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_dropdown.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/map_canvas.dart';
-import '../../../../core/widgets/state_views.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
+import '../../../profile/data/saved_addresses_store.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
-import '../../../../core/l10n/locale_controller.dart';
-import '../../../../core/widgets/app_card.dart';
 
-/// What the picker may offer (Part I).
+/// What the picker may offer.
 ///
-/// `intra` lists only the other neighbourhoods of the pickup's governorate, so
-/// an inside-the-city ride cannot accidentally be booked to another province;
-/// `inter` keeps both levels and excludes the pickup's own area; `any` is the
-/// pre-Part-I picker, unchanged.
+/// Kept so existing callers (rides, shipping) compile unchanged; the picker is
+/// map-only now, so the mode no longer hides any part of the screen.
 enum LocationPickerMode { any, intra, inter }
 
 /// Opens the location picker and returns the chosen place, or `null` on dismiss.
 ///
-/// Two ways to answer it:
-///  * «الأحياء» — governorate → neighbourhood, or «استخدام موقعي الحالي»;
-///  * «الخريطة» — search by name, or pan the map and drop the pin anywhere.
-///     The pin is the pick: the map is the same OpenStreetMap canvas the
-///     tracking screens use, so a rider who knows the street can choose it even
-///     when their neighbourhood is not in the list.
+/// One view: an instant search field (Nominatim suggestions from three
+/// characters), the OpenStreetMap canvas, the pin, and the saved addresses the
+/// rider already stored (one tap drops the pin on them).
 Future<RidePlace?> showRideLocationPicker(
   BuildContext context, {
   required String title,
   LocationPickerMode mode = LocationPickerMode.any,
   RidePlace? origin,
+  AddressSearchService? searchService,
 }) {
   return showModalBottomSheet<RidePlace>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (BuildContext context) =>
-        _LocationPickerSheet(title: title, mode: mode, origin: origin),
+        _LocationPickerSheet(title: title, mode: mode, origin: origin, searchService: searchService),
   );
 }
 
 class _LocationPickerSheet extends ConsumerStatefulWidget {
-  const _LocationPickerSheet({required this.title, required this.mode, this.origin});
+  const _LocationPickerSheet({
+    required this.title,
+    required this.mode,
+    this.origin,
+    this.searchService,
+  });
 
   final String title;
   final LocationPickerMode mode;
   final RidePlace? origin;
+  final AddressSearchService? searchService;
 
   @override
   ConsumerState<_LocationPickerSheet> createState() => _LocationPickerSheetState();
 }
 
 class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
-  Governorate? _governorate;
-  Neighborhood? _neighborhood;
-  String _query = '';
-  bool _locating = false;
-  String? _locationError;
-
-  /// `true` while the map tab is the visible one.
-  bool _mapView = false;
+  final TextEditingController _search = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  late final AddressSearchService _searchService;
+  late final ResumeListener _resume;
 
   /// The pin dropped on the map (or picked from a search result).
   GeoPoint? _pinned;
   String _pinnedAddress = '';
   bool _searching = false;
-  List<SearchResult> _nominatimResults = const <SearchResult>[];
-  final AddressSearchService _searchService = AddressSearchService();
+  bool _locating = false;
+  String? _error;
+  List<SearchResult> _results = const <SearchResult>[];
 
-  /// Debounce timer for Nominatim search.
+  /// Debounce timer for Nominatim (1 request/second limit).
   Timer? _debounce;
+
+  /// `true` while waiting for the rider to come back from system Settings.
+  bool _awaitingSettings = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchService = widget.searchService ?? AddressSearchService();
+    // Returning from Settings must re-check the permission instead of leaving
+    // the rider on a stale «مرفوض» message: `_onResumed` continues the flow.
+    _resume = ResumeListener(onResume: _onResumed).attach();
+  }
+
+  @override
+  void dispose() {
+    _resume.detach();
+    _debounce?.cancel();
+    _search.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  void _onResumed() {
+    if (!mounted || !_awaitingSettings) return;
+    _awaitingSettings = false;
+    unawaited(_resumeAfterSettings());
+  }
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<List<Governorate>> governorates = ref.watch(governoratesProvider);
-    final AsyncValue<List<Neighborhood>> areas = _governorate == null
-        ? const AsyncValue<List<Neighborhood>>.data(<Neighborhood>[])
-        : ref.watch(neighborhoodsProvider(_governorate!.id));
-
     return Container(
       key: const ValueKey<String>('location-picker-sheet'),
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
@@ -125,9 +150,54 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                   style: AppTextStyles.h3(AppColors.textPrimary),
                 ),
                 AppSpacing.h12,
-                _viewSwitcher(),
+                _searchField(),
+                if (_searching) ...<Widget>[
+                  AppSpacing.h8,
+                  const LinearProgressIndicator(minHeight: 2),
+                ],
+                if (_results.isNotEmpty) ...<Widget>[
+                  AppSpacing.h8,
+                  _resultsList(),
+                ],
                 AppSpacing.h12,
-                if (_mapView) ..._mapBody() else ..._listBody(governorates, areas),
+                MapCanvas(
+                  key: const ValueKey<String>('picker-map'),
+                  pickup: _pinned,
+                  height: 300,
+                  zoom: _pinned == null ? 12 : 16,
+                  onTap: _pinPoint,
+                ),
+                AppSpacing.h8,
+                _pinLine(),
+                if (_error != null) ...<Widget>[
+                  AppSpacing.h8,
+                  Text(
+                    _error!,
+                    key: const ValueKey<String>('picker-location-error'),
+                    style: AppTextStyles.caption11(AppColors.danger),
+                  ),
+                ],
+                AppSpacing.h12,
+                SecondaryButton(
+                  label: 'استخدام موقعي الحالي',
+                  icon: Icons.my_location_rounded,
+                  onPressed: _locating ? null : _useCurrentLocation,
+                ),
+                AppSpacing.h8,
+                SecondaryButton(
+                  key: const ValueKey<String>('picker-saved-places'),
+                  label: 'عرض المواقع المحفوظة',
+                  icon: Icons.bookmark_rounded,
+                  onPressed: _openSavedPlaces,
+                ),
+                AppSpacing.h12,
+                PrimaryButton(
+                  label: 'تأكيد الموقع',
+                  icon: Icons.check_rounded,
+                  enabled: _pinned != null,
+                  loading: _locating,
+                  onPressed: _pinned == null ? null : _confirmPin,
+                ),
               ],
             ),
           ),
@@ -136,323 +206,244 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     );
   }
 
-  /// «الأحياء» / «الخريطة» — two tabs, one picker.
-  ///
-  /// Inside-the-city rides may only pick a destination in the same governorate,
-  /// so the free-form map tab (which could land anywhere) is hidden there once
-  /// a pickup exists; the rider must switch to «توصيل → خارج المدينة» for a
-  /// cross-city point.
-  bool get _mapAllowed =>
-      !(widget.mode == LocationPickerMode.intra &&
-          (widget.origin?.governorateId ?? '').isNotEmpty);
+  Widget _searchField() => AppTextField(
+        fieldKey: const ValueKey<String>('picker-map-search'),
+        controller: _search,
+        focusNode: _searchFocus,
+        autofocus: true,
+        hint: 'ابحث عن شارع أو مكان…',
+        prefixIcon: Icons.search_rounded,
+        textInputAction: TextInputAction.search,
+        onChanged: _onQueryChanged,
+        onSubmitted: _submitSearch,
+      );
 
-  Widget _viewSwitcher() {
-    if (!_mapAllowed) return const SizedBox.shrink();
+  Widget _resultsList() => Column(
+        children: <Widget>[
+          for (int i = 0; i < _results.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                onTap: () => _pinResult(_results[i]),
+                child: Row(
+                  key: ValueKey<String>('picker-map-result-nominatim-$i'),
+                  children: <Widget>[
+                    const Icon(Icons.place_rounded, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _labelOf(_results[i]),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.body13(AppColors.textPrimary),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left_rounded, size: 18),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+
+  Widget _pinLine() {
+    final GeoPoint? point = _pinned;
     return Row(
       children: <Widget>[
-        Expanded(
-          child: _ViewTab(
-            id: 'list',
-            label: 'الأحياء',
-            icon: Icons.list_alt_rounded,
-            active: !_mapView,
-            onTap: () => setState(() => _mapView = false),
-          ),
+        Icon(
+          Icons.push_pin_rounded,
+          size: 16,
+          color: point == null ? AppColors.textTertiary : AppColors.primary,
         ),
-        AppSpacing.w8,
+        const SizedBox(width: 6),
         Expanded(
-          child: _ViewTab(
-            id: 'map',
-            label: 'الخريطة',
-            icon: Icons.map_rounded,
-            active: _mapView,
-            onTap: () => setState(() => _mapView = true),
+          child: Text(
+            point == null
+                ? 'لم يتم وضع الدبوس بعد — ابحث أو اضغط على الخريطة.'
+                : (_pinnedAddress.isEmpty
+                    ? '${point.lat.toStringAsFixed(5)}, ${point.lng.toStringAsFixed(5)}'
+                    : _pinnedAddress),
+            key: const ValueKey<String>('picker-map-pin-label'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.caption11(AppColors.textSecondary),
           ),
         ),
       ],
     );
   }
 
-  List<Widget> _listBody(
-    AsyncValue<List<Governorate>> governorates,
-    AsyncValue<List<Neighborhood>> areas,
-  ) =>
-      <Widget>[
-        // «داخل المدينة» lists the sibling areas of the pickup's governorate —
-        // but only once there *is* a pickup. Choosing the pickup itself
-        // (`origin == null`) used to hit that branch too and dead-ended on
-        // «اختر نقطة الانطلاق أولًا» with no picker at all, which made the whole
-        // inside-the-city flow unusable. Without an origin the full governorate →
-        // area picker below is the right control, so it is shown instead.
-        if (widget.mode == LocationPickerMode.intra &&
-            (widget.origin?.governorateId ?? '').isNotEmpty)
-          _IntraAreas(
-            origin: widget.origin,
-            onPick: (RidePlace place) => Navigator.of(context).pop(place),
-          )
-        else ...<Widget>[
-          governorates.when(
-            loading: () => const LoadingSkeleton(itemCount: 2, height: 56, padding: EdgeInsets.zero),
-            error: (Object error, _) => ErrorState(
-              message: 'تعذّر تحميل المحافظات.',
-              onRetry: () => ref.invalidate(governoratesProvider),
-            ),
-            data: (List<Governorate> list) => AppDropdown<Governorate>(
-              fieldKey: const ValueKey<String>('picker-governorate'),
-              label: 'المحافظة',
-              hint: 'اختر المحافظة',
-              icon: Icons.map_rounded,
-              items: list,
-              value: _governorate,
-              labelOf: (Governorate g) => g.name,
-              onChanged: (Governorate? value) => setState(() {
-                _governorate = value;
-                _neighborhood = null;
-                _query = '';
-              }),
-            ),
-          ),
-          if (_governorate != null) ...<Widget>[
-            AppSpacing.h12,
-            AppTextField(
-              fieldKey: const ValueKey<String>('picker-search'),
-              hint: 'ابحث في الأحياء',
-              prefixIcon: Icons.search_rounded,
-              initialValue: _query,
-              onChanged: (String value) => setState(() => _query = value),
-            ),
-            AppSpacing.h12,
-            areas.when(
-              loading: () => const LoadingSkeleton(itemCount: 2, height: 56, padding: EdgeInsets.zero),
-              error: (Object error, _) => ErrorState(
-                message: 'تعذّر تحميل الأحياء.',
-                onRetry: () => ref.invalidate(neighborhoodsProvider(_governorate!.id)),
-              ),
-              data: (List<Neighborhood> list) {
-                final List<Neighborhood> filtered = _query.trim().isEmpty
-                    ? list
-                    : list.where((Neighborhood n) => n.name.contains(_query.trim())).toList();
-                if (list.isEmpty) {
-                  return const EmptyState(
-                    title: 'لا أحياء مسجّلة',
-                    message: 'اختر محافظة أخرى أو استخدم موقعك الحالي.',
-                    compact: true,
-                  );
-                }
-                return AppDropdown<Neighborhood>(
-                  fieldKey: const ValueKey<String>('picker-neighborhood'),
-                  label: 'الحي',
-                  hint: 'اختر الحي',
-                  icon: Icons.location_on_rounded,
-                  items: filtered,
-                  value: filtered.contains(_neighborhood) ? _neighborhood : null,
-                  labelOf: (Neighborhood n) => n.name,
-                  onChanged: (Neighborhood? value) => setState(() => _neighborhood = value),
-                );
-              },
-            ),
-          ],
-        ],
-        AppSpacing.h12,
-        SecondaryButton(
-          label: 'استخدام موقعي الحالي',
-          icon: Icons.my_location_rounded,
-          onPressed: _locating ? null : _useCurrentLocation,
-        ),
-        if (_locationError != null) ...<Widget>[
-          AppSpacing.h8,
-          Text(
-            _locationError!,
-            key: const ValueKey<String>('picker-location-error'),
-            style: AppTextStyles.caption11(AppColors.danger),
-          ),
-        ],
-        AppSpacing.h16,
-        PrimaryButton(
-          label: 'تأكيد الموقع',
-          icon: Icons.check_rounded,
-          enabled: _neighborhood != null,
-          loading: _locating,
-          onPressed: _neighborhood == null ? null : _confirmNeighborhood,
-        ),
-      ];
+  String _labelOf(SearchResult result) => result.displayName.isEmpty
+      ? '${result.lat.toStringAsFixed(4)}, ${result.lng.toStringAsFixed(4)}'
+      : result.displayName;
 
-  List<Widget> _mapBody() => <Widget>[
-        Text(
-          'ابحث عن الشارع أو حرّك الخريطة واضغط على المكان لوضع الدبوس.',
-          style: AppTextStyles.caption11(AppColors.textSecondary),
-        ),
-        AppSpacing.h8,
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: AppTextField(
-                fieldKey: const ValueKey<String>('picker-map-search'),
-                hint: 'ابحث عن مكان…',
-                prefixIcon: Icons.search_rounded,
-                textInputAction: TextInputAction.search,
-                onSubmitted: _searchPlace,
-              ),
-            ),
-            AppSpacing.w8,
-            SizedBox(
-              width: 52,
-              child: IconButton.filled(
-                key: const ValueKey<String>('picker-map-search-button'),
-                tooltip: 'بحث',
-                onPressed: _searching ? null : () => _searchPlace(_lastSearch),
-                icon: _searching
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.search_rounded),
-              ),
-            ),
-          ],
-        ),
-        if (_nominatimResults.isNotEmpty) ...<Widget>[
-          AppSpacing.h8,
-          for (int i = 0; i < _nominatimResults.length; i++)
-            AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              onTap: () => _pinNominatimResult(_nominatimResults[i]),
-              child: Row(
-                key: ValueKey<String>('picker-map-result-nominatim-$i'),
-                children: <Widget>[
-                  const Icon(Icons.place_rounded, size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _nominatimResults[i].displayName.isEmpty
-                          ? '${_nominatimResults[i].lat.toStringAsFixed(4)}, ${_nominatimResults[i].lng.toStringAsFixed(4)}'
-                          : _nominatimResults[i].displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body13(AppColors.textPrimary),
-                    ),
-                  ),
-                  const Icon(Icons.chevron_left_rounded, size: 18),
-                ],
-              ),
-            ),
-        ],
-        AppSpacing.h12,
-        MapCanvas(
-          key: const ValueKey<String>('picker-map'),
-          pickup: _pinned,
-          height: 280,
-          zoom: _pinned == null ? 12 : 16,
-          onTap: _pinPoint,
-        ),
-        AppSpacing.h8,
-        Row(
-          children: <Widget>[
-            Icon(Icons.push_pin_rounded, size: 16, color: _pinned == null ? AppColors.textTertiary : AppColors.primary),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                _pinned == null
-                    ? 'لم يتم وضع الدبوس بعد'
-                    : (_pinnedAddress.isEmpty
-                        ? '${_pinned!.lat.toStringAsFixed(5)}, ${_pinned!.lng.toStringAsFixed(5)}'
-                        : _pinnedAddress),
-                key: const ValueKey<String>('picker-map-pin-label'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.caption11(AppColors.textSecondary),
-              ),
-            ),
-          ],
-        ),
-        if (_locationError != null) ...<Widget>[
-          AppSpacing.h8,
-          Text(
-            _locationError!,
-            style: AppTextStyles.caption11(AppColors.danger),
-          ),
-        ],
-        AppSpacing.h16,
-        PrimaryButton(
-          label: 'تأكيد الموقع',
-          icon: Icons.check_rounded,
-          enabled: _pinned != null,
-          onPressed: _pinned == null ? null : _confirmPin,
-        ),
-      ];
-
-  String _lastSearch = '';
-
-  void _searchPlace(String query) {
-    final String trimmed = query.trim();
-    _lastSearch = trimmed;
-    if (trimmed.length < 3) {
-      setState(() {
-        _nominatimResults = const <SearchResult>[];
-        _locationError = 'اكتب ثلاثة أحرف على الأقل للبحث.';
-      });
-      return;
-    }
-
-    // Debounce 800ms for Nominatim (1 req/sec limit)
+  void _onQueryChanged(String value) {
+    final String query = value.trim();
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 800), () async {
-      if (!mounted) return;
-      setState(() {
-        _searching = true;
-        _locationError = null;
-      });
-      try {
-        final List<SearchResult> found = await _searchService.searchOnce(trimmed);
-        if (!mounted) return;
+    if (query.length < 3) {
+      if (_results.isNotEmpty || _searching) {
         setState(() {
+          _results = const <SearchResult>[];
           _searching = false;
-          _nominatimResults = found;
-          if (found.isEmpty) {
-            _locationError = 'لا نتائج لهذا البحث — حرّك الخريطة وحدد المكان بالدبوس.';
-          }
-        });
-      } catch (_) {
-        if (!mounted) return;
-        setState(() {
-          _searching = false;
-          _nominatimResults = const <SearchResult>[];
-          _locationError = 'تعذّر البحث الآن — حرّك الخريطة وحدد المكان بالدبوس.';
         });
       }
+      return;
+    }
+    // Instant suggestions: the rider types three characters and Nominatim
+    // answers without pressing the keyboard's search key.
+    _debounce = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) unawaited(_runSearch(query));
     });
   }
 
-  Future<void> _pinNominatimResult(SearchResult result) async {
+  void _submitSearch(String value) {
+    final String query = value.trim();
+    _debounce?.cancel();
+    if (query.length < 3) return;
+    unawaited(_runSearch(query));
+  }
+
+  Future<void> _runSearch(String query) async {
     setState(() {
-      _nominatimResults = const <SearchResult>[];
-      _pinned = GeoPoint(lat: result.lat, lng: result.lng, address: result.displayName);
-      _pinnedAddress = result.displayName;
+      _searching = true;
+      _error = null;
     });
+    try {
+      final List<SearchResult> found = await _searchService.searchOnce(query);
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _results = found.take(6).toList(growable: false);
+        if (found.isEmpty) {
+          _error = 'لا نتائج لهذا البحث — حرّك الخريطة واضغط على المكان.';
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _results = const <SearchResult>[];
+        _error = 'تعذّر البحث الآن — حرّك الخريطة واضغط على المكان.';
+      });
+    }
+  }
+
+  Future<void> _pinResult(SearchResult result) async {
+    _searchFocus.unfocus();
+    final String label = _labelOf(result);
+    setState(() {
+      _results = const <SearchResult>[];
+      _error = null;
+      _pinned = GeoPoint(lat: result.lat, lng: result.lng, address: label);
+      _pinnedAddress = label;
+    });
+    if (result.displayName.isNotEmpty) _search.text = result.displayName;
     await _describe(GeoPoint(lat: result.lat, lng: result.lng));
   }
 
   Future<void> _pinPoint(GeoPoint point) async {
+    _searchFocus.unfocus();
     setState(() {
+      _results = const <SearchResult>[];
+      _error = null;
       _pinned = point;
       _pinnedAddress = point.address;
     });
     await _describe(point);
   }
 
-  /// Reverse-geocodes the pin so the booking shows a street, not a pair of  /// numbers. A failed lookup keeps the coordinates and never blocks the pick.
+  /// Opens the saved addresses («العناوين المحفوظة») and drops the pin on the
+  /// chosen one. See [_pinSavedAddress].
+  Future<void> _openSavedPlaces() async {
+    final List<SavedAddress> saved = ref.read(savedAddressesProvider);
+    if (saved.isEmpty) {
+      setState(() {
+        _error = 'لا توجد عناوين محفوظة — أضفها من «العناوين المحفوظة» في حسابك.';
+      });
+      return;
+    }
+    _searchFocus.unfocus();
+    final SavedAddress? choice = await showModalBottomSheet<SavedAddress>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) => _SavedPlacesSheet(addresses: saved),
+    );
+    if (choice == null || !mounted) return;
+    await _pinSavedAddress(choice);
+  }
+
+  /// Drops the pin on a saved address.
+  ///
+  /// The stored coordinates go straight to the map, so the pin lands where the
+  /// rider saved it and no network call is needed. Only an entry written by an
+  /// older build has no coordinates; its text is then geocoded as a fallback.
+  Future<void> _pinSavedAddress(SavedAddress address) async {
+    final double? lat = address.lat;
+    final double? lng = address.lng;
+    final String savedLabel =
+        address.address.trim().isEmpty ? address.label : address.address;
+
+    if (lat != null && lng != null) {
+      setState(() {
+        _searching = false;
+        _results = const <SearchResult>[];
+        _error = null;
+        _pinned = GeoPoint(lat: lat, lng: lng, address: savedLabel);
+        _pinnedAddress = savedLabel;
+        _search.text = savedLabel;
+      });
+      return;
+    }
+
+    final String query = savedLabel.trim().isEmpty ? address.label : savedLabel;
+    setState(() {
+      _searching = true;
+      _error = null;
+    });
+    try {
+      final List<SearchResult> found = await _searchService.searchOnce(query);
+      if (!mounted) return;
+      if (found.isEmpty) {
+        setState(() {
+          _searching = false;
+          _error = 'تعذّر تحديد «${address.label}» على الخريطة — حرّك الدبوس يدويًا.';
+        });
+        return;
+      }
+      final SearchResult first = found.first;
+      final String label = first.displayName.isEmpty ? savedLabel : first.displayName;
+      setState(() {
+        _searching = false;
+        _results = const <SearchResult>[];
+        _pinned = GeoPoint(lat: first.lat, lng: first.lng, address: label);
+        _pinnedAddress = label;
+        _search.text = label;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _searching = false;
+        _error = 'تعذّر تحميل «${address.label}» الآن — حرّك الدبوس على الخريطة.';
+      });
+    }
+  }
+
+  /// Reverse-geocodes the pin so the booking shows a street, not a pair of
+  /// numbers. A failed lookup keeps the coordinates and never blocks the pick.
   Future<void> _describe(GeoPoint point) async {
     try {
-      final String address = await ref.read(locationServiceProvider).reverseGeocode(point.lat, point.lng);
-      // An empty answer (no geocoder on the device) must not wipe the address a
-      // search result already gave us.
+      final String address = await ref
+          .read(locationServiceProvider)
+          .reverseGeocode(point.lat, point.lng);
       if (!mounted || address.trim().isEmpty) return;
       setState(() => _pinnedAddress = address);
     } catch (_) {
-      // keep the coordinates
+      // Keep the coordinates.
     }
   }
+
   void _confirmPin() {
     final GeoPoint point = _pinned!;
     Navigator.of(context).pop(
@@ -462,192 +453,257 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
             : _pinnedAddress,
         lat: point.lat,
         lng: point.lng,
-        governorateId: _governorate?.id,
-        governorateName: _governorate?.name ?? '',
-        neighborhoodId: _neighborhood?.id,
       ),
     );
   }
 
-  void _confirmNeighborhood() {
-    final Neighborhood area = _neighborhood!;
-    final Governorate? governorate = _governorate;
-    Navigator.of(context).pop(
-      RidePlace(
-        label: governorate == null ? area.name : '${area.name}، ${governorate.name}',
-        lat: area.lat ?? governorate?.lat ?? 0,
-        lng: area.lng ?? governorate?.lng ?? 0,
-        governorateId: governorate?.id,
-        governorateName: governorate?.name ?? '',
-        neighborhoodId: area.id,
-      ),
-    );
-  }
-
-  Future<void> _useCurrentLocation() async {
+  void _useCurrentLocation() {
     setState(() {
       _locating = true;
-      _locationError = null;
+      _error = null;
     });
+    unawaited(_locate());
+  }
+
+  /// Asks for the location permission and pins the device position.
+  ///
+  /// Each refusal state needs its own screen, and sending all of them to the
+  /// app's settings page is what left the rider on a page with no location
+  /// option: the GPS switch is not there. See [_explainRefusal].
+  Future<void> _locate({bool recheck = false}) async {
+    final LocationService service = ref.read(locationServiceProvider);
+    bool allowed;
     try {
-      final LocationService service = ref.read(locationServiceProvider);
-      final bool allowed = await service.hasPermission();
-      if (!allowed) {
-        setState(() {
-          _locating = false;
-          _locationError = 'لم يُسمح بالوصول إلى الموقع. اختر الحي أو استخدم الخريطة.';
-        });
-        return;
-      }
-      final GeoPoint point = await service.currentPosition();
-      final double lat = point.lat;
-      final double lng = point.lng;
-      String address = '';
+      allowed =
+          recheck ? await service.isReady() : await service.hasPermission();
+    } catch (_) {
+      allowed = false;
+    }
+    if (!mounted) return;
+
+    if (!allowed) {
+      setState(() {
+        _locating = false;
+        _error = null;
+      });
+      await _explainRefusal(service);
+      return;
+    }
+
+    setState(() => _locating = true);
+    try {
+      final GeoPoint position = await service.currentPosition();
+      String address = position.address;
       try {
-        address = await service.reverseGeocode(lat, lng);
+        address = await service.reverseGeocode(position.lat, position.lng);
       } catch (_) {
-        address = '';
+        address = position.address;
       }
       if (!mounted) return;
-      Navigator.of(context).pop(
-        RidePlace(
-          label: address.isEmpty ? 'موقعي الحالي' : address,
-          lat: lat,
-          lng: lng,
-          governorateId: _governorate?.id,
-          governorateName: _governorate?.name ?? '',
-          neighborhoodId: _neighborhood?.id,
-        ),
-      );
+      setState(() {
+        _locating = false;
+        _pinned = GeoPoint(lat: position.lat, lng: position.lng, address: address);
+        _pinnedAddress = address;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _locating = false;
-        _locationError = 'تعذّر تحديد موقعك الآن. اختر الحي أو استخدم الخريطة.';
+        _error = 'تعذّر تحديد موقعك الآن. ابحث عن المكان أو حرّك الخريطة.';
       });
     }
   }
+
+  /// Picks the screen that can actually fix the refusal:
+  ///  * GPS switch off → the system location settings, which hold that switch;
+  ///  * permanently denied → the app's own settings page;
+  ///  * merely denied → nothing to open, because the system prompt answers the
+  ///    next tap. Opening Settings here is what produced the request → Settings
+  ///    → request loop.
+  Future<void> _explainRefusal(LocationService service) async {
+    final bool serviceOn = await service.isServiceEnabled();
+    final LocationPermission permission = await service.permission();
+    if (!mounted) return;
+
+    if (!serviceOn) {
+      final bool open = await _askForSettings(
+        title: 'خدمة الموقع مغلقة',
+        message: 'خدمة الموقع (GPS) مغلقة على هاتفك. اضغط «فتح إعدادات الموقع» '
+            'وفعّلها، وسنكمل تلقائيًا بعد عودتك.',
+        action: 'فتح إعدادات الموقع',
+      );
+      if (!mounted || !open) return;
+      await _openSettings(service, locationSettings: true);
+      return;
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      final bool open = await _askForSettings(
+        title: 'صلاحية الموقع مرفوضة',
+        message: 'صلاحية الموقع مرفوضة لهذا التطبيق. اضغط «فتح الإعدادات» '
+            'وامنح «توصّلني» صلاحية الموقع، وسنكمل تلقائيًا بعد عودتك.',
+        action: 'فتح الإعدادات',
+      );
+      if (!mounted || !open) return;
+      await _openSettings(service, locationSettings: false);
+      return;
+    }
+
+    setState(() {
+      _error =
+          'لم يُمنح إذن الموقع بعد. اضغط «استخدام موقعي الحالي» لإظهار نافذة الإذن.';
+    });
+  }
+
+  Future<void> _openSettings(
+    LocationService service, {
+    required bool locationSettings,
+  }) async {
+    _awaitingSettings = true;
+    bool opened = false;
+    try {
+      opened = locationSettings
+          ? await service.openLocationSettings()
+          : await service.openAppSettings();
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      // Nothing to open: re-check straight away instead of waiting forever.
+      _awaitingSettings = false;
+      unawaited(_resumeAfterSettings());
+    }
+  }
+
+  /// Runs when the rider is back from Settings: re-checks the permission *and*
+  /// the GPS switch, and pins the position when both are on. When they are not,
+  /// the rider gets a message — the dialog is not reopened, so there is no loop.
+  Future<void> _resumeAfterSettings() async {
+    final LocationService service = ref.read(locationServiceProvider);
+    bool ready = false;
+    try {
+      ready = await service.isReady();
+    } catch (_) {
+      ready = false;
+    }
+    if (!mounted) return;
+    if (!ready) {
+      // One silent re-check: the GPS switch may have been the only problem.
+      try {
+        ready = await service.hasPermission();
+      } catch (_) {
+        ready = false;
+      }
+      if (!mounted) return;
+    }
+    if (ready) {
+      await _locate(recheck: true);
+      return;
+    }
+    setState(() {
+      _locating = false;
+      _error =
+          'لم يتم تفعيل الموقع بعد. اضغط «استخدام موقعي الحالي» للمحاولة مجددًا.';
+    });
+  }
+
+  Future<bool> _askForSettings({
+    required String title,
+    required String message,
+    required String action,
+  }) async {
+    final bool? open = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        key: const ValueKey<String>('picker-location-permission-dialog'),
+        title: Text(title),
+        content: Text(message),
+        actions: <Widget>[
+          TextButton(
+            key: const ValueKey<String>('picker-location-permission-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('picker-location-permission-settings'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    return open ?? false;
+  }
 }
 
-/// One tab of the «الأحياء / الخريطة» switcher.
-class _ViewTab extends StatelessWidget {
-  const _ViewTab({
-    required this.id,
-    required this.label,
-    required this.icon,
-    required this.active,
-    required this.onTap,
-  });
+/// The saved addresses as a short list; tapping one returns it to the picker.
+class _SavedPlacesSheet extends StatelessWidget {
+  const _SavedPlacesSheet({required this.addresses});
 
-  final String id;
-  final String label;
-  final IconData icon;
-  final bool active;
-  final VoidCallback onTap;
+  final List<SavedAddress> addresses;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: active ? AppColors.primary : AppColors.surfaceMuted,
-      borderRadius: AppRadius.pillAll,
-      child: InkWell(
-        key: ValueKey<String>('picker-view-$id'),
-        borderRadius: AppRadius.pillAll,
-        onTap: onTap,
+    return Container(
+      key: const ValueKey<String>('saved-places-sheet'),
+      height: MediaQuery.sizeOf(context).height * 0.55,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+      ),
+      child: SafeArea(
+        top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(icon, size: 17, color: active ? Colors.white : AppColors.textSecondary),
-              const SizedBox(width: 6),
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              AppSpacing.h12,
               Text(
-                label,
-                style: AppTextStyles.body13(active ? Colors.white : AppColors.textSecondary),
+                'المواقع المحفوظة',
+                key: const ValueKey<String>('saved-places-title'),
+                style: AppTextStyles.h3(AppColors.textPrimary),
+              ),
+              AppSpacing.h12,
+              Expanded(
+                child: ListView.separated(
+                  itemCount: addresses.length,
+                  separatorBuilder: (BuildContext context, int index) => const Divider(height: 1),
+                  itemBuilder: (BuildContext context, int index) {
+                    final SavedAddress address = addresses[index];
+                    return ListTile(
+                      key: ValueKey<String>('saved-place-$index'),
+                      leading: Icon(Icons.bookmark_rounded, color: AppColors.primary),
+                      title: Text(
+                        address.label,
+                        style: AppTextStyles.body13(AppColors.textPrimary),
+                      ),
+                      subtitle: Text(
+                        address.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                      ),
+                      trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+                      onTap: () => Navigator.of(context).pop(address),
+                    );
+                  },
+                ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Part I — «داخل المدينة»: the other neighbourhoods of the pickup's
-/// governorate, one tap each. The pickup's own area is hidden because a trip to
-/// where you already are is not a ride.
-class _IntraAreas extends ConsumerWidget {
-  const _IntraAreas({required this.origin, required this.onPick});
-
-  final RidePlace? origin;
-  final ValueChanged<RidePlace> onPick;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final String governorateId = origin?.governorateId ?? '';
-    if (governorateId.isEmpty) {
-      return EmptyState(
-        title: context.l10n.t('ride_intra_need_origin'),
-        message: context.l10n.t('ride_intra_need_origin_hint'),
-        icon: Icons.trip_origin_rounded,
-        compact: true,
-      );
-    }
-    final AsyncValue<List<Neighborhood>> areas =
-        ref.watch(neighborhoodsProvider(governorateId));
-    return areas.when(
-      loading: () => const LoadingSkeleton(itemCount: 3, height: 52, padding: EdgeInsets.zero),
-      error: (Object error, _) => ErrorState(
-        message: context.l10n.t('errorGeneric'),
-        onRetry: () => ref.invalidate(neighborhoodsProvider(governorateId)),
-      ),
-      data: (List<Neighborhood> list) {
-        final List<Neighborhood> options = list
-            .where((Neighborhood area) => area.id != origin?.neighborhoodId)
-            .toList(growable: false);
-        if (options.isEmpty) {
-          return EmptyState(
-            title: context.l10n.t('ride_intra_empty'),
-            message: context.l10n.t('ride_intra_need_origin_hint'),
-            compact: true,
-          );
-        }
-        return Column(
-          children: <Widget>[
-            for (final Neighborhood area in options)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-                child: AppCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  onTap: () => onPick(
-                    RidePlace(
-                      label: origin!.governorateName.isEmpty
-                          ? area.name
-                          : context.l10n.t('pickerLabelWithCity', <String, Object?>{
-                              'area': area.name,
-                              'city': origin!.governorateName,
-                            }),
-                      lat: area.lat ?? origin!.lat,
-                      lng: area.lng ?? origin!.lng,
-                      governorateId: governorateId,
-                      governorateName: origin!.governorateName,
-                      neighborhoodId: area.id,
-                    ),
-                  ),
-                  child: Row(
-                    key: ValueKey<String>('picker-area-${area.id}'),
-                    children: <Widget>[
-                      const Icon(Icons.location_on_rounded, size: 18),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(area.name)),
-                      const Icon(Icons.chevron_left_rounded, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
     );
   }
 }

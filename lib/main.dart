@@ -23,6 +23,7 @@ import 'core/observability/error_boundary.dart';
 import 'core/observability/sentry_config.dart';
 import 'core/router/app_router.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/payment_preference.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
@@ -44,15 +45,22 @@ Future<void> main() async {
   // the error is logged with PII scrubbed. No DSN yet, so the transport is a
   // no-op (DEBT-037).
   AppErrorBoundary.install(transport: initSentry());
-  AppLogger.instance.info('app_boot', data: <String, Object?>{'demo': AppConfig.demoMode});
-  // Orientation locking is a mobile-only concern: the web engine never answers it.
+  AppLogger.instance.info(
+    'app_boot',
+    data: <String, Object?>{'demo': AppConfig.demoMode},
+  );
+  // Orientation locking is a mobile-only concern: the web engine never answers
+  // it.
   if (!kIsWeb) {
-    await SystemChrome.setPreferredOrientations(<DeviceOrientation>[DeviceOrientation.portraitUp]);
+    await SystemChrome.setPreferredOrientations(
+      <DeviceOrientation>[DeviceOrientation.portraitUp],
+    );
   }
-
-  // Language and appearance are device-local and default to Arabic/light.
+  // Language, appearance and the preferred payment method are device-local and
+  // default to Arabic / light / cash.
   await LocalePreference.load();
   await AppearancePreference.load();
+  await PaymentPreference.load();
 
   // A project linked from the in-app `/connect` screen wins over --dart-define.
   final ProjectConfig? stored = await const ProjectConfigStore().read();
@@ -89,7 +97,8 @@ Future<void> main() async {
   await BookingRules.applyRemote();
   await MarketZones.applyRemote();
 
-  // Notifications are best-effort: a missing Firebase config must never block startup.
+  // Notifications are best-effort: a missing Firebase config must never block
+  // startup.
   unawaited(NotificationService().initialise());
 
   // `FlutterError.onError` covers build/layout errors; this zone covers the
@@ -125,7 +134,6 @@ class TawsellniApp extends ConsumerWidget {
     // Digits are baked into strings at build time, so a toggle must rebuild the
     // whole tree — hence part of the MaterialApp key below.
     final bool arabicNumerals = ref.watch(arabicNumeralsProvider);
-
     // `tawsila://ride/<id>` / `tawsila://order/<id>`; a foreign scheme never
     // reaches the router (DeepLinkHandler.parse).
     ref.listen<AsyncValue<DeepLinkTarget>>(deepLinkStreamProvider, (

@@ -1,6 +1,7 @@
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:geolocator/geolocator.dart';
 
-/// A simplified contact entry used by the phonebook picker.
+/// One contact picked from (or typed into) the phonebook.
 class PhonebookContact {
   const PhonebookContact({required this.name, required this.phone});
 
@@ -8,63 +9,43 @@ class PhonebookContact {
   final String phone;
 }
 
-/// Reads device contacts and normalizes Egyptian mobile numbers.
+/// Reads the device phonebook behind an explicit permission request.
+///
+/// `flutter_contacts` answers a plain `bool`, so a permanent refusal is
+/// indistinguishable from a first refusal — the picker sheet therefore offers
+/// both «إعادة المحاولة» and «فتح الإعدادات».
 class PhonebookService {
   const PhonebookService();
 
-  Future<bool> hasPermission() async {
-    final PermissionStatus status =
-        await FlutterContacts.permissions.check(PermissionType.read);
-    return status == PermissionStatus.granted ||
-        status == PermissionStatus.limited;
-  }
+  Future<bool> requestPermission() => FlutterContacts.requestPermission();
 
-  Future<PermissionStatus> checkPermission() async {
-    return FlutterContacts.permissions.check(PermissionType.read);
-  }
+  Future<bool> openSettings() => Geolocator.openAppSettings();
 
-  Future<PermissionStatus> requestPermission() async {
-    return FlutterContacts.permissions.request(PermissionType.read);
-  }
-
-  Future<void> openSettings() async {
-    await FlutterContacts.permissions.openSettings();
-  }
-
+  /// Contacts that actually carry a phone number, sorted by name.
   Future<List<PhonebookContact>> loadContacts() async {
-    final List<Contact> contacts = await FlutterContacts.getAll(
-      properties: <ContactProperty>{ContactProperty.name, ContactProperty.phone},
-    );
-    final List<PhonebookContact> result = <PhonebookContact>[];
+    final List<Contact> contacts = await FlutterContacts.getContacts(withProperties: true);
+    final List<PhonebookContact> out = <PhonebookContact>[];
     for (final Contact contact in contacts) {
-      final String name = (contact.displayName ?? '').trim();
-      for (final Phone phone in contact.phones) {
-        final String normalized = normalizeEgyptian(phone.number);
-        if (normalized.isEmpty) continue;
-        result.add(
-          PhonebookContact(
-            name: name.isEmpty ? normalized : name,
-            phone: normalized,
-          ),
-        );
-      }
+      final String name = contact.displayName.trim();
+      if (name.isEmpty) continue;
+      final List<String> numbers = contact.phones
+          .map((Phone phone) => phone.number.trim())
+          .where((String number) => number.isNotEmpty)
+          .toList(growable: false);
+      if (numbers.isEmpty) continue;
+      out.add(PhonebookContact(name: name, phone: numbers.first));
     }
-    return result;
+    out.sort((PhonebookContact a, PhonebookContact b) => a.name.compareTo(b.name));
+    return out;
   }
 
-  /// Normalizes an Egyptian mobile number to 11 digits starting with 01.
-  /// Returns the original trimmed value when it cannot be normalized.
+  /// Rewrites +20… / 0020… / 1xxxxxxxxx into the `01xxxxxxxxx` form the rest of
+  /// the app validates, and leaves anything else untouched.
   static String normalizeEgyptian(String raw) {
-    String digits = raw.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return '';
-    if (digits.startsWith('0020')) {
-      digits = '0${digits.substring(4)}';
-    } else if (digits.startsWith('20') && digits.length == 12) {
-      digits = '0${digits.substring(2)}';
-    }
-    if (digits.length != 11 || !digits.startsWith('01')) {
-      return raw.trim();
-    }
-    return digits;
+    final String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('0020')) return '0${digits.substring(4)}';
+    if (digits.startsWith('20') && digits.length >= 12) return '0${digits.substring(2)}';
+    if (digits.length == 10 && digits.startsWith('1')) return '0$digits';
+    return digits.isEmpty ? raw.trim() : digits;
   }
 }

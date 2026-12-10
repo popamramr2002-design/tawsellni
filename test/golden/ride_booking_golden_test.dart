@@ -13,6 +13,7 @@ import 'golden_harness.dart';
 /// dark palette. The middle one is the state that matters — the quote card, the
 /// payment row and the CTA hint all render at once, and that is where a
 /// 360 pt-wide overflow would appear.
+@Tags(['golden'])
 void main() {
   setUpAll(loadGoldenFonts);
 

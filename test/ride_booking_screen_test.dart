@@ -161,7 +161,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('picker-governorate')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('picker-map')), findsOneWidget);
   });
 
   testWidgets('creating the ride navigates to its tracking screen', (WidgetTester tester) async {
@@ -201,6 +201,6 @@ void main() {
     // The eleven switches are no longer inline: the form keeps one row that
     // opens `/settings/safety` (also reachable from the profile menu).
     expect(find.byKey(const ValueKey<String>('safety-panel')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('ride-open-safety')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-safety-btn')), findsOneWidget);
   });
 }

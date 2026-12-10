@@ -1,5 +1,5 @@
 name: tawsellni
-description: توصّلني — تطبيق توصيل ركاب وشحن وطرود ودليفري وماركت لمصر (عميل + كابتن).
+description: "Tawsellni — ride-hailing app for Suez Canal cities."
 publish_to: "none"
 version: 1.0.0+1
 
@@ -42,21 +42,27 @@ dependencies:
   geocoding: ^5.0.1
   osm_nominatim: ^4.0.1
 
+  # phonebook (trusted contacts / ride for someone else)
+  flutter_contacts: ^1.1.9
+
   cupertino_ui: ^1.1.7
   material_ui: ^1.11.0
   http: ^1.6.0
 
   # deep links (F11.1) — already present in pubspec.lock
-  app_links: ^7.2.2
+  app_links: ^7.2.0
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
-  flutter_contacts: ^2.6.4
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   integration_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  # Several pure-Dart unit tests import package:test directly.
+  test: ^1.25.0
+  golden_toolkit: ^0.15.0
 
 flutter:
   uses-material-design: true
