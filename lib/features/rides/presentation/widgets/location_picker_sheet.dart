@@ -41,8 +41,8 @@ Future<RidePlace?> showRideLocationPicker(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (BuildContext context) =>
-        _LocationPickerSheet(title: title, mode: mode, origin: origin, searchService: searchService),
+    builder: (BuildContext context) => _LocationPickerSheet(
+        title: title, mode: mode, origin: origin, searchService: searchService),
   );
 }
 
@@ -60,7 +60,8 @@ class _LocationPickerSheet extends ConsumerStatefulWidget {
   final AddressSearchService? searchService;
 
   @override
-  ConsumerState<_LocationPickerSheet> createState() => _LocationPickerSheetState();
+  ConsumerState<_LocationPickerSheet> createState() =>
+      _LocationPickerSheetState();
 }
 
 class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
@@ -224,7 +225,8 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 onTap: () => _pinResult(_results[i]),
                 child: Row(
                   key: ValueKey<String>('picker-map-result-nominatim-$i'),
@@ -359,7 +361,8 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     final List<SavedAddress> saved = ref.read(savedAddressesProvider);
     if (saved.isEmpty) {
       setState(() {
-        _error = 'لا توجد عناوين محفوظة — أضفها من «العناوين المحفوظة» في حسابك.';
+        _error =
+            'لا توجد عناوين محفوظة — أضفها من «العناوين المحفوظة» في حسابك.';
       });
       return;
     }
@@ -368,7 +371,8 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (BuildContext sheetContext) => _SavedPlacesSheet(addresses: saved),
+      builder: (BuildContext sheetContext) =>
+          _SavedPlacesSheet(addresses: saved),
     );
     if (choice == null || !mounted) return;
     await _pinSavedAddress(choice);
@@ -408,12 +412,14 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       if (found.isEmpty) {
         setState(() {
           _searching = false;
-          _error = 'تعذّر تحديد «${address.label}» على الخريطة — حرّك الدبوس يدويًا.';
+          _error =
+              'تعذّر تحديد «${address.label}» على الخريطة — حرّك الدبوس يدويًا.';
         });
         return;
       }
       final SearchResult first = found.first;
-      final String label = first.displayName.isEmpty ? savedLabel : first.displayName;
+      final String label =
+          first.displayName.isEmpty ? savedLabel : first.displayName;
       setState(() {
         _searching = false;
         _results = const <SearchResult>[];
@@ -425,7 +431,8 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       if (!mounted) return;
       setState(() {
         _searching = false;
-        _error = 'تعذّر تحميل «${address.label}» الآن — حرّك الدبوس على الخريطة.';
+        _error =
+            'تعذّر تحميل «${address.label}» الآن — حرّك الدبوس على الخريطة.';
       });
     }
   }
@@ -502,7 +509,8 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       if (!mounted) return;
       setState(() {
         _locating = false;
-        _pinned = GeoPoint(lat: position.lat, lng: position.lng, address: address);
+        _pinned =
+            GeoPoint(lat: position.lat, lng: position.lng, address: address);
         _pinnedAddress = address;
       });
     } catch (_) {
@@ -549,10 +557,45 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       return;
     }
 
-    setState(() {
-      _error =
-          'لم يُمنح إذن الموقع بعد. اضغط «استخدام موقعي الحالي» لإظهار نافذة الإذن.';
-    });
+    final bool? allow = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        key: const ValueKey<String>('picker-location-permission-dialog'),
+        title: const Text('نحتاج إذن الموقع'),
+        content: const Text(
+          'نحتاج إذن الموقع لتحديد موقعك الحالي. اضغط «السماح» لمنح الإذن.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('picker-location-permission-allow'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('السماح'),
+          ),
+        ],
+      ),
+    );
+    if (allow != true || !mounted) return;
+    // Request the permission now; the system prompt shows on the first tap.
+    try {
+      await service.hasPermission();
+    } catch (_) {
+      // Ignore — the re-check below decides what happens next.
+    }
+    if (!mounted) return;
+    final bool granted = await service.isGranted();
+    if (granted) {
+      await _locate(recheck: true);
+    } else {
+      setState(() {
+        _locating = false;
+        _error =
+            'لم يُمنح إذن الموقع بعد. اضغط «استخدام موقعي الحالي» لإظهار نافذة الإذن.';
+      });
+    }
   }
 
   Future<void> _openSettings(
@@ -649,7 +692,8 @@ class _SavedPlacesSheet extends StatelessWidget {
       height: MediaQuery.sizeOf(context).height * 0.55,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
       ),
       child: SafeArea(
         top: false,
@@ -678,12 +722,14 @@ class _SavedPlacesSheet extends StatelessWidget {
               Expanded(
                 child: ListView.separated(
                   itemCount: addresses.length,
-                  separatorBuilder: (BuildContext context, int index) => const Divider(height: 1),
+                  separatorBuilder: (BuildContext context, int index) =>
+                      const Divider(height: 1),
                   itemBuilder: (BuildContext context, int index) {
                     final SavedAddress address = addresses[index];
                     return ListTile(
                       key: ValueKey<String>('saved-place-$index'),
-                      leading: Icon(Icons.bookmark_rounded, color: AppColors.primary),
+                      leading: Icon(Icons.bookmark_rounded,
+                          color: AppColors.primary),
                       title: Text(
                         address.label,
                         style: AppTextStyles.body13(AppColors.textPrimary),
@@ -694,7 +740,8 @@ class _SavedPlacesSheet extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption11(AppColors.textSecondary),
                       ),
-                      trailing: const Icon(Icons.chevron_left_rounded, size: 18),
+                      trailing:
+                          const Icon(Icons.chevron_left_rounded, size: 18),
                       onTap: () => Navigator.of(context).pop(address),
                     );
                   },
