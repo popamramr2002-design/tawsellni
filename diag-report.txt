@@ -212,22 +212,6 @@ FAIL COUNT 33
    <asynchronous suspension>
    (elided one frame from package:stack_trace)
 
-## [widget_tester.dart] the destination picker lists the city areas, not governorates
-   [1m[flutter_map][0m
-   We want to help keep OpenStreetMap available for everyone. Our examples
-   and demo app use the public tile servers, but they are NOT free to use by
-   everyone! Please review whether the OpenStreetMap tile servers are suitable
-   for your project.
-   See:
-   * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
-   * https://docs.fleaflet.dev/osm-warn for more information about this warning
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: at least one matching candidate
-   Actual: _WidgetPredicateWidgetFinder:<Found 0 widgets with widget matching predicate: []>
-   Which: means none were found but some were expected
-   When the exception was thrown, this was the stack:
-
 ## [widget_tester.dart] the catalogue and the repository codes agree
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following TestFailure was thrown running a test:
@@ -244,6 +228,22 @@ FAIL COUNT 33
    'apple',
    'google',
 
+## [widget_tester.dart] the destination picker lists the city areas, not governorates
+   [1m[flutter_map][0m
+   We want to help keep OpenStreetMap available for everyone. Our examples
+   and demo app use the public tile servers, but they are NOT free to use by
+   everyone! Please review whether the OpenStreetMap tile servers are suitable
+   for your project.
+   See:
+   * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+   * https://docs.fleaflet.dev/osm-warn for more information about this warning
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: at least one matching candidate
+   Actual: _WidgetPredicateWidgetFinder:<Found 0 widgets with widget matching predicate: []>
+   Which: means none were found but some were expected
+   When the exception was thrown, this was the stack:
+
 ## [widget_tester.dart] emergency contacts - default (light, RTL)
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following TestFailure was thrown running a test:
@@ -251,7 +251,7 @@ FAIL COUNT 33
    "baselines/emergency_contacts_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "EmergencyContactsScreen": [
    EmergencyContactsScreen(dependencies: [UncontrolledProviderScope], state:
-   _EmergencyContactsScreenState#e0a69),
+   _EmergencyContactsScreenState#1ef17),
    ]>
    Which: Could not be compared against non-existent file:
    "baselines/emergency_contacts_default.png"
@@ -347,7 +347,7 @@ FAIL COUNT 33
    "baselines/ride_tracking_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
    RideTrackingScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#0385c]], state: _RideTrackingScreenState#b8686),
+   _LocalizationsScope-[GlobalKey#28753]], state: _RideTrackingScreenState#ffbfb),
    ]>
    Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
    When the exception was thrown, this was the stack:
@@ -379,7 +379,7 @@ FAIL COUNT 33
    "baselines/safety_settings_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
    SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
-   _ConsumerState#1f4eb),
+   _ConsumerState#43e93),
    ]>
    Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
    When the exception was thrown, this was the stack:
@@ -395,7 +395,7 @@ FAIL COUNT 33
    "baselines/saved_addresses_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "SavedAddressesScreen": [
    SavedAddressesScreen(dependencies: [InheritedCupertinoTheme, UncontrolledProviderScope,
-   _InheritedTheme, _LocalizationsScope-[GlobalKey#8e712]], state: _ConsumerState#ff04a),
+   _InheritedTheme, _LocalizationsScope-[GlobalKey#bdc52]], state: _ConsumerState#ecf32),
    ]>
    Which: Could not be compared against non-existent file: "baselines/saved_addresses_default.png"
    When the exception was thrown, this was the stack:
@@ -411,7 +411,7 @@ FAIL COUNT 33
    "baselines/ride_history_default.png"
    Actual: _TypeWidgetFinder:<Found 1 widget with type "DeliveriesScreen": [
    DeliveriesScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#c2f79]], state: _ConsumerState#0fb72),
+   _LocalizationsScope-[GlobalKey#85e14]], state: _ConsumerState#a082c),
    ]>
    Which: Could not be compared against non-existent file: "baselines/ride_history_default.png"
    When the exception was thrown, this was the stack:
