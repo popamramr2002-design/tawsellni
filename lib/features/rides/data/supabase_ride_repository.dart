@@ -24,14 +24,20 @@ class SupabaseRideRepository implements RideRepository {
   final Map<String, RideCaptain> _captainCache = <String, RideCaptain>{};
   final Map<String, Map<String, dynamic>?> _tripCache = <String, Map<String, dynamic>?>{};
 
+  /// `requests.guest_name` / `guest_phone` are added by the
+  /// `20261206_requests_guest_rider` migration. A database that has not run it
+  /// rejects any reference to those columns with 42703, so probe once per
+  /// process and omit them (graceful degradation) when they are absent.
+  static bool _guestColumnsChecked = false;
+  static bool _guestColumnsSupported = false;
+
   /// Explicit column list (DEBT-042) — shared const per table.
   static const String _requestColumns =
       'id, rider_id, service_type_id, variant, pickup_lat, pickup_lng, pickup_address, '
       'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
       'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
       'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
-      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key, '
-      'guest_name, guest_phone';
+      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
 
   /// `requests.service_type_id` is required: the tier decides which service row
   /// the request belongs to (`inside_city` for intra, `travel` otherwise).
@@ -122,6 +128,17 @@ class SupabaseRideRepository implements RideRepository {
     );
     final String guestName = (draft.guestName ?? '').trim();
     final String guestPhone = (draft.guestPhone ?? '').trim();
+    if (!_guestColumnsChecked) {
+      try {
+        await client.from('requests').select('guest_name').limit(1);
+        _guestColumnsSupported = true;
+      } on PostgrestException catch (error) {
+        _guestColumnsSupported = error.code != '42703';
+      } catch (_) {
+        _guestColumnsSupported = true;
+      }
+      _guestColumnsChecked = true;
+    }
     final Map<String, dynamic> payload = <String, dynamic>{
           'rider_id': userId,
           'service_type_id': serviceId,
@@ -139,8 +156,8 @@ class SupabaseRideRepository implements RideRepository {
           'ride_pin': pin,
           'tier': tier.dbValue,
           'idempotency_key': idempotencyKey,
-          if (guestName.isNotEmpty) 'guest_name': guestName,
-          if (guestPhone.isNotEmpty) 'guest_phone': guestPhone,
+          if (_guestColumnsSupported && guestName.isNotEmpty) 'guest_name': guestName,
+          if (_guestColumnsSupported && guestPhone.isNotEmpty) 'guest_phone': guestPhone,
           if (draft.notes != null && draft.notes!.trim().isNotEmpty)
             'notes': draft.notes!.trim(),
     };
