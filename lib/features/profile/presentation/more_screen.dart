@@ -26,6 +26,7 @@ class MoreScreen extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final AppUser? user = ref.watch(currentUserProvider);
     final ThemeMode mode = ref.watch(themeModeProvider);
+    final String displayName = (user?.name ?? '').trim();
     final DocumentSummary? docs =
         captain ? ref.watch(documentsSummaryProvider).valueOrNull : null;
 
@@ -42,7 +43,7 @@ class MoreScreen extends ConsumerWidget {
                   radius: 27,
                   backgroundColor: AppColors.primarySoft,
                   child: Text(
-                    (user?.name ?? 'ض').characters.first,
+                    displayName.isEmpty ? 'ض' : displayName.characters.first,
                     style: theme.textTheme.titleLarge?.copyWith(color: AppColors.primaryDark),
                   ),
                 ),

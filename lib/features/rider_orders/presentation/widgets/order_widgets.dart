@@ -424,6 +424,7 @@ class OfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final String captainName = (offer.captainName ?? '').trim();
     return AppCard(
       child: Column(
         children: <Widget>[
@@ -433,7 +434,7 @@ class OfferCard extends StatelessWidget {
                 radius: 22,
                 backgroundColor: AppColors.primarySoft,
                 child: Text(
-                  (offer.captainName ?? 'ك').characters.first,
+                  captainName.isEmpty ? 'ك' : captainName.characters.first,
                   style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
                 ),
               ),
@@ -442,7 +443,7 @@ class OfferCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(offer.captainName ?? 'كابتن', style: theme.textTheme.titleSmall),
+                    Text(captainName.isEmpty ? 'كابتن' : captainName, style: theme.textTheme.titleSmall),
                     Row(
                       children: <Widget>[
                         Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
