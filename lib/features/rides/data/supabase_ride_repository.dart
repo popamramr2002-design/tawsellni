@@ -213,7 +213,7 @@ class SupabaseRideRepository implements RideRepository {
         .from('requests')
         .update(<String, dynamic>{'sos_triggered_at': DateTime.now().toUtc().toIso8601String()})
         .eq('id', rideId)
-        .eq('rider_id', userId);
+        .eq('rider_id', userId!);
 
     // The admin `emergency_alerts` queue reads this table, so the flag alone
     // left SOS invisible to whoever answers it. One open alert per ride: the
