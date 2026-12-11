@@ -806,9 +806,11 @@ class _StickyCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String label = quote == null
-        ? (hint ?? context.l10n.t('bookRide'))
-        : '${context.l10n.t('bookRide')} · ${quote!.total.toStringAsFixed(0)} ${context.l10n.t('egp')}';
+    final RideQuote? current = quote;
+    final String? hintText = hint;
+    final String label = current == null
+        ? (hintText ?? context.l10n.t('bookRide'))
+        : '${context.l10n.t('bookRide')} · ${current.total.toStringAsFixed(0)} ${context.l10n.t('egp')}';
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(
@@ -826,10 +828,10 @@ class _StickyCta extends StatelessWidget {
             loading: loading,
             onPressed: onPressed,
           ),
-          if (!enabled && hint != null) ...<Widget>[
+          if (!enabled && hintText != null) ...<Widget>[
             const SizedBox(height: 6),
             Text(
-              hint!,
+              hintText,
               key: const ValueKey<String>('ride-cta-hint'),
               style: AppTextStyles.micro9(AppColors.textTertiary),
             ),

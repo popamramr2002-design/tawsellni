@@ -78,9 +78,13 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
             // captain, PIN) still comes from the durable postgres stream.
             final LocationBroadcastPayload? position =
                 ref.watch(captainPositionProvider(widget.rideId)).value;
-            final RideCaptain? liveCaptain = position == null || ride.captain == null
-                ? ride.captain
-                : ride.captain!.copyWith(lat: position.lat, lng: position.lng);
+            final RideCaptain? baseCaptain = ride.captain;
+            final RideCaptain? liveCaptain = position == null || baseCaptain == null
+                ? baseCaptain
+                : baseCaptain.copyWith(lat: position.lat, lng: position.lng);
+            // The PIN is optional in the row: keep it trimmed and null-safe so a
+            // ride without one still renders instead of throwing.
+            final String pin = (ride.pin ?? '').trim();
             return Stack(
               children: <Widget>[
                 ListView(
@@ -135,7 +139,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                         ],
                       ),
                     ),
-                    if (ride.hasPin && ride.captain != null && ride.status != RideStatus.completed && ride.status != RideStatus.cancelled) ...<Widget>[
+                    if (pin.isNotEmpty && liveCaptain != null && ride.status != RideStatus.completed && ride.status != RideStatus.cancelled) ...<Widget>[
                       AppSpacing.h16,
                       AppCard(
                         key: const ValueKey<String>('tracking-pin'),
@@ -143,7 +147,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                         semanticLabel: context.l10n.t('ridePinHint'),
                         child: Column(
                           children: <Widget>[
-                            PinDisplay(pin: ride.pin!, label: context.l10n.t('ridePinLabel')),
+                            PinDisplay(pin: pin, label: context.l10n.t('ridePinLabel')),
                             AppSpacing.h8,
                             Text(
                               context.l10n.t('ridePinDesc'),
@@ -153,10 +157,8 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                         ),
                       ),
                     ],
-                    if (ride.captain != null) ...<Widget>[
-                      AppSpacing.h16,
-                      _CaptainCard(ride: ride.copyWith(captain: liveCaptain)),
-                    ],
+                    AppSpacing.h16,
+                    _CaptainCard(captain: liveCaptain, rideId: ride.id),
                     AppSpacing.h16,
                     AppCard(
                       semanticLabel: context.l10n.t('rideStages'),
@@ -307,16 +309,23 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
 }
 
 class _CaptainCard extends StatelessWidget {
-  const _CaptainCard({required this.ride});
+  const _CaptainCard({required this.captain, required this.rideId});
 
-  final Ride ride;
+  final RideCaptain? captain;
+  final String rideId;
 
   @override
   Widget build(BuildContext context) {
-    final RideCaptain captain = ride.captain!;
+    final RideCaptain? riderCaptain = captain;
+    // A ride can exist before the captain row resolves. Show nothing rather
+    // than crash on a missing captain.
+    if (riderCaptain == null) return const SizedBox.shrink();
+    final String captainName = riderCaptain.name.trim();
+    final String displayName = captainName.isEmpty ? 'كابتن' : captainName;
+    final String photo = riderCaptain.photoUrl?.trim() ?? '';
     return AppCard(
       key: const ValueKey<String>('tracking-captain-card'),
-      semanticLabel: context.l10n.t('rideCaptainData', <String, Object?>{'name': captain.name}),
+      semanticLabel: context.l10n.t('rideCaptainData', <String, Object?>{'name': displayName}),
       child: Column(
         children: <Widget>[
           Row(
@@ -324,11 +333,10 @@ class _CaptainCard extends StatelessWidget {
               CircleAvatar(
                 radius: 26,
                 backgroundColor: AppColors.primarySoft,
-                backgroundImage:
-                    captain.photoUrl == null ? null : NetworkImage(captain.photoUrl!),
-                child: captain.photoUrl == null
+                backgroundImage: photo.isEmpty ? null : NetworkImage(photo),
+                child: photo.isEmpty
                     ? Text(
-                        captain.name.characters.first,
+                        captainName.isEmpty ? 'ك' : captainName.characters.first,
                         style: AppTextStyles.h3(AppColors.primaryDeep),
                       )
                     : null,
@@ -342,12 +350,12 @@ class _CaptainCard extends StatelessWidget {
                       children: <Widget>[
                         Flexible(
                           child: Text(
-                            captain.name,
+                            displayName,
                             style: AppTextStyles.h4(AppColors.textPrimary),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (captain.verified) ...<Widget>[
+                        if (riderCaptain.verified) ...<Widget>[
                           AppSpacing.w4,
                           const Icon(Icons.verified_rounded, size: 16, color: AppColors.success),
                         ],
@@ -355,16 +363,16 @@ class _CaptainCard extends StatelessWidget {
                     ),
                     Row(
                       children: <Widget>[
-                        RatingStars(rating: captain.rating, size: 14),
+                        RatingStars(rating: riderCaptain.rating, size: 14),
                         AppSpacing.w4,
                         Text(
-                          captain.rating.toStringAsFixed(1),
+                          riderCaptain.rating.toStringAsFixed(1),
                           style: AppTextStyles.caption11(AppColors.textSecondary),
                         ),
                         AppSpacing.w8,
                         Text(
                           context.l10n.t('rideCaptainExperience', <String, Object?>{
-                            'years': captain.yearsExperience,
+                            'years': riderCaptain.yearsExperience,
                           }),
                           style: AppTextStyles.micro9(AppColors.textTertiary),
                         ),
@@ -375,7 +383,7 @@ class _CaptainCard extends StatelessWidget {
               ),
             ],
           ),
-          if (captain.vehicleLine.isNotEmpty) ...<Widget>[
+          if (riderCaptain.vehicleLine.isNotEmpty) ...<Widget>[
             AppSpacing.h8,
             Row(
               children: <Widget>[
@@ -383,7 +391,7 @@ class _CaptainCard extends StatelessWidget {
                 AppSpacing.w8,
                 Expanded(
                   child: Text(
-                    captain.vehicleLine,
+                    riderCaptain.vehicleLine,
                     style: AppTextStyles.caption11(AppColors.textPrimary),
                   ),
                 ),
@@ -399,7 +407,7 @@ class _CaptainCard extends StatelessWidget {
                   label: context.l10n.t('rideCall'),
                   icon: Icons.call_rounded,
                   height: 44,
-                  onPressed: captain.phone.isEmpty ? null : () => _call(captain.phone),
+                  onPressed: riderCaptain.phone.isEmpty ? null : () => _call(riderCaptain.phone),
                 ),
               ),
               AppSpacing.w8,
@@ -409,7 +417,7 @@ class _CaptainCard extends StatelessWidget {
                   label: context.l10n.t('rideChat'),
                   icon: Icons.chat_bubble_rounded,
                   height: 44,
-                  onPressed: () => context.pushRideChat(ride.id),
+                  onPressed: () => context.pushRideChat(rideId),
                 ),
               ),
               AppSpacing.w8,
@@ -439,7 +447,7 @@ class _CaptainCard extends StatelessWidget {
   Future<void> _share(BuildContext context) async {
     await Clipboard.setData(
       ClipboardData(
-        text: context.l10n.t('rideShareTitle', <String, Object?>{'id': ride.id}),
+        text: context.l10n.t('rideShareTitle', <String, Object?>{'id': rideId}),
       ),
     );
     if (!context.mounted) return;

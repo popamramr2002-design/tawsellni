@@ -62,7 +62,13 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
           ),
           data: (Ride? ride) {
             final RideCaptain? captain = ride?.captain;
-            final String name = captain?.name ?? widget.captainName ?? 'الكابتن';
+            final String captainName = (captain?.name ?? '').trim();
+            final String passedName = (widget.captainName ?? '').trim();
+            final String name = captainName.isNotEmpty
+                ? captainName
+                : (passedName.isNotEmpty ? passedName : 'الكابتن');
+            // A missing or empty photo must not throw: fall back to the icon.
+            final String photo = captain?.photoUrl?.trim() ?? '';
             final double fare = ride?.price ?? 0;
             final double serviceFee = ride?.serviceFee ?? 0;
             final double total = fare + _tip + serviceFee;
@@ -90,10 +96,8 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
                       CircleAvatar(
                         radius: 24,
                         backgroundColor: AppColors.primarySoft,
-                        backgroundImage: captain?.photoUrl == null
-                            ? null
-                            : NetworkImage(captain!.photoUrl!),
-                        child: captain?.photoUrl == null
+                        backgroundImage: photo.isEmpty ? null : NetworkImage(photo),
+                        child: photo.isEmpty
                             ? Icon(Icons.person_rounded, color: AppColors.primaryDeep, size: 24)
                             : null,
                       ),
