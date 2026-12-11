@@ -224,7 +224,10 @@ class _CaptainHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final String name = profile?.name ?? 'كابتن';
+    // A fresh account can carry an empty name, and `characters.first` on an
+    // empty string throws: fall back to the label before it is shown.
+    final String rawName = (profile?.name ?? '').trim();
+    final String name = rawName.isEmpty ? 'كابتن' : rawName;
     final String vehicle = profile?.vehicle == null
         ? 'بدون مركبة مسجلة'
         : '${profile!.vehicle!.brand} ${profile!.vehicle!.model} • ${profile!.vehicle!.plate}';

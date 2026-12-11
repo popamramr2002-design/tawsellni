@@ -326,6 +326,12 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
               });
             }
           }
+          // Read once into trimmed locals: the trip columns are nullable, and a
+          // public field cannot be promoted. An empty rider name also made
+          // `characters.first` throw, so every branch below checks for text.
+          final String riderName = (trip.riderName ?? '').trim();
+          final String dropAddress = (trip.dropAddress ?? '').trim();
+          final String tripNotes = (trip.notes ?? '').trim();
           final bool canDeliverNow = trip.status != TripStatus.started || _deliveryRemainingSec <= 0;
           final String actionLabel = switch (trip.status) {
             TripStatus.arrived => 'ابدأ التوصيلة',
@@ -350,12 +356,12 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                   children: <Widget>[
                     MapCanvas(
                       pickup: GeoPoint(lat: 30.0444, lng: 31.2357, address: trip.pickupAddress ?? 'الالتقاء'),
-                      dropoff: trip.dropAddress == null
+                      dropoff: dropAddress.isEmpty
                           ? null
                           : GeoPoint(
                               lat: 30.0626,
                               lng: 31.2497,
-                              address: trip.dropAddress!,
+                              address: dropAddress,
                             ),
                       captain: location.valueOrNull,
                       height: double.infinity,
@@ -432,7 +438,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                           style: theme.textTheme.titleSmall,
                         ),
                         AppSpacing.h8,
-                        if (trip.riderName != null)
+                        if (riderName.isNotEmpty)
                           AppCard(
                             child: Row(
                               children: <Widget>[
@@ -440,7 +446,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                                   radius: 22,
                                   backgroundColor: AppColors.primarySoft,
                                   child: Text(
-                                    trip.riderName!.characters.first,
+                                    riderName.characters.first,
                                     style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
                                   ),
                                 ),
@@ -449,7 +455,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: <Widget>[
-                                      Text(trip.riderName!, style: theme.textTheme.titleSmall),
+                                      Text(riderName, style: theme.textTheme.titleSmall),
                                       Row(
                                         children: <Widget>[
                                           Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
@@ -500,16 +506,16 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               const Divider(height: 18),
                               EndpointText(
                                 color: AppColors.danger,
-                                text: trip.dropAddress ?? 'الوجهة',
+                                text: dropAddress.isEmpty ? 'الوجهة' : dropAddress,
                               ),
-                              if (trip.notes != null) ...<Widget>[
+                              if (tripNotes.isNotEmpty) ...<Widget>[
                                 const Divider(height: 18),
                                 Row(
                                   children: <Widget>[
                                     Icon(Icons.sticky_note_2_outlined, size: 15, color: AppColors.textSecondary),
                                     AppSpacing.w8,
                                     Expanded(
-                                      child: Text(trip.notes!, style: theme.textTheme.labelSmall),
+                                      child: Text(tripNotes, style: theme.textTheme.labelSmall),
                                     ),
                                   ],
                                 ),
