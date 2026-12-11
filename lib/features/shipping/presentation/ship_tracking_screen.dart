@@ -507,6 +507,7 @@ class _CarrierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ShipmentCarrier carrier = shipment.carrier!;
+    final String carrierName = carrier.name.trim();
     return AppCard(
       key: const ValueKey<String>('ship-carrier-card'),
       semanticLabel: 'بيانات الناقل ${carrier.name}',
@@ -521,7 +522,7 @@ class _CarrierCard extends StatelessWidget {
                     carrier.photoUrl == null ? null : NetworkImage(carrier.photoUrl!),
                 child: carrier.photoUrl == null
                     ? Text(
-                        carrier.name.characters.first,
+                        carrierName.isEmpty ? 'ن' : carrierName.characters.first,
                         style: AppTextStyles.h3(AppColors.primaryDeep),
                       )
                     : null,

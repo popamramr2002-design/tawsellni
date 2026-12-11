@@ -366,6 +366,8 @@ class _SubscriptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    // A child saved without a name must not crash the avatar initial.
+    final String childName = subscription.childName.trim();
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -376,7 +378,7 @@ class _SubscriptionCard extends StatelessWidget {
                 radius: 20,
                 backgroundColor: AppColors.primarySoft,
                 child: Text(
-                  subscription.childName.characters.first,
+                  childName.isEmpty ? 'ط' : childName.characters.first,
                   style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
                 ),
               ),

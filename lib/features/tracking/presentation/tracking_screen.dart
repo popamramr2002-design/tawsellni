@@ -143,6 +143,10 @@ class _TrackingBody extends ConsumerWidget {
     final String vehicleLine = plate == null || plate.isEmpty || vehicleLabel.contains(plate)
         ? vehicleLabel
         : '$vehicleLabel • $plate';
+    // Optional fields arrive as null or as blank text; both used to reach
+    // `characters.first` and throw, so trim once and guard every use.
+    final String captainName = (current.captain.name ?? '').trim();
+    final String tripNotes = (current.notes ?? '').trim();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 32),
@@ -207,7 +211,7 @@ class _TrackingBody extends ConsumerWidget {
                       radius: 24,
                       backgroundColor: AppColors.primarySoft,
                       child: Text(
-                        (current.captain.name ?? 'ك').characters.first,
+                        captainName.isEmpty ? 'ك' : captainName.characters.first,
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
@@ -277,8 +281,8 @@ class _TrackingBody extends ConsumerWidget {
                 icon: Icons.payments_rounded,
                 valueColor: AppColors.primaryDark,
               ),
-              if (current.notes != null)
-                InfoRow(label: 'ملاحظات', value: current.notes!, icon: Icons.sticky_note_2_outlined),
+              if (tripNotes.isNotEmpty)
+                InfoRow(label: 'ملاحظات', value: tripNotes, icon: Icons.sticky_note_2_outlined),
             ],
           ),
         ),
