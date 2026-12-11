@@ -244,6 +244,10 @@
   "@drawer_notifications": {
     "description": "drawer notifications"
   },
+  "drawer_help": "الدعم والمساعدة",
+  "@drawer_help": {
+    "description": "drawer help"
+  },
   "drawer_settings": "الإعدادات",
   "@drawer_settings": {
     "description": "drawer settings"

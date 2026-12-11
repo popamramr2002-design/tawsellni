@@ -39,7 +39,8 @@ import 'features/rider_orders/domain/entities/service_art_catalog.dart';
 
 Future<void> main() async {
   // `--dart-define=ENV=staging|production`; demo is the default.
-  EnvironmentConfig.initialize();
+  await runZonedGuarded(() async {
+    EnvironmentConfig.initialize();
   WidgetsFlutterBinding.ensureInitialized();
   // A build crash shows an Arabic fallback instead of the grey/blank box, and
   // the error is logged with PII scrubbed. No DSN yet, so the transport is a
@@ -103,10 +104,8 @@ Future<void> main() async {
 
   // `FlutterError.onError` covers build/layout errors; this zone covers the
   // futures nobody awaited. Both reach the same scrubbed logger and reporter.
-  runZonedGuarded(
-    () => runApp(const ProviderScope(child: TawsellniApp())),
-    AppErrorBoundary.reportAsync,
-  );
+  runApp(const ProviderScope(child: TawsellniApp()));
+  }, AppErrorBoundary.reportAsync);
 }
 
 class TawsellniApp extends ConsumerWidget {
