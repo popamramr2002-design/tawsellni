@@ -112,7 +112,247 @@ FAIL COUNT 33
    Which: means none were found but one was expected
    When the exception was thrown, this was the stack:
 
+## [widget_tester.dart] ride booking — empty form
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_booking_empty.png": Pixel test failed, 56.40%, 162418px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — priced route
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_booking_route.png": Pixel test failed, 57.91%, 166790px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — dark palette
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_booking_dark.png": Pixel test failed, 54.28%, 156336px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] grocery — filled cart
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/grocery_cart.png": Pixel test failed, 6.28%, 18083px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] saved addresses - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/saved_addresses_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "SavedAddressesScreen": [
+   SavedAddressesScreen(dependencies: [InheritedCupertinoTheme, UncontrolledProviderScope,
+   _InheritedTheme, _LocalizationsScope-[GlobalKey#e0099]], state: _ConsumerState#7e129),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/saved_addresses_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
+
+## [widget_tester.dart] ride booking — intra city
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_intra_screen.png": Pixel test failed, 59.50%, 171354px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — inter city
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_inter_screen.png": Pixel test failed, 59.39%, 171031px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] emergency contacts - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/emergency_contacts_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "EmergencyContactsScreen": [
+   EmergencyContactsScreen(dependencies: [UncontrolledProviderScope], state:
+   _EmergencyContactsScreenState#53aad),
+   ]>
+   Which: Could not be compared against non-existent file:
+   "baselines/emergency_contacts_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+
+## [widget_tester.dart] ride history - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/ride_history_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "DeliveriesScreen": [
+   DeliveriesScreen(dependencies: [UncontrolledProviderScope,
+   _LocalizationsScope-[GlobalKey#23b81]], state: _ConsumerState#a23a5),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/ride_history_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
+
+## [widget_tester.dart] safety settings - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/safety_settings_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
+   SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
+   _ConsumerState#66e28),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
+
+## [widget_tester.dart] ride tracking - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: one widget whose rasterized image matches golden image
+   "baselines/ride_tracking_default.png"
+   Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
+   RideTrackingScreen(dependencies: [UncontrolledProviderScope,
+   _LocalizationsScope-[GlobalKey#cf08a]], state: _RideTrackingScreenState#b59e9),
+   ]>
+   Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
+   When the exception was thrown, this was the stack:
+   #0 fail (package:matcher/src/expect/expect.dart:187:31)
+   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
+   <asynchronous suspension>
+   <asynchronous suspension>
+
 ## [payment_matrix_test.dart] the catalogue has exactly fifteen unique codes
+
+## [widget_tester.dart] choosing a payment method enables the CTA
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: false
+   Actual: <true>
+   When the exception was thrown, this was the stack:
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/shipping_booking_screen_test.dart:180:5)
+   <asynchronous suspension>
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   (elided one frame from package:stack_trace)
+   This was caught by the test expectation on the following line:
+
+## [widget_tester.dart] login screen renders phone field and disabled send button
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _TextWidgetFinder:<Found 2 widgets with text "رقم الهاتف": [
+   Text("رقم الهاتف", softWrap: no wrapping except at line break characters, overflow:
+   fade, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+   Text("رقم الهاتف", debugLabel: (englishLike titleSmall 2021).merge((((blackMountainView
+   titleSmall).apply).apply).merge(unknown)), inherit: false, color: Color(alpha: 1.0000, red: 0.1059,
+   green: 0.2275, blue: 0.3608, colorSpace: ColorSpace.sRGB), family: Tajawal, size: 14.0, weight: 700,
+   letterSpacing: 0.0, baseline: alphabetic, height: 1.4x, leadingDistribution: even, decoration:
+   Color(alpha: 1.0000, red: 0.1059, green: 0.2275, blue: 0.3608, colorSpace: ColorSpace.sRGB)
+   TextDecoration.none, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
+   ]>
+   Which: is too many
+
+## [widget_tester.dart] the submit button is disabled until a star is picked
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following StateError was thrown running a test:
+   Bad state: No element
+   When the exception was thrown, this was the stack:
+   #0 Iterable.single (dart:core/iterable.dart:694:25)
+   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
+   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
+   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:57:12)
+   <asynchronous suspension>
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+
+## [widget_tester.dart] picking four stars shows its label
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following StateError was thrown running a test:
+   Bad state: No element
+   When the exception was thrown, this was the stack:
+   #0 Iterable.single (dart:core/iterable.dart:694:25)
+   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
+   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
+   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:74:12)
+   <asynchronous suspension>
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
 
 ## [widget_tester.dart] lists exactly the vehicles the intra tier allows
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -178,39 +418,7 @@ FAIL COUNT 33
    <asynchronous suspension>
    <asynchronous suspension>
 
-## [widget_tester.dart] login screen renders phone field and disabled send button
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: exactly one matching candidate
-   Actual: _TextWidgetFinder:<Found 2 widgets with text "رقم الهاتف": [
-   Text("رقم الهاتف", softWrap: no wrapping except at line break characters, overflow:
-   fade, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
-   Text("رقم الهاتف", debugLabel: (englishLike titleSmall 2021).merge((((blackMountainView
-   titleSmall).apply).apply).merge(unknown)), inherit: false, color: Color(alpha: 1.0000, red: 0.1059,
-   green: 0.2275, blue: 0.3608, colorSpace: ColorSpace.sRGB), family: Tajawal, size: 14.0, weight: 700,
-   letterSpacing: 0.0, baseline: alphabetic, height: 1.4x, leadingDistribution: even, decoration:
-   Color(alpha: 1.0000, red: 0.1059, green: 0.2275, blue: 0.3608, colorSpace: ColorSpace.sRGB)
-   TextDecoration.none, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery]),
-   ]>
-   Which: is too many
-
 ## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
-
-## [widget_tester.dart] offers only the intra vehicles
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: exactly one matching candidate
-   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'ride-vehicle-private'>]: []>
-   Which: means none were found but one was expected
-   When the exception was thrown, this was the stack:
-   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_intra_mode_test.dart:44:5)
-   <asynchronous suspension>
-   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-   <asynchronous suspension>
-   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   (elided one frame from package:stack_trace)
 
 ## [widget_tester.dart] the catalogue and the repository codes agree
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -228,6 +436,22 @@ FAIL COUNT 33
    'apple',
    'google',
 
+## [widget_tester.dart] offers only the intra vehicles
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'ride-vehicle-private'>]: []>
+   Which: means none were found but one was expected
+   When the exception was thrown, this was the stack:
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_intra_mode_test.dart:44:5)
+   <asynchronous suspension>
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   (elided one frame from package:stack_trace)
+
 ## [widget_tester.dart] the destination picker lists the city areas, not governorates
    [1m[flutter_map][0m
    We want to help keep OpenStreetMap available for everyone. Our examples
@@ -243,198 +467,6 @@ FAIL COUNT 33
    Actual: _WidgetPredicateWidgetFinder:<Found 0 widgets with widget matching predicate: []>
    Which: means none were found but some were expected
    When the exception was thrown, this was the stack:
-
-## [widget_tester.dart] emergency contacts - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/emergency_contacts_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "EmergencyContactsScreen": [
-   EmergencyContactsScreen(dependencies: [UncontrolledProviderScope], state:
-   _EmergencyContactsScreenState#73318),
-   ]>
-   Which: Could not be compared against non-existent file:
-   "baselines/emergency_contacts_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-
-## [widget_tester.dart] ride booking — empty form
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_booking_empty.png": Pixel test failed, 56.40%, 162418px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
-## [widget_tester.dart] ride booking — priced route
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_booking_route.png": Pixel test failed, 57.91%, 166790px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
-## [widget_tester.dart] ride booking — dark palette
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_booking_dark.png": Pixel test failed, 54.28%, 156336px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
-## [widget_tester.dart] ride booking — intra city
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_intra_screen.png": Pixel test failed, 59.50%, 171354px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
-## [widget_tester.dart] ride booking — inter city
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_inter_screen.png": Pixel test failed, 59.39%, 171031px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
-## [widget_tester.dart] ride tracking - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/ride_tracking_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "RideTrackingScreen": [
-   RideTrackingScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#50dd1]], state: _RideTrackingScreenState#7f2f1),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/ride_tracking_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
-## [widget_tester.dart] grocery — filled cart
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/grocery_cart.png": Pixel test failed, 6.28%, 18083px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
-## [widget_tester.dart] safety settings - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/safety_settings_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "SafetySettingsScreen": [
-   SafetySettingsScreen(dependencies: [UncontrolledProviderScope], state:
-   _ConsumerState#3e6b6),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/safety_settings_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
-## [widget_tester.dart] saved addresses - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/saved_addresses_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "SavedAddressesScreen": [
-   SavedAddressesScreen(dependencies: [InheritedCupertinoTheme, UncontrolledProviderScope,
-   _InheritedTheme, _LocalizationsScope-[GlobalKey#b13fe]], state: _ConsumerState#243d3),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/saved_addresses_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
-## [widget_tester.dart] ride history - default (light, RTL)
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: one widget whose rasterized image matches golden image
-   "baselines/ride_history_default.png"
-   Actual: _TypeWidgetFinder:<Found 1 widget with type "DeliveriesScreen": [
-   DeliveriesScreen(dependencies: [UncontrolledProviderScope,
-   _LocalizationsScope-[GlobalKey#b69ca]], state: _ConsumerState#a0282),
-   ]>
-   Which: Could not be compared against non-existent file: "baselines/ride_history_default.png"
-   When the exception was thrown, this was the stack:
-   #0 fail (package:matcher/src/expect/expect.dart:187:31)
-   #1 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:155:13)
-   <asynchronous suspension>
-   <asynchronous suspension>
-
-## [widget_tester.dart] choosing a payment method enables the CTA
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: false
-   Actual: <true>
-   When the exception was thrown, this was the stack:
-   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/shipping_booking_screen_test.dart:180:5)
-   <asynchronous suspension>
-   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-   <asynchronous suspension>
-   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   (elided one frame from package:stack_trace)
-   This was caught by the test expectation on the following line:
 
 ## [widget_tester.dart] offers the inter and travel vehicles together
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -467,35 +499,3 @@ FAIL COUNT 33
    Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'picker-governorate'>]: []>
    Which: means none were found but one was expected
    When the exception was thrown, this was the stack:
-
-## [widget_tester.dart] the submit button is disabled until a star is picked
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following StateError was thrown running a test:
-   Bad state: No element
-   When the exception was thrown, this was the stack:
-   #0 Iterable.single (dart:core/iterable.dart:694:25)
-   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
-   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
-   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
-   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:57:12)
-   <asynchronous suspension>
-   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-   <asynchronous suspension>
-   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
-   <asynchronous suspension>
-
-## [widget_tester.dart] picking four stars shows its label
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following StateError was thrown running a test:
-   Bad state: No element
-   When the exception was thrown, this was the stack:
-   #0 Iterable.single (dart:core/iterable.dart:694:25)
-   #1 WidgetController.widget (package:flutter_test/src/controller.dart:827:30)
-   #2 PrimaryButtonProbeFinder.enabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:23:40)
-   #3 _submitEnabled (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:12:16)
-   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_rating_screen_test.dart:74:12)
-   <asynchronous suspension>
-   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-   <asynchronous suspension>
-   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
-   <asynchronous suspension>
