@@ -43,11 +43,18 @@ class SavedAddress {
 
 /// Offline-first saved addresses (device storage) used to prefill pickup/drop-off.
 class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
-  SavedAddressesController() : super(const <SavedAddress>[]) {
+  SavedAddressesController({this.userId}) : super(const <SavedAddress>[]) {
     _load();
   }
 
-  static const String _key = 'saved_addresses';
+  /// The signed-in user this controller belongs to. `null` for guests /
+  /// signed-out sessions; the storage key is namespaced so one account never
+  /// sees another account's addresses.
+  final String? userId;
+
+  String get _key => 'saved_addresses_${userId ?? 'anon'}';
+
+  static String keyFor(String? userId) => 'saved_addresses_${userId ?? 'anon'}';
 
   Future<void> _load() async {
     try {
@@ -102,7 +109,8 @@ class SavedAddressesController extends StateNotifier<List<SavedAddress>> {
   }
 }
 
-final StateNotifierProvider<SavedAddressesController, List<SavedAddress>> savedAddressesProvider =
-    StateNotifierProvider<SavedAddressesController, List<SavedAddress>>(
-  (ref) => SavedAddressesController(),
+final StateNotifierProviderFamily<SavedAddressesController, List<SavedAddress>, String?>
+    savedAddressesProvider =
+    StateNotifierProvider.family<SavedAddressesController, List<SavedAddress>, String?>(
+  (ref, String? userId) => SavedAddressesController(userId: userId),
 );

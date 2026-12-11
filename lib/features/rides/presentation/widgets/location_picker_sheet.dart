@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/map_canvas.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
+import '../../../auth/presentation/providers/auth_controller.dart' show currentUserProvider;
 import '../../../profile/data/saved_addresses_store.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/entities/ride_models.dart';
@@ -358,7 +359,8 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   /// Opens the saved addresses («العناوين المحفوظة») and drops the pin on the
   /// chosen one. See [_pinSavedAddress].
   Future<void> _openSavedPlaces() async {
-    final List<SavedAddress> saved = ref.read(savedAddressesProvider);
+    final String? userId = ref.read(currentUserProvider)?.id;
+    final List<SavedAddress> saved = ref.read(savedAddressesProvider(userId));
     if (saved.isEmpty) {
       setState(() {
         _error =

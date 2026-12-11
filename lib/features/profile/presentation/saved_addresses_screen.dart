@@ -8,6 +8,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../../rides/presentation/widgets/location_picker_sheet.dart';
+import '../../auth/presentation/providers/auth_controller.dart' show currentUserProvider;
 import '../data/saved_addresses_store.dart';
 
 // Kept for code that still imports the model and the provider from this file.
@@ -32,7 +33,8 @@ class SavedAddressesScreen extends ConsumerWidget {
     );
     if (label == null || !context.mounted) return;
 
-    await ref.read(savedAddressesProvider.notifier).add(
+    final String? userId = ref.read(currentUserProvider)?.id;
+    await ref.read(savedAddressesProvider(userId).notifier).add(
           SavedAddress(label: label, address: place.label, lat: place.lat, lng: place.lng),
         );
     if (context.mounted) showAppSnack(context, 'تم حفظ العنوان');
@@ -40,7 +42,8 @@ class SavedAddressesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final List<SavedAddress> addresses = ref.watch(savedAddressesProvider);
+    final String? userId = ref.watch(currentUserProvider)?.id;
+    final List<SavedAddress> addresses = ref.watch(savedAddressesProvider(userId));
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
@@ -86,7 +89,10 @@ class SavedAddressesScreen extends ConsumerWidget {
                     ),
                     IconButton(
                       key: ValueKey<String>('saved-address-delete-$index'),
-                      onPressed: () => ref.read(savedAddressesProvider.notifier).remove(index),
+                      onPressed: () {
+                        final String? userId = ref.read(currentUserProvider)?.id;
+                        ref.read(savedAddressesProvider(userId).notifier).remove(index);
+                      },
                       icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                     ),
                   ],

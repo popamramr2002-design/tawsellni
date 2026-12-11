@@ -130,6 +130,7 @@ class OrdersRepository {
   }
 
   Stream<List<RideRequest>> watchMyRequests() {
+    if (_userId == null) return Stream<List<RideRequest>>.value(const <RideRequest>[]);
     if (_demo) {
       return Stream<List<RideRequest>>.multi((StreamController<List<RideRequest>> controller) {
         final List<RideRequest> initial =
@@ -214,6 +215,7 @@ class OrdersRepository {
   }
 
   Future<List<Trip>> myTrips({bool finished = false}) async {
+    if (_userId == null) return const <Trip>[];
     if (_demo) {
       final List<Trip> list = _demoStore.trips
           .where((Trip t) =>
