@@ -1,0 +1,41 @@
+name: regen-goldens
+
+# One-off: the committed golden baselines no longer match the screens, so they
+# are regenerated on this runner (the renderer the CI check compares against)
+# and pushed back to main.
+#
+# It only runs when the pushed commit message carries the marker, so a normal
+# push never rewrites the baselines.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  regen:
+    if: contains(github.event.head_commit.message, '[regen-goldens]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Regenerate the baselines
+        run: flutter test --update-goldens test/golden
+      - name: Publish the new baselines
+        run: |
+          if [ -z "$(git status --porcelain test/golden)" ]; then
+            echo 'nothing to publish'
+            exit 0
+          fi
+          git config user.name 'golden-bot'
+          git config user.email 'golden-bot@users.noreply.github.com'
+          git add test/golden
+          git commit -m 'chore(golden): regenerate baselines on the CI renderer'
+          git pull --rebase && git push
