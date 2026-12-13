@@ -48,7 +48,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsNothing);
   });
 
-  testWidgets('the destination picker lists the city areas, not governorates',
+  testWidgets('the destination picker pins one point on the map',
       (WidgetTester tester) async {
     useTallScreen(tester);
     final ProviderContainer container = rideContainer();
@@ -63,17 +63,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
-    // Intra never shows the governorate step: the pickup already decided it.
+    expect(find.byKey(const ValueKey<String>('picker-map')), findsOneWidget);
+    // Neither a governorate step nor an area list: the rider pins the drop-off.
     expect(find.byKey(const ValueKey<String>('picker-governorate')), findsNothing);
-    expect(
-      find.byWidgetPredicate(
-        (Widget widget) =>
-            widget.key is ValueKey<String> &&
-            (widget.key! as ValueKey<String>).value.startsWith('picker-area-'),
-      ),
-      findsWidgets,
-    );
-    // The pickup's own neighbourhood is not a destination.
-    expect(find.byKey(const ValueKey<String>('picker-area-n-maadi')), findsNothing);
   });
 }

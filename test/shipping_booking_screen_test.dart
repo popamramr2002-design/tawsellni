@@ -172,17 +172,23 @@ void main() {
     expect(find.text('خدمات إضافية'), findsWidgets);
   });
 
-  testWidgets('choosing a payment method enables the CTA', (WidgetTester tester) async {
+  testWidgets('cash is preselected after a route, so the CTA enables at once',
+      (WidgetTester tester) async {
     final ProviderContainer container = shipContainer();
     await _pumpScreen(tester, container);
     _pickRoute(container, to: maadiStreet());
     await tester.pumpAndSettle();
-    expect(_ctaEnabled(tester), isFalse);
 
-    await pickPaymentMethod(tester, 'cash');
-
+    // The controller never leaves the method empty: a parcel that was never
+    // touched still books.
+    expect(container.read(shipBookingProvider).paymentMethod, isNotNull);
     expect(_ctaEnabled(tester), isTrue);
     expect(find.byKey(const ValueKey<String>('ship-cta-hint')), findsNothing);
+
+    await pickPaymentMethod(tester, 'wallet');
+
+    expect(container.read(shipBookingProvider).paymentMethod, 'wallet');
+    expect(_ctaEnabled(tester), isTrue);
   });
 
   testWidgets('a scheduled shipment needs a slot before ordering',

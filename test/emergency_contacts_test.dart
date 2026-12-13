@@ -10,17 +10,18 @@ import 'safety_test_doubles.dart';
 void main() {
   late FakeSafetyRepository repository;
 
-  // The editor is a bottom sheet: the fields are AppTextFields keyed through
-  // their `fieldKey`, and the actions expose the keys built by
-  // PrimaryButton / SecondaryButton.
+  // The editor is an AlertDialog again (0684d20): the fields are keyed
+  // TextFields, and the actions carry their own keys.
   const ValueKey<String> nameKey =
-      ValueKey<String>('emergency-contact-name-field');
+      ValueKey<String>('emergency-name-field');
   const ValueKey<String> phoneKey =
-      ValueKey<String>('emergency-contact-phone-field');
+      ValueKey<String>('emergency-phone-field');
   const ValueKey<String> relationKey =
-      ValueKey<String>('emergency-contact-relation-field');
-  const ValueKey<String> saveKey = ValueKey<String>('primary-button-حفظ');
-  const ValueKey<String> cancelKey = ValueKey<String>('secondary-button-إلغاء');
+      ValueKey<String>('emergency-relation-field');
+  const ValueKey<String> saveKey =
+      ValueKey<String>('emergency-save-contact');
+  const ValueKey<String> cancelKey =
+      ValueKey<String>('emergency-cancel-contact');
 
   setUp(() {
     repository = FakeSafetyRepository(initial: settingsWithContacts());
@@ -112,7 +113,7 @@ void main() {
     await tester.tap(find.byKey(saveKey));
     await tester.pumpAndSettle();
 
-    expect(find.text('أدخل اسمًا (3 أحرف على الأقل)'), findsOneWidget);
+    expect(find.text('أدخل اسم جهة الاتصال'), findsOneWidget);
   });
 
   testWidgets('cancelling the editor changes nothing', (WidgetTester tester) async {

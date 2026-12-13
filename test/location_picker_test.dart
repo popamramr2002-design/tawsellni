@@ -132,8 +132,19 @@ void main() {
     await tester.tap(find.text('استخدام موقعي الحالي'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('picker-location-error')), findsOneWidget);
-    expect(find.textContaining('لم يُمنح'), findsOneWidget);
+    // A refusal now opens the dialog that explains the permission and holds
+    // the settings shortcut (19cb799), not a bare inline error.
+    expect(
+      find.byKey(const ValueKey<String>('picker-location-permission-dialog')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('الموقع'), findsWidgets);
+
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('picker-location-permission-dialog')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
   });
 
   testWidgets('a failing device lookup keeps the sheet usable', (WidgetTester tester) async {

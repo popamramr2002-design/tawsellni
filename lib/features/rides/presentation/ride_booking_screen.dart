@@ -629,6 +629,7 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
               ? 0
               : calculator.quote(vehicle: v, distanceKm: km, tier: tier, surgeRate: surge).total;
           return GestureDetector(
+            key: ValueKey<String>('ride-vehicle-${v.key}'),
             onTap: () => ref.read(rideBookingProvider.notifier).selectVehicle(v.key),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),

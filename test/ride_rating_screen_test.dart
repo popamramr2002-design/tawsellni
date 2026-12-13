@@ -1,30 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/widgets/buttons.dart';
 import 'package:tawsellni/features/rides/data/demo_ride_repository.dart';
 import 'package:tawsellni/features/rides/presentation/ride_rating_screen.dart';
 
 import 'support/ride_harness.dart';
 
+/// The submit control is a `PrimaryButton` itself, so the key sits on it and
+/// there is no inner `FilledButton` to read.
 bool _submitEnabled(WidgetTester tester) {
   final Finder button = find.byKey(const ValueKey<String>('rating-submit'));
-  final PrimaryButtonProbeFinder probe = PrimaryButtonProbeFinder(button);
-  return probe.enabled(tester);
-}
-
-/// Small wrapper so the assertions read as one line; reads the `PrimaryButton`
-/// the rating screen renders under the `rating-submit` key.
-class PrimaryButtonProbeFinder {
-  const PrimaryButtonProbeFinder(this.finder);
-
-  final Finder finder;
-
-  bool enabled(WidgetTester tester) {
-    final FilledButton button = tester.widget<FilledButton>(
-      find.descendant(of: finder, matching: find.byType(FilledButton)),
-    );
-    return button.onPressed != null;
-  }
+  return tester.widget<PrimaryButton>(button).onPressed != null;
 }
 
 void main() {

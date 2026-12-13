@@ -235,9 +235,12 @@ void main() {
 
   testWidgets('the catalogue and the repository codes agree',
       (WidgetTester tester) async {
+    // Same fifteen codes; the screen decides the display order (cash first),
+    // the repository only lists which codes exist.
+    expect(PaymentMethodCatalog.all.length, PaymentMethodsSnapshot.codes.length);
     expect(
-      PaymentMethodCatalog.all.map((PaymentMethodOption o) => o.code).toList(),
-      PaymentMethodsSnapshot.codes,
+      PaymentMethodCatalog.all.map((PaymentMethodOption o) => o.code).toSet(),
+      PaymentMethodsSnapshot.codes.toSet(),
     );
     expect(PaymentMethodCatalog.forCode('cash')!.label, 'كاش');
     expect(PaymentMethodCatalog.forCode('nope'), isNull);

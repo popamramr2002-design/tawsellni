@@ -110,7 +110,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('ride-total')), findsOneWidget);
   });
 
-  testWidgets('the CTA stays disabled until a payment method is picked',
+  testWidgets('the CTA is ready with cash preselected',
       (WidgetTester tester) async {
     useTallScreen(tester);
     final ProviderContainer container = rideContainer();
@@ -119,11 +119,13 @@ void main() {
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
-    expect(_ctaEnabled(tester), isFalse);
-    expect(find.textContaining('اختر طريقة الدفع'), findsWidgets);
+    // Cash ships as the preselected method (19cb799), so a route is enough.
+    expect(container.read(rideBookingProvider).paymentMethod, 'cash');
+    expect(_ctaEnabled(tester), isTrue);
 
-    await pickPaymentMethod(tester, 'cash');
+    await pickPaymentMethod(tester, 'wallet');
 
+    expect(container.read(rideBookingProvider).paymentMethod, 'wallet');
     expect(_ctaEnabled(tester), isTrue);
   });
 

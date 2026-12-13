@@ -24,13 +24,21 @@ void main() {
         for (final String code in catalogue) 'payment_$code': !off.contains(code),
       };
 
+  // What the widget shows: cash is pinned first (the default method), then the
+  // 0028 seed order for the rest.
+  final List<String> widgetOrder = <String>[
+    'cash',
+    for (final String code in catalogue)
+      if (code != 'cash') code,
+  ];
+
   group('the catalogue', () {
     test('has exactly fifteen unique codes', () {
       final List<String> codes =
           PaymentMethodCatalog.all.map((PaymentMethodOption option) => option.code).toList();
       expect(codes, hasLength(15));
       expect(codes.toSet(), hasLength(15));
-      expect(codes, catalogue);
+      expect(codes, widgetOrder);
     });
 
     test('the repository code list is the widget catalogue, in the same order', () {

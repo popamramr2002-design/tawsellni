@@ -44,7 +44,8 @@ void main() {
     expect(find.byKey(const ValueKey<String>('ride-vehicle-tricycle')), findsNothing);
   });
 
-  testWidgets('the picker keeps the governorate step', (WidgetTester tester) async {
+  testWidgets('the destination picker opens the map sheet',
+      (WidgetTester tester) async {
     useTallScreen(tester);
     final ProviderContainer container = rideContainer();
     container.read(rideBookingProvider.notifier).setFrom(maadi());
@@ -57,6 +58,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('ride-to-field')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('picker-governorate')), findsOneWidget);
+    // One pin on the map: the picker has no governorate list any more.
+    expect(find.byKey(const ValueKey<String>('location-picker-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('picker-map')), findsOneWidget);
   });
 }
