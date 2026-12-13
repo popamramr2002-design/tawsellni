@@ -1,21 +1,19 @@
 name: regen-goldens
 
-# One-off: the committed golden baselines no longer match the screens, so they
-# are regenerated on this runner (the renderer the CI check compares against)
-# and pushed back to main.
+# The golden baselines must be made by the renderer the CI check uses, so this
+# job regenerates them here and pushes them back to main.
 #
-# It only runs when the pushed commit message carries the marker, so a normal
-# push never rewrites the baselines.
-on:
-  push:
-    branches: [main]
+# Run it by hand after an intentional UI change: Actions -> regen-goldens ->
+# Run workflow. The push back to main is made with GITHUB_TOKEN, so it does not
+# start another CI run; start that one yourself if you need it.
+on: workflow_dispatch
+
 
 permissions:
   contents: write
 
 jobs:
   regen:
-    if: contains(github.event.head_commit.message, '[regen-goldens]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
