@@ -1,1 +1,17 @@
-FAIL COUNT 0
+FAIL COUNT 1
+
+## [widget_tester.dart] service drawer — open (Arabic, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/drawer_open_ar.png": Pixel test failed, 2.60%, 7474px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
