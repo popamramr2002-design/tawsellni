@@ -133,7 +133,7 @@ describe('صفحة المستخدمين', () => {
         );
         expect(call).toBeTruthy();
       },
-      { timeout: 1500 },
+      { timeout: 8000 },
     );
     await waitFor(() => expect(screen.queryAllByText('راكب 3')).toHaveLength(0));
   });

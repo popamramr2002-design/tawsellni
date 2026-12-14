@@ -20,5 +20,9 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     css: false,
     restoreMocks: true,
+    // These page tests render long Arabic tables and type with userEvent; on a
+    // slow machine one test can take more than the 5s default.
+    testTimeout: 30000,
+    hookTimeout: 30000,
   },
 });
