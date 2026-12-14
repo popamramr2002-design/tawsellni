@@ -1,3 +1,5 @@
+// Suite tag must sit above the imports, or the test runner ignores it.
+@Tags(['golden'])
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +9,6 @@ import 'package:tawsellni/features/profile/presentation/saved_addresses_screen.d
 
 import 'golden_harness.dart';
 
-@Tags(['golden'])
 void main() {
   setUpAll(loadGoldenFonts);
 

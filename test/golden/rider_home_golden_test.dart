@@ -1,3 +1,5 @@
+// Suite tag must sit above the imports, or the test runner ignores it.
+@Tags(['golden'])
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -21,7 +23,6 @@ import 'golden_harness.dart';
 /// These are *layout* goldens: colours, spacing, clipping and order. Fonts are
 /// the app's own (see `loadGoldenFonts`), so Arabic shaping is real and a text
 /// that no longer fits is a real overflow rather than a test-font artefact.
-@Tags(['golden'])
 void main() {
   setUpAll(loadGoldenFonts);
 

@@ -3,3 +3,13 @@
 tags:
   integration:
     skip: "Run with: flutter test --tags integration"
+
+# The golden baselines are made by the CI renderer (`regen-goldens.yml` runs on
+# ubuntu-latest). Windows draws the same widgets with slightly different text
+# pixels, so every golden would fail here for a rendering reason, not a real
+# regression. Keep them on CI, where they mean something.
+on_platform:
+  windows:
+    tags:
+      golden:
+        skip: "Golden baselines are rendered on the CI runner (Linux); run them there."

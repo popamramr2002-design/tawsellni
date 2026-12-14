@@ -1,3 +1,5 @@
+// Suite tag must sit above the imports, or the test runner ignores it.
+@Tags(['golden'])
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +15,6 @@ import 'golden_harness.dart';
 /// dark palette. The middle one is the state that matters — the quote card, the
 /// payment row and the CTA hint all render at once, and that is where a
 /// 360 pt-wide overflow would appear.
-@Tags(['golden'])
 void main() {
   setUpAll(loadGoldenFonts);
 
