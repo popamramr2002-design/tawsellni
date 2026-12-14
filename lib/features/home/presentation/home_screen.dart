@@ -7,7 +7,6 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../market/presentation/providers/market_providers.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
@@ -34,7 +33,8 @@ class HomeScreen extends ConsumerWidget {
         .valueOrNull
         ?.where((RideRequest request) => !request.status.isClosed)
         .firstOrNull;
-    final int cart = ref.watch(cartProvider).count;
+    // Market basket button hidden for the passenger-only launch.
+    // final int cart = ref.watch(cartProvider).count;
     final int unread = ref
             .watch(notificationsProvider)
             .valueOrNull
@@ -79,17 +79,9 @@ class HomeScreen extends ConsumerWidget {
                 id: 'delivery',
                 icon: Icons.local_taxi_rounded,
                 title: 'توصيل',
-                subtitle: 'داخل المدينة وخارجها',
+                subtitle: '',
                 color: AppColors.primary,
                 onTap: () => context.push(AppRoutes.ride),
-              ),
-              _ServiceTile(
-                id: 'ship',
-                icon: Icons.local_shipping_rounded,
-                title: l10n.t('drawer_ship'),
-                subtitle: l10n.t('home_ship_desc'),
-                color: const Color(0xFF0F766E),
-                onTap: () => context.push(AppRoutes.ship),
               ),
 
             ],
@@ -99,16 +91,8 @@ class HomeScreen extends ConsumerWidget {
           AppSpacing.h24,
         ],
       ),
-      floatingActionButton: cart == 0
-          ? null
-          : FloatingActionButton.extended(
-              key: const ValueKey<String>('home-cart-fab'),
-              onPressed: () => context.push(AppRoutes.market),
-              backgroundColor: AppColors.primaryDark,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.shopping_bag_rounded),
-              label: Text(l10n.t('home_grocery_cart', <String, Object?>{'count': cart})),
-            ),
+      // Market basket button hidden for the passenger-only launch.
+      floatingActionButton: null,
     );
   }
 }

@@ -14,9 +14,8 @@ void main() {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
 
-    for (final String id in <String>['delivery', 'ship']) {
-      expect(find.byKey(ValueKey<String>('home-card-$id')), findsOneWidget);
-    }
+    expect(find.byKey(const ValueKey<String>('home-card-delivery')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-ship')), findsNothing);
     expect(find.byKey(const ValueKey<String>('home-card-grocery')), findsNothing);
     // The school line sits below the grid, so it has to be scrolled to.
     await tester.scrollUntilVisible(
