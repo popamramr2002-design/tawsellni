@@ -227,6 +227,12 @@ class DrawerEntry {
   final String location;
 }
 
+/// Set to `true` to bring the other rider services (ship, market, courses,
+/// handyman) back into the sidebar. They stay hidden by default for the
+/// passenger-only launch; flipping this one constant is all it takes to show
+/// them again.
+const bool kShowAllRiderServices = false;
+
 /// The app's only cross-service navigation.
 ///
 /// Two groups: the transport services (داخل المدينة، خارج المدينة، الشحن، طازة
@@ -240,13 +246,20 @@ class ServiceDrawer extends ConsumerWidget {
   /// `orders`, `notifications`, `settings`), used for the active highlight.
   final String currentService;
 
-  static const List<DrawerEntry> services = <DrawerEntry>[
+  static const List<DrawerEntry> _allRiderServices = <DrawerEntry>[
          DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.ride),
     DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
     DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
     DrawerEntry('courses', Icons.school_outlined, 'drawer_courses', AppRoutes.courses),
     DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman),
   ];
+
+  /// Only the passenger (ride) service is shown in the sidebar for the launch;
+  /// the rest stay registered in [_allRiderServices] so they can be brought back
+  /// by flipping [kShowAllRiderServices].
+  static List<DrawerEntry> get services => kShowAllRiderServices
+      ? _allRiderServices
+      : <DrawerEntry>[_allRiderServices.first];
 
   static const List<DrawerEntry> account = <DrawerEntry>[
     DrawerEntry('wallet', Icons.account_balance_wallet_rounded, 'drawer_wallet', AppRoutes.wallet),

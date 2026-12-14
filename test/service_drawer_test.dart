@@ -18,7 +18,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('service-drawer')), findsOneWidget);
   });
 
-  testWidgets('lists the ride, in-city, inter-city and shipping services',
+  testWidgets('lists only the passenger service in the sidebar',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
@@ -31,10 +31,13 @@ void main() {
     expect(find.text('الخدمات'), findsOneWidget);
     expect(find.text('الحساب'), findsOneWidget);
 
-    // A rider anywhere in the app reaches a booking from the drawer: the three
-    // transport services are no longer Home-only.
-    for (final String id in <String>['delivery', 'ship', 'market', 'courses', 'handyman']) {
+    // Only the passenger (ride) service is shown in the sidebar for the launch;
+    // the other services stay registered but hidden (see kShowAllRiderServices).
+    for (final String id in <String>['delivery']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
+    }
+    for (final String id in <String>['ship', 'market', 'courses', 'handyman']) {
+      expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsNothing);
     }
     // Home also names these services on its cards, so the labels are matched
     // inside the drawer itself.
@@ -43,13 +46,12 @@ void main() {
           matching: find.text(label),
         );
     expect(inDrawer('توصيل'), findsOneWidget);
-    expect(inDrawer('الشحن'), findsOneWidget);
     for (final String id in <String>['wallet', 'orders', 'notifications', 'settings']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
     }
   });
 
-  testWidgets('keeps the rider handyman placeholder', (WidgetTester tester) async {
+  testWidgets('hides the rider handyman placeholder from the sidebar', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -58,10 +60,10 @@ void main() {
     await tester.pump();
     await openDrawer(tester, 'home');
 
-    expect(find.byKey(const ValueKey<String>('drawer-item-handyman')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('drawer-item-handyman')), findsNothing);
     expect(
       find.descendant(of: find.byType(ServiceDrawer), matching: find.text('صنايعي')),
-      findsOneWidget,
+      findsNothing,
     );
   });
 
@@ -87,10 +89,6 @@ void main() {
     // Nothing is active on Home, so no row is painted with the soft tint.
     for (final String id in <String>[
       'delivery',
-      'ship',
-      'market',
-      'courses',
-      'handyman',
       'wallet',
       'orders',
     ]) {
@@ -104,10 +102,10 @@ void main() {
     await tester.pump();
     await openDrawer(tester, 'home');
 
-    await tester.tap(find.byKey(const ValueKey<String>('drawer-item-courses')));
+    await tester.tap(find.byKey(const ValueKey<String>('drawer-item-delivery')));
     await tester.pumpAndSettle();
 
-    expect(find.text('marker-courses'), findsOneWidget);
+    expect(find.text('marker-ride'), findsOneWidget);
     expect(find.byType(ServiceDrawer), findsNothing);
   });
 

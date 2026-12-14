@@ -20,14 +20,14 @@ void main() {
     expect(find.byKey(const ValueKey<String>(HomeScreen.screenKey)), findsOneWidget);
   });
 
-  testWidgets('Drawer → market screen → back → Home', (WidgetTester tester) async {
+  testWidgets('Drawer → ride screen → back → Home', (WidgetTester tester) async {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
 
     await openDrawer(tester, 'home');
-    await tester.tap(find.byKey(const ValueKey<String>('drawer-item-market')));
+    await tester.tap(find.byKey(const ValueKey<String>('drawer-item-delivery')));
     await tester.pumpAndSettle();
-    expect(find.text('marker-market'), findsOneWidget);
+    expect(find.text('marker-ride'), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();

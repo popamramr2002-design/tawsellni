@@ -53,6 +53,6 @@ void main() {
     await openDrawer(tester, 'home');
 
     expect(find.byType(ServiceDrawer), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('drawer-item-market')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('drawer-item-delivery')), findsOneWidget);
   });
 }
