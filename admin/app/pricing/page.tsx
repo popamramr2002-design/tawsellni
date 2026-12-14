@@ -331,7 +331,11 @@ export default function PricingPage() {
       />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="عمولة المنصة الحالية" value={`${data?.companyRate ?? 10}٪`} hint="من الدالة company_commission_rate()" />
+        <Metric
+          label="عمولة المنصة الحالية"
+          value={data ? `${data.companyRate}٪` : '…'}
+          hint="من الدالة company_commission_rate()"
+        />
         <Metric label="خدمات مسعّرة" value={types.length} hint="صفوف جدول service_types" />
         <Metric label="مستويات الكباتن" value={levelDraft.length} />
         <Metric label="مضاعف الفئة المعروض" value={multiplier} hint={previewTier === 'intra' ? 'داخلي' : previewTier === 'inter' ? 'خارجي' : 'سفر'} />
@@ -594,7 +598,7 @@ export default function PricingPage() {
             </Field>
           </div>
           <NotWired>
-            المعدّل الأساسي يُقرأ من الدالة company_commission_rate() التي تُرجع {data?.companyRate ?? 10}٪. القيمة
+            المعدّل الأساسي يُقرأ من الدالة company_commission_rate() التي تُرجع {data ? `${data.companyRate}٪` : 'النسبة الحالية'}. القيمة
             المحفوظة هنا للمراجعة فقط حتى تُنقل الدالة إلى الإعدادات.
           </NotWired>
 
@@ -664,7 +668,7 @@ export default function PricingPage() {
                       />
                     </td>
                     <td className={cx(tdCls, 'font-semibold text-brand')}>
-                      {Math.max(0, (data?.companyRate ?? 10) - Number(level.commission_discount))}٪
+                      {data ? `${Math.max(0, data.companyRate - Number(level.commission_discount))}٪` : '…'}
                     </td>
                   </tr>
                 ))}

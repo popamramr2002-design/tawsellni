@@ -62,14 +62,16 @@ export default function PaymentsPage() {
     setLoading(true);
     setMessage(null);
 
+    // Both tables point at users twice (user_id and reviewed_by), so the embed
+    // must name the foreign key; otherwise PostgREST answers 300.
     let topQuery = sb
       .from('topup_requests')
-      .select('*, users(name, phone)')
+      .select('*, users!topup_requests_user_id_fkey(name, phone)')
       .order('created_at', { ascending: false })
       .limit(200);
     let wdQuery = sb
       .from('withdrawal_requests')
-      .select('*, users(name, phone)')
+      .select('*, users!withdrawal_requests_user_id_fkey(name, phone)')
       .order('created_at', { ascending: false })
       .limit(200);
     if (status !== 'all') {
@@ -79,9 +81,10 @@ export default function PaymentsPage() {
 
     const [topRes, wdRes] = await Promise.all([topQuery, wdQuery]);
     if (topRes.error || wdRes.error) {
+      const detail = topRes.error?.message ?? wdRes.error?.message ?? '';
       setMessage({
         tone: 'error',
-        text: 'تعذّر تحميل الطلبات. تأكد من تطبيق الترحيل 0018_wallet_manual_payments.sql.',
+        text: `تعذّر تحميل الطلبات.${detail ? ` (${detail})` : ''}`,
       });
       setLoading(false);
       return;

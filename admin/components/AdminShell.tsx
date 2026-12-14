@@ -1,84 +1,40 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getSupabase, isConfigured } from '@/lib/supabase';
-
-type NavItem = { href: string; label: string; icon: string };
-type NavGroup = { title: string; items: NavItem[] };
-
-const NAV: NavGroup[] = [
-  {
-    title: 'التشغيل اليومي',
-    items: [
-      { href: '/', label: 'نظرة عامة', icon: '◎' },
-      { href: '/orders', label: 'الطلبات المباشرة', icon: '🧾' },
-      { href: '/emergency', label: 'طوارئ SOS', icon: '🆘' },
-      { href: '/complaints', label: 'الشكاوى', icon: '💬' },
-    ],
-  },
-  {
-    title: 'الكتالوج والتسعير',
-    items: [
-      { href: '/services', label: 'الخدمات', icon: '🧩' },
-      { href: '/pricing', label: 'التسعير والعمولة', icon: '💰' },
-      { href: '/vehicles', label: 'المركبات', icon: '🚚' },
-      { href: '/locations', label: 'المحافظات والمناطق', icon: '📍' },
-      { href: '/coupons', label: 'كوبونات الخصم', icon: '🎟️' },
-    ],
-  },
-  {
-    title: 'المستخدمون',
-    items: [
-      { href: '/users', label: 'كل المستخدمين', icon: '👥' },
-      { href: '/captains', label: 'الكباتن والمستويات', icon: '🚗' },
-      { href: '/documents', label: 'مراجعة الوثائق', icon: '🪪' },
-    ],
-  },
-  {
-    title: 'المدارس',
-    items: [
-      { href: '/schools', label: 'المدارس والأسعار', icon: '🏫' },
-      { href: '/schools/subscriptions', label: 'اشتراكات ومقاعد', icon: '🎒' },
-    ],
-  },
-  {
-    title: 'المال والتقارير',
-    items: [
-      { href: '/payments', label: 'مدفوعات المحفظة', icon: '💳' },
-      { href: '/finance', label: 'التقارير المالية', icon: '📊' },
-      { href: '/reports', label: 'تقارير المنصة', icon: '📈' },
-    ],
-  },
-  {
-    title: 'المحتوى والماركت',
-    items: [
-      { href: '/market', label: 'ماركت طازة', icon: '🛒' },
-      { href: '/market-zones', label: 'مناطق طازة', icon: '🗺️' },
-      { href: '/news', label: 'آخر الأخبار', icon: '📰' },
-    ],
-  },
-  {
-    title: 'الإعدادات',
-    items: [
-      { href: '/settings', label: 'إعدادات التطبيق', icon: '⚙️' },
-      { href: '/security', label: 'الأمان والتحقق', icon: '🔐' },
-      { href: '/levels', label: 'المستويات والعمولة', icon: '🏆' },
-      { href: '/service-art', label: 'صور الخدمات', icon: '🖼️' },
-    ],
-  },
-];
-
-const ALL_ITEMS = NAV.flatMap((group) => group.items);
-
-const isActive = (pathname: string, href: string): boolean =>
-  href === '/' ? pathname === '/' : pathname === href || pathname === `${href}/edit`;
+import { ALL_NAV_ITEMS, NAV, isActive } from '@/lib/nav';
+import { Icon } from '@/components/icons';
 
 type Gate = 'loading' | 'signed_out' | 'forbidden' | 'error' | 'two_factor' | 'ready' | 'unconfigured';
 
+type Alerts = {
+  complaints: number;
+  docs: number;
+  topups: number;
+  withdrawals: number;
+};
+
+const NO_ALERTS: Alerts = { complaints: 0, docs: 0, topups: 0, withdrawals: 0 };
+
+const STORAGE = {
+  collapsed: 'admin-sidebar-collapsed',
+  theme: 'admin-theme',
+  dir: 'admin-dir',
+};
+
+/**
+ * The dashboard frame: a collapsible sidebar, a top bar (search, alerts, system
+ * state, theme, direction, profile) and the page area.
+ *
+ * The auth gate below is unchanged from Step 11 — role check, then the 0047
+ * second-factor window — because it is the only thing standing between a
+ * signed-in captain and the admin tables.
+ */
 export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [gate, setGate] = useState<Gate>('loading');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -87,6 +43,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [code, setCode] = useState('');
 
+  const [collapsed, setCollapsed] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  const [dir, setDir] = useState<'rtl' | 'ltr'>('rtl');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [alerts, setAlerts] = useState<Alerts>(NO_ALERTS);
+  const [systemState, setSystemState] = useState<'online' | 'maintenance'>('online');
+  const [openMenu, setOpenMenu] = useState<'alerts' | 'profile' | null>(null);
+  const [adminEmail, setAdminEmail] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // ---- auth ---------------------------------------------------------------
   useEffect(() => {
     if (!isConfigured()) {
       setGate('unconfigured');
@@ -103,6 +71,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         setGate('signed_out');
         return;
       }
+      setAdminEmail(data.session.user.email ?? '');
       const { data: profile, error: queryError } = await sb
         .from('users')
         .select('role')
@@ -143,6 +112,87 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe();
     };
   }, []);
+
+  // ---- frame preferences --------------------------------------------------
+  useEffect(() => {
+    const savedCollapsed = window.localStorage.getItem(STORAGE.collapsed) === '1';
+    const savedTheme = window.localStorage.getItem(STORAGE.theme);
+    const savedDir = window.localStorage.getItem(STORAGE.dir);
+    setCollapsed(savedCollapsed);
+    if (savedTheme === 'light' || savedTheme === 'dark') setTheme(savedTheme);
+    if (savedDir === 'ltr' || savedDir === 'rtl') setDir(savedDir);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    window.localStorage.setItem(STORAGE.theme, theme);
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dir = dir;
+    document.documentElement.lang = dir === 'rtl' ? 'ar' : 'en';
+    window.localStorage.setItem(STORAGE.dir, dir);
+  }, [dir]);
+
+  useEffect(() => {
+    window.localStorage.setItem(STORAGE.collapsed, collapsed ? '1' : '0');
+  }, [collapsed]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setOpenMenu(null);
+  }, [pathname]);
+
+  // ---- live header data ---------------------------------------------------
+  useEffect(() => {
+    if (gate !== 'ready') return;
+    const sb = getSupabase();
+    if (!sb) return;
+    let alive = true;
+    const load = async () => {
+      const [{ data: overview }, { data: state }] = await Promise.all([
+        sb.rpc('admin_overview'),
+        sb.from('app_settings').select('value').eq('key', 'system_state').maybeSingle(),
+      ]);
+      if (!alive) return;
+      const row = (overview ?? {}) as Record<string, number>;
+      setAlerts({
+        complaints: Number(row.open_complaints ?? 0),
+        docs: Number(row.pending_docs ?? 0),
+        topups: Number(row.pending_topups ?? 0),
+        withdrawals: Number(row.pending_withdrawals ?? 0),
+      });
+      const value = state?.value as unknown;
+      setSystemState(value === 'maintenance' ? 'maintenance' : 'online');
+    };
+    void load();
+    const id = window.setInterval(() => void load(), 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [gate, pathname]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const alertCount = alerts.complaints + alerts.docs + alerts.topups + alerts.withdrawals;
+
+  const searchHits = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return ALL_NAV_ITEMS.filter((item) =>
+      `${item.label} ${item.keywords ?? ''} ${item.href}`.toLowerCase().includes(q),
+    ).slice(0, 7);
+  }, [query]);
 
   const signIn = async () => {
     const sb = getSupabase();
@@ -250,7 +300,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <div className="login-wrap">
         <div className="login-card">
           <div className="brand" style={{ color: 'var(--text)', padding: '0 0 10px' }}>
-            <span className="logo">🚕</span> توصّلني — لوحة التحكم
+            <span className="logo">🛵</span> توصّلني — لوحة التحكم
           </div>
           {gate === 'forbidden' ? (
             <div className="alert error">
@@ -305,51 +355,195 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const signOut = () => {
+    void getSupabase()?.auth.signOut();
+    window.location.reload();
+  };
+
   return (
-    <>
-      <nav className="mobile-nav">
-        {ALL_ITEMS.map((item) => (
-          <Link key={item.href} href={item.href}>
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="layout">
-        <aside className="sidebar">
-          <div className="brand">
-            <span className="logo">🚕</span>
-            توصّلني
-          </div>
+    <div className="shell" data-collapsed={collapsed}>
+      {mobileOpen ? <button className="shell-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} /> : null}
+
+      <aside className="sidebar" data-open={mobileOpen}>
+        <div className="sidebar-brand">
+          <span className="logo">🛵</span>
+          {collapsed ? null : (
+            <span className="sidebar-brand-text">
+              توصّلني
+              <small>لوحة التحكم</small>
+            </span>
+          )}
+          <button
+            type="button"
+            className="icon-btn sidebar-collapse"
+            aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            <Icon name="panel" size={16} />
+          </button>
+        </div>
+
+        <nav className="sidebar-nav">
           {NAV.map((group) => (
-            <div key={group.title}>
-              <div className="nav-group">{group.title}</div>
+            <div key={group.id} className="nav-section">
+              {collapsed ? <div className="nav-divider" /> : <div className="nav-group">{group.title}</div>}
               {group.items.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={collapsed ? item.label : undefined}
                   className={`nav-link${isActive(pathname, item.href) ? ' active' : ''}`}
                 >
-                  <span aria-hidden>{item.icon}</span>
-                  {item.label}
+                  <span className="nav-icon">
+                    <Icon name={item.icon} size={17} />
+                  </span>
+                  {collapsed ? null : <span className="nav-text">{item.label}</span>}
                 </Link>
               ))}
             </div>
           ))}
-          <div style={{ marginTop: 20, borderTop: '1px solid rgba(255,255,255,0.12)', paddingTop: 12 }}>
-            <button
-              className="ghost"
-              style={{ color: '#c6dde8', borderColor: 'rgba(255,255,255,0.2)', width: '100%' }}
-              onClick={() => {
-                void getSupabase()?.auth.signOut();
-                window.location.reload();
+        </nav>
+
+        <div className="sidebar-foot">
+          <button className="ghost sidebar-signout" onClick={signOut} title="تسجيل الخروج">
+            <Icon name="logout" size={16} />
+            {collapsed ? null : <span>تسجيل الخروج</span>}
+          </button>
+        </div>
+      </aside>
+
+      <div className="shell-body">
+        <header className="topbar">
+          <button
+            type="button"
+            className="icon-btn topbar-burger"
+            aria-label="القائمة"
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            <Icon name="panel" size={18} />
+          </button>
+
+          <div className="searchbox">
+            <Icon name="search" size={16} />
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث عن صفحة أو إعداد… (Ctrl+K)"
+              aria-label="بحث في الصفحات"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && searchHits[0]) {
+                  router.push(searchHits[0].href);
+                  setQuery('');
+                }
+                if (event.key === 'Escape') setQuery('');
               }}
-            >
-              تسجيل الخروج
-            </button>
+            />
+            {searchHits.length > 0 ? (
+              <ul className="search-results">
+                {searchHits.map((hit) => (
+                  <li key={hit.href}>
+                    <Link href={hit.href} onClick={() => setQuery('')}>
+                      <Icon name={hit.icon} size={15} />
+                      <span>{hit.label}</span>
+                      <code>{hit.href}</code>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
-        </aside>
+
+          <Link
+            href="/control"
+            className={`status-pill ${systemState}`}
+            title="حالة التطبيق — تُضبط من مركز التحكم"
+          >
+            <span className="dot" />
+            {systemState === 'online' ? 'التطبيق يعمل' : 'وضع الصيانة'}
+          </Link>
+
+          <div className="topbar-actions">
+            <div className="menu-wrap">
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="الإشعارات"
+                aria-expanded={openMenu === 'alerts'}
+                onClick={() => setOpenMenu(openMenu === 'alerts' ? null : 'alerts')}
+              >
+                <Icon name="bell" size={18} />
+                {alertCount > 0 ? <span className="badge-dot">{alertCount}</span> : null}
+              </button>
+              {openMenu === 'alerts' ? (
+                <div className="menu-panel">
+                  <div className="menu-head">تحتاج قرارك</div>
+                  {[
+                    { label: 'مدفوعات بانتظار المراجعة', value: alerts.topups, href: '/payments' },
+                    { label: 'سحوبات بانتظار التحويل', value: alerts.withdrawals, href: '/payments' },
+                    { label: 'وثائق كباتن', value: alerts.docs, href: '/documents' },
+                    { label: 'شكاوى مفتوحة', value: alerts.complaints, href: '/complaints' },
+                  ].map((row) => (
+                    <Link key={row.label} href={row.href} className="menu-row">
+                      <span>{row.label}</span>
+                      <strong>{row.value}</strong>
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            >
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+            </button>
+
+            <button
+              type="button"
+              className="lang-btn"
+              aria-label="تبديل اتجاه الواجهة"
+              onClick={() => setDir(dir === 'rtl' ? 'ltr' : 'rtl')}
+            >
+              {dir === 'rtl' ? 'RTL' : 'LTR'}
+            </button>
+
+            <div className="menu-wrap">
+              <button
+                type="button"
+                className="profile-btn"
+                aria-expanded={openMenu === 'profile'}
+                onClick={() => setOpenMenu(openMenu === 'profile' ? null : 'profile')}
+              >
+                <span className="avatar">{(adminEmail[0] ?? 'A').toUpperCase()}</span>
+                <span className="profile-text">
+                  <strong>{adminEmail.split('@')[0] || 'أدمن'}</strong>
+                  <small>أدمن رئيسي</small>
+                </span>
+              </button>
+              {openMenu === 'profile' ? (
+                <div className="menu-panel">
+                  <div className="menu-head">{adminEmail || 'أدمن'}</div>
+                  <Link href="/security" className="menu-row">
+                    <span>الأمان والتحقق بخطوتين</span>
+                  </Link>
+                  <Link href="/settings" className="menu-row">
+                    <span>إعدادات التطبيق</span>
+                  </Link>
+                  <button type="button" className="menu-row danger" onClick={signOut}>
+                    تسجيل الخروج
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </header>
+
         <main className="main">{children}</main>
       </div>
-    </>
+    </div>
   );
 }

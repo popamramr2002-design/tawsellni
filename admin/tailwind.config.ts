@@ -13,18 +13,19 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: '#FF6B35',
-        brandDark: '#E85A28',
-        navy: '#1B3A5C',
+        // Darb: terracotta primary, teal accent.
+        brand: '#C2410C',
+        brandDark: '#9B2F00',
+        navy: '#261814',
         page: 'var(--bg)',
         surface: 'var(--surface)',
-        surface2: '#1B2742',
+        surface2: 'var(--surface-2)',
         line: 'var(--border)',
         ink: 'var(--text)',
         muted: 'var(--muted)',
-        ok: '#20C08B',
-        warn: '#F5A524',
-        danger: '#FF5C63',
+        ok: '#006A63',
+        warn: '#B45309',
+        danger: 'var(--danger)',
       },
       borderRadius: { xl2: '18px' },
       boxShadow: { card: '0 10px 30px rgba(0, 0, 0, 0.35)' },

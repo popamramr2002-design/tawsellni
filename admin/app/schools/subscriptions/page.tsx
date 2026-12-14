@@ -132,7 +132,7 @@ export default function SchoolsPage() {
         <Stat label="إجمالي المقاعد" value={loading ? '…' : seats.length} />
         <Stat label="بانتظار الاعتماد" value={loading ? '…' : seats.filter((s) => s.status === 'pending').length} />
         <Stat label="مقاعد نشطة" value={loading ? '…' : active.length} />
-        <Stat label="الدخل الشهري المتوقع" value={money(monthlyRevenue)} hint="قبل عمولة المنصة 10%" />
+        <Stat label="الدخل الشهري المتوقع" value={money(monthlyRevenue)} hint="مجموع أسعار المقاعد النشطة" />
       </div>
 
       <div className="row" style={{ marginTop: 14, marginBottom: 12, flexWrap: 'wrap' }}>
