@@ -10,6 +10,7 @@ import {
   PageHeader,
   Panel,
   SkeletonTable,
+  Tabs,
   btnCls,
   cx,
   ghostCls,
@@ -174,6 +175,16 @@ export default function VehiclesPage() {
           </div>
         }
       >
+        <Tabs
+          active={scope}
+          onChange={setScope}
+          items={[
+            { id: 'all', label: 'كل الخدمات' },
+            ...services
+              .filter((service) => (service.variants ?? []).length > 0)
+              .map((service) => ({ id: service.code, label: service.name })),
+          ]}
+        />
         {loading ? (
           <SkeletonTable rows={4} cols={5} />
         ) : visible.length === 0 ? (

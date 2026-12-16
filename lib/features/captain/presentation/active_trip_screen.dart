@@ -37,13 +37,14 @@ import 'widgets/captain_widgets.dart';
 /// that has not run the `guest_name`/`guest_phone` migration throws into the
 /// same `null` path instead of breaking the trip screen.
 class GuestRider {
-  const GuestRider({this.name = '', this.phone = ''});
+  const GuestRider({this.name = '', this.phone = '', this.hidePhone = false});
 
   final String name;
   final String phone;
+  final bool hidePhone;
 
   bool get hasName => name.trim().isNotEmpty;
-  bool get hasPhone => phone.trim().isNotEmpty;
+  bool get hasPhone => phone.trim().isNotEmpty && !hidePhone;
 }
 
 final AutoDisposeFutureProviderFamily<GuestRider?, String> guestRiderProvider =
@@ -53,14 +54,17 @@ final AutoDisposeFutureProviderFamily<GuestRider?, String> guestRiderProvider =
   try {
     final dynamic row = await client
         .from('requests')
-        .select('guest_name, guest_phone')
+        .select('guest_name, guest_phone, safety_snapshot')
         .eq('id', requestId)
         .maybeSingle();
     if (row is! Map) return null;
     final String name = '${row['guest_name'] ?? ''}'.trim();
     final String phone = '${row['guest_phone'] ?? ''}'.trim();
+    final dynamic snapshot = row['safety_snapshot'];
+    final bool hidePhone = snapshot is Map &&
+        (snapshot['hide_phone_number'] == true);
     if (name.isEmpty && phone.isEmpty) return null;
-    return GuestRider(name: name, phone: phone);
+    return GuestRider(name: name, phone: phone, hidePhone: hidePhone);
   } catch (_) {
     return null;
   }
@@ -136,6 +140,23 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   /// body below runs unchanged.
   Future<bool> _pinCleared() async {
     if (!FeatureFlags.captainTripEnabled || !FeatureFlags.captainPinEnabled) return true;
+    // Respect the rider's require_ride_pin toggle stored in the request snapshot.
+    try {
+      final dynamic client = ref.read(supabaseClientProvider);
+      if (client != null) {
+        final dynamic row = await client
+            .from('trips')
+            .select('request:requests(safety_snapshot)')
+            .eq('id', widget.tripId)
+            .maybeSingle();
+        final dynamic snapshot = (row is Map) ? (row['request']?['safety_snapshot']) : null;
+        if (snapshot is Map && snapshot['require_ride_pin'] == false) {
+          return true;
+        }
+      }
+    } catch (_) {
+      // Fall through to the normal PIN flow on any error.
+    }
     final bool? verified = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => PinEntryScreen(tripId: widget.tripId, autoStart: true),

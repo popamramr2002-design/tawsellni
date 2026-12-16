@@ -44,7 +44,11 @@ class AppCard extends StatelessWidget {
         border: Border.all(color: stroke),
         boxShadow: shadow,
       ),
-      child: child,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: child,
+      ),
     );
 
     final Widget content = onTap == null

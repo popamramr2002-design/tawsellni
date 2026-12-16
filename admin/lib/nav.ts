@@ -35,6 +35,7 @@ export const NAV: NavGroup[] = [
       { href: '/orders', label: 'الطلبات المباشرة', icon: 'receipt', keywords: 'orders trips طلبات' },
       { href: '/emergency', label: 'طوارئ SOS', icon: 'siren', keywords: 'sos emergency طوارئ' },
       { href: '/complaints', label: 'الشكاوى والرسائل', icon: 'message', keywords: 'complaints شكاوى' },
+      { href: '/notifications', label: 'الإشعارات', icon: 'bell', keywords: 'notifications إشعارات unread' },
     ],
   },
   {
@@ -45,19 +46,33 @@ export const NAV: NavGroup[] = [
       { href: '/services', label: 'الخدمات', icon: 'tag', keywords: 'services خدمات' },
       { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission تسعير عمولة' },
       { href: '/vehicles', label: 'المركبات', icon: 'scooter', keywords: 'vehicles scooters مركبات' },
-      { href: '/locations', label: 'المناطق والمحافظات', icon: 'map', keywords: 'zones locations مناطق' },
       { href: '/coupons', label: 'كوبونات الخصم', icon: 'tag', keywords: 'coupons كوبون' },
       { href: '/service-art', label: 'صور الخدمات', icon: 'image', keywords: 'art images صور' },
     ],
   },
   {
-    id: 'people',
-    title: 'المستخدمون والكباتن',
+    id: 'accounts',
+    title: 'الحسابات',
     icon: 'users',
     items: [
       { href: '/users', label: 'المستخدمون', icon: 'users', keywords: 'users مستخدمين' },
-      { href: '/captains', label: 'الكباتن والمستويات', icon: 'shield', keywords: 'captains مستويات' },
+      { href: '/captains', label: 'الكباتن', icon: 'shield', keywords: 'captains كباتن' },
+    ],
+  },
+  {
+    id: 'verification',
+    title: 'التحقق والمراجعة',
+    icon: 'shield',
+    items: [
       { href: '/documents', label: 'مراجعة الوثائق', icon: 'receipt', keywords: 'documents وثائق' },
+      { href: '/verifications', label: 'توثيق الجنس', icon: 'shield', keywords: 'gender female سائقة جنس بطاقة' },
+    ],
+  },
+  {
+    id: 'levels',
+    title: 'المستويات',
+    icon: 'chart',
+    items: [
       { href: '/levels', label: 'المستويات والعمولة', icon: 'chart', keywords: 'levels tiers' },
     ],
   },
@@ -79,8 +94,16 @@ export const NAV: NavGroup[] = [
       { href: '/schools', label: 'المدارس والأسعار', icon: 'box', keywords: 'schools مدارس' },
       { href: '/schools/subscriptions', label: 'اشتراكات ومقاعد', icon: 'users', keywords: 'subscriptions اشتراكات' },
       { href: '/market', label: 'ماركت طازة', icon: 'box', keywords: 'market طازة' },
-      { href: '/market-zones', label: 'مناطق طازة', icon: 'map', keywords: 'market zones' },
       { href: '/news', label: 'آخر الأخبار', icon: 'message', keywords: 'news أخبار' },
+    ],
+  },
+  {
+    id: 'zones',
+    title: 'المناطق والخرائط',
+    icon: 'map',
+    items: [
+      { href: '/locations', label: 'المناطق والمحافظات', icon: 'map', keywords: 'zones locations مناطق' },
+      { href: '/market-zones', label: 'مناطق طازة', icon: 'map', keywords: 'market zones' },
     ],
   },
   {

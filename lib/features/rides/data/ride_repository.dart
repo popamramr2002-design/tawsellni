@@ -6,6 +6,7 @@ class RideBookingDraft {
   const RideBookingDraft({
     required this.from,
     required this.to,
+    this.stops = const <RidePlace>[],
     required this.vehicleKey,
     required this.vehicleLabel,
     required this.paymentMethod,
@@ -13,10 +14,12 @@ class RideBookingDraft {
     this.notes,
     this.guestName,
     this.guestPhone,
+    this.scheduledAt,
   });
 
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final String vehicleKey;
   final String vehicleLabel;
   final String paymentMethod;
@@ -27,6 +30,9 @@ class RideBookingDraft {
   /// holder. `null` for a normal booking.
   final String? guestName;
   final String? guestPhone;
+
+  /// «موعد الرحلة» — `null` means the rider wants the ride now.
+  final DateTime? scheduledAt;
 }
 
 /// Storage boundary of the four Step 6 screens.

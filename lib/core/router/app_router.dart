@@ -6,7 +6,10 @@ import '../../features/auth/domain/entities/app_user.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/otp_screen.dart';
 import '../../features/auth/presentation/providers/auth_controller.dart';
+import '../../features/auth/presentation/gender_verification_screen.dart';
+import '../../features/auth/presentation/rider_registration_screen.dart';
 import '../../features/auth/presentation/role_selection_screen.dart';
+import '../../features/_placeholders/platform_service_screen.dart';
 import '../../features/captain/presentation/active_trip_screen.dart';
 import '../../features/captain/presentation/captain_mode_screen.dart';
 import '../../features/captain/presentation/captain_dashboard_screen.dart';
@@ -23,6 +26,7 @@ import '../../features/captain/presentation/scheduled_requests_screen.dart';
 import '../../features/_placeholders/courses_home_screen.dart';
 import '../../features/_placeholders/handyman_home_screen.dart';
 import '../../features/docs/presentation/onboarding_flow_screen.dart';
+import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/guide/presentation/guide_screen.dart';
 import '../../features/market/presentation/market_screen.dart';
@@ -141,6 +145,27 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (_, __) => const OnboardingFlowScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyIdentity,
+        builder: (_, GoRouterState state) => GenderVerificationScreen(
+          fromSignup: state.uri.queryParameters['signup'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.riderRegistration,
+        builder: (_, GoRouterState state) => RiderRegistrationScreen(
+          fromSignup: state.uri.queryParameters['signup'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.captainRegistration,
+        builder: (_, __) => const CaptainRegistrationScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.platformServicePattern,
+        builder: (_, GoRouterState state) =>
+            PlatformServiceScreen(code: state.pathParameters['code'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.confirmOrder,

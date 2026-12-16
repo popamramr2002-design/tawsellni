@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- توصّلني — Tawsellni: تطبيق المخطط كاملًا بنقرة واحدة
 -- ===========================================================================
--- يضم هذا الملف: الترحيلات 0001…0062 (62 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
+-- يضم هذا الملف: الترحيلات 0001…2026 (68 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
 -- فحصًا نهائيًا. لا يحتاج سطر أوامر، ولا كلمة مرور قاعدة بيانات، ولا توكن.
 --
 -- الخطوات:
@@ -8253,6 +8253,136 @@ commit;
 
 
 -- ---------------------------------------------------------------------------
+-- 0061_admin_control_center
+-- ---------------------------------------------------------------------------
+-- 0061 — مركز التحكم: مرحلة الإطلاق، حالة النظام، صلاحيات الأدمن، وسجل التعديلات.
+--
+-- يطبّق هذا الملف ما تحتاجه صفحة /control في لوحة التحكم:
+--   1. مفاتيح app_settings الجديدة (launch_phase, system_state, general).
+--   2. مرحلة أولى: خدمة السكوتر مفعّلة فقط، وباقي الخدمات تبقى معطّلة بدون حذف.
+--   3. أدوار فرعية للأدمن (owner / manager / support) للتحقق من الصلاحيات (RBAC).
+--   4. مشغّل (trigger) يكتب كل تعديل على app_settings في audit_logs.
+--
+-- لا يُطبَّق تلقائيًا. شغّله من Supabase → SQL Editor بعد المراجعة.
+
+-- ---------- 1. مفاتيح الإعدادات ----------
+insert into public.app_settings (key, value) values
+  ('launch_phase', '"mvp"'::jsonb),
+  ('system_state', '"online"'::jsonb),
+  ('general', jsonb_build_object(
+    'currency', 'EGP',
+    'language', 'ar',
+    'min_order', 0,
+    'maintenance_message', 'التطبيق في الصيانة، نعود قريبًا.'
+  ))
+on conflict (key) do nothing;
+
+-- ---------- 2. الإطلاق المحدود: السكوتر فقط ----------
+-- الصفوف تبقى كما هي (الاسم، الأيقونة، الترتيب، الصور)؛ يُغيّر عمود active فقط.
+update public.services set active = (code in ('scooter', 'ride')), updated_at = now();
+
+-- المزايا التي يحتاجها مسار السكوتر تبقى مفتوحة، وباقي المراحل مغلقة.
+insert into public.app_settings (key, value) values
+  ('ride_booking_enabled',      'true'::jsonb),
+  ('ride_tracking_enabled',     'true'::jsonb),
+  ('ride_chat_enabled',         'true'::jsonb),
+  ('ride_rating_enabled',       'true'::jsonb),
+  ('captain_pin_enabled',       'true'::jsonb),
+  ('captain_trip_enabled',      'true'::jsonb),
+  ('captain_vehicle_enabled',   'true'::jsonb),
+  ('realtime_enabled',          'true'::jsonb),
+  ('grocery_enabled',           'false'::jsonb),
+  ('school_parent_enabled',     'false'::jsonb),
+  ('school_tracking_enabled',   'false'::jsonb),
+  ('school_captain_enabled',    'false'::jsonb),
+  ('ship_booking_enabled',      'false'::jsonb),
+  ('ship_tracking_enabled',     'false'::jsonb)
+on conflict (key) do update
+  set value = excluded.value, updated_at = now();
+
+-- ---------- 3. أدوار الأدمن الفرعية (RBAC) ----------
+-- users.role يبقى 'admin' كما هو (نوع user_role). هذا الجدول يضيف نطاقًا:
+--   owner   كل شيء، شامل تعديل الأدوار
+--   manager إدارة التشغيل والتسعير والخدمات
+--   support قراءة + الرد على الشكاوى ومراجعة الوثائق
+do $$
+begin
+  if not exists (select 1 from pg_type where typname = 'admin_scope') then
+    create type admin_scope as enum ('owner', 'manager', 'support');
+  end if;
+end $$;
+
+create table if not exists public.admin_roles (
+  user_id uuid primary key references public.users (id) on delete cascade,
+  scope admin_scope not null default 'support',
+  granted_by uuid references public.users (id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.admin_roles enable row level security;
+
+drop policy if exists "admins read admin roles" on public.admin_roles;
+create policy "admins read admin roles" on public.admin_roles
+  for select using (is_admin());
+
+drop policy if exists "owners write admin roles" on public.admin_roles;
+create policy "owners write admin roles" on public.admin_roles
+  for all using (
+    exists (
+      select 1 from public.admin_roles r
+      where r.user_id = auth.uid() and r.scope = 'owner'
+    )
+  ) with check (
+    exists (
+      select 1 from public.admin_roles r
+      where r.user_id = auth.uid() and r.scope = 'owner'
+    )
+  );
+
+-- النطاق الحالي. غياب صف يعني 'owner' للأدمن الأول حتى يبدأ التوزيع،
+-- حتى لا تُقفل اللوحة على نفسها بعد الترحيل مباشرة.
+create or replace function public.admin_scope_of() returns admin_scope
+language sql security definer set search_path = public stable as $$
+  select coalesce(
+    (select scope from public.admin_roles where user_id = auth.uid()),
+    'owner'::admin_scope
+  );
+$$;
+
+-- ---------- 4. سجل التعديلات ----------
+create or replace function public.log_app_settings_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.audit_logs (user_id, action, entity_type, entity_id, old_data, new_data)
+  values (
+    auth.uid(),
+    lower(tg_op),
+    'app_settings',
+    null,
+    case when tg_op = 'INSERT' then null else jsonb_build_object('key', old.key, 'value', old.value) end,
+    jsonb_build_object('key', new.key, 'value', new.value)
+  );
+  return new;
+end $$;
+
+drop trigger if exists trg_audit_app_settings on public.app_settings;
+create trigger trg_audit_app_settings
+  after insert or update on public.app_settings
+  for each row execute function public.log_app_settings_change();
+
+-- ---------- تحقق ----------
+select key, value from public.app_settings
+where key in ('launch_phase', 'system_state', 'general')
+order by key;
+
+select code, name_ar, active from public.services order by sort_order;
+
+-- ---------- رجوع (اختياري) ----------
+-- update public.services set active = true, updated_at = now();
+-- update public.app_settings set value = '"expansion"'::jsonb where key = 'launch_phase';
+
+
+-- ---------------------------------------------------------------------------
 -- 0061_clear_cancel_reason_on_accept
 -- ---------------------------------------------------------------------------
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -8635,6 +8765,520 @@ end $function$;
 
 
 -- ---------------------------------------------------------------------------
+-- 20261206_requests_guest_rider
+-- ---------------------------------------------------------------------------
+-- 20261206_requests_guest_rider.sql
+-- «الحجز لشخص آخر»: the rider books for a friend/family member and the captain
+-- gets that person's name and number instead of the account holder's.
+-- Both columns are optional: a normal booking leaves them null.
+
+alter table public.requests
+  add column if not exists guest_name text,
+  add column if not exists guest_phone text;
+
+comment on column public.requests.guest_name is
+  'Name of the person travelling when the booking is not for the account holder';
+comment on column public.requests.guest_phone is
+  'Phone of the person travelling; shown to the captain for this request only';
+
+
+-- ---------------------------------------------------------------------------
+-- 20261206_saved_places
+-- ---------------------------------------------------------------------------
+-- Saved places used by the map picker's «المفضلة» shortcuts.
+-- Mirrors lib/core/services/saved_places_service.dart so the shortcuts can be
+-- synced for signed-in riders without changing the local-first behaviour.
+create table if not exists public.saved_places (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  label text not null,
+  lat double precision not null,
+  lng double precision not null,
+  address text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, label)
+);
+
+alter table public.saved_places enable row level security;
+
+drop policy if exists "saved_places owner read" on public.saved_places;
+drop policy if exists "saved_places owner write" on public.saved_places;
+
+create policy "saved_places owner read" on public.saved_places
+  for select using (auth.uid() = user_id);
+
+create policy "saved_places owner write" on public.saved_places
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create index if not exists saved_places_user_idx on public.saved_places (user_id);
+
+
+-- ---------------------------------------------------------------------------
+-- 20261207_guest_rider_complete
+-- ---------------------------------------------------------------------------
+-- 20261207_guest_rider_complete.sql
+-- Completes the "continue as guest" flow end to end.
+--
+-- The 20261206 commit stored guest rides with rider_id = NULL but never made
+-- the schema or the policies accept that, so a guest could book (sometimes)
+-- but could not track, cancel or confirm the ride. This migration:
+--   * makes requests.rider_id nullable;
+--   * lets RLS read/write guest rows (rider_id IS NULL) for anon + authenticated;
+--   * makes notifications.user_id nullable and skips the notification insert
+--     for guest rides inside captain_accept_request;
+--   * lets the guest-facing RPCs (cancel_request, rider_confirm_delivery) run
+--     for anon callers and treat a NULL rider as the (anonymous) owner;
+--   * lets rate_trip succeed for a guest rider when both sides are NULL.
+
+-- ---------- schema ----------
+alter table public.requests alter column rider_id drop not null;
+alter table public.notifications alter column user_id drop not null;
+
+-- ---------- RLS: guest rows (rider_id IS NULL) ----------
+drop policy if exists "rider reads own requests" on public.requests;
+create policy "rider reads own requests" on public.requests for select
+  using (rider_id = auth.uid() or rider_id is null
+    or is_admin()
+    or (status in ('searching', 'offered') and my_captain_verified())
+    or exists (select 1 from offers o where o.request_id = requests.id and o.captain_id = auth.uid()));
+
+drop policy if exists "rider creates requests" on public.requests;
+create policy "rider creates requests" on public.requests for insert
+  with check (rider_id = auth.uid() or rider_id is null);
+
+drop policy if exists "rider updates own requests" on public.requests;
+create policy "rider updates own requests" on public.requests for update
+  using (rider_id = auth.uid() or rider_id is null or is_admin())
+  with check (rider_id = auth.uid() or rider_id is null or is_admin());
+
+drop policy if exists "read offers" on public.offers;
+create policy "read offers" on public.offers for select
+  using (captain_id = auth.uid() or is_admin()
+    or exists (select 1 from requests r where r.id = offers.request_id
+               and (r.rider_id = auth.uid() or r.rider_id is null)));
+
+drop policy if exists "read trips" on public.trips;
+create policy "read trips" on public.trips for select
+  using (captain_id = auth.uid() or is_admin()
+    or exists (select 1 from requests r where r.id = trips.request_id
+               and (r.rider_id = auth.uid() or r.rider_id is null)));
+
+drop policy if exists "read trip location" on public.trip_locations;
+create policy "read trip location" on public.trip_locations for select
+  using (exists (select 1 from trips t join requests r on r.id = t.request_id
+                 where t.id = trip_locations.trip_id
+                   and (t.captain_id = auth.uid() or r.rider_id = auth.uid()
+                        or r.rider_id is null or is_admin())));
+
+-- ---------- RPCs ----------
+-- captain_accept_request: skip the rider notification for guest rides.
+create or replace function public.captain_accept_request(p_request_id uuid, p_price numeric default null)
+returns trips language plpgsql security definer set search_path = public as $$
+declare
+  v_request requests;
+  v_trip trips;
+  v_price numeric;
+  v_verified boolean;
+begin
+  select docs_verified into v_verified from captain_profiles where user_id = auth.uid();
+  if not coalesce(v_verified, false) then raise exception 'DOCS_NOT_APPROVED'; end if;
+
+  select * into v_request from requests where id = p_request_id for update;
+  if v_request.id is null then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if v_request.status not in ('searching', 'offered') then raise exception 'REQUEST_CLOSED'; end if;
+
+  v_price := coalesce(p_price, nullif(v_request.rider_price, 0), v_request.suggested_price);
+
+  update requests set status = 'accepted' where id = p_request_id;
+  update offers set status = 'rejected' where request_id = p_request_id and status = 'pending';
+
+  insert into offers (request_id, captain_id, price, status)
+  values (p_request_id, auth.uid(), v_price, 'accepted')
+  on conflict (request_id, captain_id) do update set price = excluded.price, status = 'accepted';
+
+  insert into trips (request_id, captain_id, final_price, commission_rate, distance_km, duration_min)
+  values (p_request_id, auth.uid(), v_price, commission_rate_for(auth.uid()),
+          v_request.distance_km, v_request.duration_min)
+  returning * into v_trip;
+
+  if v_request.rider_id is not null then
+    insert into notifications (user_id, title, body, payload)
+    values (v_request.rider_id, 'تم قبول طلبك', 'كابتن في الطريق إليك',
+            jsonb_build_object('trip_id', v_trip.id, 'type', 'trip_accepted'));
+  end if;
+  return v_trip;
+end $$;
+
+-- cancel_request: treat a NULL rider as the anonymous owner.
+create or replace function public.cancel_request(p_request_id uuid, p_reason text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_request public.requests;
+begin
+  select * into v_request from public.requests where id = p_request_id for update;
+  if v_request.id is null then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if v_request.rider_id is not null and v_request.rider_id <> auth.uid() then
+    raise exception 'NOT_REQUEST_OWNER';
+  end if;
+  if v_request.status in ('completed', 'cancelled') then return; end if;
+
+  update public.requests set status = 'cancelled' where id = p_request_id;
+  update public.offers set status = 'rejected' where request_id = p_request_id and status = 'pending';
+  update public.trips
+     set cancel_reason = p_reason,
+         status = 'cancelled',
+         updated_at = now()
+   where request_id = p_request_id
+     and completed_at is null;
+end $$;
+
+-- rider_confirm_delivery: treat a NULL rider as the anonymous owner.
+create or replace function public.rider_confirm_delivery(p_trip_id uuid) returns trips
+language plpgsql security definer set search_path = public as $$
+declare
+  v_trip trips;
+  v_rider uuid;
+begin
+  select * into v_trip from trips where id = p_trip_id for update;
+  if v_trip.id is null then raise exception 'TRIP_NOT_FOUND'; end if;
+  select rider_id into v_rider from requests where id = v_trip.request_id;
+  if v_rider is not null and v_rider <> auth.uid() then raise exception 'NOT_REQUEST_OWNER'; end if;
+
+  update trips set completed_at = coalesce(completed_at, now()), status = 'completed', updated_at = now()
+    where id = p_trip_id returning * into v_trip;
+  update requests set status = 'completed' where id = v_trip.request_id;
+  return v_trip;
+end $$;
+
+-- rate_trip: allow a guest (both sides NULL) to rate as the rider.
+create or replace function public.rate_trip(p_trip_id uuid, p_stars int, p_comment text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_trip trips;
+  v_request requests;
+  v_to uuid;
+  v_is_rider boolean;
+begin
+  if p_stars < 1 or p_stars > 5 then raise exception 'INVALID_STARS'; end if;
+  select * into v_trip from trips where id = p_trip_id;
+  if v_trip.id is null then raise exception 'TRIP_NOT_FOUND'; end if;
+  if v_trip.completed_at is null then raise exception 'TRIP_NOT_DELIVERED'; end if;
+  select * into v_request from requests where id = v_trip.request_id;
+
+  v_is_rider := (v_request.rider_id is not null and auth.uid() = v_request.rider_id)
+             or (v_request.rider_id is null and auth.uid() is null);
+
+  if v_is_rider then
+    v_to := v_trip.captain_id;
+    update trips set rider_rating = p_stars where id = p_trip_id;
+  elsif auth.uid() = v_trip.captain_id then
+    v_to := v_request.rider_id;
+    update trips set captain_rating = p_stars where id = p_trip_id;
+  else
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  -- Guest riders have no user row, so the aggregate rating tables cannot be
+  -- updated for them; only the trip's rider_rating is stored.
+  if auth.uid() is not null and v_to is not null then
+    insert into ratings (trip_id, from_user, to_user, stars, comment)
+    values (p_trip_id, auth.uid(), v_to, p_stars, p_comment)
+    on conflict (trip_id, from_user) do nothing;
+
+    update users set
+      rating = round((select avg(stars)::numeric from ratings where to_user = v_to), 2),
+      ratings_count = (select count(*) from ratings where to_user = v_to)
+    where id = v_to;
+  end if;
+end $$;
+
+-- ---------- privileges: guest callers ----------
+grant execute on function public.cancel_request(uuid, text) to anon, authenticated;
+grant execute on function public.rider_confirm_delivery(uuid) to anon, authenticated;
+grant execute on function public.rate_trip(uuid, int, text) to anon, authenticated;
+grant execute on function public.captain_accept_request(uuid, numeric) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 20261215_gender_verification
+-- ---------------------------------------------------------------------------
+-- Gender verification for riders and captains (prepared, not applied yet).
+--
+-- * Every account picks its gender and uploads the national ID front/back
+--   (and an optional selfie) on the sign-up flow.
+-- * An admin reviews the request in /verifications.
+-- * On approval: users.gender = confirmed gender, users.gender_verified = true,
+--   and for captains captain_profiles.is_female_verified mirrors the result.
+-- * `eligible_captains_for_ride()` and `captain_accept_request()` (0032/0043)
+--   already enforce «سائقات فقط» using `is_female_verified`.
+--
+-- Safe to re-run.
+
+alter table public.users add column if not exists gender_verified boolean not null default false;
+alter table public.users add column if not exists gender_verified_at timestamptz;
+
+create table if not exists public.gender_verifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references public.users(id) on delete cascade,
+  role text not null default 'rider' check (role in ('rider', 'captain')),
+  declared_gender text not null check (declared_gender in ('male', 'female')),
+  id_front_path text,
+  id_back_path text,
+  selfie_path text,
+  status public.doc_status not null default 'pending',
+  reject_reason text,
+  reviewed_by uuid references public.users(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists gender_verifications_status_idx
+  on public.gender_verifications (status, created_at desc);
+
+drop trigger if exists gender_verifications_updated_at on public.gender_verifications;
+create trigger gender_verifications_updated_at
+  before update on public.gender_verifications
+  for each row execute function set_updated_at();
+
+alter table public.gender_verifications enable row level security;
+
+drop policy if exists "owner reads own gender verification" on public.gender_verifications;
+create policy "owner reads own gender verification" on public.gender_verifications
+  for select to authenticated
+  using (user_id = auth.uid() or is_admin());
+
+drop policy if exists "admins manage gender verifications" on public.gender_verifications;
+create policy "admins manage gender verifications" on public.gender_verifications
+  for all to authenticated
+  using (is_admin()) with check (is_admin());
+
+-- Non-admins may not approve themselves: only review fields are guarded, the
+-- submit RPC bypasses this with a transaction-local flag.
+create or replace function public.guard_gender_verification()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if current_setting('app.gender_verification_submit', true) = 'on' then
+    return new;
+  end if;
+  if not is_admin() then
+    if new.status is distinct from old.status
+       or new.reviewed_by is distinct from old.reviewed_by
+       or new.reviewed_at is distinct from old.reviewed_at
+       or new.reject_reason is distinct from old.reject_reason
+       or new.declared_gender is distinct from old.declared_gender then
+      raise exception 'NOT_ADMIN';
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists gender_verifications_guard on public.gender_verifications;
+create trigger gender_verifications_guard
+  before update on public.gender_verifications
+  for each row execute function public.guard_gender_verification();
+
+-- ---------- submit (the signed-in user) ----------
+create or replace function public.submit_gender_verification(
+  p_gender text,
+  p_id_front text,
+  p_id_back text default null,
+  p_selfie text default null
+) returns public.gender_verifications
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_row public.gender_verifications;
+begin
+  if v_uid is null then raise exception 'UNAUTHENTICATED'; end if;
+  if p_gender not in ('male', 'female') then raise exception 'INVALID_GENDER'; end if;
+  if coalesce(trim(p_id_front), '') = '' then raise exception 'ID_REQUIRED'; end if;
+
+  select case when role = 'captain' then 'captain' else 'rider' end
+    into v_role
+    from public.users
+   where id = v_uid;
+
+  perform set_config('app.gender_verification_submit', 'on', true);
+
+  update public.users
+     set gender = p_gender,
+         gender_verified = false,
+         gender_verified_at = null,
+         updated_at = now()
+   where id = v_uid;
+
+  insert into public.gender_verifications (
+    user_id, role, declared_gender, id_front_path, id_back_path, selfie_path,
+    status, reject_reason, reviewed_by, reviewed_at
+  ) values (
+    v_uid, coalesce(v_role, 'rider'), p_gender, p_id_front, p_id_back, p_selfie,
+    'pending', null, null, null
+  )
+  on conflict (user_id) do update
+    set role = excluded.role,
+        declared_gender = excluded.declared_gender,
+        id_front_path = excluded.id_front_path,
+        id_back_path = excluded.id_back_path,
+        selfie_path = excluded.selfie_path,
+        status = 'pending',
+        reject_reason = null,
+        reviewed_by = null,
+        reviewed_at = null,
+        updated_at = now()
+  returning * into v_row;
+
+  update public.captain_profiles
+     set is_female_verified = false,
+         female_verification_doc_url = p_id_front
+   where user_id = v_uid;
+
+  insert into public.notifications (user_id, title, body, payload)
+  values (
+    v_uid,
+    'تم إرسال طلب توثيق الجنس',
+    'طلبك قيد المراجعة، وسيصلك إشعار بالنتيجة.',
+    jsonb_build_object('type', 'gender_verification', 'status', 'pending')
+  );
+
+  return v_row;
+end $$;
+
+grant execute on function public.submit_gender_verification(text, text, text, text) to authenticated;
+
+-- ---------- review (admin only) ----------
+create or replace function public.review_gender_verification(
+  p_verification uuid,
+  p_status public.doc_status,
+  p_reason text default null,
+  p_verified_gender text default null
+) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_row public.gender_verifications;
+  v_gender text;
+begin
+  if not is_admin() then raise exception 'NOT_ADMIN'; end if;
+
+  select * into v_row
+    from public.gender_verifications
+   where id = p_verification
+   for update;
+  if v_row.id is null then raise exception 'VERIFICATION_NOT_FOUND'; end if;
+
+  if p_verified_gender is not null and p_verified_gender not in ('male', 'female') then
+    raise exception 'INVALID_GENDER';
+  end if;
+
+  update public.gender_verifications
+     set status = p_status,
+         reject_reason = case when p_status = 'rejected' then p_reason else null end,
+         reviewed_by = auth.uid(),
+         reviewed_at = now(),
+         updated_at = now()
+   where id = p_verification;
+
+  if p_status = 'approved' then
+    v_gender := coalesce(p_verified_gender, v_row.declared_gender);
+    update public.users
+       set gender = v_gender,
+           gender_verified = true,
+           gender_verified_at = now(),
+           updated_at = now()
+     where id = v_row.user_id;
+    update public.captain_profiles
+       set is_female_verified = (v_gender = 'female'),
+           female_verification_doc_url = coalesce(v_row.id_front_path, female_verification_doc_url)
+     where user_id = v_row.user_id;
+  else
+    update public.users
+       set gender_verified = false,
+           gender_verified_at = null,
+           updated_at = now()
+     where id = v_row.user_id;
+    update public.captain_profiles
+       set is_female_verified = false
+     where user_id = v_row.user_id;
+  end if;
+
+  insert into public.notifications (user_id, title, body, payload)
+  values (
+    v_row.user_id,
+    case when p_status = 'approved' then 'تم توثيق الجنس' else 'تم رفض توثيق الجنس' end,
+    case when p_status = 'approved' then 'يمكنك الآن استخدام مزايا الأمان المخصصة.'
+         else coalesce(p_reason, 'أعد رفع صورة البطاقة بوضوح.') end,
+    jsonb_build_object('type', 'gender_verification', 'status', p_status)
+  );
+end $$;
+
+grant execute on function public.review_gender_verification(uuid, public.doc_status, text, text) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261215_phase1_ride_motorbike
+-- ---------------------------------------------------------------------------
+-- Phase 1 launch (prepared, not applied yet):
+--   * passenger transport only (service `ride`),
+--   * motorbike only (`scooter`) inside the booking screen,
+--   * admin show/hide of `services.active` stays the single switch and is
+--     mirrored to `service_types.active` for pricing/legacy screens.
+--
+-- Safe to re-run. Does not delete any row.
+
+-- ---------- 1. services.active -> service_types.active ----------
+create or replace function public.sync_service_type_active()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.service_types
+     set active = new.active,
+         updated_at = now()
+   where service_id = new.id
+     and active is distinct from new.active;
+  return new;
+end $$;
+
+drop trigger if exists services_sync_active on public.services;
+create trigger services_sync_active
+  after update of active on public.services
+  for each row execute function public.sync_service_type_active();
+
+-- ---------- 2. naming for the first launch ----------
+update public.service_types set name = 'موتوسيكل' where code = 'scooter';
+
+update public.services
+   set name_ar = 'توصيل الركاب',
+       description = 'توصيل الركاب بالدراجة النارية (موتوسيكل) داخل المدينة'
+ where code = 'ride';
+
+-- ---------- 3. only the ride service is visible first ----------
+update public.services set active = (code = 'ride');
+update public.service_types set active = (code in ('inside_city', 'scooter'));
+
+-- ---------- 4. only the motorbike vehicle is offered first ----------
+insert into public.app_settings (key, value)
+values (
+  'vehicle_options',
+  jsonb_build_object(
+    'ride:scooter',  jsonb_build_object('visible', true,  'hourly_rate', 0),
+    'ride:private',  jsonb_build_object('visible', false, 'hourly_rate', 0),
+    'ride:tricycle', jsonb_build_object('visible', false, 'hourly_rate', 0),
+    'ride:van',      jsonb_build_object('visible', false, 'hourly_rate', 0),
+    'ride:bus',      jsonb_build_object('visible', false, 'hourly_rate', 0)
+  )
+)
+on conflict (key) do update
+  set value = excluded.value,
+      updated_at = now();
+
+update public.app_settings
+   set value = '"mvp"'::jsonb,
+       updated_at = now()
+ where key = 'launch_phase';
+
+
+-- ---------------------------------------------------------------------------
 -- سجل الترحيلات: يمنع supabase db push لاحقًا من إعادة تطبيق ما طُبّق
 -- ---------------------------------------------------------------------------
 create schema if not exists supabase_migrations;
@@ -8699,8 +9343,14 @@ insert into supabase_migrations.schema_migrations (version, name) values ('0057'
 insert into supabase_migrations.schema_migrations (version, name) values ('0058', 'fix_refresh_captain_level') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0059', 'rider_wallet_debit') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0060', 'captain_negative_balance_floor') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0061', 'admin_control_center') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0061', 'clear_cancel_reason_on_accept') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0062', 'captain_accept_prepaid') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261206', 'requests_guest_rider') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261206', 'saved_places') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261207', 'guest_rider_complete') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261215', 'gender_verification') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261215', 'phase1_ride_motorbike') on conflict (version) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- فحص المخطط: كل الصفوف يجب أن تكون OK، والصف الأخير schema_ready = 1
@@ -8942,7 +9592,7 @@ select (to_regclass('public.app_settings') is not null)::int as schema_ready;
 
 -- ---------------------------------------------------------------------------
 -- النتيجة النهائية (هذا آخر ما يظهر في محرّر SQL):
---   result = OK — المخطط جاهز   وجدول migrations_recorded = 62
+--   result = OK — المخطط جاهز   وجدول migrations_recorded = 68
 -- ---------------------------------------------------------------------------
 select
   case

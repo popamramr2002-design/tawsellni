@@ -171,6 +171,12 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final ThemeData theme = Theme.of(context);
     final PendingOtp? pending = ref.watch(pendingOtpProvider);
     final bool canResend = _secondsLeft == 0 && !_loading;
+    final ButtonStyle linkStyle = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+      minimumSize: const Size(0, 36),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: theme.textTheme.labelMedium,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -180,88 +186,153 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              AppSpacing.h16,
-              Text(context.l10n.t('authOtpTitle'), style: theme.textTheme.headlineSmall),
-              AppSpacing.h8,
-              Text(
-                context.l10n.t('authOtpSubtitle', <String, Object?>{
-                  'channel': pending == null ? context.l10n.t('channelWhatsapp') : _channelName(pending.channel),
-                  'phone': PhoneUtils.pretty(pending?.phone ?? ''),
-                }),
-                style: theme.textTheme.bodyMedium,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.s8,
+                AppSpacing.lg,
+                AppSpacing.lg,
               ),
-              AppSpacing.h24,
-              OtpInput(
-                key: _inputKey,
-                hasError: _hasError,
-                onCompleted: _verify,
-              ),
-              if (_error != null) ...<Widget>[
-                AppSpacing.h12,
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
-                ),
-              ],
-              if (pending?.debugCode != null) ...<Widget>[
-                AppSpacing.h12,
-                Center(
-                  child: StatusBadge(
-                    label: context.l10n.t('authOtpDevCode', <String, Object?>{
-                      'code': pending!.debugCode,
-                    }),
-                    color: AppColors.warning,
-                    icon: Icons.developer_mode_rounded,
-                  ),
-                ),
-              ],
-              AppSpacing.h24,
-              if (_loading)
-                const Center(child: CircularProgressIndicator())
-              else
-                AppButton(
-                  label: context.l10n.t('confirm'),
-                  onPressed: () => _verify(_inputKey.currentState?.code ?? ''),
-                  icon: Icons.check_rounded,
-                ),
-              AppSpacing.h16,
-              Center(
-                child: Text(
-                  canResend
-                      ? context.l10n.t('authOtpNoCode')
-                      : context.l10n.t('authOtpResendIn', <String, Object?>{
-                          'seconds': _secondsLeft,
-                        }),
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  TextButton(
-                    onPressed: canResend ? _resend : null,
-                    child: Text(context.l10n.t('authOtpResend')),
+                  Center(
+                    child: Container(
+                      height: 64,
+                      width: 64,
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Icon(
+                        pending?.channel == OtpChannel.sms
+                            ? Icons.sms_rounded
+                            : Icons.chat_rounded,
+                        size: 30,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
-                  const Text('•'),
-                  TextButton(
-                    onPressed: _loading ? null : _changeChannel,
-                    child: Text(context.l10n.t('authOtpChangeChannel')),
+                  AppSpacing.h16,
+                  Text(
+                    context.l10n.t('authOtpTitle'),
+                    style: theme.textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  AppSpacing.h8,
+                  Text(
+                    context.l10n.t('authOtpSubtitle', <String, Object?>{
+                      'channel': pending == null
+                          ? context.l10n.t('channelWhatsapp')
+                          : _channelName(pending.channel),
+                      'phone': PhoneUtils.pretty(pending?.phone ?? ''),
+                    }),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                  AppSpacing.h32,
+                  OtpInput(
+                    key: _inputKey,
+                    hasError: _hasError,
+                    onCompleted: _verify,
+                  ),
+                  if (_error != null) ...<Widget>[
+                    AppSpacing.h12,
+                    Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                    ),
+                  ],
+                  if (pending?.debugCode != null) ...<Widget>[
+                    AppSpacing.h12,
+                    Center(
+                      child: StatusBadge(
+                        label: context.l10n.t('authOtpDevCode', <String, Object?>{
+                          'code': pending!.debugCode,
+                        }),
+                        color: AppColors.warning,
+                        icon: Icons.developer_mode_rounded,
+                      ),
+                    ),
+                  ],
+                  AppSpacing.h24,
+                  if (_loading)
+                    const Center(child: CircularProgressIndicator())
+                  else
+                    AppButton(
+                      label: context.l10n.t('confirm'),
+                      onPressed: () => _verify(_inputKey.currentState?.code ?? ''),
+                      icon: Icons.check_rounded,
+                    ),
+                  AppSpacing.h16,
+                  Center(
+                    child: Text(
+                      canResend
+                          ? context.l10n.t('authOtpNoCode')
+                          : context.l10n.t('authOtpResendIn', <String, Object?>{
+                              'seconds': _secondsLeft,
+                            }),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  AppSpacing.h8,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.s4,
+                    children: <Widget>[
+                      TextButton(
+                        style: linkStyle,
+                        onPressed: canResend ? _resend : null,
+                        child: Text(context.l10n.t('authOtpResend')),
+                      ),
+                      Text(
+                        '•',
+                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+                      ),
+                      TextButton(
+                        style: linkStyle,
+                        onPressed: _loading ? null : _changeChannel,
+                        child: Text(context.l10n.t('authOtpChangeChannel')),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.h16,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s12,
+                      vertical: AppSpacing.s10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: AppRadius.mdAll,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.shield_outlined,
+                          size: 18,
+                          color: AppColors.primaryDark,
+                        ),
+                        AppSpacing.w8,
+                        Expanded(
+                          child: Text(
+                            context.l10n.t('authOtpSecurityNote'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              AppSpacing.h16,
-              Text(
-                context.l10n.t('authOtpSecurityNote'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
-              ),
-            ],
+            ),
           ),
         ),
       ),

@@ -35,7 +35,7 @@ class AuthRepository {
 
   /// Explicit column list (DEBT-042) — shared const per table.
   static const String _userColumns =
-      'id, phone, role, name, photo_url, nationality, birth_date, gender, '
+      'id, phone, role, name, photo_url, nationality, birth_date, gender, gender_verified, '
       'rating, ratings_count, status, last_otp_channel, role_selected';
 
   sb.SupabaseClient get _requireClient {
@@ -244,6 +244,7 @@ class AuthRepository {
     DateTime? birthDate,
     String? photoUrl,
     String? pushToken,
+    String? gender,
   }) async {
     final AppUser? current = await restoreSession();
     if (current == null) throw AppException.unauthorized();
@@ -252,6 +253,7 @@ class AuthRepository {
       nationality: nationality ?? current.nationality,
       birthDate: birthDate ?? current.birthDate,
       photoUrl: photoUrl ?? current.photoUrl,
+      gender: gender ?? current.gender,
     );
     if (_demo) {
       DemoStore.instance.sessionUser = updated;
@@ -264,12 +266,22 @@ class AuthRepository {
         'nationality': updated.nationality,
         'birth_date': updated.birthDate?.toIso8601String().split('T').first,
         'photo_url': updated.photoUrl,
+        if (gender != null) 'gender': gender,
         if (pushToken != null) 'push_token': pushToken,
       }).eq('id', current.id);
       return updated;
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحديث البيانات.');
     }
+  }
+
+  /// Re-reads the signed-in profile (after a verification call changed it).
+  Future<AppUser?> refreshProfile() async {
+    if (_demo) return DemoStore.instance.sessionUser;
+    final sb.SupabaseClient client = _requireClient;
+    final sb.Session? session = client.auth.currentSession;
+    if (session == null) return null;
+    return _loadProfile(session.user.id, session.user.phone ?? '');
   }
 
   Future<void> persistPushToken(String token) async {

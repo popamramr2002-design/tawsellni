@@ -12,8 +12,10 @@ import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/services/payment_preference.dart';
+import '../../../core/services/saved_places_service.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider;
+import '../../rider_orders/data/vehicle_options.dart';
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
 import '../data/ride_repository.dart';
@@ -45,6 +47,25 @@ final Provider<RideRepository> rideRepositoryProvider =
 /// platform channel is reached.
 final Provider<LocationService> locationServiceProvider =
     Provider<LocationService>((ref) => const LocationService());
+
+/// Saved places («المنزل»، «العمل»…) for the booking screen shortcuts. Uses
+/// `public.saved_places` for a signed-in rider and the device cache otherwise.
+final Provider<SavedPlacesService> savedPlacesServiceProvider =
+    Provider<SavedPlacesService>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  final String? userId = ref.watch(currentUserProvider)?.id;
+  if (!EnvironmentConfig.useBackend ||
+      AppConfig.demoMode ||
+      client == null ||
+      userId == null) {
+    return const SavedPlacesService();
+  }
+  return SavedPlacesService(client: client, userId: userId);
+});
+
+final FutureProvider<List<SavedPlace>> savedPlacesProvider =
+    FutureProvider<List<SavedPlace>>(
+        (ref) => ref.watch(savedPlacesServiceProvider).load());
 
 /// Whether the maps draw real OpenStreetMap tiles. Tests (and a device with no
 /// network budget) switch it off and get the schematic fallback instead.
@@ -161,12 +182,14 @@ class RideBookingState {
   const RideBookingState({
     this.from = RidePlace.none,
     this.to = RidePlace.none,
+    this.stops = const <RidePlace>[],
     this.vehicleKey = '',
     this.paymentMethod = PaymentPreference.cash,
   });
 
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final String vehicleKey;
   final String? paymentMethod;
 
@@ -175,12 +198,14 @@ class RideBookingState {
   RideBookingState copyWith({
     RidePlace? from,
     RidePlace? to,
+    List<RidePlace>? stops,
     String? vehicleKey,
     Object? paymentMethod = _sentinel,
   }) =>
       RideBookingState(
         from: from ?? this.from,
         to: to ?? this.to,
+        stops: stops ?? this.stops,
         vehicleKey: vehicleKey ?? this.vehicleKey,
         paymentMethod: identical(paymentMethod, _sentinel)
             ? this.paymentMethod
@@ -200,6 +225,22 @@ class RideBookingController extends Notifier<RideBookingState> {
   void setFrom(RidePlace place) => state = state.copyWith(from: place);
 
   void setTo(RidePlace place) => state = state.copyWith(to: place);
+
+  void addStop(RidePlace place) =>
+      state = state.copyWith(stops: <RidePlace>[...state.stops, place]);
+
+  void setStop(int index, RidePlace place) {
+    if (index < 0 || index >= state.stops.length) return;
+    final List<RidePlace> next = List<RidePlace>.from(state.stops);
+    next[index] = place;
+    state = state.copyWith(stops: next);
+  }
+
+  void removeStop(int index) {
+    if (index < 0 || index >= state.stops.length) return;
+    final List<RidePlace> next = List<RidePlace>.from(state.stops)..removeAt(index);
+    state = state.copyWith(stops: next);
+  }
 
   void selectVehicle(String key) => state = state.copyWith(vehicleKey: key);
 
@@ -228,15 +269,25 @@ final Provider<RideTier?> bookingTierProvider = Provider<RideTier?>((ref) {
 final Provider<double> bookingDistanceProvider = Provider<double>((ref) {
   final RideBookingState draft = ref.watch(rideBookingProvider);
   if (!draft.hasRoute) return 0;
-  return distanceKm(draft.from.asLocation, draft.to.asLocation);
+  final List<RidePlace> points = <RidePlace>[draft.from, ...draft.stops, draft.to];
+  double total = 0;
+  for (int i = 0; i + 1 < points.length; i++) {
+    total += distanceKm(points[i].asLocation, points[i + 1].asLocation);
+  }
+  return total;
 });
+
+/// Drops the vehicles the admin switched off (`vehicle_options`, key `ride:<key>`).
+List<RideVehicle> _visibleRideVehicles(List<RideVehicle> all) => all
+    .where((RideVehicle vehicle) => VehicleOptionsSettings.isVisible(vehicle.adminKey))
+    .toList(growable: false);
 
 /// Vehicle cards allowed for the current tier (empty before the tier exists).
 final Provider<List<RideVehicle>> bookingVehiclesProvider =
     Provider<List<RideVehicle>>((ref) {
   final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
-  return RideVehicleCatalog.forTier(tier);
+  return _visibleRideVehicles(RideVehicleCatalog.forTier(tier));
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.
@@ -304,11 +355,11 @@ final ProviderFamily<List<RideVehicle>, RideMode> bookingModeVehiclesProvider =
     Provider.family<List<RideVehicle>, RideMode>((ref, RideMode mode) {
   final RideTier? tier = ref.watch(bookingModeTierProvider(mode));
   if (tier == null) return const <RideVehicle>[];
-  if (mode != RideMode.inter) return RideVehicleCatalog.forTier(tier);
+  if (mode != RideMode.inter) return _visibleRideVehicles(RideVehicleCatalog.forTier(tier));
   final Map<String, RideVehicle> byKey = <String, RideVehicle>{
-    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.inter))
+    for (final RideVehicle v in _visibleRideVehicles(RideVehicleCatalog.forTier(RideTier.inter)))
       v.key: v,
-    for (final RideVehicle v in RideVehicleCatalog.forTier(RideTier.travel))
+    for (final RideVehicle v in _visibleRideVehicles(RideVehicleCatalog.forTier(RideTier.travel)))
       v.key: v,
   };
   return byKey.values.toList(growable: false);

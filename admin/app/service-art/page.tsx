@@ -83,6 +83,15 @@ function tabCards(tab: CatalogTab, byCode: Map<string, Service>, base: Service):
   return cards;
 }
 
+/** Vehicles of the `/ride` passenger booking screen (keys `ride:<vehicle key>`). */
+const RIDE_VEHICLES: Entry[] = [
+  { key: 'ride:scooter', label: 'موتوسيكل', group: 'مركبات توصيل الركاب' },
+  { key: 'ride:private', label: 'ملاكي', group: 'مركبات توصيل الركاب' },
+  { key: 'ride:tricycle', label: 'توك توك', group: 'مركبات توصيل الركاب' },
+  { key: 'ride:van', label: 'فان', group: 'مركبات توصيل الركاب' },
+  { key: 'ride:bus', label: 'أتوبيس', group: 'مركبات توصيل الركاب' },
+];
+
 function buildEntries(services: Service[]): Entry[] {
   const byCode = new Map(services.map((service) => [service.code, service]));
   const entries: Entry[] = [];
@@ -97,7 +106,7 @@ function buildEntries(services: Service[]): Entry[] {
       entries.push({ key: card.key, label: card.label, group });
     }
   }
-  return entries;
+  return [...entries, ...RIDE_VEHICLES];
 }
 
 export default function ServiceArtPage() {

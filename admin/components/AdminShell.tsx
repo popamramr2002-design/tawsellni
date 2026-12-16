@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getSupabase, isConfigured } from '@/lib/supabase';
 import { ALL_NAV_ITEMS, NAV, isActive } from '@/lib/nav';
 import { Icon } from '@/components/icons';
+import { loadAdminNotifications, readNotificationIds } from '@/lib/admin-notifications';
 
 type Gate = 'loading' | 'signed_out' | 'forbidden' | 'error' | 'two_factor' | 'ready' | 'unconfigured';
 
@@ -49,6 +50,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [alerts, setAlerts] = useState<Alerts>(NO_ALERTS);
+  const [notificationCount, setNotificationCount] = useState(0);
   const [systemState, setSystemState] = useState<'online' | 'maintenance'>('online');
   const [openMenu, setOpenMenu] = useState<'alerts' | 'profile' | null>(null);
   const [adminEmail, setAdminEmail] = useState('');
@@ -164,6 +166,16 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       });
       const value = state?.value as unknown;
       setSystemState(value === 'maintenance' ? 'maintenance' : 'online');
+      void loadAdminNotifications()
+        .then((rows) => {
+          if (!alive) return;
+          const read = readNotificationIds();
+          setNotificationCount(rows.filter((row) => !read.has(row.id)).length);
+        })
+        .catch(() => {
+          if (!alive) return;
+          setNotificationCount(0);
+        });
     };
     void load();
     const id = window.setInterval(() => void load(), 60_000);
@@ -398,6 +410,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                     <Icon name={item.icon} size={17} />
                   </span>
                   {collapsed ? null : <span className="nav-text">{item.label}</span>}
+                  {item.href === '/notifications' && notificationCount > 0 ? (
+                    <span className="badge-dot">{notificationCount}</span>
+                  ) : null}
                 </Link>
               ))}
             </div>

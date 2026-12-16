@@ -29,6 +29,7 @@ class IdempotencyKey {
       draft.from.lng.toStringAsFixed(5),
       draft.to.lat.toStringAsFixed(5),
       draft.to.lng.toStringAsFixed(5),
+      draft.stops.map((p) => '${p.lat.toStringAsFixed(5)},${p.lng.toStringAsFixed(5)}').join(','),
       draft.quote.total.toStringAsFixed(2),
       draft.paymentMethod,
       draft.notes?.trim() ?? '',

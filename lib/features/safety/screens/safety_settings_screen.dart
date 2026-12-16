@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -38,7 +39,7 @@ class SafetySettingsScreen extends ConsumerWidget {
 
     return Scaffold(
       key: const ValueKey<String>(screenKey),
-      appBar: AppBar(title: const Text('الأمان والخصوصية')),
+      appBar: AppBar(title: Text(context.l10n.t('safetyAndPrivacy'))),
       body: async.when(
         loading: () => StateViews.loading(label: 'جارٍ تحميل إعدادات الأمان…'),
         error: (Object error, _) => Center(
@@ -50,6 +51,7 @@ class SafetySettingsScreen extends ConsumerWidget {
         data: (SafetySettings loaded) => _Body(
           settings: ref.watch(safetyControllerProvider),
           gender: ref.watch(currentUserProvider)?.gender,
+          genderVerified: ref.watch(currentUserProvider)?.genderVerified == true,
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -76,12 +78,15 @@ class SafetySettingsScreen extends ConsumerWidget {
 }
 
 class _Body extends ConsumerWidget {
-  const _Body({required this.settings, required this.gender});
+  const _Body({required this.settings, required this.gender, this.genderVerified = false});
 
   final SafetySettings settings;
 
   /// `users.gender` of the signed-in account; `null` = not filled yet.
   final String? gender;
+
+  /// True after an admin approves the national-ID verification.
+  final bool genderVerified;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -115,7 +120,18 @@ class _Body extends ConsumerWidget {
                     title: SafetyToggleMeta.of(toggle).label,
                     description: SafetyToggleMeta.of(toggle).description,
                     value: settings.isOn(toggle),
-                    onChanged: (bool _) => controller.toggle(toggle),
+                    onChanged: (bool _) {
+                      if (toggle == SafetyToggle.femaleDriverOnly &&
+                          !(gender == 'female' && genderVerified)) {
+                        showAppSnack(
+                          context,
+                          'ارفعي صورة بطاقة الرقم القومي لتوثيق الجنس أولًا',
+                          error: true,
+                        );
+                        return;
+                      }
+                      controller.toggle(toggle);
+                    },
                   ),
                   if (toggle == SafetyToggle.femaleDriverOnly &&
                       SafetyToggle.needsFemaleOnlyNote(gender))

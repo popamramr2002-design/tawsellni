@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
@@ -38,25 +41,132 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   final TextEditingController _model = TextEditingController();
   final TextEditingController _plate = TextEditingController();
   final TextEditingController _color = TextEditingController(text: 'أبيض');
-  final TextEditingController _year = TextEditingController(text: '2020');
+  final TextEditingController _year = TextEditingController(text: '${DateTime.now().year}');
   final TextEditingController _chassis = TextEditingController();
   final TextEditingController _motor = TextEditingController();
 
   String _nationality = 'مصري';
+  String? _gender;
   DateTime? _birthDate = DateTime(1995, 1, 1);
   DateTime? _licenseExpiry = DateTime.now().add(const Duration(days: 365));
   DateTime? _vehicleLicenseExpiry = DateTime.now().add(const Duration(days: 365));
-  String _vehicleType = 'private';
+  String _vehicleType = 'scooter';
   bool _saving = false;
+  String? _governorateId;
+  List<Map<String, dynamic>> _governorates = <Map<String, dynamic>>[];
+  Map<String, int> _minYears = Map<String, int>.from(_minYearByVehicle);
 
   static const List<String> _nationalities = <String>['مصري', 'سوداني', 'سوري', 'يمني', 'ليبي', 'أخرى'];
-  static const Map<String, String> _vehicleTypes = VehicleTypeLabels.labels;
+
+  /// Phase 1 enables only the motorbike; other types are shown as
+  /// "coming soon" so a captain can still upload documents for them.
+  static const Map<String, String> _vehicleTypes = <String, String>{
+    'scooter': 'موتوسيكل',
+    'sedan': 'سيارة سيدان',
+    'suv': 'سيارة دفع رباعي',
+    'pickup': 'بيك أب',
+    'truck': 'شاحنة',
+  };
+
+  static const Set<String> _enabledVehicleTypes = <String>{'scooter'};
+
+  static const Map<String, List<String>> _vehicleMakes = <String, List<String>>{
+    'Daihatsu': <String>['Daihatsu 4', 'Daihatsu 6'],
+    'Yamaha': <String>['YBR 125', 'FZ 150'],
+    'Honda': <String>['CG 125', 'CB 150'],
+    'Suzuki': <String>['GS 150', 'GR 150'],
+    'Toyota': <String>['Corolla', 'Hilux'],
+  };
+
+  static const Map<String, int> _minYearByVehicle = <String, int>{
+    'scooter': 2009,
+    'sedan': 2005,
+    'suv': 2008,
+    'pickup': 2006,
+    'truck': 2007,
+  };
 
   @override
   void initState() {
     super.initState();
     final String? currentName = ref.read(currentUserProvider)?.name;
     if (currentName != null && currentName.isNotEmpty) _name.text = currentName;
+    _loadMinYears();
+    _loadGovernorates();
+  }
+
+  Future<void> _loadMinYears() async {
+    if (!AppConfig.hasSupabase) return;
+    try {
+      final Map<String, dynamic>? row = await Supabase.instance.client
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'vehicle_min_years')
+          .maybeSingle();
+      if (row == null) return;
+      final Object? value = row['value'];
+      if (value is! Map) return;
+      final Map<String, int> parsed = <String, int>{};
+      for (final MapEntry<dynamic, dynamic> e in (value as Map).entries) {
+        if (e.value is num) parsed[e.key.toString()] = (e.value as num).toInt();
+      }
+      if (parsed.isNotEmpty && mounted) {
+        setState(() => _minYears = <String, int>{..._minYearByVehicle, ...parsed});
+      }
+    } catch (_) {
+      // Keep defaults on any failure.
+    }
+  }
+
+  Future<void> _loadGovernorates() async {
+    if (!AppConfig.hasSupabase) return;
+    try {
+      final List<dynamic> rows = await Supabase.instance.client
+          .from('governorates')
+          .select('id, name_ar, active, service_active')
+          .order('sort_order', ascending: true);
+      if (mounted) {
+        setState(() => _governorates = rows.cast<Map<String, dynamic>>());
+      }
+    } catch (_) {
+      // Keep empty on failure.
+    }
+  }
+
+  List<DropdownMenuItem<String>> _governorateItems() {
+    final List<Map<String, dynamic>> active = _governorates
+        .where((Map<String, dynamic> g) => g['service_active'] == true)
+        .toList();
+    final List<Map<String, dynamic>> enabled = _governorates
+        .where((Map<String, dynamic> g) => g['active'] == true && g['service_active'] != true)
+        .toList();
+    final List<Map<String, dynamic>> coming = _governorates
+        .where((Map<String, dynamic> g) => g['active'] != true)
+        .toList();
+    final List<DropdownMenuItem<String>> items = <DropdownMenuItem<String>>[];
+    if (active.isNotEmpty) {
+      items.add(const DropdownMenuItem<String>(enabled: false, value: null, child: Text('خدمة نشطة')));
+      items.addAll(active.map((Map<String, dynamic> g) => DropdownMenuItem<String>(
+            value: g['id'] as String,
+            child: Text(g['name_ar'] as String),
+          )));
+    }
+    if (enabled.isNotEmpty) {
+      items.add(const DropdownMenuItem<String>(enabled: false, value: null, child: Text('مفعلة من الإدارة')));
+      items.addAll(enabled.map((Map<String, dynamic> g) => DropdownMenuItem<String>(
+            value: g['id'] as String,
+            child: Text(g['name_ar'] as String),
+          )));
+    }
+    if (coming.isNotEmpty) {
+      items.add(const DropdownMenuItem<String>(enabled: false, value: null, child: Text('قريباً')));
+      items.addAll(coming.map((Map<String, dynamic> g) => DropdownMenuItem<String>(
+            enabled: false,
+            value: g['id'] as String,
+            child: Text(g['name_ar'] as String),
+          )));
+    }
+    return items;
   }
 
   @override
@@ -121,12 +231,33 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                 ? (kind == DocumentKind.drivingLicense ? _licenseExpiry : _vehicleLicenseExpiry)
                 : null,
           );
+      if (kind == DocumentKind.nationalId) await _syncGenderVerification();
       ref.invalidate(documentsSummaryProvider);
       if (mounted) showAppSnack(context, 'تم رفع ${kind.label} — قيد المراجعة');
     } catch (error) {
       if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
     } finally {
       if (mounted) setState(() => _busyKeys.remove(key));
+    }
+  }
+
+  /// Sends the national ID + chosen gender for admin review once both sides
+  /// (or at least the front) are uploaded. A failure here never blocks the
+  /// document upload itself — the captain can retry from «حسابي».
+  Future<void> _syncGenderVerification() async {
+    final String? gender = _gender;
+    final String? front = _uploaded['national_id:front'];
+    final String? back = _uploaded['national_id:back'];
+    if (gender == null || front == null) return;
+    try {
+      await ref.read(documentsRepositoryProvider).submitGenderVerification(
+            gender: gender,
+            idFrontPath: front,
+            idBackPath: back,
+          );
+      await ref.read(authControllerProvider.notifier).refreshProfile();
+    } catch (_) {
+      // The admin review is best-effort here; retrying is possible later.
     }
   }
 
@@ -150,19 +281,27 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
       showAppSnack(context, 'اكتب الاسم بالكامل كما في البطاقة', error: true);
       return;
     }
+    if (_gender == null) {
+      showAppSnack(context, 'اختر النوع كما هو في بطاقة الرقم القومي', error: true);
+      return;
+    }
     setState(() => _saving = true);
     try {
       await ref.read(authControllerProvider.notifier).updateProfile(
             name: _name.text.trim(),
             nationality: _nationality,
             birthDate: _birthDate,
+            gender: _gender,
           );
       await ref.read(documentsRepositoryProvider).saveCaptainBasics(
             fullName: _name.text.trim(),
             nationality: _nationality,
             birthDate: _birthDate,
             experienceYears: _experience.text,
+            gender: _gender,
+            operatingGovernorateId: _governorateId,
           );
+      await _syncGenderVerification();
       if (!mounted) return;
       showAppSnack(context, continueFlow ? 'تم الحفظ — كمّل باقي الخطوات' : 'تم الحفظ ويمكنك الاستكمال لاحقًا');
       if (continueFlow) setState(() => _step = 1);
@@ -216,7 +355,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('حسنًا'),
+              child: Text(context.l10n.t('phonebook_ok')),
             ),
           ],
         ),
@@ -235,67 +374,66 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     final AsyncValue<DocumentSummary> summary = ref.watch(documentsSummaryProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text('تسجيل الكابتن • خطوة ${_step + 1} من 3'),
+        title: const Text('تسجيل الكابتن'),
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(10),
+          preferredSize: const Size.fromHeight(34),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 6),
-            child: ClipRRect(
-              borderRadius: AppRadius.pillAll,
-              child: LinearProgressIndicator(
-                value: (_step + 1) / 3,
-                minHeight: 6,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-              ),
-            ),
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
-        children: <Widget>[
-          if (summary.valueOrNull != null)
-            AppCard(
-              color: AppColors.primarySoft,
-              borderColor: AppColors.primarySoft,
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.info_rounded, color: AppColors.primaryDark),
-                  AppSpacing.w8,
-                  Expanded(
-                    child: Text(
-                      'يرجى استكمال البيانات لإرسال طلبك — اكتمال ${summary.valueOrNull!.completionPercent}%',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          AppSpacing.h12,
-          AppCard(
-            color: AppColors.primarySoft,
-            borderColor: AppColors.primarySoft,
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Icon(Icons.info_rounded, color: AppColors.primaryDark),
-                AppSpacing.w8,
-                Expanded(
-                  child: Text(
-                    'جميع المستندات تُرفع ويُراجعها الإدارة مجمّعة تحت اسمك ككابتن (مجلد واحد)، '
-                    'وليس كل مستند بمفرده، لتسهيل المراجعة.',
-                    style: theme.textTheme.bodySmall,
+                ClipRRect(
+                  borderRadius: AppRadius.pillAll,
+                  child: LinearProgressIndicator(
+                    value: (_step + 1) / 3,
+                    minHeight: 6,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
                   ),
+                ),
+                AppSpacing.h6,
+                Text(
+                  'خطوة ${_step + 1} من 3',
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelSmall,
                 ),
               ],
             ),
           ),
-          AppSpacing.h12,
-          if (_step == 0) ..._basicStep(theme) else if (_step == 1) ..._licenseStep(theme) else ..._vehicleStep(theme),
-        ],
+        ),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+            children: <Widget>[
+              if (summary.valueOrNull != null) ...<Widget>[
+                AppCard(
+                  color: AppColors.primarySoft,
+                  borderColor: AppColors.primarySoft,
+                  child: Row(
+                    children: <Widget>[
+                      Icon(Icons.info_rounded, color: AppColors.primaryDark),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          'يرجى استكمال البيانات لإرسال طلبك — اكتمال ${summary.valueOrNull!.completionPercent}%',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.h12,
+              ],
+              if (_step == 0) ..._basicStep(theme) else if (_step == 1) ..._licenseStep(theme) else ..._vehicleStep(theme),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -303,8 +441,10 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   // ---------------- step 1 ----------------
   List<Widget> _basicStep(ThemeData theme) => <Widget>[
         Text('المعلومات الأساسية', style: theme.textTheme.titleLarge),
+        AppSpacing.h4,
         Text(
-          'بطاقة الرقم القومي أو جواز السفر + صورة شخصية. بياناتك تُخزن في مساحة خاصة ولا تُعرض للركاب.',
+          'بطاقة الرقم القومي أو جواز السفر + صورة شخصية. بياناتك تُخزن في مساحة خاصة ولا تُعرض للركاب، '
+          'وتُراجعها الإدارة مجمّعة تحت اسمك ككابتن.',
           style: theme.textTheme.bodySmall,
         ),
         AppSpacing.h16,
@@ -320,6 +460,21 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
             labelText: 'رقم بطاقة الرقم القومي',
             prefixIcon: Icon(Icons.badge_outlined),
           ),
+        ),
+        AppSpacing.h12,
+        DropdownButtonFormField<String>(
+          initialValue: _gender,
+          decoration: const InputDecoration(
+            labelText: 'النوع (كما في بطاقة الرقم القومي)',
+            prefixIcon: Icon(Icons.wc_rounded),
+          ),
+          items: const <DropdownMenuItem<String>>[
+            DropdownMenuItem<String>(value: 'male', child: Text('ذكر')),
+            DropdownMenuItem<String>(value: 'female', child: Text('أنثى')),
+          ],
+          onChanged: (String? value) {
+            setState(() => _gender = value);
+          },
         ),
         AppSpacing.h12,
         Row(
@@ -348,9 +503,24 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           ],
         ),
         AppSpacing.h12,
+        DropdownButtonFormField<String>(
+          initialValue: _governorateId,
+          decoration: const InputDecoration(
+            labelText: 'محافظة العمل',
+            prefixIcon: Icon(Icons.location_city_rounded),
+          ),
+          items: _governorateItems(),
+          onChanged: (String? value) => setState(() => _governorateId = value),
+        ),
+        AppSpacing.h4,
+        Text(
+          context.l10n.t('governorateComingSoonNote'),
+          style: theme.textTheme.bodySmall,
+        ),
+        AppSpacing.h12,
         _DateField(
           label: 'تاريخ الميلاد',
-          value: _birthDate == null ? 'غير محدد' : Dates.dayShort(_birthDate!),
+          value: _birthDate == null ? context.l10n.t('notSpecified') : Dates.dayShort(_birthDate!),
           onTap: () async {
             final DateTime? picked = await showDatePicker(
               context: context,
@@ -372,7 +542,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           onTap: () => _pick(DocumentKind.selfie, DocumentSide.single),
         ),
         _DocumentTile(
-          title: 'بطاقة الرقم Carnegie — أمامي',
+          title: 'بطاقة الرقم القومي — أمامي',
           kind: DocumentKind.nationalId,
           status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.nationalId, DocumentSide.front),
           uploading: _busyKeys.contains('national_id:front'),
@@ -380,7 +550,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           onTap: () => _pick(DocumentKind.nationalId, DocumentSide.front),
         ),
         _DocumentTile(
-          title: 'بطاقة الرقم Carnegie — خلفي',
+          title: 'بطاقة الرقم القومي — خلفي',
           kind: DocumentKind.nationalId,
           side: DocumentSide.back,
           status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.nationalId, DocumentSide.back),
@@ -423,6 +593,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   // ---------------- step 2 ----------------
   List<Widget> _licenseStep(ThemeData theme) => <Widget>[
         Text('رخصة القيادة', style: theme.textTheme.titleLarge),
+        AppSpacing.h4,
         Text(
           'صورة أمامية وخلفية + تاريخ الانتهاء. الرخصة المنتهية لا تُقبل، وسيصلك تنبيه قبل الانتهاء بأسبوع.',
           style: theme.textTheme.bodySmall,
@@ -448,7 +619,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         AppSpacing.h8,
         _DateField(
           label: 'تاريخ انتهاء الرخصة',
-          value: _licenseExpiry == null ? 'غير محدد' : Dates.dayShort(_licenseExpiry!),
+          value: _licenseExpiry == null ? context.l10n.t('notSpecified') : Dates.dayShort(_licenseExpiry!),
           onTap: () => _pickDate(license: true, vehicle: false),
           warn: _licenseExpiry != null && _licenseExpiry!.isBefore(DateTime.now()),
           hint: _licenseExpiry != null &&
@@ -466,43 +637,73 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         AppSpacing.h8,
         OutlinedButton(
           onPressed: () => setState(() => _step = 0),
-          child: const Text('رجوع'),
+          child: Text(context.l10n.t('back')),
         ),
       ];
 
   // ---------------- step 3 ----------------
   List<Widget> _vehicleStep(ThemeData theme) => <Widget>[
-        Text('معلومات السيارة', style: theme.textTheme.titleLarge),
+        Text('معلومات المركبة', style: theme.textTheme.titleLarge),
+        AppSpacing.h4,
         Text(
-          'بيانات المركبة والرخصة وصورة واضحة للوحة الأرقام. المركبة تُوثّق بعد مراجعة الإدارة.',
+          'المرحلة الأولى مخصّصة لتوصيل الركاب بالموتوسيكل. أدخل بيانات المركبة ورخصتها وصورة واضحة للوحة الأرقام، '
+          'وتُوثّق المركبة بعد مراجعة الإدارة.',
           style: theme.textTheme.bodySmall,
         ),
         AppSpacing.h16,
         DropdownButtonFormField<String>(
           initialValue: _vehicleType,
-          decoration: const InputDecoration(labelText: 'نوع المركبة', prefixIcon: Icon(Icons.directions_car_rounded)),
+          decoration: const InputDecoration(labelText: 'نوع المركبة', prefixIcon: Icon(Icons.two_wheeler_rounded)),
           items: _vehicleTypes.entries
-              .map((MapEntry<String, String> e) => DropdownMenuItem<String>(value: e.key, child: Text(e.value)))
+              .map((MapEntry<String, String> e) => DropdownMenuItem<String>(
+                    value: e.key,
+                    child: Text(
+                      _enabledVehicleTypes.contains(e.key)
+                          ? e.value
+                          : '${e.value} (قريباً)',
+                    ),
+                  ))
               .toList(),
-          onChanged: (String? value) => setState(() => _vehicleType = value ?? 'private'),
+          onChanged: (String? value) {
+            setState(() {
+              _vehicleType = value ?? 'scooter';
+              _brand.text = '';
+              _model.text = '';
+              final int minYear = _minYears[_vehicleType] ?? 2005;
+              final int currentYear = DateTime.now().year;
+              if (_year.text.isEmpty || (int.tryParse(_year.text) ?? 0) < minYear) {
+                _year.text = '$currentYear';
+              }
+            });
+          },
+        ),
+        AppSpacing.h4,
+        Text(
+          'المركبات غير المفعلة: يمكنك رفع أوراقك الآن، وستتاح الخدمة قريباً.',
+          style: theme.textTheme.bodySmall,
         ),
         AppSpacing.h12,
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                controller: _brand,
-                decoration: const InputDecoration(labelText: 'الماركة'),
-              ),
-            ),
-            AppSpacing.w8,
-            Expanded(
-              child: TextField(
-                controller: _model,
-                decoration: const InputDecoration(labelText: 'الموديل'),
-              ),
-            ),
-          ],
+        DropdownButtonFormField<String>(
+          initialValue: _brand.text.isEmpty ? null : _brand.text,
+          decoration: const InputDecoration(labelText: 'الماركة', prefixIcon: Icon(Icons.directions_car_rounded)),
+          items: _vehicleMakes.keys
+              .map((String make) => DropdownMenuItem<String>(value: make, child: Text(make)))
+              .toList(),
+          onChanged: (String? value) {
+            setState(() {
+              _brand.text = value ?? '';
+              _model.text = '';
+            });
+          },
+        ),
+        AppSpacing.h12,
+        DropdownButtonFormField<String>(
+          initialValue: _model.text.isEmpty ? null : _model.text,
+          decoration: const InputDecoration(labelText: 'الموديل', prefixIcon: Icon(Icons.tune_rounded)),
+          items: (_vehicleMakes[_brand.text] ?? <String>[])
+              .map((String model) => DropdownMenuItem<String>(value: model, child: Text(model)))
+              .toList(),
+          onChanged: (String? value) => setState(() => _model.text = value ?? ''),
         ),
         AppSpacing.h12,
         Row(
@@ -526,10 +727,17 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         Row(
           children: <Widget>[
             Expanded(
-              child: TextField(
-                controller: _year,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'سنة الإنتاج'),
+              child: DropdownButtonFormField<int>(
+                initialValue: int.tryParse(_year.text),
+                decoration: const InputDecoration(labelText: 'سنة الإنتاج', prefixIcon: Icon(Icons.calendar_today_rounded)),
+                items: List<int>.generate(
+                  DateTime.now().year - (_minYears[_vehicleType] ?? 2005) + 1,
+                  (int i) => DateTime.now().year - i,
+                )
+                    .where((int y) => y >= (_minYears[_vehicleType] ?? 2005))
+                    .map((int y) => DropdownMenuItem<int>(value: y, child: Text('$y')))
+                    .toList(),
+                onChanged: (int? value) => setState(() => _year.text = value?.toString() ?? ''),
               ),
             ),
             AppSpacing.w8,
@@ -575,7 +783,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         AppSpacing.h8,
         _DateField(
           label: 'تاريخ انتهاء رخصة المركبة',
-          value: _vehicleLicenseExpiry == null ? 'غير محدد' : Dates.dayShort(_vehicleLicenseExpiry!),
+          value: _vehicleLicenseExpiry == null ? context.l10n.t('notSpecified') : Dates.dayShort(_vehicleLicenseExpiry!),
           onTap: () => _pickDate(license: false, vehicle: true),
           warn: _vehicleLicenseExpiry != null && _vehicleLicenseExpiry!.isBefore(DateTime.now()),
         ),
@@ -589,7 +797,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         AppSpacing.h8,
         OutlinedButton(
           onPressed: () => setState(() => _step = 1),
-          child: const Text('رجوع'),
+          child: Text(context.l10n.t('back')),
         ),
       ];
 }

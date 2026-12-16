@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/cache/app_cache.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/resilience/idempotency_key.dart';
+import '../../safety/data/safety_settings.dart';
 import '../../safety/domain/sos_alert_policy.dart';
 import '../domain/entities/ride_models.dart';
 import 'ride_repository.dart';
@@ -122,6 +123,21 @@ class SupabaseRideRepository implements RideRepository {
       throw StateError('لا توجد خدمة معرّفة على الخادم لهذه الرحلة');
     }
     final String pin = (1000 + DateTime.now().millisecond * 9 % 9000).toString();
+
+    // Load the rider's safety preferences so they can be stored with the request
+    // (recorded in the database for audit and later enforcement).
+    Map<String, dynamic>? safetyRow;
+    if (userId != null) {
+      try {
+        safetyRow = await client
+            .from('user_safety_settings')
+            .select()
+            .eq('user_id', userId!)
+            .maybeSingle();
+      } catch (_) {
+        safetyRow = null;
+      }
+    }
     // F8.1: `requests_rider_idempotency_key` (0045) makes a retried insert
     // return the ride that already exists instead of a second one.
     final String guestName = (draft.guestName ?? '').trim();
@@ -151,18 +167,23 @@ class SupabaseRideRepository implements RideRepository {
           'drop_lat': draft.to.lat,
           'drop_lng': draft.to.lng,
           'drop_address': draft.to.label,
+          'stops_json': draft.stops.map((RidePlace p) => p.toMap()).toList(),
           'distance_km': draft.quote.distanceKm,
           'rider_price': draft.quote.total,
           'suggested_price': draft.quote.total,
           'status': 'searching',
           'payment_method': draft.paymentMethod,
           'ride_pin': pin,
+          if (safetyRow != null)
+            'safety_snapshot': SafetySettings.fromJson(safetyRow).getSnapshot(),
           'tier': tier.dbValue,
           'idempotency_key': idempotencyKey,
           if (_guestColumnsSupported && guestName.isNotEmpty) 'guest_name': guestName,
           if (_guestColumnsSupported && guestPhone.isNotEmpty) 'guest_phone': guestPhone,
           if (draft.notes != null && draft.notes!.trim().isNotEmpty)
             'notes': draft.notes!.trim(),
+          if (draft.scheduledAt != null)
+            'scheduled_at': draft.scheduledAt!.toUtc().toIso8601String(),
     };
     try {
       final Map<String, dynamic> row =
@@ -318,6 +339,7 @@ class SupabaseRideRepository implements RideRepository {
         lat: _dbl(row['drop_lat']),
         lng: _dbl(row['drop_lng']),
       ),
+      stops: _stopsFrom(row['stops_json']),
       vehicleKey: captain?.vehicleModel ?? '',
       vehicleLabel: captain?.vehicleModel ?? '',
       paymentMethod: '${row['payment_method'] ?? 'cash'}',
@@ -401,5 +423,20 @@ class SupabaseRideRepository implements RideRepository {
   static DateTime? _dateOrNull(Object? value) {
     if (value == null) return null;
     return DateTime.tryParse('$value')?.toLocal();
+  }
+
+  static List<RidePlace> _stopsFrom(Object? value) {
+    if (value is! List) return const <RidePlace>[];
+    final List<RidePlace> result = <RidePlace>[];
+    for (final dynamic item in value) {
+      if (item is! Map) continue;
+      final Map<String, dynamic> map = Map<String, dynamic>.from(item);
+      final String label = '${map['address'] ?? map['label'] ?? ''}';
+      final double lat = _dbl(map['lat']);
+      final double lng = _dbl(map['lng']);
+      if (label.trim().isEmpty && lat == 0 && lng == 0) continue;
+      result.add(RidePlace(label: label, lat: lat, lng: lng));
+    }
+    return List<RidePlace>.unmodifiable(result);
   }
 }

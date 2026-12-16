@@ -4,6 +4,8 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +34,7 @@ import 'core/theme/theme_providers.dart';
 import 'core/theme/tier_palette.dart';
 import 'features/market/data/market_zones.dart';
 import 'features/rider_orders/data/booking_rules.dart';
+import 'features/rider_orders/data/platform_services.dart';
 import 'features/rider_orders/data/service_art_settings.dart';
 import 'features/rider_orders/data/vehicle_details.dart';
 import 'features/rider_orders/data/vehicle_options.dart';
@@ -94,6 +97,7 @@ Future<void> main() async {
   await TierColorSettings.applyRemote();
   await ServiceArtSettings.applyRemote();
   await VehicleOptionsSettings.applyRemote();
+  await PlatformServicesCatalog.applyRemote();
   await VehicleDetailsSettings.applyRemote();
   await BookingRules.applyRemote();
   await MarketZones.applyRemote();
@@ -102,10 +106,37 @@ Future<void> main() async {
   // startup.
   unawaited(NotificationService().initialise());
 
+  // Request the device permissions the app needs up front, so later screens do
+  // not stall on a permission dialog mid-task. Best-effort and mobile-only.
+  if (!kIsWeb) {
+    unawaited(_requestStartupPermissions());
+  }
+
   // `FlutterError.onError` covers build/layout errors; this zone covers the
   // futures nobody awaited. Both reach the same scrubbed logger and reporter.
   runApp(const ProviderScope(child: TawsellniApp()));
   }, AppErrorBoundary.reportAsync);
+}
+
+/// Best-effort permission requests at startup: location and contacts. Failures
+/// are ignored so a denied permission never blocks the app from booting.
+Future<void> _requestStartupPermissions() async {
+  try {
+    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (serviceEnabled) {
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+    }
+  } catch (_) {
+    // Ignore: location is requested lazily by the screens that need it.
+  }
+  try {
+    await FlutterContacts.requestPermission(readonly: true);
+  } catch (_) {
+    // Ignore: contacts are requested lazily by the phonebook picker.
+  }
 }
 
 class TawsellniApp extends ConsumerWidget {

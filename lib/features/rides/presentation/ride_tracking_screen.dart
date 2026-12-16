@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/realtime/location_broadcast.dart';
@@ -22,6 +24,15 @@ import '../../../core/widgets/trip_timeline.dart';
 import '../domain/entities/ride_models.dart';
 import '../providers/ride_providers.dart';
 import 'widgets/ride_map.dart';
+
+double _totalDistance(Ride ride) {
+  final List<RidePlace> points = <RidePlace>[ride.from, ...ride.stops, ride.to];
+  double total = 0;
+  for (int i = 0; i + 1 < points.length; i++) {
+    total += distanceKm(points[i].asLocation, points[i + 1].asLocation);
+  }
+  return total;
+}
 
 /// `/ride/tracking/:id` — live ride, captain card, PIN and SOS.
 class RideTrackingScreen extends ConsumerStatefulWidget {
@@ -96,14 +107,16 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       captain: liveCaptain,
                       height: 240,
                       interactive: true,
-                      vehicleIcon: Icons.local_taxi_rounded,
+                      vehicleIcon: Icons.two_wheeler_rounded,
                     ),
+                    AppSpacing.h16,
+                    _EtaCard(ride: ride, captain: liveCaptain),
                     AppSpacing.h16,
                     AppCard(
                       semanticLabel: context.l10n.t('rideStatus'),
                       child: Row(
                         children: <Widget>[
-                          Icon(Icons.schedule_rounded, size: 18, color: AppColors.primary),
+                          Icon(_statusIcon(ride.status), size: 18, color: AppColors.primary),
                           AppSpacing.w12,
                           Expanded(
                             child: Text(
@@ -122,6 +135,8 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       ),
                     ),
                     AppSpacing.h16,
+                    _TripDetailsCard(ride: ride),
+                    AppSpacing.h16,
                     AppCard(
                       key: const ValueKey<String>('tracking-distance'),
                       semanticLabel: context.l10n.t('rideFareDetails'),
@@ -131,7 +146,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                           AppSpacing.w12,
                           Expanded(
                             child: Text(
-                              'المسافة: ${distanceKm(ride.from.asLocation, ride.to.asLocation).toStringAsFixed(1)} كم',
+                              '${context.l10n.t('rideDistanceLabel')}: ${_totalDistance(ride).toStringAsFixed(1)} ${context.l10n.t('km')}',
                               key: const ValueKey<String>('tracking-distance-text'),
                               style: AppTextStyles.body13(AppColors.textPrimary),
                             ),
@@ -215,6 +230,23 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
       at(3, context.l10n.t('rideStageArrived'), ride.arrivedAt),
       at(4, context.l10n.t('rideStageEnded'), ride.completedAt),
     ];
+  }
+
+  IconData _statusIcon(RideStatus status) {
+    switch (status) {
+      case RideStatus.confirmed:
+        return Icons.search_rounded;
+      case RideStatus.accepted:
+        return Icons.two_wheeler_rounded;
+      case RideStatus.inProgress:
+        return Icons.navigation_rounded;
+      case RideStatus.arrived:
+        return Icons.location_on_rounded;
+      case RideStatus.completed:
+        return Icons.check_circle_rounded;
+      case RideStatus.cancelled:
+        return Icons.cancel_rounded;
+    }
   }
 
   /// Status wording comes from the ARB so a rider switching to English does not
@@ -306,6 +338,199 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+}
+
+/// Arrival estimate (Uber/Careem pattern): captain distance to pickup and
+/// minutes to destination, computed from the live captain position.
+class _EtaCard extends StatelessWidget {
+  const _EtaCard({required this.ride, required this.captain});
+
+  final Ride ride;
+  final RideCaptain? captain;
+
+  @override
+  Widget build(BuildContext context) {
+    if (ride.status == RideStatus.cancelled ||
+        ride.status == RideStatus.completed) {
+      return const SizedBox.shrink();
+    }
+    final RideCaptain? c = captain;
+    String message;
+    IconData icon;
+    Color accent;
+    if (ride.status == RideStatus.arrived) {
+      message = context.l10n.t('rideEtaArrived');
+      icon = Icons.location_on_rounded;
+      accent = AppColors.success;
+    } else if (c == null || ride.status == RideStatus.confirmed) {
+      message = context.l10n.t('rideEtaSearching');
+      icon = Icons.search_rounded;
+      accent = AppColors.primary;
+    } else if (c.hasPosition) {
+      final bool toDropoff = ride.status == RideStatus.inProgress;
+      final RidePlace target = toDropoff ? ride.to : ride.from;
+      final double km = distanceKm(
+        RideLocation(lat: c.lat!, lng: c.lng!),
+        target.asLocation,
+      );
+      final int minutes = math.max(1, (km / 22 * 60).round());
+      message = toDropoff
+          ? context.l10n.t('rideEtaToDropoff', <String, Object?>{
+              'minutes': minutes,
+            })
+          : context.l10n.t('rideEtaToPickup', <String, Object?>{
+              'km': km.toStringAsFixed(1),
+              'minutes': minutes,
+            });
+      icon = Icons.timer_outlined;
+      accent = AppColors.primary;
+    } else {
+      message = context.l10n.t('rideEtaSearching');
+      icon = Icons.my_location_rounded;
+      accent = AppColors.textSecondary;
+    }
+    return AppCard(
+      key: const ValueKey<String>('tracking-eta'),
+      color: AppColors.primarySoft,
+      borderColor: AppColors.primary.withValues(alpha: 0.18),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 20, color: accent),
+          ),
+          AppSpacing.w12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  context.l10n.t('rideEtaTitle'),
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  message,
+                  key: const ValueKey<String>('tracking-eta-text'),
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Route, payment and vehicle summary (competitor-style trip details card).
+class _TripDetailsCard extends StatelessWidget {
+  const _TripDetailsCard({required this.ride});
+
+  final Ride ride;
+
+  String _paymentLabel(BuildContext context, String code) => switch (code) {
+        'wallet' => context.l10n.t('rideWallet'),
+        'visa' => context.l10n.t('rideVisa'),
+        _ => context.l10n.t('rideCash'),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final String vehicle = ride.vehicleLabel.trim();
+    return AppCard(
+      key: const ValueKey<String>('tracking-trip-details'),
+      semanticLabel: context.l10n.t('rideTripDetails'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            context.l10n.t('rideTripDetails'),
+            style: AppTextStyles.h4(AppColors.textPrimary),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          _row(
+            context,
+            icon: Icons.trip_origin_rounded,
+            label: context.l10n.t('rideFromLabel'),
+            value: ride.from.label,
+            iconColor: AppColors.primary,
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          _row(
+            context,
+            icon: Icons.place_rounded,
+            label: context.l10n.t('rideToLabel'),
+            value: ride.to.label,
+            iconColor: AppColors.secondary,
+          ),
+          for (int i = 0; i < ride.stops.length; i++) ...<Widget>[
+            const SizedBox(height: AppSpacing.s8),
+            _row(
+              context,
+              icon: Icons.pin_drop_rounded,
+              label: 'وجهة ${i + 2}',
+              value: ride.stops[i].label,
+              iconColor: AppColors.info,
+            ),
+          ],
+          const Divider(height: AppSpacing.s20),
+          _row(
+            context,
+            icon: Icons.payments_rounded,
+            label: context.l10n.t('ridePaymentLabel'),
+            value: _paymentLabel(context, ride.paymentMethod),
+            iconColor: AppColors.textSecondary,
+          ),
+          if (vehicle.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.s8),
+            _row(
+              context,
+              icon: Icons.two_wheeler_rounded,
+              label: context.l10n.t('rideVehicleLabel'),
+              value: vehicle,
+              iconColor: AppColors.textSecondary,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color iconColor,
+  }) =>
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, size: 18, color: iconColor),
+          AppSpacing.w12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
 }
 
 class _CaptainCard extends StatelessWidget {
@@ -445,6 +670,24 @@ class _CaptainCard extends StatelessWidget {
   }
 
   Future<void> _share(BuildContext context) async {
+    // Respect the rider's share_eta toggle stored with the request.
+    try {
+      final dynamic row = await Supabase.instance.client
+          .from('trips')
+          .select('request:requests(safety_snapshot)')
+          .eq('id', rideId)
+          .maybeSingle();
+      final dynamic snapshot = (row is Map) ? (row['request']?['safety_snapshot']) : null;
+      if (snapshot is Map && snapshot['share_eta'] == false) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.t('shareEtaDisabled'))),
+        );
+        return;
+      }
+    } catch (_) {
+      // Fall through to sharing on any lookup error.
+    }
     await Clipboard.setData(
       ClipboardData(
         text: context.l10n.t('rideShareTitle', <String, Object?>{'id': rideId}),

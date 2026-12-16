@@ -156,6 +156,14 @@ export default function ServicesPage() {
         }
       >
         <Tabs
+          active={category}
+          onChange={setCategory}
+          items={[
+            { id: 'all', label: 'كل التصنيفات' },
+            ...CATEGORY_OPTIONS.map((option) => ({ id: option.value, label: option.label })),
+          ]}
+        />
+        <Tabs
           active={status}
           onChange={setStatus}
           items={[

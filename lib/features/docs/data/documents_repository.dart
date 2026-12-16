@@ -157,6 +157,26 @@ class DocumentsRepository {
     return row == null ? null : VehicleInfo.fromMap(row);
   }
 
+  /// Sends the captain's gender + national ID paths for admin review.
+  Future<void> submitGenderVerification({
+    required String gender,
+    required String idFrontPath,
+    String? idBackPath,
+    String? selfiePath,
+  }) async {
+    if (_demo) return;
+    try {
+      await _db.rpc('submit_gender_verification', params: <String, dynamic>{
+        'p_gender': gender,
+        'p_id_front': idFrontPath,
+        'p_id_back': idBackPath,
+        'p_selfie': selfiePath,
+      });
+    } catch (error) {
+      throw AppException.backend(error);
+    }
+  }
+
   Future<void> saveVehicle(Map<String, dynamic> payload) async {
     if (_demo) return;
     try {
@@ -174,19 +194,23 @@ class DocumentsRepository {
     String? fullName,
     String? nationality,
     DateTime? birthDate,
+    String? gender,
+    String? operatingGovernorateId,
   }) async {
     if (_demo) return;
-    if (fullName != null || nationality != null || birthDate != null) {
+    if (fullName != null || nationality != null || birthDate != null || gender != null) {
       await _db.from('users').update(<String, dynamic>{
         if (fullName != null) 'name': fullName,
         if (nationality != null) 'nationality': nationality,
+        if (gender != null) 'gender': gender,
         'birth_date': birthDate?.toIso8601String().split('T').first,
       }).eq('id', _uid);
     }
-    if (experienceYears != null) {
+    if (experienceYears != null || operatingGovernorateId != null) {
       await _db.from('captain_profiles').upsert(<String, dynamic>{
         'user_id': _uid,
-        'experience_years': int.tryParse(experienceYears) ?? 0,
+        if (experienceYears != null) 'experience_years': int.tryParse(experienceYears) ?? 0,
+        if (operatingGovernorateId != null) 'operating_governorate_id': operatingGovernorateId,
       }, onConflict: 'user_id');
     }
   }

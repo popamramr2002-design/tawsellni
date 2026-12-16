@@ -13,6 +13,16 @@ abstract final class AppRoutes {
   static const String otp = '/otp';
   static const String role = '/role';
   static const String onboarding = '/onboarding';
+  /// Gender + national-ID verification (sign-up and «حسابي»).
+  static const String verifyIdentity = '/verify-identity';
+  /// Comprehensive passenger registration (profile + gender verification).
+  static const String riderRegistration = '/register/rider';
+  /// Comprehensive captain registration (identity + documents + vehicle).
+  static const String captainRegistration = '/register/captain';
+  /// Screen for an admin-added platform service without a dedicated flow.
+  static const String platformServiceBase = '/service';
+  static String platformService(String code) => '$platformServiceBase/$code';
+  static const String platformServicePattern = '$platformServiceBase/:code';
   /// Device-local Supabase link screen (Project URL + anon key).
   static const String connect = '/connect';
 
@@ -89,6 +99,7 @@ abstract final class AppRoutes {
 
   /// `/ride/inter` — between cities and governorates.
   static const String rideInter = '/ride/inter';
+  static const String rideGuest = '/ride/guest';
 
   // ---- Part I: drawer services and account shortcuts ----
   static const String courses = '/courses';

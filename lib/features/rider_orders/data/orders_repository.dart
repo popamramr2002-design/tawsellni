@@ -67,8 +67,37 @@ class OrdersRepository {
     try {
       final List<dynamic> rows =
           await _db.from('service_types').select(_serviceTypeColumns).eq('active', true).order('sort_order');
-      final List<ServiceType> parsed =
-          rows.map((dynamic row) => ServiceType.fromMap(Json.map(row))).toList();
+
+      // `services.active` is the admin show/hide switch. Filter the pricing rows
+      // through their parent service so hiding a service hides its vehicles too.
+      Set<String>? activeIds;
+      Set<String>? activeCodes;
+      try {
+        final List<dynamic> activeServices =
+            await _db.from('services').select('id, code').eq('active', true);
+        activeIds = <String>{};
+        activeCodes = <String>{};
+        for (final dynamic raw in activeServices) {
+          if (raw is! Map) continue;
+          activeIds.add(Json.str(raw['id']));
+          activeCodes.add(Json.str(raw['code']));
+        }
+      } catch (_) {
+        // The services table could not be read: keep the previous behaviour.
+      }
+
+      final List<ServiceType> parsed = <ServiceType>[];
+      for (final dynamic raw in rows) {
+        final Map<String, dynamic> row = Json.map(raw);
+        final ServiceType type = ServiceType.fromMap(row);
+        if (activeIds != null) {
+          final String serviceId = Json.str(row['service_id']);
+          final bool linked = serviceId.isNotEmpty ? activeIds.contains(serviceId) : activeCodes!.contains(type.code);
+          if (!linked) continue;
+        }
+        parsed.add(type);
+      }
+      if (activeIds != null) return parsed;
       return parsed.isEmpty ? ServiceType.fallback : parsed;
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل أنواع الخدمة.');

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -35,11 +36,12 @@ class _SafetySettingsPanelState extends ConsumerState<SafetySettingsPanel> {
     final AsyncValue<SafetySettings> async = ref.watch(safetySettingsProvider);
     final SafetySettings settings = ref.watch(safetyControllerProvider);
     final String? gender = ref.watch(currentUserProvider)?.gender;
+    final bool genderVerified = ref.watch(currentUserProvider)?.genderVerified == true;
     final bool loading = async.isLoading && !async.hasValue;
 
     return Semantics(
       container: true,
-      label: 'لوحة الأمان',
+      label: context.l10n.t('safetyPanelTitle'),
       child: AppCard(
         key: const ValueKey<String>('safety-panel'),
         padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s8, AppSpacing.s8),
@@ -92,8 +94,18 @@ class _SafetySettingsPanelState extends ConsumerState<SafetySettingsPanel> {
                         title: SafetyToggleMeta.of(toggle).label,
                         description: SafetyToggleMeta.of(toggle).description,
                         value: settings.isOn(toggle),
-                        onChanged: (bool _) =>
-                            ref.read(safetyControllerProvider.notifier).toggle(toggle),
+                        onChanged: (bool _) {
+                          if (toggle == SafetyToggle.femaleDriverOnly &&
+                              !(gender == 'female' && genderVerified)) {
+                            showAppSnack(
+                              context,
+                              'ارفعي صورة بطاقة الرقم القومي لتوثيق الجنس أولًا',
+                              error: true,
+                            );
+                            return;
+                          }
+                          ref.read(safetyControllerProvider.notifier).toggle(toggle);
+                        },
                       ),
                   ],
                 ),

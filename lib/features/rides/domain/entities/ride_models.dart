@@ -249,6 +249,7 @@ class Ride {
     this.tier = RideTier.intra,
     this.from = RidePlace.none,
     this.to = RidePlace.none,
+    this.stops = const <RidePlace>[],
     this.vehicleKey = '',
     this.vehicleLabel = '',
     this.paymentMethod = 'cash',
@@ -271,6 +272,7 @@ class Ride {
   final RideTier tier;
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final String vehicleKey;
   final String vehicleLabel;
   final String paymentMethod;
@@ -304,6 +306,7 @@ class Ride {
 
   Ride copyWith({
     RideStatus? status,
+    List<RidePlace>? stops,
     RideCaptain? captain,
     String? pin,
     DateTime? acceptedAt,
@@ -320,6 +323,7 @@ class Ride {
         tier: tier,
         from: from,
         to: to,
+        stops: stops ?? this.stops,
         vehicleKey: vehicleKey,
         vehicleLabel: vehicleLabel,
         paymentMethod: paymentMethod,

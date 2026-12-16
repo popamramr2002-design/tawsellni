@@ -35,16 +35,18 @@ const PHASES = [
   {
     id: 'mvp',
     title: 'المرحلة الأولى — إطلاق محدود',
-    hint: 'خدمة السكوتر فقط مفعّلة. باقي الخدمات تظهر بشارة «قريبًا» ولا تُحذف.',
+    hint: 'توصيل الركاب فقط مفعّل، والمركبة الوحيدة الموتوسيكل. باقي الخدمات والمركبات جاهزة ومخفية.',
     icon: 'scooter' as const,
   },
   {
     id: 'expansion',
     title: 'المرحلة الثانية — التوسّع',
-    hint: 'الخدمات كلها مفعّلة. تُفتح تدريجيًا من هنا بدون تحديث التطبيق.',
+    hint: 'كل الخدمات والمركبات مفعّلة. تُفتح تدريجيًا من هنا بدون تحديث التطبيق.',
     icon: 'flag' as const,
   },
 ];
+
+const RIDE_VEHICLE_KEYS = ['ride:scooter', 'ride:private', 'ride:tricycle', 'ride:van', 'ride:bus'];
 
 const SERVICE_ICONS: Record<string, string> = {
   scooter: '🛵',
@@ -69,6 +71,7 @@ const SCOOTER_FLAGS = [
 ];
 
 export default function ControlPage() {
+  const [serviceTab, setServiceTab] = useState('ride');
   const [tab, setTab] = useState('flags');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -172,6 +175,29 @@ export default function ControlPage() {
         const { error } = await sb.from('services').update({ active: true }).in('code', codes);
         if (error) throw new Error(`تعذّر تفعيل الخدمات: ${error.message}`);
       }
+      // Vehicles of the `/ride` screen: phase 1 keeps the motorbike only.
+      const { data: optionsRow } = await sb
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'vehicle_options')
+        .maybeSingle();
+      const currentOptions = (optionsRow?.value ?? {}) as Record<
+        string,
+        { visible?: boolean; hourly_rate?: number }
+      >;
+      const nextOptions: Record<string, { visible: boolean; hourly_rate: number }> = {};
+      for (const [key, value] of Object.entries(currentOptions)) {
+        if (value && typeof value === 'object') {
+          nextOptions[key] = { visible: value.visible !== false, hourly_rate: Number(value.hourly_rate ?? 0) };
+        }
+      }
+      for (const key of RIDE_VEHICLE_KEYS) {
+        nextOptions[key] = {
+          visible: next === 'expansion' ? true : key === 'ride:scooter',
+          hourly_rate: Number(nextOptions[key]?.hourly_rate ?? 0),
+        };
+      }
+      await writeSetting('vehicle_options', nextOptions);
       await writeSetting('launch_phase', next);
 
       const nextFlags = { ...flags };
@@ -194,8 +220,8 @@ export default function ControlPage() {
         tone: 'ok',
         text:
           next === 'mvp'
-            ? 'تم تطبيق المرحلة الأولى: السكوتر فقط مفعّل، والباقي جاهز ومعطّل.'
-            : 'تم تطبيق مرحلة التوسّع: كل الخدمات مفعّلة.',
+            ? 'تم تطبيق المرحلة الأولى: توصيل الركاب والموتوسيكل فقط مفعّلان، والباقي جاهز ومخفي.'
+            : 'تم تطبيق مرحلة التوسّع: كل الخدمات والمركبات مفعّلة.',
       });
       await load();
     } catch (err) {
@@ -264,7 +290,81 @@ export default function ControlPage() {
 
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
-      <div className="split-2">
+      <Tabs
+        items={[
+          { id: 'ride', label: 'توصيل الركاب' },
+          { id: 'shared', label: 'مشتركة' },
+        ]}
+        active={serviceTab}
+        onChange={setServiceTab}
+      />
+
+      {serviceTab === 'ride' ? (
+        <>
+          <Panel title="خدمات توصيل الركاب" description="تفعيل أو تعطيل خدمة توصيل الركاب والخدمات المرتبطة بها.">
+            <table>
+              <thead>
+                <tr>
+                  <th>الخدمة</th>
+                  <th>الكود</th>
+                  <th>الترتيب</th>
+                  <th>الحالة</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {services
+                  .filter((service) => RIDE_SERVICE_CODES.includes(service.code))
+                  .map((service) => (
+                    <tr key={service.id}>
+                      <td style={{ fontWeight: 600 }}>{service.name_ar}</td>
+                      <td style={{ direction: 'ltr', fontFamily: 'monospace', fontSize: 11 }}>{service.code}</td>
+                      <td>{service.sort_order}</td>
+                      <td>{service.active ? <Badge tone="ok">مفعّلة</Badge> : <Badge tone="warn">معطّلة</Badge>}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className={service.active ? 'ghost small' : 'small'}
+                          disabled={busy}
+                          onClick={() => void toggleService(service)}
+                        >
+                          {service.active ? 'تعطيل' : 'تفعيل'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            {services.filter((s) => RIDE_SERVICE_CODES.includes(s.code)).length === 0 ? (
+              <p style={{ fontSize: 12, color: 'var(--muted)' }}>لا توجد خدمات توصيل ركاب في الجدول.</p>
+            ) : null}
+          </Panel>
+
+          <Panel title="مزايا توصيل الركاب" description="الرايات التي تتحكم في شاشات حجز وتتبع الرحلة.">
+            <div className="split-2">
+              {FEATURE_FLAGS.filter((flag) => SCOOTER_FLAGS.includes(flag.key)).map((flag) => (
+                <Toggle
+                  key={flag.key}
+                  label={flag.label}
+                  hint={`${flag.description} (${flag.key})`}
+                  checked={flags[flag.key] ?? flag.defaultOn}
+                  onChange={(next) => setFlags((current) => ({ ...current, [flag.key]: next }))}
+                  testId={`flag-${flag.key}`}
+                />
+              ))}
+            </div>
+            <div className="row" style={{ marginTop: 10 }}>
+              <button type="button" onClick={() => void saveFlags()} disabled={busy || loading}>
+                {busy ? 'جارٍ الحفظ…' : 'حفظ مزايا توصيل الركاب'}
+              </button>
+            </div>
+          </Panel>
+        </>
+      ) : null}
+
+      {serviceTab === 'shared' ? (
+        <>
+          <div className="split-2">
         <Panel title="مرحلة الإطلاق" description="تبديل المرحلة يفعّل أو يعطّل الخدمات فعليًا في قاعدة البيانات.">
           <div style={{ display: 'grid', gap: 8 }}>
             {PHASES.map((option) => (
@@ -486,6 +586,8 @@ export default function ControlPage() {
           ) : null}
         </Panel>
       </div>
+        </>
+      ) : null}
     </>
   );
 }

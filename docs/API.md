@@ -144,6 +144,7 @@ curl -s "$URL/rest/v1/rpc/suggest_price" -H "apikey: $ANON" -H "Authorization: B
 | `share-ride` | POST | نعم | `{ride_id, contact_phone}` | `{url}` (رابط تتبّع عام) | `invalid_phone` 422، `ride_not_found` 404 |
 | `fraud-check` | POST | نعم | `{ride_id, …}` | `{score, flags[]}` | `rate_limited` 429 |
 | `health` | GET | لا | — | `{ok:true, db, version}` | 503 عند تعذّر الاتصال |
+| `forager-company-lookup` | POST | نعم | `{domain}` | `{ok:true, company}` | `invalid_domain` 422، `invalid_json` 400، `not_found` 404، `no_credits` 402، `not_configured` 503، `auth_failed`/`account_forbidden` 502، `timeout` 504 |
 
 ```bash
 # 1) طلب رمز
@@ -162,6 +163,37 @@ curl -s "$URL/functions/v1/validate-pin" -H "apikey: $ANON" -H "Authorization: B
 curl -s "$URL/functions/v1/health" -H "apikey: $ANON"
 # → {"ok":true,"db":"up","version":"1.0.0"}
 ```
+
+### 11.1 إعداد Forager (على الخادم فقط)
+
+الدالة `forager-company-lookup` تنادي نقطة الشركة العامة في Forager بالمضيف الرسمي:
+`POST https://api-v2.forager.ai/api/{account_id}/datastorage/website_detail_lookup/`
+وترسل المفتاح في الترويسة `X-API-KEY`. القيمتان تُقرآن من بيئة الخادم فقط
+(`supabase secrets set`)، ولا تُشحنان في تطبيق Flutter:
+
+```ts
+// supabase/functions/forager-company-lookup/index.ts
+const accountId = Deno.env.get('FORAGER_ACCOUNT_ID'); // من صفحة Profile في Forager
+const apiKey = Deno.env.get('FORAGER_API_KEY');        // سرّي: لا يُسجَّل ولا يُعاد في الرد
+
+const response = await fetch(
+  `https://api-v2.forager.ai/api/${accountId}/datastorage/website_detail_lookup/`,
+  {
+    method: 'POST',
+    headers: {
+      'X-API-KEY': apiKey ?? '',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ domain: 'example.com' }),
+    signal: AbortSignal.timeout(10_000),
+  },
+);
+```
+
+- `FORAGER_ACCOUNT_ID`: رقم الحساب الظاهر في صفحة `https://app.forager.ai/profile`، يوضع في المسار.
+- `FORAGER_API_KEY`: مفتاح سرّي من `https://app.forager.ai/keys`، يوضع في الترويسة `X-API-KEY`.
+- التكلفة: رصيد واحد (1 credit) لكل نتيجة مطابقة، وصفر عند عدم وجود نتيجة.
+- الاختبار المحلي يستخدم ردًّا وهميًا بلا اتصال حقيقي: `cd supabase/functions/forager-company-lookup && deno task test`.
 
 ## 12) الأخطاء التي يفهمها التطبيق
 

@@ -95,6 +95,13 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
         ),
       ),
       GoRoute(
+        path: AppRoutes.rideGuest,
+        builder: (_, GoRouterState state) => const RideBookingScreen(
+          mode: RideMode.any,
+          forSomeoneElse: true,
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.rideTrackingPattern,
         builder: (_, GoRouterState state) => RideTrackingScreen(rideId: routeReferenceId(state)),
       ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -84,11 +85,22 @@ class AccountScreen extends ConsumerWidget {
             ),
           ],
           AppSpacing.h16,
-          const SectionHeader(title: 'الإعدادات'),
+          SectionHeader(title: context.l10n.t('settings')),
           AppCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: <Widget>[
+                _Tile(
+                  icon: Icons.badge_outlined,
+                  title: 'توثيق الجنس',
+                  subtitle: user?.genderVerified == true
+                      ? 'موثّق'
+                      : (user?.gender == null
+                          ? 'اختر النوع وارفع صورة بطاقة الرقم القومي'
+                          : 'قيد المراجعة أو يحتاج إعادة رفع'),
+                  onTap: () => context.push(AppRoutes.verifyIdentity),
+                ),
+                const Divider(height: 1),
                 _Tile(
                   icon: Icons.account_balance_wallet_rounded,
                   title: 'المحفظة',
@@ -140,12 +152,12 @@ class AccountScreen extends ConsumerWidget {
                         value ? ThemeMode.dark : ThemeMode.light;
                   },
                   secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('الوضع الليلي'),
+                  title: Text(context.l10n.t('settingsDarkMode')),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.text_fields_rounded),
-                  title: const Text('حجم الخط'),
+                  title: Text(context.l10n.t('fontSize')),
                   subtitle: Text('${(ref.watch(textScaleProvider) * 100).round()}%'),
                   trailing: SizedBox(
                     width: 130,
@@ -198,7 +210,7 @@ class AccountScreen extends ConsumerWidget {
               if (context.mounted) context.go(AppRoutes.login);
             },
             icon: Icon(Icons.logout_rounded, color: AppColors.danger),
-            label: Text('تسجيل الخروج', style: TextStyle(color: AppColors.danger)),
+            label: Text(context.l10n.t('signOut'), style: TextStyle(color: AppColors.danger)),
           ),
           AppSpacing.h24,
           Center(child: Text('توصّلني • 1.0.0', style: theme.textTheme.labelSmall)),

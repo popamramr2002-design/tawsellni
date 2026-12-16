@@ -27,6 +27,9 @@ class RideVehicle {
   final double baseFare;
   final double perKm;
   final int etaMinutes;
+
+  /// Key in `app_settings.vehicle_options` used by the admin show/hide switch.
+  String get adminKey => 'ride:$key';
 }
 
 class RideVehicleCatalog {

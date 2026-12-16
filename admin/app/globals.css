@@ -1157,6 +1157,10 @@ input[type='color'] {
     transform: translateX(calc(-1 * var(--sidebar-w)));
   }
 
+  [dir='rtl'] .sidebar {
+    transform: translateX(var(--sidebar-w));
+  }
+
   .sidebar[data-open='true'] {
     transform: translateX(0);
   }

@@ -112,6 +112,7 @@ class DemoRideRepository implements RideRepository {
       id: id,
       from: draft.from,
       to: draft.to,
+      stops: draft.stops,
       tier: detectTier(draft.from.asLocation, draft.to.asLocation),
       vehicleKey: draft.vehicleKey,
       vehicleLabel: draft.vehicleLabel,

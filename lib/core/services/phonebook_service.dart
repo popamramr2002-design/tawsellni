@@ -1,50 +1,43 @@
-import 'package:flutter_contacts/flutter_contacts.dart';
-import 'package:geolocator/geolocator.dart';
+import 'phonebook_service_stub.dart'
+    if (dart.library.io) 'phonebook_service_io.dart'
+    if (dart.library.js_interop) 'phonebook_service_web.dart' as platform;
+import 'phonebook_types.dart';
 
-/// One contact picked from (or typed into) the phonebook.
-class PhonebookContact {
-  const PhonebookContact({required this.name, required this.phone});
-
-  final String name;
-  final String phone;
-}
+export 'phonebook_types.dart';
 
 /// Reads the device phonebook behind an explicit permission request.
 ///
-/// `flutter_contacts` answers a plain `bool`, so a permanent refusal is
-/// indistinguishable from a first refusal — the picker sheet therefore offers
-/// both «إعادة المحاولة» and «فتح الإعدادات».
+/// Native (Android / iOS) reads the whole phonebook through `flutter_contacts`
+/// and lists it in a searchable sheet. Web uses the browser Contact Picker API
+/// (`navigator.contacts.select`), which opens the phone's own contact list and
+/// returns one contact. When the browser has no Contact Picker, [isSupported]
+/// is `false` and the picker shows a clear manual-entry message instead of a
+/// dead permission dialog.
 class PhonebookService {
   const PhonebookService();
 
-  Future<bool> requestPermission() => FlutterContacts.requestPermission();
+  /// `false` only when the platform cannot open a phonebook at all.
+  bool get isSupported => platform.phonebookSupported();
 
-  Future<bool> openSettings() => Geolocator.openAppSettings();
+  /// `true` when [loadContacts] lists every contact (native), `false` when the
+  /// browser picker returns only the one contact the rider chose.
+  bool get listsAllContacts => platform.phonebookListsAll();
 
-  /// Contacts that actually carry a phone number, sorted by name.
-  Future<List<PhonebookContact>> loadContacts() async {
-    final List<Contact> contacts = await FlutterContacts.getContacts(withProperties: true);
-    final List<PhonebookContact> out = <PhonebookContact>[];
-    for (final Contact contact in contacts) {
-      final String name = contact.displayName.trim();
-      if (name.isEmpty) continue;
-      final List<String> numbers = contact.phones
-          .map((Phone phone) => phone.number.trim())
-          .where((String number) => number.isNotEmpty)
-          .toList(growable: false);
-      if (numbers.isEmpty) continue;
-      out.add(PhonebookContact(name: name, phone: numbers.first));
-    }
-    out.sort((PhonebookContact a, PhonebookContact b) => a.name.compareTo(b.name));
-    return out;
-  }
+  Future<bool> requestPermission() => platform.requestPhonebookPermission();
+
+  Future<bool> openSettings() => platform.openPhonebookSettings();
+
+  Future<List<PhonebookContact>> loadContacts() =>
+      platform.loadPhonebookContacts();
 
   /// Rewrites +20… / 0020… / 1xxxxxxxxx into the `01xxxxxxxxx` form the rest of
   /// the app validates, and leaves anything else untouched.
   static String normalizeEgyptian(String raw) {
     final String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.startsWith('0020')) return '0${digits.substring(4)}';
-    if (digits.startsWith('20') && digits.length >= 12) return '0${digits.substring(2)}';
+    if (digits.startsWith('20') && digits.length >= 12) {
+      return '0${digits.substring(2)}';
+    }
     if (digits.length == 10 && digits.startsWith('1')) return '0$digits';
     return digits.isEmpty ? raw.trim() : digits;
   }

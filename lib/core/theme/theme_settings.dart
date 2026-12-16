@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
-import '../config/feature_flags.dart';
 import 'app_colors.dart';
 
 /// Reads the admin-managed theme row (`app_settings` where key = 'theme').
@@ -57,10 +56,11 @@ class ThemeSettings {
     return true;
   }
 
-  /// Reads `font_family` / `font_scale` — only when the remote switch is on, so
-  /// a half-configured dashboard cannot change typography mid-release.
+  /// Reads `font_family` / `font_scale` from the admin-managed theme row.
+  /// Applied whenever Supabase is configured so the dashboard's font choice
+  /// («إعدادات متقدمة») takes effect without a separate feature flag.
   static Future<void> applyRemoteFonts() async {
-    if (!AppConfig.hasSupabase || !FeatureFlags.fontCustomizationEnabled) return;
+    if (!AppConfig.hasSupabase) return;
     try {
       final SupabaseClient client = Supabase.instance.client;
       final Map<String, dynamic>? row = await client

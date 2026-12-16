@@ -21,7 +21,7 @@ import {
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
-import { dateOnly, downloadCsv } from '@/lib/format';
+import { dateOnly, dateTime, downloadCsv } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync, useDebounced } from '@/lib/use-async';
 
@@ -43,8 +43,137 @@ type UserRow = {
   active_subs: number;
 };
 
+type Doc = {
+  id: string;
+  captain_id: string;
+  type: string;
+  side: string;
+  file_url: string | null;
+  status: 'missing' | 'pending' | 'approved' | 'rejected';
+  reject_reason: string | null;
+  expires_at: string | null;
+  created_at: string;
+  number: string | null;
+};
+
+type Verification = {
+  id: string;
+  user_id: string;
+  role: string;
+  declared_gender: string;
+  id_front_path: string | null;
+  id_back_path: string | null;
+  selfie_path: string | null;
+  status: string;
+  reject_reason: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+};
+
+type Rating = {
+  id: string;
+  trip_id: string;
+  from_user: string;
+  to_user: string;
+  stars: number;
+  comment: string | null;
+  created_at: string;
+};
+
+type Complaint = {
+  id: string;
+  trip_id: string | null;
+  from_user: string;
+  subject: string;
+  body: string;
+  status: string;
+  admin_reply: string | null;
+  created_at: string;
+};
+
+type Violation = {
+  id: string;
+  captain_id: string;
+  type: string;
+  note: string | null;
+  penalty_amount: number;
+  block_days: number;
+  created_at: string;
+};
+
+type AdminNote = {
+  id: string;
+  user_id: string;
+  note: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+type Trip = {
+  id: string;
+  rider_id: string | null;
+  captain_id: string | null;
+  status: string;
+  suggested_price: number | null;
+  rider_price: number | null;
+  pickup_address: string | null;
+  drop_address: string | null;
+  created_at: string;
+};
+
+type CaptainProfile = {
+  user_id: string;
+  trips_count: number;
+  complaints_count: number;
+  experience_years: number;
+  active: boolean;
+  docs_verified: boolean;
+  is_female_verified: boolean;
+  blocked_until: string | null;
+  level_id: string | null;
+};
+
+type Vehicle = {
+  captain_id: string;
+  type: string;
+  brand: string | null;
+  model: string | null;
+  plate: string | null;
+  verified: boolean;
+};
+
+type UserDetail = {
+  user: UserRow & {
+    gender: string | null;
+    gender_verified: boolean | null;
+    status: string;
+    rating: number;
+    created_at: string;
+  };
+  captain: CaptainProfile | null;
+  vehicles: Vehicle[];
+  documents: Doc[];
+  genderVerifications: Verification[];
+  trips: Trip[];
+  ratingsReceived: Rating[];
+  ratingsGiven: Rating[];
+  complaints: Complaint[];
+  violations: Violation[];
+  notes: AdminNote[];
+};
+
 const PAGE_SIZE = 50;
 const ROLE_VALUES = ['rider', 'captain', 'admin'] as const;
+
+const TYPE_LABELS: Record<string, string> = {
+  selfie: 'صورة شخصية',
+  national_id: 'بطاقة الرقم القومي',
+  passport: 'جواز السفر',
+  police_record: 'فيش وتشبيه',
+  driving_license: 'رخصة القيادة',
+  vehicle_license: 'رخصة المركبة',
+  vehicle_photo: 'صورة المركبة',
+};
 
 const rawUsersToRows = (rows: Record<string, unknown>[]): UserRow[] =>
   rows.map((row) => ({
@@ -169,6 +298,81 @@ const loadTab = async (
   return { rows, total: count ?? rows.length };
 };
 
+const loadUserDetail = async (id: string): Promise<UserDetail> => {
+  const sb = requireClient();
+  const [userRes, captainRes, vehiclesRes, docsRes, genderRes, riderTripsRes, captainTripsRes, ratingsToRes, ratingsFromRes, complaintsRes, violationsRes, notesRes] =
+    await Promise.all([
+      sb.from('users').select('id, name, phone, role, status, rating, created_at, gender, gender_verified').eq('id', id).maybeSingle(),
+      sb.from('captain_profiles').select('user_id, trips_count, complaints_count, experience_years, active, docs_verified, is_female_verified, blocked_until, level_id').eq('user_id', id).maybeSingle(),
+      sb.from('vehicles').select('captain_id, type, brand, model, plate, verified').eq('captain_id', id),
+      sb.from('documents').select('id, captain_id, type, side, file_url, status, reject_reason, expires_at, created_at, number').eq('captain_id', id).order('created_at', { ascending: false }),
+      sb.from('gender_verifications').select('id, user_id, role, declared_gender, id_front_path, id_back_path, selfie_path, status, reject_reason, created_at, reviewed_at').eq('user_id', id).order('created_at', { ascending: false }),
+      sb.from('requests').select('id, rider_id, captain_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('rider_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('requests').select('id, rider_id, captain_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('ratings').select('id, trip_id, from_user, to_user, stars, comment, created_at').eq('to_user', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('ratings').select('id, trip_id, from_user, to_user, stars, comment, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('complaints').select('id, trip_id, from_user, subject, body, status, admin_reply, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('violations').select('id, captain_id, type, note, penalty_amount, block_days, created_at').eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('admin_notes').select('id, user_id, note, created_by, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(50),
+    ]);
+
+  const userRow = (userRes.data ?? {}) as Record<string, unknown>;
+  const user: UserDetail['user'] = {
+    id: String(userRow.id ?? id),
+    name: String(userRow.name ?? '—'),
+    phone: String(userRow.phone ?? '—'),
+    role: String(userRow.role ?? 'rider'),
+    status: String(userRow.status ?? 'active'),
+    rating: Number(userRow.rating ?? 0),
+    created_at: String(userRow.created_at ?? ''),
+    trips: 0,
+    vehicle: '',
+    docs_verified: false,
+    female_verified: false,
+    children: 0,
+    active_subs: 0,
+    gender: (userRow.gender as string | null) ?? null,
+    gender_verified: (userRow.gender_verified as boolean | null) ?? null,
+  };
+
+  const captain = (captainRes.data ?? null) as CaptainProfile | null;
+
+  const vehicles = ((vehiclesRes.data ?? []) as Vehicle[]);
+
+  const documents = ((docsRes.data ?? []) as Doc[]);
+
+  const genderVerifications = ((genderRes.data ?? []) as Verification[]);
+
+  const tripMap = new Map<string, Trip>();
+  for (const trip of [...((riderTripsRes.data ?? []) as Trip[]), ...((captainTripsRes.data ?? []) as Trip[])]) {
+    tripMap.set(trip.id, trip);
+  }
+  const trips = [...tripMap.values()].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+  const ratingsReceived = ((ratingsToRes.data ?? []) as Rating[]);
+  const ratingsGiven = ((ratingsFromRes.data ?? []) as Rating[]);
+
+  const complaints = ((complaintsRes.data ?? []) as Complaint[]);
+
+  const violations = ((violationsRes.data ?? []) as Violation[]);
+
+  const notes = ((notesRes.data ?? []) as AdminNote[]);
+
+  return {
+    user,
+    captain,
+    vehicles,
+    documents,
+    genderVerifications,
+    trips,
+    ratingsReceived,
+    ratingsGiven,
+    complaints,
+    violations,
+    notes,
+  };
+};
+
 const TABS: { id: Role; label: string }[] = [
   { id: 'rider', label: 'الركاب' },
   { id: 'captain', label: 'الكباتن' },
@@ -182,12 +386,18 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const debounced = useDebounced(search, 300);
-  const [detail, setDetail] = useState<UserRow | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [roleDraft, setRoleDraft] = useState<{ user: UserRow; role: string } | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
 
   const { data, loading, error, reload, setData } = useAsync(
     () => loadTab(tab, page, debounced),
     [tab, page, debounced],
+  );
+
+  const { data: detail, loading: detailLoading, error: detailError, reload: reloadDetail } = useAsync<UserDetail | null>(
+    () => (detailId ? loadUserDetail(detailId) : Promise.resolve(null)),
+    [detailId],
   );
 
   const rows = data?.rows ?? [];
@@ -225,6 +435,7 @@ export default function UsersPage() {
       toast.success('أُعيد احتساب التحقق من الوثائق المعتمدة');
     }
     reload();
+    if (detailId === user.id) reloadDetail();
   };
 
   const changeRole = async () => {
@@ -238,6 +449,92 @@ export default function UsersPage() {
     toast.success(`دور «${roleDraft.user.name}» أصبح ${roleDraft.role}`);
     setRoleDraft(null);
     reload();
+    if (detailId === roleDraft.user.id) reloadDetail();
+  };
+
+  const addNote = async () => {
+    if (!detailId || !noteDraft.trim()) return;
+    const sb = requireClient();
+    const { error: insertError } = await sb.from('admin_notes').insert({
+      user_id: detailId,
+      note: noteDraft.trim(),
+      created_by: null,
+    });
+    if (insertError) {
+      toast.error(`تعذّر حفظ الملاحظة: ${insertError.message}`);
+      return;
+    }
+    toast.success('تم حفظ الملاحظة');
+    setNoteDraft('');
+    reloadDetail();
+  };
+
+  const reviewGender = async (verification: Verification, status: 'approved' | 'rejected') => {
+    const sb = requireClient();
+    let reason: string | null = null;
+    let verifiedGender: string | null = null;
+    if (status === 'approved') {
+      const answer = window.prompt(
+        'النوع الموثّق (female / male):',
+        verification.declared_gender,
+      );
+      if (answer === null) return;
+      if (answer !== 'female' && answer !== 'male') {
+        toast.error('اكتب female أو male فقط.');
+        return;
+      }
+      verifiedGender = answer;
+    } else {
+      reason = window.prompt('سبب الرفض:', 'الصورة غير واضحة');
+      if (reason === null) return;
+    }
+    const { error: rpcError } = await sb.rpc('review_gender_verification', {
+      p_verification: verification.id,
+      p_status: status,
+      p_reason: reason,
+      p_verified_gender: verifiedGender,
+    });
+    if (rpcError) {
+      toast.error(`تعذّر التحديث: ${rpcError.message}`);
+      return;
+    }
+    toast.success(status === 'approved' ? 'تم توثيق الطلب.' : 'تم رفض الطلب.');
+    reloadDetail();
+  };
+
+  const reviewDocument = async (doc: Doc, status: 'approved' | 'rejected') => {
+    const sb = requireClient();
+    let reason: string | null = null;
+    if (status === 'rejected') {
+      reason = window.prompt('سبب الرفض:', 'الصورة غير واضحة');
+      if (reason === null) return;
+    }
+    const { error: rpcError } = await sb.rpc('review_document', {
+      p_document: doc.id,
+      p_status: status,
+      p_reason: reason,
+    });
+    if (rpcError) {
+      toast.error(`تعذّر التحديث: ${rpcError.message}`);
+      return;
+    }
+    toast.success(status === 'approved' ? 'تم اعتماد الوثيقة' : 'تم رفض الوثيقة');
+    reloadDetail();
+  };
+
+  const previewFile = async (path: string | null) => {
+    const sb = requireClient();
+    if (!path) return;
+    if (path.startsWith('demo/')) {
+      toast.error('ملف تجريبي بدون محتوى فعلي.');
+      return;
+    }
+    const { data: signed, error: signError } = await sb.storage.from('documents').createSignedUrl(path, 300);
+    if (signError || !signed?.signedUrl) {
+      toast.error('تعذّر إنشاء رابط معاينة موقّع.');
+      return;
+    }
+    window.open(signed.signedUrl, '_blank', 'noopener');
   };
 
   const exportCsv = () => {
@@ -330,7 +627,7 @@ export default function UsersPage() {
                   {rows.map((user) => (
                     <tr key={user.id} className="border-b border-line/60">
                       <td className={tdCls}>
-                        <button type="button" className="font-semibold text-ink hover:text-brand" onClick={() => setDetail(user)}>
+                        <button type="button" className="font-semibold text-ink hover:text-brand" onClick={() => setDetailId(user.id)}>
                           {user.name}
                         </button>
                       </td>
@@ -370,7 +667,7 @@ export default function UsersPage() {
                       </td>
                       <td className={tdCls}>
                         <div className="flex flex-wrap gap-1">
-                          <button type="button" className={ghostCls} onClick={() => setDetail(user)}>
+                          <button type="button" className={ghostCls} onClick={() => setDetailId(user.id)}>
                             تفاصيل
                           </button>
                           {tab === 'captain' ? (
@@ -418,7 +715,7 @@ export default function UsersPage() {
                       {user.status === 'active' ? 'نشط' : 'محظور'}
                     </Badge>
                   </div>
-                  <button type="button" className={cx(ghostCls, 'mt-2')} onClick={() => setDetail(user)}>
+                  <button type="button" className={cx(ghostCls, 'mt-2')} onClick={() => setDetailId(user.id)}>
                     تفاصيل
                   </button>
                 </article>
@@ -452,66 +749,357 @@ export default function UsersPage() {
         )}
       </Panel>
 
-      <Modal open={detail != null} title="تفاصيل الحساب" onClose={() => setDetail(null)} width="max-w-lg">
-        {detail ? (
-          <dl className="grid grid-cols-2 gap-2 text-[13px]">
-            <div>
-              <dt className="text-[11px] text-muted">الاسم</dt>
-              <dd className="m-0 text-ink">{detail.name}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-muted">الهاتف</dt>
-              <dd className="m-0 text-ink" dir="ltr">
-                {detail.phone}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-muted">الدور</dt>
-              <dd className="m-0 text-ink">{detail.role}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-muted">الحالة</dt>
-              <dd className="m-0 text-ink">{detail.status}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-muted">التقييم</dt>
-              <dd className="m-0 text-ink">{Number(detail.rating).toFixed(1)}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] text-muted">تاريخ الانضمام</dt>
-              <dd className="m-0 text-ink">{dateOnly(detail.created_at)}</dd>
-            </div>
-            {detail.role === 'captain' ? (
-              <>
+      <Modal open={detailId != null} title={detail?.user?.name ? `تفاصيل: ${detail.user.name}` : 'تفاصيل الحساب'} onClose={() => setDetailId(null)} width="max-w-4xl">
+        {detailLoading ? (
+          <SkeletonTable rows={6} cols={4} />
+        ) : detailError ? (
+          <ErrorState message={detailError} onRetry={reloadDetail} />
+        ) : detail ? (
+          <div className="flex flex-col gap-4">
+            {/* Basic info */}
+            <Panel title="البيانات الأساسية" description="كل التفاصيل المحفوظة عن الحساب.">
+              <dl className="grid grid-cols-2 gap-2 text-[13px]">
                 <div>
-                  <dt className="text-[11px] text-muted">المركبة</dt>
-                  <dd className="m-0 text-ink">{detail.vehicle || '—'}</dd>
+                  <dt className="text-[11px] text-muted">الاسم</dt>
+                  <dd className="m-0 text-ink">{detail.user.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">الوثائق</dt>
-                  <dd className="m-0 text-ink">{detail.docs_verified ? 'متحققة' : 'ناقصة'}</dd>
+                  <dt className="text-[11px] text-muted">الهاتف</dt>
+                  <dd className="m-0 text-ink" dir="ltr">{detail.user.phone}</dd>
                 </div>
-              </>
+                <div>
+                  <dt className="text-[11px] text-muted">الدور</dt>
+                  <dd className="m-0 text-ink">{detail.user.role}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-muted">الحالة</dt>
+                  <dd className="m-0 text-ink">{detail.user.status}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-muted">التقييم</dt>
+                  <dd className="m-0 text-ink">{Number(detail.user.rating).toFixed(1)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-muted">تاريخ الانضمام</dt>
+                  <dd className="m-0 text-ink">{dateOnly(detail.user.created_at)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-muted">الجنس</dt>
+                  <dd className="m-0 text-ink">{detail.user.gender ?? '—'}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-muted">توثيق الجنس</dt>
+                  <dd className="m-0 text-ink">{detail.user.gender_verified ? 'موثّق' : 'غير موثّق'}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[11px] text-muted">المعرّف</dt>
+                  <dd className="m-0 font-mono text-[11px] text-muted" dir="ltr">{detail.user.id}</dd>
+                </div>
+              </dl>
+            </Panel>
+
+            {/* Roles & permissions */}
+            <Panel title="الأدوار والصلاحيات" description="تحكم الادمن في الدور وحالة الحساب والتحقق.">
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={ghostCls} onClick={() => setRoleDraft({ user: detail.user, role: detail.user.role })}>
+                  تغيير الدور
+                </button>
+                {detail.user.status === 'active' ? (
+                  <ConfirmButton
+                    label="حظر"
+                    title={`حظر «${detail.user.name}»`}
+                    message="لن يستطيع الحساب استخدام التطبيق حتى رفع الحظر."
+                    confirmLabel="حظر"
+                    onConfirm={() => setStatus(detail.user, true)}
+                  />
+                ) : (
+                  <button type="button" className={btnCls} onClick={() => void setStatus(detail.user, false)}>
+                    رفع الحظر
+                  </button>
+                )}
+                {detail.user.role === 'captain' ? (
+                  <button type="button" className={ghostCls} onClick={() => void verify(detail.user)}>
+                    إعادة التحقق من الوثائق
+                  </button>
+                ) : null}
+              </div>
+            </Panel>
+
+            {/* Captain profile */}
+            {detail.captain ? (
+              <Panel title="ملف الكابتن" description="بيانات captain_profiles والمركبات.">
+                <dl className="grid grid-cols-2 gap-2 text-[13px]">
+                  <div>
+                    <dt className="text-[11px] text-muted">الرحلات</dt>
+                    <dd className="m-0 text-ink">{detail.captain.trips_count}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">الشكاوى</dt>
+                    <dd className="m-0 text-ink">{detail.captain.complaints_count}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">سنوات الخبرة</dt>
+                    <dd className="m-0 text-ink">{detail.captain.experience_years}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">الوثائق</dt>
+                    <dd className="m-0 text-ink">{detail.captain.docs_verified ? 'متحققة' : 'ناقصة'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">توثيق السائقة</dt>
+                    <dd className="m-0 text-ink">{detail.captain.is_female_verified ? 'موثّقة' : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">الحالة</dt>
+                    <dd className="m-0 text-ink">{detail.captain.active ? 'نشط' : 'غير نشط'}</dd>
+                  </div>
+                </dl>
+                {detail.vehicles.length > 0 ? (
+                  <div className="mt-2">
+                    <h3 className="mb-1 text-sm font-bold text-ink">المركبات</h3>
+                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+                      {detail.vehicles.map((vehicle, index) => (
+                        <li key={index} className="flex justify-between gap-2">
+                          <span className="text-ink">{vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}</span>
+                          <span className="text-muted">{vehicle.plate ?? '—'} · {vehicle.verified ? 'معتمدة' : 'غير معتمدة'}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </Panel>
             ) : null}
-            {detail.role === 'parent' ? (
-              <>
+
+            {/* Documents */}
+            <Panel title="الوثائق" description="المعتمدة وغير المعتمدة.">
+              {detail.documents.length === 0 ? (
+                <EmptyState icon="📄" title="لا وثائق" message="لم يرفع هذا المستخدم وثائق بعد." />
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {detail.documents.map((doc) => (
+                    <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                      <div>
+                        <div className="text-[13px] font-semibold text-ink">
+                          {TYPE_LABELS[doc.type] ?? doc.type}
+                          {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                        </div>
+                        <div className="text-[11px] text-muted">
+                          {doc.number ?? '—'} · {dateOnly(doc.created_at)}
+                          {doc.reject_reason ? ` · ${doc.reject_reason}` : ''}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}
+                        >
+                          {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
+                        </Badge>
+                        {doc.file_url ? (
+                          <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
+                            معاينة
+                          </button>
+                        ) : null}
+                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'approved')}>
+                          اعتماد
+                        </button>
+                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'rejected')}>
+                          رفض
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Panel>
+
+            {/* Gender verification */}
+            <Panel title="توثيق الجنس" description="طلبات توثيق الجنس ونتائجها.">
+              {detail.genderVerifications.length === 0 ? (
+                <EmptyState icon="🪪" title="لا طلبات" message="لم يقدّم هذا المستخدم طلب توثيق جنس." />
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {detail.genderVerifications.map((verification) => (
+                    <div key={verification.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                      <div>
+                        <div className="text-[13px] font-semibold text-ink">
+                          {verification.declared_gender === 'female' ? 'أنثى' : verification.declared_gender === 'male' ? 'ذكر' : verification.declared_gender}
+                        </div>
+                        <div className="text-[11px] text-muted">
+                          {dateOnly(verification.created_at)}
+                          {verification.reject_reason ? ` · ${verification.reject_reason}` : ''}
+                        </div>
+                        <div className="mt-1 flex gap-1.5">
+                          {verification.id_front_path ? (
+                            <button type="button" className={ghostCls} onClick={() => void previewFile(verification.id_front_path)}>
+                              أمامي
+                            </button>
+                          ) : null}
+                          {verification.id_back_path ? (
+                            <button type="button" className={ghostCls} onClick={() => void previewFile(verification.id_back_path)}>
+                              خلفي
+                            </button>
+                          ) : null}
+                          {verification.selfie_path ? (
+                            <button type="button" className={ghostCls} onClick={() => void previewFile(verification.selfie_path)}>
+                              سيلفي
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          tone={verification.status === 'approved' ? 'ok' : verification.status === 'rejected' ? 'danger' : 'warn'}
+                        >
+                          {verification.status === 'approved' ? 'موثّق' : verification.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}
+                        </Badge>
+                        <button type="button" className={ghostCls} onClick={() => void reviewGender(verification, 'approved')}>
+                          اعتماد
+                        </button>
+                        <button type="button" className={ghostCls} onClick={() => void reviewGender(verification, 'rejected')}>
+                          رفض
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Panel>
+
+            {/* Trips */}
+            <Panel title="الرحلات" description="الطلبات التي شارك فيها كراكب أو كابتن.">
+              {detail.trips.length === 0 ? (
+                <EmptyState icon="🚗" title="لا رحلات" message="لا توجد رحلات مرتبطة بهذا المستخدم." />
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  {detail.trips.slice(0, 20).map((trip) => (
+                    <div key={trip.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                      <div>
+                        <div className="font-semibold text-ink">{trip.id.slice(0, 8)}</div>
+                        <div className="text-[11px] text-muted">
+                          {trip.pickup_address ?? '—'} → {trip.drop_address ?? '—'}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge tone={trip.status === 'completed' ? 'ok' : trip.status === 'cancelled' ? 'danger' : 'warn'}>
+                          {trip.status}
+                        </Badge>
+                        <span className="text-[11px] text-muted">{dateOnly(trip.created_at)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Panel>
+
+            {/* Ratings */}
+            <Panel title="التقييمات" description="التقييمات المُستلَمة والمُمنَحة.">
+              <div className="grid gap-3 lg:grid-cols-2">
                 <div>
-                  <dt className="text-[11px] text-muted">عدد الأبناء</dt>
-                  <dd className="m-0 text-ink">{detail.children}</dd>
+                  <h3 className="mb-1.5 text-sm font-bold text-ink">مُستلَمة ({detail.ratingsReceived.length})</h3>
+                  {detail.ratingsReceived.length === 0 ? (
+                    <p className="m-0 text-xs text-muted">لا تقييمات مستلَمة.</p>
+                  ) : (
+                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+                      {detail.ratingsReceived.slice(0, 10).map((rating) => (
+                        <li key={rating.id} className="rounded-xl border border-line bg-surface2/60 p-2">
+                          <div className="font-semibold text-ink">{'★'.repeat(rating.stars)} ({rating.stars})</div>
+                          {rating.comment ? <div className="text-muted">{rating.comment}</div> : null}
+                          <div className="text-[10px] text-muted">{dateOnly(rating.created_at)}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">اشتراكات نشطة</dt>
-                  <dd className="m-0 text-ink">{detail.active_subs}</dd>
+                  <h3 className="mb-1.5 text-sm font-bold text-ink">مُمنَحة ({detail.ratingsGiven.length})</h3>
+                  {detail.ratingsGiven.length === 0 ? (
+                    <p className="m-0 text-xs text-muted">لا تقييمات ممنوحة.</p>
+                  ) : (
+                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
+                      {detail.ratingsGiven.slice(0, 10).map((rating) => (
+                        <li key={rating.id} className="rounded-xl border border-line bg-surface2/60 p-2">
+                          <div className="font-semibold text-ink">{'★'.repeat(rating.stars)} ({rating.stars})</div>
+                          {rating.comment ? <div className="text-muted">{rating.comment}</div> : null}
+                          <div className="text-[10px] text-muted">{dateOnly(rating.created_at)}</div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-              </>
+              </div>
+            </Panel>
+
+            {/* Complaints & support */}
+            <Panel title="الشكاوى والدعم" description="شكاوى المستخدم ونتائج قرارات الدعم.">
+              {detail.complaints.length === 0 ? (
+                <EmptyState icon="💬" title="لا شكاوى" message="لا توجد شكاوى من هذا المستخدم." />
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {detail.complaints.map((complaint) => (
+                    <div key={complaint.id} className="rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-semibold text-ink">{complaint.subject}</div>
+                        <Badge
+                          tone={complaint.status === 'resolved' ? 'ok' : complaint.status === 'rejected' ? 'danger' : 'warn'}
+                        >
+                          {complaint.status === 'resolved' ? 'تم الحل' : complaint.status === 'rejected' ? 'مرفوضة' : complaint.status === 'under_review' ? 'قيد المراجعة' : 'مفتوحة'}
+                        </Badge>
+                      </div>
+                      <div className="mt-1 text-muted">{complaint.body}</div>
+                      {complaint.admin_reply ? (
+                        <div className="mt-1 text-[11px] text-ink">رد الدعم: {complaint.admin_reply}</div>
+                      ) : null}
+                      <div className="mt-1 text-[10px] text-muted">{dateOnly(complaint.created_at)}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Panel>
+
+            {/* Violations */}
+            {detail.violations.length > 0 ? (
+              <Panel title="المخالفات" description="المخالفات المسجّلة بحق الكابتن.">
+                <div className="flex flex-col gap-1.5">
+                  {detail.violations.map((violation) => (
+                    <div key={violation.id} className="rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                      <div className="font-semibold text-ink">{violation.type}</div>
+                      {violation.note ? <div className="text-muted">{violation.note}</div> : null}
+                      <div className="text-[10px] text-muted">
+                        {dateOnly(violation.created_at)} · حظر {violation.block_days} يوم · {violation.penalty_amount}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
             ) : null}
-            <div className="col-span-2">
-              <dt className="text-[11px] text-muted">المعرّف</dt>
-              <dd className="m-0 font-mono text-[11px] text-muted" dir="ltr">
-                {detail.id}
-              </dd>
-            </div>
-          </dl>
+
+            {/* Notes */}
+            <Panel title="الملاحظات" description="ملاحظات الادمن (داخلية).">
+              <div className="mb-3 flex gap-2">
+                <input
+                  className={inputCls}
+                  placeholder="أضف ملاحظة…"
+                  value={noteDraft}
+                  onChange={(event) => setNoteDraft(event.target.value)}
+                />
+                <button type="button" className={btnCls} onClick={() => void addNote()}>
+                  إضافة
+                </button>
+              </div>
+              {detail.notes.length === 0 ? (
+                <p className="m-0 text-xs text-muted">لا توجد ملاحظات بعد.</p>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  {detail.notes.map((note) => (
+                    <div key={note.id} className="rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                      <div className="text-ink">{note.note}</div>
+                      <div className="text-[10px] text-muted">{dateOnly(note.created_at)}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Panel>
+          </div>
         ) : null}
       </Modal>
 

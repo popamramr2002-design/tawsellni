@@ -25,13 +25,18 @@ void main() {
     await repository.close();
   });
 
-  AppUser user(String? gender) =>
-      AppUser(id: 'u1', phone: '01012345678', gender: gender, roleSelected: true);
+  AppUser user(String? gender, {bool verified = true}) => AppUser(
+        id: 'u1',
+        phone: '01012345678',
+        gender: gender,
+        genderVerified: verified && gender == 'female',
+        roleSelected: true,
+      );
 
-  Widget app(String? gender, {Widget? child}) => ProviderScope(
+  Widget app(String? gender, {Widget? child, bool verified = true}) => ProviderScope(
         overrides: <Override>[
           safetyRepositoryProvider.overrideWithValue(repository),
-          currentUserProvider.overrideWithValue(user(gender)),
+          currentUserProvider.overrideWithValue(user(gender, verified: verified)),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -125,6 +130,19 @@ void main() {
 
       expect(repository.saved, isNotEmpty);
       expect(repository.saved.last.isOn(SafetyToggle.femaleDriverOnly), isTrue);
+    });
+
+    testWidgets('an unverified woman cannot turn on the female-only switch',
+        (WidgetTester tester) async {
+      useTallScreen(tester);
+      await tester.pumpWidget(app('female', verified: false));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey<String>('safety-toggle-female_driver_only')));
+      await tester.pump(const Duration(milliseconds: 700));
+
+      expect(repository.saved, isEmpty);
+      expect(find.textContaining('توثيق الجنس'), findsOneWidget);
     });
   });
 

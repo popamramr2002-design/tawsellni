@@ -6,6 +6,8 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/services/phonebook_service.dart';
+import '../../../core/services/saved_places_service.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -31,7 +33,14 @@ import '../../auth/presentation/providers/auth_controller.dart' show guestModePr
 
 /// `/ride` — the booking screen.
 class RideBookingScreen extends ConsumerStatefulWidget {
-  const RideBookingScreen({super.key, this.referenceId = '', this.mode = RideMode.any});
+  const RideBookingScreen({
+    super.key,
+    this.referenceId = '',
+    this.mode = RideMode.any,
+    this.forSomeoneElse = false,
+  });
+
+  final bool forSomeoneElse;
 
   static const String screenKey = 'ride-booking-screen';
 
@@ -48,6 +57,16 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   /// «الحجز لشخص آخر» — off by default, so a normal booking is unchanged.
   bool _forSomeoneElse = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _forSomeoneElse = widget.forSomeoneElse;
+  }
+
+  /// «موعد الرحلة» — now by default; «لاحقًا» stores `requests.scheduled_at`.
+  bool _scheduleLater = false;
+  DateTime? _scheduledAt;
+
   late RideMode _mode = widget.mode;
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _guestNameController = TextEditingController();
@@ -59,11 +78,6 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     _guestNameController.dispose();
     _guestPhoneController.dispose();
     super.dispose();
-  }
-
-  @override
-  void initState() {
-    super.initState();
   }
 
   void _setMode(RideMode mode) {
@@ -93,9 +107,14 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideTier? tier = ref.watch(bookingModeTierProvider(_mode));
     final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
+    final List<RideVehicle> modeVehicles = ref.watch(bookingModeVehiclesProvider(_mode));
+    final bool hasInterVehicles =
+        ref.watch(bookingModeVehiclesProvider(RideMode.inter)).isNotEmpty;
+    final bool scheduleReady = !_scheduleLater || _scheduledAt != null;
     final bool canOrder = draft.hasRoute &&
         draft.paymentMethod != null &&
         vehicle != null &&
+        scheduleReady &&
         (!isGuest ||
             (_guestNameController.text.trim().isNotEmpty &&
                 _guestPhoneController.text.trim().isNotEmpty));
@@ -122,7 +141,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                 children: <Widget>[
                   Stack(
                     children: <Widget>[
-                      RideMap(from: draft.from, to: draft.to, height: 220),
+                      RideMap(from: draft.from, to: draft.to, height: 220, interactive: true),
                       Positioned(
                         bottom: AppSpacing.s12,
                         right: AppSpacing.s12,
@@ -139,14 +158,32 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   AppSpacing.h12,
                   _ModeToggle(
                     mode: _mode,
+                    showInter: hasInterVehicles,
                     onChanged: _setMode,
                   ),
                   AppSpacing.h16,
                   _RouteCard(
                     from: draft.from,
                     to: draft.to,
+                    stops: draft.stops,
                     onPickFrom: () => _pick(isFrom: true),
                     onPickTo: () => _pick(isFrom: false),
+                    onSwap: _swapRoute,
+                    onAddStop: _addStop,
+                    onEditStop: _editStop,
+                    onRemoveStop: _removeStop,
+                  ),
+                  _QuickPlacesRow(onSelected: _applySavedPlace),
+                  AppSpacing.h12,
+                  _ScheduleCard(
+                    later: _scheduleLater,
+                    scheduledAt: _scheduledAt,
+                    onNow: () => setState(() {
+                      _scheduleLater = false;
+                      _scheduledAt = null;
+                    }),
+                    onLater: () => setState(() => _scheduleLater = true),
+                    onPick: _pickSchedule,
                   ),
                   AppSpacing.h12,
                   TextField(
@@ -170,13 +207,6 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     ),
                   ),
                   AppSpacing.h12,
-                  _GuestSection(
-                    enabled: _forSomeoneElse,
-                    nameController: _guestNameController,
-                    phoneController: _guestPhoneController,
-                    onToggle: (bool value) => setState(() => _forSomeoneElse = value),
-                    onPickContact: _pickGuestContact,
-                  ),
                   AppSpacing.h12,
                   FemaleCaptainBanner(
                     from: draft.from,
@@ -200,7 +230,18 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     ),
                   ],
                   AppSpacing.h16,
-                  if (tier != null) _VehicleSelectorHorizontal(mode: _mode),
+                  if (tier != null && modeVehicles.isEmpty)
+                    AppCard(
+                      key: const ValueKey<String>('ride-no-vehicles'),
+                      color: AppColors.primarySoft,
+                      borderColor: AppColors.primarySoft,
+                      child: Text(
+                        context.l10n.t('rideNoVehicles'),
+                        style: AppTextStyles.body13(AppColors.textPrimary),
+                      ),
+                    ),
+                  if (tier != null && modeVehicles.isNotEmpty)
+                    _VehicleSelectorHorizontal(mode: _mode),
                   if (tier != null) AppSpacing.h16,
                   AppSpacing.h16,
                   _CompactPaymentRow(),
@@ -216,6 +257,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               quote: quote,
               enabled: canOrder,
               loading: _submitting,
+              scheduled: _scheduleLater && _scheduledAt != null,
               hint: _ctaHint(draft),
               onPressed: canOrder ? _submit : null,
             ),
@@ -228,7 +270,95 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   String? _ctaHint(RideBookingState draft) {
     if (!draft.hasRoute) return context.l10n.t('ridePickDestination');
     if (draft.paymentMethod == null) return context.l10n.t('ridePickPayment');
+    if (_scheduleLater && _scheduledAt == null) {
+      return context.l10n.t('rideScheduleHint');
+    }
     return null;
+  }
+
+  void _swapRoute() {
+    final RideBookingState draft = ref.read(rideBookingProvider);
+    final RideBookingController controller = ref.read(rideBookingProvider.notifier);
+    controller.setFrom(draft.to);
+    controller.setTo(draft.from);
+  }
+
+  Future<void> _addStop() async {
+    final RideBookingState draft = ref.read(rideBookingProvider);
+    final RidePlace origin = draft.stops.isEmpty ? draft.to : draft.stops.last;
+    final RidePlace? place = await showRideLocationPicker(
+      context,
+      title: 'إضافة وجهة',
+      mode: switch (_mode) {
+        RideMode.any => LocationPickerMode.any,
+        RideMode.intra => LocationPickerMode.intra,
+        RideMode.inter => LocationPickerMode.inter,
+      },
+      origin: origin.isEmpty ? null : origin,
+    );
+    if (place == null || !mounted) return;
+    ref.read(rideBookingProvider.notifier).addStop(place);
+  }
+
+  Future<void> _editStop(int index) async {
+    final RideBookingState draft = ref.read(rideBookingProvider);
+    if (index < 0 || index >= draft.stops.length) return;
+    final RidePlace? place = await showRideLocationPicker(
+      context,
+      title: 'تعديل الوجهة',
+      mode: switch (_mode) {
+        RideMode.any => LocationPickerMode.any,
+        RideMode.intra => LocationPickerMode.intra,
+        RideMode.inter => LocationPickerMode.inter,
+      },
+      origin: draft.stops[index],
+    );
+    if (place == null || !mounted) return;
+    ref.read(rideBookingProvider.notifier).setStop(index, place);
+  }
+
+  void _removeStop(int index) {
+    ref.read(rideBookingProvider.notifier).removeStop(index);
+  }
+
+  void _applySavedPlace(SavedPlace place) {
+    ref.read(rideBookingProvider.notifier).setTo(
+          RidePlace(
+            label: place.address.trim().isEmpty ? place.label : place.address,
+            lat: place.lat,
+            lng: place.lng,
+          ),
+        );
+  }
+
+  /// «موعد الرحلة»: date + time pickers, at least 10 minutes ahead.
+  Future<void> _pickSchedule() async {
+    final DateTime now = DateTime.now();
+    final DateTime initial = _scheduledAt ?? now.add(const Duration(minutes: 30));
+    final DateTime? date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 30)),
+    );
+    if (date == null || !mounted) return;
+    final TimeOfDay? time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted) return;
+    final DateTime chosen =
+        DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (chosen.isBefore(now.add(const Duration(minutes: 10)))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ride-schedule-error'),
+          content: Text(context.l10n.t('rideScheduleInvalid')),
+        ),
+      );
+      return;
+    }
+    setState(() => _scheduledAt = chosen);
   }
 
   Future<void> _centerOnMyLocation(BuildContext context, WidgetRef ref) async {
@@ -315,6 +445,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
             RideBookingDraft(
               from: draft.from,
               to: draft.to,
+              stops: draft.stops,
               vehicleKey: vehicle.key,
               vehicleLabel: vehicle.label,
               paymentMethod: draft.paymentMethod ?? 'cash',
@@ -324,6 +455,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   : _notesController.text.trim(),
               guestName: forSomeoneElse ? guestName : null,
               guestPhone: forSomeoneElse ? guestPhone : null,
+              scheduledAt: _scheduleLater ? _scheduledAt : null,
             ),
           );
       if (!mounted) return;
@@ -331,7 +463,11 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       _notesController.clear();
       _guestNameController.clear();
       _guestPhoneController.clear();
-      setState(() => _forSomeoneElse = false);
+      setState(() {
+        _forSomeoneElse = false;
+        _scheduleLater = false;
+        _scheduledAt = null;
+      });
       await context.pushRideTracking(ride.id);
     } catch (error) {
       if (!mounted) return;
@@ -430,17 +566,28 @@ class _RouteCard extends StatelessWidget {
   const _RouteCard({
     required this.from,
     required this.to,
+    required this.stops,
     required this.onPickFrom,
     required this.onPickTo,
+    required this.onSwap,
+    required this.onAddStop,
+    required this.onEditStop,
+    required this.onRemoveStop,
   });
 
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final VoidCallback onPickFrom;
   final VoidCallback onPickTo;
+  final VoidCallback onSwap;
+  final VoidCallback onAddStop;
+  final ValueChanged<int> onEditStop;
+  final ValueChanged<int> onRemoveStop;
 
   @override
   Widget build(BuildContext context) {
+    final bool canSwap = !from.isEmpty || !to.isEmpty;
     return AppCard(
       semanticLabel: context.l10n.t('rideRoute'),
       child: Column(
@@ -453,7 +600,55 @@ class _RouteCard extends StatelessWidget {
             hint: context.l10n.t('rideSetPickup'),
             onTap: onPickFrom,
           ),
-          const Divider(height: AppSpacing.s20),
+          for (int i = 0; i < stops.length; i++) ...<Widget>[
+            const Divider(height: AppSpacing.s20),
+            _PlaceRow(
+              fieldKey: 'ride-stop-field-$i',
+              icon: Icons.pin_drop_rounded,
+              label: 'وجهة ${i + 2}',
+              value: stops[i].label,
+              hint: 'اختر وجهة',
+              onTap: () => onEditStop(i),
+              trailing: IconButton(
+                key: ValueKey<String>('ride-remove-stop-$i'),
+                icon: const Icon(Icons.close_rounded, size: 16),
+                onPressed: () => onRemoveStop(i),
+              ),
+            ),
+          ],
+          Row(
+            children: <Widget>[
+              const Expanded(child: Divider(height: AppSpacing.s20)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: const ValueKey<String>('ride-swap-route'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: canSwap ? onSwap : null,
+                    child: Tooltip(
+                      message: context.l10n.t('rideSwapRoute'),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.swap_vert_rounded,
+                          size: 20,
+                          color: canSwap ? AppColors.primary : AppColors.textTertiary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Expanded(child: Divider(height: AppSpacing.s20)),
+            ],
+          ),
           _PlaceRow(
             fieldKey: 'ride-to-field',
             icon: Icons.place_rounded,
@@ -462,7 +657,224 @@ class _RouteCard extends StatelessWidget {
             hint: context.l10n.t('rideSetDropoff'),
             onTap: onPickTo,
           ),
+          AppSpacing.h8,
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('ride-add-stop'),
+              onPressed: to.isEmpty ? null : onAddStop,
+              icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+              label: const Text('إضافة وجهة أخرى'),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// «الأماكن المحفوظة» — one tap sets the destination (المنزل، العمل…).
+class _QuickPlacesRow extends ConsumerWidget {
+  const _QuickPlacesRow({required this.onSelected});
+
+  final ValueChanged<SavedPlace> onSelected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<SavedPlace> places =
+        ref.watch(savedPlacesProvider).valueOrNull ?? const <SavedPlace>[];
+    if (places.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            context.l10n.t('rideSavedPlaces'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: places.length,
+              separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.s8),
+              itemBuilder: (BuildContext context, int index) {
+                final SavedPlace place = places[index];
+                final IconData icon = place.label == SavedPlacesService.homeLabel
+                    ? Icons.home_rounded
+                    : place.label == SavedPlacesService.workLabel
+                        ? Icons.work_rounded
+                        : Icons.bookmark_rounded;
+                return Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: ValueKey<String>('ride-saved-place-$index'),
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => onSelected(place),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(icon, size: 16, color: AppColors.primary),
+                          const SizedBox(width: 6),
+                          Text(
+                            place.label,
+                            style: AppTextStyles.caption11(AppColors.primaryDeep)
+                                .copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «موعد الرحلة» — now or scheduled for later (Uber/Careem pattern).
+class _ScheduleCard extends StatelessWidget {
+  const _ScheduleCard({
+    required this.later,
+    required this.scheduledAt,
+    required this.onNow,
+    required this.onLater,
+    required this.onPick,
+  });
+
+  final bool later;
+  final DateTime? scheduledAt;
+  final VoidCallback onNow;
+  final VoidCallback onLater;
+  final VoidCallback onPick;
+
+  static String _two(int value) => value.toString().padLeft(2, '0');
+
+  static String formatWhen(DateTime value) =>
+      '${value.year}/${_two(value.month)}/${_two(value.day)} - '
+      '${_two(value.hour)}:${_two(value.minute)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final DateTime? at = scheduledAt;
+    return AppCard(
+      semanticLabel: context.l10n.t('rideScheduleTitle'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.event_available_rounded, size: 18, color: AppColors.primary),
+              AppSpacing.w8,
+              Text(
+                context.l10n.t('rideScheduleTitle'),
+                style: AppTextStyles.h4(AppColors.textPrimary),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _ScheduleChip(
+                  chipKey: 'ride-schedule-now',
+                  label: context.l10n.t('rideScheduleNow'),
+                  icon: Icons.bolt_rounded,
+                  selected: !later,
+                  onTap: onNow,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: _ScheduleChip(
+                  chipKey: 'ride-schedule-later',
+                  label: context.l10n.t('rideScheduleLater'),
+                  icon: Icons.schedule_rounded,
+                  selected: later,
+                  onTap: onLater,
+                ),
+              ),
+            ],
+          ),
+          if (later) ...<Widget>[
+            const SizedBox(height: AppSpacing.s8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey<String>('ride-schedule-pick'),
+                onPressed: onPick,
+                icon: const Icon(Icons.edit_calendar_rounded, size: 18),
+                label: Text(
+                  at == null
+                      ? context.l10n.t('rideSchedulePick')
+                      : context.l10n.t('rideScheduleLabel', <String, Object?>{
+                          'when': formatWhen(at),
+                        }),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ScheduleChip extends StatelessWidget {
+  const _ScheduleChip({
+    required this.chipKey,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String chipKey;
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        key: ValueKey<String>(chipKey),
+        borderRadius: AppRadius.mdAll,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : AppColors.surfaceMuted,
+            borderRadius: AppRadius.mdAll,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: 18, color: selected ? Colors.white : AppColors.textSecondary),
+              AppSpacing.w8,
+              Text(
+                label,
+                style: AppTextStyles.body13(selected ? Colors.white : AppColors.textPrimary),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -476,6 +888,7 @@ class _PlaceRow extends StatelessWidget {
     required this.value,
     required this.hint,
     required this.onTap,
+    this.trailing,
   });
 
   final String fieldKey;
@@ -484,6 +897,7 @@ class _PlaceRow extends StatelessWidget {
   final String value;
   final String hint;
   final VoidCallback onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -512,6 +926,7 @@ class _PlaceRow extends StatelessWidget {
                 ),
               ),
             ),
+            if (trailing != null) trailing!,
             const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
           ],
         ),
@@ -521,10 +936,11 @@ class _PlaceRow extends StatelessWidget {
 }
 
 class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({required this.mode, required this.onChanged});
+  const _ModeToggle({required this.mode, required this.onChanged, this.showInter = true});
 
   final RideMode mode;
   final ValueChanged<RideMode> onChanged;
+  final bool showInter;
 
   @override
   Widget build(BuildContext context) {
@@ -537,20 +953,22 @@ class _ModeToggle extends StatelessWidget {
               key: const ValueKey<String>('ride-mode-intra'),
               label: 'داخل المدينة',
               icon: Icons.location_city_rounded,
-              selected: mode != RideMode.inter,
+              selected: mode != RideMode.inter || !showInter,
               onTap: () => onChanged(RideMode.intra),
             ),
           ),
-          AppSpacing.w8,
-          Expanded(
-            child: _ModeChip(
-              key: const ValueKey<String>('ride-mode-inter'),
-              label: 'خارج المدينة',
-              icon: Icons.add_road_rounded,
-              selected: mode == RideMode.inter,
-              onTap: () => onChanged(RideMode.inter),
+          if (showInter) ...<Widget>[
+            AppSpacing.w8,
+            Expanded(
+              child: _ModeChip(
+                key: const ValueKey<String>('ride-mode-inter'),
+                label: 'خارج المدينة',
+                icon: Icons.add_road_rounded,
+                selected: mode == RideMode.inter,
+                onTap: () => onChanged(RideMode.inter),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -636,7 +1054,7 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
               width: 110,
               padding: EdgeInsets.all(AppSpacing.s12),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary.withOpacity(0.08) : AppColors.surface,
+                color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : AppColors.surface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isSelected ? AppColors.primary : AppColors.border,
@@ -750,6 +1168,13 @@ class _PriceCard extends StatelessWidget {
             null,
           ),
           _line(context, context.l10n.t('rideServiceFee'), quote.serviceFee),
+          _line(
+            context,
+            context.l10n.t('rideTripDuration', <String, Object?>{
+              'minutes': GeoMath.estimateMinutes(quote.distanceKm).toStringAsFixed(0),
+            }),
+            null,
+          ),
           const Divider(height: AppSpacing.s20),
           Row(
             children: <Widget>[
@@ -797,6 +1222,7 @@ class _StickyCta extends StatelessWidget {
     required this.loading,
     required this.hint,
     required this.onPressed,
+    this.scheduled = false,
   });
 
   final RideQuote? quote;
@@ -804,14 +1230,17 @@ class _StickyCta extends StatelessWidget {
   final bool loading;
   final String? hint;
   final VoidCallback? onPressed;
+  final bool scheduled;
 
   @override
   Widget build(BuildContext context) {
     final RideQuote? current = quote;
     final String? hintText = hint;
+    final String actionLabel = context.l10n
+        .t(scheduled ? 'rideScheduleCta' : 'bookRide');
     final String label = current == null
-        ? (hintText ?? context.l10n.t('bookRide'))
-        : '${context.l10n.t('bookRide')} · ${current.total.toStringAsFixed(0)} ${context.l10n.t('egp')}';
+        ? (hintText ?? actionLabel)
+        : '$actionLabel · ${current.total.toStringAsFixed(0)} ${context.l10n.t('egp')}';
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(

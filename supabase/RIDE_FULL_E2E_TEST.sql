@@ -707,6 +707,12 @@ begin
       || ' total_active=' || (select count(*) from public.payment_methods where active)
   );
 
+  insert into e2e_results values (
+    'P6.06 advance_trip honors require_ride_pin toggle',
+    (select prosrc from pg_proc where proname='advance_trip') like '%safety_snapshot->>''require_ride_pin''%',
+    'advance_trip prosrc'
+  );
+
   select not has_function_privilege(
            'anon', 'public.advance_trip(uuid, public.trip_status)', 'execute'
          )

@@ -34,6 +34,47 @@ Future<PhonebookContact?> showPhonebookPicker(
   BuildContext context, {
   PhonebookService service = const PhonebookService(),
 }) async {
+  // Browser without the Contact Picker API (or an unsupported platform):
+  // never strand the rider on a permission dialog that can open nothing.
+  if (!service.isSupported) {
+    await _showMessage(
+      context,
+      dialogKey: 'phonebook-unavailable-dialog',
+      titleKey: 'phonebook_unavailable_title',
+      messageKey: 'phonebook_unavailable_message',
+    );
+    return null;
+  }
+
+  // Web: the browser opens the phone's contact list itself and returns the
+  // one contact the rider chose. No permission dialog is needed.
+  if (!service.listsAllContacts) {
+    try {
+      final List<PhonebookContact> picked = await service.loadContacts();
+      return picked.isEmpty ? null : picked.first;
+    } on PhonebookUnavailable {
+      if (context.mounted) {
+        await _showMessage(
+          context,
+          dialogKey: 'phonebook-unavailable-dialog',
+          titleKey: 'phonebook_unavailable_title',
+          messageKey: 'phonebook_unavailable_message',
+        );
+      }
+      return null;
+    } catch (_) {
+      if (context.mounted) {
+        await _showMessage(
+          context,
+          dialogKey: 'phonebook-error-dialog',
+          titleKey: 'phonebook_error_title',
+          messageKey: 'phonebook_error_message',
+        );
+      }
+      return null;
+    }
+  }
+
   bool granted = await _isGranted(service);
   if (!context.mounted) return null;
 
@@ -56,28 +97,30 @@ Future<PhonebookContact?> showPhonebookPicker(
   _refusedAfterSettings = false;
 
   List<PhonebookContact> contacts = const <PhonebookContact>[];
+  bool failed = false;
   try {
     contacts = await service.loadContacts();
   } catch (_) {
-    contacts = const <PhonebookContact>[];
+    failed = true;
   }
   if (!context.mounted) return null;
 
+  if (failed) {
+    await _showMessage(
+      context,
+      dialogKey: 'phonebook-error-dialog',
+      titleKey: 'phonebook_error_title',
+      messageKey: 'phonebook_error_message',
+    );
+    return null;
+  }
+
   if (contacts.isEmpty) {
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        key: const ValueKey<String>('phonebook-empty-dialog'),
-        title: Text(UxStrings.of(context, 'phonebook_title')),
-        content: Text(UxStrings.of(context, 'phonebook_empty')),
-        actions: <Widget>[
-          TextButton(
-            key: const ValueKey<String>('phonebook-empty-close'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('حسناً'),
-          ),
-        ],
-      ),
+    await _showMessage(
+      context,
+      dialogKey: 'phonebook-empty-dialog',
+      titleKey: 'phonebook_title',
+      messageKey: 'phonebook_empty',
     );
     return null;
   }
@@ -87,6 +130,31 @@ Future<PhonebookContact?> showPhonebookPicker(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (BuildContext sheetContext) => _PhonebookSheet(contacts: contacts),
+  );
+}
+
+/// One-tap explanation with a single «حسنًا» button (unavailable / empty /
+/// failed phonebook). The dialog under the picker keeps the manual fields.
+Future<void> _showMessage(
+  BuildContext context, {
+  required String dialogKey,
+  required String titleKey,
+  required String messageKey,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      key: ValueKey<String>(dialogKey),
+      title: Text(UxStrings.of(context, titleKey)),
+      content: Text(UxStrings.of(context, messageKey)),
+      actions: <Widget>[
+        TextButton(
+          key: const ValueKey<String>('phonebook-message-close'),
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(UxStrings.of(context, 'phonebook_ok')),
+        ),
+      ],
+    ),
   );
 }
 

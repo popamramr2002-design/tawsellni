@@ -20,6 +20,7 @@ class AppUser {
     this.nationality,
     this.birthDate,
     this.gender,
+    this.genderVerified = false,
     this.rating = 5,
     this.ratingsCount = 0,
     this.status = 'active',
@@ -37,6 +38,9 @@ class AppUser {
 
   /// `male` | `female` | `null` (unknown — `users.gender`, migration 0032).
   final String? gender;
+
+  /// True after an admin approves the national-ID gender verification.
+  final bool genderVerified;
 
   final double rating;
   final int ratingsCount;
@@ -61,6 +65,7 @@ class AppUser {
         nationality: Json.strOrNull(map['nationality']),
         birthDate: Json.dateOrNull(map['birth_date']),
         gender: Json.strOrNull(map['gender']),
+        genderVerified: Json.boolean(map['gender_verified']),
         rating: Json.dbl(map['rating'], 5),
         ratingsCount: Json.integer(map['ratings_count']),
         status: Json.str(map['status'], 'active'),
@@ -77,6 +82,7 @@ class AppUser {
         'nationality': nationality,
         'birth_date': birthDate?.toIso8601String().split('T').first,
         'gender': gender,
+        'gender_verified': genderVerified,
         'rating': rating,
         'ratings_count': ratingsCount,
         'status': status,
@@ -91,6 +97,7 @@ class AppUser {
     String? nationality,
     DateTime? birthDate,
     String? gender,
+    bool? genderVerified,
     String? lastOtpChannel,
     String? status,
     bool? roleSelected,
@@ -104,6 +111,7 @@ class AppUser {
         nationality: nationality ?? this.nationality,
         birthDate: birthDate ?? this.birthDate,
         gender: gender ?? this.gender,
+        genderVerified: genderVerified ?? this.genderVerified,
         rating: rating,
         ratingsCount: ratingsCount,
         status: status ?? this.status,

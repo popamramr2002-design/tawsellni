@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/supabase_providers.dart';
 import '../../data/auth_repository.dart';
+import '../../data/gender_verification_repository.dart';
 import '../../domain/entities/app_user.dart';
 
 final Provider<AuthRepository> authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -70,14 +71,22 @@ class AuthController extends AsyncNotifier<AppUser?> {
     String? nationality,
     DateTime? birthDate,
     String? photoUrl,
+    String? gender,
   }) async {
     final AppUser user = await _repo.updateProfile(
       name: name,
       nationality: nationality,
       birthDate: birthDate,
       photoUrl: photoUrl,
+      gender: gender,
     );
     state = AsyncData<AppUser?>(user);
+  }
+
+  /// Reloads the profile after a verification RPC changed `users`.
+  Future<void> refreshProfile() async {
+    final AppUser? user = await _repo.refreshProfile();
+    if (user != null) state = AsyncData<AppUser?>(user);
   }
 
   Future<void> signOut() async {
@@ -98,6 +107,15 @@ final AsyncNotifierProvider<AuthController, AppUser?> authControllerProvider =
 /// Synchronous convenience view of the signed-in user.
 final Provider<AppUser?> currentUserProvider = Provider<AppUser?>((ref) {
   return ref.watch(authControllerProvider).valueOrNull;
+});
+
+final Provider<GenderVerificationRepository> genderVerificationRepositoryProvider =
+    Provider<GenderVerificationRepository>((ref) {
+  return GenderVerificationRepository(
+    client: ref.watch(supabaseClientProvider),
+    demo: ref.watch(demoModeProvider),
+    userId: ref.watch(currentUserProvider)?.id,
+  );
 });
 
 

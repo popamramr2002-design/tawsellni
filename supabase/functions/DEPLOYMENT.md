@@ -44,6 +44,7 @@ supabase secrets unset KEY   # remove one
 | `validate-pin` | **none** | reads `requests` with the injected service role; no provider call |
 | `trigger-sos` | **none today** | messaging is `console.log` only (DEBT-007). When real delivery lands it will read `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_PHONE` |
 | `share-ride` | `PUBLIC_TRACK_BASE_URL` *(optional)* | defaults to `https://tawsellni.app`; same Twilio plan as `trigger-sos` for delivery |
+| `forager-company-lookup` | `FORAGER_API_KEY`, `FORAGER_ACCOUNT_ID` | server-side only; the key goes in the `X-API-KEY` header and the account ID in the path. Each successful lookup spends 1 Forager credit. Copy the account ID from the Forager Profile page (`https://app.forager.ai/profile`). |
 
 Never commit a secret, never put one in `config.toml`, and never print one in a
 terminal that is being recorded. Rotating `OTP_PEPPER` invalidates every code in
@@ -64,6 +65,7 @@ supabase functions deploy trigger-sos  --project-ref <REF>
 supabase functions deploy share-ride   --project-ref <REF>
 supabase functions deploy request-otp  --project-ref <REF>
 supabase functions deploy verify-otp   --project-ref <REF>
+supabase functions deploy forager-company-lookup --project-ref <REF>
 
 # what is live
 supabase functions list --project-ref <REF>
@@ -78,9 +80,9 @@ verify_jwt = false      # called before a session exists
 verify_jwt = false
 ```
 
-`validate-pin`, `trigger-sos` and `share-ride` keep the default
-(`verify_jwt = true`), so every call must carry a real user access token — the
-anon key alone is not enough for a signed-out client.
+`validate-pin`, `trigger-sos`, `share-ride` and `forager-company-lookup` keep the
+default (`verify_jwt = true`), so every call must carry a real user access token
+— the anon key alone is not enough for a signed-out client.
 
 Deploying is idempotent: the CLI uploads `index.ts` (+ `deno.json`) and bumps
 `VERSION`. A deploy does **not** restart the database and does not touch data.
@@ -154,7 +156,43 @@ curl -s -X POST "$BASE/trigger-sos" \
 `rider-test`); `admins_notified` counts `users.role = 'admin'` rows that received
 a `notifications` entry.
 
-### 4.4 Error paths (no ride needed)
+### 4.4 `forager-company-lookup` (mocked test only so far)
+
+The function calls the public company lookup on the official Forager host,
+`POST https://api-v2.forager.ai/api/{account_id}/datastorage/website_detail_lookup/`,
+with the `X-API-KEY` header. Both settings come from the server-side environment
+only:
+
+```ts
+const accountId = Deno.env.get('FORAGER_ACCOUNT_ID'); // Forager Profile page
+const apiKey = Deno.env.get('FORAGER_API_KEY');        // secret, never logged
+headers: { 'X-API-KEY': apiKey ?? '', 'Content-Type': 'application/json' }
+```
+
+The Forager Website Details Lookup spends **1 credit** per successful call (no
+credits when no website matches). The local test mocks the Forager response and
+makes no network call:
+
+```bash
+cd supabase/functions/forager-company-lookup && deno task test
+```
+
+```bash
+# live call — run only after the owner approves this exact domain
+curl -s -X POST "$BASE/forager-company-lookup" \
+  -H "apikey: $ANON_KEY" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"domain":"example.com"}'
+# 200 {"ok":true,"company":{"id":…,"domain":"example.com","tranco_rank":…,
+#      "similarweb_rank":…,"similarweb_traffic":…,"technologies":[…]}}
+```
+
+Error replies: `422 invalid_domain`, `400 invalid_json`, `503 not_configured`
+(`FORAGER_API_KEY` or `FORAGER_ACCOUNT_ID` missing), `404 not_found`,
+`502 auth_failed` (401), `502 account_forbidden` (403), `402 no_credits`,
+`429 rate_limited`, `504 timeout`. The key is never echoed in a reply or log.
+
+### 4.5 Error paths (no ride needed)
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST "$BASE/validate-pin" \
@@ -246,6 +284,7 @@ supabase functions logs validate-pin --project-ref <REF>
 | `validate-pin` | ✅ | ✅ | ✅ 8 tests | ✅ v2 |
 | `trigger-sos` | ✅ | ✅ | ✅ 6 tests | ✅ v3 |
 | `share-ride` | ✅ | ✅ | ✅ 8 tests | ✅ v3 |
+| `forager-company-lookup` | ✅ | ✅ | ✅ 11 tests (mocked) | not deployed |
 
 `deno test` in each of the three folders: **22 passed, 0 failed** (2026-11-26).
 

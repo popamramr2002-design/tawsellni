@@ -40,6 +40,7 @@ export type ServiceForm = {
   name_en: string;
   icon: string;
   image_url: string;
+  image_position: string;
   description: string;
   category: string;
   provider_type: string;
@@ -61,6 +62,7 @@ const schema = z.object({
   name_en: z.string().trim().min(2, 'الاسم الإنجليزي مطلوب'),
   icon: z.string().min(1, 'اختر أيقونة'),
   image_url: z.string(),
+  image_position: z.string(),
   description: z.string().max(500, 'الحد الأقصى ٥٠٠ حرف'),
   category: z.string().min(1),
   provider_type: z.string().min(1),
@@ -79,6 +81,7 @@ const EMPTY: ServiceForm = {
   name_en: '',
   icon: 'grid_view',
   image_url: '',
+  image_position: 'background',
   description: '',
   category: 'mobility',
   provider_type: 'captain',
@@ -97,6 +100,7 @@ const toForm = (row: Record<string, unknown>): ServiceForm => ({
   name_en: String(row.name_en ?? ''),
   icon: String(row.icon ?? 'grid_view'),
   image_url: String(row.image_url ?? ''),
+  image_position: String(row.image_position ?? 'background'),
   description: String(row.description ?? ''),
   category: String(row.category ?? 'mobility'),
   provider_type: String(row.provider_type ?? 'captain'),
@@ -134,7 +138,7 @@ function ServiceEditScreen() {
       const { data: row, error: readError } = await sb
       .from('services')
       .select(
-        'id, code, name_ar, name_en, icon, image_url, description, category, provider_type, requester_type, pricing_model, requires_tracking, requires_approval, color_theme, sort_order, active',
+        'id, code, name_ar, name_en, icon, image_url, image_position, description, category, provider_type, requester_type, pricing_model, requires_tracking, requires_approval, color_theme, sort_order, active',
       )
       .eq('id', id)
       .maybeSingle();
@@ -183,6 +187,7 @@ function ServiceEditScreen() {
         name_en: form.name_en.trim(),
         icon: form.icon,
         image_url: form.image_url || null,
+        image_position: form.image_position || 'background',
         description: form.description.trim() || null,
         category: form.category,
         provider_type: form.provider_type,
@@ -368,6 +373,15 @@ function ServiceEditScreen() {
                   prefix="service"
                 />
               </div>
+              <Field label="موقع الصورة في البطاقة" error={errors.image_position?.message}>
+                <select className={inputCls} {...register('image_position')}>
+                  <option value="background">خلفية (Overlay)</option>
+                  <option value="top">أعلى</option>
+                  <option value="left">يسار</option>
+                  <option value="right">يمين</option>
+                  <option value="none">بدون صورة</option>
+                </select>
+              </Field>
             </div>
           </Panel>
 
