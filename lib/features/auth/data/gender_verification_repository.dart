@@ -91,15 +91,17 @@ class GenderVerificationRepository {
   Future<String> uploadIdImage({required XFile file, required String side}) async {
     if (_demo) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
-      return 'demo/gender-$side.jpg';
+      return 'demo/gender-$side.webp';
     }
     final Uint8List bytes = await compressor.compressForUpload(file);
-    final String path = '$_uid/gender-$side-${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final String ext = compressor.imageExtension(file);
+    final String mime = compressor.imageMimeType(file);
+    final String path = '$_uid/gender-$side-${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {
       await _db.storage.from('documents').uploadBinary(
             path,
             bytes,
-            fileOptions: const sb.FileOptions(contentType: 'image/jpeg', upsert: true),
+            fileOptions: sb.FileOptions(contentType: mime, upsert: true),
           );
       return path;
     } catch (error) {

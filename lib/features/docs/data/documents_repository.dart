@@ -72,12 +72,14 @@ class DocumentsRepository {
     if (bytes.lengthInBytes > maxBytes) {
       throw const AppException('حجم الصورة أكبر من 5 ميجابايت.', code: 'file_too_large');
     }
-    final String path = '$_uid/${kind.apiValue}-${side.name}-${DateTime.now().millisecondsSinceEpoch}.jpg';
+    final String ext = compressor.imageExtension(file);
+    final String mime = compressor.imageMimeType(file);
+    final String path = '$_uid/${kind.apiValue}-${side.name}-${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {
       await _db.storage.from('documents').uploadBinary(
             path,
             bytes,
-            fileOptions: const sb.FileOptions(contentType: 'image/jpeg', upsert: true),
+            fileOptions: sb.FileOptions(contentType: mime, upsert: true),
           );
       return path;
     } catch (error) {

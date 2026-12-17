@@ -68,10 +68,10 @@ void main() {
     expect(container.read(shipTierProvider), RideTier.intra);
     expect(find.text('داخل الحي'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ship-eta')), findsOneWidget);
-    for (final String key in <String>['bike', 'tuk_tuk', 'quarter_ton', 'half_ton']) {
+    for (final String key in <String>['car', 'quarter_ton', 'half_ton', 'truck']) {
       expect(find.byKey(ValueKey<String>('ship-vehicle-$key')), findsOneWidget);
     }
-    expect(find.byKey(const ValueKey<String>('ship-vehicle-dyna')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ship-vehicle-motorcycle')), findsNothing);
   });
 
   testWidgets('an inter route swaps to the four heavy vehicles',
@@ -83,10 +83,10 @@ void main() {
 
     expect(container.read(shipTierProvider), RideTier.inter);
     expect(find.text('بين الأحياء'), findsOneWidget);
-    for (final String key in <String>['quarter_ton', 'half_ton', 'dyna', 'trailer']) {
+    for (final String key in <String>['car', 'quarter_ton', 'half_ton', 'truck']) {
       expect(find.byKey(ValueKey<String>('ship-vehicle-$key')), findsOneWidget);
     }
-    expect(find.byKey(const ValueKey<String>('ship-vehicle-bike')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ship-vehicle-motorcycle')), findsNothing);
   });
 
   testWidgets('a travel route shows three long-haul vehicles',
@@ -98,8 +98,8 @@ void main() {
 
     expect(container.read(shipTierProvider), RideTier.travel);
     expect(find.text('بين المحافظات'), findsOneWidget);
-    expect(container.read(shipVehiclesProvider).length, 3);
-    expect(find.byKey(const ValueKey<String>('ship-vehicle-trailer')), findsOneWidget);
+    expect(container.read(shipVehiclesProvider).length, 4);
+    expect(find.byKey(const ValueKey<String>('ship-vehicle-truck')), findsOneWidget);
   });
 
   testWidgets('insurance and proof of delivery are on by default',
@@ -261,7 +261,7 @@ void main() {
     expect(find.text('ship-tracking-marker-demo-ship-1'), findsOneWidget);
     final Shipment created = repository.shipmentById('demo-ship-1')!;
     expect(created.status, ShipmentStatus.pending);
-    expect(created.vehicleKey, 'bike');
+    expect(created.vehicleKey, 'car');
     expect(created.paymentMethod, 'cash');
     expect(created.addOnKeys, containsAll(<String>['insurance', 'proof']));
     expect(container.read(shipBookingProvider).hasRoute, isFalse);

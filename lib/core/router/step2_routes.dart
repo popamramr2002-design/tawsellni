@@ -23,6 +23,7 @@ import '../../features/school/presentation/parent_chat_screen.dart';
 import '../../features/school/presentation/parent_dashboard_screen.dart';
 import '../../features/school/presentation/student_tracking_screen.dart';
 import '../../features/shipping/presentation/ship_tracking_screen.dart';
+import '../../features/shipping/presentation/delivery_agent_screen.dart';
 import '../../features/shipping/presentation/shipping_booking_screen.dart';
 import '../../features/wallet/presentation/withdraw_screen.dart';
 import 'routes.dart';
@@ -118,6 +119,21 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
       GoRoute(
         path: AppRoutes.ship,
         builder: (_, GoRouterState state) => ShippingBookingScreen(referenceId: routeReferenceId(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.deliveryAgent,
+        builder: (_, GoRouterState state) =>
+            DeliveryAgentScreen(referenceId: routeReferenceId(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.shipDelivery,
+        builder: (_, GoRouterState state) =>
+            DeliveryAgentScreen(referenceId: routeReferenceId(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.delivery,
+        builder: (_, GoRouterState state) =>
+            DeliveryAgentScreen(referenceId: routeReferenceId(state)),
       ),
       GoRoute(
         path: AppRoutes.shipTrackingPattern,

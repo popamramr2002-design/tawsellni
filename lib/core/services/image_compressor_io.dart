@@ -9,8 +9,9 @@ Future<Uint8List> compressImage(XFile file) async {
   try {
     final XFile? compressed = await FlutterImageCompress.compressAndGetFile(
       file.path,
-      '${Directory.systemTemp.path}/tawsellni-${DateTime.now().millisecondsSinceEpoch}.jpg',
-      quality: 70,
+      '${Directory.systemTemp.path}/tawsellni-${DateTime.now().millisecondsSinceEpoch}.webp',
+      format: CompressFormat.webp,
+      quality: 75,
       minWidth: 1600,
       minHeight: 1600,
     );
@@ -20,3 +21,7 @@ Future<Uint8List> compressImage(XFile file) async {
   }
   return file.readAsBytes();
 }
+
+String imageExtension(XFile file) => 'webp';
+
+String imageMimeType(XFile file) => 'image/webp';

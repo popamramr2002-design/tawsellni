@@ -113,6 +113,9 @@ abstract final class AppRoutes {
   // ---- Step 2: new shipping routes ----
   static const String ship = '/ship';
   static const String shipTrackingBase = '/ship/tracking';
+  static const String deliveryAgent = '/delivery-agent';
+  static const String shipDelivery = '/ship/delivery';
+  static const String delivery = '/delivery';
 
   // ---- Step 2: new grocery routes ----
   static const String grocery = '/grocery';
@@ -260,6 +263,9 @@ extension AppNavigation on BuildContext {
 
   Future<void> pushShip({String id = ''}) =>
       _push(AppRoutes.ship, ShipRouteArgs(id: id));
+
+  Future<void> pushDeliveryAgent({String id = ''}) =>
+      _push(AppRoutes.deliveryAgent, ShipRouteArgs(id: id));
 
   Future<void> pushRideTracking(String id) =>
       _push(AppRoutes.rideTracking(id), RideRouteArgs(id: id));

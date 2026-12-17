@@ -33,6 +33,36 @@ class ShipVehicle {
 class ShipVehicleCatalog {
   const ShipVehicleCatalog._();
 
+  static const ShipVehicle motorcycle = ShipVehicle(
+    key: 'motorcycle',
+    label: 'موتوسيكل',
+    description: 'طرود صغيرة ومستندات داخل المدينة',
+    icon: Icons.two_wheeler_rounded,
+    baseFare: 10,
+    perKm: 4,
+    maxWeightKg: 20,
+  );
+
+  static const ShipVehicle car = ShipVehicle(
+    key: 'car',
+    label: 'سيارة',
+    description: 'طرود متوسطة داخل وخارج المدينة',
+    icon: Icons.directions_car_rounded,
+    baseFare: 20,
+    perKm: 6,
+    maxWeightKg: 100,
+  );
+
+  static const ShipVehicle truck = ShipVehicle(
+    key: 'truck',
+    label: 'نقل',
+    description: 'حمولات ثقيلة وانتقالات',
+    icon: Icons.local_shipping_rounded,
+    baseFare: 80,
+    perKm: 16,
+    maxWeightKg: 5000,
+  );
+
   static const ShipVehicle bike = ShipVehicle(
     key: 'bike',
     label: 'دراجة',
@@ -105,6 +135,9 @@ class ShipVehicleCatalog {
       };
 
   static const Map<String, ShipVehicle> _all = <String, ShipVehicle>{
+    'motorcycle': motorcycle,
+    'car': car,
+    'truck': truck,
     'bike': bike,
     'tuk_tuk': tukTuk,
     'quarter_ton': quarterTon,
@@ -112,6 +145,26 @@ class ShipVehicleCatalog {
     'dyna': dyna,
     'trailer': trailer,
   };
+
+  /// Vehicles offered for the «مندوب توصيل» (within-city delivery agent) tab.
+  static const List<ShipVehicle> deliveryVehicles = <ShipVehicle>[
+    motorcycle,
+    car,
+  ];
+
+  /// Vehicles offered for the «شحن وطرود» (shipping & parcels) tab.
+  ///
+  /// Fixed set (not tier-dependent): the tier still drives pricing and add-ons,
+  /// but the shipping catalogue is the same for every route.
+  static const List<ShipVehicle> shippingVehicles = <ShipVehicle>[
+    car,
+    quarterTon,
+    halfTon,
+    truck,
+  ];
+
+  /// Backwards-compatible alias; ignores the tier on purpose.
+  static List<ShipVehicle> shippingForTier(RideTier tier) => shippingVehicles;
 
   static List<ShipVehicle> forTier(RideTier tier) => <ShipVehicle>[
         for (final String key in filterFor(tier))
@@ -124,6 +177,113 @@ class ShipVehicleCatalog {
       ];
 
   static ShipVehicle? byKey(String key) => _all[key];
+
+  /// Maps an admin-managed variant label (Arabic or English) to a catalog
+  /// vehicle. Returns `null` when the label does not match any known vehicle.
+  static ShipVehicle? fromVariantName(String name) {
+    final String n = _normalizeVariantName(name);
+    if (n.isEmpty) return null;
+    // Prefer an exact vehicle key (admin variants should be keys, not labels).
+    final ShipVehicle? exact = byKey(n);
+    if (exact != null) return exact;
+    // Exact common admin label (labels are not keys).
+    final String? aliasKey = _variantAliases[n];
+    if (aliasKey != null) {
+      final ShipVehicle? aliased = byKey(aliasKey);
+      if (aliased != null) return aliased;
+    }
+    // Fuzzy substring matching, most specific first.
+    if (n.contains('تروسيكل') ||
+        n.contains('توك') ||
+        n.contains('rickshaw') ||
+        n.contains('tuk')) {
+      return tukTuk;
+    }
+    if (n.contains('موتو') ||
+        n.contains('سكوتر') ||
+        n.contains('motorcycle') ||
+        n.contains('scooter')) {
+      return motorcycle;
+    }
+    if (n.contains('ربع')) return quarterTon;
+    if (n.contains('نص') || n.contains('نصف')) return halfTon;
+    if (n.contains('دينا') || n.contains('dyna')) return dyna;
+    if (n.contains('تريلا') || n.contains('trailer')) return trailer;
+    if (n.contains('شاحنة') ||
+        n.contains('truck') ||
+        n.contains('نقل')) {
+      return truck;
+    }
+    if (n.contains('مميز') ||
+        n.contains('premium') ||
+        n.contains('vip')) {
+      return car;
+    }
+    if (n.contains('ملاكي') ||
+        n.contains('سيارة') ||
+        n.contains('sedan') ||
+        n.contains('car')) {
+      return car;
+    }
+    if (n.contains('فان') || n.contains('van')) return car;
+    if (n.contains('دراجة') ||
+        n.contains('bike') ||
+        n.contains('bicycle')) {
+      return bike;
+    }
+    return null;
+  }
+
+  static String _normalizeVariantName(String name) {
+    String s = name.trim().toLowerCase();
+    s = s.replaceAll(RegExp(r'\s+'), ' ');
+    s = s.replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '');
+    s = s.replaceAll(RegExp(r'[أإآ]'), 'ا');
+    s = s.replaceAll('\u0640', '');
+    return s;
+  }
+
+  /// Common admin labels (Arabic or English) -> catalog vehicle key.
+  static const Map<String, String> _variantAliases = <String, String>{
+    'موتوسيكل': 'motorcycle',
+    'موتو': 'motorcycle',
+    'سكوتر': 'motorcycle',
+    'سيارة': 'car',
+    'ملاكي': 'car',
+    'مميز': 'car',
+    'فان': 'car',
+    'تروسيكل': 'tuk_tuk',
+    'توك توك': 'tuk_tuk',
+    'توك': 'tuk_tuk',
+    'دراجة': 'bike',
+    'ربع نقل': 'quarter_ton',
+    'ربع': 'quarter_ton',
+    'نص نقل': 'half_ton',
+    'نصف نقل': 'half_ton',
+    'نص': 'half_ton',
+    'نصف': 'half_ton',
+    'نقل': 'truck',
+    'شاحنة': 'truck',
+    'دينا': 'dyna',
+    'تريلا': 'trailer',
+    'motorcycle': 'motorcycle',
+    'scooter': 'motorcycle',
+    'car': 'car',
+    'sedan': 'car',
+    'van': 'car',
+    'tuk_tuk': 'tuk_tuk',
+    'tuktuk': 'tuk_tuk',
+    'tuk tuk': 'tuk_tuk',
+    'bike': 'bike',
+    'bicycle': 'bike',
+    'quarter_ton': 'quarter_ton',
+    'quarter': 'quarter_ton',
+    'half_ton': 'half_ton',
+    'half': 'half_ton',
+    'truck': 'truck',
+    'dyna': 'dyna',
+    'trailer': 'trailer',
+  };
 }
 
 /// A freight price broken into the lines the price card shows.

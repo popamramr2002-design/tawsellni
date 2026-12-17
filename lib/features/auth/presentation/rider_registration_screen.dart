@@ -1,11 +1,10 @@
-import "dart:typed_data";
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/utils/formatters.dart';
@@ -144,14 +143,16 @@ class _RiderRegistrationScreenState
     final String uid = client.auth.currentUser?.id ?? '';
     if (uid.isEmpty) return _avatarUrl;
     final Uint8List bytes = await compressor.compressForUpload(file);
+    final String ext = compressor.imageExtension(file);
+    final String mime = compressor.imageMimeType(file);
     final String path =
-        '$uid/avatar-${DateTime.now().millisecondsSinceEpoch}.jpg';
+        '$uid/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {
       await client.storage.from('avatars').uploadBinary(
             path,
             bytes,
-            fileOptions: const sb.FileOptions(
-              contentType: 'image/jpeg',
+            fileOptions: sb.FileOptions(
+              contentType: mime,
               upsert: true,
             ),
           );

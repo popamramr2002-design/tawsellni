@@ -5,6 +5,8 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/app_combo_box.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -20,7 +22,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   DateTime? _birthDate;
   bool _saving = false;
 
-  static const List<String> _nationalities = <String>['مصري', 'سوداني', 'سوري', 'يمني', 'ليبي', 'أخرى'];
+  static final List<String> _nationalities = <String>['مصري', 'سوداني', 'سوري', 'يمني', 'ليبي', 'أخرى'];
 
   @override
   void initState() {
@@ -73,13 +75,43 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             decoration: const InputDecoration(labelText: 'الاسم', prefixIcon: Icon(Icons.person_outline)),
           ),
           AppSpacing.h12,
-          DropdownButtonFormField<String>(
-            initialValue: _nationality,
-            decoration: const InputDecoration(labelText: 'الجنسية', prefixIcon: Icon(Icons.public_rounded)),
-            items: _nationalities
-                .map((String n) => DropdownMenuItem<String>(value: n, child: Text(n)))
-                .toList(),
+          AppComboBox<String>(
+            fieldKey: const ValueKey<String>('profile-nationality'),
+            label: context.l10n.t('nationalityLabel'),
+            prefixIcon: Icons.public_rounded,
+            items: _nationalities,
+            labelOf: (String n) => n,
+            value: _nationality,
             onChanged: (String? value) => setState(() => _nationality = value ?? 'مصري'),
+            onAddNew: (BuildContext ctx, String query) async {
+              final TextEditingController controller = TextEditingController(text: query);
+              final String? result = await showDialog<String>(
+                context: ctx,
+                builder: (BuildContext dialogContext) => AlertDialog(
+                  title: Text(ctx.l10n.t('comboAddNew')),
+                  content: TextField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: ctx.l10n.t('nationalityLabel'),
+                    ),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: Text(ctx.l10n.t('cancel')),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+                      child: Text(ctx.l10n.t('save')),
+                    ),
+                  ],
+                ),
+              );
+              controller.dispose();
+              if (result == null || result.isEmpty) return null;
+              return result;
+            },
           ),
           AppSpacing.h12,
           InkWell(

@@ -863,5 +863,19 @@
   "authEmailSignUpFailed": "Could not create the account. Check your data and try again.",
   "@authEmailSignUpFailed": {
     "description": "authEmailSignUpFailed"
-  }
+  },
+  "comboSearchHint": "Search…",
+  "comboAddNew": "+ Add new",
+  "comboNoResults": "No results",
+  "comboDuplicate": "This name already exists",
+  "comboClear": "Clear",
+  "phoneCall": "Call",
+  "phoneWhatsApp": "WhatsApp",
+  "dateToday": "Today",
+  "dateYesterday": "Yesterday",
+  "amountPlaceholder": "0",
+  "deliveryAgentTitle": "Delivery agent",
+  "shippingParcelsTitle": "Shipping & parcels",
+  "homeGreeting": "Hello {name}",
+  "homeSearchPlaceholder": "Where are you going today?"
 }

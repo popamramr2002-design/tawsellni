@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/demo/demo_store.dart';
+import '../../../core/services/image_compressor.dart' as compressor;
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/json_utils.dart';
 import '../domain/entities/manual_payment.dart';
@@ -179,7 +180,7 @@ class WalletRepository {
     required double amount,
     required String senderNumber,
     required Uint8List proofBytes,
-    String extension = 'jpg',
+    String extension = 'webp',
   }) async {
     final PaymentSettings settings = await this.settings();
     if (!settings.isEnabled(provider)) {
@@ -208,7 +209,7 @@ class WalletRepository {
       await _client!.storage.from('payment-proofs').uploadBinary(
             path,
             proofBytes,
-            fileOptions: const sb.FileOptions(upsert: false, contentType: 'image/jpeg'),
+            fileOptions: sb.FileOptions(upsert: false, contentType: compressor.mimeTypeForExtension(extension)),
           );
       final Map<String, dynamic> row = await _client
           .from('topup_requests')

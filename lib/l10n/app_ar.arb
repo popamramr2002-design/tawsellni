@@ -863,5 +863,19 @@
   "authEmailSignUpFailed": "تعذّر إنشاء الحساب. تحقّق من البيانات وحاول مرة أخرى.",
   "@authEmailSignUpFailed": {
     "description": "authEmailSignUpFailed"
-  }
+  },
+  "comboSearchHint": "ابحث…",
+  "comboAddNew": "+ إضافة جديد",
+  "comboNoResults": "لا نتائج",
+  "comboDuplicate": "هذا الاسم موجود مسبقًا",
+  "comboClear": "مسح",
+  "phoneCall": "اتصال",
+  "phoneWhatsApp": "واتساب",
+  "dateToday": "اليوم",
+  "dateYesterday": "أمس",
+  "amountPlaceholder": "0",
+  "deliveryAgentTitle": "مندوب توصيل",
+  "shippingParcelsTitle": "شحن وطرود",
+  "homeGreeting": "مرحباً {name}",
+  "homeSearchPlaceholder": "رايح فين النهارده؟"
 }

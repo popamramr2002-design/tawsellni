@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../features/auth/domain/entities/app_user.dart';
+import '../../../features/auth/presentation/providers/auth_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/map_canvas.dart';
@@ -69,12 +71,27 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ],
-      body: RefreshIndicator(
-        onRefresh: () => _reload(ref),
-        child: ListView(
-          padding: AppSpacing.page,
-          children: <Widget>[
-            const MapCanvas(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: AppSpacing.page,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _HomeGreeting(user: ref.watch(currentUserProvider)),
+                AppSpacing.h8,
+                _HomeSearchBar(onTap: () => context.push(AppRoutes.ride)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => _reload(ref),
+              child: ListView(
+                padding: AppSpacing.page,
+                children: <Widget>[
+                  const MapCanvas(
               key: ValueKey<String>('home-map'),
               height: 180,
               interactive: true,
@@ -176,6 +193,9 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
+    ),
+  ],
+  ),
       floatingActionButton: null,
     );
   }
@@ -192,6 +212,67 @@ class HomeScreen extends ConsumerWidget {
     } else {
       context.push(AppRoutes.platformService(service.code));
     }
+  }
+}
+
+/// AlDodii-style greeting header: "مساء الخير يا <name>".
+class _HomeGreeting extends StatelessWidget {
+  const _HomeGreeting({required this.user});
+
+  final AppUser? user;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final String name = (user?.name ?? '').trim();
+    final String greeting =
+        l10n.t('homeGreeting', <String, Object?>{'name': name}).trim();
+    return Text(
+      greeting,
+      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    );
+  }
+}
+
+/// AlDodii-style pill search bar.
+class _HomeSearchBar extends StatelessWidget {
+  const _HomeSearchBar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(28),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(28),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.search_rounded, color: AppColors.textSecondary),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  context.l10n.t('homeSearchPlaceholder'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

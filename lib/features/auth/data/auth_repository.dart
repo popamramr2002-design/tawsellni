@@ -209,16 +209,9 @@ class AuthRepository {
   }) async {
     if (_demo) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
-      final AppUser user = AppUser(
-        id: DemoStore.riderId,
-        phone: '',
-        email: email.trim(),
-        name: 'Demo User',
-        rating: 4.9,
-        ratingsCount: 34,
-      );
-      DemoStore.instance.sessionUser = user;
-      return user;
+      // Email confirmation is required before the first session, mirroring the
+      // secure production flow. The demo user signs in afterwards.
+      return null;
     }
     final sb.SupabaseClient client = _requireClient;
     try {

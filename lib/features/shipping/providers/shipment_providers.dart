@@ -292,12 +292,105 @@ final Provider<double> shipDistanceProvider = Provider<double>((ref) {
   return distanceKm(draft.from.asLocation, draft.to.asLocation);
 });
 
-/// Freight vehicles allowed for the current tier (empty before the tier exists).
+/// Which vehicle tab the booking form is on: «مندوب توصيل» or «شحن وطرود».
+final StateProvider<String> shipServiceModeProvider =
+    StateProvider<String>((ref) => 'shipping');
+
+/// Admin-managed variants for the freight service (safe read; empty on failure).
+final FutureProvider<List<String>> shipFreightVariantsProvider =
+    FutureProvider<List<String>>((ref) async {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null ||
+      !EnvironmentConfig.useBackend ||
+      AppConfig.demoMode) {
+    return const <String>[];
+  }
+  try {
+    final dynamic row = await client
+        .from('service_types')
+        .select('variants')
+        .eq('code', 'freight')
+        .maybeSingle();
+    if (row is Map) {
+      final dynamic v = row['variants'];
+      if (v is List) {
+        return <String>[for (final dynamic e in v) '$e'];
+      }
+    }
+  } catch (_) {
+    // Fall back to the catalog below.
+  }
+  return const <String>[];
+});
+
+/// Admin-managed variants for the inside-city service (safe read; empty on failure).
+///
+/// The delivery-agent tab offers within-city vehicles (motorcycle/car), so it
+/// reads the `inside_city` service's variants instead of `parcel`.
+final FutureProvider<List<String>> shipInsideCityVariantsProvider =
+    FutureProvider<List<String>>((ref) async {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null ||
+      !EnvironmentConfig.useBackend ||
+      AppConfig.demoMode) {
+    return const <String>[];
+  }
+  try {
+    final dynamic row = await client
+        .from('service_types')
+        .select('variants')
+        .eq('code', 'inside_city')
+        .maybeSingle();
+    if (row is Map) {
+      final dynamic v = row['variants'];
+      if (v is List) {
+        return <String>[for (final dynamic e in v) '$e'];
+      }
+    }
+  } catch (_) {
+    // Fall back to the catalog below.
+  }
+  return const <String>[];
+});
+
+/// Maps admin variant labels to catalog vehicles; `null` when none resolve.
+List<ShipVehicle>? mapAdminVariants(List<String>? variants) {
+  if (variants == null || variants.isEmpty) return null;
+  final List<ShipVehicle> mapped = <ShipVehicle>[];
+  for (final String v in variants) {
+    final ShipVehicle? vehicle = ShipVehicleCatalog.fromVariantName(v);
+    if (vehicle != null && !mapped.contains(vehicle)) {
+      mapped.add(vehicle);
+    }
+  }
+  return mapped.isEmpty ? null : mapped;
+}
+
+/// Maps admin variants to catalog vehicles; `null` when admin provides none.
+final Provider<List<ShipVehicle>?> shipAdminShippingVehiclesProvider =
+    Provider<List<ShipVehicle>?>((ref) {
+  return mapAdminVariants(ref.watch(shipFreightVariantsProvider).valueOrNull);
+});
+
+final Provider<List<ShipVehicle>?> shipAdminDeliveryVehiclesProvider =
+    Provider<List<ShipVehicle>?>((ref) {
+  return mapAdminVariants(ref.watch(shipInsideCityVariantsProvider).valueOrNull);
+});
+
+/// Freight vehicles allowed for the current tab and tier, with admin override.
 final Provider<List<ShipVehicle>> shipVehiclesProvider =
     Provider<List<ShipVehicle>>((ref) {
+  final String mode = ref.watch(shipServiceModeProvider);
+  if (mode == 'delivery') {
+    final List<ShipVehicle>? admin = ref.watch(shipAdminDeliveryVehiclesProvider);
+    if (admin != null && admin.isNotEmpty) return admin;
+    return ShipVehicleCatalog.deliveryVehicles;
+  }
+  final List<ShipVehicle>? admin = ref.watch(shipAdminShippingVehiclesProvider);
+  if (admin != null && admin.isNotEmpty) return admin;
   final RideTier? tier = ref.watch(shipTierProvider);
   if (tier == null) return const <ShipVehicle>[];
-  return ShipVehicleCatalog.forTier(tier);
+  return ShipVehicleCatalog.shippingVehicles;
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.

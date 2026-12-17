@@ -310,6 +310,16 @@ class ServiceDrawer extends ConsumerWidget {
                       active: currentService == entry.id,
                       onTap: () => _go(context, entry.location, currentService),
                     ),
+                  DrawerNavItem(
+                    id: 'delivery-agent',
+                    icon: Icons.delivery_dining_rounded,
+                    label: l10n.t('deliveryAgentTitle'),
+                    active: currentService == 'delivery-agent',
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      unawaited(GoRouter.of(context).push<void>(AppRoutes.deliveryAgent));
+                    },
+                  ),
                   const Divider(height: 18),
                   DrawerSectionLabel(l10n.t('drawer_account')),
                   for (final DrawerEntry entry in account)

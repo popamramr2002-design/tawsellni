@@ -8,11 +8,13 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/map_canvas.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tier_badge.dart';
 import '../../rides/domain/entities/ride_models.dart';
+import '../../rider_orders/domain/entities/ride_request.dart' show GeoPoint;
 import '../../rides/presentation/widgets/location_picker_sheet.dart';
 import '../../rides/providers/ride_providers.dart';
 import '../../wallet/data/payment_settings_repository.dart';
@@ -29,12 +31,19 @@ import '../../../core/l10n/locale_controller.dart';
 /// Gated by `ship_booking_enabled`: with the flag off the router keeps the
 /// Step 2 placeholder, so nothing changes for a user until the owner turns it on.
 class ShippingBookingScreen extends ConsumerStatefulWidget {
-  const ShippingBookingScreen({super.key, this.referenceId = ''});
+  const ShippingBookingScreen({
+    super.key,
+    this.referenceId = '',
+    this.initialServiceMode = 'shipping',
+  });
 
   static const String screenKey = 'shipping-booking-screen';
 
   /// Route parameter, echoed for deep-link debugging.
   final String referenceId;
+
+  /// Preselects the delivery or shipping tab when the screen opens.
+  final String initialServiceMode;
 
   @override
   ConsumerState<ShippingBookingScreen> createState() => _ShippingBookingScreenState();
@@ -50,6 +59,19 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
 
   bool _submitting = false;
   int? _slot;
+
+  @override
+  void initState() {
+    super.initState();
+    final String mode = widget.initialServiceMode;
+    if (mode == 'delivery' || mode == 'shipping') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(shipServiceModeProvider.notifier).state = mode;
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +104,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
   }
 
   Widget _form(BuildContext context) {
+    final String serviceMode = ref.watch(shipServiceModeProvider);
     final ShipmentBookingState draft = ref.watch(shipBookingProvider);
     final RideTier? tier = ref.watch(shipTierProvider);
     final ShipQuote? quote = ref.watch(shipQuoteProvider);
@@ -95,6 +118,30 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
           child: ListView(
             padding: AppSpacing.page,
             children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: ChoiceChip(
+                      key: const ValueKey<String>('ship-tab-delivery'),
+                      label: Text(context.l10n.t('deliveryAgentTitle')),
+                      selected: serviceMode == 'delivery',
+                      onSelected: (_) =>
+                          ref.read(shipServiceModeProvider.notifier).state = 'delivery',
+                    ),
+                  ),
+                  AppSpacing.w8,
+                  Expanded(
+                    child: ChoiceChip(
+                      key: const ValueKey<String>('ship-tab-shipping'),
+                      label: Text(context.l10n.t('shippingParcelsTitle')),
+                      selected: serviceMode == 'shipping',
+                      onSelected: (_) =>
+                          ref.read(shipServiceModeProvider.notifier).state = 'shipping',
+                    ),
+                  ),
+                ],
+              ),
+              AppSpacing.h16,
               _SizePicker(
                 selected: draft.size,
                 onSelected: ref.read(shipBookingProvider.notifier).setSize,
@@ -105,6 +152,18 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
                 to: draft.to,
                 onPickFrom: () => _pick(isFrom: true),
                 onPickTo: () => _pick(isFrom: false),
+              ),
+              AppSpacing.h12,
+              MapCanvas(
+                key: const ValueKey<String>('ship-route-map'),
+                pickup: draft.from.isEmpty
+                    ? null
+                    : GeoPoint(lat: draft.from.lat, lng: draft.from.lng),
+                dropoff: draft.to.isEmpty
+                    ? null
+                    : GeoPoint(lat: draft.to.lat, lng: draft.to.lng),
+                height: 160,
+                interactive: false,
               ),
               AppSpacing.h16,
               const _ContactsSection(),
