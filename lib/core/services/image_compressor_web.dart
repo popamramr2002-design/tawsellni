@@ -23,5 +23,21 @@ String imageExtension(XFile file) {
 String imageMimeType(XFile file) {
   final String? mime = file.mimeType;
   if (mime != null && mime.isNotEmpty) return mime;
-  return 'image/jpeg';
+  // Derive a mime type from the (possibly fallback) extension so the
+  // content-type always matches the uploaded bytes.
+  final String ext = imageExtension(file);
+  switch (ext) {
+    case 'png':
+      return 'image/png';
+    case 'gif':
+      return 'image/gif';
+    case 'webp':
+      return 'image/webp';
+    case 'heic':
+      return 'image/heic';
+    case 'heif':
+      return 'image/heif';
+    default:
+      return 'image/jpeg';
+  }
 }
