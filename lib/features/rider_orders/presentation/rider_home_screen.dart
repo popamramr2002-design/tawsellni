@@ -12,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/location_permission_dialog.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../market/data/market_zones.dart';
 import '../../market/presentation/providers/market_providers.dart';
@@ -58,7 +59,9 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
   Future<void> _locate() async {
     setState(() => _locating = true);
     try {
-      final GeoPoint point = await const LocationService().currentPosition();
+      const LocationService service = LocationService();
+      if (!await ensureLocationAccess(context, service)) return;
+      final GeoPoint point = await service.currentPosition();
       ref.read(orderDraftProvider.notifier).setPickup(point);
       if (mounted) {
         showAppSnack(

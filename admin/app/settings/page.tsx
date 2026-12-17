@@ -5,6 +5,7 @@ import { getSupabase } from '@/lib/supabase';
 import { Notice, PageHead } from '@/components/ui';
 import { Tabs } from '@/components/kit';
 import { AdvancedSettings } from '@/components/settings-advanced';
+import { ServiceOrderSettings } from '@/components/settings-service-order';
 
 type Field = { key: string; label: string; hint: string };
 
@@ -452,6 +453,8 @@ export default function SettingsPage() {
           </span>
         </div>
       </div>
+
+      <ServiceOrderSettings />
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h2 style={{ fontSize: 16, marginTop: 0 }}>الألوان</h2>

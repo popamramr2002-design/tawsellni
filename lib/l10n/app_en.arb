@@ -803,5 +803,65 @@
   "governorateComingSoonNote": "Inactive governorates: will be supported later.",
   "@governorateComingSoonNote": {
     "description": "governorateComingSoonNote"
+  },
+  "authEmailLabel": "Email",
+  "@authEmailLabel": {
+    "description": "authEmailLabel"
+  },
+  "authPasswordLabel": "Password",
+  "@authPasswordLabel": {
+    "description": "authPasswordLabel"
+  },
+  "authConfirmPasswordLabel": "Confirm password",
+  "@authConfirmPasswordLabel": {
+    "description": "authConfirmPasswordLabel"
+  },
+  "authSignIn": "Sign in",
+  "@authSignIn": {
+    "description": "authSignIn"
+  },
+  "authCreateAccount": "Create account",
+  "@authCreateAccount": {
+    "description": "authCreateAccount"
+  },
+  "authSignUpTitle": "Create a new account",
+  "@authSignUpTitle": {
+    "description": "authSignUpTitle"
+  },
+  "authHaveAccount": "Already have an account?",
+  "@authHaveAccount": {
+    "description": "authHaveAccount"
+  },
+  "authNoAccount": "No account yet?",
+  "@authNoAccount": {
+    "description": "authNoAccount"
+  },
+  "authEmailInvalid": "Enter a valid email address.",
+  "@authEmailInvalid": {
+    "description": "authEmailInvalid"
+  },
+  "authPasswordShort": "Password must be at least 6 characters.",
+  "@authPasswordShort": {
+    "description": "authPasswordShort"
+  },
+  "authPasswordMismatch": "Passwords do not match.",
+  "@authPasswordMismatch": {
+    "description": "authPasswordMismatch"
+  },
+  "authSignUpConfirmSent": "Account created. Open the confirmation link in your email, then sign in to finish your profile.",
+  "@authSignUpConfirmSent": {
+    "description": "authSignUpConfirmSent"
+  },
+  "authPhoneSignUpHint": "Enter your phone number and tap Send. After the code, pick your account type.",
+  "@authPhoneSignUpHint": {
+    "description": "authPhoneSignUpHint"
+  },
+  "authEmailExists": "This email is already registered. Sign in instead.",
+  "@authEmailExists": {
+    "description": "authEmailExists"
+  },
+  "authEmailSignUpFailed": "Could not create the account. Check your data and try again.",
+  "@authEmailSignUpFailed": {
+    "description": "authEmailSignUpFailed"
   }
 }

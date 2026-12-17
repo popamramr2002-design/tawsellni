@@ -99,6 +99,9 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // Session restored and signed out: leave the splash for the login screen,
       // unless the rider chose "continue as guest".
       if (user == null) {
+        // The role step needs a session to save the choice; a signed-out user
+        // who lands on it goes back to login (where they create an account).
+        if (location == AppRoutes.role) return AppRoutes.login;
         if (isGuest) {
           if (location.startsWith('/captain') || location.startsWith('/admin')) {
             return AppRoutes.login;

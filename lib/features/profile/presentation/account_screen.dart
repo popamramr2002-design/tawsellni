@@ -23,6 +23,8 @@ class AccountScreen extends ConsumerWidget {
     final AppUser? user = ref.watch(currentUserProvider);
     final ThemeMode mode = ref.watch(themeModeProvider);
     final String displayName = (user?.name ?? '').trim();
+    final String phone = (user?.phone ?? '').trim();
+    final String contact = phone.isNotEmpty ? phone : (user?.email ?? '').trim();
 
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي')),
@@ -47,7 +49,12 @@ class AccountScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(user?.name ?? 'مستخدم توصّلني', style: theme.textTheme.titleMedium),
-                      Text(user?.phone ?? '', style: theme.textTheme.bodySmall),
+                      if (contact.isNotEmpty)
+                        Text(
+                          contact,
+                          style: theme.textTheme.bodySmall,
+                          textDirection: phone.isNotEmpty ? null : TextDirection.ltr,
+                        ),
                       Row(
                         children: <Widget>[
                           Icon(Icons.star_rounded, size: 14, color: AppColors.warning),

@@ -87,6 +87,10 @@ class PlatformServicesCatalog {
           ),
         );
       }
+      parsed.sort((PlatformService a, PlatformService b) {
+        final int byOrder = a.sortOrder.compareTo(b.sortOrder);
+        return byOrder != 0 ? byOrder : a.name.compareTo(b.name);
+      });
       _services = parsed;
       _remoteLoaded = true;
     } catch (_) {

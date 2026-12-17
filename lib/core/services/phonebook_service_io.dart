@@ -10,7 +10,7 @@ bool phonebookListsAll() => true;
 
 Future<bool> requestPhonebookPermission() async {
   try {
-    return await FlutterContacts.requestPermission();
+    return await FlutterContacts.requestPermission(readonly: true);
   } catch (_) {
     return false;
   }

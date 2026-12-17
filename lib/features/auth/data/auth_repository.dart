@@ -50,7 +50,7 @@ class AuthRepository {
     final sb.SupabaseClient client = _requireClient;
     final sb.Session? session = client.auth.currentSession;
     if (session == null) return null;
-    return _loadProfile(session.user.id, session.user.phone ?? '');
+    return _loadProfile(session.user.id, session.user.phone ?? '', email: session.user.email);
   }
 
   Future<OtpRequestResult> requestOtp(String phone, OtpChannel channel) async {
@@ -173,6 +173,7 @@ class AuthRepository {
       final AppUser user = AppUser(
         id: DemoStore.riderId,
         phone: '',
+        email: email.trim(),
         name: 'مستخدم تجريبي',
         rating: 4.9,
         ratingsCount: 34,
@@ -189,11 +190,80 @@ class AuthRepository {
       );
       final sb.User? authUser = response.user;
       if (authUser == null) throw AppException.unauthorized();
-      final AppUser user = await _loadProfile(authUser.id, authUser.phone ?? '');
+      final AppUser user =
+          await _loadProfile(authUser.id, authUser.phone ?? '', email: authUser.email);
       return user;
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تسجيل الدخول. تحقّق من البريد وكلمة المرور.');
     }
+  }
+
+  /// Creates a new email + password account (Supabase Auth).
+  ///
+  /// Returns the new profile when a session is issued right away. Returns null
+  /// when the project requires email confirmation first; the caller then asks
+  /// the user to confirm and sign in.
+  Future<AppUser?> signUpWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final AppUser user = AppUser(
+        id: DemoStore.riderId,
+        phone: '',
+        email: email.trim(),
+        name: 'Demo User',
+        rating: 4.9,
+        ratingsCount: 34,
+      );
+      DemoStore.instance.sessionUser = user;
+      return user;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      final sb.AuthResponse response = await client.auth.signUp(
+        email: email.trim(),
+        password: password,
+      );
+      final sb.User? authUser = response.user;
+      if (authUser == null) throw AppException.unauthorized();
+      // Supabase hides existing emails by returning a user with no identities.
+      final bool alreadyRegistered =
+          response.session == null && (authUser.identities?.isEmpty ?? false);
+      if (alreadyRegistered) {
+        throw const AppException('email_exists', code: 'email_exists');
+      }
+      if (response.session == null) return null;
+      return await _loadProfile(authUser.id, authUser.phone ?? '', email: authUser.email);
+    } on AppException {
+      rethrow;
+    } on sb.AuthException catch (error) {
+      throw _authError(error);
+    } catch (error) {
+      throw AppException.backend(error);
+    }
+  }
+
+  /// Maps a Supabase Auth failure to a known code the UI can localise.
+  static AppException _authError(sb.AuthException error) {
+    final String raw = error.message.toLowerCase();
+    if (raw.contains('already registered') || raw.contains('already exists')) {
+      return AppException('email_exists', code: 'email_exists', cause: error);
+    }
+    if (raw.contains('invalid email') || raw.contains('validate email')) {
+      return AppException('email_invalid', code: 'email_invalid', cause: error);
+    }
+    if (raw.contains('password')) {
+      return AppException('weak_password', code: 'weak_password', cause: error);
+    }
+    if (raw.contains('signups not allowed') || raw.contains('signup is disabled')) {
+      return AppException('signup_disabled', code: 'signup_disabled', cause: error);
+    }
+    if (raw.contains('rate limit')) {
+      return AppException('rate_limited', code: 'rate_limited', cause: error);
+    }
+    return AppException.backend(error);
   }
 
   /// Send password reset email.
@@ -281,7 +351,7 @@ class AuthRepository {
     final sb.SupabaseClient client = _requireClient;
     final sb.Session? session = client.auth.currentSession;
     if (session == null) return null;
-    return _loadProfile(session.user.id, session.user.phone ?? '');
+    return _loadProfile(session.user.id, session.user.phone ?? '', email: session.user.email);
   }
 
   Future<void> persistPushToken(String token) async {
@@ -329,26 +399,27 @@ class AuthRepository {
     }
   }
 
-  Future<AppUser> _loadProfile(String id, String phone) async {
+  Future<AppUser> _loadProfile(String id, String phone, {String? email}) async {
     final sb.SupabaseClient client = _requireClient;
     final Map<String, dynamic>? row =
         await client.from('users').select(_userColumns).eq('id', id).maybeSingle();
-    if (row != null) return AppUser.fromMap(row);
+    if (row != null) return AppUser.fromMap(row).copyWith(email: email);
 
     // First sign-in: create the profile row (RLS allows inserting only your own id).
+    // Wallets are written by server-side RPCs only (no client INSERT policy),
+    // so creating one here would fail the whole sign-in.
     final Map<String, dynamic> payload = <String, dynamic>{
       'id': id,
-      'phone': phone,
+      'phone': phone.isEmpty ? null : phone,
       'role': 'rider',
       'role_selected': false,
     };
-    await client.from('users').insert(payload);
-    await client.from('wallets').upsert(
-      <String, dynamic>{'user_id': id, 'balance': 0, 'currency': AppConfig.currency},
-      onConflict: 'user_id',
-      ignoreDuplicates: true,
-    );
-    return AppUser.fromMap(payload);
+    final Map<String, dynamic> created = await client
+        .from('users')
+        .insert(payload)
+        .select(_userColumns)
+        .single();
+    return AppUser.fromMap(created).copyWith(email: email);
   }
 
   /// What each status means for the OTP functions — one short table.

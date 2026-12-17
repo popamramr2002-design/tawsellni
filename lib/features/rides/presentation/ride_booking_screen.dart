@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/location_permission_dialog.dart';
 import '../../../core/widgets/phonebook_picker.dart';
 import '../../../core/widgets/tier_badge.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -111,13 +112,16 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final bool hasInterVehicles =
         ref.watch(bookingModeVehiclesProvider(RideMode.inter)).isNotEmpty;
     final bool scheduleReady = !_scheduleLater || _scheduledAt != null;
+    final bool forSomeoneElse = _forSomeoneElse || isGuest;
+    final String guestName = _guestNameController.text.trim();
+    final String guestPhone = _guestPhoneController.text.trim();
+    final bool guestReady = !forSomeoneElse ||
+        (guestName.isNotEmpty && egyptianPhoneError(guestPhone) == null);
     final bool canOrder = draft.hasRoute &&
         draft.paymentMethod != null &&
         vehicle != null &&
         scheduleReady &&
-        (!isGuest ||
-            (_guestNameController.text.trim().isNotEmpty &&
-                _guestPhoneController.text.trim().isNotEmpty));
+        guestReady;
     const String title = 'توصيل';
 
     return ServiceScaffold(
@@ -174,6 +178,15 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     onRemoveStop: _removeStop,
                   ),
                   _QuickPlacesRow(onSelected: _applySavedPlace),
+                  AppSpacing.h12,
+                  _GuestSection(
+                    enabled: forSomeoneElse,
+                    nameController: _guestNameController,
+                    phoneController: _guestPhoneController,
+                    onToggle: (bool enabled) => setState(() => _forSomeoneElse = enabled),
+                    onPickContact: _pickGuestContact,
+                    onChanged: () => setState(() {}),
+                  ),
                   AppSpacing.h12,
                   _ScheduleCard(
                     later: _scheduleLater,
@@ -362,13 +375,22 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   }
 
   Future<void> _centerOnMyLocation(BuildContext context, WidgetRef ref) async {
+    final LocationService service = ref.read(locationServiceProvider);
     try {
-      final LocationService service = ref.read(locationServiceProvider);
+      if (!await ensureLocationAccess(context, service)) return;
       final GeoPoint pos = await service.currentPosition();
       ref.read(rideBookingProvider.notifier).setFrom(
             RidePlace(label: pos.address, lat: pos.lat, lng: pos.lng),
           );
-    } catch (_) {}
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ride-location-error'),
+          content: Text(context.l10n.t('picker_location_failed')),
+        ),
+      );
+    }
   }
 
   /// Reads the phonebook once and prefills the guest rider: name + number.
@@ -494,6 +516,7 @@ class _GuestSection extends StatelessWidget {
     required this.phoneController,
     required this.onToggle,
     required this.onPickContact,
+    this.onChanged,
   });
 
   final bool enabled;
@@ -501,6 +524,7 @@ class _GuestSection extends StatelessWidget {
   final TextEditingController phoneController;
   final ValueChanged<bool> onToggle;
   final VoidCallback onPickContact;
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -542,6 +566,7 @@ class _GuestSection extends StatelessWidget {
               key: const ValueKey<String>('ride-guest-name'),
               controller: nameController,
               textInputAction: TextInputAction.next,
+              onChanged: (_) => onChanged?.call(),
               decoration: InputDecoration(labelText: context.l10n.t('guestNameLabel')),
             ),
             AppSpacing.h8,
@@ -550,6 +575,7 @@ class _GuestSection extends StatelessWidget {
               controller: phoneController,
               keyboardType: TextInputType.phone,
               textDirection: TextDirection.ltr,
+              onChanged: (_) => onChanged?.call(),
               decoration: InputDecoration(
                 labelText: context.l10n.t('guestPhoneLabel'),
                 hintText: '01xxxxxxxxx',

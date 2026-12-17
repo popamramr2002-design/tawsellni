@@ -43,12 +43,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   // Forgot password
   bool _forgotPasswordLoading = false;
 
+  // Email sign-up mode (create account instead of sign in)
+  bool _signUpMode = false;
+  final TextEditingController _confirmPassword = TextEditingController();
+  final FocusNode _phoneFocus = FocusNode();
+
   @override
   void initState() {
     super.initState();
     _phone.addListener(() => setState(() {}));
     _email.addListener(() => setState(() {}));
     _password.addListener(() => setState(() {}));
+    _confirmPassword.addListener(() => setState(() {}));
   }
 
   @override
@@ -57,6 +63,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     _phone.dispose();
     _email.dispose();
     _password.dispose();
+    _confirmPassword.dispose();
+    _phoneFocus.dispose();
     super.dispose();
   }
 
@@ -69,6 +77,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
 
   bool get _emailValid => _email.text.trim().contains('@') && _email.text.trim().contains('.');
   bool get _passwordValid => _password.text.length >= 6;
+  bool get _confirmValid => _confirmPassword.text == _password.text;
 
   Future<void> _openChannelSheet() async {
     if (!_isValid) {
@@ -115,8 +124,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   }
 
   Future<void> _signInWithEmail() async {
-    if (!_emailValid || !_passwordValid) {
-      setState(() => _emailError = 'أدخل بريدًا إلكترونيًا وكلمة مرور (6 أحرف على الأقل).');
+    if (!_emailValid) {
+      setState(() => _emailError = context.l10n.t('authEmailInvalid'));
+      return;
+    }
+    if (!_passwordValid) {
+      setState(() => _emailError = context.l10n.t('authPasswordShort'));
       return;
     }
     setState(() {
@@ -136,6 +149,63 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     } finally {
       if (mounted) setState(() => _emailLoading = false);
     }
+  }
+
+  Future<void> _signUpWithEmail() async {
+    if (!_emailValid) {
+      setState(() => _emailError = context.l10n.t('authEmailInvalid'));
+      return;
+    }
+    if (!_passwordValid) {
+      setState(() => _emailError = context.l10n.t('authPasswordShort'));
+      return;
+    }
+    if (!_confirmValid) {
+      setState(() => _emailError = context.l10n.t('authPasswordMismatch'));
+      return;
+    }
+    setState(() {
+      _emailLoading = true;
+      _emailError = null;
+    });
+    try {
+      final AppUser? user = await ref
+          .read(authControllerProvider.notifier)
+          .signUpWithEmail(email: _email.text.trim(), password: _password.text);
+      if (!mounted) return;
+      if (user == null) {
+        // Email confirmation is required before the first session.
+        setState(() {
+          _signUpMode = false;
+          _password.clear();
+          _confirmPassword.clear();
+        });
+        showAppSnack(context, context.l10n.t('authSignUpConfirmSent'));
+      } else {
+        context.go(AppRoutes.role);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _emailError = AppErrors.message(error, context.l10n));
+    } finally {
+      if (mounted) setState(() => _emailLoading = false);
+    }
+  }
+
+  /// Bottom create-account action. On the phone tab the OTP flow already signs
+  /// up new numbers (verify code then pick a role); on the email tab this
+  /// switches the form to account creation instead of opening the role screen
+  /// with no session (which failed with a session-expired message).
+  void _onCreateAccount() {
+    if (_tabController.index == 1) {
+      setState(() {
+        _signUpMode = true;
+        _emailError = null;
+      });
+      return;
+    }
+    _phoneFocus.requestFocus();
+    showAppSnack(context, context.l10n.t('authPhoneSignUpHint'));
   }
 
   Future<void> _continueAsGuest() async {
@@ -315,7 +385,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                     ),
                     child: TabBar(
                       controller: _tabController,
-                      onTap: (_) => setState(() {}),
+                      onTap: (int index) => setState(() {
+                        if (index == 0) _signUpMode = false;
+                        _emailError = null;
+                      }),
                       tabs: const <Tab>[
                         Tab(text: 'رقم الهاتف', height: 42),
                         Tab(text: 'البريد الإلكتروني', height: 42),
@@ -353,17 +426,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        Text('ليس لديك حساب؟', style: theme.textTheme.bodySmall),
+                        Text(
+                          _signUpMode
+                              ? context.l10n.t('authHaveAccount')
+                              : context.l10n.t('authNoAccount'),
+                          style: theme.textTheme.bodySmall,
+                        ),
                         TextButton(
                           key: const ValueKey<String>('login-create-account'),
-                          onPressed: () => context.push(AppRoutes.role),
+                          onPressed: _signUpMode
+                              ? () => setState(() {
+                                    _signUpMode = false;
+                                    _emailError = null;
+                                  })
+                              : _onCreateAccount,
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
                             minimumSize: const Size(0, 36),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: Text(
-                            'إنشاء حساب',
+                            _signUpMode
+                                ? context.l10n.t('authSignIn')
+                                : context.l10n.t('authCreateAccount'),
                             style: theme.textTheme.labelLarge?.copyWith(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700,
@@ -445,6 +530,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
           AppSpacing.h8,
           TextFormField(
             controller: _phone,
+            focusNode: _phoneFocus,
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
             inputFormatters: <TextInputFormatter>[
@@ -506,7 +592,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('البريد الإلكتروني', style: theme.textTheme.titleSmall),
+        if (_signUpMode) ...<Widget>[
+          Text(context.l10n.t('authSignUpTitle'), style: theme.textTheme.titleMedium),
+          AppSpacing.h12,
+        ],
+        Text(context.l10n.t('authEmailLabel'), style: theme.textTheme.titleSmall),
         AppSpacing.h8,
         TextField(
           controller: _email,
@@ -520,7 +610,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
           ),
         ),
         AppSpacing.h16,
-        Text('كلمة المرور', style: theme.textTheme.titleSmall),
+        Text(context.l10n.t('authPasswordLabel'), style: theme.textTheme.titleSmall),
         AppSpacing.h8,
         TextField(
           controller: _password,
@@ -535,28 +625,46 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
             ),
           ),
         ),
-        AppSpacing.h8,
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TextButton(
-            onPressed: _forgotPasswordLoading ? null : _forgotPassword,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
-              minimumSize: const Size(0, 36),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              _forgotPasswordLoading ? 'جارٍ الإرسال…' : 'نسيت كلمة المرور؟',
-              style: theme.textTheme.labelMedium?.copyWith(color: AppColors.primary),
+        if (_signUpMode) ...<Widget>[
+          AppSpacing.h16,
+          Text(context.l10n.t('authConfirmPasswordLabel'), style: theme.textTheme.titleSmall),
+          AppSpacing.h8,
+          TextField(
+            controller: _confirmPassword,
+            obscureText: _obscurePassword,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(
+              hintText: '••••••••',
+              prefixIcon: Icon(Icons.lock_reset_rounded),
             ),
           ),
-        ),
+        ] else ...<Widget>[
+          AppSpacing.h8,
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: _forgotPasswordLoading ? null : _forgotPassword,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                _forgotPasswordLoading ? 'جارٍ الإرسال…' : 'نسيت كلمة المرور؟',
+                style: theme.textTheme.labelMedium?.copyWith(color: AppColors.primary),
+              ),
+            ),
+          ),
+        ],
         AppSpacing.h16,
         AppButton(
-          label: 'تسجيل الدخول',
+          key: const ValueKey<String>('email-submit'),
+          label: context.l10n.t(_signUpMode ? 'authCreateAccount' : 'authSignIn'),
           loading: _emailLoading,
-          onPressed: _emailValid && _passwordValid && !_emailLoading ? _signInWithEmail : null,
-          icon: Icons.login_rounded,
+          onPressed: _emailValid && _passwordValid && !_emailLoading
+              ? (_signUpMode ? _signUpWithEmail : _signInWithEmail)
+              : null,
+          icon: _signUpMode ? Icons.person_add_alt_1_rounded : Icons.login_rounded,
         ),
       ],
     );

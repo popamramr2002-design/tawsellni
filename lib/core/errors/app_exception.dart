@@ -85,6 +85,10 @@ class AppErrors {
     'session_expired': 'errorSessionExpired',
     'backend': 'errorServer',
     'unknown': 'errorGeneric',
+    'email_exists': 'authEmailExists',
+    'email_invalid': 'authEmailInvalid',
+    'weak_password': 'authPasswordShort',
+    'signup_disabled': 'authEmailSignUpFailed',
   };
 
   static const Map<String, String> _messages = <String, String>{

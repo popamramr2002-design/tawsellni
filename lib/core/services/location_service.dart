@@ -19,14 +19,15 @@ class LocationService {
   geo.Geocoding get _geocoder => geo.Geocoding(locale: const Locale('ar', 'EG'));
 
   Future<bool> hasPermission() async {
-    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) return false;
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
     }
-    return permission == LocationPermission.always ||
-        permission == LocationPermission.whileInUse;
+    if (permission != LocationPermission.always &&
+        permission != LocationPermission.whileInUse) {
+      return false;
+    }
+    return Geolocator.isLocationServiceEnabled();
   }
 
   /// The permission alone, without ever showing the system prompt.

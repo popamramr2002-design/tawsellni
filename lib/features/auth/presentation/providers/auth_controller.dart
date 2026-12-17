@@ -54,6 +54,18 @@ class AuthController extends AsyncNotifier<AppUser?> {
     return user;
   }
 
+  /// Creates an email + password account. Returns null when the project
+  /// requires the user to confirm the email before a session exists.
+  Future<AppUser?> signUpWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final AppUser? user =
+        await _repo.signUpWithEmail(email: email, password: password);
+    if (user != null) state = AsyncData<AppUser?>(user);
+    return user;
+  }
+
   Future<void> resetPasswordForEmail(String email) async {
     await _repo.resetPasswordForEmail(email);
   }

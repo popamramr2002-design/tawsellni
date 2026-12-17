@@ -803,5 +803,65 @@
   "governorateComingSoonNote": "المحافظات غير المفعلة: سيتم العمل بها لاحقاً.",
   "@governorateComingSoonNote": {
     "description": "governorateComingSoonNote"
+  },
+  "authEmailLabel": "البريد الإلكتروني",
+  "@authEmailLabel": {
+    "description": "authEmailLabel"
+  },
+  "authPasswordLabel": "كلمة المرور",
+  "@authPasswordLabel": {
+    "description": "authPasswordLabel"
+  },
+  "authConfirmPasswordLabel": "تأكيد كلمة المرور",
+  "@authConfirmPasswordLabel": {
+    "description": "authConfirmPasswordLabel"
+  },
+  "authSignIn": "تسجيل الدخول",
+  "@authSignIn": {
+    "description": "authSignIn"
+  },
+  "authCreateAccount": "إنشاء حساب",
+  "@authCreateAccount": {
+    "description": "authCreateAccount"
+  },
+  "authSignUpTitle": "إنشاء حساب جديد",
+  "@authSignUpTitle": {
+    "description": "authSignUpTitle"
+  },
+  "authHaveAccount": "لديك حساب بالفعل؟",
+  "@authHaveAccount": {
+    "description": "authHaveAccount"
+  },
+  "authNoAccount": "ليس لديك حساب؟",
+  "@authNoAccount": {
+    "description": "authNoAccount"
+  },
+  "authEmailInvalid": "أدخل بريدًا إلكترونيًا صحيحًا.",
+  "@authEmailInvalid": {
+    "description": "authEmailInvalid"
+  },
+  "authPasswordShort": "كلمة المرور يجب أن تكون 6 أحرف على الأقل.",
+  "@authPasswordShort": {
+    "description": "authPasswordShort"
+  },
+  "authPasswordMismatch": "كلمتا المرور غير متطابقتين.",
+  "@authPasswordMismatch": {
+    "description": "authPasswordMismatch"
+  },
+  "authSignUpConfirmSent": "تم إنشاء الحساب. افتح رابط التأكيد المرسل إلى بريدك ثم سجّل الدخول لإكمال بياناتك.",
+  "@authSignUpConfirmSent": {
+    "description": "authSignUpConfirmSent"
+  },
+  "authPhoneSignUpHint": "أدخل رقم هاتفك واضغط إرسال، وبعد تأكيد الكود اختر نوع حسابك.",
+  "@authPhoneSignUpHint": {
+    "description": "authPhoneSignUpHint"
+  },
+  "authEmailExists": "هذا البريد مسجّل بالفعل. سجّل الدخول بدلًا من إنشاء حساب جديد.",
+  "@authEmailExists": {
+    "description": "authEmailExists"
+  },
+  "authEmailSignUpFailed": "تعذّر إنشاء الحساب. تحقّق من البيانات وحاول مرة أخرى.",
+  "@authEmailSignUpFailed": {
+    "description": "authEmailSignUpFailed"
   }
 }

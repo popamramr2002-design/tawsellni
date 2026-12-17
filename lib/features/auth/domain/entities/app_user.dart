@@ -14,6 +14,7 @@ class AppUser {
   const AppUser({
     required this.id,
     required this.phone,
+    this.email,
     this.role = UserRole.rider,
     this.name,
     this.photoUrl,
@@ -30,6 +31,9 @@ class AppUser {
 
   final String id;
   final String phone;
+
+  /// Auth email for email accounts (`auth.users.email`); null for OTP-only accounts.
+  final String? email;
   final UserRole role;
   final String? name;
   final String? photoUrl;
@@ -91,6 +95,7 @@ class AppUser {
       };
 
   AppUser copyWith({
+    String? email,
     String? name,
     String? photoUrl,
     UserRole? role,
@@ -105,6 +110,7 @@ class AppUser {
       AppUser(
         id: id,
         phone: phone,
+        email: email ?? this.email,
         role: role ?? this.role,
         name: name ?? this.name,
         photoUrl: photoUrl ?? this.photoUrl,
