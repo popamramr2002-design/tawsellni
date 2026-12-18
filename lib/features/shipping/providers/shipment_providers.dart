@@ -309,7 +309,12 @@ final Provider<RideTier?> shipTierProvider = Provider<RideTier?>((ref) {
 final Provider<double> shipDistanceProvider = Provider<double>((ref) {
   final ShipmentBookingState draft = ref.watch(shipBookingProvider);
   if (!draft.hasRoute) return 0;
-  return distanceKm(draft.from.asLocation, draft.to.asLocation);
+  final List<RidePlace> points = <RidePlace>[draft.from, ...draft.stops, draft.to];
+  double total = 0;
+  for (int i = 0; i + 1 < points.length; i++) {
+    total += distanceKm(points[i].asLocation, points[i + 1].asLocation);
+  }
+  return total;
 });
 
 /// Which vehicle tab the booking form is on: «مندوب توصيل» or «شحن وطرود».

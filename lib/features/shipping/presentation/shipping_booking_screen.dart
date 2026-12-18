@@ -164,6 +164,10 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
                 dropoff: draft.to.isEmpty
                     ? null
                     : GeoPoint(lat: draft.to.lat, lng: draft.to.lng),
+                stops: draft.stops
+                    .map((RidePlace p) =>
+                        GeoPoint(lat: p.lat, lng: p.lng, address: p.label))
+                    .toList(),
                 height: 160,
                 interactive: false,
               ),
