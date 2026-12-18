@@ -244,15 +244,19 @@ export function rideVehicleOptions(types: ServiceType[], settings: SettingsBundl
 
 /** Every vehicle entry the admin needs: service variants plus the ride ones. */
 export function allVehicles(types: ServiceType[], settings: SettingsBundle): Vehicle[] {
-  const rideExists = types.some((type) => type.code === 'ride');
+  // The ride screen always reads its vehicles from `vehicle_options` with the
+  // canonical `ride:<key>` keys, even when `service_types` has no `ride` row
+  // (the live DB stores the card under `services` and the row as `scooter`).
+  // Include all five ride vehicles on every load so موتوسيكل is never missing.
+  const rideExists = types.some((type) => isRideServiceCode(type.code));
   const rideVehicles = rideExists ? rideVehicleOptions(types, settings) : [];
 
-  // The `ride` service lists the same vehicles under its own variants (موتوسيكل
-  // …). The `ride:<key>` rows are the canonical option/art keys, so count each
-  // vehicle once: a `ride` variant whose label matches a ride vehicle is dropped.
+  // A `ride` / `scooter` service_type may also list the same vehicles under its
+  // own variants. The `ride:<key>` rows are canonical, so drop any variant
+  // whose label matches a ride vehicle to keep one row per vehicle.
   const rideLabels = new Set(rideVehicles.map((vehicle) => vehicle.name));
   const serviceVariants = buildVehicles(types, settings).filter(
-    (vehicle) => !(vehicle.serviceCode === 'ride' && rideLabels.has(vehicle.name)),
+    (vehicle) => !(isRideServiceCode(vehicle.serviceCode) && rideLabels.has(vehicle.name)),
   );
 
   return [...serviceVariants, ...rideVehicles].sort((a, b) => a.name.localeCompare(b.name, 'ar'));

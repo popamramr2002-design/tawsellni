@@ -21,7 +21,7 @@ import {
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
-import { allVehicles, loadServiceTypes, loadSettingsBundle, type Vehicle } from '@/lib/catalogue';
+import { allVehicles, isRideServiceCode, loadServiceTypes, loadSettingsBundle, type Vehicle } from '@/lib/catalogue';
 import { requireClient, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
@@ -41,6 +41,16 @@ export default function VehiclesPage() {
 
   const vehicles = useMemo(() => data?.vehicles ?? [], [data]);
   const services = useMemo(() => data?.services ?? [], [data]);
+  const scopeServices = useMemo(() => {
+    const list = services
+      .filter((service) => (service.variants ?? []).length > 0 || service.code === 'ride')
+      .map((service) => ({ code: service.code, label: service.name }));
+    const hasRideVehicles = vehicles.some((vehicle) => isRideServiceCode(vehicle.serviceCode));
+    if (hasRideVehicles && !list.some((service) => service.code === 'ride')) {
+      list.unshift({ code: 'ride', label: 'توصيل الركاب' });
+    }
+    return list;
+  }, [services, vehicles]);
 
   const editHref = (vehicle: Vehicle): string => {
     const ambiguous = vehicles.filter((item) => item.name === vehicle.name).length > 1;
@@ -147,13 +157,11 @@ export default function VehiclesPage() {
             <Field label="متاحة لخدمة" className="w-44">
               <select className={inputCls} value={scope} onChange={(event) => setScope(event.target.value)}>
                 <option value="all">كل الخدمات</option>
-                {services
-                  .filter((service) => (service.variants ?? []).length > 0 || service.code === 'ride')
-                  .map((service) => (
-                    <option key={service.code} value={service.code}>
-                      {service.name}
-                    </option>
-                  ))}
+                {scopeServices.map((service) => (
+                  <option key={service.code} value={service.code}>
+                    {service.label}
+                  </option>
+                ))}
               </select>
             </Field>
           </div>
@@ -164,9 +172,7 @@ export default function VehiclesPage() {
           onChange={setScope}
           items={[
             { id: 'all', label: 'كل الخدمات' },
-            ...services
-              .filter((service) => (service.variants ?? []).length > 0 || service.code === 'ride')
-              .map((service) => ({ id: service.code, label: service.name })),
+            ...scopeServices.map((service) => ({ id: service.code, label: service.label })),
           ]}
         />
         {loading ? (
