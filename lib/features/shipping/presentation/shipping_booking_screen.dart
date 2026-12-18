@@ -140,8 +140,6 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
           child: ListView(
             padding: AppSpacing.page,
             children: <Widget>[
-              _StepHeader(current: 0),
-              AppSpacing.h16,
               _SizePicker(
                 selected: draft.size,
                 onSelected: ref.read(shipBookingProvider.notifier).setSize,
@@ -1200,35 +1198,4 @@ class _StickyCta extends StatelessWidget {
 
 
 /// Visual 3-step indicator for the booking form (map → shipment → payment).
-class _StepHeader extends StatelessWidget {
-  const _StepHeader({required this.current});
 
-  final int current;
-
-  static const List<String> _labels = <String>['1. المسار', '2. بيانات الشحنة', '3. الدفع'];
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        for (int i = 0; i < _labels.length; i++) ...<Widget>[
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: i == current ? AppColors.primary : AppColors.surfaceMuted,
-                borderRadius: AppRadius.mdAll,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _labels[i],
-                style: AppTextStyles.caption11(i == current ? Colors.white : AppColors.textSecondary),
-              ),
-            ),
-          ),
-          if (i < _labels.length - 1) AppSpacing.w8,
-        ],
-      ],
-    );
-  }
-}
