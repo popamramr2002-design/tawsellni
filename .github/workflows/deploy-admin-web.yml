@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: admin/package-lock.json
 
       - name: Install
-        run: cd admin && npm ci
+        run: cd admin && npm install --legacy-peer-deps
 
       - name: Build (static export)
         run: cd admin && npm run build
