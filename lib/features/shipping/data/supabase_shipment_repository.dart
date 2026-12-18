@@ -29,7 +29,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       'proof_signature_url, cancel_reason, updated_at, sender_name, '
       'sender_phone, recipient_name, recipient_phone, building, apartment, '
       'floor, delivery_notes, assigned_at, payment_status, payment_deadline, '
-      'payment_channel, cod_amount, platform_fee, cod_collected_at';
+      'payment_channel, cod_amount, platform_fee, cod_collected_at, stops_json';
 
   final Map<String, ShipmentCarrier> _carrierCache = <String, ShipmentCarrier>{};
 
