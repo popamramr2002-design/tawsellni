@@ -32,6 +32,7 @@ class PlatformService {
   IconData get iconData => switch (code) {
         'ride' => Icons.local_taxi_rounded,
         'ship' => Icons.local_shipping_rounded,
+        'delivery_agent' => Icons.delivery_dining_rounded,
         'grocery' => Icons.shopping_basket_rounded,
         'school' => Icons.school_rounded,
         _ => Icons.extension_rounded,

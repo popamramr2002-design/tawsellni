@@ -52,6 +52,7 @@ const SERVICE_ICONS: Record<string, string> = {
   scooter: '🛵',
   ride: '🛵',
   ship: '📦',
+  delivery_agent: '🛵',
   grocery: '🛒',
   school: '🎒',
 };

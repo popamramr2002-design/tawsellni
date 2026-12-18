@@ -46,6 +46,7 @@ export const labelOf = (options: Option[], value: string | null | undefined): st
 export const SERVICE_ICONS: Option[] = [
   { value: 'local_taxi', label: '🚕 سيارة أجرة (Material)' },
   { value: 'local_shipping', label: '🚚 شحن (Material)' },
+  { value: 'delivery_dining', label: '🛵 مندوب توصيل (Material)' },
   { value: 'shopping_basket', label: '🧺 تسوق (Material)' },
   { value: 'school', label: '🏫 مدرسة (Material)' },
   { value: 'grid_view', label: '▦ شبكة (Material)' },

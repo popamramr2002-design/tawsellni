@@ -205,6 +205,8 @@ class HomeScreen extends ConsumerWidget {
       context.push(AppRoutes.ride);
     } else if (service.code == 'ship') {
       context.push(AppRoutes.ship);
+    } else if (service.code == 'delivery_agent') {
+      context.push(AppRoutes.deliveryAgent);
     } else if (service.code == 'grocery') {
       context.push(AppRoutes.market);
     } else if (service.code == 'school') {
