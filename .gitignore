@@ -56,3 +56,7 @@ admin/public/app/
 apk/*.apk
 apk/*.zip
 *.apk
+
+# Build artifacts (web)
+deploy_web/
+web/download/
