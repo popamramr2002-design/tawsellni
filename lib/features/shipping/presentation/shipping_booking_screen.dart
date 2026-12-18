@@ -150,8 +150,12 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               _RouteCard(
                 from: draft.from,
                 to: draft.to,
+                stops: draft.stops,
                 onPickFrom: () => _pick(isFrom: true),
                 onPickTo: () => _pick(isFrom: false),
+                onAddStop: _addStop,
+                onEditStop: _editStop,
+                onRemoveStop: _removeStop,
               ),
               AppSpacing.h12,
               MapCanvas(
@@ -248,6 +252,34 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
     }
   }
 
+  Future<void> _addStop() async {
+    final ShipmentBookingState draft = ref.read(shipBookingProvider);
+    final RidePlace origin = draft.stops.isEmpty ? draft.to : draft.stops.last;
+    final RidePlace? place = await showRideLocationPicker(
+      context,
+      title: 'إضافة وجهة',
+      origin: origin.isEmpty ? null : origin,
+    );
+    if (place == null || !mounted) return;
+    ref.read(shipBookingProvider.notifier).addStop(place);
+  }
+
+  Future<void> _editStop(int index) async {
+    final ShipmentBookingState draft = ref.read(shipBookingProvider);
+    if (index < 0 || index >= draft.stops.length) return;
+    final RidePlace? place = await showRideLocationPicker(
+      context,
+      title: 'تعديل الوجهة',
+      origin: draft.stops[index],
+    );
+    if (place == null || !mounted) return;
+    ref.read(shipBookingProvider.notifier).setStop(index, place);
+  }
+
+  void _removeStop(int index) {
+    ref.read(shipBookingProvider.notifier).removeStop(index);
+  }
+
   Future<void> _pickDate() async {
     final DateTime now = DateTime.now();
     final DateTime initial =
@@ -288,6 +320,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
             ShipmentBookingDraft(
               from: draft.from,
               to: draft.to,
+              stops: draft.stops,
               tier: tier,
               size: draft.size,
               vehicleKey: vehicle.key,
@@ -372,14 +405,22 @@ class _RouteCard extends StatelessWidget {
   const _RouteCard({
     required this.from,
     required this.to,
+    required this.stops,
     required this.onPickFrom,
     required this.onPickTo,
+    required this.onAddStop,
+    required this.onEditStop,
+    required this.onRemoveStop,
   });
 
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final VoidCallback onPickFrom;
   final VoidCallback onPickTo;
+  final VoidCallback onAddStop;
+  final ValueChanged<int> onEditStop;
+  final ValueChanged<int> onRemoveStop;
 
   @override
   Widget build(BuildContext context) {
@@ -395,6 +436,22 @@ class _RouteCard extends StatelessWidget {
             hint: 'حدّد نقطة الاستلام',
             onTap: onPickFrom,
           ),
+          for (int i = 0; i < stops.length; i++) ...<Widget>[
+            const Divider(height: AppSpacing.s20),
+            _PlaceRow(
+              fieldKey: 'ship-stop-field-$i',
+              icon: Icons.pin_drop_rounded,
+              label: 'وجهة ${i + 2}',
+              value: stops[i].label,
+              hint: 'اختر وجهة',
+              onTap: () => onEditStop(i),
+              trailing: IconButton(
+                key: ValueKey<String>('ship-remove-stop-$i'),
+                icon: const Icon(Icons.close_rounded, size: 16),
+                onPressed: () => onRemoveStop(i),
+              ),
+            ),
+          ],
           const Divider(height: AppSpacing.s20),
           _PlaceRow(
             fieldKey: 'ship-to-field',
@@ -403,6 +460,16 @@ class _RouteCard extends StatelessWidget {
             value: to.label,
             hint: 'حدّد وجهة الشحنة',
             onTap: onPickTo,
+          ),
+          AppSpacing.h8,
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('ship-add-stop'),
+              onPressed: to.isEmpty ? null : onAddStop,
+              icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+              label: const Text('إضافة وجهة أخرى'),
+            ),
           ),
         ],
       ),
@@ -418,6 +485,7 @@ class _PlaceRow extends StatelessWidget {
     required this.value,
     required this.hint,
     required this.onTap,
+    this.trailing,
   });
 
   final String fieldKey;
@@ -426,6 +494,7 @@ class _PlaceRow extends StatelessWidget {
   final String value;
   final String hint;
   final VoidCallback onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -454,7 +523,9 @@ class _PlaceRow extends StatelessWidget {
                 ),
               ),
             ),
-            const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
+            if (trailing != null) trailing!,
+            if (trailing == null)
+              const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
           ],
         ),
       ),

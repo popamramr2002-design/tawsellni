@@ -368,6 +368,7 @@ class Shipment {
     this.size = ShipmentSize.medium,
     this.from = RidePlace.none,
     this.to = RidePlace.none,
+    this.stops = const <RidePlace>[],
     this.vehicleKey = '',
     this.vehicleLabel = '',
     this.paymentMethod = 'cash',
@@ -406,6 +407,7 @@ class Shipment {
   final ShipmentSize size;
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final String vehicleKey;
   final String vehicleLabel;
   final String paymentMethod;
@@ -475,6 +477,7 @@ class Shipment {
 
   Shipment copyWith({
     ShipmentStatus? status,
+    List<RidePlace>? stops,
     ShipmentCarrier? carrier,
     Map<ShipmentStatus, DateTime>? transitions,
     DateTime? deliveredAt,
@@ -505,6 +508,7 @@ class Shipment {
         size: size,
         from: from,
         to: to,
+        stops: stops ?? this.stops,
         vehicleKey: vehicleKey,
         vehicleLabel: vehicleLabel,
         paymentMethod: paymentMethod,

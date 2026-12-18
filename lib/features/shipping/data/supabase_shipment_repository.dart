@@ -75,6 +75,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           'drop_lat': draft.to.lat,
           'drop_lng': draft.to.lng,
           'drop_address': draft.to.label,
+          'stops_json': draft.stops.map((RidePlace p) => p.toMap()).toList(),
           'distance_km': draft.quote.distanceKm,
           'vehicle_type': draft.vehicleKey,
           'add_ons': draft.addOnKeys.toList(),
@@ -190,6 +191,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         lat: _dbl(row['drop_lat']),
         lng: _dbl(row['drop_lng']),
       ),
+      stops: _stopsFrom(row['stops_json']),
       vehicleKey: '${row['vehicle_type'] ?? ''}',
       vehicleLabel: '${row['vehicle_type'] ?? ''}',
       paymentMethod: '${row['payment_method'] ?? 'cash'}',
@@ -310,5 +312,20 @@ class SupabaseShipmentRepository implements ShipmentRepository {
   static DateTime? _dateOrNull(Object? value) {
     if (value == null) return null;
     return DateTime.tryParse('$value')?.toLocal();
+  }
+
+  static List<RidePlace> _stopsFrom(Object? value) {
+    if (value is! List) return const <RidePlace>[];
+    final List<RidePlace> result = <RidePlace>[];
+    for (final dynamic item in value) {
+      if (item is! Map) continue;
+      final Map<String, dynamic> map = Map<String, dynamic>.from(item);
+      final String label = '${map['address'] ?? map['label'] ?? ''}';
+      final double lat = _dbl(map['lat']);
+      final double lng = _dbl(map['lng']);
+      if (label.trim().isEmpty && lat == 0 && lng == 0) continue;
+      result.add(RidePlace(label: label, lat: lat, lng: lng));
+    }
+    return List<RidePlace>.unmodifiable(result);
   }
 }

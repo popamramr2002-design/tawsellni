@@ -117,6 +117,7 @@ class ShipmentBookingState {
   const ShipmentBookingState({
     this.from = RidePlace.none,
     this.to = RidePlace.none,
+    this.stops = const <RidePlace>[],
     this.size = ShipmentSize.medium,
     this.vehicleKey = '',
     this.addOnKeys = const <String>{},
@@ -136,6 +137,7 @@ class ShipmentBookingState {
 
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final ShipmentSize size;
   final String vehicleKey;
 
@@ -165,6 +167,7 @@ class ShipmentBookingState {
   ShipmentBookingState copyWith({
     RidePlace? from,
     RidePlace? to,
+    List<RidePlace>? stops,
     ShipmentSize? size,
     String? vehicleKey,
     Set<String>? addOnKeys,
@@ -184,6 +187,7 @@ class ShipmentBookingState {
       ShipmentBookingState(
         from: from ?? this.from,
         to: to ?? this.to,
+        stops: stops ?? this.stops,
         size: size ?? this.size,
         vehicleKey: vehicleKey ?? this.vehicleKey,
         addOnKeys: addOnKeys ?? this.addOnKeys,
@@ -220,6 +224,22 @@ class ShipmentBookingController extends Notifier<ShipmentBookingState> {
   void setFrom(RidePlace place) => state = state.copyWith(from: place);
 
   void setTo(RidePlace place) => state = state.copyWith(to: place);
+
+  void addStop(RidePlace place) =>
+      state = state.copyWith(stops: <RidePlace>[...state.stops, place]);
+
+  void setStop(int index, RidePlace place) {
+    if (index < 0 || index >= state.stops.length) return;
+    final List<RidePlace> next = List<RidePlace>.from(state.stops);
+    next[index] = place;
+    state = state.copyWith(stops: next);
+  }
+
+  void removeStop(int index) {
+    if (index < 0 || index >= state.stops.length) return;
+    final List<RidePlace> next = List<RidePlace>.from(state.stops)..removeAt(index);
+    state = state.copyWith(stops: next);
+  }
 
   void setSize(ShipmentSize size) => state = state.copyWith(size: size);
 

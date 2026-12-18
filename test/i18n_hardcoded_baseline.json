@@ -152,7 +152,7 @@
   "lib/features/shipping/domain/ship_pricing.dart": 58,
   "lib/features/shipping/presentation/delivery_agent_screen.dart": 1,
   "lib/features/shipping/presentation/ship_tracking_screen.dart": 56,
-  "lib/features/shipping/presentation/shipping_booking_screen.dart": 71,
+  "lib/features/shipping/presentation/shipping_booking_screen.dart": 76,
   "lib/features/shipping/presentation/shipping_parcels_screen.dart": 1,
   "lib/features/shipping/presentation/widgets/ship_status_badge.dart": 1,
   "lib/features/support/data/support_repository.dart": 1,

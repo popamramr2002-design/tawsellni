@@ -10,6 +10,7 @@ class ShipmentBookingDraft {
   const ShipmentBookingDraft({
     required this.from,
     required this.to,
+    this.stops = const <RidePlace>[],
     required this.tier,
     required this.size,
     required this.vehicleKey,
@@ -31,6 +32,7 @@ class ShipmentBookingDraft {
 
   final RidePlace from;
   final RidePlace to;
+  final List<RidePlace> stops;
   final RideTier tier;
   final ShipmentSize size;
   final String vehicleKey;

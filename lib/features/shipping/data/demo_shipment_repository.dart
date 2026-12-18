@@ -152,6 +152,7 @@ class DemoShipmentRepository implements ShipmentRepository {
       size: draft.size,
       from: draft.from,
       to: draft.to,
+      stops: draft.stops,
       vehicleKey: draft.vehicleKey,
       vehicleLabel: draft.vehicleLabel,
       paymentMethod: draft.paymentMethod,
