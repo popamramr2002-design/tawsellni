@@ -21,62 +21,15 @@ import {
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
-import { readSetting, requireClient, writeSetting } from '@/lib/settings';
+import { allVehicles, loadServiceTypes, loadSettingsBundle, type Vehicle } from '@/lib/catalogue';
+import { requireClient, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
-type ServiceType = { id: string; code: string; name: string; variants: string[] | null; sort_order: number };
-type VehicleDetail = { seats?: number; max_weight_kg?: number; min_weight_kg?: number; description?: string; note?: string };
-type Art = { image?: string; icon?: string };
+type Loaded = { vehicles: Vehicle[]; services: { code: string; name: string; variants: string[] | null }[] };
 
-export type Vehicle = {
-  name: string;
-  services: { code: string; name: string }[];
-  seats: number | null;
-  minWeight: number | null;
-  maxWeight: number | null;
-  description: string;
-  image: string | null;
-};
-
-const loadVehicles = async () => {
-  const sb = requireClient();
-  const { data, error } = await sb
-    .from('service_types')
-    .select('id, code, name, variants, sort_order')
-    .order('sort_order', { ascending: true });
-  if (error) throw new Error(`تعذّر تحميل المركبات: ${error.message}`);
-  const services = (data ?? []) as ServiceType[];
-  const details = await readSetting<Record<string, VehicleDetail>>('vehicle_details', {});
-  const art = await readSetting<Record<string, Art>>('service_art', {});
-
-  const byName = new Map<string, Vehicle>();
-  for (const service of services) {
-    for (const variant of service.variants ?? []) {
-      const key = `${service.code}:${variant}`;
-      const detail = details[key] ?? {};
-      const image = art[key]?.image ?? null;
-      const current = byName.get(variant);
-      if (!current) {
-        byName.set(variant, {
-          name: variant,
-          services: [{ code: service.code, name: service.name }],
-          seats: detail.seats ?? null,
-          minWeight: detail.min_weight_kg ?? null,
-          maxWeight: detail.max_weight_kg ?? null,
-          description: detail.description ?? '',
-          image,
-        });
-      } else {
-        current.services.push({ code: service.code, name: service.name });
-        if (!current.image && image) current.image = image;
-        if (current.seats == null && detail.seats != null) current.seats = detail.seats;
-      }
-    }
-  }
-  return {
-    vehicles: [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar')),
-    services,
-  };
+const loadVehicles = async (): Promise<Loaded> => {
+  const [types, settings] = await Promise.all([loadServiceTypes(), loadSettingsBundle()]);
+  return { vehicles: allVehicles(types, settings), services: types };
 };
 
 export default function VehiclesPage() {
@@ -89,6 +42,13 @@ export default function VehiclesPage() {
   const vehicles = useMemo(() => data?.vehicles ?? [], [data]);
   const services = useMemo(() => data?.services ?? [], [data]);
 
+  const editHref = (vehicle: Vehicle): string => {
+    const ambiguous = vehicles.filter((item) => item.name === vehicle.name).length > 1;
+    const param = ambiguous ? 'key' : 'name';
+    const value = ambiguous ? vehicle.key : vehicle.name;
+    return `/vehicles/edit?${param}=${encodeURIComponent(value)}`;
+  };
+
   const visible = useMemo(() => {
     const q = search.trim();
     return vehicles.filter((vehicle) => {
@@ -100,8 +60,27 @@ export default function VehiclesPage() {
 
   const remove = async (vehicle: Vehicle) => {
     const sb = requireClient();
-    setBusy(vehicle.name);
+    setBusy(vehicle.key);
     try {
+      // The ride vehicles (`ride:*`) are toggled, not removed from service_types.
+      if (vehicle.key.startsWith('ride:')) {
+        const { data: row } = await sb
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'vehicle_options')
+          .maybeSingle();
+        const current = (row?.value ?? {}) as Record<string, { visible: boolean; hourly_rate: number }>;
+        const { error } = await sb.from('app_settings').upsert({
+          key: 'vehicle_options',
+          value: { ...current, [vehicle.key]: { visible: false, hourly_rate: Number(current[vehicle.key]?.hourly_rate ?? 0) } },
+          updated_at: new Date().toISOString(),
+        });
+        if (error) throw new Error(error.message);
+        toast.success(`تم إخفاء «${vehicle.name}» من التطبيق`);
+        reload();
+        return;
+      }
+
       const { data: rows, error: readError } = await sb.from('service_types').select('id, code, variants');
       if (readError) throw new Error(readError.message);
       for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
@@ -113,12 +92,17 @@ export default function VehiclesPage() {
           .eq('id', row.id);
         if (updateError) throw new Error(updateError.message);
       }
-      const details = await readSetting<Record<string, VehicleDetail>>('vehicle_details', {});
-      const art = await readSetting<Record<string, Art>>('service_art', {});
-      const strip = (map: Record<string, unknown>) =>
-        Object.fromEntries(Object.entries(map).filter(([key]) => !key.endsWith(`:${vehicle.name}`)));
-      await writeSetting('vehicle_details', strip(details));
-      await writeSetting('service_art', strip(art));
+      // Remove the row(s) that belong to this vehicle. Ride vehicles use the
+      // `ride:<key>` id, not a display name, so the key is what we strip.
+      const strip = (map: Record<string, unknown>) => {
+        const keep = new Set(
+          vehicle.services.map((service) => `${service.code}:${vehicle.name}`),
+        );
+        keep.add(vehicle.key);
+        return Object.fromEntries(Object.entries(map).filter(([key]) => !keep.has(key)));
+      };
+      await writeSetting('vehicle_details', strip((await readMap('vehicle_details')) ?? {}));
+      await writeSetting('service_art', strip((await readMap('service_art')) ?? {}));
       toast.success(`تم حذف «${vehicle.name}» من كل الخدمات`);
       reload();
     } catch (err) {
@@ -132,7 +116,7 @@ export default function VehiclesPage() {
     <>
       <PageHeader
         title="المركبات"
-        subtitle="أنواع المركبات التي يراها الراكب داخل كل خدمة. الإتاحة تعني ظهور المركبة في خدمة معيّنة، والصور والمواصفات يقرأها التطبيق من app_settings."
+        subtitle="كل المركبات التي يراها الراكب داخل الخدمات، بما فيها مركبات توصيل الركاب (موتوسيكل، ملاكي، توك توك، فان، أتوبيس). الإتاحة تعني ظهور المركبة في خدمة معيّنة."
         actions={
           <>
             <Link href="/vehicles/edit" className={btnCls}>
@@ -149,7 +133,7 @@ export default function VehiclesPage() {
 
       <Panel
         title="قائمة المركبات"
-        description={`${visible.length} من ${vehicles.length} مركبة — تُبنى من variants في جدول service_types`}
+        description={`${visible.length} من ${vehicles.length} مركبة — تُبنى من variants في service_types وإعدادات التطبيق`}
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="بحث" className="w-44">
@@ -164,7 +148,7 @@ export default function VehiclesPage() {
               <select className={inputCls} value={scope} onChange={(event) => setScope(event.target.value)}>
                 <option value="all">كل الخدمات</option>
                 {services
-                  .filter((service) => (service.variants ?? []).length > 0)
+                  .filter((service) => (service.variants ?? []).length > 0 || service.code === 'ride')
                   .map((service) => (
                     <option key={service.code} value={service.code}>
                       {service.name}
@@ -181,7 +165,7 @@ export default function VehiclesPage() {
           items={[
             { id: 'all', label: 'كل الخدمات' },
             ...services
-              .filter((service) => (service.variants ?? []).length > 0)
+              .filter((service) => (service.variants ?? []).length > 0 || service.code === 'ride')
               .map((service) => ({ id: service.code, label: service.name })),
           ]}
         />
@@ -191,11 +175,7 @@ export default function VehiclesPage() {
           <EmptyState
             icon="🚚"
             title={vehicles.length === 0 ? 'لا توجد مركبات' : 'لا نتائج'}
-            message={
-              vehicles.length === 0
-                ? 'أضف مركبة لتظهر داخل خدمات النقل والشحن.'
-                : 'جرّب اسماً آخر أو خدمة أخرى.'
-            }
+            message={vehicles.length === 0 ? 'أضف مركبة لتظهر داخل خدمات النقل والشحن.' : 'جرّب اسماً آخر أو خدمة أخرى.'}
             action={
               <Link href="/vehicles/edit" className={btnCls}>
                 + إضافة مركبة
@@ -212,12 +192,13 @@ export default function VehiclesPage() {
                     <th className={thCls}>متاحة في</th>
                     <th className={thCls}>المقاعد</th>
                     <th className={thCls}>الحمولة (كجم)</th>
+                    <th className={thCls}>الحالة</th>
                     <th className={thCls}>إجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((vehicle) => (
-                    <tr key={vehicle.name} className="border-b border-line/60">
+                    <tr key={vehicle.key} className="border-b border-line/60">
                       <td className={tdCls}>
                         <div className="flex items-center gap-2">
                           <span className="grid h-10 w-14 place-items-center overflow-hidden rounded-lg border border-line bg-[#0d1626] text-lg">
@@ -250,15 +231,22 @@ export default function VehiclesPage() {
                         {vehicle.minWeight ?? 0} – {vehicle.maxWeight ?? 0}
                       </td>
                       <td className={tdCls}>
+                        {vehicle.visible ? <Badge tone="ok">متاحة</Badge> : <Badge tone="warn">مخفية</Badge>}
+                      </td>
+                      <td className={tdCls}>
                         <div className="flex gap-1.5">
-                          <Link href={`/vehicles/edit?name=${encodeURIComponent(vehicle.name)}`} className={ghostCls}>
+                          <Link href={editHref(vehicle)} className={ghostCls}>
                             تعديل
                           </Link>
                           <ConfirmButton
-                            label={busy === vehicle.name ? '…' : 'حذف'}
+                            label={busy === vehicle.key ? '…' : 'حذف'}
                             title={`حذف «${vehicle.name}»`}
-                            message="ستُزال المركبة من كل الخدمات وستُحذف صورتها ومواصفاتها."
-                            onConfirm={() => remove(vehicle)}
+                            message={
+                              vehicle.key.startsWith('ride:')
+                                ? 'ستُخفى المركبة من التطبيق فقط وتبقى بياناتها.'
+                                : 'ستُزال المركبة من كل الخدمات وستُحذف صورتها ومواصفاتها.'
+                            }
+                            onConfirm={() => void remove(vehicle)}
                           />
                         </div>
                       </td>
@@ -270,7 +258,7 @@ export default function VehiclesPage() {
 
             <div className="flex flex-col gap-2 md:hidden">
               {visible.map((vehicle) => (
-                <article key={vehicle.name} className="rounded-xl border border-line bg-surface2/60 p-3">
+                <article key={vehicle.key} className="rounded-xl border border-line bg-surface2/60 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-ink">{vehicle.name}</span>
                     <span className="text-[11px] text-muted">{vehicle.seats ?? '—'} مقعد</span>
@@ -280,12 +268,11 @@ export default function VehiclesPage() {
                       <Badge key={service.code}>{service.name}</Badge>
                     ))}
                   </div>
-                  <Link
-                    href={`/vehicles/edit?name=${encodeURIComponent(vehicle.name)}`}
-                    className={cx(ghostCls, 'mt-2')}
-                  >
-                    تعديل
-                  </Link>
+                  <div className="mt-2 flex gap-1.5">
+                    <Link href={editHref(vehicle)} className={cx(ghostCls, 'mt-2')}>
+                      تعديل
+                    </Link>
+                  </div>
                 </article>
               ))}
             </div>
@@ -294,4 +281,10 @@ export default function VehiclesPage() {
       </Panel>
     </>
   );
+}
+
+async function readMap(key: string): Promise<Record<string, unknown> | null> {
+  const sb = requireClient();
+  const { data } = await sb.from('app_settings').select('value').eq('key', key).maybeSingle();
+  return (data?.value as Record<string, unknown> | undefined) ?? null;
 }

@@ -115,6 +115,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         return location == AppRoutes.role ? null : AppRoutes.role;
       }
 
+      // Admin area is admin-only.
+      if (location.startsWith('/admin') && !user.isAdmin) {
+        return AppRoutes.home;
+      }
+
       // Handyman is rider-only while it is under development. A captain who
       // follows an old link (or a bookmark) lands on their dashboard instead.
       if (location == AppRoutes.handyman && user.isCaptain) {

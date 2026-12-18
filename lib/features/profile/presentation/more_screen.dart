@@ -193,6 +193,20 @@ class MoreScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (user?.isAdmin == true) ...<Widget>[
+            AppSpacing.h16,
+            const SectionHeader(title: 'الإدارة'),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: _tile(
+                theme,
+                Icons.admin_panel_settings_rounded,
+                'لوحة التحكم',
+                'إدارة الخدمات والمركبات والإعدادات',
+                () => context.push(AppRoutes.adminOverview),
+              ),
+            ),
+          ],
           AppSpacing.h16,
           const SectionHeader(title: 'التفضيلات'),
           AppCard(

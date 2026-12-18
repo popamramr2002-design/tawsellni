@@ -59,7 +59,7 @@ describe('صفحة الخدمات', () => {
     expect((await screen.findAllByText('مشوار')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('شحن وطرود').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Ride').length).toBeGreaterThan(0);
-    expect(screen.getByText('2 من 2 خدمة')).toBeInTheDocument();
+    expect(screen.getByText('2 من 2 خدمة — الخدمات والمركبات في قائمة واحدة')).toBeInTheDocument();
   });
 
   it('يفلتر بالبحث النصي', async () => {

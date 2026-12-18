@@ -89,6 +89,9 @@ abstract final class AppRoutes {
   static const String adminServices = '/admin/services';
   static const String adminUsers = '/admin/users';
   static const String adminSettings = '/admin/settings';
+  static const String adminVehicles = '/admin/vehicles';
+  static const String adminServiceArt = '/admin/service-art';
+  static const String adminDashboard = '/admin';
 
   // ---- Step 2: new ride routes ----
   static const String ride = '/ride';

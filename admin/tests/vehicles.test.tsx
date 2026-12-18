@@ -23,6 +23,7 @@ vi.mock('@/lib/supabase', () => ({
 const serviceTypes = [
   { id: 't1', code: 'inside_city', name: 'داخل المدينة', variants: ['فان', 'ملاكي'], sort_order: 1 },
   { id: 't2', code: 'freight', name: 'الشحن والنقل', variants: ['فان'], sort_order: 2 },
+  { id: 't3', code: 'ride', name: 'توصيل الركاب', variants: ['موتوسيكل', 'ملاكي'], sort_order: 9 },
 ];
 
 const settings = (record: QueryRecord) => {
@@ -40,6 +41,20 @@ const settings = (record: QueryRecord) => {
   }
   if (key === 'service_art') {
     return { data: { value: {} }, error: null };
+  }
+  if (key === 'vehicle_options') {
+    return {
+      data: {
+        value: {
+          'ride:scooter': { visible: true, hourly_rate: 60 },
+          'ride:private': { visible: false, hourly_rate: 0 },
+          'ride:tricycle': { visible: false, hourly_rate: 0 },
+          'ride:van': { visible: false, hourly_rate: 0 },
+          'ride:bus': { visible: false, hourly_rate: 0 },
+        },
+      },
+      error: null,
+    };
   }
   return { data: null, error: null };
 };
@@ -60,8 +75,9 @@ describe('صفحة المركبات', () => {
     renderPage(<VehiclesPage />);
 
     expect((await screen.findAllByText('فان')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('موتوسيكل').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ملاكي').length).toBeGreaterThan(0);
-    expect(screen.getByText('2 من 2 مركبة — تُبنى من variants في جدول service_types')).toBeInTheDocument();
+    expect(screen.getByText('7 من 7 مركبة — تُبنى من variants في service_types وإعدادات التطبيق')).toBeInTheDocument();
     expect(screen.getAllByText('فان واسع للعائلات').length).toBeGreaterThan(0);
   });
 
@@ -83,7 +99,12 @@ describe('صفحة المركبات', () => {
     renderPage(<VehiclesPage />);
     await screen.findAllByText('فان');
 
-    const row = within(screen.getByRole('table')).getByText('فان').closest('tr') as HTMLElement;
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const row = rows.find((candidate) => {
+      const texts = candidate.textContent ?? '';
+      return texts.includes('فان') && texts.includes('الشحن والنقل');
+    }) as HTMLElement;
+    expect(row).toBeTruthy();
     await user.click(within(row).getByRole('button', { name: 'حذف' }));
     await user.click(screen.getByRole('button', { name: 'تأكيد' }));
 
@@ -94,6 +115,34 @@ describe('صفحة المركبات', () => {
     });
     const settingsWrites = mock.calls.filter((call) => call.table === 'app_settings' && call.action === 'upsert');
     expect(settingsWrites.length).toBe(2);
+  });
+
+  it('يخفي مركبة توصيل الركاب من التطبيق مع الحفاظ على بياناتها', async () => {
+    const user = userEvent.setup();
+    const mock = useSupabaseMock(makeMock());
+    renderPage(<VehiclesPage />);
+    await screen.findAllByText('موتوسيكل');
+
+    // The ride vehicle is toggled off, not removed from service_types.
+    const rows = within(screen.getByRole('table')).getAllByRole('row');
+    const row = rows.find((candidate) => (candidate.textContent ?? '').includes('موتوسيكل')) as HTMLElement;
+    expect(row).toBeTruthy();
+    await user.click(within(row).getByRole('button', { name: 'حذف' }));
+    await user.click(screen.getByRole('button', { name: 'تأكيد' }));
+
+    await waitFor(() => {
+      const optionsUpserts = mock.calls.filter((call) => {
+        if (call.table !== 'app_settings' || call.action !== 'upsert') return false;
+        const payload = call.payload as { key?: string } | null;
+        return payload?.key === 'vehicle_options';
+      });
+      expect(optionsUpserts.length).toBe(1);
+      const value = (optionsUpserts[0].payload as { value: Record<string, { visible: boolean }> }).value;
+      expect(value['ride:scooter']?.visible).toBe(false);
+    });
+    // No service_types row is edited: the vehicle still exists in the service.
+    const updates = mock.calls.filter((call) => call.table === 'service_types' && call.action === 'update');
+    expect(updates).toHaveLength(0);
   });
 
   it('يعرض حالة فراغ عند عدم وجود مركبات', async () => {

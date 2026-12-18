@@ -20,6 +20,7 @@ import { ConfirmButton } from '@/components/confirm';
 import { ImageField } from '@/components/image-field';
 import { useToast } from '@/components/toast';
 import { BUCKETS } from '@/lib/constants';
+import { allVehicles, loadServiceTypes, loadSettingsBundle, type Vehicle } from '@/lib/catalogue';
 import { readSetting, requireClient, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
@@ -64,29 +65,35 @@ function VehicleEditScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const toast = useToast();
-  const original = params.get('name');
+  const original = params.get('name') ?? params.get('key');
   const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const { data, loading, error, reload } = useAsync(async () => {
-    const sb = requireClient();
-    const { data: rows, error: readError } = await sb
-      .from('service_types')
-      .select('id, code, name, variants, sort_order')
-      .order('sort_order', { ascending: true });
-    if (readError) throw new Error(readError.message);
-    const services = (rows ?? []) as ServiceType[];
-    const details = await readSetting<Record<string, VehicleDetail>>('vehicle_details', {});
-    const art = await readSetting<Record<string, Art>>('service_art', {});
-    const scopes = services
-      .filter((service) => (service.variants ?? []).includes(original ?? '\u0000'))
-      .map((service) => service.code);
-    const firstKey = scopes.length > 0 ? `${scopes[0]}:${original}` : '';
+    const [services, settings] = await Promise.all([loadServiceTypes(), loadSettingsBundle()]);
+    // Match by display name OR by the `ride:<key>` the ride screen uses, so the
+    // motorbike (موتوسيكل) and the other ride vehicles open their real row.
+    // `?name=` may match more than one row (فان exists in several services).
+    // An exact key wins; otherwise the form covers every service that lists
+    // that name, so saving keeps the other rows untouched.
+    const all = allVehicles(services, settings);
+    const byKey = all.find((vehicle) => vehicle.key === original) ?? null;
+    const byName = all.filter((vehicle) => vehicle.name === original);
+    const match = byKey ?? byName[0] ?? null;
+    // Every service that lists the name, so the checkboxes reflect the row(s).
+    const scopes = match
+      ? match.key.startsWith('ride:')
+        ? [match.serviceCode]
+        : services.filter((service) => (service.variants ?? []).includes(original ?? '\u0000')).map((service) => service.code)
+      : [];
+    const key = match?.key ?? (scopes.length > 0 ? `${scopes[0]}:${original ?? ''}` : '');
     return {
       services,
       scopes,
-      detail: firstKey ? details[firstKey] ?? {} : {},
-      image: firstKey ? art[firstKey]?.image ?? '' : '',
+      vehicle: match,
+      detail: key ? settings.details[key] ?? {} : {},
+      image: key ? settings.art[key]?.image ?? '' : '',
+      key,
     };
   }, [original]);
 
@@ -156,20 +163,28 @@ function VehicleEditScreen() {
         note: form.note.trim() || undefined,
       };
 
+      // When editing an existing ride vehicle the key must not change: the app
+      // looks it up as `ride:scooter`, not `ride:<new name>`.
+      const existingKey = data?.vehicle?.key ?? null;
+      const isRideKey = existingKey?.startsWith('ride:') ?? false;
+
       const nextDetails: Record<string, VehicleDetail> = {};
       for (const [key, value] of Object.entries(details)) {
-        if (oldName && key.endsWith(`:${oldName}`)) continue;
+        const isOld = existingKey ? key === existingKey : oldName ? key.endsWith(`:${oldName}`) : false;
+        if (isOld) continue;
         nextDetails[key] = value;
       }
       const nextArt: Record<string, Art> = {};
       for (const [key, value] of Object.entries(art)) {
-        if (oldName && key.endsWith(`:${oldName}`)) continue;
+        const isOld = existingKey ? key === existingKey : oldName ? key.endsWith(`:${oldName}`) : false;
+        if (isOld) continue;
         nextArt[key] = value;
       }
       for (const code of selected) {
-        nextDetails[`${code}:${newName}`] = { ...(nextDetails[`${code}:${newName}`] ?? {}), ...payload };
+        const key = isRideKey && code === 'ride' ? existingKey! : `${code}:${newName}`;
+        nextDetails[key] = { ...(nextDetails[key] ?? {}), ...payload };
         if (form.image) {
-          nextArt[`${code}:${newName}`] = { ...(nextArt[`${code}:${newName}`] ?? {}), image: form.image };
+          nextArt[key] = { ...(nextArt[key] ?? {}), image: form.image };
         }
       }
 
@@ -200,8 +215,15 @@ function VehicleEditScreen() {
           .eq('id', row.id);
         if (updateError) throw new Error(updateError.message);
       }
-      const strip = <T,>(map: Record<string, T>) =>
-        Object.fromEntries(Object.entries(map).filter(([key]) => !key.endsWith(`:${original}`)));
+      const strip = <T,>(map: Record<string, T>) => {
+        const key = data?.vehicle?.key ?? null;
+        const keep = key ?? null;
+        return Object.fromEntries(
+          Object.entries(map).filter(([entryKey]) =>
+            keep ? entryKey !== keep : !entryKey.endsWith(`:${original ?? ''}`),
+          ),
+        );
+      };
       await writeSetting('vehicle_details', strip(await readSetting('vehicle_details', {})));
       await writeSetting('service_art', strip(await readSetting('service_art', {})));
       toast.success(`تم حذف «${original}»`);

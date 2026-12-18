@@ -13,6 +13,11 @@ import '../theme/app_colors.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_theme.dart';
 import 'routes.dart';
+import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
+import '../../features/admin/presentation/screens/admin_services_screen.dart';
+import '../../features/admin/presentation/screens/admin_vehicles_screen.dart';
+import '../../features/admin/presentation/screens/admin_service_art_screen.dart';
+import '../../features/admin/presentation/screens/admin_settings_screen.dart';
 
 /// One bottom-bar tab: Arabic label, icon pair and a stable key suffix.
 @immutable
@@ -231,13 +236,21 @@ List<RouteBase> step2ShellRoutes() => <RouteBase>[
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.adminOverview,
-              builder: (_, __) => const PlaceholderScreen(title: 'نظرة عامة', icon: Icons.insights_rounded),
+              builder: (_, __) => const AdminDashboardScreen(),
             ),
           ]),
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.adminServices,
-              builder: (_, __) => const PlaceholderScreen(title: 'الخدمات', icon: Icons.grid_view_rounded),
+              builder: (_, __) => const AdminServicesScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.adminVehicles,
+              builder: (_, __) => const AdminVehiclesScreen(),
+            ),
+            GoRoute(
+              path: AppRoutes.adminServiceArt,
+              builder: (_, __) => const AdminServiceArtScreen(),
             ),
           ]),
           StatefulShellBranch(routes: <RouteBase>[
@@ -249,7 +262,7 @@ List<RouteBase> step2ShellRoutes() => <RouteBase>[
           StatefulShellBranch(routes: <RouteBase>[
             GoRoute(
               path: AppRoutes.adminSettings,
-              builder: (_, __) => const PlaceholderScreen(title: 'إعدادات المنصة', icon: Icons.settings_rounded),
+              builder: (_, __) => const AdminSettingsScreen(),
             ),
           ]),
         ],

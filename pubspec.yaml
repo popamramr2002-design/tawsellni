@@ -21,6 +21,7 @@ dependencies:
   supabase_flutter: ^2.5.6
   uuid: ^4.4.0
   shared_preferences: ^2.2.3
+  connectivity_plus: ^6.0.5
 
   # maps & location
   geolocator: ^12.0.0

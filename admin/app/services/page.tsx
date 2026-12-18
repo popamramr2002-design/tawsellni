@@ -7,6 +7,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  Modal,
   PageHeader,
   Panel,
   SkeletonTable,
@@ -19,41 +20,76 @@ import {
   tdCls,
   thCls,
 } from '@/components/kit';
+import { ServiceDetailsPanel, type VehicleDraft } from '@/components/service-details';
 import { useToast } from '@/components/toast';
 import { ConfirmButton } from '@/components/confirm';
 import { CATEGORY_OPTIONS, PRICING_OPTIONS, PROVIDER_OPTIONS, labelOf } from '@/lib/constants';
+import {
+  allVehicles,
+  loadServiceCards,
+  loadServiceTypes,
+  loadSettingsBundle,
+  type ServiceCard,
+  type ServiceType,
+  type Vehicle,
+  type VehicleDetail,
+  type VehicleOption,
+} from '@/lib/catalogue';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
-export type ServiceRow = {
-  id: string;
-  code: string;
-  name_ar: string;
-  name_en: string;
-  icon: string;
-  image_url: string | null;
-  description: string | null;
-  category: string;
-  provider_type: string;
-  requester_type: string;
-  pricing_model: string;
-  requires_tracking: boolean;
-  requires_approval: boolean;
-  color_theme: string;
-  sort_order: number;
-  active: boolean;
+type ServiceRow = ServiceCard;
+
+type Drafts = Record<string, VehicleDraft>;
+
+const emptyDrafts = (vehicles: Vehicle[]): Drafts =>
+  Object.fromEntries(
+    vehicles.map((vehicle) => [
+      vehicle.key,
+      {
+        description: '',
+        visible: vehicle.visible,
+        hourlyRate: vehicle.hourlyRate ?? 0,
+      },
+    ]),
+  );
+
+const dirtyFor = (drafts: Drafts, vehicles: Vehicle[]): boolean =>
+  vehicles.some((vehicle) => {
+    const draft = drafts[vehicle.key];
+    if (!draft) return false;
+    return (
+      draft.description !== '' ||
+      draft.visible !== vehicle.visible ||
+      draft.hourlyRate !== (vehicle.hourlyRate ?? 0)
+    );
+  });
+
+type Loaded = {
+  cards: ServiceRow[];
+  types: ServiceType[];
+  details: Record<string, VehicleDetail>;
+  options: Record<string, VehicleOption>;
 };
 
-const loadServices = async (): Promise<ServiceRow[]> => {
-  const sb = requireClient();
-  const { data, error } = await sb
-    .from('services')
-    .select(
-      'id, code, name_ar, name_en, icon, image_url, description, category, provider_type, requester_type, pricing_model, requires_tracking, requires_approval, color_theme, sort_order, active',
-    )
-    .order('sort_order', { ascending: true });
-  if (error) throw new Error(`تعذّر تحميل الخدمات: ${error.message}`);
-  return (data ?? []) as ServiceRow[];
+const loadCatalog = async (): Promise<Loaded> => {
+  const [cards, types, settings] = await Promise.all([
+    loadServiceCards(),
+    loadServiceTypes(),
+    loadSettingsBundle(),
+  ]);
+  return { cards, types, details: settings.details, options: settings.options };
+};
+
+/** The `service_types` rows that belong to a service card. */
+const servicesFor = (row: ServiceRow, types: ServiceType[]): ServiceType[] => {
+  const own = types.filter((type) => type.code === row.code);
+  if (own.length > 0) return own;
+  if (row.code === 'scooter') {
+    // The ride screen offers the motorbike through the `ride` row.
+    return types.filter((type) => type.code === 'ride');
+  }
+  return [];
 };
 
 export default function ServicesPage() {
@@ -63,9 +99,10 @@ export default function ServicesPage() {
   const [status, setStatus] = useState('all');
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { data, loading, error, reload, setData } = useAsync<ServiceRow[]>(loadServices, []);
+  const { data: catalog, loading, error, reload } = useAsync(loadCatalog, []);
 
-  const rows = useMemo(() => data ?? [], [data]);
+  const rows = useMemo(() => catalog?.cards ?? [], [catalog]);
+  const types = useMemo(() => catalog?.types ?? [], [catalog]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -82,6 +119,85 @@ export default function ServicesPage() {
     });
   }, [rows, search, category, status]);
 
+  const [selected, setSelected] = useState<ServiceRow | null>(null);
+  const [drafts, setDrafts] = useState<Drafts | null>(null);
+  const [dirty, setDirty] = useState(false);
+
+  const vehicles = useMemo(() => {
+    if (!catalog || !selected) return [];
+    const own = servicesFor(selected, types);
+    if (own.length === 0) return [];
+    return allVehicles(own, { details: catalog.details, art: {}, options: catalog.options });
+  }, [catalog, selected, types]);
+
+  const cardOf = catalog?.cards.find((row) => row.id === selected?.id) ?? null;
+  const typeOf = selected ? servicesFor(selected, types)[0] ?? null : null;
+
+  const patchVehicle = (vehicle: Vehicle, change: Partial<VehicleDraft>) => {
+    setDrafts((current) => {
+      const base = current?.[vehicle.key] ?? {
+        description: vehicle.description,
+        visible: vehicle.visible,
+        hourlyRate: vehicle.hourlyRate ?? 0,
+      };
+      return { ...(current ?? {}), [vehicle.key]: { ...base, ...change } };
+    });
+    setDirty(true);
+  };
+
+  const save = async () => {
+    if (!selected || !drafts || !catalog) return;
+    const sb = requireClient();
+    const snapshot = catalog;
+    try {
+      const { data: auth } = await sb.auth.getUser();
+      const stamp = new Date().toISOString();
+
+      const optionValue: Record<string, VehicleOption> = {};
+      const detailValue: Record<string, VehicleDetail> = {};
+      for (const vehicle of vehicles) {
+        const draft = drafts[vehicle.key];
+        if (!draft) continue;
+        optionValue[vehicle.key] = {
+          visible: draft.visible,
+          hourly_rate: draft.hourlyRate,
+        };
+        if (draft.description !== '') {
+          detailValue[vehicle.key] = {
+            ...(snapshot.details[vehicle.key] ?? {}),
+            description: draft.description,
+          };
+        }
+      }
+
+      const { error: optionError } = await sb.from('app_settings').upsert({
+        key: 'vehicle_options',
+        value: { ...snapshot.options, ...optionValue },
+        updated_at: stamp,
+        updated_by: auth.user?.id ?? null,
+      });
+      if (optionError) throw new Error(optionError.message);
+
+      const { error: detailError } = await sb.from('app_settings').upsert({
+        key: 'vehicle_details',
+        value: { ...snapshot.details, ...detailValue },
+        updated_at: stamp,
+        updated_by: auth.user?.id ?? null,
+      });
+      if (detailError) throw new Error(detailError.message);
+
+      await reload();
+      toast.success(`تم حفظ «${selected.name_ar}» ومركباتها`);
+      setSelected(null);
+      setDrafts(null);
+      setDirty(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'تعذّر الحفظ');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const toggleActive = async (row: ServiceRow) => {
     const sb = requireClient();
     setBusyId(row.id);
@@ -95,7 +211,8 @@ export default function ServicesPage() {
       toast.error(`تعذّر تحديث «${row.name_ar}»: ${updateError.message}`);
       return;
     }
-    setData(rows.map((item) => (item.id === row.id ? { ...item, active: next } : item)));
+    reload();
+    if (selected?.id === row.id) setSelected((current) => (current ? { ...current, active: next } : current));
     toast.success(next ? `تم تفعيل «${row.name_ar}»` : `تم إخفاء «${row.name_ar}» من التطبيق`);
   };
 
@@ -106,15 +223,32 @@ export default function ServicesPage() {
       toast.error(`تعذّر حذف «${row.name_ar}»: ${deleteError.message}`);
       return;
     }
-    setData(rows.filter((item) => item.id !== row.id));
+    reload();
+    if (selected?.id === row.id) {
+      setSelected(null);
+      setDrafts(null);
+      setDirty(false);
+    }
     toast.success(`تم حذف «${row.name_ar}»`);
+  };
+
+  const openDetail = (row: ServiceRow) => {
+    setSelected(row);
+    setDrafts(null);
+    setDirty(false);
+  };
+
+  const closeDetail = () => {
+    setSelected(null);
+    setDrafts(null);
+    setDirty(false);
   };
 
   return (
     <>
       <PageHeader
         title="الخدمات"
-        subtitle="الخدمات التي تظهر في تطبيق الراكب: النقل، الشحن، طازة، المدارس وغيرها. الإخفاء يزيلها من التطبيق دون حذف بياناتها."
+        subtitle="كل ما يخص الخدمة في مكان واحد: بطاقتها، مركباتها، إتاحتها ونموذج التسعير. اضغط «تفاصيل» لفتح كل العناصر التابعة لها."
         actions={
           <>
             <Link href="/services/edit" className={btnCls}>
@@ -131,7 +265,7 @@ export default function ServicesPage() {
 
       <Panel
         title="قائمة الخدمات"
-        description={`${visible.length} من ${rows.length} خدمة`}
+        description={`${visible.length} من ${rows.length} خدمة — الخدمات والمركبات في قائمة واحدة`}
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="بحث" className="w-52">
@@ -178,11 +312,7 @@ export default function ServicesPage() {
         ) : visible.length === 0 ? (
           <EmptyState
             title={rows.length === 0 ? 'لا توجد خدمات بعد' : 'لا نتائج مطابقة'}
-            message={
-              rows.length === 0
-                ? 'ابدأ بإضافة أول خدمة لتظهر في التطبيق.'
-                : 'جرّب تعديل البحث أو التصنيف.'
-            }
+            message={rows.length === 0 ? 'ابدأ بإضافة أول خدمة لتظهر في التطبيق.' : 'جرّب تعديل البحث أو التصنيف.'}
             action={
               rows.length === 0 ? (
                 <Link href="/services/edit" className={btnCls}>
@@ -213,7 +343,7 @@ export default function ServicesPage() {
                     <th className={thCls}>الكود</th>
                     <th className={thCls}>التصنيف</th>
                     <th className={thCls}>التسعير</th>
-                    <th className={thCls}>مقدّم الخدمة</th>
+                    <th className={thCls}>المركبات</th>
                     <th className={thCls}>الترتيب</th>
                     <th className={thCls}>الحالة</th>
                     <th className={thCls}>إجراءات</th>
@@ -240,7 +370,14 @@ export default function ServicesPage() {
                       <td className={cx(tdCls, 'font-mono text-[11px] text-muted')}>{row.code}</td>
                       <td className={tdCls}>{labelOf(CATEGORY_OPTIONS, row.category)}</td>
                       <td className={tdCls}>{labelOf(PRICING_OPTIONS, row.pricing_model)}</td>
-                      <td className={tdCls}>{labelOf(PROVIDER_OPTIONS, row.provider_type)}</td>
+                      <td className={tdCls}>
+                        <VehicleCount
+                          code={row.code}
+                          types={types}
+                          details={catalog?.details ?? {}}
+                          options={catalog?.options ?? {}}
+                        />
+                      </td>
                       <td className={tdCls}>{row.sort_order}</td>
                       <td className={tdCls}>
                         <button
@@ -262,6 +399,14 @@ export default function ServicesPage() {
                       </td>
                       <td className={tdCls}>
                         <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            className={ghostCls}
+                            aria-label={`تفاصيل ${row.name_ar}`}
+                            onClick={() => openDetail(row)}
+                          >
+                            تفاصيل
+                          </button>
                           <Link href={`/services/edit?id=${row.id}`} className={ghostCls}>
                             تعديل
                           </Link>
@@ -296,6 +441,9 @@ export default function ServicesPage() {
                     <div>الترتيب: {row.sort_order}</div>
                   </dl>
                   <div className="mt-3 flex flex-wrap gap-1.5">
+                    <button type="button" className={ghostCls} onClick={() => openDetail(row)}>
+                      تفاصيل الخدمة
+                    </button>
                     <Link href={`/services/edit?id=${row.id}`} className={ghostCls}>
                       تعديل
                     </Link>
@@ -309,6 +457,53 @@ export default function ServicesPage() {
           </>
         )}
       </Panel>
+
+      <Modal
+        open={selected !== null}
+        title={selected ? `تفاصيل: ${selected.name_ar}` : 'تفاصيل الخدمة'}
+        onClose={closeDetail}
+        width="max-w-4xl"
+      >
+        {selected && catalog ? (
+          <ServiceDetailsPanel
+            card={cardOf}
+            type={typeOf}
+            vehicles={vehicles}
+            drafts={drafts ?? emptyDrafts(vehicles)}
+            onToggleVehicle={(vehicle) =>
+              patchVehicle(vehicle, { visible: !(drafts?.[vehicle.key]?.visible ?? vehicle.visible) })
+            }
+            onPatchDescription={(vehicle, value) => patchVehicle(vehicle, { description: value })}
+            onSetRate={(vehicle, rate) => patchVehicle(vehicle, { hourlyRate: rate })}
+            onSave={save}
+            busy={busyId === 'detail'}
+            dirty={dirty}
+          />
+        ) : (
+          <SkeletonTable rows={6} cols={4} />
+        )}
+      </Modal>
     </>
   );
+}
+
+/** The vehicles a service lists, shown as a compact count. */
+function VehicleCount({
+  code,
+  types,
+  details,
+  options,
+}: {
+  code: string;
+  types: ServiceType[];
+  details: Record<string, VehicleDetail>;
+  options: Record<string, VehicleOption>;
+}) {
+  const count = useMemo(() => {
+    const own = types.filter((type) => type.code === code);
+    const scoped = own.length > 0 ? own : code === 'scooter' ? types.filter((type) => type.code === 'ride') : [];
+    if (scoped.length === 0) return 0;
+    return new Set(allVehicles(scoped, { details, art: {}, options }).map((vehicle) => vehicle.key)).size;
+  }, [code, types, details, options]);
+  return <span className="text-[12px] text-muted">{count}</span>;
 }
