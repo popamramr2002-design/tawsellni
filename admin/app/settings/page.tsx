@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { Notice, PageHead } from '@/components/ui';
-import { Tabs } from '@/components/kit';
 import { AdvancedSettings } from '@/components/settings-advanced';
 import { ServiceOrderSettings } from '@/components/settings-service-order';
 
@@ -92,7 +91,6 @@ const scalar = (value: unknown, fallback: string): string => {
 };
 
 export default function SettingsPage() {
-  const [settingsTab, setSettingsTab] = useState('shared');
   const [colors, setColors] = useState<Record<string, string>>(DEFAULTS);
   const [rules, setRules] = useState<Rules>(RULES_DEFAULTS);
   const [payments, setPayments] = useState<Payments>(PAYMENTS_DEFAULTS);
@@ -339,17 +337,7 @@ export default function SettingsPage() {
       />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
-      <Tabs
-        items={[
-          { id: 'ride', label: 'توصيل الركاب' },
-          { id: 'shared', label: 'مشتركة' },
-        ]}
-        active={settingsTab}
-        onChange={setSettingsTab}
-      />
-
-      {settingsTab === 'ride' ? (
-        <div className="card" style={{ marginBottom: 16 }}>
+      <div className="card" style={{ marginBottom: 16 }}>
           <h2 style={{ fontSize: 16, marginTop: 0 }}>إعدادات توصيل الركاب</h2>
           <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
             قواعد الحجز والركاب: عدد المحطات الإضافية، طريقة الدفع الافتراضية، والحد الأدنى لتفاصيل الشحنة.
@@ -399,9 +387,7 @@ export default function SettingsPage() {
             </div>
           )}
         </div>
-      ) : null}
 
-      {settingsTab === 'shared' ? (
         <>
           <div className="card" style={{ marginBottom: 16 }}>
         <div
@@ -754,7 +740,6 @@ export default function SettingsPage() {
         <AdvancedSettings />
       </div>
         </>
-      ) : null}
     </>
   );
 }
