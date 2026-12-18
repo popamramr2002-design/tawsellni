@@ -35,15 +35,9 @@ Future<PhonebookContact?> showPhonebookPicker(
   PhonebookService service = const PhonebookService(),
 }) async {
   // Browser without the Contact Picker API (or an unsupported platform):
-  // never strand the rider on a permission dialog that can open nothing.
+  // fall back to manual entry instead of a dead-end dialog.
   if (!service.isSupported) {
-    await _showMessage(
-      context,
-      dialogKey: 'phonebook-unavailable-dialog',
-      titleKey: 'phonebook_unavailable_title',
-      messageKey: 'phonebook_unavailable_message',
-    );
-    return null;
+    return _showManualEntry(context);
   }
 
   // Web: the browser opens the phone's contact list itself and returns the
@@ -54,12 +48,7 @@ Future<PhonebookContact?> showPhonebookPicker(
       return picked.isEmpty ? null : picked.first;
     } on PhonebookUnavailable {
       if (context.mounted) {
-        await _showMessage(
-          context,
-          dialogKey: 'phonebook-unavailable-dialog',
-          titleKey: 'phonebook_unavailable_title',
-          messageKey: 'phonebook_unavailable_message',
-        );
+        return _showManualEntry(context);
       }
       return null;
     } catch (_) {
@@ -131,6 +120,64 @@ Future<PhonebookContact?> showPhonebookPicker(
     backgroundColor: Colors.transparent,
     builder: (BuildContext sheetContext) => _PhonebookSheet(contacts: contacts),
   );
+}
+
+/// Manual fallback used when the device or browser cannot open a phonebook:
+/// the rider types a name and a phone number, which is normalised before it
+/// is returned.
+Future<PhonebookContact?> _showManualEntry(BuildContext context) async {
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
+  final PhonebookContact? result = await showDialog<PhonebookContact?>(
+    context: context,
+    builder: (BuildContext dialogContext) => AlertDialog(
+      key: const ValueKey<String>('phonebook-manual-dialog'),
+      title: const Text('إدخال جهة اتصال يدويًا'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          TextField(
+            key: const ValueKey<String>('phonebook-manual-name'),
+            controller: nameController,
+            decoration: const InputDecoration(labelText: 'الاسم'),
+          ),
+          AppSpacing.h8,
+          TextField(
+            key: const ValueKey<String>('phonebook-manual-phone'),
+            controller: phoneController,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'الرقم'),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const ValueKey<String>('phonebook-manual-cancel'),
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          key: const ValueKey<String>('phonebook-manual-save'),
+          onPressed: () {
+            final String phone =
+                PhonebookService.normalizeEgyptian(phoneController.text);
+            if (phone.isEmpty) return;
+            final String name = nameController.text.trim();
+            Navigator.of(dialogContext).pop(
+              PhonebookContact(
+                name: name.isEmpty ? phone : name,
+                phone: phone,
+              ),
+            );
+          },
+          child: const Text('حفظ'),
+        ),
+      ],
+    ),
+  );
+  nameController.dispose();
+  phoneController.dispose();
+  return result;
 }
 
 /// One-tap explanation with a single «حسنًا» button (unavailable / empty /
