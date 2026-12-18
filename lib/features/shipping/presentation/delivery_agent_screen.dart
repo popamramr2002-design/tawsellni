@@ -4,5 +4,5 @@ import 'shipping_booking_screen.dart';
 /// the «مندوب توصيل» (within-city delivery agent) tab.
 class DeliveryAgentScreen extends ShippingBookingScreen {
   const DeliveryAgentScreen({super.key, super.referenceId})
-      : super(initialServiceMode: 'delivery');
+      : super(initialServiceMode: 'delivery', title: 'مندوب توصيل');
 }

@@ -10,12 +10,16 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/map_canvas.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../../auth/domain/entities/app_user.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tier_badge.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../../rider_orders/domain/entities/ride_request.dart' show GeoPoint;
 import '../../rides/presentation/widgets/location_picker_sheet.dart';
+import '../../../core/widgets/phonebook_picker.dart';
+import '../../../core/services/phonebook_service.dart';
 import '../../rides/providers/ride_providers.dart';
 import '../../wallet/data/payment_settings_repository.dart';
 import '../../wallet/presentation/widgets/payment_method_selector.dart';
@@ -35,7 +39,12 @@ class ShippingBookingScreen extends ConsumerStatefulWidget {
     super.key,
     this.referenceId = '',
     this.initialServiceMode = 'shipping',
+    this.title,
   });
+
+  /// Optional title override so the delivery-agent and shipping-parcels pages
+  /// each carry their own name instead of the shared «شحن وتوصيل».
+  final String? title;
 
   static const String screenKey = 'shipping-booking-screen';
 
@@ -71,6 +80,20 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
         }
       });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final AppUser? user = ref.read(currentUserProvider);
+      final controller = ref.read(shipBookingProvider.notifier);
+      final draft = ref.read(shipBookingProvider);
+      final String? userName = user?.name;
+      if (draft.senderName.trim().isEmpty && userName != null && userName.trim().isNotEmpty) {
+        controller.setSenderName(userName.trim());
+      }
+      final String userPhone = user?.phone ?? '';
+      if (draft.senderPhone.trim().isEmpty && userPhone.trim().isNotEmpty) {
+        controller.setSenderPhone(userPhone);
+      }
+    });
   }
 
   @override
@@ -79,7 +102,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
 
     return ServiceScaffold(
       serviceId: 'ship',
-      title: context.l10n.t('shipBookingTitle'),
+      title: widget.title ?? context.l10n.t('shipBookingTitle'),
       screenKey: const ValueKey<String>(ShippingBookingScreen.screenKey),
       body: SafeArea(
         child: governorates.when(
@@ -104,7 +127,6 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
   }
 
   Widget _form(BuildContext context) {
-    final String serviceMode = ref.watch(shipServiceModeProvider);
     final ShipmentBookingState draft = ref.watch(shipBookingProvider);
     final RideTier? tier = ref.watch(shipTierProvider);
     final ShipQuote? quote = ref.watch(shipQuoteProvider);
@@ -118,29 +140,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
           child: ListView(
             padding: AppSpacing.page,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: ChoiceChip(
-                      key: const ValueKey<String>('ship-tab-delivery'),
-                      label: Text(context.l10n.t('deliveryAgentTitle')),
-                      selected: serviceMode == 'delivery',
-                      onSelected: (_) =>
-                          ref.read(shipServiceModeProvider.notifier).state = 'delivery',
-                    ),
-                  ),
-                  AppSpacing.w8,
-                  Expanded(
-                    child: ChoiceChip(
-                      key: const ValueKey<String>('ship-tab-shipping'),
-                      label: Text(context.l10n.t('shippingParcelsTitle')),
-                      selected: serviceMode == 'shipping',
-                      onSelected: (_) =>
-                          ref.read(shipServiceModeProvider.notifier).state = 'shipping',
-                    ),
-                  ),
-                ],
-              ),
+              _StepHeader(current: 0),
               AppSpacing.h16,
               _SizePicker(
                 selected: draft.size,
@@ -338,28 +338,30 @@ class _SizePicker extends StatelessWidget {
       children: <Widget>[
         Text('حجم الشحنة', style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h8,
-        Wrap(
-          spacing: AppSpacing.s8,
-          runSpacing: AppSpacing.s8,
-          children: <Widget>[
+        DropdownButtonFormField<ShipmentSize>(
+          key: const ValueKey<String>('ship-size-dropdown'),
+          initialValue: selected,
+          decoration: InputDecoration(
+            border: OutlineInputBorder(borderRadius: AppRadius.mdAll),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          ),
+          items: <DropdownMenuItem<ShipmentSize>>[
             for (final ShipmentSize size in ShipmentSize.values)
-              Semantics(
-                button: true,
-                selected: selected == size,
-                label: 'حجم ${size.label} — ${size.description}',
-                child: ChoiceChip(
-                  key: ValueKey<String>('ship-size-${size.name}'),
-                  avatar: Icon(
-                    size.icon,
-                    size: 16,
-                    color: selected == size ? Colors.white : AppColors.primary,
-                  ),
-                  label: Text('${size.label} · ${size.description}'),
-                  selected: selected == size,
-                  onSelected: (_) => onSelected(size),
+              DropdownMenuItem<ShipmentSize>(
+                key: ValueKey<String>('ship-size-${size.name}'),
+                value: size,
+                child: Row(
+                  children: <Widget>[
+                    Icon(size.icon, size: 18, color: AppColors.primary),
+                    AppSpacing.w8,
+                    Text('${size.label} · ${size.description}'),
+                  ],
                 ),
               ),
           ],
+          onChanged: (ShipmentSize? value) {
+            if (value != null) onSelected(value);
+          },
         ),
       ],
     );
@@ -460,11 +462,61 @@ class _PlaceRow extends StatelessWidget {
   }
 }
 
-class _ContactsSection extends ConsumerWidget {
+class _ContactsSection extends ConsumerStatefulWidget {
   const _ContactsSection();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ContactsSection> createState() => _ContactsSectionState();
+}
+
+class _ContactsSectionState extends ConsumerState<_ContactsSection> {
+  bool _toDoor = false;
+  late final TextEditingController _senderName;
+  late final TextEditingController _senderPhone;
+  late final TextEditingController _recipientName;
+  late final TextEditingController _recipientPhone;
+
+  @override
+  void initState() {
+    super.initState();
+    final ShipmentBookingState d = ref.read(shipBookingProvider);
+    _senderName = TextEditingController(text: d.senderName);
+    _senderPhone = TextEditingController(text: d.senderPhone);
+    _recipientName = TextEditingController(text: d.recipientName);
+    _recipientPhone = TextEditingController(text: d.recipientPhone);
+  }
+
+  @override
+  void dispose() {
+    _senderName.dispose();
+    _senderPhone.dispose();
+    _recipientName.dispose();
+    _recipientPhone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickSender() async {
+    final PhonebookContact? picked = await showPhonebookPicker(context);
+    if (picked == null || !mounted) return;
+    final String phone = PhonebookService.normalizeEgyptian(picked.phone);
+    _senderName.text = picked.name;
+    _senderPhone.text = phone;
+    ref.read(shipBookingProvider.notifier).setSenderName(picked.name);
+    ref.read(shipBookingProvider.notifier).setSenderPhone(phone);
+  }
+
+  Future<void> _pickRecipient() async {
+    final PhonebookContact? picked = await showPhonebookPicker(context);
+    if (picked == null || !mounted) return;
+    final String phone = PhonebookService.normalizeEgyptian(picked.phone);
+    _recipientName.text = picked.name;
+    _recipientPhone.text = phone;
+    ref.read(shipBookingProvider.notifier).setRecipientName(picked.name);
+    ref.read(shipBookingProvider.notifier).setRecipientPhone(phone);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ShipmentBookingState draft = ref.watch(shipBookingProvider);
     final ShipmentBookingController c = ref.read(shipBookingProvider.notifier);
     return AppCard(
@@ -477,15 +529,20 @@ class _ContactsSection extends ConsumerWidget {
           AppTextField(
             fieldKey: const ValueKey<String>('ship-sender-name'),
             label: 'اسم المرسل',
-            initialValue: draft.senderName,
+            controller: _senderName,
             onChanged: c.setSenderName,
           ),
           AppSpacing.h8,
           AppTextField(
             fieldKey: const ValueKey<String>('ship-sender-phone'),
             label: 'جوال المرسل',
-            initialValue: draft.senderPhone,
+            controller: _senderPhone,
             keyboardType: TextInputType.phone,
+            suffix: IconButton(
+              key: const ValueKey<String>('ship-sender-phonebook'),
+              icon: const Icon(Icons.contacts_rounded, size: 18),
+              onPressed: _pickSender,
+            ),
             onChanged: c.setSenderPhone,
           ),
           AppSpacing.h12,
@@ -494,19 +551,46 @@ class _ContactsSection extends ConsumerWidget {
           AppTextField(
             fieldKey: const ValueKey<String>('ship-recipient-name'),
             label: 'اسم المستلم',
-            initialValue: draft.recipientName,
+            controller: _recipientName,
             onChanged: c.setRecipientName,
           ),
           AppSpacing.h8,
           AppTextField(
             fieldKey: const ValueKey<String>('ship-recipient-phone'),
             label: 'جوال المستلم',
-            initialValue: draft.recipientPhone,
+            controller: _recipientPhone,
             keyboardType: TextInputType.phone,
+            suffix: IconButton(
+              key: const ValueKey<String>('ship-recipient-phonebook'),
+              icon: const Icon(Icons.contacts_rounded, size: 18),
+              onPressed: _pickRecipient,
+            ),
             onChanged: c.setRecipientPhone,
           ),
           AppSpacing.h12,
           Text('تفاصيل عنوان التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
+          AppSpacing.h8,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: ChoiceChip(
+                  key: const ValueKey<String>('ship-delivery-building'),
+                  label: const Text('إلى المبنى'),
+                  selected: !_toDoor,
+                  onSelected: (_) => setState(() => _toDoor = false),
+                ),
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: ChoiceChip(
+                  key: const ValueKey<String>('ship-delivery-door'),
+                  label: const Text('إلى باب الشقة'),
+                  selected: _toDoor,
+                  onSelected: (_) => setState(() => _toDoor = true),
+                ),
+              ),
+            ],
+          ),
           AppSpacing.h8,
           AppTextField(
             fieldKey: const ValueKey<String>('ship-building'),
@@ -514,28 +598,30 @@ class _ContactsSection extends ConsumerWidget {
             initialValue: draft.building,
             onChanged: c.setBuilding,
           ),
-          AppSpacing.h8,
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: AppTextField(
-                  fieldKey: const ValueKey<String>('ship-floor'),
-                  label: 'الدور',
-                  initialValue: draft.floor,
-                  onChanged: c.setFloor,
+          if (_toDoor) ...<Widget>[
+            AppSpacing.h8,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: AppTextField(
+                    fieldKey: const ValueKey<String>('ship-floor'),
+                    label: 'الدور',
+                    initialValue: draft.floor,
+                    onChanged: c.setFloor,
+                  ),
                 ),
-              ),
-              AppSpacing.w8,
-              Expanded(
-                child: AppTextField(
-                  fieldKey: const ValueKey<String>('ship-apartment'),
-                  label: 'رقم الشقة',
-                  initialValue: draft.apartment,
-                  onChanged: c.setApartment,
+                AppSpacing.w8,
+                Expanded(
+                  child: AppTextField(
+                    fieldKey: const ValueKey<String>('ship-apartment'),
+                    label: 'رقم الشقة',
+                    initialValue: draft.apartment,
+                    onChanged: c.setApartment,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           AppSpacing.h8,
           AppTextField(
             fieldKey: const ValueKey<String>('ship-delivery-notes'),
@@ -1037,6 +1123,41 @@ class _StickyCta extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+
+/// Visual 3-step indicator for the booking form (map → shipment → payment).
+class _StepHeader extends StatelessWidget {
+  const _StepHeader({required this.current});
+
+  final int current;
+
+  static const List<String> _labels = <String>['1. المسار', '2. بيانات الشحنة', '3. الدفع'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        for (int i = 0; i < _labels.length; i++) ...<Widget>[
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: i == current ? AppColors.primary : AppColors.surfaceMuted,
+                borderRadius: AppRadius.mdAll,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                _labels[i],
+                style: AppTextStyles.caption11(i == current ? Colors.white : AppColors.textSecondary),
+              ),
+            ),
+          ),
+          if (i < _labels.length - 1) AppSpacing.w8,
+        ],
+      ],
     );
   }
 }

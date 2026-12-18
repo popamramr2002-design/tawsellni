@@ -39,9 +39,7 @@ void main() {
     await _pumpScreen(tester, container);
 
     expect(find.byKey(const ValueKey<String>(ShippingBookingScreen.screenKey)), findsOneWidget);
-    for (final ShipmentSize size in ShipmentSize.values) {
-      expect(find.byKey(ValueKey<String>('ship-size-${size.name}')), findsOneWidget);
-    }
+    expect(find.byKey(const ValueKey<String>('ship-size-dropdown')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ship-from-field')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ship-to-field')), findsOneWidget);
     expect(find.text('شحن وتوصيل'), findsOneWidget);
