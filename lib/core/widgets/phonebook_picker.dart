@@ -125,12 +125,36 @@ Future<PhonebookContact?> showPhonebookPicker(
 /// Manual fallback used when the device or browser cannot open a phonebook:
 /// the rider types a name and a phone number, which is normalised before it
 /// is returned.
-Future<PhonebookContact?> _showManualEntry(BuildContext context) async {
-  final TextEditingController nameController = TextEditingController();
-  final TextEditingController phoneController = TextEditingController();
-  final PhonebookContact? result = await showDialog<PhonebookContact?>(
+Future<PhonebookContact?> _showManualEntry(BuildContext context) {
+  return showDialog<PhonebookContact?>(
     context: context,
-    builder: (BuildContext dialogContext) => AlertDialog(
+    builder: (BuildContext dialogContext) => const _ManualEntryDialog(),
+  );
+}
+
+/// Owns its text controllers so they stay alive until the closing animation
+/// finishes; disposing them when `showDialog` resolves crashed the pop frame.
+class _ManualEntryDialog extends StatefulWidget {
+  const _ManualEntryDialog();
+
+  @override
+  State<_ManualEntryDialog> createState() => _ManualEntryDialogState();
+}
+
+class _ManualEntryDialogState extends State<_ManualEntryDialog> {
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
       key: const ValueKey<String>('phonebook-manual-dialog'),
       title: const Text('إدخال جهة اتصال يدويًا'),
       content: Column(
@@ -138,13 +162,13 @@ Future<PhonebookContact?> _showManualEntry(BuildContext context) async {
         children: <Widget>[
           TextField(
             key: const ValueKey<String>('phonebook-manual-name'),
-            controller: nameController,
+            controller: _nameController,
             decoration: const InputDecoration(labelText: 'الاسم'),
           ),
           AppSpacing.h8,
           TextField(
             key: const ValueKey<String>('phonebook-manual-phone'),
-            controller: phoneController,
+            controller: _phoneController,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(labelText: 'الرقم'),
           ),
@@ -153,17 +177,17 @@ Future<PhonebookContact?> _showManualEntry(BuildContext context) async {
       actions: <Widget>[
         TextButton(
           key: const ValueKey<String>('phonebook-manual-cancel'),
-          onPressed: () => Navigator.of(dialogContext).pop(),
+          onPressed: () => Navigator.of(context).pop(),
           child: const Text('إلغاء'),
         ),
         FilledButton(
           key: const ValueKey<String>('phonebook-manual-save'),
           onPressed: () {
             final String phone =
-                PhonebookService.normalizeEgyptian(phoneController.text);
+                PhonebookService.normalizeEgyptian(_phoneController.text);
             if (phone.isEmpty) return;
-            final String name = nameController.text.trim();
-            Navigator.of(dialogContext).pop(
+            final String name = _nameController.text.trim();
+            Navigator.of(context).pop(
               PhonebookContact(
                 name: name.isEmpty ? phone : name,
                 phone: phone,
@@ -173,11 +197,8 @@ Future<PhonebookContact?> _showManualEntry(BuildContext context) async {
           child: const Text('حفظ'),
         ),
       ],
-    ),
-  );
-  nameController.dispose();
-  phoneController.dispose();
-  return result;
+    );
+  }
 }
 
 /// One-tap explanation with a single «حسنًا» button (unavailable / empty /
