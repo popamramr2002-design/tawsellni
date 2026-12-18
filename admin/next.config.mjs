@@ -1,10 +1,13 @@
 /** @type {import('next').NextConfig} */
+const isExport = process.env.GITHUB_PAGES === 'true';
 const nextConfig = {
   reactStrictMode: true,
-  // The dashboard talks to Supabase directly from the browser with the public anon key;
-  // row level security limits every query to admin accounts.
+  output: isExport ? 'export' : undefined,
+  basePath: isExport ? '/tawsellni' : '',
+  trailingSlash: isExport,
   eslint: { ignoreDuringBuilds: true },
   images: {
+    unoptimized: isExport,
     // Business logos and service artwork live in Supabase Storage buckets whose
     // public URLs are `https://<project>.supabase.co/storage/v1/object/public/...`.
     remotePatterns: [{ protocol: 'https', hostname: '**.supabase.co' }],
