@@ -11,6 +11,8 @@ void main() {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
 
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('home-card-delivery')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-card-delivery')));
     await tester.pumpAndSettle();
     expect(find.text('marker-ride'), findsOneWidget);
