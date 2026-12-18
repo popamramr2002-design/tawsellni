@@ -341,25 +341,6 @@ export default function ControlPage() {
             ) : null}
           </Panel>
 
-          <Panel title="مزايا توصيل الركاب" description="الرايات التي تتحكم في شاشات حجز وتتبع الرحلة.">
-            <div className="split-2">
-              {FEATURE_FLAGS.filter((flag) => SCOOTER_FLAGS.includes(flag.key)).map((flag) => (
-                <Toggle
-                  key={flag.key}
-                  label={flag.label}
-                  hint={`${flag.description} (${flag.key})`}
-                  checked={flags[flag.key] ?? flag.defaultOn}
-                  onChange={(next) => setFlags((current) => ({ ...current, [flag.key]: next }))}
-                  testId={`flag-${flag.key}`}
-                />
-              ))}
-            </div>
-            <div className="row" style={{ marginTop: 10 }}>
-              <button type="button" onClick={() => void saveFlags()} disabled={busy || loading}>
-                {busy ? 'جارٍ الحفظ…' : 'حفظ مزايا توصيل الركاب'}
-              </button>
-            </div>
-          </Panel>
         </>
       ) : null}
 
@@ -426,7 +407,6 @@ export default function ControlPage() {
           <Tabs
             items={[
               { id: 'flags', label: 'المزايا', count: FEATURE_FLAGS.length },
-              { id: 'services', label: 'الخدمات', count: services.length },
               { id: 'general', label: 'الحالة العامة' },
               { id: 'audit', label: 'سجل التعديلات', count: audit.length },
             ]}
@@ -462,40 +442,6 @@ export default function ControlPage() {
                 </span>
               </div>
             </>
-          ) : null}
-
-          {tab === 'services' ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>الخدمة</th>
-                  <th>الكود</th>
-                  <th>الترتيب</th>
-                  <th>الحالة</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {services.map((service) => (
-                  <tr key={service.id}>
-                    <td style={{ fontWeight: 600 }}>{service.name_ar}</td>
-                    <td style={{ direction: 'ltr', fontFamily: 'monospace', fontSize: 11 }}>{service.code}</td>
-                    <td>{service.sort_order}</td>
-                    <td>{service.active ? <Badge tone="ok">مفعّلة</Badge> : <Badge tone="warn">معطّلة</Badge>}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className={service.active ? 'ghost small' : 'small'}
-                        disabled={busy}
-                        onClick={() => void toggleService(service)}
-                      >
-                        {service.active ? 'تعطيل' : 'تفعيل'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           ) : null}
 
           {tab === 'general' ? (
