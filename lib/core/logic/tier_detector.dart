@@ -82,11 +82,15 @@ class AreaLink {
 }
 
 /// Distance thresholds used only when the area ids are unknown.
+///
+/// The defaults (25 km / 120 km) match the app launch values; the admin can
+/// change them from the dashboard (`app_settings.ride_zones`), which updates
+/// these fields through `RideZoneSettings.applyRemote`.
 class TierThresholds {
   const TierThresholds._();
 
-  static const double sameCityKm = 25;
-  static const double interCityKm = 120;
+  static double sameCityKm = 25;
+  static double interCityKm = 120;
 }
 
 /// Decides the tier of a trip.

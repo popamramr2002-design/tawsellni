@@ -113,6 +113,7 @@
   "lib/features/rides/data/supabase_ride_repository.dart": 1,
   "lib/features/rides/domain/entities/ride_models.dart": 12,
   "lib/features/rides/domain/ride_vehicles.dart": 11,
+  "lib/features/rides/data/ride_zone_settings.dart": 3,
   "lib/features/rides/presentation/ride_booking_screen.dart": 8,
   "lib/features/rides/presentation/ride_chat_screen.dart": 11,
   "lib/features/rides/presentation/ride_rating_screen.dart": 24,

@@ -20,9 +20,18 @@ vi.mock('@/lib/supabase', () => ({
   isConfigured: () => true,
 }));
 
+const serviceCards = [
+  { id: 's1', code: 'ride', name_ar: 'توصيل الركاب', name_en: 'Ride', icon: 'local_taxi', image_url: null, description: null, category: 'mobility', provider_type: 'captain', requester_type: 'rider', pricing_model: 'distance', requires_tracking: true, requires_approval: false, color_theme: '#FF6B35', sort_order: 1, active: true },
+  { id: 's2', code: 'delivery_agent', name_ar: 'مندوب توصيل', name_en: 'Delivery', icon: 'delivery_dining', image_url: null, description: null, category: 'delivery', provider_type: 'captain', requester_type: 'rider', pricing_model: 'distance', requires_tracking: true, requires_approval: false, color_theme: '#FF6B35', sort_order: 2, active: true },
+  { id: 's3', code: 'ship', name_ar: 'شحن وطرود', name_en: 'Shipping', icon: 'local_shipping', image_url: null, description: null, category: 'shipping', provider_type: 'captain', requester_type: 'rider', pricing_model: 'distance', requires_tracking: true, requires_approval: false, color_theme: '#FF6B35', sort_order: 3, active: true },
+  { id: 's4', code: 'grocery', name_ar: 'طازة', name_en: 'Market', icon: 'shopping_basket', image_url: null, description: null, category: 'market', provider_type: 'captain', requester_type: 'rider', pricing_model: 'distance', requires_tracking: true, requires_approval: false, color_theme: '#FF6B35', sort_order: 4, active: true },
+  { id: 's5', code: 'school', name_ar: 'مشوار المدرسة', name_en: 'School', icon: 'school', image_url: null, description: null, category: 'school', provider_type: 'captain', requester_type: 'parent', pricing_model: 'monthly', requires_tracking: true, requires_approval: false, color_theme: '#6C2BD9', sort_order: 5, active: true },
+];
+
 const serviceTypes = [
-  { id: 't1', code: 'inside_city', name: 'داخل المدينة', variants: ['فان', 'ملاكي'], sort_order: 1 },
-  { id: 't2', code: 'freight', name: 'الشحن والنقل', variants: ['فان'], sort_order: 2 },
+  { id: 't1', code: 'inside_city', name: 'داخل المدينة', variants: ['فان', 'ملاكي', 'موتوسيكل'], sort_order: 1, service_id: 's1' },
+  { id: 't2', code: 'freight', name: 'الشحن والنقل', variants: ['فان'], sort_order: 2, service_id: 's3' },
+  { id: 't4', code: 'sedan', name: 'سيدان', variants: ['ملاكي'], sort_order: 5, service_id: null },
   { id: 't3', code: 'ride', name: 'توصيل الركاب', variants: ['موتوسيكل', 'ملاكي'], sort_order: 9 },
 ];
 
@@ -61,7 +70,11 @@ const settings = (record: QueryRecord) => {
 
 const makeMock = () =>
   createSupabaseMock({
-    tables: { service_types: { data: serviceTypes, error: null }, app_settings: settings },
+    tables: {
+      services: { data: serviceCards, error: null },
+      service_types: { data: serviceTypes, error: null },
+      app_settings: settings,
+    },
   });
 
 describe('صفحة المركبات', () => {
@@ -77,7 +90,9 @@ describe('صفحة المركبات', () => {
     expect((await screen.findAllByText('فان')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('موتوسيكل').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ملاكي').length).toBeGreaterThan(0);
-    expect(screen.getByText('5 من 5 مركبة — تُبنى من variants في service_types وإعدادات التطبيق')).toBeInTheDocument();
+    expect(screen.getByText('3 من 3 مركبة — تُبنى من نطاقات الخدمات الحقيقية وإعدادات التطبيق')).toBeInTheDocument();
+    // Legacy fare rows (سيدان) are not offered as services.
+    expect(screen.queryByText('سيدان')).not.toBeInTheDocument();
     expect(screen.getAllByText('فان واسع للعائلات').length).toBeGreaterThan(0);
   });
 
@@ -87,7 +102,7 @@ describe('صفحة المركبات', () => {
     renderPage(<VehiclesPage />);
     await screen.findAllByText('فان');
 
-    await user.selectOptions(screen.getByLabelText('متاحة لخدمة'), 'freight');
+    await user.selectOptions(screen.getByLabelText('متاحة لخدمة'), 'ship');
 
     await waitFor(() => expect(screen.queryAllByText('ملاكي')).toHaveLength(0));
     expect(screen.getAllByText('فان').length).toBeGreaterThan(0);
@@ -102,7 +117,7 @@ describe('صفحة المركبات', () => {
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     const row = rows.find((candidate) => {
       const texts = candidate.textContent ?? '';
-      return texts.includes('فان') && texts.includes('الشحن والنقل');
+      return texts.includes('فان') && texts.includes('شحن وطرود');
     }) as HTMLElement;
     expect(row).toBeTruthy();
     await user.click(within(row).getByRole('button', { name: 'حذف' }));
@@ -110,7 +125,7 @@ describe('صفحة المركبات', () => {
 
     await waitFor(() => {
       const updates = mock.calls.filter((call) => call.table === 'service_types' && call.action === 'update');
-      expect(updates.length).toBe(2);
+      expect(updates.length).toBe(1);
       expect((updates[0].payload as { variants: string[] }).variants).not.toContain('فان');
     });
     const settingsWrites = mock.calls.filter((call) => call.table === 'app_settings' && call.action === 'upsert');
@@ -162,7 +177,9 @@ describe('صفحة المركبات', () => {
     await waitFor(() => expect(seats).toHaveValue('5'));
     await waitFor(() => expect(screen.getByLabelText(/^أقصى حمولة/)).toHaveValue('500'));
     await waitFor(() => expect(screen.getByRole('checkbox', { name: /داخل المدينة/ })).toBeChecked());
-    expect(screen.getByRole('checkbox', { name: /الشحن والنقل/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /شحن وطرود — خارج المدينة/ })).toBeChecked();
+    // Legacy rows never appear as an availability option.
+    expect(screen.queryByRole('checkbox', { name: /سيدان|سكوتر/ })).not.toBeInTheDocument();
   });
 
   it('يرفض الحفظ بلا خدمة واحدة', async () => {
@@ -173,7 +190,7 @@ describe('صفحة المركبات', () => {
     await screen.findByLabelText(/^عدد المقاعد/);
 
     await user.click(screen.getByRole('checkbox', { name: /داخل المدينة/ }));
-    await user.click(screen.getByRole('checkbox', { name: /الشحن والنقل/ }));
+    await user.click(screen.getByRole('checkbox', { name: /شحن وطرود — خارج المدينة/ }));
     await user.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);
 
     expect(await screen.findByText('اختر خدمة واحدة على الأقل لتظهر فيها المركبة.')).toBeInTheDocument();

@@ -902,5 +902,9 @@
   "deliveryAgentStep1": "Pin the pickup and drop-off points on the map.",
   "deliveryAgentStep2": "Choose the shipment type and the right vehicle.",
   "deliveryAgentStep3": "Track the courier until delivery.",
-  "deliveryAgentCta": "Book a courier now"
+  "deliveryAgentCta": "Book a courier now",
+  "rideDistanceEta": "Distance {km} km · {minutes} min",
+  "rideDistanceKm": "Distance {km} km",
+  "rideGuestBookingName": "Booking for: {name}",
+  "editShort": "Edit"
 }

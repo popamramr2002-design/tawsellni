@@ -4,9 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/lifecycle/resume_listener.dart';
+import '../../../../core/logic/tier_detector.dart';
 import '../../../../core/services/location_service.dart';
+import '../../../../core/widgets/tier_badge.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -17,6 +21,7 @@ import 'package:tawsellni/features/rides/data/address_search_service.dart';
 import '../../../auth/presentation/providers/auth_controller.dart' show currentUserProvider;
 import '../../../profile/data/saved_addresses_store.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
+import '../../data/ride_zone_settings.dart';
 import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
 
@@ -171,6 +176,10 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                 ),
                 AppSpacing.h8,
                 _pinLine(),
+                if (_pinned != null && widget.origin != null && !widget.origin!.isEmpty) ...<Widget>[
+                  AppSpacing.h8,
+                  _zoneHint(widget.origin!, _pinned!),
+                ],
                 if (_error != null) ...<Widget>[
                   AppSpacing.h8,
                   Text(
@@ -249,6 +258,48 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
             ),
         ],
       );
+
+  /// Shows how far the pinned point is from the trip's other end, and which
+  /// zone it falls in (inside the city / between neighbourhoods / between
+  /// governorates). The wording and distance limits come from the admin's
+  /// `ride_zones` row, so the rider sees the same rule the fare uses.
+  Widget _zoneHint(RidePlace origin, GeoPoint pinned) {
+    final RidePlace target = RidePlace(
+      label: _pinnedAddress.isEmpty ? origin.label : _pinnedAddress,
+      lat: pinned.lat,
+      lng: pinned.lng,
+    );
+    final RideTier tier = detectTier(origin.asLocation, target.asLocation);
+    final double km = distanceKm(origin.asLocation, target.asLocation);
+    return Container(
+      key: const ValueKey<String>('picker-zone'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: AppRadius.mdAll,
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              context.l10n.t('rideDistanceKm', <String, Object?>{
+                'km': km.toStringAsFixed(1),
+              }),
+              style: AppTextStyles.caption11(AppColors.primaryDeep),
+            ),
+          ),
+          TierBadge.tier(
+            tier,
+            label: RideZoneSettings.labelFor(tier),
+            compact: true,
+            animate: false,
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _pinLine() {
     final GeoPoint? point = _pinned;

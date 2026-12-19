@@ -82,6 +82,29 @@ const SHIPMENT_DEFAULTS: ShipmentSettings = {
   platformFeePercent: '15',
 };
 
+/// `app_settings.ride_zones` — the limits that decide whether a trip is inside
+/// the city, between neighbourhoods or between governorates, plus the schedule
+/// window. The app reads the same row (`RideZoneSettings`).
+type RideZones = {
+  insideCityKm: string;
+  interCityKm: string;
+  intraLabel: string;
+  interLabel: string;
+  travelLabel: string;
+  minScheduleMinutes: string;
+  maxScheduleDays: string;
+};
+
+const RIDE_ZONES_DEFAULTS: RideZones = {
+  insideCityKm: '25',
+  interCityKm: '120',
+  intraLabel: 'داخل المدينة',
+  interLabel: 'بين الأحياء',
+  travelLabel: 'بين المحافظات',
+  minScheduleMinutes: '10',
+  maxScheduleDays: '30',
+};
+
 /// `app_settings` stores these scalars as JSON numbers (`30`); a hand-written
 /// row may hold a JSON string (`"30"`). Both must land in the input as `30`.
 const scalar = (value: unknown, fallback: string): string => {
@@ -95,6 +118,7 @@ export default function SettingsPage() {
   const [rules, setRules] = useState<Rules>(RULES_DEFAULTS);
   const [payments, setPayments] = useState<Payments>(PAYMENTS_DEFAULTS);
   const [shipment, setShipment] = useState<ShipmentSettings>(SHIPMENT_DEFAULTS);
+  const [rideZones, setRideZones] = useState<RideZones>(RIDE_ZONES_DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -116,6 +140,11 @@ export default function SettingsPage() {
           'shipment_platform_fee_percent',
         ]),
     ]);
+    const zonesRow = await sb
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'ride_zones')
+      .maybeSingle();
     if (themeRow.error) {
       setMessage({
         tone: 'error',
@@ -168,6 +197,16 @@ export default function SettingsPage() {
         shipmentValues.shipment_platform_fee_percent,
         SHIPMENT_DEFAULTS.platformFeePercent,
       ),
+    });
+    const zones = (zonesRow.data?.value ?? {}) as Record<string, unknown>;
+    setRideZones({
+      insideCityKm: scalar(zones.inside_city_km, RIDE_ZONES_DEFAULTS.insideCityKm),
+      interCityKm: scalar(zones.inter_city_km, RIDE_ZONES_DEFAULTS.interCityKm),
+      intraLabel: scalar(zones.intra_label, RIDE_ZONES_DEFAULTS.intraLabel),
+      interLabel: scalar(zones.inter_label, RIDE_ZONES_DEFAULTS.interLabel),
+      travelLabel: scalar(zones.travel_label, RIDE_ZONES_DEFAULTS.travelLabel),
+      minScheduleMinutes: scalar(zones.min_schedule_minutes, RIDE_ZONES_DEFAULTS.minScheduleMinutes),
+      maxScheduleDays: scalar(zones.max_schedule_days, RIDE_ZONES_DEFAULTS.maxScheduleDays),
     });
     setLoading(false);
   }, []);
@@ -290,6 +329,53 @@ export default function SettingsPage() {
       error
         ? { tone: 'error', text: 'تعذّر حفظ أرقام الدفع.' }
         : { tone: 'ok', text: 'تم حفظ إعدادات الدفع — التطبيق يقرأها فورًا.' },
+    );
+  };
+
+  const saveRideZones = async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const inside = Number(rideZones.insideCityKm);
+    const inter = Number(rideZones.interCityKm);
+    const minMinutes = Number(rideZones.minScheduleMinutes);
+    const maxDays = Number(rideZones.maxScheduleDays);
+    if (!Number.isFinite(inside) || inside < 1 || inside > 200) {
+      setMessage({ tone: 'error', text: 'حد داخل المدينة يجب أن يكون بين 1 و200 كم.' });
+      return;
+    }
+    if (!Number.isFinite(inter) || inter <= inside || inter > 1000) {
+      setMessage({ tone: 'error', text: 'حد بين المحافظات يجب أن يكون أكبر من حد داخل المدينة وحتى 1000 كم.' });
+      return;
+    }
+    if (!Number.isInteger(minMinutes) || minMinutes < 1 || minMinutes > 180) {
+      setMessage({ tone: 'error', text: 'أقل مهلة للجدولة يجب أن تكون بين 1 و180 دقيقة.' });
+      return;
+    }
+    if (!Number.isInteger(maxDays) || maxDays < 1 || maxDays > 90) {
+      setMessage({ tone: 'error', text: 'أقصى مدة للجدولة يجب أن تكون بين 1 و90 يومًا.' });
+      return;
+    }
+    setBusy(true);
+    const { data: auth } = await sb.auth.getUser();
+    const { error } = await sb.from('app_settings').upsert({
+      key: 'ride_zones',
+      value: {
+        inside_city_km: inside,
+        inter_city_km: inter,
+        intra_label: rideZones.intraLabel.trim() || RIDE_ZONES_DEFAULTS.intraLabel,
+        inter_label: rideZones.interLabel.trim() || RIDE_ZONES_DEFAULTS.interLabel,
+        travel_label: rideZones.travelLabel.trim() || RIDE_ZONES_DEFAULTS.travelLabel,
+        min_schedule_minutes: minMinutes,
+        max_schedule_days: maxDays,
+      },
+      updated_at: new Date().toISOString(),
+      updated_by: auth.user?.id ?? null,
+    });
+    setBusy(false);
+    setMessage(
+      error
+        ? { tone: 'error', text: `تعذّر حفظ نطاق الرحلات: ${error.message}` }
+        : { tone: 'ok', text: 'تم حفظ نطاق الرحلات — يظهر في شاشة الحجز بعد التحديث.' },
     );
   };
 
@@ -484,6 +570,122 @@ export default function SettingsPage() {
             onClick={() => {
               setColors(DEFAULTS);
               setMessage({ tone: 'ok', text: 'تمت استعادة الألوان الافتراضية — اضغط حفظ لتطبيقها.' });
+            }}
+          >
+            استعادة الافتراضي
+          </button>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }} data-testid="ride-zones-card">
+        <h2 style={{ fontSize: 16, marginTop: 0 }}>نطاق الرحلات والجدولة</h2>
+        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+          هذه القيم تحدد وصف المسار في شاشة الحجز وخيار «من الخريطة»: داخل المدينة، بين الأحياء، بين المحافظات.
+          الحدود بالكيلومتر تُستخدم عندما لا تتوفر بيانات المنطقة، وتُقرأ من <code>ride_zones</code>.
+        </p>
+        {loading ? (
+          <p>جارٍ تحميل القيم…</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 14 }}>
+            <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+              <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+                <label htmlFor="zones-inside">حد داخل المدينة (كم)</label>
+                <input
+                  id="zones-inside"
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={rideZones.insideCityKm}
+                  onChange={(e) => setRideZones((prev) => ({ ...prev, insideCityKm: e.target.value }))}
+                />
+                <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                  المسافة حتى هذا الحد تُحسب «{(rideZones.intraLabel || RIDE_ZONES_DEFAULTS.intraLabel).trim()}».
+                </div>
+              </div>
+              <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+                <label htmlFor="zones-inter">حد بين المحافظات (كم)</label>
+                <input
+                  id="zones-inter"
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={rideZones.interCityKm}
+                  onChange={(e) => setRideZones((prev) => ({ ...prev, interCityKm: e.target.value }))}
+                />
+                <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                  ما بين الحدين «{(rideZones.interLabel || RIDE_ZONES_DEFAULTS.interLabel).trim()}»، وما فوقه «
+                  {(rideZones.travelLabel || RIDE_ZONES_DEFAULTS.travelLabel).trim()}».
+                </div>
+              </div>
+            </div>
+            <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+              <div className="field" style={{ margin: 0, flex: 1, minWidth: 180 }}>
+                <label htmlFor="zones-intra-label">اسم نطاق داخل المدينة</label>
+                <input
+                  id="zones-intra-label"
+                  value={rideZones.intraLabel}
+                  onChange={(e) => setRideZones((prev) => ({ ...prev, intraLabel: e.target.value }))}
+                />
+              </div>
+              <div className="field" style={{ margin: 0, flex: 1, minWidth: 180 }}>
+                <label htmlFor="zones-inter-label">اسم نطاق بين الأحياء</label>
+                <input
+                  id="zones-inter-label"
+                  value={rideZones.interLabel}
+                  onChange={(e) => setRideZones((prev) => ({ ...prev, interLabel: e.target.value }))}
+                />
+              </div>
+              <div className="field" style={{ margin: 0, flex: 1, minWidth: 180 }}>
+                <label htmlFor="zones-travel-label">اسم نطاق بين المحافظات</label>
+                <input
+                  id="zones-travel-label"
+                  value={rideZones.travelLabel}
+                  onChange={(e) => setRideZones((prev) => ({ ...prev, travelLabel: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+              <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+                <label htmlFor="zones-min-schedule">أقل مهلة للجدولة (دقيقة)</label>
+                <input
+                  id="zones-min-schedule"
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={rideZones.minScheduleMinutes}
+                  onChange={(e) => setRideZones((prev) => ({ ...prev, minScheduleMinutes: e.target.value }))}
+                />
+              </div>
+              <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+                <label htmlFor="zones-max-days">أقصى مدة للجدولة (يوم)</label>
+                <input
+                  id="zones-max-days"
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={rideZones.maxScheduleDays}
+                  onChange={(e) => setRideZones((prev) => ({ ...prev, maxScheduleDays: e.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            data-testid="ride-zones-save"
+            onClick={() => void saveRideZones()}
+            disabled={busy || loading}
+          >
+            {busy ? 'جارٍ الحفظ…' : 'حفظ نطاق الرحلات'}
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy}
+            onClick={() => {
+              setRideZones(RIDE_ZONES_DEFAULTS);
+              setMessage({ tone: 'ok', text: 'تمت استعادة القيم الافتراضية للنطاقات — اضغط حفظ لتطبيقها.' });
             }}
           >
             استعادة الافتراضي

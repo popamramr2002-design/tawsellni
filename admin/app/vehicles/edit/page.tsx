@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,11 +20,20 @@ import { ConfirmButton } from '@/components/confirm';
 import { ImageField } from '@/components/image-field';
 import { useToast } from '@/components/toast';
 import { BUCKETS } from '@/lib/constants';
-import { allVehicles, loadServiceTypes, loadSettingsBundle, type Vehicle } from '@/lib/catalogue';
+import {
+  allVehicles,
+  cleanVariants,
+  isRideScopeCode,
+  loadServiceCards,
+  loadServiceTypes,
+  loadSettingsBundle,
+  rideKeyForName,
+  vehicleScopeOptions,
+  type VehicleOption,
+} from '@/lib/catalogue';
 import { readSetting, requireClient, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
-type ServiceType = { id: string; code: string; name: string; variants: string[] | null; sort_order: number };
 type VehicleDetail = {
   seats?: number;
   max_weight_kg?: number;
@@ -70,49 +79,51 @@ function VehicleEditScreen() {
   const [saving, setSaving] = useState(false);
 
   const { data, loading, error, reload } = useAsync(async () => {
-    const [services, settings] = await Promise.all([loadServiceTypes(), loadSettingsBundle()]);
-    // Match by display name OR by the `ride:<key>` the ride screen uses, so the
-    // motorbike (موتوسيكل) and the other ride vehicles open their real row.
-    // `?name=` may match more than one row (فان exists in several services).
-    // An exact key wins; otherwise the form covers every service that lists
-    // that name, so saving keeps the other rows untouched.
-    const all = allVehicles(services, settings);
+    const [cards, services, settings] = await Promise.all([
+      loadServiceCards(),
+      loadServiceTypes(),
+      loadSettingsBundle(),
+    ]);
+    const options = vehicleScopeOptions(cards, services);
+    const all = allVehicles(services, settings, cards);
     const byKey = all.find((vehicle) => vehicle.key === original) ?? null;
     const byName = all.filter((vehicle) => vehicle.name === original);
     const match = byKey ?? byName[0] ?? null;
-    // Every service that lists the name, so the checkboxes reflect the row(s).
-    // A merged vehicle (e.g. فان) keeps the ride key but also belongs to the
-    // shared services that list its name.
+    const name = match?.name ?? '';
+    // Only the real scopes (inside/outside the city, freight …) are offered.
+    // Legacy fare rows are never listed, so adding a vehicle cannot create an
+    // item under a service that does not exist.
     const scopes = match
-      ? services
-          .filter((service) => (service.variants ?? []).some((item) => item.trim() === match.name))
-          .map((service) => service.code)
+      ? options
+          .filter((option) => cleanVariants(option.row.variants).some((item) => item === name))
+          .map((option) => option.code)
       : [];
-    const key = match?.key ?? (scopes.length > 0 ? `${scopes[0]}:${original ?? ''}` : '');
     const keys = match
-      ? [key, ...match.services.map((service) => `${service.code}:${match.name}`)].filter(Boolean)
-      : key
-        ? [key]
-        : [];
+      ? [
+          ...scopes.map((code) => `${code}:${name}`),
+          ...(scopes.some(isRideScopeCode) && rideKeyForName(name)
+            ? [`ride:${rideKeyForName(name)}`]
+            : []),
+        ]
+      : [];
     const detail: VehicleDetail = {};
     for (const entryKey of keys) {
       const found = settings.details[entryKey] ?? {};
       if (detail.seats == null && found.seats != null) detail.seats = found.seats;
-      if (detail.min_weight_kg == null && found.min_weight_kg != null) detail.min_weight_kg = found.min_weight_kg;
-      if (detail.max_weight_kg == null && found.max_weight_kg != null) detail.max_weight_kg = found.max_weight_kg;
+      if (detail.min_weight_kg == null && found.min_weight_kg != null) {
+        detail.min_weight_kg = found.min_weight_kg;
+      }
+      if (detail.max_weight_kg == null && found.max_weight_kg != null) {
+        detail.max_weight_kg = found.max_weight_kg;
+      }
       if (!detail.description && found.description) detail.description = found.description;
       if (!detail.note && found.note) detail.note = found.note;
     }
     const image = keys.map((entryKey) => settings.art[entryKey]?.image ?? '').find(Boolean) ?? '';
-    return {
-      services,
-      scopes,
-      vehicle: match,
-      detail,
-      image,
-      key,
-    };
+    return { options, match, scopes, detail, image };
   }, [original]);
+
+  const options = useMemo(() => data?.options ?? [], [data]);
 
   const {
     register,
@@ -127,7 +138,7 @@ function VehicleEditScreen() {
     if (!data) return;
     setSelected(data.scopes);
     reset({
-      name: original ?? '',
+      name: data.match?.name ?? '',
       seats: String(data.detail.seats ?? EMPTY.seats),
       min_weight_kg: String(data.detail.min_weight_kg ?? EMPTY.min_weight_kg),
       max_weight_kg: String(data.detail.max_weight_kg ?? EMPTY.max_weight_kg),
@@ -135,7 +146,7 @@ function VehicleEditScreen() {
       note: data.detail.note ?? '',
       image: data.image ?? '',
     });
-  }, [data, original, reset]);
+  }, [data, reset]);
 
   const values = watch();
 
@@ -151,15 +162,22 @@ function VehicleEditScreen() {
         .from('service_types')
         .select('id, code, variants');
       if (readError) throw new Error(readError.message);
-      const services = (rows ?? []) as { id: string; code: string; variants: string[] | null }[];
+      const serviceCodes = new Set(options.map((option) => option.code));
+      const services = ((rows ?? []) as { id: string; code: string; variants: string[] | null }[]).filter(
+        (row) => serviceCodes.size === 0 || serviceCodes.has(row.code),
+      );
+      const existingName = data?.match?.name ?? '';
       const newName = form.name.trim();
-      const oldName = original ?? '';
+      const oldName = existingName || original || '';
 
       for (const service of services) {
         const current = service.variants ?? [];
-        const withoutOld = oldName ? current.filter((name) => name !== oldName) : [...current];
+        const withoutOld = oldName
+          ? current.filter((name) => name.trim() !== oldName)
+          : [...current];
         const shouldInclude = selected.includes(service.code);
-        const next = shouldInclude && !withoutOld.includes(newName) ? [...withoutOld, newName] : withoutOld;
+        const next =
+          shouldInclude && !withoutOld.includes(newName) ? [...withoutOld, newName] : withoutOld;
         const changed =
           next.length !== current.length || next.some((name, index) => name !== current[index]);
         if (!changed) continue;
@@ -172,6 +190,7 @@ function VehicleEditScreen() {
 
       const details = await readSetting<Record<string, VehicleDetail>>('vehicle_details', {});
       const art = await readSetting<Record<string, Art>>('service_art', {});
+      const currentOptions = await readSetting<Record<string, VehicleOption>>('vehicle_options', {});
       const payload: VehicleDetail = {
         seats: Number(form.seats),
         min_weight_kg: Number(form.min_weight_kg),
@@ -180,31 +199,57 @@ function VehicleEditScreen() {
         note: form.note.trim() || undefined,
       };
 
-      // When editing an existing ride vehicle the key must not change: the app
-      // looks it up as `ride:scooter`, not `ride:<new name>`.
-      const existingKey = data?.vehicle?.key ?? null;
-      const isRideKey = existingKey?.startsWith('ride:') ?? false;
+      const optionCodes = options.length > 0 ? options.map((option) => option.code) : [...selected];
+      const oldRideKey = oldName && selected.some(isRideScopeCode) ? rideKeyForName(oldName) : null;
+      const newRideKey = selected.some(isRideScopeCode) ? rideKeyForName(newName) : null;
+      const oldKeys = oldName
+        ? [
+            ...optionCodes.map((code) => `${code}:${oldName}`),
+            ...(oldRideKey ? [`ride:${oldRideKey}`] : []),
+          ]
+        : [];
+      const keepRideKey = oldRideKey && oldRideKey === newRideKey ? `ride:${oldRideKey}` : null;
+      const stripKeys = oldKeys.filter((key) => key !== keepRideKey);
 
       const nextDetails: Record<string, VehicleDetail> = {};
       for (const [key, value] of Object.entries(details)) {
-        const isOld = existingKey ? key === existingKey : oldName ? key.endsWith(`:${oldName}`) : false;
-        if (isOld) continue;
+        if (stripKeys.includes(key)) continue;
         nextDetails[key] = value;
       }
       const nextArt: Record<string, Art> = {};
       for (const [key, value] of Object.entries(art)) {
-        const isOld = existingKey ? key === existingKey : oldName ? key.endsWith(`:${oldName}`) : false;
-        if (isOld) continue;
+        if (stripKeys.includes(key)) continue;
         nextArt[key] = value;
       }
+      const nextOptions: Record<string, VehicleOption> = { ...currentOptions };
+
       for (const code of selected) {
-        const key = isRideKey && code === 'ride' ? existingKey! : `${code}:${newName}`;
-        nextDetails[key] = { ...(nextDetails[key] ?? {}), ...payload };
-        if (form.image) {
-          nextArt[key] = { ...(nextArt[key] ?? {}), image: form.image };
-        }
+        const key = `${code}:${newName}`;
+        nextDetails[key] = { ...(nextDetails[key] ?? payload), ...payload };
+        if (form.image) nextArt[key] = { ...(nextArt[key] ?? {}), image: form.image };
+        nextOptions[key] = {
+          visible: true,
+          hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
+        };
+      }
+      if (newRideKey) {
+        const key = `ride:${newRideKey}`;
+        nextDetails[key] = { ...(nextDetails[key] ?? payload), ...payload };
+        if (form.image) nextArt[key] = { ...(nextArt[key] ?? {}), image: form.image };
+        nextOptions[key] = {
+          visible: true,
+          hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
+        };
+      } else if (oldRideKey) {
+        // Renamed or removed from the ride scopes: hide the booking-screen card.
+        const key = `ride:${oldRideKey}`;
+        nextOptions[key] = {
+          visible: false,
+          hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
+        };
       }
 
+      await writeSetting('vehicle_options', nextOptions);
       await writeSetting('vehicle_details', nextDetails);
       await writeSetting('service_art', nextArt);
       toast.success(original ? `تم حفظ «${newName}»` : `تمت إضافة «${newName}»`);
@@ -218,32 +263,53 @@ function VehicleEditScreen() {
   });
 
   const remove = async () => {
-    if (!original) return;
+    if (!original || !data?.match) return;
+    const vehicle = data.match;
     const sb = requireClient();
     try {
-      const { data: rows, error: readError } = await sb.from('service_types').select('id, variants');
+      const { data: rows, error: readError } = await sb
+        .from('service_types')
+        .select('id, code, variants');
       if (readError) throw new Error(readError.message);
-      for (const row of (rows ?? []) as { id: string; variants: string[] | null }[]) {
+      const currentOptions = await readSetting<Record<string, VehicleOption>>('vehicle_options', {});
+      const optionPatch: Record<string, VehicleOption> = {};
+      const stripKeys: string[] = [];
+      for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
         const current = row.variants ?? [];
-        if (!current.includes(original)) continue;
+        if (!current.some((name) => name.trim() === vehicle.name)) continue;
+        if (isRideScopeCode(row.code)) {
+          const rideKey = rideKeyForName(vehicle.name);
+          if (rideKey) {
+            optionPatch[`ride:${rideKey}`] = {
+              visible: false,
+              hourly_rate: currentOptions[`ride:${rideKey}`]?.hourly_rate ?? 0,
+            };
+          }
+          const rowKey = `${row.code}:${vehicle.name}`;
+          optionPatch[rowKey] = {
+            visible: false,
+            hourly_rate: currentOptions[rowKey]?.hourly_rate ?? 0,
+          };
+          continue;
+        }
+        const next = cleanVariants(current.filter((name) => name.trim() !== vehicle.name));
         const { error: updateError } = await sb
           .from('service_types')
-          .update({ variants: current.filter((name) => name !== original), updated_at: new Date().toISOString() })
+          .update({ variants: next, updated_at: new Date().toISOString() })
           .eq('id', row.id);
         if (updateError) throw new Error(updateError.message);
+        stripKeys.push(`${row.code}:${vehicle.name}`);
       }
-      const strip = <T,>(map: Record<string, T>) => {
-        const key = data?.vehicle?.key ?? null;
-        const keep = key ?? null;
-        return Object.fromEntries(
-          Object.entries(map).filter(([entryKey]) =>
-            keep ? entryKey !== keep : !entryKey.endsWith(`:${original ?? ''}`),
-          ),
-        );
-      };
-      await writeSetting('vehicle_details', strip(await readSetting('vehicle_details', {})));
-      await writeSetting('service_art', strip(await readSetting('service_art', {})));
-      toast.success(`تم حذف «${original}»`);
+      if (Object.keys(optionPatch).length > 0) {
+        await writeSetting('vehicle_options', { ...currentOptions, ...optionPatch });
+      }
+      if (stripKeys.length > 0) {
+        const strip = <T,>(map: Record<string, T>) =>
+          Object.fromEntries(Object.entries(map).filter(([key]) => !stripKeys.includes(key)));
+        await writeSetting('vehicle_details', strip(await readSetting('vehicle_details', {})));
+        await writeSetting('service_art', strip(await readSetting('service_art', {})));
+      }
+      toast.success(`تم حذف «${vehicle.name}»`);
       router.push('/vehicles');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر الحذف');
@@ -273,16 +339,14 @@ function VehicleEditScreen() {
     );
   }
 
-  const services = data?.services ?? [];
-
   return (
     <>
       <div className="mb-2">
         <BackLink href="/vehicles" label="المركبات" />
       </div>
       <PageHeader
-        title={original ? `تعديل: ${original}` : 'إضافة مركبة'}
-        subtitle="المركبة تظهر للراكب داخل الخدمات المحددة أدناه، بنفس الصورة والمواصفات."
+        title={original ? `تعديل: ${data?.match?.name ?? original}` : 'إضافة مركبة'}
+        subtitle="اختر النطاقات التي تظهر فيها المركبة (داخل المدينة، خارج المدينة، الشحن…). الحفظ يحدّث التطبيق مباشرة."
         actions={
           <>
             <button type="button" className={ghostCls} onClick={() => router.push('/vehicles')}>
@@ -299,7 +363,7 @@ function VehicleEditScreen() {
         <div className="flex flex-col gap-4">
           <Panel title="البيانات">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="اسم المركبة *" error={errors.name?.message} hint="مثال: فان، ربع نقل، ملاكي">
+              <Field label="اسم المركبة *" error={errors.name?.message} hint="مثال: فان، ربع نقل، موتوسيكل">
                 <input className={inputCls} {...register('name')} />
               </Field>
               <Field label="عدد المقاعد *" error={errors.seats?.message}>
@@ -330,44 +394,45 @@ function VehicleEditScreen() {
           </Panel>
 
           <Panel
-            title="الإتاحة داخل الخدمات"
-            description="كل خدمة تُفعّلها تضيف المركبة إلى قائمة variants التي يقرأها التطبيق."
+            title="الإتاحة في النطاقات"
+            description="كل نطاق هنا هو صف تسعير حقيقي يقرأه التطبيق. المركبة تظهر داخل النطاق المحدد فقط."
           >
-            <div className="grid gap-1.5 sm:grid-cols-2">
-              {services.map((service) => {
-                const checked = selected.includes(service.code);
-                const hasVariants = (service.variants ?? []).length > 0;
-                return (
-                  <label
-                    key={service.code}
-                    className={cx(
-                      'flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px]',
-                      checked ? 'border-brand/60 bg-brand/10' : 'border-line bg-surface2/50',
-                      !hasVariants && 'opacity-60',
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      disabled={!hasVariants}
-                      onChange={(event) =>
-                        setSelected((current) =>
-                          event.target.checked
-                            ? [...current, service.code]
-                            : current.filter((code) => code !== service.code),
-                        )
-                      }
-                    />
-                    <span className="font-semibold text-ink">{service.name}</span>
-                    <span className="font-mono text-[10px] text-muted">{service.code}</span>
-                    {!hasVariants ? <span className="text-[10px] text-muted">(خدمة بلا أنواع)</span> : null}
-                  </label>
-                );
-              })}
-            </div>
+            {options.length === 0 ? (
+              <p className="m-0 text-xs text-muted">
+                لا توجد نطاقات خدمات حقيقية بعد. أنشئ النطاقات من صفحة الخدمات أولًا.
+              </p>
+            ) : (
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {options.map((option) => {
+                  const checked = selected.includes(option.code);
+                  return (
+                    <label
+                      key={option.code}
+                      className={cx(
+                        'flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px]',
+                        checked ? 'border-brand/60 bg-brand/10' : 'border-line bg-surface2/50',
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(event) =>
+                          setSelected((current) =>
+                            event.target.checked
+                              ? [...current, option.code]
+                              : current.filter((code) => code !== option.code),
+                          )
+                        }
+                      />
+                      <span className="font-semibold text-ink">{option.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
             <p className="m-0 mt-2 text-[11px] text-muted">
-              المركبة متاحة الآن في {selected.length} خدمة. الخدمات التي لا تقبل أنواعًا (مثل طازة) تُدار من صفحة
-              الخدمات.
+              المركبة متاحة الآن في {selected.length} نطاق. عند اختيار نطاق داخل أو خارج المدينة تتزامن
+              المركبة مع شاشة حجز الركاب تلقائيًا.
             </p>
           </Panel>
 
@@ -376,7 +441,7 @@ function VehicleEditScreen() {
               <ConfirmButton
                 label="حذف المركبة"
                 title={`حذف «${original}»`}
-                message="ستُزال من كل الخدمات وستُحذف مواصفاتها وصورتها."
+                message="ستُزال من النطاقات غير الخاصة بالركاب وتُخفى من شاشة الركاب."
                 onConfirm={remove}
               />
             </Panel>

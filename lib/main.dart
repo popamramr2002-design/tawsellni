@@ -33,6 +33,7 @@ import 'core/theme/theme_settings.dart';
 import 'core/theme/theme_providers.dart';
 import 'core/theme/tier_palette.dart';
 import 'features/market/data/market_zones.dart';
+import 'features/rides/data/ride_zone_settings.dart';
 import 'features/rider_orders/data/booking_rules.dart';
 import 'features/rider_orders/data/platform_services.dart';
 import 'features/rider_orders/data/service_art_settings.dart';
@@ -100,6 +101,7 @@ Future<void> main() async {
   await PlatformServicesCatalog.applyRemote();
   await VehicleDetailsSettings.applyRemote();
   await BookingRules.applyRemote();
+  await RideZoneSettings.applyRemote();
   await MarketZones.applyRemote();
 
   // Notifications are best-effort: a missing Firebase config must never block

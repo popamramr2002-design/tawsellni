@@ -14,7 +14,14 @@ import '../../../core/widgets/map_canvas.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
+import '../../../core/cache/app_cache.dart';
+import '../../rider_orders/data/booking_rules.dart';
 import '../../rider_orders/data/platform_services.dart';
+import '../../rider_orders/data/service_art_settings.dart';
+import '../../rider_orders/data/vehicle_details.dart';
+import '../../rider_orders/data/vehicle_options.dart';
+import '../../rides/data/ride_zone_settings.dart';
+import '../../rides/providers/ride_providers.dart' show pricingRulesProvider;
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 
@@ -29,8 +36,19 @@ class HomeScreen extends ConsumerWidget {
 
   static const String screenKey = 'home-screen';
 
+  /// Pull-to-refresh re-reads every admin row the app shows, so a change in
+  /// the dashboard (services, vehicles, prices, zones) lands without a restart.
   Future<void> _reload(WidgetRef ref) async {
-    await PlatformServicesCatalog.applyRemote();
+    AppCache.invalidateAll();
+    await Future.wait(<Future<void>>[
+      PlatformServicesCatalog.applyRemote(),
+      ServiceArtSettings.applyRemote(),
+      VehicleOptionsSettings.applyRemote(),
+      VehicleDetailsSettings.applyRemote(),
+      BookingRules.applyRemote(),
+      RideZoneSettings.applyRemote(),
+    ]);
+    ref.invalidate(pricingRulesProvider);
     ref.read(platformServicesVersionProvider.notifier).state++;
   }
 

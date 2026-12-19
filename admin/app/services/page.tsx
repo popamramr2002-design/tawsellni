@@ -29,8 +29,11 @@ import {
   loadServiceTypes,
   loadSettingsBundle,
   normalizeLabel,
+  isRideScopeCode,
+  rideKeyForName,
   scopesForCard,
   splitCards,
+  vehicleOptionVisible,
   type ServiceCard,
   type ServiceScopeRow,
   type ServiceType,
@@ -122,7 +125,7 @@ const summarize = (
 ): ScopeSummary[] =>
   scopesForCard(card, cards, types).map((scope) => {
     const names = cleanVariants(scope.row.variants);
-    const visible = names.filter((name) => options[`${scope.row.code}:${name}`]?.visible ?? true).length;
+    const visible = names.filter((name) => vehicleOptionVisible(scope.row, name, options)).length;
     return { scope, count: names.length, visible };
   });
 
@@ -209,7 +212,7 @@ export default function ServicesPage() {
     if (stored) return stored;
     return {
       description: catalog?.details[key]?.description ?? '',
-      visible: catalog?.options[key]?.visible ?? true,
+      visible: vehicleOptionVisible(row, name, catalog?.options ?? {}),
       hourlyRate: catalog?.options[key]?.hourly_rate ?? 0,
     };
   };
@@ -300,6 +303,46 @@ export default function ServicesPage() {
               description: draft.description.trim(),
             };
           }
+        }
+      }
+
+      // The booking screen reads `ride:<key>` (scooter, private, tricycle, van,
+      // bus). Mirror the inside/outside-city vehicles onto those keys so a
+      // change here reaches the booking screen as well as the rider home.
+      const rideNow = new Map<string, { visible: boolean; hourly: number; description: string }>();
+      for (const row of ownRows) {
+        if (!isRideScopeCode(row.code)) continue;
+        for (const name of variants[row.id] ?? []) {
+          const rideKey = rideKeyForName(name);
+          if (!rideKey) continue;
+          const draft = vehicleDraft(row, name);
+          const prev = rideNow.get(rideKey);
+          rideNow.set(rideKey, {
+            visible: (prev?.visible ?? false) || draft.visible,
+            hourly: prev && prev.hourly > 0 ? prev.hourly : draft.hourlyRate,
+            description: draft.description.trim() || prev?.description || '',
+          });
+        }
+      }
+      for (const [rideKey, info] of rideNow) {
+        const key = `ride:${rideKey}`;
+        optionValue[key] = { visible: info.visible, hourly_rate: info.hourly };
+        if (info.description && info.description !== (snapshot.details[key]?.description ?? '').trim()) {
+          detailValue[key] = { ...(snapshot.details[key] ?? {}), description: info.description };
+        }
+      }
+      // A vehicle removed from both ride scopes must disappear from the
+      // booking screen too, without losing its saved rate.
+      for (const row of ownRows) {
+        if (!isRideScopeCode(row.code)) continue;
+        for (const name of cleanVariants(row.variants)) {
+          const rideKey = rideKeyForName(name);
+          if (!rideKey || rideNow.has(rideKey)) continue;
+          const key = `ride:${rideKey}`;
+          optionValue[key] = {
+            visible: false,
+            hourly_rate: snapshot.options[key]?.hourly_rate ?? 0,
+          };
         }
       }
 

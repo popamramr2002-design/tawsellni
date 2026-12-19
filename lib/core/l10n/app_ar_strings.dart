@@ -507,4 +507,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'deliveryAgentStep2': 'اختر نوع الشحنة والمركبة المناسبة.',
   'deliveryAgentStep3': 'تتبع المندوب حتى التسليم.',
   'deliveryAgentCta': 'اطلب مندوب توصيل الآن',
+  'rideDistanceEta': 'المسافة {km} كم · {minutes} دقيقة',
+  'rideDistanceKm': 'المسافة {km} كم',
+  'rideGuestBookingName': 'الحجز باسم: {name}',
+  'editShort': 'تعديل',
 };

@@ -22,7 +22,7 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('ride-mode-inter')), findsOneWidget);
     expect(find.text('خارج المدينة'), findsWidgets);
-    expect(find.text('بين الأحياء'), findsOneWidget);
+    expect(find.text('بين الأحياء'), findsWidgets);
   });
 
   testWidgets('offers the inter and travel vehicles together',

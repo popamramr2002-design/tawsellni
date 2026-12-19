@@ -17,9 +17,13 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../../market/data/market_zones.dart';
 import '../../market/presentation/providers/market_providers.dart';
 import '../../wallet/presentation/widgets/payout_prompt.dart';
+import '../../../core/cache/app_cache.dart';
+import '../../rides/data/ride_zone_settings.dart';
 import '../data/booking_rules.dart';
+import '../data/platform_services.dart';
 import '../data/service_art_settings.dart';
 import '../data/vehicle_details.dart';
+import '../data/vehicle_options.dart';
 import '../domain/entities/ride_request.dart';
 import '../domain/entities/service_category.dart';
 import '../domain/entities/service_type.dart';
@@ -81,13 +85,17 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
   /// Artwork gets a new revision, so images reload even when the stored URL is
   /// unchanged and only its content moved.
   Future<void> _reloadServices() async {
+    AppCache.invalidateAll();
     ref.invalidate(serviceTypesProvider);
     await Future.wait(<Future<void>>[
       ServiceArtCatalog.load(),
       ref.read(serviceTypesProvider.future),
       ServiceArtSettings.applyRemote(),
+      VehicleOptionsSettings.applyRemote(),
       VehicleDetailsSettings.applyRemote(),
       BookingRules.applyRemote(),
+      RideZoneSettings.applyRemote(),
+      PlatformServicesCatalog.applyRemote(),
       MarketZones.applyRemote(),
     ]);
     if (mounted) setState(() {});

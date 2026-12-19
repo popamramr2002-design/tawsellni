@@ -22,6 +22,7 @@ import '../../safety/providers/safety_providers.dart';
 import '../../safety/widgets/female_captain_banner.dart';
 import '../../wallet/presentation/widgets/payment_method_selector.dart';
 import '../data/ride_repository.dart';
+import '../data/ride_zone_settings.dart';
 import '../domain/entities/ride_models.dart';
 import '../domain/ride_pricing.dart';
 import '../domain/ride_vehicles.dart';
@@ -64,8 +65,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     _forSomeoneElse = widget.forSomeoneElse;
   }
 
-  /// «موعد الرحلة» — now by default; «لاحقًا» stores `requests.scheduled_at`.
-  bool _scheduleLater = false;
+  /// «موعد الرحلة» — optional; a set time stores `requests.scheduled_at`.
   DateTime? _scheduledAt;
 
   late RideMode _mode = widget.mode;
@@ -111,7 +111,6 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final List<RideVehicle> modeVehicles = ref.watch(bookingModeVehiclesProvider(_mode));
     final bool hasInterVehicles =
         ref.watch(bookingModeVehiclesProvider(RideMode.inter)).isNotEmpty;
-    final bool scheduleReady = !_scheduleLater || _scheduledAt != null;
     final bool forSomeoneElse = _forSomeoneElse || isGuest;
     final String guestName = _guestNameController.text.trim();
     final String guestPhone = _guestPhoneController.text.trim();
@@ -120,8 +119,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final bool canOrder = draft.hasRoute &&
         draft.paymentMethod != null &&
         vehicle != null &&
-        scheduleReady &&
         guestReady;
+    final double routeKm = ref.watch(bookingDistanceProvider);
+    final RideTier? zoneTier = draft.hasRoute ? ref.watch(bookingTierProvider) : null;
     const String title = 'توصيل';
 
     return ServiceScaffold(
@@ -129,6 +129,16 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       title: title,
       screenKey: const ValueKey<String>(RideBookingScreen.screenKey),
       actions: <Widget>[
+        IconButton(
+          key: const Key('ride-guest-btn'),
+          icon: Badge(
+            isLabelVisible: forSomeoneElse,
+            backgroundColor: AppColors.accent,
+            child: Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
+          ),
+          tooltip: context.l10n.t('guestSectionTitle'),
+          onPressed: _openGuestSheet,
+        ),
         IconButton(
           icon: Icon(Icons.shield_outlined, color: AppColors.primary),
           tooltip: context.l10n.t('safetyAndPrivacy'),
@@ -170,6 +180,8 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     from: draft.from,
                     to: draft.to,
                     stops: draft.stops,
+                    distanceKm: routeKm,
+                    zoneTier: zoneTier,
                     onPickFrom: () => _pick(isFrom: true),
                     onPickTo: () => _pick(isFrom: false),
                     onSwap: _swapRoute,
@@ -179,25 +191,36 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   ),
                   _QuickPlacesRow(onSelected: _applySavedPlace),
                   AppSpacing.h12,
-                  _GuestSection(
-                    enabled: forSomeoneElse,
-                    nameController: _guestNameController,
-                    phoneController: _guestPhoneController,
-                    onToggle: (bool enabled) => setState(() => _forSomeoneElse = enabled),
-                    onPickContact: _pickGuestContact,
-                    onChanged: () => setState(() {}),
-                  ),
-                  AppSpacing.h12,
-                  _ScheduleCard(
-                    later: _scheduleLater,
+                  _ScheduleButton(
                     scheduledAt: _scheduledAt,
-                    onNow: () => setState(() {
-                      _scheduleLater = false;
-                      _scheduledAt = null;
-                    }),
-                    onLater: () => setState(() => _scheduleLater = true),
                     onPick: _pickSchedule,
+                    onClear: () => setState(() => _scheduledAt = null),
                   ),
+                  if (forSomeoneElse && guestName.isNotEmpty) ...<Widget>[
+                    AppSpacing.h8,
+                    Row(
+                      key: const ValueKey<String>('ride-guest-summary'),
+                      children: <Widget>[
+                        const Icon(Icons.person_add_alt_1_rounded,
+                            size: 16, color: AppColors.primary),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            context.l10n.t('rideGuestBookingName', <String, Object?>{
+                              'name': guestName,
+                            }),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _openGuestSheet,
+                          child: Text(context.l10n.t('editShort')),
+                        ),
+                      ],
+                    ),
+                  ],
                   AppSpacing.h12,
                   TextField(
                     controller: _notesController,
@@ -270,7 +293,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               quote: quote,
               enabled: canOrder,
               loading: _submitting,
-              scheduled: _scheduleLater && _scheduledAt != null,
+              scheduled: _scheduledAt != null,
               hint: _ctaHint(draft),
               onPressed: canOrder ? _submit : null,
             ),
@@ -283,9 +306,6 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   String? _ctaHint(RideBookingState draft) {
     if (!draft.hasRoute) return context.l10n.t('ridePickDestination');
     if (draft.paymentMethod == null) return context.l10n.t('ridePickPayment');
-    if (_scheduleLater && _scheduledAt == null) {
-      return context.l10n.t('rideScheduleHint');
-    }
     return null;
   }
 
@@ -347,12 +367,14 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   /// «موعد الرحلة»: date + time pickers, at least 10 minutes ahead.
   Future<void> _pickSchedule() async {
     final DateTime now = DateTime.now();
-    final DateTime initial = _scheduledAt ?? now.add(const Duration(minutes: 30));
+    final int leadMinutes = RideZoneSettings.minScheduleMinutes;
+    final int maxDays = RideZoneSettings.maxScheduleDays;
+    final DateTime initial = _scheduledAt ?? now.add(Duration(minutes: leadMinutes + 20));
     final DateTime? date = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 30)),
+      lastDate: now.add(Duration(days: maxDays)),
     );
     if (date == null || !mounted) return;
     final TimeOfDay? time = await showTimePicker(
@@ -362,7 +384,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     if (time == null || !mounted) return;
     final DateTime chosen =
         DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    if (chosen.isBefore(now.add(const Duration(minutes: 10)))) {
+    if (chosen.isBefore(now.add(Duration(minutes: leadMinutes)))) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const ValueKey<String>('ride-schedule-error'),
@@ -391,6 +413,62 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
         ),
       );
     }
+  }
+
+  /// «الحجز لشخص آخر» moved off the form: one toolbar button opens this sheet,
+  /// so the booking screen keeps the route, the schedule and the fare only.
+  Future<void> _openGuestSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) => StatefulBuilder(
+        builder: (BuildContext inner, void Function(void Function()) setSheetState) {
+          void refresh() {
+            if (mounted) setState(() {});
+            if (sheetContext.mounted) setSheetState(() {});
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(inner).bottom),
+            child: Container(
+              key: const ValueKey<String>('ride-guest-sheet'),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(AppSpacing.s24)),
+              ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                AppSpacing.s12,
+                AppSpacing.s16,
+                AppSpacing.s16,
+              ),
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
+                  child: _GuestSection(
+                    enabled: _forSomeoneElse,
+                    nameController: _guestNameController,
+                    phoneController: _guestPhoneController,
+                    onToggle: (bool enabled) {
+                      setState(() => _forSomeoneElse = enabled);
+                      setSheetState(() {});
+                    },
+                    onPickContact: () async {
+                      await _pickGuestContact();
+                      refresh();
+                    },
+                    onChanged: refresh,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   /// Reads the phonebook once and prefills the guest rider: name + number.
@@ -477,7 +555,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   : _notesController.text.trim(),
               guestName: forSomeoneElse ? guestName : null,
               guestPhone: forSomeoneElse ? guestPhone : null,
-              scheduledAt: _scheduleLater ? _scheduledAt : null,
+              scheduledAt: _scheduledAt,
             ),
           );
       if (!mounted) return;
@@ -487,7 +565,6 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       _guestPhoneController.clear();
       setState(() {
         _forSomeoneElse = false;
-        _scheduleLater = false;
         _scheduledAt = null;
       });
       await context.pushRideTracking(ride.id);
@@ -593,6 +670,8 @@ class _RouteCard extends StatelessWidget {
     required this.from,
     required this.to,
     required this.stops,
+    required this.distanceKm,
+    required this.zoneTier,
     required this.onPickFrom,
     required this.onPickTo,
     required this.onSwap,
@@ -604,6 +683,8 @@ class _RouteCard extends StatelessWidget {
   final RidePlace from;
   final RidePlace to;
   final List<RidePlace> stops;
+  final double distanceKm;
+  final RideTier? zoneTier;
   final VoidCallback onPickFrom;
   final VoidCallback onPickTo;
   final VoidCallback onSwap;
@@ -683,6 +764,40 @@ class _RouteCard extends StatelessWidget {
             hint: context.l10n.t('rideSetDropoff'),
             onTap: onPickTo,
           ),
+          if (zoneTier != null && distanceKm > 0) ...<Widget>[
+            AppSpacing.h8,
+            Container(
+              key: const ValueKey<String>('ride-route-summary'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: AppRadius.mdAll,
+              ),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      context.l10n.t('rideDistanceEta', <String, Object?>{
+                        'km': distanceKm.toStringAsFixed(1),
+                        'minutes': GeoMath.estimateMinutes(distanceKm).toStringAsFixed(0),
+                      }),
+                      key: const ValueKey<String>('ride-distance'),
+                      style: AppTextStyles.caption11(AppColors.primaryDeep),
+                    ),
+                  ),
+                  TierBadge.tier(
+                    zoneTier!,
+                    key: const ValueKey<String>('ride-zone-badge'),
+                    label: RideZoneSettings.labelFor(zoneTier!),
+                    compact: true,
+                    animate: false,
+                  ),
+                ],
+              ),
+            ),
+          ],
           AppSpacing.h8,
           SizedBox(
             width: double.infinity,
@@ -772,21 +887,19 @@ class _QuickPlacesRow extends ConsumerWidget {
   }
 }
 
-/// «موعد الرحلة» — now or scheduled for later (Uber/Careem pattern).
-class _ScheduleCard extends StatelessWidget {
-  const _ScheduleCard({
-    required this.later,
+/// «جدولة الرحلة» — one compact button instead of a whole card, so the form
+/// stays short. Tapping it opens the date/time pickers; once set, the label
+/// shows the chosen time and a small clear button cancels it.
+class _ScheduleButton extends StatelessWidget {
+  const _ScheduleButton({
     required this.scheduledAt,
-    required this.onNow,
-    required this.onLater,
     required this.onPick,
+    required this.onClear,
   });
 
-  final bool later;
   final DateTime? scheduledAt;
-  final VoidCallback onNow;
-  final VoidCallback onLater;
   final VoidCallback onPick;
+  final VoidCallback onClear;
 
   static String _two(int value) => value.toString().padLeft(2, '0');
 
@@ -797,111 +910,43 @@ class _ScheduleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final DateTime? at = scheduledAt;
-    return AppCard(
-      semanticLabel: context.l10n.t('rideScheduleTitle'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.event_available_rounded, size: 18, color: AppColors.primary),
-              AppSpacing.w8,
-              Text(
-                context.l10n.t('rideScheduleTitle'),
-                style: AppTextStyles.h4(AppColors.textPrimary),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _ScheduleChip(
-                  chipKey: 'ride-schedule-now',
-                  label: context.l10n.t('rideScheduleNow'),
-                  icon: Icons.bolt_rounded,
-                  selected: !later,
-                  onTap: onNow,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s8),
-              Expanded(
-                child: _ScheduleChip(
-                  chipKey: 'ride-schedule-later',
-                  label: context.l10n.t('rideScheduleLater'),
-                  icon: Icons.schedule_rounded,
-                  selected: later,
-                  onTap: onLater,
-                ),
-              ),
-            ],
-          ),
-          if (later) ...<Widget>[
-            const SizedBox(height: AppSpacing.s8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const ValueKey<String>('ride-schedule-pick'),
-                onPressed: onPick,
-                icon: const Icon(Icons.edit_calendar_rounded, size: 18),
-                label: Text(
-                  at == null
-                      ? context.l10n.t('rideSchedulePick')
-                      : context.l10n.t('rideScheduleLabel', <String, Object?>{
-                          'when': formatWhen(at),
-                        }),
-                ),
-              ),
+    final bool scheduled = at != null;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const ValueKey<String>('ride-schedule-btn'),
+            onPressed: onPick,
+            icon: Icon(
+              scheduled ? Icons.event_available_rounded : Icons.schedule_rounded,
+              size: 18,
             ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ScheduleChip extends StatelessWidget {
-  const _ScheduleChip({
-    required this.chipKey,
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String chipKey;
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        key: ValueKey<String>(chipKey),
-        borderRadius: AppRadius.mdAll,
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surfaceMuted,
-            borderRadius: AppRadius.mdAll,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Icon(icon, size: 18, color: selected ? Colors.white : AppColors.textSecondary),
-              AppSpacing.w8,
-              Text(
-                label,
-                style: AppTextStyles.body13(selected ? Colors.white : AppColors.textPrimary),
-              ),
-            ],
+            style: OutlinedButton.styleFrom(
+              foregroundColor: scheduled ? AppColors.primary : AppColors.textPrimary,
+              backgroundColor: scheduled ? AppColors.primarySoft : AppColors.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+            label: Text(
+              scheduled
+                  ? context.l10n.t('rideScheduleLabel', <String, Object?>{
+                      'when': formatWhen(at!),
+                    })
+                  : context.l10n.t('rideScheduleTitle'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
-      ),
+        if (scheduled) ...<Widget>[
+          const SizedBox(width: AppSpacing.s8),
+          IconButton(
+            key: const ValueKey<String>('ride-schedule-clear'),
+            tooltip: context.l10n.t('cancel'),
+            onPressed: onClear,
+            icon: const Icon(Icons.close_rounded, size: 18),
+          ),
+        ],
+      ],
     );
   }
 }

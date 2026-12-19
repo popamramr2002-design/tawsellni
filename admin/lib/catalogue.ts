@@ -323,6 +323,98 @@ export function rowVehicles(row: ServiceType, settings: SettingsBundle): Vehicle
   });
 }
 
+/** The ride scopes whose vehicles appear on the rider home tabs. */
+export const isRideScopeCode = (code: string): boolean =>
+  code === 'inside_city' || code === 'intercity';
+
+/**
+ * The booking screen reads `ride:<key>` (scooter, private, tricycle, van, bus)
+ * while the service rows list the Arabic name. This map keeps the two in sync,
+ * so adding or hiding «موتوسيكل» in the admin changes the booking screen too.
+ */
+export const RIDE_KEY_BY_NAME: Record<string, string> = {
+  [normalizeLabel('موتوسيكل')]: 'scooter',
+  [normalizeLabel('سكوتر')]: 'scooter',
+  [normalizeLabel('ملاكي')]: 'private',
+  [normalizeLabel('سيارة')]: 'private',
+  [normalizeLabel('توك توك')]: 'tricycle',
+  [normalizeLabel('تروسيكل')]: 'tricycle',
+  [normalizeLabel('فان')]: 'van',
+  [normalizeLabel('أتوبيس')]: 'bus',
+  [normalizeLabel('اتوبيس')]: 'bus',
+  [normalizeLabel('باص')]: 'bus',
+};
+
+export function rideKeyForName(name: string): string | null {
+  return RIDE_KEY_BY_NAME[normalizeLabel(name)] ?? null;
+}
+
+/** The real scope rows only; legacy fare rows (sedan, scooter, premium, pickup) are not services. */
+export function scopeRows(types: ServiceType[]): ServiceType[] {
+  const allowed = new Set<string>();
+  for (const list of Object.values(SERVICE_SCOPES)) {
+    for (const entry of list) allowed.add(entry.code);
+  }
+  return types.filter((row) => allowed.has(row.code));
+}
+
+export type VehicleScopeOption = {
+  /** `service_types.code` the vehicle is added to. */
+  code: string;
+  /** Readable label, e.g. «توصيل الركاب — داخل المدينة». */
+  label: string;
+  row: ServiceType;
+};
+
+/**
+ * The checkboxes of the vehicle form: one per real scope (inside/outside the
+ * city, freight, parcels …), never a legacy fare row. The shared inside-city
+ * row appears once, labelled for both services that read it.
+ */
+export function vehicleScopeOptions(cards: ServiceCard[], types: ServiceType[]): VehicleScopeOption[] {
+  const out: VehicleScopeOption[] = [];
+  const seen = new Set<string>();
+  const { cards: canonical } = splitCards(cards);
+  for (const card of canonical) {
+    for (const entry of scopesForCard(card, cards, types)) {
+      if (seen.has(entry.row.id)) continue;
+      seen.add(entry.row.id);
+      const services = entry.sharedWith ? `${card.name_ar} و${entry.sharedWith.name_ar}` : card.name_ar;
+      out.push({
+        code: entry.row.code,
+        label: `${services} — ${entry.scope.label}`,
+        row: entry.row,
+      });
+    }
+  }
+  if (out.length > 0) return out;
+  const seenCodes = new Set<string>();
+  for (const row of scopeRows(types)) {
+    if (seenCodes.has(row.code)) continue;
+    seenCodes.add(row.code);
+    const info = scopeInfo(row);
+    out.push({ code: row.code, label: `${row.name} — ${info.label}`, row });
+  }
+  return out;
+}
+
+/** Whether a vehicle is shown for one scope row. The ride key wins so the
+ * booking screen and the rider home agree on the same vehicle. */
+export function vehicleOptionVisible(
+  row: ServiceType,
+  name: string,
+  options: Record<string, VehicleOption>,
+): boolean {
+  if (isRideScopeCode(row.code)) {
+    const rideKey = rideKeyForName(name);
+    if (rideKey) {
+      const rideOption = options[`ride:${rideKey}`];
+      if (rideOption) return rideOption.visible;
+    }
+  }
+  return options[`${row.code}:${name}`]?.visible ?? true;
+}
+
 /** Known vehicle names offered as quick-add chips in the admin. */
 export const COMMON_VEHICLE_NAMES: string[] = [
   'موتوسيكل',
@@ -502,37 +594,63 @@ export function rideVehicleOptions(types: ServiceType[], settings: SettingsBundl
 }
 
 /**
- * Every vehicle entry the admin needs: service variants plus the ride ones.
- * The same vehicle name (e.g. «فان» or «موتوسيكل») is one row. The ride key
- * (`ride:van`) stays the canonical key because the app reads it, and every
- * other service that lists the same name is added to its `services` list.
+ * Every vehicle entry the admin needs, built from the real scope rows only
+ * (inside/outside the city, freight, parcels …). Legacy fare rows are ignored.
+ * The same name is one row; a name on the ride scope uses its `ride:<key>` as
+ * the canonical key because the booking screen reads exactly that key.
  */
-export function allVehicles(types: ServiceType[], settings: SettingsBundle): Vehicle[] {
-  const rideExists = types.some((type) => isRideServiceCode(type.code));
-  const rideVehicles = rideExists ? rideVehicleOptions(types, settings) : [];
-
+export function allVehicles(
+  types: ServiceType[],
+  settings: SettingsBundle,
+  cards: ServiceCard[] = [],
+): Vehicle[] {
   const byName = new Map<string, Vehicle>();
-  for (const vehicle of rideVehicles) byName.set(normalizeLabel(vehicle.name), vehicle);
+  const rows = vehicleScopeOptions(cards, types).map((option) => option.row);
 
-  for (const vehicle of buildVehicles(types, settings)) {
-    const nameKey = normalizeLabel(vehicle.name);
-    const existing = byName.get(nameKey);
-    if (!existing) {
-      byName.set(nameKey, vehicle);
-      continue;
-    }
-    for (const service of vehicle.services) {
-      if (!existing.services.some((item) => item.code === service.code)) {
-        existing.services.push(service);
+  for (const row of rows) {
+    for (const name of cleanVariants(row.variants)) {
+      const rideKey = isRideScopeCode(row.code) ? rideKeyForName(name) : null;
+      const rowKey = `${row.code}:${name}`;
+      const key = rideKey ? `ride:${rideKey}` : rowKey;
+      const detail = settings.details[rowKey] ?? settings.details[key] ?? {};
+      const option = settings.options[rowKey] ?? settings.options[key];
+      const image = settings.art[rowKey]?.image ?? settings.art[key]?.image ?? null;
+      const visible = rideKey
+        ? settings.options[key]?.visible ?? settings.options[rowKey]?.visible ?? true
+        : option?.visible ?? true;
+      const nameKey = normalizeLabel(name);
+      const current = byName.get(nameKey);
+      if (!current) {
+        byName.set(nameKey, {
+          name,
+          services: [{ code: row.code, name: row.name }],
+          seats: detail.seats ?? null,
+          minWeight: detail.min_weight_kg ?? null,
+          maxWeight: detail.max_weight_kg ?? null,
+          description: detail.description ?? '',
+          image,
+          hourlyRate: option?.hourly_rate ?? null,
+          visible,
+          key,
+          serviceCode: row.code,
+        });
+        continue;
       }
+      if (!current.services.some((item) => item.code === row.code)) {
+        current.services.push({ code: row.code, name: row.name });
+      }
+      if (!current.image && image) current.image = image;
+      if (current.seats == null && detail.seats != null) current.seats = detail.seats;
+      if (current.minWeight == null && detail.min_weight_kg != null) {
+        current.minWeight = detail.min_weight_kg;
+      }
+      if (current.maxWeight == null && detail.max_weight_kg != null) {
+        current.maxWeight = detail.max_weight_kg;
+      }
+      if (!current.description && detail.description) current.description = detail.description;
+      if (option && current.hourlyRate == null) current.hourlyRate = option.hourly_rate;
+      current.visible = current.visible && visible;
     }
-    if (!existing.image && vehicle.image) existing.image = vehicle.image;
-    if (existing.seats == null && vehicle.seats != null) existing.seats = vehicle.seats;
-    if (existing.minWeight == null && vehicle.minWeight != null) existing.minWeight = vehicle.minWeight;
-    if (existing.maxWeight == null && vehicle.maxWeight != null) existing.maxWeight = vehicle.maxWeight;
-    if (!existing.description && vehicle.description) existing.description = vehicle.description;
-    if (existing.hourlyRate == null && vehicle.hourlyRate != null) existing.hourlyRate = vehicle.hourlyRate;
-    existing.visible = existing.visible && vehicle.visible;
   }
 
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));

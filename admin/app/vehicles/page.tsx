@@ -21,15 +21,56 @@ import {
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
-import { allVehicles, isRideServiceCode, loadServiceTypes, loadSettingsBundle, type Vehicle } from '@/lib/catalogue';
-import { requireClient, writeSetting } from '@/lib/settings';
+import {
+  allVehicles,
+  cleanVariants,
+  isRideScopeCode,
+  loadServiceCards,
+  loadServiceTypes,
+  loadSettingsBundle,
+  rideKeyForName,
+  scopesForCard,
+  splitCards,
+  vehicleScopeOptions,
+  type ServiceCard,
+  type ServiceType,
+  type Vehicle,
+  type VehicleOption,
+} from '@/lib/catalogue';
+import { readSetting, requireClient, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
-type Loaded = { vehicles: Vehicle[]; services: { code: string; name: string; variants: string[] | null }[] };
+type Loaded = {
+  vehicles: Vehicle[];
+  cards: ServiceCard[];
+  types: ServiceType[];
+  scopeLabels: Record<string, string>;
+  groups: { code: string; label: string; rows: string[] }[];
+};
 
 const loadVehicles = async (): Promise<Loaded> => {
-  const [types, settings] = await Promise.all([loadServiceTypes(), loadSettingsBundle()]);
-  return { vehicles: allVehicles(types, settings), services: types };
+  const [cards, types, settings] = await Promise.all([
+    loadServiceCards(),
+    loadServiceTypes(),
+    loadSettingsBundle(),
+  ]);
+  const options = vehicleScopeOptions(cards, types);
+  const scopeLabels = Object.fromEntries(options.map((option) => [option.code, option.label]));
+  const { cards: canonical } = splitCards(cards);
+  const groups = canonical
+    .map((card) => ({
+      code: card.code,
+      label: card.name_ar,
+      rows: scopesForCard(card, cards, types).map((scope) => scope.row.code),
+    }))
+    .filter((group) => group.rows.length > 0);
+  return {
+    vehicles: allVehicles(types, settings, cards),
+    cards,
+    types,
+    scopeLabels,
+    groups,
+  };
 };
 
 export default function VehiclesPage() {
@@ -40,17 +81,22 @@ export default function VehiclesPage() {
   const { data, loading, error, reload } = useAsync(loadVehicles, []);
 
   const vehicles = useMemo(() => data?.vehicles ?? [], [data]);
-  const services = useMemo(() => data?.services ?? [], [data]);
-  const scopeServices = useMemo(() => {
-    const list = services
-      .filter((service) => (service.variants ?? []).length > 0 || service.code === 'ride')
-      .map((service) => ({ code: service.code, label: service.name }));
-    const hasRideVehicles = vehicles.some((vehicle) => isRideServiceCode(vehicle.serviceCode));
-    if (hasRideVehicles && !list.some((service) => service.code === 'ride')) {
-      list.unshift({ code: 'ride', label: 'توصيل الركاب' });
-    }
-    return list;
-  }, [services, vehicles]);
+  const groups = useMemo(() => data?.groups ?? [], [data]);
+  const scopeLabels = useMemo(() => data?.scopeLabels ?? {}, [data]);
+  const scopeCodes = useMemo(() => new Set(Object.keys(scopeLabels)), [scopeLabels]);
+
+  const labelOfRow = (service: { code: string; name: string }) =>
+    scopeLabels[service.code] ?? service.name;
+
+  const visible = useMemo(() => {
+    const q = search.trim();
+    const group = groups.find((item) => item.code === scope);
+    return vehicles.filter((vehicle) => {
+      if (group && !vehicle.services.some((service) => group.rows.includes(service.code))) return false;
+      if (!q) return true;
+      return vehicle.name.includes(q) || vehicle.description.includes(q);
+    });
+  }, [vehicles, groups, scope, search]);
 
   const editHref = (vehicle: Vehicle): string => {
     const ambiguous = vehicles.filter((item) => item.name === vehicle.name).length > 1;
@@ -59,72 +105,61 @@ export default function VehiclesPage() {
     return `/vehicles/edit?${param}=${encodeURIComponent(value)}`;
   };
 
-  const visible = useMemo(() => {
-    const q = search.trim();
-    return vehicles.filter((vehicle) => {
-      if (scope !== 'all' && !vehicle.services.some((service) => service.code === scope)) return false;
-      if (!q) return true;
-      return vehicle.name.includes(q) || vehicle.description.includes(q);
-    });
-  }, [vehicles, search, scope]);
-
   const remove = async (vehicle: Vehicle) => {
     const sb = requireClient();
     setBusy(vehicle.key);
     try {
-      const isRide = vehicle.key.startsWith('ride:');
-      const shared = vehicle.services.some((service) => !isRideServiceCode(service.code));
+      const { data: rows, error: readError } = await sb
+        .from('service_types')
+        .select('id, code, variants');
+      if (readError) throw new Error(readError.message);
+      const currentOptions = await readSetting<Record<string, VehicleOption>>('vehicle_options', {});
+      const optionPatch: Record<string, VehicleOption> = {};
+      const strippedKeys: string[] = [];
 
-      // Shared services list the vehicle by name in `variants`.
-      if (shared) {
-        const { data: rows, error: readError } = await sb.from('service_types').select('id, code, variants');
-        if (readError) throw new Error(readError.message);
-        for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
-          const variants = (row.variants ?? []).filter((name) => name.trim() !== vehicle.name);
-          if (variants.length === (row.variants ?? []).length) continue;
-          const { error: updateError } = await sb
-            .from('service_types')
-            .update({ variants, updated_at: new Date().toISOString() })
-            .eq('id', row.id);
-          if (updateError) throw new Error(updateError.message);
+      for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
+        if (!scopeCodes.has(row.code)) continue;
+        const variants = row.variants ?? [];
+        if (!variants.some((name) => name.trim() === vehicle.name)) continue;
+
+        if (isRideScopeCode(row.code)) {
+          // Ride vehicles are hidden, not removed: the booking screen reads
+          // the fixed `ride:<key>` entry for each one.
+          const rideKey = rideKeyForName(vehicle.name);
+          if (rideKey) {
+            const key = `ride:${rideKey}`;
+            optionPatch[key] = {
+              visible: false,
+              hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
+            };
+          }
+          const rowKey = `${row.code}:${vehicle.name}`;
+          optionPatch[rowKey] = {
+            visible: false,
+            hourly_rate: currentOptions[rowKey]?.hourly_rate ?? 0,
+          };
+          continue;
         }
+
+        const next = cleanVariants(variants.filter((name) => name.trim() !== vehicle.name));
+        const { error: updateError } = await sb
+          .from('service_types')
+          .update({ variants: next, updated_at: new Date().toISOString() })
+          .eq('id', row.id);
+        if (updateError) throw new Error(updateError.message);
+        strippedKeys.push(`${row.code}:${vehicle.name}`);
       }
 
-      // The ride vehicles (`ride:*`) are toggled, not removed from service_types.
-      if (isRide) {
-        const { data: row } = await sb
-          .from('app_settings')
-          .select('value')
-          .eq('key', 'vehicle_options')
-          .maybeSingle();
-        const current = (row?.value ?? {}) as Record<string, { visible: boolean; hourly_rate: number }>;
-        const { error } = await sb.from('app_settings').upsert({
-          key: 'vehicle_options',
-          value: { ...current, [vehicle.key]: { visible: false, hourly_rate: Number(current[vehicle.key]?.hourly_rate ?? 0) } },
-          updated_at: new Date().toISOString(),
-        });
-        if (error) throw new Error(error.message);
+      if (Object.keys(optionPatch).length > 0) {
+        await writeSetting('vehicle_options', { ...currentOptions, ...optionPatch });
       }
-
-      if (!shared) {
-        toast.success(isRide ? `تم إخفاء «${vehicle.name}» من التطبيق` : `تم حذف «${vehicle.name}»`);
-        reload();
-        return;
+      if (strippedKeys.length > 0) {
+        const strip = (map: Record<string, unknown>) =>
+          Object.fromEntries(Object.entries(map).filter(([key]) => !strippedKeys.includes(key)));
+        await writeSetting('vehicle_details', strip(await readSetting('vehicle_details', {})));
+        await writeSetting('service_art', strip(await readSetting('service_art', {})));
       }
-
-      // Remove the row(s) that belong to this vehicle.
-      const strip = (map: Record<string, unknown>) => {
-        const keep = new Set(vehicle.services.map((service) => `${service.code}:${vehicle.name}`));
-        keep.add(vehicle.key);
-        return Object.fromEntries(Object.entries(map).filter(([key]) => !keep.has(key)));
-      };
-      await writeSetting('vehicle_details', strip((await readMap('vehicle_details')) ?? {}));
-      await writeSetting('service_art', strip((await readMap('service_art')) ?? {}));
-      toast.success(
-        isRide
-          ? `تم إخفاء «${vehicle.name}» من توصيل الركاب وحذفها من الخدمات الأخرى`
-          : `تم حذف «${vehicle.name}» من كل الخدمات`,
-      );
+      toast.success(`تم حذف «${vehicle.name}» من الخدمات المحددة`);
       reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر الحذف');
@@ -137,7 +172,7 @@ export default function VehiclesPage() {
     <>
       <PageHeader
         title="المركبات"
-        subtitle="كل المركبات التي يراها الراكب داخل الخدمات، بما فيها مركبات توصيل الركاب (موتوسيكل، ملاكي، توك توك، فان، أتوبيس). كل اسم مركبة يظهر مرة واحدة مع كل الخدمات التي تتاح فيها."
+        subtitle="كل مركبة تظهر مرة واحدة مع النطاقات التي تتاح فيها (داخل المدينة، خارج المدينة، الشحن…). الحفظ هنا يكتب نفس المفاتيح التي يقرأها التطبيق."
         actions={
           <>
             <Link href="/vehicles/edit" className={btnCls}>
@@ -157,7 +192,7 @@ export default function VehiclesPage() {
 
       <Panel
         title="قائمة المركبات"
-        description={`${visible.length} من ${vehicles.length} مركبة — تُبنى من variants في service_types وإعدادات التطبيق`}
+        description={`${visible.length} من ${vehicles.length} مركبة — تُبنى من نطاقات الخدمات الحقيقية وإعدادات التطبيق`}
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="بحث" className="w-44">
@@ -171,9 +206,9 @@ export default function VehiclesPage() {
             <Field label="متاحة لخدمة" className="w-44">
               <select className={inputCls} value={scope} onChange={(event) => setScope(event.target.value)}>
                 <option value="all">كل الخدمات</option>
-                {scopeServices.map((service) => (
-                  <option key={service.code} value={service.code}>
-                    {service.label}
+                {groups.map((group) => (
+                  <option key={group.code} value={group.code}>
+                    {group.label}
                   </option>
                 ))}
               </select>
@@ -186,7 +221,7 @@ export default function VehiclesPage() {
           onChange={setScope}
           items={[
             { id: 'all', label: 'كل الخدمات' },
-            ...scopeServices.map((service) => ({ id: service.code, label: service.label })),
+            ...groups.map((group) => ({ id: group.code, label: group.label })),
           ]}
         />
         {loading ? (
@@ -195,7 +230,11 @@ export default function VehiclesPage() {
           <EmptyState
             icon="🚚"
             title={vehicles.length === 0 ? 'لا توجد مركبات' : 'لا نتائج'}
-            message={vehicles.length === 0 ? 'أضف مركبة لتظهر داخل خدمات النقل والشحن.' : 'جرّب اسماً آخر أو خدمة أخرى.'}
+            message={
+              vehicles.length === 0
+                ? 'أضف مركبة إلى نطاق داخل المدينة أو خارج المدينة لتظهر في التطبيق.'
+                : 'جرّب اسماً آخر أو خدمة أخرى.'
+            }
             action={
               <Link href="/vehicles/edit" className={btnCls}>
                 + إضافة مركبة
@@ -241,7 +280,7 @@ export default function VehiclesPage() {
                         <div className="flex flex-wrap gap-1">
                           {vehicle.services.map((service) => (
                             <Badge key={service.code} tone="info">
-                              {service.name}
+                              {labelOfRow(service)}
                             </Badge>
                           ))}
                         </div>
@@ -261,11 +300,7 @@ export default function VehiclesPage() {
                           <ConfirmButton
                             label={busy === vehicle.key ? '…' : 'حذف'}
                             title={`حذف «${vehicle.name}»`}
-                            message={
-                              vehicle.key.startsWith('ride:')
-                                ? 'ستُخفى المركبة من التطبيق فقط وتبقى بياناتها.'
-                                : 'ستُزال المركبة من كل الخدمات وستُحذف صورتها ومواصفاتها.'
-                            }
+                            message="ستُخفى المركبة من كل النطاقات التي تتاح فيها، وتبقى أسعارها المحفوظة."
                             onConfirm={() => void remove(vehicle)}
                           />
                         </div>
@@ -285,7 +320,7 @@ export default function VehiclesPage() {
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {vehicle.services.map((service) => (
-                      <Badge key={service.code}>{service.name}</Badge>
+                      <Badge key={service.code}>{labelOfRow(service)}</Badge>
                     ))}
                   </div>
                   <div className="mt-2 flex gap-1.5">
@@ -301,10 +336,4 @@ export default function VehiclesPage() {
       </Panel>
     </>
   );
-}
-
-async function readMap(key: string): Promise<Record<string, unknown> | null> {
-  const sb = requireClient();
-  const { data } = await sb.from('app_settings').select('value').eq('key', key).maybeSingle();
-  return (data?.value as Record<string, unknown> | undefined) ?? null;
 }
