@@ -121,7 +121,8 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
         vehicle != null &&
         guestReady;
     final double routeKm = ref.watch(bookingDistanceProvider);
-    final RideTier? zoneTier = draft.hasRoute ? ref.watch(bookingTierProvider) : null;
+    final RideTier? zoneTier =
+        draft.hasRoute ? ref.watch(bookingModeTierProvider(_mode)) : null;
     const String title = 'توصيل';
 
     return ServiceScaffold(
