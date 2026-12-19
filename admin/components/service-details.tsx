@@ -1,7 +1,8 @@
 'use client';
 
-import { Badge, Panel, btnCls, cx, inputCls, Toggle } from './kit';
-import type { ServiceCard, ServiceType, Vehicle } from '@/lib/catalogue';
+import { useState } from 'react';
+import { Badge, Panel, btnCls, cx, ghostCls, inputCls, Toggle } from './kit';
+import type { ServiceCard, ServiceScopeRow, ServiceType } from '@/lib/catalogue';
 
 export type VehicleDraft = {
   description: string;
@@ -20,16 +21,18 @@ export type FareDraft = {
 };
 
 export type ServiceDetailsProps = {
-  card: ServiceCard | null;
-  type: ServiceType | null;
-  types?: ServiceType[];
-  fareDrafts?: Record<string, FareDraft>;
-  onPatchFare?: (type: ServiceType, change: Partial<FareDraft>) => void;
-  vehicles: Vehicle[];
-  drafts: Record<string, VehicleDraft>;
-  onToggleVehicle: (vehicle: Vehicle) => void;
-  onPatchDescription: (vehicle: Vehicle, value: string) => void;
-  onSetRate: (vehicle: Vehicle, rate: number) => void;
+  card: ServiceCard;
+  scopes: ServiceScopeRow[];
+  fareDrafts: Record<string, FareDraft>;
+  onPatchFare: (row: ServiceType, change: Partial<FareDraft>) => void;
+  /** The vehicle names of each fare row, keyed by `row.id`. */
+  variantDrafts: Record<string, string[]>;
+  onAddVariant: (row: ServiceType, name: string) => void;
+  onRemoveVariant: (row: ServiceType, name: string) => void;
+  vehicleDraft: (row: ServiceType, name: string) => VehicleDraft;
+  onPatchVehicle: (row: ServiceType, name: string, change: Partial<VehicleDraft>) => void;
+  vehicleImage: (row: ServiceType, name: string) => string | null;
+  suggestions: string[];
   onSave: () => void;
   busy?: boolean;
   dirty?: boolean;
@@ -46,173 +49,111 @@ const FARE_FIELDS: { key: 'base_fare' | 'per_km' | 'per_min' | 'min_fare' | 'hou
 
 /**
  * Everything that belongs to one service, in one screen:
- * 1. the card — name, description, category, pricing model, the behaviour
- *    switches and the sort order;
- * 2. the fare rows (`service_types`) that belong to this card only, with their
- *    prices and show/hide switch — never shown as separate services;
- * 3. the vehicles — every variant the service lists, with its description and
- *    the show/hide switch the app reads.
+ * 1. the service card summary;
+ * 2. one block per scope — «داخل المدينة» and «خارج المدينة» — each with its
+ *    own fare row (`service_types`) and its own vehicle list, so a vehicle can
+ *    be offered inside the city and hidden outside it;
+ * 3. the add/remove/toggle controls the app reads (`variants`, `vehicle_options`,
+ *    `vehicle_details`).
  *
- * The page keeps the edited values in a draft and writes them once on save, so
- * a change is never applied halfway.
+ * Edits stay in a draft and are written once on save, so nothing is half-saved.
  */
 export function ServiceDetailsPanel({
   card,
-  type,
-  types,
+  scopes,
   fareDrafts,
   onPatchFare,
-  vehicles,
-  drafts,
-  onToggleVehicle,
-  onPatchDescription,
-  onSetRate,
+  variantDrafts,
+  onAddVariant,
+  onRemoveVariant,
+  vehicleDraft,
+  onPatchVehicle,
+  vehicleImage,
+  suggestions,
   onSave,
   busy = false,
   dirty = false,
   saveLabel = 'حفظ التغييرات',
 }: ServiceDetailsProps) {
-  if (!card && !type) {
-    return <p className="text-sm text-muted">لا توجد بيانات لهذه الخدمة.</p>;
-  }
-
-  const fareRows = types ?? (type ? [type] : []);
+  const totalVehicles = scopes.reduce((sum, scope) => sum + (variantDrafts[scope.row.id]?.length ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel
-        title="بطاقة الخدمة"
-        description="الاسم والوصف والتصنيف ونموذج التسعير تُعدّل من نموذج الخدمة ( /services/edit ). هذا القسم يدير فئات التسعير والمركبات التابعة للخدمة فقط."
-      >
-        <p className="m-0 text-xs text-muted">
-          {`${card?.name_ar ?? type?.name ?? ''} · ${card?.code ?? type?.code ?? ''} · `}
-          {card?.category ?? '—'} · {card?.pricing_model ?? '—'}
-        </p>
-      </Panel>
-
-      <Panel
-        title="فئات التسعير التابعة للخدمة"
-        description={`${fareRows.length} فئة تسعير مرتبطة بهذه الخدمة في جدول service_types. هذه فئات داخل الخدمة وليست خدمات منفصلة.`}
-      >
-        {fareRows.length === 0 ? (
-          <p className="m-0 text-xs text-muted">لا توجد فئات تسعير مرتبطة بهذه الخدمة.</p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {fareRows.map((row) => {
-              const draft: FareDraft = fareDrafts?.[row.id] ?? {
-                name: row.name,
-                base_fare: String(row.base_fare ?? 0),
-                per_km: String(row.per_km ?? 0),
-                per_min: String(row.per_min ?? 0),
-                min_fare: String(row.min_fare ?? 0),
-                hourly_rate: String(row.hourly_rate ?? 0),
-                active: row.active,
-              };
-              return (
-                <div key={row.id} className="rounded-xl border border-line bg-surface2/60 px-3 py-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold">{draft.name}</span>
-                    <span className="font-mono text-[10px] text-muted">{row.code}</span>
-                    <Badge tone={draft.active ? 'ok' : 'warn'}>{draft.active ? 'ظاهرة' : 'مخفية'}</Badge>
-                    <Toggle
-                      checked={draft.active}
-                      onChange={(next) => onPatchFare?.(row, { active: next })}
-                      label={`إظهار فئة ${row.name}`}
-                    />
-                  </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
-                    {FARE_FIELDS.map((field) => (
-                      <label key={field.key} className="flex flex-col gap-1">
-                        <span className="text-[10.5px] text-muted">{field.label}</span>
-                        <input
-                          className={cx(inputCls, 'w-full')}
-                          dir="ltr"
-                          inputMode="decimal"
-                          aria-label={`${row.name} — ${field.key}`}
-                          value={draft[field.key]}
-                          onChange={(event) => onPatchFare?.(row, { [field.key]: event.target.value })}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+      <div className="svc-summary">
+        <span
+          className="svc-summary-icon"
+          style={{ backgroundColor: `${card.color_theme}1f`, color: card.color_theme }}
+          aria-hidden
+        >
+          {card.icon.length <= 2 ? card.icon : '🧩'}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-base font-bold text-ink">{card.name_ar}</span>
+            <Badge tone={card.active ? 'ok' : 'warn'}>{card.active ? 'ظاهرة' : 'مخفية'}</Badge>
+            <span className="font-mono text-[10.5px] text-muted">{card.code}</span>
           </div>
-        )}
-      </Panel>
-
-      <Panel
-        title="المركبات داخل الخدمة"
-        description={`${vehicles.length} مركبة. ما دام الإظهار مفعّلًا يظهر الراكب لها؛ وصف المركبة وحمولتها يظهر في شاشة التفاصيل.`}
-      >
-        <div className="flex flex-col gap-2">
-          {vehicles.length === 0 ? (
-            <p className="m-0 text-xs text-muted">
-              لا توجد مركبات لهذه الخدمة. أضفها من صفحة المركبات أو في نموذج الخدمة.
-            </p>
-          ) : null}
-          {vehicles.map((vehicle) => {
-            const draft = drafts[vehicle.key] ?? {
-              description: vehicle.description,
-              visible: vehicle.visible,
-              hourlyRate: vehicle.hourlyRate ?? 0,
-            };
-            return (
-              <div
-                key={vehicle.key}
-                className="flex flex-wrap items-start gap-3 rounded-xl border border-line bg-surface2/60 px-3 py-2"
-              >
-                <div className="grid h-10 w-10 flex-none place-items-center overflow-hidden rounded-lg border border-line bg-[#0d1626] text-base">
-                  {vehicle.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={vehicle.image} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    '🚐'
-                  )}
-                </div>
-                <div className="min-w-[200px] flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold">{vehicle.name}</span>
-                    <Badge tone={draft.visible ? 'ok' : 'warn'}>{draft.visible ? 'متاحة' : 'مخفية'}</Badge>
-                    <span className="text-[11px] text-muted">
-                      المقاعد: {vehicle.seats ?? '—'} · الحمولة: {vehicle.minWeight ?? 0}–{vehicle.maxWeight ?? 0} كجم
-                    </span>
-                  </div>
-                  <input
-                    className={cx(inputCls, 'mt-1.5')}
-                    aria-label={`وصف ${vehicle.name} في ${card?.name_ar ?? 'الخدمة'}`}
-                    placeholder="وصف المركبة للراكب"
-                    value={draft.description}
-                    onChange={(event) => onPatchDescription(vehicle, event.target.value)}
-                  />
-                </div>
-                <div className="flex items-center gap-3">
-                  <Toggle
-                    checked={draft.visible}
-                    onChange={() => onToggleVehicle(vehicle)}
-                    label={`إظهار ${vehicle.name} في ${card?.name_ar ?? 'الخدمة'}`}
-                    hint={!draft.visible ? 'التطبيق لا يعرضها.' : undefined}
-                  />
-                  <label className="flex flex-col gap-1">
-                    <span className="text-[11px] text-muted">بالساعة (ج.م)</span>
-                    <input
-                      className={cx(inputCls, 'w-28')}
-                      type="number"
-                      min={0}
-                      aria-label={`سعر الساعة لـ ${vehicle.name}`}
-                      value={draft.hourlyRate}
-                      onChange={(event) => onSetRate(vehicle, Number(event.target.value) || 0)}
-                    />
-                  </label>
-                </div>
-              </div>
-            );
-          })}
+          <p className="m-0 mt-1 text-[12px] text-muted">
+            {card.description || 'لكل نطاق سعر ومركباته الخاصة. ما تضيفه هنا يقرأه التطبيق مباشرة.'}
+          </p>
         </div>
-      </Panel>
+        <div className="flex flex-col items-end gap-1 text-[11px] text-muted">
+          <span>{scopes.length} نطاق · {totalVehicles} مركبة</span>
+          <span className="svc-summary-note">الاسم والتصنيف من «تعديل الخدمة»</span>
+        </div>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {scopes.length === 0 ? (
+        <Panel title="لا توجد نطاقات بعد">
+          <p className="m-0 text-xs text-muted">
+            هذه الخدمة لا تملك صف تسعير في جدول service_types. أضف لها نطاقًا من صفحة التسعير أو من
+            نموذج الخدمة.
+          </p>
+        </Panel>
+      ) : (
+        <div className={cx('grid gap-4', scopes.length > 1 ? 'lg:grid-cols-2' : 'grid-cols-1')}>
+          {scopes.map(({ row, scope, sharedWith }) => (
+            <ScopeCard
+              key={row.id}
+              card={card}
+              row={row}
+              scopeLabel={scope.label}
+              scopeHint={scope.hint}
+              scopeIcon={scope.icon}
+              sharedWith={sharedWith}
+              fare={
+                fareDrafts[row.id] ?? {
+                  name: row.name,
+                  base_fare: String(row.base_fare ?? 0),
+                  per_km: String(row.per_km ?? 0),
+                  per_min: String(row.per_min ?? 0),
+                  min_fare: String(row.min_fare ?? 0),
+                  hourly_rate: String(row.hourly_rate ?? 0),
+                  active: row.active,
+                }
+              }
+              onPatchFare={onPatchFare}
+              variants={variantDrafts[row.id] ?? []}
+              onAddVariant={onAddVariant}
+              onRemoveVariant={onRemoveVariant}
+              vehicleDraft={vehicleDraft}
+              onPatchVehicle={onPatchVehicle}
+              vehicleImage={vehicleImage}
+              suggestions={suggestions}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="svc-savebar">
+        <div className="min-w-0">
+          <div className="text-[12.5px] font-semibold text-ink">
+            {dirty ? 'توجد تغييرات غير محفوظة.' : 'كل التغييرات محفوظة.'}
+          </div>
+          <div className="text-[11px] text-muted">
+            الحفظ يكتب الأسعار والمركبات الظاهرة لهذه الخدمة فقط.
+          </div>
+        </div>
         <button
           type="button"
           className={cx(btnCls, !dirty && 'opacity-60')}
@@ -221,10 +162,221 @@ export function ServiceDetailsPanel({
         >
           {busy ? 'جارٍ الحفظ…' : saveLabel}
         </button>
-        <span className="text-[11px] text-muted">
-          {dirty ? 'توجد تغييرات غير محفوظة.' : 'لا تغييرات غير محفوظة.'}
-        </span>
       </div>
     </div>
+  );
+}
+
+function ScopeCard({
+  card,
+  row,
+  scopeLabel,
+  scopeHint,
+  scopeIcon,
+  sharedWith,
+  fare,
+  onPatchFare,
+  variants,
+  onAddVariant,
+  onRemoveVariant,
+  vehicleDraft,
+  onPatchVehicle,
+  vehicleImage,
+  suggestions,
+}: {
+  card: ServiceCard;
+  row: ServiceType;
+  scopeLabel: string;
+  scopeHint: string;
+  scopeIcon: string;
+  sharedWith: ServiceCard | null;
+  fare: FareDraft;
+  onPatchFare: (row: ServiceType, change: Partial<FareDraft>) => void;
+  variants: string[];
+  onAddVariant: (row: ServiceType, name: string) => void;
+  onRemoveVariant: (row: ServiceType, name: string) => void;
+  vehicleDraft: (row: ServiceType, name: string) => VehicleDraft;
+  onPatchVehicle: (row: ServiceType, name: string, change: Partial<VehicleDraft>) => void;
+  vehicleImage: (row: ServiceType, name: string) => string | null;
+  suggestions: string[];
+}) {
+  const [newName, setNewName] = useState('');
+  const listId = `vehicles-${row.id}`;
+
+  const add = (raw: string) => {
+    const name = raw.trim();
+    if (!name || name.includes(':')) return;
+    onAddVariant(row, name);
+    setNewName('');
+  };
+
+  const remaining = suggestions.filter(
+    (name) => !variants.some((item) => item.trim() === name.trim()),
+  );
+
+  return (
+    <section className="svc-scope" data-scope={scopeLabel}>
+      <header className="svc-scope-head">
+        <span className="svc-scope-icon" aria-hidden>
+          {scopeIcon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h3 className="m-0 text-[14.5px] font-bold text-ink">{scopeLabel}</h3>
+            <span className="svc-scope-row">{row.name}</span>
+            <span className="font-mono text-[10px] text-muted">{row.code}</span>
+          </div>
+          <p className="m-0 mt-0.5 text-[11px] text-muted">{scopeHint}</p>
+        </div>
+        <Toggle
+          checked={fare.active}
+          onChange={(next) => onPatchFare(row, { active: next })}
+          label={`إظهار نطاق ${scopeLabel} في ${card.name_ar}`}
+        />
+      </header>
+
+      {sharedWith ? (
+        <p className="svc-shared">
+          هذا النطاق مشترك مع خدمة «{sharedWith.name_ar}» لأن التطبيق يقرأ نفس الصف للمشوار داخل
+          المدينة وللمندوب. أي تعديل هنا يظهر في الخدمتين.
+        </p>
+      ) : null}
+
+      <div className="svc-fares">
+        {FARE_FIELDS.map((field) => (
+          <label key={field.key} className="flex flex-col gap-1">
+            <span className="text-[10.5px] text-muted">{field.label}</span>
+            <input
+              className={cx(inputCls, 'w-full text-center')}
+              dir="ltr"
+              inputMode="decimal"
+              aria-label={`${row.name} — ${field.key}`}
+              value={fare[field.key]}
+              onChange={(event) => onPatchFare(row, { [field.key]: event.target.value })}
+            />
+          </label>
+        ))}
+      </div>
+
+      <div className="svc-vehicles-head">
+        <span className="text-[12.5px] font-semibold text-ink">المركبات داخل «{scopeLabel}»</span>
+        <Badge tone="info">{variants.length} مركبة</Badge>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {variants.length === 0 ? (
+          <p className="svc-empty">لا توجد مركبات في هذا النطاق. أضف مركبة من الأسفل.</p>
+        ) : null}
+
+        {variants.map((name) => {
+          const draft = vehicleDraft(row, name);
+          const image = vehicleImage(row, name);
+          return (
+            <div key={`${row.code}:${name}`} className="svc-vehicle">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="svc-vehicle-thumb" aria-hidden>
+                  {image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    '🚗'
+                  )}
+                </span>
+                <span className="text-[13px] font-semibold text-ink">{name}</span>
+                <Badge tone={draft.visible ? 'ok' : 'warn'}>{draft.visible ? 'متاحة' : 'مخفية'}</Badge>
+                <button
+                  type="button"
+                  className="svc-remove"
+                  aria-label={`حذف ${name} من ${row.name}`}
+                  title={`حذف ${name} من هذا النطاق`}
+                  onClick={() => onRemoveVariant(row, name)}
+                >
+                  حذف
+                </button>
+              </div>
+              <div className="svc-vehicle-body">
+                <Toggle
+                  checked={draft.visible}
+                  onChange={(next) => onPatchVehicle(row, name, { visible: next })}
+                  label={`إظهار ${name} في ${row.name}`}
+                />
+                <label className="flex min-w-[220px] flex-1 flex-col gap-1">
+                  <span className="text-[10.5px] text-muted">وصف المركبة</span>
+                  <input
+                    className={cx(inputCls, 'w-full')}
+                    aria-label={`وصف ${name} في ${row.name}`}
+                    placeholder="يظهر للراكب في شاشة الاختيار"
+                    value={draft.description}
+                    onChange={(event) =>
+                      onPatchVehicle(row, name, { description: event.target.value })
+                    }
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10.5px] text-muted">بالساعة (ج.م)</span>
+                  <input
+                    className={cx(inputCls, 'w-24 text-center')}
+                    type="number"
+                    min={0}
+                    dir="ltr"
+                    aria-label={`سعر الساعة لـ ${name} في ${row.name}`}
+                    value={draft.hourlyRate}
+                    onChange={(event) =>
+                      onPatchVehicle(row, name, { hourlyRate: Number(event.target.value) || 0 })
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="svc-add">
+        <input
+          className={cx(inputCls, 'min-w-0 flex-1')}
+          list={listId}
+          placeholder={`أضف مركبة إلى «${scopeLabel}» (مثال: موتوسيكل)`}
+          aria-label={`مركبة جديدة في ${row.name}`}
+          value={newName}
+          onChange={(event) => setNewName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              add(newName);
+            }
+          }}
+        />
+        <datalist id={listId}>
+          {remaining.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+        <button
+          type="button"
+          className={ghostCls}
+          aria-label={`إضافة إلى ${row.name}`}
+          onClick={() => add(newName)}
+          disabled={newName.trim().length === 0}
+        >
+          + إضافة
+        </button>
+        {remaining.length > 0 ? (
+          <div className="svc-chips">
+            {remaining.slice(0, 8).map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="svc-chip"
+                aria-label={`إضافة ${name} إلى ${row.name}`}
+                onClick={() => add(name)}
+              >
+                + {name}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 }

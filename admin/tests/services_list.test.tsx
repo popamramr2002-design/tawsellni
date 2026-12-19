@@ -109,10 +109,10 @@ describe('صفحة الخدمات', () => {
     );
     renderPage(<ServicesPage />);
     await screen.findAllByText('مشوار');
-    const row = within(screen.getByRole('table')).getByText('مشوار').closest('tr');
-    expect(row).not.toBeNull();
+    const card = screen.getByRole('heading', { name: 'مشوار' }).closest('article');
+    expect(card).not.toBeNull();
 
-    await user.click(within(row as HTMLElement).getByRole('button', { name: 'حذف' }));
+    await user.click(within(card as HTMLElement).getByRole('button', { name: 'حذف' }));
     expect(screen.getByRole('dialog', { name: 'حذف «مشوار»' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'تأكيد' }));

@@ -176,7 +176,7 @@ export const CARD_ALIASES: Record<string, string> = {
 
 /** `service_types.code` → the service card that owns the fare row. */
 export const TYPE_CARD_ALIASES: Record<string, string> = {
-  inside_city: 'delivery_agent',
+  inside_city: 'ride',
   delivery: 'delivery_agent',
   delivery_agent: 'delivery_agent',
   intercity: 'ride',
@@ -192,10 +192,171 @@ export const TYPE_CARD_ALIASES: Record<string, string> = {
 };
 
 /**
+ * The scopes (fare rows) each service offers. Inside and outside the city are
+ * two separate groups: each has its own fare and its own vehicle list, so the
+ * motorbike can be offered for one and hidden for the other.
+ */
+export const SERVICE_SCOPES: Record<string, { code: string; sharedWith?: string }[]> = {
+  ride: [{ code: 'inside_city' }, { code: 'intercity' }],
+  delivery_agent: [{ code: 'inside_city', sharedWith: 'ride' }],
+  ship: [{ code: 'freight' }, { code: 'parcel' }],
+  grocery: [{ code: 'market' }],
+  school: [{ code: 'school' }],
+};
+
+export type ScopeKind = 'inside_city' | 'intercity' | 'freight' | 'parcel' | 'market' | 'school' | 'other';
+
+export type ScopeInfo = {
+  kind: ScopeKind;
+  label: string;
+  hint: string;
+  icon: string;
+};
+
+const SCOPE_INFO: Record<string, ScopeInfo> = {
+  inside_city: { kind: 'inside_city', label: 'داخل المدينة', hint: 'مشاوير داخل نفس المدينة', icon: '🏙️' },
+  intercity: { kind: 'intercity', label: 'خارج المدينة', hint: 'مشاوير بين المدن والمحافظات', icon: '🛣️' },
+  freight: { kind: 'freight', label: 'خارج المدينة', hint: 'شحن ونقل بين المدن', icon: '🚚' },
+  parcel: { kind: 'parcel', label: 'الطرود', hint: 'طرود ومستندات', icon: '📦' },
+  market: { kind: 'market', label: 'طازة', hint: 'طلبات السوق والتموين', icon: '🛒' },
+  school: { kind: 'school', label: 'المدرسة', hint: 'اشتراكات المشوار المدرسي', icon: '🎒' },
+};
+
+/** The inside/outside group a fare row belongs to. */
+export function scopeInfo(row: ServiceType): ScopeInfo {
+  const known = SCOPE_INFO[row.code] ?? SCOPE_INFO[row.scope ?? ''];
+  if (known) return known;
+  return { kind: 'other', label: row.name, hint: 'نطاق تسعير تابع للخدمة', icon: '•' };
+}
+
+export type ServiceScopeRow = {
+  row: ServiceType;
+  scope: ScopeInfo;
+  /** Set when two services read the same fare row (مندوب توصيل يستخدم صف داخل المدينة). */
+  sharedWith: ServiceCard | null;
+};
+
+/**
+ * The fare rows a service shows in the admin, in scope order. For «الركاب»
+ * these are داخل المدينة (`inside_city`) and خارج المدينة (`intercity`).
+ */
+export function scopesForCard(
+  card: ServiceCard,
+  allCards: ServiceCard[],
+  types: ServiceType[],
+): ServiceScopeRow[] {
+  const byCode = new Map(types.map((row) => [row.code, row]));
+  const seen = new Set<string>();
+  const out: ServiceScopeRow[] = [];
+
+  const add = (row: ServiceType, sharedWithCode?: string) => {
+    if (seen.has(row.id)) return;
+    seen.add(row.id);
+    out.push({
+      row,
+      scope: scopeInfo(row),
+      sharedWith: sharedWithCode
+        ? allCards.find((item) => item.code === sharedWithCode) ?? null
+        : null,
+    });
+  };
+
+  const map = SERVICE_SCOPES[card.code];
+  if (map) {
+    for (const entry of map) {
+      const row = byCode.get(entry.code);
+      if (row) add(row, entry.sharedWith);
+    }
+    return out;
+  }
+
+  for (const row of types) {
+    if (ownerCode(row, allCards) === card.code) add(row);
+  }
+  return out;
+}
+
+/** A variant is a vehicle name. Anything with `:` is a leaked key, not a name. */
+export const isVariantName = (value: string): boolean => {
+  const label = value.trim();
+  return label.length > 0 && !label.includes(':');
+};
+
+/** Clean, unique vehicle names a fare row lists. */
+export function cleanVariants(variants: string[] | null | undefined): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of variants ?? []) {
+    if (!isVariantName(raw)) continue;
+    const name = raw.trim();
+    const key = normalizeLabel(name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
+/**
+ * The vehicles of ONE fare row (one scope). Every row keeps its own list and
+ * its own `${row.code}:${vehicle}` settings, so the motorbike is one entry in
+ * «داخل المدينة» and another in «خارج المدينة».
+ */
+export function rowVehicles(row: ServiceType, settings: SettingsBundle): Vehicle[] {
+  return cleanVariants(row.variants).map((name) => {
+    const key = `${row.code}:${name}`;
+    const detail = settings.details[key] ?? {};
+    const option = settings.options[key];
+    return {
+      name,
+      services: [{ code: row.code, name: row.name }],
+      seats: detail.seats ?? null,
+      minWeight: detail.min_weight_kg ?? null,
+      maxWeight: detail.max_weight_kg ?? null,
+      description: detail.description ?? '',
+      image: settings.art[key]?.image ?? null,
+      hourlyRate: option?.hourly_rate ?? null,
+      visible: option?.visible ?? true,
+      key,
+      serviceCode: row.code,
+    };
+  });
+}
+
+/** Known vehicle names offered as quick-add chips in the admin. */
+export const COMMON_VEHICLE_NAMES: string[] = [
+  'موتوسيكل',
+  'ملاكي',
+  'مميز',
+  'فان',
+  'تروسيكل',
+  'ربع نقل',
+  'نص نقل',
+  'نقل',
+  'أتوبيس',
+  'توك توك',
+  'طرود',
+];
+
+/** Every vehicle name already used by any fare row, for suggestions. */
+export function knownVehicleNames(types: ServiceType[]): string[] {
+  const names = new Map<string, string>();
+  for (const row of types) {
+    for (const name of cleanVariants(row.variants)) {
+      if (!names.has(normalizeLabel(name))) names.set(normalizeLabel(name), name);
+    }
+  }
+  for (const name of COMMON_VEHICLE_NAMES) {
+    if (!names.has(normalizeLabel(name))) names.set(normalizeLabel(name), name);
+  }
+  return [...names.values()];
+}
+
+/**
  * The card code a fare row belongs to. The known code mapping wins over
- * `service_id`, because older rows can point to another card: `inside_city`
- * sits on the ride card in the database while the app reads it for the
- * «مندوب توصيل» screen.
+ * `service_id`, because older rows can point to another card. The ride card
+ * owns `inside_city` and `intercity`; «مندوب توصيل» reads the same inside-city
+ * row through SERVICE_SCOPES, so both screens stay in sync with the app.
  */
 function ownerCode(type: ServiceType, cards: ServiceCard[]): string | null {
   const codes = new Set(cards.map((card) => card.code));
@@ -244,17 +405,11 @@ export function cardForType(type: ServiceType, cards: ServiceCard[]): ServiceCar
   return code ? cards.find((card) => card.code === code) ?? null : null;
 }
 
-/** A variant is a vehicle name. Anything with `:` is a leaked key, not a name. */
-const isVariantName = (value: string): boolean => {
-  const label = value.trim();
-  return label.length > 0 && !label.includes(':');
-};
-
 /**
  * Builds one entry per variant of every service, with the admin values that
  * belong to it. A name listed by two services is a different key
- * (`inside_city:فان` vs `freight:فان`), but the dashboard shows it once, with
- * both services named — the same grouping the old `/vehicles` page had.
+ * (`inside_city:فان` vs `freight:فان`), but the vehicles directory shows it
+ * once, with both services named — the same grouping the old page had.
  */
 export function buildVehicles(types: ServiceType[], settings: SettingsBundle): Vehicle[] {
   const byName = new Map<string, Vehicle>();

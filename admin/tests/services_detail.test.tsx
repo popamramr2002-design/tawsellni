@@ -39,9 +39,9 @@ const cards = [
 const types = [
   {
     id: 't1',
-    code: 'ride',
-    name: 'توصيل الركاب',
-    icon: 'local_taxi',
+    code: 'inside_city',
+    name: 'داخل المدينة',
+    icon: 'location_city',
     base_fare: 10,
     per_km: 6,
     per_min: 1,
@@ -51,6 +51,23 @@ const types = [
     variants: ['موتوسيكل', 'ملاكي'],
     sort_order: 1,
     active: true,
+    service_id: 's1',
+  },
+  {
+    id: 't2',
+    code: 'intercity',
+    name: 'خارج المدينة',
+    icon: 'map',
+    base_fare: 30,
+    per_km: 9,
+    per_min: 1.2,
+    min_fare: 90,
+    hourly_rate: 140,
+    scope: 'intercity',
+    variants: ['موتوسيكل', 'فان'],
+    sort_order: 2,
+    active: true,
+    service_id: 's1',
   },
 ];
 
@@ -58,7 +75,16 @@ const settings = (record: { filters: { column: string; value: unknown }[] }) => 
   const key = record.filters.find((filter) => filter.column === 'key')?.value;
   if (key === 'vehicle_details') {
     return {
-      data: { value: { 'ride:موتوسيكل': { seats: 1, min_weight_kg: 1, max_weight_kg: 25, description: 'موتوسيكل سريع' } } },
+      data: {
+        value: {
+          'inside_city:موتوسيكل': {
+            seats: 1,
+            min_weight_kg: 1,
+            max_weight_kg: 25,
+            description: 'موتوسيكل سريع',
+          },
+        },
+      },
       error: null,
     };
   }
@@ -67,8 +93,8 @@ const settings = (record: { filters: { column: string; value: unknown }[] }) => 
     return {
       data: {
         value: {
-          'ride:scooter': { visible: true, hourly_rate: 60 },
-          'ride:private': { visible: false, hourly_rate: 0 },
+          'inside_city:موتوسيكل': { visible: true, hourly_rate: 60 },
+          'intercity:موتوسيكل': { visible: true, hourly_rate: 0 },
         },
       },
       error: null,
@@ -86,28 +112,44 @@ const mock = () =>
     },
   });
 
-describe('تفاصيل الخدمة', () => {
+const openDetails = async (user: ReturnType<typeof userEvent.setup>) => {
+  await screen.findAllByText('توصيل الركاب');
+  await user.click(screen.getByRole('button', { name: 'تفاصيل توصيل الركاب' }));
+  return screen.findByRole('dialog', { name: 'تفاصيل: توصيل الركاب' });
+};
+
+describe('تفاصيل الخدمة — نطاقات داخل وخارج المدينة', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('تفتح تفاصيل الخدمة وتعرض مركباتها وتحفظ التغييرات', async () => {
+  it('يعرض داخل المدينة وخارج المدينة كمجالين منفصلين، والموتوسيكل في الاثنين', async () => {
+    const user = userEvent.setup();
+    useSupabaseMock(mock());
+    renderPage(<ServicesPage />);
+    const dialog = await openDetails(user);
+
+    expect(within(dialog).getByRole('heading', { name: 'داخل المدينة' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: 'خارج المدينة' })).toBeInTheDocument();
+    // The motorbike is listed once inside and once outside.
+    expect(within(dialog).getAllByText('موتوسيكل')).toHaveLength(2);
+    expect(within(dialog).getByRole('switch', { name: 'إظهار موتوسيكل في داخل المدينة' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('switch', { name: 'إظهار موتوسيكل في خارج المدينة' })).toBeInTheDocument();
+    // The fare of each scope is editable on its own row.
+    expect(within(dialog).getByLabelText('داخل المدينة — base_fare')).toHaveValue('10');
+    expect(within(dialog).getByLabelText('خارج المدينة — base_fare')).toHaveValue('30');
+    // No card-level switches that do nothing here.
+    expect(within(dialog).queryByRole('switch', { name: 'ظاهرة في التطبيق' })).not.toBeInTheDocument();
+  });
+
+  it('إخفاء الموتوسيكل داخل المدينة لا يخفيه خارج المدينة', async () => {
     const user = userEvent.setup();
     const mockInstance = useSupabaseMock(mock());
     renderPage(<ServicesPage />);
+    const dialog = await openDetails(user);
 
-    await screen.findAllByText('توصيل الركاب');
-    await user.click(screen.getByRole('button', { name: 'تفاصيل توصيل الركاب' }));
-
-    const dialog = await screen.findByRole('dialog', { name: 'تفاصيل: توصيل الركاب' });
-    expect(within(dialog).getAllByText('موتوسيكل').length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText('ملاكي').length).toBeGreaterThan(0);
-    expect(within(dialog).getAllByText('متاحة').length).toBeGreaterThan(0);
-
-    // Turn the motorbike off, change its hourly rate and save.
-    const toggle = within(dialog).getByRole('switch', { name: /إظهار موتوسيكل/ });
-    await user.click(toggle);
-    const rate = within(dialog).getByLabelText('سعر الساعة لـ موتوسيكل');
+    await user.click(within(dialog).getByRole('switch', { name: 'إظهار موتوسيكل في داخل المدينة' }));
+    const rate = within(dialog).getByLabelText('سعر الساعة لـ موتوسيكل في داخل المدينة');
     await user.clear(rate);
     await user.type(rate, '85');
 
@@ -120,37 +162,58 @@ describe('تفاصيل الخدمة', () => {
       expect(upserts.length).toBe(2);
       const options = upserts.find((call) => (call.payload as { key?: string }).key === 'vehicle_options');
       expect(options).toBeTruthy();
-      expect((options?.payload as { value: Record<string, { visible: boolean; hourly_rate: number }> }).value['ride:scooter']).toEqual({
-        visible: false,
-        hourly_rate: 85,
-      });
+      const value = (options?.payload as { value: Record<string, { visible: boolean; hourly_rate: number }> }).value;
+      expect(value['inside_city:موتوسيكل']).toEqual({ visible: false, hourly_rate: 85 });
+      expect(value['intercity:موتوسيكل']).toEqual({ visible: true, hourly_rate: 0 });
     });
     expect(screen.queryByRole('dialog', { name: 'تفاصيل: توصيل الركاب' })).not.toBeInTheDocument();
   });
 
-  it('لا يظهر مفتاحات معطّلة في صفحة التفاصيل', async () => {
+  it('إضافة مركبة إلى خارج المدينة تكتب variants على صف خارج المدينة فقط', async () => {
     const user = userEvent.setup();
-    useSupabaseMock(mock());
+    const mockInstance = useSupabaseMock(mock());
     renderPage(<ServicesPage />);
+    const dialog = await openDetails(user);
 
-    await screen.findAllByText('توصيل الركاب');
-    await user.click(screen.getByRole('button', { name: 'تفاصيل توصيل الركاب' }));
+    await user.type(within(dialog).getByLabelText('مركبة جديدة في خارج المدينة'), 'أتوبيس');
+    await user.click(within(dialog).getByRole('button', { name: 'إضافة إلى خارج المدينة' }));
+    await user.click(within(dialog).getByRole('button', { name: 'حفظ التغييرات' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'تفاصيل: توصيل الركاب' });
-    // The card settings live in /services/edit, so the panel must not offer
-    // switches that do nothing.
-    expect(within(dialog).queryByRole('switch', { name: 'ظاهرة في التطبيق' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('switch', { name: 'يتطلّب تتبّعًا' })).not.toBeInTheDocument();
-    // But it does offer the per-vehicle show/hide switches.
-    expect(within(dialog).getByRole('switch', { name: /إظهار موتوسيكل/ })).toBeInTheDocument();
+    await waitFor(() => {
+      const updates = mockInstance.calls.filter(
+        (call) => call.table === 'service_types' && call.action === 'update',
+      );
+      expect(updates).toHaveLength(1);
+      expect(updates[0].filters).toContainEqual({ kind: 'eq', column: 'id', value: 't2' });
+      expect((updates[0].payload as { variants: string[] }).variants).toEqual(['موتوسيكل', 'فان', 'أتوبيس']);
+    });
   });
 
-  it('يعرض عدد المركبات لكل خدمة في القائمة', async () => {
+  it('حذف مركبة من داخل المدينة لا يمسّ قائمة خارج المدينة', async () => {
+    const user = userEvent.setup();
+    const mockInstance = useSupabaseMock(mock());
+    renderPage(<ServicesPage />);
+    const dialog = await openDetails(user);
+
+    await user.click(within(dialog).getByRole('button', { name: 'حذف ملاكي من داخل المدينة' }));
+    await user.click(within(dialog).getByRole('button', { name: 'حفظ التغييرات' }));
+
+    await waitFor(() => {
+      const updates = mockInstance.calls.filter(
+        (call) => call.table === 'service_types' && call.action === 'update',
+      );
+      expect(updates).toHaveLength(1);
+      expect(updates[0].filters).toContainEqual({ kind: 'eq', column: 'id', value: 't1' });
+      expect((updates[0].payload as { variants: string[] }).variants).toEqual(['موتوسيكل']);
+    });
+  });
+
+  it('يعرض ملخص النطاقات والمركبات لكل خدمة في القائمة', async () => {
     useSupabaseMock(mock());
     renderPage(<ServicesPage />);
     await screen.findAllByText('توصيل الركاب');
-    // The ride service offers the five ride vehicles (موتوسيكل, ملاكي, توك توك,
-    // فان, أتوبيس), so its vehicle count is 5.
-    expect(screen.getAllByText('5').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('داخل المدينة').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('خارج المدينة').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2/2 مركبة')).toHaveLength(2);
   });
 });

@@ -10,11 +10,11 @@ export const cx = (...parts: Array<string | false | null | undefined>): string =
 
 export const cardCls = 'rounded-2xl border border-line bg-surface p-4 shadow-card';
 export const inputCls =
-  'w-full rounded-lg border border-line bg-[#0d1626] px-3 py-2 text-sm text-ink outline-none focus:border-brand';
+  'w-full rounded-xl border border-line bg-[#0d1626] px-3 py-2 text-sm text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20';
 export const btnCls =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-brandDark disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brandDark hover:shadow disabled:opacity-50 disabled:shadow-none';
 export const ghostCls =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-transparent px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-brand/60 disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-transparent px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-brand/60 hover:bg-brand/5 disabled:opacity-50';
 export const dangerCls =
   'inline-flex items-center justify-center gap-1.5 rounded-lg bg-danger px-3.5 py-2 text-sm font-semibold text-[#1b0b0c] transition hover:brightness-95 disabled:opacity-50';
 export const tableCls = 'w-full border-collapse text-right text-[13px]';
@@ -31,10 +31,10 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line/70 pb-4">
       <div>
-        <h1 className="m-0 text-2xl font-bold text-ink">{title}</h1>
-        {subtitle ? <p className="m-0 mt-1 max-w-3xl text-sm text-muted">{subtitle}</p> : null}
+        <h1 className="m-0 text-[26px] font-bold leading-tight text-ink">{title}</h1>
+        {subtitle ? <p className="m-0 mt-1.5 max-w-3xl text-[13px] leading-relaxed text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -57,10 +57,10 @@ export function Panel({
   return (
     <section className={cx(cardCls, className)}>
       {title || actions ? (
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-line/60 pb-3">
           <div>
-            {title ? <h2 className="m-0 text-base font-bold text-ink">{title}</h2> : null}
-            {description ? <p className="m-0 mt-1 text-xs text-muted">{description}</p> : null}
+            {title ? <h2 className="m-0 text-[15px] font-bold text-ink">{title}</h2> : null}
+            {description ? <p className="m-0 mt-1 text-[11.5px] text-muted">{description}</p> : null}
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
@@ -146,16 +146,10 @@ export function Badge({
   tone = 'info',
 }: {
   children: ReactNode;
-  tone?: 'info' | 'ok' | 'warn' | 'danger';
+  tone?: 'info' | 'ok' | 'warn' | 'danger' | 'neutral';
 }) {
-  const tones: Record<string, string> = {
-    info: 'bg-brand/15 text-[#ffb08a]',
-    ok: 'bg-ok/15 text-[#6ee7c0]',
-    warn: 'bg-warn/15 text-[#ffcf7a]',
-    danger: 'bg-danger/15 text-[#ff9aa0]',
-  };
   return (
-    <span className={cx('inline-block rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold', tones[tone])}>
+    <span className={cx('badge', `badge-${tone}`)}>
       {children}
     </span>
   );
@@ -229,7 +223,7 @@ export function Tabs({
   onChange: (id: string) => void;
 }) {
   return (
-    <div role="tablist" className="mb-3 flex flex-wrap gap-1.5">
+    <div role="tablist" className="mb-3 flex flex-wrap gap-1 rounded-xl border border-line bg-surface2/50 p-1">
       {items.map((item) => (
         <button
           key={item.id}
@@ -238,10 +232,10 @@ export function Tabs({
           aria-selected={active === item.id}
           onClick={() => onChange(item.id)}
           className={cx(
-            'rounded-lg px-3 py-1.5 text-[13px] font-semibold transition',
+            'rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition',
             active === item.id
-              ? 'bg-brand text-white'
-              : 'border border-line bg-transparent text-muted hover:text-ink',
+              ? 'bg-brand text-white shadow-sm'
+              : 'bg-transparent text-muted hover:bg-surface hover:text-ink',
           )}
         >
           {item.label}

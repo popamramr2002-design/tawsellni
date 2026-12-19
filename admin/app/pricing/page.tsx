@@ -43,7 +43,7 @@ type ServiceCard = { id: string; code: string; name_ar: string };
 
 /** Fare rows are not services: show the parent service name next to each one. */
 const TYPE_PARENT: Record<string, string> = {
-  inside_city: 'delivery_agent',
+  inside_city: 'ride',
   delivery: 'delivery_agent',
   delivery_agent: 'delivery_agent',
   intercity: 'ride',

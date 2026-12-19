@@ -16,57 +16,33 @@ import {
   cx,
   ghostCls,
   inputCls,
-  tableCls,
-  tdCls,
-  thCls,
 } from '@/components/kit';
 import { ServiceDetailsPanel, type FareDraft, type VehicleDraft } from '@/components/service-details';
 import { useToast } from '@/components/toast';
 import { ConfirmButton } from '@/components/confirm';
-import { CATEGORY_OPTIONS, PRICING_OPTIONS, PROVIDER_OPTIONS, labelOf } from '@/lib/constants';
+import { CATEGORY_OPTIONS, PRICING_OPTIONS, labelOf } from '@/lib/constants';
 import {
   CARD_ALIASES,
-  allVehicles,
+  cleanVariants,
+  knownVehicleNames,
   loadServiceCards,
   loadServiceTypes,
   loadSettingsBundle,
+  normalizeLabel,
+  scopesForCard,
   splitCards,
-  typesForCard,
   type ServiceCard,
+  type ServiceScopeRow,
   type ServiceType,
-  type Vehicle,
   type VehicleDetail,
   type VehicleOption,
 } from '@/lib/catalogue';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
-type Drafts = Record<string, VehicleDraft>;
-
-const emptyDrafts = (vehicles: Vehicle[]): Drafts =>
-  Object.fromEntries(
-    vehicles.map((vehicle) => [
-      vehicle.key,
-      {
-        description: '',
-        visible: vehicle.visible,
-        hourlyRate: vehicle.hourlyRate ?? 0,
-      },
-    ]),
-  );
-
-const dirtyFor = (drafts: Drafts, vehicles: Vehicle[]): boolean =>
-  vehicles.some((vehicle) => {
-    const draft = drafts[vehicle.key];
-    if (!draft) return false;
-    return (
-      draft.description !== '' ||
-      draft.visible !== vehicle.visible ||
-      draft.hourlyRate !== (vehicle.hourlyRate ?? 0)
-    );
-  });
-
 type FareDrafts = Record<string, FareDraft>;
+type VariantDrafts = Record<string, string[]>;
+type VehicleDrafts = Record<string, VehicleDraft>;
 
 const emptyFareDrafts = (types: ServiceType[]): FareDrafts =>
   Object.fromEntries(
@@ -84,6 +60,9 @@ const emptyFareDrafts = (types: ServiceType[]): FareDrafts =>
     ]),
   );
 
+const baselineVariants = (rows: ServiceType[]): VariantDrafts =>
+  Object.fromEntries(rows.map((row) => [row.id, cleanVariants(row.variants)]));
+
 const faresDirty = (drafts: FareDrafts, types: ServiceType[]): boolean =>
   types.some((row) => {
     const draft = drafts[row.id];
@@ -98,11 +77,20 @@ const faresDirty = (drafts: FareDrafts, types: ServiceType[]): boolean =>
     );
   });
 
+const variantsDirty = (drafts: VariantDrafts, rows: ServiceType[]): boolean =>
+  rows.some((row) => {
+    const draft = drafts[row.id];
+    if (!draft) return false;
+    const original = cleanVariants(row.variants);
+    return draft.length !== original.length || draft.some((name, index) => name !== original[index]);
+  });
+
 type Loaded = {
   cards: ServiceCard[];
   types: ServiceType[];
   details: Record<string, VehicleDetail>;
   options: Record<string, VehicleOption>;
+  art: Record<string, { image?: string }>;
 };
 
 const loadCatalog = async (): Promise<Loaded> => {
@@ -111,8 +99,32 @@ const loadCatalog = async (): Promise<Loaded> => {
     loadServiceTypes(),
     loadSettingsBundle(),
   ]);
-  return { cards, types, details: settings.details, options: settings.options };
+  return {
+    cards,
+    types,
+    details: settings.details,
+    options: settings.options,
+    art: settings.art as Record<string, { image?: string }>,
+  };
 };
+
+type ScopeSummary = {
+  scope: ServiceScopeRow;
+  count: number;
+  visible: number;
+};
+
+const summarize = (
+  card: ServiceCard,
+  cards: ServiceCard[],
+  types: ServiceType[],
+  options: Record<string, VehicleOption>,
+): ScopeSummary[] =>
+  scopesForCard(card, cards, types).map((scope) => {
+    const names = cleanVariants(scope.row.variants);
+    const visible = names.filter((name) => options[`${scope.row.code}:${name}`]?.visible ?? true).length;
+    return { scope, count: names.length, visible };
+  });
 
 export default function ServicesPage() {
   const toast = useToast();
@@ -120,6 +132,7 @@ export default function ServicesPage() {
   const [category, setCategory] = useState('all');
   const [status, setStatus] = useState('all');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const { data: catalog, loading, error, reload } = useAsync(loadCatalog, []);
 
@@ -130,6 +143,30 @@ export default function ServicesPage() {
   }, [catalog]);
   const allCards = useMemo(() => catalog?.cards ?? [], [catalog]);
   const types = useMemo(() => catalog?.types ?? [], [catalog]);
+  const options = useMemo(() => catalog?.options ?? {}, [catalog]);
+  const suggestions = useMemo(() => knownVehicleNames(types), [types]);
+
+  const summaries = useMemo(
+    () =>
+      Object.fromEntries(
+        rows.map((card) => [card.id, summarize(card, allCards, types, options)]),
+      ) as Record<string, ScopeSummary[]>,
+    [rows, allCards, types, options],
+  );
+
+  const stats = useMemo(() => {
+    const scopeCount = Object.values(summaries).reduce((sum, list) => sum + list.length, 0);
+    const vehicleCount = Object.values(summaries).reduce(
+      (sum, list) => sum + list.reduce((total, item) => total + item.count, 0),
+      0,
+    );
+    return {
+      total: rows.length,
+      active: rows.filter((row) => row.active).length,
+      scopes: scopeCount,
+      vehicles: vehicleCount,
+    };
+  }, [rows, summaries]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -147,68 +184,122 @@ export default function ServicesPage() {
   }, [rows, search, category, status]);
 
   const [selected, setSelected] = useState<ServiceCard | null>(null);
-  const [drafts, setDrafts] = useState<Drafts | null>(null);
   const [fareDrafts, setFareDrafts] = useState<FareDrafts | null>(null);
-  const [dirty, setDirty] = useState(false);
+  const [variantDrafts, setVariantDrafts] = useState<VariantDrafts | null>(null);
+  const [vehicleDrafts, setVehicleDrafts] = useState<VehicleDrafts | null>(null);
 
   const selectedCard = useMemo(
     () => (selected ? allCards.find((row) => row.id === selected.id) ?? selected : null),
     [allCards, selected],
   );
-  const ownTypes = useMemo(
-    () => (selectedCard && catalog ? typesForCard(selectedCard, allCards, types) : []),
+  const ownScopes = useMemo(
+    () => (selectedCard && catalog ? scopesForCard(selectedCard, allCards, types) : []),
     [selectedCard, allCards, catalog, types],
   );
-  const vehicles = useMemo(() => {
-    if (!catalog || ownTypes.length === 0) return [];
-    return allVehicles(ownTypes, { details: catalog.details, art: {}, options: catalog.options });
-  }, [catalog, ownTypes]);
+  const ownRows = useMemo(() => ownScopes.map((scope) => scope.row), [ownScopes]);
+  const fares = useMemo(() => fareDrafts ?? emptyFareDrafts(ownRows), [fareDrafts, ownRows]);
+  const variants = useMemo(
+    () => variantDrafts ?? baselineVariants(ownRows),
+    [variantDrafts, ownRows],
+  );
 
-  const typeOf = ownTypes[0] ?? null;
-
-  const patchVehicle = (vehicle: Vehicle, change: Partial<VehicleDraft>) => {
-    setDrafts((current) => {
-      const base = current?.[vehicle.key] ?? {
-        description: vehicle.description,
-        visible: vehicle.visible,
-        hourlyRate: vehicle.hourlyRate ?? 0,
-      };
-      return { ...(current ?? {}), [vehicle.key]: { ...base, ...change } };
-    });
-    setDirty(true);
+  const vehicleDraft = (row: ServiceType, name: string): VehicleDraft => {
+    const key = `${row.code}:${name}`;
+    const stored = vehicleDrafts?.[key];
+    if (stored) return stored;
+    return {
+      description: catalog?.details[key]?.description ?? '',
+      visible: catalog?.options[key]?.visible ?? true,
+      hourlyRate: catalog?.options[key]?.hourly_rate ?? 0,
+    };
   };
+
+  const vehiclesDirty = useMemo(() => {
+    if (!catalog) return false;
+    return ownRows.some((row) =>
+      (variants[row.id] ?? []).some((name) => {
+        const key = `${row.code}:${name}`;
+        const draft = vehicleDrafts?.[key];
+        if (!draft) return false;
+        const current = catalog.options[key];
+        const description = catalog.details[key]?.description ?? '';
+        return (
+          draft.visible !== (current?.visible ?? true) ||
+          draft.hourlyRate !== (current?.hourly_rate ?? 0) ||
+          draft.description.trim() !== description.trim()
+        );
+      }),
+    );
+  }, [catalog, ownRows, variants, vehicleDrafts]);
+
+  const dirty =
+    faresDirty(fares, ownRows) || variantsDirty(variants, ownRows) || vehiclesDirty;
 
   const patchFare = (row: ServiceType, change: Partial<FareDraft>) => {
     setFareDrafts((current) => {
-      const base = current?.[row.id] ?? emptyFareDrafts([row])[row.id];
-      return { ...(current ?? {}), [row.id]: { ...base, ...change } };
+      const base = current ?? emptyFareDrafts(ownRows);
+      const rowDraft = base[row.id] ?? emptyFareDrafts([row])[row.id];
+      return { ...base, [row.id]: { ...rowDraft, ...change } };
     });
-    setDirty(true);
+  };
+
+  const addVariant = (row: ServiceType, rawName: string) => {
+    const name = rawName.trim();
+    if (!name || name.includes(':')) return;
+    setVariantDrafts((current) => {
+      const base = current ?? baselineVariants(ownRows);
+      const list = base[row.id] ?? [];
+      if (list.some((item) => normalizeLabel(item) === normalizeLabel(name))) return base;
+      return { ...base, [row.id]: [...list, name] };
+    });
+  };
+
+  const removeVariant = (row: ServiceType, name: string) => {
+    setVariantDrafts((current) => {
+      const base = current ?? baselineVariants(ownRows);
+      const list = base[row.id] ?? [];
+      return { ...base, [row.id]: list.filter((item) => item !== name) };
+    });
+  };
+
+  const patchVehicle = (row: ServiceType, name: string, change: Partial<VehicleDraft>) => {
+    const key = `${row.code}:${name}`;
+    setVehicleDrafts((current) => ({
+      ...(current ?? {}),
+      [key]: { ...vehicleDraft(row, name), ...change },
+    }));
+  };
+
+  const closeDetail = () => {
+    setSelected(null);
+    setFareDrafts(null);
+    setVariantDrafts(null);
+    setVehicleDrafts(null);
   };
 
   const save = async () => {
-    if (!selected || !drafts || !catalog) return;
+    if (!selectedCard || !catalog) return;
     const sb = requireClient();
     const snapshot = catalog;
-    const fares = fareDrafts ?? emptyFareDrafts(ownTypes);
+    setSaving(true);
     try {
       const { data: auth } = await sb.auth.getUser();
       const stamp = new Date().toISOString();
 
       const optionValue: Record<string, VehicleOption> = {};
       const detailValue: Record<string, VehicleDetail> = {};
-      for (const vehicle of vehicles) {
-        const draft = drafts[vehicle.key];
-        if (!draft) continue;
-        optionValue[vehicle.key] = {
-          visible: draft.visible,
-          hourly_rate: draft.hourlyRate,
-        };
-        if (draft.description !== '') {
-          detailValue[vehicle.key] = {
-            ...(snapshot.details[vehicle.key] ?? {}),
-            description: draft.description,
-          };
+      for (const row of ownRows) {
+        for (const name of variants[row.id] ?? []) {
+          const key = `${row.code}:${name}`;
+          const draft = vehicleDraft(row, name);
+          optionValue[key] = { visible: draft.visible, hourly_rate: draft.hourlyRate };
+          const original = snapshot.details[key]?.description ?? '';
+          if (draft.description.trim() !== original.trim()) {
+            detailValue[key] = {
+              ...(snapshot.details[key] ?? {}),
+              description: draft.description.trim(),
+            };
+          }
         }
       }
 
@@ -228,10 +319,9 @@ export default function ServicesPage() {
       });
       if (detailError) throw new Error(detailError.message);
 
-      // Only the fare rows that changed are written back to service_types.
-      for (const row of ownTypes) {
-        const draft = fares[row.id];
-        if (!draft) continue;
+      // Each scope row saves its price, its active switch and its own vehicles.
+      for (const row of ownRows) {
+        const draft = fares[row.id] ?? emptyFareDrafts([row])[row.id];
         const numbers = {
           base_fare: Number(draft.base_fare),
           per_km: Number(draft.per_km),
@@ -243,31 +333,37 @@ export default function ServicesPage() {
           toast.error(`قيمة غير صحيحة في «${row.name}» — كل الأسعار أرقام موجبة.`);
           return;
         }
+        const nextVariants = variants[row.id] ?? [];
+        const originalVariants = cleanVariants(row.variants);
+        const variantsChanged =
+          nextVariants.length !== originalVariants.length ||
+          nextVariants.some((name, index) => name !== originalVariants[index]);
         const changed =
           numbers.base_fare !== Number(row.base_fare ?? 0) ||
           numbers.per_km !== Number(row.per_km ?? 0) ||
           numbers.per_min !== Number(row.per_min ?? 0) ||
           numbers.min_fare !== Number(row.min_fare ?? 0) ||
           numbers.hourly_rate !== Number(row.hourly_rate ?? 0) ||
-          draft.active !== row.active;
+          draft.active !== row.active ||
+          variantsChanged;
         if (!changed) continue;
+        const payload = variantsChanged
+          ? { ...numbers, active: draft.active, variants: nextVariants, updated_at: stamp }
+          : { ...numbers, active: draft.active, updated_at: stamp };
         const { error: fareError } = await sb
           .from('service_types')
-          .update({ ...numbers, active: draft.active, updated_at: stamp })
+          .update(payload)
           .eq('id', row.id);
         if (fareError) throw new Error(fareError.message);
       }
 
       await reload();
-      toast.success(`تم حفظ «${selected.name_ar}» وفئات تسعيرها ومركباتها`);
-      setSelected(null);
-      setDrafts(null);
-      setFareDrafts(null);
-      setDirty(false);
+      toast.success(`تم حفظ «${selectedCard.name_ar}» ونطاقاتها ومركباتها`);
+      closeDetail();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر الحفظ');
     } finally {
-      setBusyId(null);
+      setSaving(false);
     }
   };
 
@@ -297,34 +393,15 @@ export default function ServicesPage() {
       return;
     }
     reload();
-    if (selected?.id === row.id) {
-      setSelected(null);
-      setDrafts(null);
-      setFareDrafts(null);
-      setDirty(false);
-    }
+    if (selected?.id === row.id) closeDetail();
     toast.success(`تم حذف «${row.name_ar}»`);
-  };
-
-  const openDetail = (row: ServiceCard) => {
-    setSelected(row);
-    setDrafts(null);
-    setFareDrafts(null);
-    setDirty(false);
-  };
-
-  const closeDetail = () => {
-    setSelected(null);
-    setDrafts(null);
-    setFareDrafts(null);
-    setDirty(false);
   };
 
   return (
     <>
       <PageHeader
         title="الخدمات"
-        subtitle="الخدمات الرسمية فقط في مكان واحد. فئات التسعير والمركبات تظهر داخل خدمتها ولا تُعرض كخدمات منفصلة."
+        subtitle="كل خدمة لها نطاقاتها: داخل المدينة وخارج المدينة. لكل نطاق سعره ومركباته التي يحددها الأدمن."
         actions={
           <>
             <Link href="/services/edit" className={btnCls}>
@@ -341,6 +418,13 @@ export default function ServicesPage() {
       />
 
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
+
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="إجمالي الخدمات" value={stats.total} hint="خدمات مستقلة في القائمة" tone="brand" />
+        <StatTile label="خدمات ظاهرة" value={stats.active} hint="يراها الراكب الآن" tone="ok" />
+        <StatTile label="نطاقات التسعير" value={stats.scopes} hint="داخل وخارج المدينة لكل خدمة" tone="info" />
+        <StatTile label="مركبات مُدارة" value={stats.vehicles} hint="على مستوى كل نطاق" tone="warn" />
+      </div>
 
       {duplicates.length > 0 ? (
         <div className="mb-4">
@@ -419,7 +503,7 @@ export default function ServicesPage() {
         />
 
         {loading ? (
-          <SkeletonTable rows={5} cols={6} />
+          <SkeletonTable rows={4} cols={4} />
         ) : visible.length === 0 ? (
           <EmptyState
             title={rows.length === 0 ? 'لا توجد خدمات بعد' : 'لا نتائج مطابقة'}
@@ -445,130 +529,103 @@ export default function ServicesPage() {
             }
           />
         ) : (
-          <>
-            <div className="hidden md:block">
-              <table className={tableCls}>
-                <thead>
-                  <tr className="border-b border-line">
-                    <th className={thCls}>الخدمة</th>
-                    <th className={thCls}>الكود</th>
-                    <th className={thCls}>التصنيف</th>
-                    <th className={thCls}>التسعير</th>
-                    <th className={thCls}>فئات التسعير</th>
-                    <th className={thCls}>المركبات</th>
-                    <th className={thCls}>الحالة</th>
-                    <th className={thCls}>إجراءات</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((row) => (
-                    <tr key={row.id} className="border-b border-line/60">
-                      <td className={tdCls}>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="grid h-8 w-8 place-items-center rounded-lg text-sm"
-                            style={{ backgroundColor: `${row.color_theme}22`, color: row.color_theme }}
-                            aria-hidden
-                          >
-                            {row.icon.length <= 2 ? row.icon : '🧩'}
-                          </span>
-                          <div>
-                            <div className="font-semibold">{row.name_ar}</div>
-                            <div className="text-[11px] text-muted">{row.name_en}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className={cx(tdCls, 'font-mono text-[11px] text-muted')}>{row.code}</td>
-                      <td className={tdCls}>{labelOf(CATEGORY_OPTIONS, row.category)}</td>
-                      <td className={tdCls}>{labelOf(PRICING_OPTIONS, row.pricing_model)}</td>
-                      <td className={tdCls}>
-                        <TypeCount card={row} cards={allCards} types={types} />
-                      </td>
-                      <td className={tdCls}>
-                        <VehicleCount
-                          card={row}
-                          cards={allCards}
-                          types={types}
-                          details={catalog?.details ?? {}}
-                          options={catalog?.options ?? {}}
-                        />
-                      </td>
-                      <td className={tdCls}>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={row.active}
-                          aria-label={`${row.active ? 'إخفاء' : 'إظهار'} ${row.name_ar}`}
-                          disabled={busyId === row.id}
-                          onClick={() => void toggleActive(row)}
-                          className={cx(
-                            'h-5 w-9 rounded-full border transition',
-                            row.active ? 'border-ok bg-ok/70' : 'border-line bg-[#0d1626]',
-                          )}
-                        >
-                          <span
-                            className={cx('block h-4 w-4 rounded-full bg-white', row.active ? 'mr-0.5' : 'mr-[18px]')}
-                          />
-                        </button>
-                      </td>
-                      <td className={tdCls}>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            className={ghostCls}
-                            aria-label={`تفاصيل ${row.name_ar}`}
-                            onClick={() => openDetail(row)}
-                          >
-                            تفاصيل
-                          </button>
-                          <Link href={`/services/edit?id=${row.id}`} className={ghostCls}>
-                            تعديل
-                          </Link>
-                          <ConfirmButton
-                            label="حذف"
-                            title={`حذف «${row.name_ar}»`}
-                            message="سيُحذف صف الخدمة نهائيًا. إن كانت مستخدمة سابقًا فالأفضل إخفاؤها بدل الحذف."
-                            onConfirm={() => remove(row)}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-col gap-2 md:hidden">
-              {visible.map((row) => (
-                <article key={row.id} className="rounded-xl border border-line bg-surface2/60 p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="font-semibold text-ink">{row.name_ar}</div>
+          <div className="svc-grid">
+            {visible.map((row) => {
+              const scopes = summaries[row.id] ?? [];
+              return (
+                <article key={row.id} className={cx('svc-card', !row.active && 'is-hidden')}>
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="svc-card-icon"
+                      style={{ backgroundColor: `${row.color_theme}1f`, color: row.color_theme }}
+                      aria-hidden
+                    >
+                      {row.icon.length <= 2 ? row.icon : '🧩'}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="m-0 text-[15px] font-bold text-ink">{row.name_ar}</h3>
+                        <span className="font-mono text-[10px] text-muted">{row.code}</span>
+                      </div>
                       <div className="text-[11px] text-muted">{row.name_en}</div>
                     </div>
-                    <Badge tone={row.active ? 'ok' : 'warn'}>{row.active ? 'ظاهرة' : 'مخفية'}</Badge>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={row.active}
+                      aria-label={`${row.active ? 'إخفاء' : 'إظهار'} ${row.name_ar}`}
+                      disabled={busyId === row.id}
+                      onClick={() => void toggleActive(row)}
+                      className={cx(
+                        'svc-switch',
+                        row.active ? 'is-on' : 'is-off',
+                      )}
+                    >
+                      <span className="svc-switch-knob" />
+                    </button>
                   </div>
-                  <dl className="mt-2 grid grid-cols-2 gap-1 text-[11.5px] text-muted">
-                    <div>التصنيف: {labelOf(CATEGORY_OPTIONS, row.category)}</div>
-                    <div>التسعير: {labelOf(PRICING_OPTIONS, row.pricing_model)}</div>
-                    <div>المقدّم: {labelOf(PROVIDER_OPTIONS, row.provider_type)}</div>
-                    <div>الترتيب: {row.sort_order}</div>
-                  </dl>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <button type="button" className={ghostCls} onClick={() => openDetail(row)}>
-                      تفاصيل الخدمة
+
+                  <p className="svc-card-desc">
+                    {row.description || 'خدمة في كتالوج توصّلني.'}
+                  </p>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge tone="info">{labelOf(CATEGORY_OPTIONS, row.category)}</Badge>
+                    <Badge tone="neutral">{labelOf(PRICING_OPTIONS, row.pricing_model)}</Badge>
+                    <Badge tone={row.active ? 'ok' : 'warn'}>{row.active ? 'ظاهرة في التطبيق' : 'مخفية'}</Badge>
+                  </div>
+
+                  <div className="svc-card-scopes">
+                    {scopes.length === 0 ? (
+                      <div className="svc-card-empty">لا توجد نطاقات تسعير لهذه الخدمة</div>
+                    ) : (
+                      scopes.map(({ scope, count, visible: shown }) => (
+                        <div key={scope.row.id} className="svc-card-scope">
+                          <span className="svc-card-scope-icon" aria-hidden>
+                            {scope.scope.icon}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[12.5px] font-semibold text-ink">{scope.scope.label}</span>
+                              {scope.sharedWith ? (
+                                <span className="svc-shared-tag">مشترك مع {scope.sharedWith.name_ar}</span>
+                              ) : null}
+                            </div>
+                            <div className="text-[10.5px] text-muted">
+                              {scope.row.name} · {scope.row.active ? 'النطاق مفعّل' : 'النطاق مخفي'}
+                            </div>
+                          </div>
+                          <span className="svc-count" title={`${shown} من ${count} مركبة ظاهرة`}>
+                            {shown}/{count} مركبة
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="svc-card-actions">
+                    <button
+                      type="button"
+                      className={btnCls}
+                      aria-label={`تفاصيل ${row.name_ar}`}
+                      onClick={() => setSelected(row)}
+                    >
+                      إدارة النطاقات والمركبات
                     </button>
                     <Link href={`/services/edit?id=${row.id}`} className={ghostCls}>
                       تعديل
                     </Link>
-                    <button type="button" className={ghostCls} onClick={() => void toggleActive(row)}>
-                      {row.active ? 'إخفاء' : 'إظهار'}
-                    </button>
+                    <ConfirmButton
+                      label="حذف"
+                      title={`حذف «${row.name_ar}»`}
+                      message="سيُحذف صف الخدمة نهائيًا. إن كانت مستخدمة سابقًا فالأفضل إخفاؤها بدل الحذف."
+                      onConfirm={() => remove(row)}
+                    />
                   </div>
                 </article>
-              ))}
-            </div>
-          </>
+              );
+            })}
+          </div>
         )}
       </Panel>
 
@@ -576,29 +633,24 @@ export default function ServicesPage() {
         open={selected !== null}
         title={selected ? `تفاصيل: ${selected.name_ar}` : 'تفاصيل الخدمة'}
         onClose={closeDetail}
-        width="max-w-4xl"
+        width="max-w-5xl"
       >
         {selectedCard && catalog ? (
           <ServiceDetailsPanel
             card={selectedCard}
-            type={typeOf}
-            types={ownTypes}
-            fareDrafts={fareDrafts ?? emptyFareDrafts(ownTypes)}
+            scopes={ownScopes}
+            fareDrafts={fares}
             onPatchFare={patchFare}
-            vehicles={vehicles}
-            drafts={drafts ?? emptyDrafts(vehicles)}
-            onToggleVehicle={(vehicle) =>
-              patchVehicle(vehicle, { visible: !(drafts?.[vehicle.key]?.visible ?? vehicle.visible) })
-            }
-            onPatchDescription={(vehicle, value) => patchVehicle(vehicle, { description: value })}
-            onSetRate={(vehicle, rate) => patchVehicle(vehicle, { hourlyRate: rate })}
+            variantDrafts={variants}
+            onAddVariant={addVariant}
+            onRemoveVariant={removeVariant}
+            vehicleDraft={vehicleDraft}
+            onPatchVehicle={patchVehicle}
+            vehicleImage={(row, name) => catalog.art[`${row.code}:${name}`]?.image ?? null}
+            suggestions={suggestions}
             onSave={save}
-            busy={busyId === 'detail'}
-            dirty={
-              dirty ||
-              dirtyFor(drafts ?? {}, vehicles) ||
-              faresDirty(fareDrafts ?? emptyFareDrafts(ownTypes), ownTypes)
-            }
+            busy={saving}
+            dirty={dirty}
           />
         ) : (
           <SkeletonTable rows={6} cols={4} />
@@ -608,30 +660,22 @@ export default function ServicesPage() {
   );
 }
 
-/** The fare rows a service owns, shown as a compact count. */
-function TypeCount({ card, cards, types }: { card: ServiceCard; cards: ServiceCard[]; types: ServiceType[] }) {
-  const count = typesForCard(card, cards, types).length;
-  return <span className="text-[12px] text-muted">{count}</span>;
-}
-
-/** The vehicles a service lists, shown as a compact count. */
-function VehicleCount({
-  card,
-  cards,
-  types,
-  details,
-  options,
+function StatTile({
+  label,
+  value,
+  hint,
+  tone,
 }: {
-  card: ServiceCard;
-  cards: ServiceCard[];
-  types: ServiceType[];
-  details: Record<string, VehicleDetail>;
-  options: Record<string, VehicleOption>;
+  label: string;
+  value: number;
+  hint: string;
+  tone: 'brand' | 'ok' | 'info' | 'warn';
 }) {
-  const count = useMemo(() => {
-    const own = typesForCard(card, cards, types);
-    if (own.length === 0) return 0;
-    return new Set(allVehicles(own, { details, art: {}, options }).map((vehicle) => vehicle.key)).size;
-  }, [card, cards, types, details, options]);
-  return <span className="text-[12px] text-muted">{count}</span>;
+  return (
+    <div className={cx('svc-stat', `tone-${tone}`)}>
+      <div className="text-[11.5px] font-semibold text-muted">{label}</div>
+      <div className="svc-stat-value">{value}</div>
+      <div className="text-[10.5px] text-muted">{hint}</div>
+    </div>
+  );
 }
