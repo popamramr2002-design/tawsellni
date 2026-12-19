@@ -163,8 +163,20 @@ function VehicleEditScreen() {
         .select('id, code, variants');
       if (readError) throw new Error(readError.message);
       const serviceCodes = new Set(options.map((option) => option.code));
+      // Only real scope rows (inside/outside city, freight, parcels …) may be
+      // edited here. Legacy fare rows (sedan, premium, scooter, pickup) are
+      // never services, so a vehicle can never leak into one of them.
+      const allowedCodes = new Set([
+        ...serviceCodes,
+        'inside_city',
+        'intercity',
+        'freight',
+        'parcel',
+        'market',
+        'school',
+      ]);
       const services = ((rows ?? []) as { id: string; code: string; variants: string[] | null }[]).filter(
-        (row) => serviceCodes.size === 0 || serviceCodes.has(row.code),
+        (row) => allowedCodes.has(row.code),
       );
       const existingName = data?.match?.name ?? '';
       const newName = form.name.trim();
