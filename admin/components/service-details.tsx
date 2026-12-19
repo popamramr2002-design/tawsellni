@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { Badge, Panel, btnCls, cx, inputCls, Toggle } from './kit';
 import type { ServiceCard, ServiceType, Vehicle } from '@/lib/catalogue';
 
@@ -10,9 +9,22 @@ export type VehicleDraft = {
   hourlyRate: number;
 };
 
+export type FareDraft = {
+  name: string;
+  base_fare: string;
+  per_km: string;
+  per_min: string;
+  min_fare: string;
+  hourly_rate: string;
+  active: boolean;
+};
+
 export type ServiceDetailsProps = {
   card: ServiceCard | null;
   type: ServiceType | null;
+  types?: ServiceType[];
+  fareDrafts?: Record<string, FareDraft>;
+  onPatchFare?: (type: ServiceType, change: Partial<FareDraft>) => void;
   vehicles: Vehicle[];
   drafts: Record<string, VehicleDraft>;
   onToggleVehicle: (vehicle: Vehicle) => void;
@@ -24,18 +36,22 @@ export type ServiceDetailsProps = {
   saveLabel?: string;
 };
 
+const FARE_FIELDS: { key: 'base_fare' | 'per_km' | 'per_min' | 'min_fare' | 'hourly_rate'; label: string }[] = [
+  { key: 'base_fare', label: 'أساسي' },
+  { key: 'per_km', label: 'للكيلومتر' },
+  { key: 'per_min', label: 'للدقيقة' },
+  { key: 'min_fare', label: 'أقل سعر' },
+  { key: 'hourly_rate', label: 'بالساعة' },
+];
+
 /**
- * Everything that belongs to one service, in one screen.
- *
- * The old dashboard had a tab for the service card, a tab for its pictures and
- * a tab for the vehicles, each with its own fields. This renders the blocks
- * that belong to the same service side by side:
- *
+ * Everything that belongs to one service, in one screen:
  * 1. the card — name, description, category, pricing model, the behaviour
  *    switches and the sort order;
- * 2. the vehicles — every variant the service lists, with its description,
- *    seats, load limits, image and the show/hide switch the app reads;
- * 3. the settings — the values only this service owns.
+ * 2. the fare rows (`service_types`) that belong to this card only, with their
+ *    prices and show/hide switch — never shown as separate services;
+ * 3. the vehicles — every variant the service lists, with its description and
+ *    the show/hide switch the app reads.
  *
  * The page keeps the edited values in a draft and writes them once on save, so
  * a change is never applied halfway.
@@ -43,6 +59,9 @@ export type ServiceDetailsProps = {
 export function ServiceDetailsPanel({
   card,
   type,
+  types,
+  fareDrafts,
+  onPatchFare,
   vehicles,
   drafts,
   onToggleVehicle,
@@ -57,16 +76,70 @@ export function ServiceDetailsPanel({
     return <p className="text-sm text-muted">لا توجد بيانات لهذه الخدمة.</p>;
   }
 
+  const fareRows = types ?? (type ? [type] : []);
+
   return (
     <div className="flex flex-col gap-4">
       <Panel
         title="بطاقة الخدمة"
-        description="الاسم والوصف والتصنيف ونموذج التسعير تُعدّ من نموذج الخدمة ( /services/edit ). هذا القسم يعرض المركبات وإتاحتها فقط."
+        description="الاسم والوصف والتصنيف ونموذج التسعير تُعدّل من نموذج الخدمة ( /services/edit ). هذا القسم يدير فئات التسعير والمركبات التابعة للخدمة فقط."
       >
         <p className="m-0 text-xs text-muted">
           {`${card?.name_ar ?? type?.name ?? ''} · ${card?.code ?? type?.code ?? ''} · `}
           {card?.category ?? '—'} · {card?.pricing_model ?? '—'}
         </p>
+      </Panel>
+
+      <Panel
+        title="فئات التسعير التابعة للخدمة"
+        description={`${fareRows.length} فئة تسعير مرتبطة بهذه الخدمة في جدول service_types. هذه فئات داخل الخدمة وليست خدمات منفصلة.`}
+      >
+        {fareRows.length === 0 ? (
+          <p className="m-0 text-xs text-muted">لا توجد فئات تسعير مرتبطة بهذه الخدمة.</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {fareRows.map((row) => {
+              const draft: FareDraft = fareDrafts?.[row.id] ?? {
+                name: row.name,
+                base_fare: String(row.base_fare ?? 0),
+                per_km: String(row.per_km ?? 0),
+                per_min: String(row.per_min ?? 0),
+                min_fare: String(row.min_fare ?? 0),
+                hourly_rate: String(row.hourly_rate ?? 0),
+                active: row.active,
+              };
+              return (
+                <div key={row.id} className="rounded-xl border border-line bg-surface2/60 px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold">{draft.name}</span>
+                    <span className="font-mono text-[10px] text-muted">{row.code}</span>
+                    <Badge tone={draft.active ? 'ok' : 'warn'}>{draft.active ? 'ظاهرة' : 'مخفية'}</Badge>
+                    <Toggle
+                      checked={draft.active}
+                      onChange={(next) => onPatchFare?.(row, { active: next })}
+                      label={`إظهار فئة ${row.name}`}
+                    />
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {FARE_FIELDS.map((field) => (
+                      <label key={field.key} className="flex flex-col gap-1">
+                        <span className="text-[10.5px] text-muted">{field.label}</span>
+                        <input
+                          className={cx(inputCls, 'w-full')}
+                          dir="ltr"
+                          inputMode="decimal"
+                          aria-label={`${row.name} — ${field.key}`}
+                          value={draft[field.key]}
+                          onChange={(event) => onPatchFare?.(row, { [field.key]: event.target.value })}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </Panel>
 
       <Panel
@@ -138,11 +211,6 @@ export function ServiceDetailsPanel({
           })}
         </div>
       </Panel>
-
-      <p className="m-0 text-[11px] text-muted">
-        الحالة (ظاهرة/مخفية)، التتبّع، الموافقة وترتيب الظهور تُدير من القائمة أو من{' '}
-        <code className="font-mono">/services/edit</code>. هذه الصفحة تُدير المركبات فقط.
-      </p>
 
       <div className="flex flex-wrap items-center gap-2">
         <button

@@ -20,7 +20,7 @@ import {
   tdCls,
   thCls,
 } from '@/components/kit';
-import { ServiceDetailsPanel, type VehicleDraft } from '@/components/service-details';
+import { ServiceDetailsPanel, type FareDraft, type VehicleDraft } from '@/components/service-details';
 import { useToast } from '@/components/toast';
 import { ConfirmButton } from '@/components/confirm';
 import { CATEGORY_OPTIONS, PRICING_OPTIONS, PROVIDER_OPTIONS, labelOf } from '@/lib/constants';
@@ -29,6 +29,8 @@ import {
   loadServiceCards,
   loadServiceTypes,
   loadSettingsBundle,
+  splitCards,
+  typesForCard,
   type ServiceCard,
   type ServiceType,
   type Vehicle,
@@ -37,8 +39,6 @@ import {
 } from '@/lib/catalogue';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
-
-type ServiceRow = ServiceCard;
 
 type Drafts = Record<string, VehicleDraft>;
 
@@ -65,8 +65,40 @@ const dirtyFor = (drafts: Drafts, vehicles: Vehicle[]): boolean =>
     );
   });
 
+type FareDrafts = Record<string, FareDraft>;
+
+const emptyFareDrafts = (types: ServiceType[]): FareDrafts =>
+  Object.fromEntries(
+    types.map((row) => [
+      row.id,
+      {
+        name: row.name,
+        base_fare: String(row.base_fare ?? 0),
+        per_km: String(row.per_km ?? 0),
+        per_min: String(row.per_min ?? 0),
+        min_fare: String(row.min_fare ?? 0),
+        hourly_rate: String(row.hourly_rate ?? 0),
+        active: row.active,
+      },
+    ]),
+  );
+
+const faresDirty = (drafts: FareDrafts, types: ServiceType[]): boolean =>
+  types.some((row) => {
+    const draft = drafts[row.id];
+    if (!draft) return false;
+    return (
+      draft.base_fare !== String(row.base_fare ?? 0) ||
+      draft.per_km !== String(row.per_km ?? 0) ||
+      draft.per_min !== String(row.per_min ?? 0) ||
+      draft.min_fare !== String(row.min_fare ?? 0) ||
+      draft.hourly_rate !== String(row.hourly_rate ?? 0) ||
+      draft.active !== row.active
+    );
+  });
+
 type Loaded = {
-  cards: ServiceRow[];
+  cards: ServiceCard[];
   types: ServiceType[];
   details: Record<string, VehicleDetail>;
   options: Record<string, VehicleOption>;
@@ -81,17 +113,6 @@ const loadCatalog = async (): Promise<Loaded> => {
   return { cards, types, details: settings.details, options: settings.options };
 };
 
-/** The `service_types` rows that belong to a service card. */
-const servicesFor = (row: ServiceRow, types: ServiceType[]): ServiceType[] => {
-  const own = types.filter((type) => type.code === row.code);
-  if (own.length > 0) return own;
-  if (row.code === 'scooter') {
-    // The ride screen offers the motorbike through the `ride` row.
-    return types.filter((type) => type.code === 'ride');
-  }
-  return [];
-};
-
 export default function ServicesPage() {
   const toast = useToast();
   const [search, setSearch] = useState('');
@@ -101,7 +122,12 @@ export default function ServicesPage() {
 
   const { data: catalog, loading, error, reload } = useAsync(loadCatalog, []);
 
-  const rows = useMemo(() => catalog?.cards ?? [], [catalog]);
+  /** Real services only. Duplicated cards are folded out and listed apart. */
+  const { rows, duplicates } = useMemo(() => {
+    const split = splitCards(catalog?.cards ?? []);
+    return { rows: split.cards, duplicates: split.duplicates };
+  }, [catalog]);
+  const allCards = useMemo(() => catalog?.cards ?? [], [catalog]);
   const types = useMemo(() => catalog?.types ?? [], [catalog]);
 
   const visible = useMemo(() => {
@@ -119,19 +145,25 @@ export default function ServicesPage() {
     });
   }, [rows, search, category, status]);
 
-  const [selected, setSelected] = useState<ServiceRow | null>(null);
+  const [selected, setSelected] = useState<ServiceCard | null>(null);
   const [drafts, setDrafts] = useState<Drafts | null>(null);
+  const [fareDrafts, setFareDrafts] = useState<FareDrafts | null>(null);
   const [dirty, setDirty] = useState(false);
 
+  const selectedCard = useMemo(
+    () => (selected ? allCards.find((row) => row.id === selected.id) ?? selected : null),
+    [allCards, selected],
+  );
+  const ownTypes = useMemo(
+    () => (selectedCard && catalog ? typesForCard(selectedCard, allCards, types) : []),
+    [selectedCard, allCards, catalog, types],
+  );
   const vehicles = useMemo(() => {
-    if (!catalog || !selected) return [];
-    const own = servicesFor(selected, types);
-    if (own.length === 0) return [];
-    return allVehicles(own, { details: catalog.details, art: {}, options: catalog.options });
-  }, [catalog, selected, types]);
+    if (!catalog || ownTypes.length === 0) return [];
+    return allVehicles(ownTypes, { details: catalog.details, art: {}, options: catalog.options });
+  }, [catalog, ownTypes]);
 
-  const cardOf = catalog?.cards.find((row) => row.id === selected?.id) ?? null;
-  const typeOf = selected ? servicesFor(selected, types)[0] ?? null : null;
+  const typeOf = ownTypes[0] ?? null;
 
   const patchVehicle = (vehicle: Vehicle, change: Partial<VehicleDraft>) => {
     setDrafts((current) => {
@@ -145,10 +177,19 @@ export default function ServicesPage() {
     setDirty(true);
   };
 
+  const patchFare = (row: ServiceType, change: Partial<FareDraft>) => {
+    setFareDrafts((current) => {
+      const base = current?.[row.id] ?? emptyFareDrafts([row])[row.id];
+      return { ...(current ?? {}), [row.id]: { ...base, ...change } };
+    });
+    setDirty(true);
+  };
+
   const save = async () => {
     if (!selected || !drafts || !catalog) return;
     const sb = requireClient();
     const snapshot = catalog;
+    const fares = fareDrafts ?? emptyFareDrafts(ownTypes);
     try {
       const { data: auth } = await sb.auth.getUser();
       const stamp = new Date().toISOString();
@@ -186,10 +227,41 @@ export default function ServicesPage() {
       });
       if (detailError) throw new Error(detailError.message);
 
+      // Only the fare rows that changed are written back to service_types.
+      for (const row of ownTypes) {
+        const draft = fares[row.id];
+        if (!draft) continue;
+        const numbers = {
+          base_fare: Number(draft.base_fare),
+          per_km: Number(draft.per_km),
+          per_min: Number(draft.per_min),
+          min_fare: Number(draft.min_fare),
+          hourly_rate: Number(draft.hourly_rate),
+        };
+        if (Object.values(numbers).some((value) => !Number.isFinite(value) || value < 0)) {
+          toast.error(`قيمة غير صحيحة في «${row.name}» — كل الأسعار أرقام موجبة.`);
+          return;
+        }
+        const changed =
+          numbers.base_fare !== Number(row.base_fare ?? 0) ||
+          numbers.per_km !== Number(row.per_km ?? 0) ||
+          numbers.per_min !== Number(row.per_min ?? 0) ||
+          numbers.min_fare !== Number(row.min_fare ?? 0) ||
+          numbers.hourly_rate !== Number(row.hourly_rate ?? 0) ||
+          draft.active !== row.active;
+        if (!changed) continue;
+        const { error: fareError } = await sb
+          .from('service_types')
+          .update({ ...numbers, active: draft.active, updated_at: stamp })
+          .eq('id', row.id);
+        if (fareError) throw new Error(fareError.message);
+      }
+
       await reload();
-      toast.success(`تم حفظ «${selected.name_ar}» ومركباتها`);
+      toast.success(`تم حفظ «${selected.name_ar}» وفئات تسعيرها ومركباتها`);
       setSelected(null);
       setDrafts(null);
+      setFareDrafts(null);
       setDirty(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر الحفظ');
@@ -198,7 +270,7 @@ export default function ServicesPage() {
     }
   };
 
-  const toggleActive = async (row: ServiceRow) => {
+  const toggleActive = async (row: ServiceCard) => {
     const sb = requireClient();
     setBusyId(row.id);
     const next = !row.active;
@@ -216,7 +288,7 @@ export default function ServicesPage() {
     toast.success(next ? `تم تفعيل «${row.name_ar}»` : `تم إخفاء «${row.name_ar}» من التطبيق`);
   };
 
-  const remove = async (row: ServiceRow) => {
+  const remove = async (row: ServiceCard) => {
     const sb = requireClient();
     const { error: deleteError } = await sb.from('services').delete().eq('id', row.id);
     if (deleteError) {
@@ -227,20 +299,23 @@ export default function ServicesPage() {
     if (selected?.id === row.id) {
       setSelected(null);
       setDrafts(null);
+      setFareDrafts(null);
       setDirty(false);
     }
     toast.success(`تم حذف «${row.name_ar}»`);
   };
 
-  const openDetail = (row: ServiceRow) => {
+  const openDetail = (row: ServiceCard) => {
     setSelected(row);
     setDrafts(null);
+    setFareDrafts(null);
     setDirty(false);
   };
 
   const closeDetail = () => {
     setSelected(null);
     setDrafts(null);
+    setFareDrafts(null);
     setDirty(false);
   };
 
@@ -248,11 +323,14 @@ export default function ServicesPage() {
     <>
       <PageHeader
         title="الخدمات"
-        subtitle="كل ما يخص الخدمة في مكان واحد: بطاقتها، مركباتها، إتاحتها ونموذج التسعير. اضغط «تفاصيل» لفتح كل العناصر التابعة لها."
+        subtitle="الخدمات الرسمية فقط في مكان واحد. فئات التسعير والمركبات تظهر داخل خدمتها ولا تُعرض كخدمات منفصلة."
         actions={
           <>
             <Link href="/services/edit" className={btnCls}>
               + إضافة خدمة
+            </Link>
+            <Link href="/service-art" className={ghostCls}>
+              صور الخدمات
             </Link>
             <button type="button" className={ghostCls} onClick={reload}>
               تحديث
@@ -262,6 +340,38 @@ export default function ServicesPage() {
       />
 
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
+
+      {duplicates.length > 0 ? (
+        <div className="mb-4">
+          <Panel
+            title="بطاقات مكررة"
+            description="بطاقات خدمات لها نفس معنى خدمة أخرى ولا ترتبط بأي فئة تسعير أو مركبة. احذفها حتى لا تظهر الخدمة مرتين."
+          >
+            <div className="flex flex-col gap-2">
+              {duplicates.map((dup) => (
+                <div
+                  key={dup.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2"
+                >
+                  <div>
+                    <div className="text-sm font-semibold text-ink">{dup.name_ar}</div>
+                    <div className="text-[11px] text-muted">
+                      {dup.name_en} · <span className="font-mono">{dup.code}</span> — مكررة لخدمة «
+                      {rows.find((row) => row.code === 'ship')?.name_ar ?? 'الشحن والطرود'}»
+                    </div>
+                  </div>
+                  <ConfirmButton
+                    label="حذف البطاقة المكررة"
+                    title={`حذف «${dup.name_ar}»`}
+                    message="البطاقة المكررة غير مستخدمة في أي تسعير أو مركبة. سيُحذف صفها من جدول services."
+                    onConfirm={() => remove(dup)}
+                  />
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </div>
+      ) : null}
 
       <Panel
         title="قائمة الخدمات"
@@ -343,8 +453,8 @@ export default function ServicesPage() {
                     <th className={thCls}>الكود</th>
                     <th className={thCls}>التصنيف</th>
                     <th className={thCls}>التسعير</th>
+                    <th className={thCls}>فئات التسعير</th>
                     <th className={thCls}>المركبات</th>
-                    <th className={thCls}>الترتيب</th>
                     <th className={thCls}>الحالة</th>
                     <th className={thCls}>إجراءات</th>
                   </tr>
@@ -371,14 +481,17 @@ export default function ServicesPage() {
                       <td className={tdCls}>{labelOf(CATEGORY_OPTIONS, row.category)}</td>
                       <td className={tdCls}>{labelOf(PRICING_OPTIONS, row.pricing_model)}</td>
                       <td className={tdCls}>
+                        <TypeCount card={row} cards={allCards} types={types} />
+                      </td>
+                      <td className={tdCls}>
                         <VehicleCount
-                          code={row.code}
+                          card={row}
+                          cards={allCards}
                           types={types}
                           details={catalog?.details ?? {}}
                           options={catalog?.options ?? {}}
                         />
                       </td>
-                      <td className={tdCls}>{row.sort_order}</td>
                       <td className={tdCls}>
                         <button
                           type="button"
@@ -393,7 +506,7 @@ export default function ServicesPage() {
                           )}
                         >
                           <span
-                            className={cx('block h-3.5 w-3.5 rounded-full bg-white', row.active ? 'mr-0.5' : 'mr-[18px]')}
+                            className={cx('block h-4 w-4 rounded-full bg-white', row.active ? 'mr-0.5' : 'mr-[18px]')}
                           />
                         </button>
                       </td>
@@ -464,10 +577,13 @@ export default function ServicesPage() {
         onClose={closeDetail}
         width="max-w-4xl"
       >
-        {selected && catalog ? (
+        {selectedCard && catalog ? (
           <ServiceDetailsPanel
-            card={cardOf}
+            card={selectedCard}
             type={typeOf}
+            types={ownTypes}
+            fareDrafts={fareDrafts ?? emptyFareDrafts(ownTypes)}
+            onPatchFare={patchFare}
             vehicles={vehicles}
             drafts={drafts ?? emptyDrafts(vehicles)}
             onToggleVehicle={(vehicle) =>
@@ -477,7 +593,11 @@ export default function ServicesPage() {
             onSetRate={(vehicle, rate) => patchVehicle(vehicle, { hourlyRate: rate })}
             onSave={save}
             busy={busyId === 'detail'}
-            dirty={dirty}
+            dirty={
+              dirty ||
+              dirtyFor(drafts ?? {}, vehicles) ||
+              faresDirty(fareDrafts ?? emptyFareDrafts(ownTypes), ownTypes)
+            }
           />
         ) : (
           <SkeletonTable rows={6} cols={4} />
@@ -487,23 +607,30 @@ export default function ServicesPage() {
   );
 }
 
+/** The fare rows a service owns, shown as a compact count. */
+function TypeCount({ card, cards, types }: { card: ServiceCard; cards: ServiceCard[]; types: ServiceType[] }) {
+  const count = typesForCard(card, cards, types).length;
+  return <span className="text-[12px] text-muted">{count}</span>;
+}
+
 /** The vehicles a service lists, shown as a compact count. */
 function VehicleCount({
-  code,
+  card,
+  cards,
   types,
   details,
   options,
 }: {
-  code: string;
+  card: ServiceCard;
+  cards: ServiceCard[];
   types: ServiceType[];
   details: Record<string, VehicleDetail>;
   options: Record<string, VehicleOption>;
 }) {
   const count = useMemo(() => {
-    const own = types.filter((type) => type.code === code);
-    const scoped = own.length > 0 ? own : code === 'scooter' ? types.filter((type) => type.code === 'ride') : [];
-    if (scoped.length === 0) return 0;
-    return new Set(allVehicles(scoped, { details, art: {}, options }).map((vehicle) => vehicle.key)).size;
-  }, [code, types, details, options]);
+    const own = typesForCard(card, cards, types);
+    if (own.length === 0) return 0;
+    return new Set(allVehicles(own, { details, art: {}, options }).map((vehicle) => vehicle.key)).size;
+  }, [card, cards, types, details, options]);
   return <span className="text-[12px] text-muted">{count}</span>;
 }

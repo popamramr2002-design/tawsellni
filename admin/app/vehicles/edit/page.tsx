@@ -81,18 +81,35 @@ function VehicleEditScreen() {
     const byName = all.filter((vehicle) => vehicle.name === original);
     const match = byKey ?? byName[0] ?? null;
     // Every service that lists the name, so the checkboxes reflect the row(s).
+    // A merged vehicle (e.g. فان) keeps the ride key but also belongs to the
+    // shared services that list its name.
     const scopes = match
-      ? match.key.startsWith('ride:')
-        ? [match.serviceCode]
-        : services.filter((service) => (service.variants ?? []).includes(original ?? '\u0000')).map((service) => service.code)
+      ? services
+          .filter((service) => (service.variants ?? []).some((item) => item.trim() === match.name))
+          .map((service) => service.code)
       : [];
     const key = match?.key ?? (scopes.length > 0 ? `${scopes[0]}:${original ?? ''}` : '');
+    const keys = match
+      ? [key, ...match.services.map((service) => `${service.code}:${match.name}`)].filter(Boolean)
+      : key
+        ? [key]
+        : [];
+    const detail: VehicleDetail = {};
+    for (const entryKey of keys) {
+      const found = settings.details[entryKey] ?? {};
+      if (detail.seats == null && found.seats != null) detail.seats = found.seats;
+      if (detail.min_weight_kg == null && found.min_weight_kg != null) detail.min_weight_kg = found.min_weight_kg;
+      if (detail.max_weight_kg == null && found.max_weight_kg != null) detail.max_weight_kg = found.max_weight_kg;
+      if (!detail.description && found.description) detail.description = found.description;
+      if (!detail.note && found.note) detail.note = found.note;
+    }
+    const image = keys.map((entryKey) => settings.art[entryKey]?.image ?? '').find(Boolean) ?? '';
     return {
       services,
       scopes,
       vehicle: match,
-      detail: key ? settings.details[key] ?? {} : {},
-      image: key ? settings.art[key]?.image ?? '' : '',
+      detail,
+      image,
       key,
     };
   }, [original]);

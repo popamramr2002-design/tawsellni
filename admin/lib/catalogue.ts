@@ -1,13 +1,13 @@
 import { requireClient, readSetting } from '@/lib/settings';
 
 /**
- * The two tables a service owns, plus the `app_settings` rows that hold the
- * per-vehicle values.
+ * One service taxonomy for the whole dashboard.
  *
- * `services` is the customer-facing card (name, image, description, category,
- * pricing model). `service_types` is the fare catalogue, and its `variants`
- * are the vehicles a rider picks inside that service. The app reads both, so
- * this module only types what the admin pages need and never invents a column.
+ * `services` is the single source of truth for the services the rider sees.
+ * `service_types` are fare rows that belong to a service card (linked by
+ * `service_id`, or by code for older rows). `variants` and the `ride:*` keys in
+ * `app_settings` are the vehicles inside a service. The admin never shows a
+ * fare row or a vehicle as a separate service.
  */
 
 export type ServiceType = {
@@ -24,6 +24,7 @@ export type ServiceType = {
   variants: string[] | null;
   sort_order: number;
   active: boolean;
+  service_id?: string | null;
 };
 
 export type ServiceCard = {
@@ -63,7 +64,7 @@ export type VehicleOption = {
 export type Vehicle = {
   /** The display name, e.g. «فان» or «موتوسيكل». */
   name: string;
-  /** Every service that lists this name in `variants`. */
+  /** Every service that offers this vehicle. */
   services: { code: string; name: string }[];
   seats: number | null;
   minWeight: number | null;
@@ -115,6 +116,7 @@ const SERVICE_TYPE_SELECT = [
   'variants',
   'sort_order',
   'active',
+  'service_id',
 ].join(', ');
 
 export async function loadServiceCards(): Promise<ServiceCard[]> {
@@ -133,7 +135,10 @@ export async function loadServiceTypes(): Promise<ServiceType[]> {
     .select(SERVICE_TYPE_SELECT)
     .order('sort_order', { ascending: true });
   if (error) throw new Error(`تعذّر تحميل الخدمات والأسعار: ${error.message}`);
-  return (data ?? []) as unknown as ServiceType[];
+  return ((data ?? []) as unknown as Partial<ServiceType>[]).map((row) => ({
+    ...(row as ServiceType),
+    service_id: row.service_id ?? null,
+  }));
 }
 
 export type SettingsBundle = {
@@ -152,6 +157,99 @@ export async function loadSettingsBundle(): Promise<SettingsBundle> {
   return { details, art, options };
 }
 
+/** Normalised label, so «موتوسيكل » and «موتوسيكل» count as one vehicle. */
+export const normalizeLabel = (value: string): string =>
+  value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه');
+
+/** Aliases that fold a duplicated card into the service it copies. */
+export const CARD_ALIASES: Record<string, string> = {
+  delivery_agent: 'ship',
+  delivery: 'ship',
+};
+
+/** `service_types.code` → parent service card code (older rows without `service_id`). */
+export const TYPE_CARD_ALIASES: Record<string, string> = {
+  inside_city: 'ride',
+  intercity: 'ride',
+  sedan: 'ride',
+  premium: 'ride',
+  scooter: 'ride',
+  ride: 'ride',
+  freight: 'ship',
+  parcel: 'ship',
+  delivery_agent: 'ship',
+  market: 'grocery',
+  grocery: 'grocery',
+  school: 'school',
+};
+
+/**
+ * Splits service cards into the real services and cards that duplicate one.
+ * A duplicate card is never shown as a service row; the admin sees it in a
+ * separate section and can delete it.
+ */
+export function splitCards(cards: ServiceCard[]): {
+  cards: ServiceCard[];
+  duplicates: ServiceCard[];
+} {
+  const codes = new Set(cards.map((card) => card.code));
+  const duplicates: ServiceCard[] = [];
+  const canonical = cards.filter((card) => {
+    const target = CARD_ALIASES[card.code];
+    if (target && codes.has(target)) {
+      duplicates.push(card);
+      return false;
+    }
+    return true;
+  });
+  return { cards: canonical, duplicates };
+}
+
+/** The fare rows (`service_types`) that belong to one service card. */
+export function typesForCard(card: ServiceCard, allCards: ServiceCard[], types: ServiceType[]): ServiceType[] {
+  const linked = types.filter((type) => type.service_id && type.service_id === card.id);
+  if (linked.length > 0) return linked;
+
+  const codes = new Set<string>([
+    card.code,
+    ...allCards.filter((item) => CARD_ALIASES[item.code] === card.code).map((item) => item.code),
+  ]);
+  return types.filter((type) => {
+    if (type.service_id) return false;
+    if (codes.has(type.code)) return true;
+    const alias = TYPE_CARD_ALIASES[type.code];
+    return Boolean(alias && codes.has(alias));
+  });
+}
+
+/** The service card a fare row belongs to, for labels on the pricing page. */
+export function cardForType(type: ServiceType, cards: ServiceCard[]): ServiceCard | null {
+  if (type.service_id) {
+    const byId = cards.find((card) => card.id === type.service_id);
+    if (byId) {
+      const target = CARD_ALIASES[byId.code];
+      return target ? cards.find((card) => card.code === target) ?? byId : byId;
+    }
+  }
+  const wanted = TYPE_CARD_ALIASES[type.code] ?? type.code;
+  const direct = cards.find((card) => card.code === wanted);
+  if (direct) {
+    const target = CARD_ALIASES[direct.code];
+    return target ? cards.find((card) => card.code === target) ?? direct : direct;
+  }
+  return cards.find((card) => card.code === type.code) ?? null;
+}
+
+/** A variant is a vehicle name. Anything with `:` is a leaked key, not a name. */
+const isVariantName = (value: string): boolean => {
+  const label = value.trim();
+  return label.length > 0 && !label.includes(':');
+};
+
 /**
  * Builds one entry per variant of every service, with the admin values that
  * belong to it. A name listed by two services is a different key
@@ -162,14 +260,17 @@ export function buildVehicles(types: ServiceType[], settings: SettingsBundle): V
   const byName = new Map<string, Vehicle>();
 
   for (const service of types) {
-    for (const variant of service.variants ?? []) {
+    for (const rawVariant of service.variants ?? []) {
+      if (!isVariantName(rawVariant)) continue;
+      const variant = rawVariant.trim();
       const key = `${service.code}:${variant}`;
       const detail = settings.details[key] ?? {};
       const option = settings.options[key];
       const image = settings.art[key]?.image ?? null;
-      const current = byName.get(variant);
+      const nameKey = normalizeLabel(variant);
+      const current = byName.get(nameKey);
       if (!current) {
-        byName.set(variant, {
+        byName.set(nameKey, {
           name: variant,
           services: [{ code: service.code, name: service.name }],
           seats: detail.seats ?? null,
@@ -184,7 +285,9 @@ export function buildVehicles(types: ServiceType[], settings: SettingsBundle): V
         });
         continue;
       }
-      current.services.push({ code: service.code, name: service.name });
+      if (!current.services.some((item) => item.code === service.code)) {
+        current.services.push({ code: service.code, name: service.name });
+      }
       if (!current.image && image) current.image = image;
       if (current.seats == null && detail.seats != null) current.seats = detail.seats;
       if (current.minWeight == null && detail.min_weight_kg != null) {
@@ -224,6 +327,7 @@ export const RIDE_VEHICLE_LABELS: Record<string, string> = {
 export const RIDE_SERVICE_CODE = 'ride';
 
 export function rideVehicleOptions(types: ServiceType[], settings: SettingsBundle): Vehicle[] {
+  void types;
   return RIDE_VEHICLE_KEYS.map((key) => {
     const short = key.slice('ride:'.length);
     return {
@@ -242,24 +346,41 @@ export function rideVehicleOptions(types: ServiceType[], settings: SettingsBundl
   });
 }
 
-/** Every vehicle entry the admin needs: service variants plus the ride ones. */
+/**
+ * Every vehicle entry the admin needs: service variants plus the ride ones.
+ * The same vehicle name (e.g. «فان» or «موتوسيكل») is one row. The ride key
+ * (`ride:van`) stays the canonical key because the app reads it, and every
+ * other service that lists the same name is added to its `services` list.
+ */
 export function allVehicles(types: ServiceType[], settings: SettingsBundle): Vehicle[] {
-  // The ride screen always reads its vehicles from `vehicle_options` with the
-  // canonical `ride:<key>` keys, even when `service_types` has no `ride` row
-  // (the live DB stores the card under `services` and the row as `scooter`).
-  // Include all five ride vehicles on every load so موتوسيكل is never missing.
   const rideExists = types.some((type) => isRideServiceCode(type.code));
   const rideVehicles = rideExists ? rideVehicleOptions(types, settings) : [];
 
-  // A `ride` / `scooter` service_type may also list the same vehicles under its
-  // own variants. The `ride:<key>` rows are canonical, so drop any variant
-  // whose label matches a ride vehicle to keep one row per vehicle.
-  const rideLabels = new Set(rideVehicles.map((vehicle) => vehicle.name));
-  const serviceVariants = buildVehicles(types, settings).filter(
-    (vehicle) => !(isRideServiceCode(vehicle.serviceCode) && rideLabels.has(vehicle.name)),
-  );
+  const byName = new Map<string, Vehicle>();
+  for (const vehicle of rideVehicles) byName.set(normalizeLabel(vehicle.name), vehicle);
 
-  return [...serviceVariants, ...rideVehicles].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  for (const vehicle of buildVehicles(types, settings)) {
+    const nameKey = normalizeLabel(vehicle.name);
+    const existing = byName.get(nameKey);
+    if (!existing) {
+      byName.set(nameKey, vehicle);
+      continue;
+    }
+    for (const service of vehicle.services) {
+      if (!existing.services.some((item) => item.code === service.code)) {
+        existing.services.push(service);
+      }
+    }
+    if (!existing.image && vehicle.image) existing.image = vehicle.image;
+    if (existing.seats == null && vehicle.seats != null) existing.seats = vehicle.seats;
+    if (existing.minWeight == null && vehicle.minWeight != null) existing.minWeight = vehicle.minWeight;
+    if (existing.maxWeight == null && vehicle.maxWeight != null) existing.maxWeight = vehicle.maxWeight;
+    if (!existing.description && vehicle.description) existing.description = vehicle.description;
+    if (existing.hourlyRate == null && vehicle.hourlyRate != null) existing.hourlyRate = vehicle.hourlyRate;
+    existing.visible = existing.visible && vehicle.visible;
+  }
+
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 }
 
 export const serviceIconFor = (code: string): string =>

@@ -35,24 +35,23 @@ export const NAV: NavGroup[] = [
     title: 'الخدمات والتسعير',
     icon: 'tag',
     items: [
-      { href: '/services', label: 'الخدمات', icon: 'tag', keywords: 'services خدمات' },
+      { href: '/services', label: 'الخدمات', icon: 'tag', keywords: 'services خدمات تسعير فئات مركبات' },
       { href: '/vehicles', label: 'المركبات', icon: 'scooter', keywords: 'vehicles scooters موتوسيكل مركبات' },
-      { href: '/vehicle-min-years', label: 'عمر المركبات', icon: 'scooter', keywords: 'vehicle min years عمر مركبات' },
-      { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission تسعير عمولة' },
-      { href: '/service-art', label: 'صور الخدمات', icon: 'image', keywords: 'art images صور' },
+      { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission levels تسعير عمولة مستويات' },
       { href: '/coupons', label: 'كوبونات الخصم', icon: 'tag', keywords: 'coupons كوبون' },
     ],
   },
   {
-    id: 'accounts',
+    id: 'people',
     title: 'المستخدمون والكباتن',
     icon: 'users',
     items: [
-      { href: '/users', label: 'المستخدمون', icon: 'users', keywords: 'users مستخدمين' },
-      { href: '/captains', label: 'الكباتن', icon: 'shield', keywords: 'captains كباتن' },
-      { href: '/documents', label: 'مراجعة الوثائق', icon: 'receipt', keywords: 'documents وثائق' },
-      { href: '/verifications', label: 'توثيق الجنس', icon: 'shield', keywords: 'gender female سائقة جنس بطاقة' },
-      { href: '/levels', label: 'المستويات والعمولة', icon: 'chart', keywords: 'levels tiers' },
+      {
+        href: '/users',
+        label: 'المستخدمون والكباتن',
+        icon: 'users',
+        keywords: 'users captains riders parents docs documents gender verification مستخدمين كباتن وثائق توثيق جنس ركاب أولياء',
+      },
     ],
   },
   {

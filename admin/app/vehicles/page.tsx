@@ -72,8 +72,26 @@ export default function VehiclesPage() {
     const sb = requireClient();
     setBusy(vehicle.key);
     try {
+      const isRide = vehicle.key.startsWith('ride:');
+      const shared = vehicle.services.some((service) => !isRideServiceCode(service.code));
+
+      // Shared services list the vehicle by name in `variants`.
+      if (shared) {
+        const { data: rows, error: readError } = await sb.from('service_types').select('id, code, variants');
+        if (readError) throw new Error(readError.message);
+        for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
+          const variants = (row.variants ?? []).filter((name) => name.trim() !== vehicle.name);
+          if (variants.length === (row.variants ?? []).length) continue;
+          const { error: updateError } = await sb
+            .from('service_types')
+            .update({ variants, updated_at: new Date().toISOString() })
+            .eq('id', row.id);
+          if (updateError) throw new Error(updateError.message);
+        }
+      }
+
       // The ride vehicles (`ride:*`) are toggled, not removed from service_types.
-      if (vehicle.key.startsWith('ride:')) {
+      if (isRide) {
         const { data: row } = await sb
           .from('app_settings')
           .select('value')
@@ -86,34 +104,27 @@ export default function VehiclesPage() {
           updated_at: new Date().toISOString(),
         });
         if (error) throw new Error(error.message);
-        toast.success(`تم إخفاء «${vehicle.name}» من التطبيق`);
+      }
+
+      if (!shared) {
+        toast.success(isRide ? `تم إخفاء «${vehicle.name}» من التطبيق` : `تم حذف «${vehicle.name}»`);
         reload();
         return;
       }
 
-      const { data: rows, error: readError } = await sb.from('service_types').select('id, code, variants');
-      if (readError) throw new Error(readError.message);
-      for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
-        const variants = row.variants ?? [];
-        if (!variants.includes(vehicle.name)) continue;
-        const { error: updateError } = await sb
-          .from('service_types')
-          .update({ variants: variants.filter((name) => name !== vehicle.name), updated_at: new Date().toISOString() })
-          .eq('id', row.id);
-        if (updateError) throw new Error(updateError.message);
-      }
-      // Remove the row(s) that belong to this vehicle. Ride vehicles use the
-      // `ride:<key>` id, not a display name, so the key is what we strip.
+      // Remove the row(s) that belong to this vehicle.
       const strip = (map: Record<string, unknown>) => {
-        const keep = new Set(
-          vehicle.services.map((service) => `${service.code}:${vehicle.name}`),
-        );
+        const keep = new Set(vehicle.services.map((service) => `${service.code}:${vehicle.name}`));
         keep.add(vehicle.key);
         return Object.fromEntries(Object.entries(map).filter(([key]) => !keep.has(key)));
       };
       await writeSetting('vehicle_details', strip((await readMap('vehicle_details')) ?? {}));
       await writeSetting('service_art', strip((await readMap('service_art')) ?? {}));
-      toast.success(`تم حذف «${vehicle.name}» من كل الخدمات`);
+      toast.success(
+        isRide
+          ? `تم إخفاء «${vehicle.name}» من توصيل الركاب وحذفها من الخدمات الأخرى`
+          : `تم حذف «${vehicle.name}» من كل الخدمات`,
+      );
       reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر الحذف');
@@ -126,11 +137,14 @@ export default function VehiclesPage() {
     <>
       <PageHeader
         title="المركبات"
-        subtitle="كل المركبات التي يراها الراكب داخل الخدمات، بما فيها مركبات توصيل الركاب (موتوسيكل، ملاكي، توك توك، فان، أتوبيس). الإتاحة تعني ظهور المركبة في خدمة معيّنة."
+        subtitle="كل المركبات التي يراها الراكب داخل الخدمات، بما فيها مركبات توصيل الركاب (موتوسيكل، ملاكي، توك توك، فان، أتوبيس). كل اسم مركبة يظهر مرة واحدة مع كل الخدمات التي تتاح فيها."
         actions={
           <>
             <Link href="/vehicles/edit" className={btnCls}>
               + إضافة مركبة
+            </Link>
+            <Link href="/vehicle-min-years" className={ghostCls}>
+              عمر المركبات
             </Link>
             <button type="button" className={ghostCls} onClick={reload}>
               تحديث

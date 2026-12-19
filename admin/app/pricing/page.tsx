@@ -36,6 +36,40 @@ type ServiceType = {
   min_fare: number;
   hourly_rate: number;
   active: boolean;
+  service_id?: string | null;
+};
+
+type ServiceCard = { id: string; code: string; name_ar: string };
+
+/** Fare rows are not services: show the parent service name next to each one. */
+const TYPE_PARENT: Record<string, string> = {
+  inside_city: 'ride',
+  intercity: 'ride',
+  sedan: 'ride',
+  premium: 'ride',
+  scooter: 'ride',
+  ride: 'ride',
+  freight: 'ship',
+  parcel: 'ship',
+  delivery_agent: 'ship',
+  market: 'grocery',
+  grocery: 'grocery',
+  school: 'school',
+};
+
+const CARD_PARENT: Record<string, string> = { delivery_agent: 'ship', delivery: 'ship' };
+
+const parentServiceName = (row: ServiceType, cards: ServiceCard[]): string | null => {
+  if (cards.length === 0) return null;
+  let card = row.service_id ? cards.find((item) => item.id === row.service_id) ?? null : null;
+  if (!card) {
+    const code = TYPE_PARENT[row.code] ?? row.code;
+    card = cards.find((item) => item.code === code) ?? cards.find((item) => item.code === row.code) ?? null;
+  }
+  if (!card) return null;
+  const target = CARD_PARENT[card.code];
+  const canonical = target ? cards.find((item) => item.code === target) : null;
+  return (canonical ?? card).name_ar;
 };
 
 type Level = {
@@ -115,15 +149,16 @@ const toNumber = (value: string): number | null => {
 
 const loadPricing = async () => {
   const sb = requireClient();
-  const [types, levels] = await Promise.all([
+  const [types, levels, cards] = await Promise.all([
     sb
       .from('service_types')
-      .select('id, code, name, scope, base_fare, per_km, per_min, min_fare, hourly_rate, active')
+      .select('id, code, name, scope, base_fare, per_km, per_min, min_fare, hourly_rate, active, service_id')
       .order('sort_order', { ascending: true }),
     sb
       .from('levels')
       .select('id, name, min_trips, max_complaints, commission_discount, sort')
       .order('sort', { ascending: true }),
+    sb.from('services').select('id, code, name_ar').order('sort_order', { ascending: true }),
   ]);
   if (types.error) throw new Error(`تعذّر تحميل الأسعار: ${types.error.message}`);
   if (levels.error) throw new Error(`تعذّر تحميل المستويات: ${levels.error.message}`);
@@ -132,6 +167,7 @@ const loadPricing = async () => {
   return {
     types: (types.data ?? []) as ServiceType[],
     levels: (levels.data ?? []) as Level[],
+    cards: (cards.data ?? []) as ServiceCard[],
     rules: { ...DEFAULT_RULES, ...rules, tier_multipliers: { ...DEFAULT_RULES.tier_multipliers, ...(rules.tier_multipliers ?? {}) } },
     companyRate: Number(commission ?? DEFAULT_RULES.commission_base_rate),
   };
@@ -149,6 +185,7 @@ export default function PricingPage() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const types = useMemo(() => data?.types ?? [], [data]);
+  const cards = useMemo(() => data?.cards ?? [], [data]);
   const fareDraft = useMemo(() => fares ?? draftFromRows(types), [fares, types]);
   const ruleDraft = rules ?? (data?.rules ?? DEFAULT_RULES);
   const levelDraft = levels ?? (data?.levels ?? []);
@@ -399,6 +436,11 @@ export default function PricingPage() {
                       {row.name}
                       <span className="mr-1.5 font-mono text-[10px] text-muted">{row.code}</span>
                       {!row.active ? <Badge tone="warn">مخفية</Badge> : null}
+                      {parentServiceName(row, cards) ? (
+                        <div className="text-[10.5px] font-normal text-muted">
+                          فئة تسعير تابعة لخدمة: {parentServiceName(row, cards)}
+                        </div>
+                      ) : null}
                     </td>
                     {(['base_fare', 'per_km', 'per_min', 'min_fare', 'hourly_rate'] as const).map((key) => (
                       <td key={key} className={tdCls}>

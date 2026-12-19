@@ -77,7 +77,7 @@ describe('صفحة المركبات', () => {
     expect((await screen.findAllByText('فان')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('موتوسيكل').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ملاكي').length).toBeGreaterThan(0);
-    expect(screen.getByText('7 من 7 مركبة — تُبنى من variants في service_types وإعدادات التطبيق')).toBeInTheDocument();
+    expect(screen.getByText('5 من 5 مركبة — تُبنى من variants في service_types وإعدادات التطبيق')).toBeInTheDocument();
     expect(screen.getAllByText('فان واسع للعائلات').length).toBeGreaterThan(0);
   });
 
@@ -114,7 +114,7 @@ describe('صفحة المركبات', () => {
       expect((updates[0].payload as { variants: string[] }).variants).not.toContain('فان');
     });
     const settingsWrites = mock.calls.filter((call) => call.table === 'app_settings' && call.action === 'upsert');
-    expect(settingsWrites.length).toBe(2);
+    expect(settingsWrites.length).toBe(3);
   });
 
   it('يخفي مركبة توصيل الركاب من التطبيق مع الحفاظ على بياناتها', async () => {
