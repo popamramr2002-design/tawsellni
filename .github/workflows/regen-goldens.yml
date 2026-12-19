@@ -6,7 +6,11 @@ name: regen-goldens
 # Run it by hand after an intentional UI change: Actions -> regen-goldens ->
 # Run workflow. The push back to main is made with GITHUB_TOKEN, so it does not
 # start another CI run; start that one yourself if you need it.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/regen-goldens.yml'
 
 
 permissions:
