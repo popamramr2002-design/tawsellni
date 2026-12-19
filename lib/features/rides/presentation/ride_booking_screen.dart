@@ -201,7 +201,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     Row(
                       key: const ValueKey<String>('ride-guest-summary'),
                       children: <Widget>[
-                        const Icon(Icons.person_add_alt_1_rounded,
+                        Icon(Icons.person_add_alt_1_rounded,
                             size: 16, color: AppColors.primary),
                         const SizedBox(width: 6),
                         Expanded(
@@ -775,7 +775,7 @@ class _RouteCard extends StatelessWidget {
               ),
               child: Row(
                 children: <Widget>[
-                  const Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
+                  Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -929,7 +929,7 @@ class _ScheduleButton extends StatelessWidget {
             label: Text(
               scheduled
                   ? context.l10n.t('rideScheduleLabel', <String, Object?>{
-                      'when': formatWhen(at!),
+                      'when': formatWhen(at),
                     })
                   : context.l10n.t('rideScheduleTitle'),
               maxLines: 1,

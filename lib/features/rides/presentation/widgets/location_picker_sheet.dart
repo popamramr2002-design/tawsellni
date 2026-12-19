@@ -280,7 +280,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       ),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
+          Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
