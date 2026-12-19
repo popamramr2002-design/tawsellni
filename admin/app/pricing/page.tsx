@@ -43,7 +43,9 @@ type ServiceCard = { id: string; code: string; name_ar: string };
 
 /** Fare rows are not services: show the parent service name next to each one. */
 const TYPE_PARENT: Record<string, string> = {
-  inside_city: 'ride',
+  inside_city: 'delivery_agent',
+  delivery: 'delivery_agent',
+  delivery_agent: 'delivery_agent',
   intercity: 'ride',
   sedan: 'ride',
   premium: 'ride',
@@ -51,21 +53,20 @@ const TYPE_PARENT: Record<string, string> = {
   ride: 'ride',
   freight: 'ship',
   parcel: 'ship',
-  delivery_agent: 'ship',
   market: 'grocery',
   grocery: 'grocery',
   school: 'school',
 };
 
-const CARD_PARENT: Record<string, string> = { delivery_agent: 'ship', delivery: 'ship' };
+const CARD_PARENT: Record<string, string> = { delivery: 'delivery_agent' };
 
 const parentServiceName = (row: ServiceType, cards: ServiceCard[]): string | null => {
   if (cards.length === 0) return null;
-  let card = row.service_id ? cards.find((item) => item.id === row.service_id) ?? null : null;
-  if (!card) {
-    const code = TYPE_PARENT[row.code] ?? row.code;
-    card = cards.find((item) => item.code === code) ?? cards.find((item) => item.code === row.code) ?? null;
-  }
+  let card: ServiceCard | null = null;
+  const mapped = TYPE_PARENT[row.code];
+  if (mapped) card = cards.find((item) => item.code === mapped) ?? null;
+  if (!card && row.service_id) card = cards.find((item) => item.id === row.service_id) ?? null;
+  if (!card) card = cards.find((item) => item.code === row.code) ?? null;
   if (!card) return null;
   const target = CARD_PARENT[card.code];
   const canonical = target ? cards.find((item) => item.code === target) : null;

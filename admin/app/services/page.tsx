@@ -25,6 +25,7 @@ import { useToast } from '@/components/toast';
 import { ConfirmButton } from '@/components/confirm';
 import { CATEGORY_OPTIONS, PRICING_OPTIONS, PROVIDER_OPTIONS, labelOf } from '@/lib/constants';
 import {
+  CARD_ALIASES,
   allVehicles,
   loadServiceCards,
   loadServiceTypes,
@@ -345,7 +346,7 @@ export default function ServicesPage() {
         <div className="mb-4">
           <Panel
             title="بطاقات مكررة"
-            description="بطاقات خدمات لها نفس معنى خدمة أخرى ولا ترتبط بأي فئة تسعير أو مركبة. احذفها حتى لا تظهر الخدمة مرتين."
+            description="بطاقات خدمات لها نفس كود خدمة أخرى. احذفها حتى لا تظهر الخدمة مرتين."
           >
             <div className="flex flex-col gap-2">
               {duplicates.map((dup) => (
@@ -357,7 +358,7 @@ export default function ServicesPage() {
                     <div className="text-sm font-semibold text-ink">{dup.name_ar}</div>
                     <div className="text-[11px] text-muted">
                       {dup.name_en} · <span className="font-mono">{dup.code}</span> — مكررة لخدمة «
-                      {rows.find((row) => row.code === 'ship')?.name_ar ?? 'الشحن والطرود'}»
+                      {allCards.find((row) => row.code === CARD_ALIASES[dup.code])?.name_ar ?? 'خدمة أخرى'}»
                     </div>
                   </div>
                   <ConfirmButton

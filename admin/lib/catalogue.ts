@@ -165,15 +165,20 @@ export const normalizeLabel = (value: string): string =>
     .replace(/[أإآ]/g, 'ا')
     .replace(/ة/g, 'ه');
 
-/** Aliases that fold a duplicated card into the service it copies. */
+/**
+ * True duplicate card codes that fold into the card they copy.
+ * «مندوب توصيل» (شحن داخل المدينة) and «شحن وطرود» (شحن خارج المدينة) are two
+ * different services, so neither is an alias of the other.
+ */
 export const CARD_ALIASES: Record<string, string> = {
-  delivery_agent: 'ship',
-  delivery: 'ship',
+  delivery: 'delivery_agent',
 };
 
-/** `service_types.code` → parent service card code (older rows without `service_id`). */
+/** `service_types.code` → the service card that owns the fare row. */
 export const TYPE_CARD_ALIASES: Record<string, string> = {
-  inside_city: 'ride',
+  inside_city: 'delivery_agent',
+  delivery: 'delivery_agent',
+  delivery_agent: 'delivery_agent',
   intercity: 'ride',
   sedan: 'ride',
   premium: 'ride',
@@ -181,11 +186,30 @@ export const TYPE_CARD_ALIASES: Record<string, string> = {
   ride: 'ride',
   freight: 'ship',
   parcel: 'ship',
-  delivery_agent: 'ship',
   market: 'grocery',
   grocery: 'grocery',
   school: 'school',
 };
+
+/**
+ * The card code a fare row belongs to. The known code mapping wins over
+ * `service_id`, because older rows can point to another card: `inside_city`
+ * sits on the ride card in the database while the app reads it for the
+ * «مندوب توصيل» screen.
+ */
+function ownerCode(type: ServiceType, cards: ServiceCard[]): string | null {
+  const codes = new Set(cards.map((card) => card.code));
+  const alias = TYPE_CARD_ALIASES[type.code];
+  if (alias && codes.has(alias)) return alias;
+  if (type.service_id) {
+    const byId = cards.find((card) => card.id === type.service_id);
+    if (byId) {
+      const target = CARD_ALIASES[byId.code];
+      return target && codes.has(target) ? target : byId.code;
+    }
+  }
+  return codes.has(type.code) ? type.code : null;
+}
 
 /**
  * Splits service cards into the real services and cards that duplicate one.
@@ -211,37 +235,13 @@ export function splitCards(cards: ServiceCard[]): {
 
 /** The fare rows (`service_types`) that belong to one service card. */
 export function typesForCard(card: ServiceCard, allCards: ServiceCard[], types: ServiceType[]): ServiceType[] {
-  const linked = types.filter((type) => type.service_id && type.service_id === card.id);
-  if (linked.length > 0) return linked;
-
-  const codes = new Set<string>([
-    card.code,
-    ...allCards.filter((item) => CARD_ALIASES[item.code] === card.code).map((item) => item.code),
-  ]);
-  return types.filter((type) => {
-    if (type.service_id) return false;
-    if (codes.has(type.code)) return true;
-    const alias = TYPE_CARD_ALIASES[type.code];
-    return Boolean(alias && codes.has(alias));
-  });
+  return types.filter((type) => ownerCode(type, allCards) === card.code);
 }
 
 /** The service card a fare row belongs to, for labels on the pricing page. */
 export function cardForType(type: ServiceType, cards: ServiceCard[]): ServiceCard | null {
-  if (type.service_id) {
-    const byId = cards.find((card) => card.id === type.service_id);
-    if (byId) {
-      const target = CARD_ALIASES[byId.code];
-      return target ? cards.find((card) => card.code === target) ?? byId : byId;
-    }
-  }
-  const wanted = TYPE_CARD_ALIASES[type.code] ?? type.code;
-  const direct = cards.find((card) => card.code === wanted);
-  if (direct) {
-    const target = CARD_ALIASES[direct.code];
-    return target ? cards.find((card) => card.code === target) ?? direct : direct;
-  }
-  return cards.find((card) => card.code === type.code) ?? null;
+  const code = ownerCode(type, cards);
+  return code ? cards.find((card) => card.code === code) ?? null : null;
 }
 
 /** A variant is a vehicle name. Anything with `:` is a leaked key, not a name. */
