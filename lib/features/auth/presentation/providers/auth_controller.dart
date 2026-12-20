@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:async' show unawaited;
+
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/supabase_providers.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../data/auth_repository.dart';
 import '../../data/gender_verification_repository.dart';
 import '../../domain/entities/app_user.dart';
@@ -18,9 +21,21 @@ class AuthController extends AsyncNotifier<AppUser?> {
   @override
   Future<AppUser?> build() async {
     try {
-      return await ref.read(authRepositoryProvider).restoreSession();
+      final AppUser? user = await ref.read(authRepositoryProvider).restoreSession();
+      if (user != null) unawaited(_persistPushToken());
+      return user;
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<void> _persistPushToken() async {
+    try {
+      final String? token = await NotificationService().token();
+      if (token == null || token.isEmpty) return;
+      await ref.read(authRepositoryProvider).persistPushToken(token);
+    } catch (_) {
+      // Best-effort: never block auth on token persistence.
     }
   }
 
@@ -37,11 +52,22 @@ class AuthController extends AsyncNotifier<AppUser?> {
   }) async {
     final AppUser user = await _repo.verifyOtp(phone: phone, code: code, channel: channel);
     state = AsyncData<AppUser?>(user);
+    unawaited(_persistPushToken());
     return user;
   }
 
   Future<void> selectRole(UserRole role) async {
     final AppUser user = await _repo.selectRole(role);
+    state = AsyncData<AppUser?>(user);
+  }
+
+  Future<void> selectRoles(List<UserRole> roles) async {
+    final AppUser user = await _repo.selectRoles(roles);
+    state = AsyncData<AppUser?>(user);
+  }
+
+  Future<void> switchActiveRole(UserRole role) async {
+    final AppUser user = await _repo.switchActiveRole(role);
     state = AsyncData<AppUser?>(user);
   }
 
@@ -51,6 +77,7 @@ class AuthController extends AsyncNotifier<AppUser?> {
   }) async {
     final AppUser user = await _repo.signInWithEmail(email: email, password: password);
     state = AsyncData<AppUser?>(user);
+    unawaited(_persistPushToken());
     return user;
   }
 
@@ -147,6 +174,18 @@ final StateProvider<GuestInfo?> guestInfoProvider =
 
 final Provider<bool> isCaptainProvider = Provider<bool>((ref) {
   return ref.watch(currentUserProvider)?.role == UserRole.captain;
+});
+
+final Provider<bool> isArtisanProvider = Provider<bool>((ref) {
+  return ref.watch(currentUserProvider)?.role == UserRole.artisan;
+});
+
+final Provider<bool> isGuardianProvider = Provider<bool>((ref) {
+  return ref.watch(currentUserProvider)?.role == UserRole.guardian;
+});
+
+final Provider<bool> isDeliveryAgentProvider = Provider<bool>((ref) {
+  return ref.watch(currentUserProvider)?.role == UserRole.deliveryAgent;
 });
 
 

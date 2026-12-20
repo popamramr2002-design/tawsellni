@@ -140,26 +140,80 @@ class AuthRepository {
   }
 
   Future<AppUser> selectRole(UserRole role) async {
+    return selectRoles(<UserRole>[role]);
+  }
+
+  /// Select one or more roles. Creates profile rows and activation requests.
+  Future<AppUser> selectRoles(List<UserRole> roles) async {
     final AppUser? current = await restoreSession();
     if (current == null) throw AppException.unauthorized();
     if (_demo) {
-      final AppUser updated = current.copyWith(role: role, roleSelected: true);
+      final UserRole active = roles.isNotEmpty ? roles.first : UserRole.rider;
+      final AppUser updated = current.copyWith(role: active, roles: roles, roleSelected: true);
       DemoStore.instance.sessionUser = updated;
       return updated;
     }
     final sb.SupabaseClient client = _requireClient;
     try {
+      final UserRole active = roles.isNotEmpty ? roles.first : UserRole.rider;
       await client
           .from('users')
-          .update(<String, dynamic>{'role': role.name, 'role_selected': true}).eq('id', current.id);
-      if (role == UserRole.captain) {
-        await client.from('captain_profiles').upsert(<String, dynamic>{
+          .update(<String, dynamic>{'role': active.apiValue, 'role_selected': true}).eq('id', current.id);
+
+      // Insert into user_roles and create profiles + activation requests
+      for (final UserRole r in roles) {
+        await client.from('user_roles').upsert(<String, dynamic>{
           'user_id': current.id,
-        }, onConflict: 'user_id', ignoreDuplicates: true);
+          'role': r.apiValue,
+          'status': 'pending',
+        }, onConflict: 'user_id,role');
+
+        await client.rpc('activate_role', params: <String, dynamic>{
+          'p_role': r.apiValue,
+        });
       }
-      return current.copyWith(role: role, roleSelected: true);
+
+      return current.copyWith(role: active, roles: roles, roleSelected: true);
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر حفظ نوع الحساب.');
+    }
+  }
+
+  /// Switch the active role (must be approved).
+  Future<AppUser> switchActiveRole(UserRole role) async {
+    final AppUser? current = await restoreSession();
+    if (current == null) throw AppException.unauthorized();
+    if (_demo) {
+      final AppUser updated = current.copyWith(role: role);
+      DemoStore.instance.sessionUser = updated;
+      return updated;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      await client.rpc('switch_active_role', params: <String, dynamic>{
+        'p_role': role.apiValue,
+      });
+      return current.copyWith(role: role);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تغيير الدور.');
+    }
+  }
+
+  /// Fetch the user's approved roles.
+  Future<List<UserRole>> fetchMyRoles() async {
+    if (_demo) return <UserRole>[UserRole.rider];
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      final List<dynamic> rows = await client
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', client.auth.currentUser!.id)
+          .eq('status', 'approved');
+      return rows
+          .map((r) => enumByName(UserRole.values, (r as Map<String, dynamic>)['role'], UserRole.rider))
+          .toList();
+    } catch (error) {
+      return <UserRole>[];
     }
   }
 
@@ -396,23 +450,50 @@ class AuthRepository {
     final sb.SupabaseClient client = _requireClient;
     final Map<String, dynamic>? row =
         await client.from('users').select(_userColumns).eq('id', id).maybeSingle();
-    if (row != null) return AppUser.fromMap(row).copyWith(email: email);
+    AppUser user;
+    if (row != null) {
+      user = AppUser.fromMap(row).copyWith(email: email);
+    } else {
+      // First sign-in: create the profile row (RLS allows inserting only your own id).
+      // Wallets are written by server-side RPCs only (no client INSERT policy),
+      // so creating one here would fail the whole sign-in.
+      final Map<String, dynamic> payload = <String, dynamic>{
+        'id': id,
+        'phone': phone.isEmpty ? null : phone,
+        'role': 'rider',
+        'role_selected': false,
+      };
+      final Map<String, dynamic> created = await client
+          .from('users')
+          .insert(payload)
+          .select(_userColumns)
+          .single();
+      user = AppUser.fromMap(created).copyWith(email: email);
+    }
 
-    // First sign-in: create the profile row (RLS allows inserting only your own id).
-    // Wallets are written by server-side RPCs only (no client INSERT policy),
-    // so creating one here would fail the whole sign-in.
-    final Map<String, dynamic> payload = <String, dynamic>{
-      'id': id,
-      'phone': phone.isEmpty ? null : phone,
-      'role': 'rider',
-      'role_selected': false,
-    };
-    final Map<String, dynamic> created = await client
-        .from('users')
-        .insert(payload)
-        .select(_userColumns)
-        .single();
-    return AppUser.fromMap(created).copyWith(email: email);
+    // Load the user's approved roles from the user_roles junction table.
+    try {
+      final List<dynamic> roleRows = await client
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', id)
+          .eq('status', 'approved');
+      final List<UserRole> approvedRoles = roleRows
+          .map((dynamic r) => enumByName(
+              UserRole.values,
+              (r as Map<String, dynamic>)['role'],
+              UserRole.rider))
+          .toList();
+      // If no approved roles yet, fall back to the active role in users table.
+      final List<UserRole> roles = approvedRoles.isNotEmpty
+          ? approvedRoles
+          : <UserRole>[user.role];
+      user = user.copyWith(roles: roles);
+    } catch (_) {
+      // user_roles table may not exist yet (demo mode / pre-migration); keep
+      // the role from the users table.
+    }
+    return user;
   }
 
   /// What each status means for the OTP functions — one short table.

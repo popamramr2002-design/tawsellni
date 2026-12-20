@@ -49,7 +49,8 @@ class DocumentsRepository {
     final List<dynamic> rows = await _db
         .from('documents')
         .select(_documentColumns)
-        .eq('captain_id', _uid)
+        .eq('user_id', _uid)
+        .eq('role', 'captain')
         .order('created_at');
     return rows.map((dynamic row) => CaptainDocument.fromMap(Json.map(row))).toList();
   }
@@ -68,12 +69,13 @@ class DocumentsRepository {
       return 'demo/${kind.apiValue}-${side.name}';
     }
 
-    final Uint8List bytes = await _compressedBytes(file);
+    final compressor.CompressedImage compressed = await compressor.compressForUpload(file);
+    final Uint8List bytes = compressed.bytes;
     if (bytes.lengthInBytes > maxBytes) {
       throw const AppException('حجم الصورة أكبر من 5 ميجابايت.', code: 'file_too_large');
     }
-    final String ext = compressor.imageExtension(file);
-    final String mime = compressor.imageMimeType(file);
+    final String ext = compressed.extension;
+    final String mime = compressed.mimeType;
     final String path = '$_uid/${kind.apiValue}-${side.name}-${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {
       await _db.storage.from('documents').uploadBinary(
@@ -87,7 +89,7 @@ class DocumentsRepository {
     }
   }
 
-  Future<Uint8List> _compressedBytes(XFile file) => compressor.compressForUpload(file);
+  // (removed: bytes now come from compressForUpload)
 
 
   /// Registers or replaces a document row. Status always returns to `pending`.
@@ -119,7 +121,8 @@ class DocumentsRepository {
     }
 
     final Map<String, dynamic> payload = <String, dynamic>{
-      'captain_id': _uid,
+      'user_id': _uid,
+      'role': 'captain',
       'type': kind.apiValue,
       'side': side.name,
       'file_url': storagePath,
@@ -130,7 +133,11 @@ class DocumentsRepository {
     };
     try {
       final Map<String, dynamic> row = Json.map(
-        await _db.from('documents').upsert(payload, onConflict: 'captain_id,type,side').select(_documentColumns).single(),
+        await _db
+            .from('documents')
+            .upsert(payload, onConflict: 'user_id,role,type,side')
+            .select(_documentColumns)
+            .single(),
       );
       return CaptainDocument.fromMap(row);
     } catch (error) {

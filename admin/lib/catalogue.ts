@@ -50,6 +50,8 @@ export type VehicleDetail = {
   seats?: number;
   max_weight_kg?: number;
   min_weight_kg?: number;
+  /** Oldest model year accepted for this vehicle. */
+  min_year?: number;
   description?: string;
   note?: string;
 };
@@ -69,6 +71,7 @@ export type Vehicle = {
   seats: number | null;
   minWeight: number | null;
   maxWeight: number | null;
+  minYear: number | null;
   description: string;
   image: string | null;
   hourlyRate: number | null;
@@ -298,29 +301,31 @@ export function cleanVariants(variants: string[] | null | undefined): string[] {
 }
 
 /**
- * The vehicles of ONE fare row (one scope). Every row keeps its own list and
- * its own `${row.code}:${vehicle}` settings, so the motorbike is one entry in
- * «داخل المدينة» and another in «خارج المدينة».
+ * The app signs in by phone and its onboarding step still reads the legacy
+ * `vehicle_min_years` map keyed by scooter/sedan/suv/pickup/truck. When the
+ * admin edits the minimum year of a vehicle, this maps its Arabic name to that
+ * legacy key so the captain onboarding screen sees the same value.
  */
-export function rowVehicles(row: ServiceType, settings: SettingsBundle): Vehicle[] {
-  return cleanVariants(row.variants).map((name) => {
-    const key = `${row.code}:${name}`;
-    const detail = settings.details[key] ?? {};
-    const option = settings.options[key];
-    return {
-      name,
-      services: [{ code: row.code, name: row.name }],
-      seats: detail.seats ?? null,
-      minWeight: detail.min_weight_kg ?? null,
-      maxWeight: detail.max_weight_kg ?? null,
-      description: detail.description ?? '',
-      image: settings.art[key]?.image ?? null,
-      hourlyRate: option?.hourly_rate ?? null,
-      visible: option?.visible ?? true,
-      key,
-      serviceCode: row.code,
-    };
-  });
+const LEGACY_TYPE_BY_NAME: Record<string, string> = {
+  [normalizeLabel('موتوسيكل')]: 'scooter',
+  [normalizeLabel('سكوتر')]: 'scooter',
+  [normalizeLabel('ملاكي')]: 'sedan',
+  [normalizeLabel('سيارة')]: 'sedan',
+  [normalizeLabel('مميز')]: 'sedan',
+  [normalizeLabel('سيارة سيدان')]: 'sedan',
+  [normalizeLabel('دفع رباعي')]: 'suv',
+  [normalizeLabel('سيارة دفع رباعي')]: 'suv',
+  [normalizeLabel('جيب')]: 'suv',
+  [normalizeLabel('ربع نقل')]: 'pickup',
+  [normalizeLabel('نص نقل')]: 'pickup',
+  [normalizeLabel('بيك اب')]: 'pickup',
+  [normalizeLabel('بيك أب')]: 'pickup',
+  [normalizeLabel('نقل')]: 'truck',
+  [normalizeLabel('شاحنة')]: 'truck',
+};
+
+export function legacyVehicleTypeForName(name: string): string | null {
+  return LEGACY_TYPE_BY_NAME[normalizeLabel(name)] ?? null;
 }
 
 /** The ride scopes whose vehicles appear on the rider home tabs. */
@@ -398,21 +403,99 @@ export function vehicleScopeOptions(cards: ServiceCard[], types: ServiceType[]):
   return out;
 }
 
-/** Whether a vehicle is shown for one scope row. The ride key wins so the
- * booking screen and the rider home agree on the same vehicle. */
+/**
+ * Whether a vehicle is shown for one scope row. `${row.code}:${name}` in
+ * `vehicle_options` is the single source of truth for the admin and the app.
+ * `ride:<key>` is only a fallback for older data without a scope flag.
+ */
 export function vehicleOptionVisible(
   row: ServiceType,
   name: string,
   options: Record<string, VehicleOption>,
 ): boolean {
-  if (isRideScopeCode(row.code)) {
-    const rideKey = rideKeyForName(name);
-    if (rideKey) {
-      const rideOption = options[`ride:${rideKey}`];
-      if (rideOption) return rideOption.visible;
+  const scopeOption = options[`${row.code}:${name}`];
+  if (scopeOption) return scopeOption.visible;
+  if (!isRideScopeCode(row.code)) return true;
+  const rideKey = rideKeyForName(name);
+  if (!rideKey) return true;
+  return options[`ride:${rideKey}`]?.visible ?? true;
+}
+
+/**
+ * The next `vehicle_options` map after publishing one service's scopes.
+ *
+ * One function writes every show/hide decision for vehicles, so Services and
+ * the service workspace cannot drift:
+ * - each scope row gets `${code}:${name}` with its own visible flag and rate;
+ * - a vehicle removed from a ride scope keeps `visible: false`, so the legacy
+ *   fallback cannot show it there again;
+ * - `ride:<key>` mirrors the ride scopes and is off when no ride scope shows it.
+ */
+export type ScopeVehicleState = { visible: boolean; hourlyRate: number };
+export type ScopePublication = {
+  row: ServiceType;
+  names: string[];
+  state: (name: string) => ScopeVehicleState;
+};
+
+export function buildVehicleOptions(
+  current: Record<string, VehicleOption>,
+  published: ScopePublication[],
+): Record<string, VehicleOption> {
+  const next: Record<string, VehicleOption> = { ...current };
+  const ride = new Map<string, { visible: boolean; hourly: number }>();
+
+  for (const { row, names, state } of published) {
+    for (const name of names) {
+      const key = `${row.code}:${name}`;
+      const value = state(name);
+      next[key] = { visible: value.visible, hourly_rate: value.hourlyRate };
+      if (!isRideScopeCode(row.code)) continue;
+      const rideKey = rideKeyForName(name);
+      if (!rideKey) continue;
+      const previous = ride.get(rideKey);
+      ride.set(rideKey, {
+        visible: (previous?.visible ?? false) || value.visible,
+        hourly: previous && previous.hourly > 0 ? previous.hourly : value.hourlyRate,
+      });
     }
   }
-  return options[`${row.code}:${name}`]?.visible ?? true;
+
+  const removedRideKeys = new Set<string>();
+  for (const { row, names } of published) {
+    if (!isRideScopeCode(row.code)) continue;
+    const remaining = new Set(names);
+    for (const name of cleanVariants(row.variants)) {
+      if (remaining.has(name)) continue;
+      const key = `${row.code}:${name}`;
+      next[key] = { visible: false, hourly_rate: current[key]?.hourly_rate ?? 0 };
+      const rideKey = rideKeyForName(name);
+      if (rideKey && !ride.has(rideKey)) removedRideKeys.add(rideKey);
+    }
+  }
+
+  for (const [rideKey, info] of ride) {
+    next[`ride:${rideKey}`] = { visible: info.visible, hourly_rate: info.hourly };
+  }
+  for (const rideKey of removedRideKeys) {
+    const key = `ride:${rideKey}`;
+    next[key] = { visible: false, hourly_rate: current[key]?.hourly_rate ?? 0 };
+  }
+  return next;
+}
+
+/** Estimated trip fare for a scope at 10 km / 25 minutes, before surge. */
+export function estimatedScopeFare(fare: {
+  base_fare: number | string;
+  per_km: number | string;
+  per_min: number | string;
+  min_fare: number | string;
+}): number {
+  const base = Number(fare.base_fare) || 0;
+  const perKm = Number(fare.per_km) || 0;
+  const perMin = Number(fare.per_min) || 0;
+  const minFare = Number(fare.min_fare) || 0;
+  return Math.max(minFare, base + perKm * 10 + perMin * 25);
 }
 
 /** Known vehicle names offered as quick-add chips in the admin. */
@@ -497,63 +580,6 @@ export function cardForType(type: ServiceType, cards: ServiceCard[]): ServiceCar
   return code ? cards.find((card) => card.code === code) ?? null : null;
 }
 
-/**
- * Builds one entry per variant of every service, with the admin values that
- * belong to it. A name listed by two services is a different key
- * (`inside_city:فان` vs `freight:فان`), but the vehicles directory shows it
- * once, with both services named — the same grouping the old page had.
- */
-export function buildVehicles(types: ServiceType[], settings: SettingsBundle): Vehicle[] {
-  const byName = new Map<string, Vehicle>();
-
-  for (const service of types) {
-    for (const rawVariant of service.variants ?? []) {
-      if (!isVariantName(rawVariant)) continue;
-      const variant = rawVariant.trim();
-      const key = `${service.code}:${variant}`;
-      const detail = settings.details[key] ?? {};
-      const option = settings.options[key];
-      const image = settings.art[key]?.image ?? null;
-      const nameKey = normalizeLabel(variant);
-      const current = byName.get(nameKey);
-      if (!current) {
-        byName.set(nameKey, {
-          name: variant,
-          services: [{ code: service.code, name: service.name }],
-          seats: detail.seats ?? null,
-          minWeight: detail.min_weight_kg ?? null,
-          maxWeight: detail.max_weight_kg ?? null,
-          description: detail.description ?? '',
-          image,
-          hourlyRate: option?.hourly_rate ?? null,
-          visible: option?.visible ?? true,
-          key,
-          serviceCode: service.code,
-        });
-        continue;
-      }
-      if (!current.services.some((item) => item.code === service.code)) {
-        current.services.push({ code: service.code, name: service.name });
-      }
-      if (!current.image && image) current.image = image;
-      if (current.seats == null && detail.seats != null) current.seats = detail.seats;
-      if (current.minWeight == null && detail.min_weight_kg != null) {
-        current.minWeight = detail.min_weight_kg;
-      }
-      if (current.maxWeight == null && detail.max_weight_kg != null) {
-        current.maxWeight = detail.max_weight_kg;
-      }
-      if (!current.description && detail.description) current.description = detail.description;
-      if (option) {
-        current.visible = current.visible && option.visible;
-        current.hourlyRate = option.hourly_rate;
-      }
-    }
-  }
-
-  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-}
-
 /** The ride booking screen offers `ride:<key>` vehicles; all are kept here. */
 export const RIDE_VEHICLE_KEYS = [
   'ride:scooter',
@@ -572,26 +598,6 @@ export const RIDE_VEHICLE_LABELS: Record<string, string> = {
 };
 
 export const RIDE_SERVICE_CODE = 'ride';
-
-export function rideVehicleOptions(types: ServiceType[], settings: SettingsBundle): Vehicle[] {
-  void types;
-  return RIDE_VEHICLE_KEYS.map((key) => {
-    const short = key.slice('ride:'.length);
-    return {
-      name: RIDE_VEHICLE_LABELS[short] ?? short,
-      services: [{ code: RIDE_SERVICE_CODE, name: 'توصيل الركاب' }],
-      seats: null,
-      minWeight: null,
-      maxWeight: null,
-      description: '',
-      image: settings.art[key]?.image ?? null,
-      hourlyRate: settings.options[key]?.hourly_rate ?? null,
-      visible: settings.options[key]?.visible ?? true,
-      key,
-      serviceCode: RIDE_SERVICE_CODE,
-    };
-  });
-}
 
 /**
  * Every vehicle entry the admin needs, built from the real scope rows only
@@ -615,9 +621,14 @@ export function allVehicles(
       const detail = settings.details[rowKey] ?? settings.details[key] ?? {};
       const option = settings.options[rowKey] ?? settings.options[key];
       const image = settings.art[rowKey]?.image ?? settings.art[key]?.image ?? null;
-      const visible = rideKey
-        ? settings.options[key]?.visible ?? settings.options[rowKey]?.visible ?? true
-        : option?.visible ?? true;
+      const owner = ownerCode(row, cards);
+      const card = owner ? cards.find((item) => item.code === owner) : null;
+      // The same decision the app applies: the service card, its scope row and
+      // the vehicle flag must all be on.
+      const visible =
+        row.active &&
+        (card?.active ?? true) &&
+        vehicleOptionVisible(row, name, settings.options);
       const nameKey = normalizeLabel(name);
       const current = byName.get(nameKey);
       if (!current) {
@@ -627,6 +638,7 @@ export function allVehicles(
           seats: detail.seats ?? null,
           minWeight: detail.min_weight_kg ?? null,
           maxWeight: detail.max_weight_kg ?? null,
+          minYear: detail.min_year ?? null,
           description: detail.description ?? '',
           image,
           hourlyRate: option?.hourly_rate ?? null,
@@ -641,6 +653,7 @@ export function allVehicles(
       }
       if (!current.image && image) current.image = image;
       if (current.seats == null && detail.seats != null) current.seats = detail.seats;
+      if (current.minYear == null && detail.min_year != null) current.minYear = detail.min_year;
       if (current.minWeight == null && detail.min_weight_kg != null) {
         current.minWeight = detail.min_weight_kg;
       }
@@ -649,7 +662,9 @@ export function allVehicles(
       }
       if (!current.description && detail.description) current.description = detail.description;
       if (option && current.hourlyRate == null) current.hourlyRate = option.hourly_rate;
-      current.visible = current.visible && visible;
+      // Available in at least one scope means available; hidden everywhere
+      // means hidden. Each scope keeps its own flag.
+      current.visible = current.visible || visible;
     }
   }
 

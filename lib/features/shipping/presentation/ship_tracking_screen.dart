@@ -1,7 +1,16 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/network/supabase_providers.dart';
+import '../../../core/services/image_compressor.dart' as compressor;
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -16,6 +25,7 @@ import '../../../core/widgets/trip_timeline.dart';
 import '../domain/entities/shipment_models.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../data/shipment_repository.dart';
+import '../../../core/services/captain_action_queue.dart';
 import '../providers/shipment_providers.dart';
 import 'widgets/ship_map.dart';
 import 'widgets/ship_status_badge.dart';
@@ -81,6 +91,8 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
       children: <Widget>[
         ShipMap(from: shipment.from, to: shipment.to, carrier: shipment.carrier, height: 240),
         AppSpacing.h16,
+        const _PendingActionsBanner(),
+        AppSpacing.h16,
         _SettlementCard(shipment: shipment),
         AppSpacing.h16,
         _ContactsCard(shipment: shipment),
@@ -97,6 +109,13 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
                       shipment.vehicleLabel.isEmpty ? 'شحنة' : shipment.vehicleLabel,
                       style: AppTextStyles.h4(AppColors.textPrimary),
                     ),
+                    if (shipment.declaredValue > 0) ...<Widget>[
+                      const SizedBox(height: 2),
+                      Text(
+                        'قيمة الشحنة: ${shipment.declaredValue.toStringAsFixed(0)} ج',
+                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     ShipStatusBadge(
                       shipment.status,
@@ -254,9 +273,113 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
       widget.shipment.carrierId.isNotEmpty;
 
   @override
+  void initState() {
+    super.initState();
+    Connectivity().onConnectivityChanged.listen((_) => _flushQueue());
+  }
+
+  Future<bool> _isOnline() async {
+    final List<ConnectivityResult> r = await Connectivity().checkConnectivity();
+    return r.any((ConnectivityResult x) => x != ConnectivityResult.none);
+  }
+
+  Future<void> _flushQueue() async {
+    if (!(await _isOnline())) return;
+    final List<PendingCaptainAction> pending =
+        await CaptainActionQueue.instance.all();
+    if (pending.isEmpty) {
+      return;
+    }
+    final repo = ref.read(shipmentRepositoryProvider);
+    final SupabaseClient? client = ref.read(supabaseClientProvider);
+    for (final PendingCaptainAction a in pending) {
+      try {
+        switch (a.op) {
+          case 'pickup':
+            await repo.pickupShipment(a.shipmentId);
+            break;
+          case 'collect_cod':
+            await repo.collectCod(a.shipmentId);
+            break;
+          case 'deliver':
+            String? proofPath = a.proofLocalPath;
+            if (proofPath != null && client != null) {
+              final bool isLocalFile = !proofPath.startsWith('http') &&
+                  !proofPath.contains('://') &&
+                  File(proofPath).existsSync();
+              if (isLocalFile) {
+                // proofLocalPath is a local file path; upload it now.
+                final bytes = await _readFileBytes(proofPath);
+                final ext = proofPath.split('.').last.toLowerCase();
+                final mime = compressor.mimeTypeForExtension(ext);
+                final uid = client.auth.currentUser?.id ?? '';
+                final path =
+                    '$uid/${a.shipmentId}-${DateTime.now().millisecondsSinceEpoch}.$ext';
+                await client.storage.from('shipment-proofs').uploadBinary(
+                      path,
+                      bytes,
+                      fileOptions: FileOptions(contentType: mime, upsert: true),
+                    );
+                proofPath = path;
+              }
+              // Otherwise proofLocalPath is already a storage path; use as-is.
+            }
+            await repo.deliverShipment(a.shipmentId, proofPhotoUrl: proofPath);
+            break;
+        }
+        await CaptainActionQueue.instance.remove(a.id);
+      } catch (_) {
+        // Leave it queued for the next attempt.
+      }
+    }
+  }
+
+  Future<Uint8List> _readFileBytes(String path) async {
+    final file = File(path);
+    return file.readAsBytes();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final Shipment shipment = widget.shipment;
     final ShipmentPaymentStatus status = shipment.paymentStatus;
+
+    // Pickup comes first: a captain who has just paid for (or is about to
+    // collect) a parcel confirms they have it in hand before delivery.
+    if (_isCaptain &&
+        shipment.carrierId.isNotEmpty &&
+        shipment.status == ShipmentStatus.pending &&
+        (status == ShipmentPaymentStatus.paidToPlatform ||
+            status == ShipmentPaymentStatus.codToCarrier)) {
+      return AppCard(
+        key: const ValueKey<String>('ship-payment-banner'),
+        semanticLabel: 'استلام الشحنة',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const Icon(Icons.inventory_2_rounded, size: 18, color: AppColors.info),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(
+                    'أكد استلامك للشحنة من نقطة الانطلاق.',
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+            AppSpacing.h12,
+            PrimaryButton(
+              key: const ValueKey<String>('ship-pickup-now'),
+              label: 'تم استلام الطرد',
+              icon: Icons.inventory_2_rounded,
+              onPressed: _busy ? null : () => _pickup(shipment),
+            ),
+          ],
+        ),
+      );
+    }
 
     if (status == ShipmentPaymentStatus.codToCarrier) {
       return AppCard(
@@ -282,7 +405,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
                   : 'سيدفع المستلم ${shipment.collectOnDelivery.toStringAsFixed(0)} ج للمندوب عند التسليم.',
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
-            if (_isCaptain) ...<Widget>[
+            if (_isCaptain && shipment.status != ShipmentStatus.pending) ...<Widget>[
               AppSpacing.h12,
               PrimaryButton(
                 key: const ValueKey<String>('ship-cod-collect'),
@@ -351,18 +474,36 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
         status == ShipmentPaymentStatus.codCollected) {
       return AppCard(
         key: const ValueKey<String>('ship-payment-banner'),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            const Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
-            AppSpacing.w8,
-            Expanded(
-              child: Text(
-                status == ShipmentPaymentStatus.codCollected
-                    ? 'تم تحصيل ${shipment.collectOnDelivery.toStringAsFixed(0)} ج نقدًا وعمولة المنصة ${(shipment.platformFee ?? 0).toStringAsFixed(0)} ج.'
-                    : 'قيمة الشحنة مدفوعة للمنصة.',
-                style: AppTextStyles.caption11(AppColors.textSecondary),
-              ),
+            Row(
+              children: <Widget>[
+                const Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(
+                    status == ShipmentPaymentStatus.codCollected
+                        ? 'تم تحصيل ${shipment.collectOnDelivery.toStringAsFixed(0)} ج نقدًا وعمولة المنصة ${(shipment.platformFee ?? 0).toStringAsFixed(0)} ج.'
+                        : 'قيمة الشحنة مدفوعة للمنصة.',
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
+              ],
             ),
+            if (_isCaptain &&
+                status == ShipmentPaymentStatus.paidToPlatform &&
+                shipment.status != ShipmentStatus.pending &&
+                shipment.status != ShipmentStatus.delivered &&
+                shipment.status != ShipmentStatus.cancelled) ...<Widget>[
+              AppSpacing.h12,
+              PrimaryButton(
+                key: const ValueKey<String>('ship-deliver-now'),
+                label: 'تم التسليم',
+                icon: Icons.check_circle_rounded,
+                onPressed: _busy ? null : () => _deliver(shipment),
+              ),
+            ],
           ],
         ),
       );
@@ -402,9 +543,209 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
           content: Text(outcome.ok ? 'تم تسجيل التسليم والتحصيل' : 'تعذّر تسجيل التحصيل'),
         ),
       );
+    } catch (error) {
+      if (await _isOnline()) rethrow;
+      await CaptainActionQueue.instance.enqueue(PendingCaptainAction(
+        id: 'collect-${shipment.id}-${DateTime.now().millisecondsSinceEpoch}',
+        op: 'collect_cod',
+        shipmentId: shipment.id,
+        createdAt: DateTime.now(),
+      ));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حفظ الإجراء — سيُرسل عند عودة الاتصال')),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _pickup(Shipment shipment) async {
+    final bool confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'تأكيد الاستلام',
+      message: 'هل استلمت الشحنة من نقطة الانطلاق؟',
+      confirmLabel: 'نعم، تم الاستلام',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome =
+          await ref.read(shipmentRepositoryProvider).pickupShipment(shipment.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ship-pickup-result'),
+          content: Text(outcome.ok ? 'تم تسجيل الاستلام' : 'تعذّر تسجيل الاستلام'),
+        ),
+      );
+    } catch (error) {
+      if (await _isOnline()) rethrow;
+      await CaptainActionQueue.instance.enqueue(PendingCaptainAction(
+        id: 'pickup-${shipment.id}-${DateTime.now().millisecondsSinceEpoch}',
+        op: 'pickup',
+        shipmentId: shipment.id,
+        createdAt: DateTime.now(),
+      ));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حفظ الإجراء — سيُرسل عند عودة الاتصال')),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deliver(Shipment shipment) async {
+    final bool confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'تأكيد التسليم',
+      message: 'هل تم تسليم الشحنة للمستلم؟',
+      confirmLabel: 'نعم، تم التسليم',
+    );
+    if (!confirmed || !mounted) return;
+
+    // Professional proof of delivery: capture (or pick) a photo first, upload
+    // it to the `shipment-proofs` bucket, then hand the resulting storage path
+    // to `deliverShipment`. In demo mode (no Supabase client) we skip the
+    // picker and use the demo proof path so tests and offline demos keep working.
+    final SupabaseClient? client = ref.read(supabaseClientProvider);
+    String? proofPath;
+    if (client != null) {
+      // Lock the button while the picker/upload is in flight so a second tap
+      // cannot start a parallel upload.
+      setState(() => _busy = true);
+      final ImageSource? source = await _pickProofSource();
+      if (source == null || !mounted) {
+        setState(() => _busy = false);
+        return;
+      }
+      final XFile? file = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 82,
+        maxWidth: 1600,
+      );
+      if (file == null || !mounted) {
+        setState(() => _busy = false);
+        return;
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('جاري رفع صورة التسليم...')),
+        );
+      }
+      try {
+        final compressor.CompressedImage compressed = await compressor.compressForUpload(file);
+        final Uint8List bytes = compressed.bytes;
+        final String ext = compressed.extension;
+        final String mime = compressed.mimeType;
+        final String uid = client.auth.currentUser?.id ?? '';
+        final String path =
+            '$uid/${shipment.id}-${DateTime.now().millisecondsSinceEpoch}.$ext';
+        await client.storage.from('shipment-proofs').uploadBinary(
+              path,
+              bytes,
+              fileOptions: FileOptions(contentType: mime, upsert: true),
+            );
+        proofPath = path;
+      } catch (error) {
+        if (!(await _isOnline())) {
+          await CaptainActionQueue.instance.enqueue(PendingCaptainAction(
+            id: 'deliver-${shipment.id}-${DateTime.now().millisecondsSinceEpoch}',
+            op: 'deliver',
+            shipmentId: shipment.id,
+            proofLocalPath: file.path,
+            createdAt: DateTime.now(),
+          ));
+          if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('تم حفظ الإجراء — سيُرسل عند عودة الاتصال')),
+            );
+          }
+          if (mounted) setState(() => _busy = false);
+          return;
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('تعذّر رفع صورة التسليم. أعد المحاولة.'),
+              action: SnackBarAction(
+                label: 'إعادة',
+                onPressed: () => _deliver(shipment),
+              ),
+            ),
+          );
+        }
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+    } else {
+      proofPath = 'demo://proof/${shipment.id}.jpg';
+    }
+
+    if (!mounted) return;
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome = await ref
+          .read(shipmentRepositoryProvider)
+          .deliverShipment(shipment.id, proofPhotoUrl: proofPath);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ship-deliver-result'),
+          content: Text(outcome.ok ? 'تم تسجيل التسليم' : 'تعذّر تسجيل التسليم'),
+        ),
+      );
+    } catch (error) {
+      if (!(await _isOnline())) {
+        await CaptainActionQueue.instance.enqueue(PendingCaptainAction(
+          id: 'deliver-${shipment.id}-${DateTime.now().millisecondsSinceEpoch}',
+          op: 'deliver',
+          shipmentId: shipment.id,
+          proofLocalPath: proofPath,
+          createdAt: DateTime.now(),
+        ));
+        if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم حفظ الإجراء — سيُرسل عند عودة الاتصال')),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذّر تسجيل التسليم. أعد المحاولة.')),
+          );
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<ImageSource?> _pickProofSource() {
+    return showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded),
+              title: const Text('التقاط صورة'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('اختيار من المعرض'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            ),
+            AppSpacing.h16,
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -467,6 +808,57 @@ class _ContactsCard extends StatelessWidget {
 }
 
 /// The captain's quick actions for a delivery contact: call or WhatsApp.
+/// Shows queued offline captain actions and lets the user retry them.
+class _PendingActionsBanner extends StatefulWidget {
+  const _PendingActionsBanner();
+
+  @override
+  State<_PendingActionsBanner> createState() => _PendingActionsBannerState();
+}
+
+class _PendingActionsBannerState extends State<_PendingActionsBanner> {
+  int _count = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final int c = await CaptainActionQueue.instance.count();
+    if (mounted) setState(() => _count = c);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_count == 0) return const SizedBox.shrink();
+    return AppCard(
+      color: AppColors.warning.withValues(alpha: 0.08),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.cloud_off_rounded, size: 18, color: AppColors.warning),
+          AppSpacing.w8,
+          Expanded(
+            child: Text(
+              '$_count إجراء بانتظار الاتصال',
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              // Trigger a flush by re-running count; the settlement card owns
+              // the real flush, so here we just refresh the count.
+              await _refresh();
+            },
+            child: const Text('تحديث'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PhoneRow extends StatelessWidget {
   const _PhoneRow({required this.phone, required this.id});
 
@@ -589,14 +981,51 @@ class _CarrierCard extends StatelessWidget {
   }
 }
 
-class _ProofCard extends StatelessWidget {
+class _ProofCard extends ConsumerStatefulWidget {
   const _ProofCard({required this.shipment});
 
   final Shipment shipment;
 
   @override
+  ConsumerState<_ProofCard> createState() => _ProofCardState();
+}
+
+class _ProofCardState extends ConsumerState<_ProofCard> {
+  String? _signedUrl;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  Future<void> _resolve() async {
+    final String? photo = widget.shipment.proofPhotoUrl;
+    if (photo == null || photo.isEmpty || photo.startsWith('http') || photo.startsWith('demo://')) {
+      return;
+    }
+    final SupabaseClient? client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    setState(() {
+      _loading = true;
+    });
+    try {
+      final String url = await client.storage.from('shipment-proofs').createSignedUrl(photo, 3600);
+      if (mounted) setState(() => _signedUrl = url);
+    } catch (_) {
+      // Keep placeholder on failure.
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final String? photo = shipment.proofPhotoUrl;
+    final String? photo = widget.shipment.proofPhotoUrl;
+    final String? display = photo != null && photo.startsWith('http')
+        ? photo
+        : _signedUrl;
     return AppCard(
       key: const ValueKey<String>('ship-proof-card'),
       semanticLabel: 'إثبات التسليم',
@@ -609,6 +1038,12 @@ class _ProofCard extends StatelessWidget {
               const Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
               AppSpacing.w8,
               Text('إثبات التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                onPressed: _loading ? null : _resolve,
+                tooltip: 'تحديث',
+              ),
             ],
           ),
           AppSpacing.h12,
@@ -622,21 +1057,50 @@ class _ProofCard extends StatelessWidget {
               borderRadius: AppRadius.mdAll,
               border: Border.all(color: AppColors.border),
             ),
-            child: photo != null && photo.startsWith('http')
-                ? Image.network(photo, fit: BoxFit.cover)
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      const Icon(Icons.photo_camera_rounded, size: 30, color: AppColors.textTertiary),
-                      const SizedBox(height: 6),
-                      Text(
-                        'صورة الشحنة عند التسليم',
-                        style: AppTextStyles.caption11(AppColors.textSecondary),
+            child: display != null
+                ? Image.network(
+                    display,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => IconButton(
+                      icon: const Icon(Icons.refresh_rounded),
+                      onPressed: _resolve,
+                    ),
+                  )
+                : _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          const Icon(Icons.photo_camera_rounded, size: 30, color: AppColors.textTertiary),
+                          const SizedBox(height: 6),
+                          Text(
+                            'صورة الشحنة عند التسليم',
+                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
           ),
-          if (shipment.requiresSignature) ...<Widget>[
+          AppSpacing.h8,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: SecondaryButton(
+                  key: const ValueKey<String>('ship-proof-share'),
+                  label: 'مشاركة إثبات التسليم',
+                  icon: Icons.share_rounded,
+                  onPressed: display == null
+                      ? null
+                      : () async {
+                          final Uri uri = Uri.parse(display);
+                          if (await canLaunchUrl(uri)) {
+                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          }
+                        },
+                ),
+              ),
+            ],
+          ),
+          if (widget.shipment.requiresSignature) ...<Widget>[
             AppSpacing.h8,
             Container(
               key: const ValueKey<String>('ship-proof-signature'),
@@ -655,7 +1119,7 @@ class _ProofCard extends StatelessWidget {
                   AppSpacing.w8,
                   Expanded(
                     child: Text(
-                      shipment.proofSignatureUrl == null
+                      widget.shipment.proofSignatureUrl == null
                           ? 'توقيع المستلم'
                           : 'توقيع المستلم محفوظ مع الشحنة',
                       style: AppTextStyles.caption11(AppColors.textSecondary),

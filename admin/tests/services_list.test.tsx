@@ -5,6 +5,11 @@ import ServicesPage from '@/app/services/page';
 import { createSupabaseMock } from './mock-supabase';
 import { renderPage, useSupabaseMock } from './harness';
 
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/services',
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(''),
+}));
 vi.mock('@/lib/supabase', () => ({
   getSupabase: () => globalThis.__supabaseMock?.client ?? null,
   isConfigured: () => true,

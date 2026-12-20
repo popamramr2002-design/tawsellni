@@ -1,7 +1,5 @@
-'use client';
-
-import UsersView from '@/components/users-view';
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <UsersView initialTab="docs" />;
+  redirect('/users');
 }

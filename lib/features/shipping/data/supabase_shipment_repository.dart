@@ -25,7 +25,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
   static const String _shipmentColumns =
       'id, status, tier, package_size, pickup_address, pickup_lat, pickup_lng, '
       'drop_address, drop_lat, drop_lng, vehicle_type, payment_method, price, '
-      'add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
+      'declared_value, add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
       'proof_signature_url, cancel_reason, updated_at, sender_name, '
       'sender_phone, recipient_name, recipient_phone, building, apartment, '
       'floor, delivery_notes, assigned_at, payment_status, payment_deadline, '
@@ -95,6 +95,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           // separate column, and COD rows start as `cod_to_carrier` so the
           // captain's accept RPC never touches their wallet.
           'payment_channel': draft.paymentChannel.dbValue,
+          'declared_value': draft.declaredValue,
           'payment_status': draft.paymentChannel == ShipmentPaymentChannel.cod
               ? ShipmentPaymentStatus.codToCarrier.dbValue
               : ShipmentPaymentStatus.pending.dbValue,
@@ -150,12 +151,31 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       _rpc('captain_accept_shipment', shipmentId);
 
   @override
+  Future<ShipmentActionOutcome> pickupShipment(String shipmentId) =>
+      _rpc('captain_pickup_shipment', shipmentId);
+
+  @override
   Future<ShipmentActionOutcome> payShipment(String shipmentId) =>
       _rpc('captain_pay_shipment', shipmentId);
 
   @override
   Future<ShipmentActionOutcome> collectCod(String shipmentId) =>
       _rpc('captain_collect_cod', shipmentId);
+
+  @override
+  Future<ShipmentActionOutcome> deliverShipment(String shipmentId, {String? proofPhotoUrl}) async {
+    final dynamic result = await client.rpc(
+      'captain_deliver_shipment',
+      params: <String, dynamic>{
+        'p_shipment_id': shipmentId,
+        'p_proof_photo_url': proofPhotoUrl,
+      },
+    );
+    if (result is! Map) {
+      return const ShipmentActionOutcome(error: 'empty_response');
+    }
+    return ShipmentActionOutcome.fromJson(Map<String, dynamic>.from(result));
+  }
 
   /// The three 0054 functions all take `p_shipment_id` and answer a jsonb
   /// object; a missing function (a deployment stopped at 0053) becomes a
@@ -196,6 +216,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       vehicleLabel: '${row['vehicle_type'] ?? ''}',
       paymentMethod: '${row['payment_method'] ?? 'cash'}',
       price: _dbl(row['price']),
+      declaredValue: _dbl(row['declared_value']),
       addOnKeys: _stringList(row['add_ons']),
       carrier: carrier,
       transitions: transitions,

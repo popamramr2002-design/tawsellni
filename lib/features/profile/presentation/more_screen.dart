@@ -29,6 +29,7 @@ class MoreScreen extends ConsumerWidget {
     final String displayName = (user?.name ?? '').trim();
     final DocumentSummary? docs =
         captain ? ref.watch(documentsSummaryProvider).valueOrNull : null;
+    final bool hasCaptainRole = user?.roles.contains(UserRole.captain) ?? false;
 
     return Scaffold(
       appBar: AppBar(title: const Text('المزيد')),
@@ -174,7 +175,22 @@ class MoreScreen extends ConsumerWidget {
                     () => context.push(AppRoutes.captainProfile),
                   ),
                   const Divider(height: 1),
-                ] else
+                ] else if (!captain && hasCaptainRole)
+                  _tile(
+                    theme,
+                    Icons.swap_horiz_rounded,
+                    'التبديل إلى كابتن',
+                    'أنت مسجل ككابتن — اضغط للتبديل',
+                    () async {
+                      try {
+                        await ref.read(authControllerProvider.notifier).switchActiveRole(UserRole.captain);
+                        if (context.mounted) context.go(AppRoutes.captainHome);
+                      } catch (e) {
+                        if (context.mounted) showAppSnack(context, 'تعذّر التبديل: $e', error: true);
+                      }
+                    },
+                  )
+                else if (!captain)
                   _tile(
                     theme,
                     Icons.local_taxi_rounded,
@@ -279,7 +295,7 @@ class MoreScreen extends ConsumerWidget {
             AppSpacing.h12,
             OutlinedButton.icon(
               onPressed: () async {
-                await ref.read(authControllerProvider.notifier).selectRole(UserRole.rider);
+                await ref.read(authControllerProvider.notifier).switchActiveRole(UserRole.rider);
                 if (context.mounted) context.go(AppRoutes.home);
               },
               icon: const Icon(Icons.swap_horiz_rounded),

@@ -111,6 +111,7 @@ void main() {
     test('the same keys exist in the dashboard source', () {
       final String dashboard = <String>[
         File('admin/app/service-art/page.tsx').readAsStringSync(),
+        File('admin/app/services/detail/page.tsx').readAsStringSync(),
         File('admin/app/market-zones/page.tsx').readAsStringSync(),
         File('admin/app/settings/page.tsx').readAsStringSync(),
         File('admin/components/settings-advanced.tsx').readAsStringSync(),

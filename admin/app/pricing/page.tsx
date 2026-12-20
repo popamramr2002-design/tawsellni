@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   Badge,
@@ -59,6 +60,17 @@ const TYPE_PARENT: Record<string, string> = {
 };
 
 const CARD_PARENT: Record<string, string> = { delivery: 'delivery_agent' };
+
+/** The service workspace that owns a fare row, for the quick link. */
+const serviceCodeFor = (row: ServiceType, cards: ServiceCard[]): string => {
+  const mapped = TYPE_PARENT[row.code];
+  if (mapped) return CARD_PARENT[mapped] ?? mapped;
+  if (row.service_id) {
+    const byId = cards.find((item) => item.id === row.service_id);
+    if (byId) return CARD_PARENT[byId.code] ?? byId.code;
+  }
+  return CARD_PARENT[row.code] ?? row.code;
+};
 
 const parentServiceName = (row: ServiceType, cards: ServiceCard[]): string | null => {
   if (cards.length === 0) return null;
@@ -368,6 +380,11 @@ export default function PricingPage() {
         }
       />
 
+      <div className="mb-4 rounded-xl border border-line bg-surface2/50 px-3 py-2 text-[12px] text-muted">
+        لتعديل مركبات خدمة واحدة وأسعارها في مكان واحد، افتح <strong className="text-ink">الخدمات ← الخدمة ← المركبات والتسعير</strong>.
+        هذا الجدول يبقى للمقارنة بين كل الخدمات دفعة واحدة.
+      </div>
+
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="عمولة المنصة الحالية"
@@ -428,6 +445,7 @@ export default function PricingPage() {
                   <th className={thCls}>أقل سعر</th>
                   <th className={thCls}>بالساعة</th>
                   <th className={thCls}>معاينة {km} كم</th>
+                  <th className={thCls}>إدارة</th>
                 </tr>
               </thead>
               <tbody>
@@ -462,6 +480,14 @@ export default function PricingPage() {
                     ))}
                     <td className={cx(tdCls, 'whitespace-nowrap font-semibold text-brand')}>
                       {money(previews.find((p) => p.code === row.code)?.price ?? 0)}
+                    </td>
+                    <td className={tdCls}>
+                      <Link
+                        href={`/services/detail?code=${encodeURIComponent(serviceCodeFor(row, cards))}`}
+                        className="text-[11.5px] font-semibold text-brand hover:underline"
+                      >
+                        فتح الخدمة
+                      </Link>
                     </td>
                   </tr>
                 ))}

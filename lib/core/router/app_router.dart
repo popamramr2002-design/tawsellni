@@ -9,6 +9,7 @@ import '../../features/auth/presentation/providers/auth_controller.dart';
 import '../../features/auth/presentation/gender_verification_screen.dart';
 import '../../features/auth/presentation/rider_registration_screen.dart';
 import '../../features/auth/presentation/role_selection_screen.dart';
+import '../../features/auth/presentation/role_activation_screen.dart';
 import '../../features/_placeholders/platform_service_screen.dart';
 import '../../features/captain/presentation/active_trip_screen.dart';
 import '../../features/captain/presentation/captain_mode_screen.dart';
@@ -93,6 +94,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       final bool isPublic = location == AppRoutes.login ||
           location == AppRoutes.otp ||
           location == AppRoutes.role ||
+          location == AppRoutes.roleActivation ||
           location == AppRoutes.connect ||
           location == AppRoutes.diagnostics;
 
@@ -150,6 +152,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const DiagnosticsScreen(),
       ),
       GoRoute(path: AppRoutes.role, builder: (_, __) => const RoleSelectionScreen()),
+      GoRoute(path: AppRoutes.roleActivation, builder: (_, __) => const RoleActivationScreen()),
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (_, __) => const OnboardingFlowScreen(),

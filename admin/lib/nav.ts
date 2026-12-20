@@ -28,6 +28,8 @@ export const NAV: NavGroup[] = [
       { href: '/emergency', label: 'طوارئ SOS', icon: 'siren', keywords: 'sos emergency طوارئ' },
       { href: '/complaints', label: 'الشكاوى والرسائل', icon: 'message', keywords: 'complaints شكاوى' },
       { href: '/notifications', label: 'الإشعارات', icon: 'bell', keywords: 'notifications إشعارات unread' },
+      { href: '/health', label: 'صحة الخادم', icon: 'shield', keywords: 'health خادم حالة' },
+      { href: '/audit', label: 'سجل التدقيق', icon: 'shield', keywords: 'audit تدقيق سجل تعديلات' },
     ],
   },
   {
@@ -35,9 +37,18 @@ export const NAV: NavGroup[] = [
     title: 'الخدمات والتسعير',
     icon: 'tag',
     items: [
-      { href: '/services', label: 'الخدمات', icon: 'tag', keywords: 'services خدمات تسعير فئات مركبات' },
-      { href: '/vehicles', label: 'المركبات', icon: 'scooter', keywords: 'vehicles scooters موتوسيكل مركبات' },
-      { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission levels تسعير عمولة مستويات' },
+      {
+        href: '/services',
+        label: 'الخدمات',
+        icon: 'tag',
+        keywords: 'services خدمات تسعير فئات مركبات vehicles scooters موتوسيكل صور service art',
+      },
+      {
+        href: '/pricing',
+        label: 'التسعير والعمولة',
+        icon: 'wallet',
+        keywords: 'pricing commission levels تسعير عمولة مستويات',
+      },
       { href: '/coupons', label: 'كوبونات الخصم', icon: 'tag', keywords: 'coupons كوبون' },
     ],
   },
@@ -94,5 +105,18 @@ export const ALL_NAV_ITEMS: NavItem[] = NAV.flatMap((group) => group.items);
 export const groupOf = (href: string): NavGroup | undefined =>
   NAV.find((group) => group.items.some((item) => item.href === href));
 
-export const isActive = (pathname: string, href: string): boolean =>
-  href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+export const isActive = (pathname: string, href: string): boolean => {
+  if (href === '/') return pathname === '/';
+  // Pages merged into a workspace keep their parent entry highlighted.
+  if (href === '/services') {
+    return ['/services', '/vehicles', '/service-art', '/vehicle-min-years'].some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
+  }
+  if (href === '/pricing') {
+    return ['/pricing', '/levels'].some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+};

@@ -5,7 +5,7 @@ import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/profile/presentation/settings_screen.dart';
 import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
-import 'package:tawsellni/features/rides/providers/ride_providers.dart' show RideMode;
+import 'package:tawsellni/core/logic/tier_detector.dart' show RideMode;
 import 'package:tawsellni/features/shipping/presentation/shipping_booking_screen.dart';
 
 import 'support/ride_harness.dart';

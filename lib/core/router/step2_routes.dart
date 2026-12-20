@@ -15,6 +15,7 @@ import '../../features/rides/presentation/ride_chat_screen.dart';
 import '../../features/rides/presentation/ride_rating_screen.dart';
 import '../../features/rides/presentation/ride_tracking_screen.dart';
 import '../../features/rides/providers/ride_providers.dart';
+import '../logic/tier_detector.dart';
 import '../../features/school/presentation/absence_report_screen.dart';
 import '../../features/school/presentation/add_student_screen.dart';
 import '../../features/school/presentation/captain_school_trip_screen.dart';

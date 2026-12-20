@@ -19,25 +19,19 @@ import {
   tdCls,
   thCls,
 } from '@/components/kit';
-import { ConfirmButton } from '@/components/confirm';
-import { useToast } from '@/components/toast';
+import { CatalogTabs } from '@/components/catalog-tabs';
 import {
   allVehicles,
-  cleanVariants,
-  isRideScopeCode,
   loadServiceCards,
   loadServiceTypes,
   loadSettingsBundle,
-  rideKeyForName,
   scopesForCard,
   splitCards,
   vehicleScopeOptions,
   type ServiceCard,
   type ServiceType,
   type Vehicle,
-  type VehicleOption,
 } from '@/lib/catalogue';
-import { readSetting, requireClient, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
 type Loaded = {
@@ -74,16 +68,13 @@ const loadVehicles = async (): Promise<Loaded> => {
 };
 
 export default function VehiclesPage() {
-  const toast = useToast();
   const [search, setSearch] = useState('');
   const [scope, setScope] = useState('all');
-  const [busy, setBusy] = useState<string | null>(null);
   const { data, loading, error, reload } = useAsync(loadVehicles, []);
 
   const vehicles = useMemo(() => data?.vehicles ?? [], [data]);
   const groups = useMemo(() => data?.groups ?? [], [data]);
   const scopeLabels = useMemo(() => data?.scopeLabels ?? {}, [data]);
-  const scopeCodes = useMemo(() => new Set(Object.keys(scopeLabels)), [scopeLabels]);
 
   const labelOfRow = (service: { code: string; name: string }) =>
     scopeLabels[service.code] ?? service.name;
@@ -105,94 +96,25 @@ export default function VehiclesPage() {
     return `/vehicles/edit?${param}=${encodeURIComponent(value)}`;
   };
 
-  const remove = async (vehicle: Vehicle) => {
-    const sb = requireClient();
-    setBusy(vehicle.key);
-    try {
-      const { data: rows, error: readError } = await sb
-        .from('service_types')
-        .select('id, code, variants');
-      if (readError) throw new Error(readError.message);
-      const currentOptions = await readSetting<Record<string, VehicleOption>>('vehicle_options', {});
-      const optionPatch: Record<string, VehicleOption> = {};
-      const strippedKeys: string[] = [];
-
-      for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
-        if (!scopeCodes.has(row.code)) continue;
-        const variants = row.variants ?? [];
-        if (!variants.some((name) => name.trim() === vehicle.name)) continue;
-
-        if (isRideScopeCode(row.code)) {
-          // Ride vehicles are hidden, not removed: the booking screen reads
-          // the fixed `ride:<key>` entry for each one.
-          const rideKey = rideKeyForName(vehicle.name);
-          if (rideKey) {
-            const key = `ride:${rideKey}`;
-            optionPatch[key] = {
-              visible: false,
-              hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
-            };
-          }
-          const rowKey = `${row.code}:${vehicle.name}`;
-          optionPatch[rowKey] = {
-            visible: false,
-            hourly_rate: currentOptions[rowKey]?.hourly_rate ?? 0,
-          };
-          continue;
-        }
-
-        const next = cleanVariants(variants.filter((name) => name.trim() !== vehicle.name));
-        const { error: updateError } = await sb
-          .from('service_types')
-          .update({ variants: next, updated_at: new Date().toISOString() })
-          .eq('id', row.id);
-        if (updateError) throw new Error(updateError.message);
-        strippedKeys.push(`${row.code}:${vehicle.name}`);
-      }
-
-      if (Object.keys(optionPatch).length > 0) {
-        await writeSetting('vehicle_options', { ...currentOptions, ...optionPatch });
-      }
-      if (strippedKeys.length > 0) {
-        const strip = (map: Record<string, unknown>) =>
-          Object.fromEntries(Object.entries(map).filter(([key]) => !strippedKeys.includes(key)));
-        await writeSetting('vehicle_details', strip(await readSetting('vehicle_details', {})));
-        await writeSetting('service_art', strip(await readSetting('service_art', {})));
-      }
-      toast.success(`تم حذف «${vehicle.name}» من الخدمات المحددة`);
-      reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'تعذّر الحذف');
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
     <>
       <PageHeader
-        title="المركبات"
-        subtitle="كل مركبة تظهر مرة واحدة مع النطاقات التي تتاح فيها (داخل المدينة، خارج المدينة، الشحن…). الحفظ هنا يكتب نفس المفاتيح التي يقرأها التطبيق."
+        title="كتالوج المركبات"
+        subtitle="هنا مواصفات المركبة فقط: المقاعد، سنة الموديل، الحمولة والصورة. إظهار المركبة أو إخفاؤها وتسعيرها يتمان من صفحة الخدمة."
         actions={
-          <>
-            <Link href="/vehicles/edit" className={btnCls}>
-              + إضافة مركبة
-            </Link>
-            <Link href="/vehicle-min-years" className={ghostCls}>
-              عمر المركبات
-            </Link>
-            <button type="button" className={ghostCls} onClick={reload}>
-              تحديث
-            </button>
-          </>
+          <button type="button" className={ghostCls} onClick={reload}>
+            تحديث
+          </button>
         }
       />
+
+      <CatalogTabs />
 
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
 
       <Panel
         title="قائمة المركبات"
-        description={`${visible.length} من ${vehicles.length} مركبة — تُبنى من نطاقات الخدمات الحقيقية وإعدادات التطبيق`}
+        description={`${visible.length} من ${vehicles.length} مركبة — كل مركبة مرة واحدة مع الخدمات التي تستخدمها`}
         actions={
           <div className="flex flex-wrap items-end gap-2">
             <Field label="بحث" className="w-44">
@@ -225,19 +147,19 @@ export default function VehiclesPage() {
           ]}
         />
         {loading ? (
-          <SkeletonTable rows={4} cols={5} />
+          <SkeletonTable rows={4} cols={6} />
         ) : visible.length === 0 ? (
           <EmptyState
             icon="🚚"
             title={vehicles.length === 0 ? 'لا توجد مركبات' : 'لا نتائج'}
             message={
               vehicles.length === 0
-                ? 'أضف مركبة إلى نطاق داخل المدينة أو خارج المدينة لتظهر في التطبيق.'
+                ? 'أضف مركبة من صفحة الخدمة، ثم عدّل مواصفاتها هنا.'
                 : 'جرّب اسماً آخر أو خدمة أخرى.'
             }
             action={
-              <Link href="/vehicles/edit" className={btnCls}>
-                + إضافة مركبة
+              <Link href="/services" className={btnCls}>
+                إدارة الخدمات
               </Link>
             }
           />
@@ -250,6 +172,7 @@ export default function VehiclesPage() {
                     <th className={thCls}>المركبة</th>
                     <th className={thCls}>متاحة في</th>
                     <th className={thCls}>المقاعد</th>
+                    <th className={thCls}>أقل سنة إنتاج</th>
                     <th className={thCls}>الحمولة (كجم)</th>
                     <th className={thCls}>الحالة</th>
                     <th className={thCls}>إجراءات</th>
@@ -286,24 +209,17 @@ export default function VehiclesPage() {
                         </div>
                       </td>
                       <td className={tdCls}>{vehicle.seats ?? '—'}</td>
+                      <td className={tdCls}>{vehicle.minYear ?? '—'}</td>
                       <td className={cx(tdCls, 'whitespace-nowrap')}>
                         {vehicle.minWeight ?? 0} – {vehicle.maxWeight ?? 0}
                       </td>
                       <td className={tdCls}>
-                        {vehicle.visible ? <Badge tone="ok">متاحة</Badge> : <Badge tone="warn">مخفية</Badge>}
+                        {vehicle.visible ? <Badge tone="ok">ظاهرة</Badge> : <Badge tone="warn">مخفية</Badge>}
                       </td>
                       <td className={tdCls}>
-                        <div className="flex gap-1.5">
-                          <Link href={editHref(vehicle)} className={ghostCls}>
-                            تعديل
-                          </Link>
-                          <ConfirmButton
-                            label={busy === vehicle.key ? '…' : 'حذف'}
-                            title={`حذف «${vehicle.name}»`}
-                            message="ستُخفى المركبة من كل النطاقات التي تتاح فيها، وتبقى أسعارها المحفوظة."
-                            onConfirm={() => void remove(vehicle)}
-                          />
-                        </div>
+                        <Link href={editHref(vehicle)} className={ghostCls}>
+                          تعديل المواصفات
+                        </Link>
                       </td>
                     </tr>
                   ))}
@@ -316,7 +232,9 @@ export default function VehiclesPage() {
                 <article key={vehicle.key} className="rounded-xl border border-line bg-surface2/60 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-ink">{vehicle.name}</span>
-                    <span className="text-[11px] text-muted">{vehicle.seats ?? '—'} مقعد</span>
+                    <span className="text-[11px] text-muted">
+                      {vehicle.seats ?? '—'} مقعد · من {vehicle.minYear ?? '—'}
+                    </span>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {vehicle.services.map((service) => (
@@ -325,7 +243,7 @@ export default function VehiclesPage() {
                   </div>
                   <div className="mt-2 flex gap-1.5">
                     <Link href={editHref(vehicle)} className={cx(ghostCls, 'mt-2')}>
-                      تعديل
+                      تعديل المواصفات
                     </Link>
                   </div>
                 </article>

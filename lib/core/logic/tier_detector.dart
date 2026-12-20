@@ -151,6 +151,29 @@ List<String> getVehicleFilter(RideTier tier) => switch (tier) {
       RideTier.travel => const <String>['private', 'van', 'bus'],
     };
 
+/// The ride product the rider picked: the plain booking flow (`any`), the
+/// in-city product («داخل المدينة») or the outside-city product
+/// («خارج المدينة»).
+enum RideMode { any, intra, inter }
+
+/// Vehicle types the booking screen offers for a mode, matching the
+/// `vehicles.type` values:
+///
+/// * inside the city → the city fleet (ملاكي، موتوسيكل، توك توك)
+/// * outside the city → the long-distance fleet (ملاكي، فان، أتوبيس)
+/// * `any` (the legacy screen) → every vehicle the catalog knows
+///
+/// The pricing tier still comes from the route, so the fare is never guessed.
+List<String> getVehicleFilterForMode(RideMode mode) {
+  if (mode == RideMode.intra) {
+    return const <String>['private', 'scooter', 'tricycle'];
+  }
+  if (mode == RideMode.inter) {
+    return const <String>['private', 'van', 'bus'];
+  }
+  return const <String>['private', 'scooter', 'tricycle', 'van', 'bus'];
+}
+
 /// Great-circle distance in kilometres (haversine, no dependency).
 double distanceKm(RideLocation from, RideLocation to) {
   const double earthRadiusKm = 6371;

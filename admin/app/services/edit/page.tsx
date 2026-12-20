@@ -50,7 +50,6 @@ export type ServiceForm = {
   requires_approval: boolean;
   color_theme: string;
   sort_order: string;
-  active: boolean;
 };
 
 const schema = z.object({
@@ -72,7 +71,6 @@ const schema = z.object({
   requires_approval: z.boolean(),
   color_theme: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'صيغة HEX مثل #FF6B35'),
   sort_order: z.string().regex(/^\d{1,3}$/, 'رقم من ٠ إلى ٩٩٩'),
-  active: z.boolean(),
 });
 
 const EMPTY: ServiceForm = {
@@ -91,7 +89,6 @@ const EMPTY: ServiceForm = {
   requires_approval: false,
   color_theme: '#FF6B35',
   sort_order: '10',
-  active: true,
 };
 
 const toForm = (row: Record<string, unknown>): ServiceForm => ({
@@ -110,7 +107,6 @@ const toForm = (row: Record<string, unknown>): ServiceForm => ({
   requires_approval: Boolean(row.requires_approval),
   color_theme: String(row.color_theme ?? '#FF6B35'),
   sort_order: String(row.sort_order ?? 10),
-  active: Boolean(row.active),
 });
 
 function ServiceEditScreen() {
@@ -197,13 +193,12 @@ function ServiceEditScreen() {
         requires_approval: form.requires_approval,
         color_theme: form.color_theme.toUpperCase(),
         sort_order: Number(form.sort_order),
-        active: form.active,
         updated_at: new Date().toISOString(),
       };
 
       const result = id
         ? await sb.from('services').update(payload).eq('id', id)
-        : await sb.from('services').insert(payload);
+        : await sb.from('services').insert({ ...payload, active: true });
       if (result.error) throw new Error(result.error.message);
 
       toast.success(id ? 'تم حفظ التعديلات' : `تمت إضافة «${payload.name_ar}»`);
@@ -399,12 +394,6 @@ function ServiceEditScreen() {
                 label="يتطلّب موافقة"
                 hint="الطلب ينتظر اعتماد الإدارة قبل التوزيع."
               />
-              <Toggle
-                checked={values.active}
-                onChange={(next) => setValue('active', next, { shouldDirty: true })}
-                label="ظاهرة في التطبيق"
-                hint="عند الإغلاق تُخفى الخدمة دون حذفها."
-              />
               <Field label="ترتيب الظهور" error={errors.sort_order?.message}>
                 <input className={inputCls} dir="ltr" inputMode="numeric" {...register('sort_order')} />
               </Field>
@@ -412,16 +401,16 @@ function ServiceEditScreen() {
           </Panel>
 
           {id ? (
-            <Panel title="منطقة الخطر" description="الحذف نهائي. للإخفاء استخدم مفتاح «ظاهرة في التطبيق».">
+            <Panel title="منطقة الخطر" description="الحذف نهائي. للإخفاء استخدم صفحة الخدمات.">
               <ConfirmButton
                 label="حذف الخدمة"
                 title="حذف الخدمة نهائيًا"
-                message="سيُحذف الصف من جدول services. الخدمات المستخدمة في طلبات سابقة يُفضّل إخفاؤها."
-                disabled={values.active}
+                message="سيُحذف الصف من جدول services. الخدمات المستخدمة في طلبات سابقة يُفضّل إخفاؤها من صفحة الخدمات."
+                disabled={Boolean(data?.active)}
                 onConfirm={remove}
               />
-              {values.active ? (
-                <p className="m-0 mt-2 text-[11px] text-muted">أوقف «ظاهرة في التطبيق» أولًا لتتمكّن من الحذف.</p>
+              {data?.active ? (
+                <p className="m-0 mt-2 text-[11px] text-muted">أخفِ الخدمة من صفحة الخدمات أولًا لتتمكّن من الحذف.</p>
               ) : null}
             </Panel>
           ) : null}
@@ -454,7 +443,6 @@ function ServiceEditScreen() {
                 <span className="rounded-full bg-black/25 px-2 py-0.5">{labelOf(PRICING_OPTIONS, values.pricing_model)}</span>
                 <span className="rounded-full bg-black/25 px-2 py-0.5">{labelOf(PROVIDER_OPTIONS, values.provider_type)}</span>
                 {values.requires_tracking ? <span className="rounded-full bg-black/25 px-2 py-0.5">تتبّع</span> : null}
-                {!values.active ? <span className="rounded-full bg-black/25 px-2 py-0.5">مخفية</span> : null}
               </div>
             </div>
           </Panel>

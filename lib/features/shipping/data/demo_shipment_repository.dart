@@ -157,6 +157,7 @@ class DemoShipmentRepository implements ShipmentRepository {
       vehicleLabel: draft.vehicleLabel,
       paymentMethod: draft.paymentMethod,
       price: draft.quote.total,
+      declaredValue: draft.declaredValue,
       serviceFee: draft.quote.serviceFee,
       addOnKeys: <String>[...draft.addOnKeys],
       scheduledAt: draft.scheduledAt,
@@ -253,6 +254,34 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  Future<ShipmentActionOutcome> pickupShipment(String shipmentId) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null || shipment.carrierId.isEmpty) {
+      return const ShipmentActionOutcome(
+        error: 'not_yours',
+        message: 'الشحنة غير مُسندة إليك',
+      );
+    }
+    if (shipment.status == ShipmentStatus.delivered ||
+        shipment.status == ShipmentStatus.cancelled) {
+      return const ShipmentActionOutcome(error: 'shipment_closed');
+    }
+    if (shipment.status == ShipmentStatus.pickedUp) {
+      return const ShipmentActionOutcome(ok: true, paymentStatus: null);
+    }
+    final DateTime now = DateTime.now();
+    final Map<ShipmentStatus, DateTime> transitions =
+        Map<ShipmentStatus, DateTime>.from(shipment.transitions)
+          ..[ShipmentStatus.pickedUp] = now;
+    final Shipment picked = shipment.copyWith(
+      status: ShipmentStatus.pickedUp,
+      transitions: transitions,
+    );
+    _put(picked);
+    return const ShipmentActionOutcome(ok: true);
+  }
+
+  @override
   Future<ShipmentActionOutcome> payShipment(String shipmentId) async {
     final Shipment? shipment = _shipments[shipmentId];
     if (shipment == null ||
@@ -281,6 +310,37 @@ class DemoShipmentRepository implements ShipmentRepository {
       paymentStatus: paid.paymentStatus,
       walletBalance: walletBalance,
     );
+  }
+
+  @override
+  Future<ShipmentActionOutcome> deliverShipment(String shipmentId, {String? proofPhotoUrl}) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null || shipment.carrierId.isEmpty) {
+      return const ShipmentActionOutcome(error: 'not_yours');
+    }
+    if (shipment.status == ShipmentStatus.delivered || shipment.status == ShipmentStatus.cancelled) {
+      return const ShipmentActionOutcome(error: 'shipment_closed');
+    }
+    if (shipment.paymentStatus == ShipmentPaymentStatus.codToCarrier) {
+      return const ShipmentActionOutcome(error: 'use_cod_collect');
+    }
+    if (shipment.paymentStatus != ShipmentPaymentStatus.paidToPlatform) {
+      return const ShipmentActionOutcome(error: 'not_paid');
+    }
+    final DateTime now = DateTime.now();
+    final Map<ShipmentStatus, DateTime> transitions =
+        Map<ShipmentStatus, DateTime>.from(shipment.transitions)
+          ..[ShipmentStatus.delivered] = now;
+    final Shipment delivered = shipment.copyWith(
+      status: ShipmentStatus.delivered,
+      paymentStatus: shipment.paymentStatus,
+      deliveredAt: now,
+      transitions: transitions,
+      proofPhotoUrl: proofPhotoUrl ?? 'demo://proof/${shipment.id}.jpg',
+    );
+    _put(delivered);
+    if (_currentId == shipmentId) _currentId = null;
+    return const ShipmentActionOutcome(ok: true, paymentStatus: ShipmentPaymentStatus.paidToPlatform);
   }
 
   @override

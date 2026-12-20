@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -16,14 +17,15 @@ import {
   ghostCls,
   inputCls,
 } from '@/components/kit';
-import { ConfirmButton } from '@/components/confirm';
 import { ImageField } from '@/components/image-field';
 import { useToast } from '@/components/toast';
 import { BUCKETS } from '@/lib/constants';
 import {
   allVehicles,
+  cardForType,
   cleanVariants,
   isRideScopeCode,
+  legacyVehicleTypeForName,
   loadServiceCards,
   loadServiceTypes,
   loadSettingsBundle,
@@ -38,6 +40,7 @@ type VehicleDetail = {
   seats?: number;
   max_weight_kg?: number;
   min_weight_kg?: number;
+  min_year?: number;
   description?: string;
   note?: string;
 };
@@ -49,6 +52,7 @@ const schema = z
     seats: z.string().regex(/^\d{1,2}$/, 'عدد المقاعد من ١ إلى ٦٠'),
     min_weight_kg: z.string().regex(/^\d{1,5}$/, 'رقم صحيح'),
     max_weight_kg: z.string().regex(/^\d{1,5}$/, 'رقم صحيح'),
+    min_year: z.string().regex(/^\d{4}$/, 'سنة موديل من ٤ أرقام'),
     description: z.string().max(200, 'الحد الأقصى ٢٠٠ حرف'),
     note: z.string().max(200, 'الحد الأقصى ٢٠٠ حرف'),
     image: z.string(),
@@ -56,7 +60,14 @@ const schema = z
   .refine((values) => Number(values.min_weight_kg) <= Number(values.max_weight_kg), {
     path: ['max_weight_kg'],
     message: 'أقصى حمولة يجب ألا تقل عن أدناها',
-  });
+  })
+  .refine(
+    (values) => {
+      const year = Number(values.min_year);
+      return year >= 1980 && year <= new Date().getFullYear();
+    },
+    { path: ['min_year'], message: 'اكتب سنة بين 1980 والسنة الحالية' },
+  );
 
 type VehicleForm = z.infer<typeof schema>;
 
@@ -65,6 +76,7 @@ const EMPTY: VehicleForm = {
   seats: '4',
   min_weight_kg: '1',
   max_weight_kg: '100',
+  min_year: '2009',
   description: '',
   note: '',
   image: '',
@@ -75,7 +87,6 @@ function VehicleEditScreen() {
   const params = useSearchParams();
   const toast = useToast();
   const original = params.get('name') ?? params.get('key');
-  const [selected, setSelected] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const { data, loading, error, reload } = useAsync(async () => {
@@ -116,11 +127,20 @@ function VehicleEditScreen() {
       if (detail.max_weight_kg == null && found.max_weight_kg != null) {
         detail.max_weight_kg = found.max_weight_kg;
       }
+      if (detail.min_year == null && found.min_year != null) detail.min_year = found.min_year;
       if (!detail.description && found.description) detail.description = found.description;
       if (!detail.note && found.note) detail.note = found.note;
     }
     const image = keys.map((entryKey) => settings.art[entryKey]?.image ?? '').find(Boolean) ?? '';
-    return { options, match, scopes, detail, image };
+    const scopePages = scopes.map((scopeCode) => {
+      const option = options.find((item) => item.code === scopeCode);
+      return {
+        code: scopeCode,
+        cardCode: option ? cardForType(option.row, cards)?.code ?? option.code : scopeCode,
+        label: option?.label ?? scopeCode,
+      };
+    });
+    return { options, match, scopes, scopePages, detail, image };
   }, [original]);
 
   const options = useMemo(() => data?.options ?? [], [data]);
@@ -136,12 +156,12 @@ function VehicleEditScreen() {
 
   useEffect(() => {
     if (!data) return;
-    setSelected(data.scopes);
     reset({
       name: data.match?.name ?? '',
       seats: String(data.detail.seats ?? EMPTY.seats),
       min_weight_kg: String(data.detail.min_weight_kg ?? EMPTY.min_weight_kg),
       max_weight_kg: String(data.detail.max_weight_kg ?? EMPTY.max_weight_kg),
+      min_year: String(data.detail.min_year ?? EMPTY.min_year),
       description: data.detail.description ?? '',
       note: data.detail.note ?? '',
       image: data.image ?? '',
@@ -151,8 +171,9 @@ function VehicleEditScreen() {
   const values = watch();
 
   const save = handleSubmit(async (form) => {
+    const selected = data?.scopes ?? [];
     if (selected.length === 0) {
-      toast.error('اختر خدمة واحدة على الأقل لتظهر فيها المركبة.');
+      toast.error('أضف المركبة إلى نطاق من صفحة الخدمة أولًا.');
       return;
     }
     const sb = requireClient();
@@ -207,6 +228,7 @@ function VehicleEditScreen() {
         seats: Number(form.seats),
         min_weight_kg: Number(form.min_weight_kg),
         max_weight_kg: Number(form.max_weight_kg),
+        min_year: Number(form.min_year),
         description: form.description.trim() || undefined,
         note: form.note.trim() || undefined,
       };
@@ -234,13 +256,42 @@ function VehicleEditScreen() {
         nextArt[key] = value;
       }
       const nextOptions: Record<string, VehicleOption> = { ...currentOptions };
-
+      for (const key of oldKeys) {
+        if (key === keepRideKey) continue;
+        delete nextOptions[key];
+      }
+      // The scope flag (`inside_city:فان` …) is the source of truth shared by
+      // Services, Vehicles and the app, so editing a vehicle here keeps a scope
+      // the admin hid instead of switching it back on.
+      const preserveVisibility = oldName !== '' && oldName === newName;
+      const rideHourly = newRideKey ? currentOptions[`ride:${newRideKey}`]?.hourly_rate : undefined;
       for (const code of selected) {
         const key = `${code}:${newName}`;
         nextDetails[key] = { ...(nextDetails[key] ?? payload), ...payload };
         if (form.image) nextArt[key] = { ...(nextArt[key] ?? {}), image: form.image };
+        const previous = preserveVisibility ? currentOptions[key] : undefined;
         nextOptions[key] = {
-          visible: true,
+          visible: previous?.visible ?? true,
+          hourly_rate: previous?.hourly_rate ?? rideHourly ?? 0,
+        };
+      }
+      // A ride scope no longer selected keeps a hidden scope flag, so the
+      // legacy `ride:<key>` fallback cannot show the vehicle in that scope.
+      if (oldName !== '' && oldName === newName) {
+        for (const code of optionCodes) {
+          if (!isRideScopeCode(code) || selected.includes(code)) continue;
+          const key = `${code}:${newName}`;
+          nextOptions[key] = {
+            visible: false,
+            hourly_rate: currentOptions[key]?.hourly_rate ?? rideHourly ?? 0,
+          };
+        }
+      }
+      if (oldRideKey && oldRideKey !== newRideKey) {
+        // Renamed or removed from the ride scopes: hide the old booking card.
+        const key = `ride:${oldRideKey}`;
+        nextOptions[key] = {
+          visible: false,
           hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
         };
       }
@@ -248,15 +299,11 @@ function VehicleEditScreen() {
         const key = `ride:${newRideKey}`;
         nextDetails[key] = { ...(nextDetails[key] ?? payload), ...payload };
         if (form.image) nextArt[key] = { ...(nextArt[key] ?? {}), image: form.image };
+        const rideVisible = selected
+          .filter(isRideScopeCode)
+          .some((code) => nextOptions[`${code}:${newName}`]?.visible !== false);
         nextOptions[key] = {
-          visible: true,
-          hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
-        };
-      } else if (oldRideKey) {
-        // Renamed or removed from the ride scopes: hide the booking-screen card.
-        const key = `ride:${oldRideKey}`;
-        nextOptions[key] = {
-          visible: false,
+          visible: rideVisible,
           hourly_rate: currentOptions[key]?.hourly_rate ?? 0,
         };
       }
@@ -264,6 +311,15 @@ function VehicleEditScreen() {
       await writeSetting('vehicle_options', nextOptions);
       await writeSetting('vehicle_details', nextDetails);
       await writeSetting('service_art', nextArt);
+
+      // The captain onboarding step reads the legacy `vehicle_min_years` map
+      // (scooter / sedan / suv / pickup / truck). Keep it in step with the
+      // per-vehicle value the admin just saved.
+      const legacyType = legacyVehicleTypeForName(newName);
+      if (legacyType) {
+        const minYears = await readSetting<Record<string, number>>('vehicle_min_years', {});
+        await writeSetting('vehicle_min_years', { ...minYears, [legacyType]: Number(form.min_year) });
+      }
       toast.success(original ? `تم حفظ «${newName}»` : `تمت إضافة «${newName}»`);
       reset(form);
       router.push('/vehicles');
@@ -273,60 +329,6 @@ function VehicleEditScreen() {
       setSaving(false);
     }
   });
-
-  const remove = async () => {
-    if (!original || !data?.match) return;
-    const vehicle = data.match;
-    const sb = requireClient();
-    try {
-      const { data: rows, error: readError } = await sb
-        .from('service_types')
-        .select('id, code, variants');
-      if (readError) throw new Error(readError.message);
-      const currentOptions = await readSetting<Record<string, VehicleOption>>('vehicle_options', {});
-      const optionPatch: Record<string, VehicleOption> = {};
-      const stripKeys: string[] = [];
-      for (const row of (rows ?? []) as { id: string; code: string; variants: string[] | null }[]) {
-        const current = row.variants ?? [];
-        if (!current.some((name) => name.trim() === vehicle.name)) continue;
-        if (isRideScopeCode(row.code)) {
-          const rideKey = rideKeyForName(vehicle.name);
-          if (rideKey) {
-            optionPatch[`ride:${rideKey}`] = {
-              visible: false,
-              hourly_rate: currentOptions[`ride:${rideKey}`]?.hourly_rate ?? 0,
-            };
-          }
-          const rowKey = `${row.code}:${vehicle.name}`;
-          optionPatch[rowKey] = {
-            visible: false,
-            hourly_rate: currentOptions[rowKey]?.hourly_rate ?? 0,
-          };
-          continue;
-        }
-        const next = cleanVariants(current.filter((name) => name.trim() !== vehicle.name));
-        const { error: updateError } = await sb
-          .from('service_types')
-          .update({ variants: next, updated_at: new Date().toISOString() })
-          .eq('id', row.id);
-        if (updateError) throw new Error(updateError.message);
-        stripKeys.push(`${row.code}:${vehicle.name}`);
-      }
-      if (Object.keys(optionPatch).length > 0) {
-        await writeSetting('vehicle_options', { ...currentOptions, ...optionPatch });
-      }
-      if (stripKeys.length > 0) {
-        const strip = <T,>(map: Record<string, T>) =>
-          Object.fromEntries(Object.entries(map).filter(([key]) => !stripKeys.includes(key)));
-        await writeSetting('vehicle_details', strip(await readSetting('vehicle_details', {})));
-        await writeSetting('service_art', strip(await readSetting('service_art', {})));
-      }
-      toast.success(`تم حذف «${vehicle.name}»`);
-      router.push('/vehicles');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'تعذّر الحذف');
-    }
-  };
 
   if (loading) {
     return (
@@ -351,6 +353,26 @@ function VehicleEditScreen() {
     );
   }
 
+  if (!original) {
+    return (
+      <>
+        <PageHeader
+          title="إضافة مركبة"
+          subtitle="أضف المركبة من صفحة الخدمة، ثم عدّل مواصفاتها هنا."
+        />
+        <Panel title="المركبة تُضاف من الخدمة">
+          <p className="m-0 text-xs leading-relaxed text-muted">
+            افتح الخدمة التي تريد إضافة المركبة إليها، ثم اختر النطاق وأضف المركبة. بعد ذلك يمكنك
+            تعديل المقاعد وسنة الموديل والحمولة والصورة من هنا.
+          </p>
+          <Link href="/services" className={cx(btnCls, 'mt-3')}>
+            فتح الخدمات
+          </Link>
+        </Panel>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="mb-2">
@@ -358,7 +380,7 @@ function VehicleEditScreen() {
       </div>
       <PageHeader
         title={original ? `تعديل: ${data?.match?.name ?? original}` : 'إضافة مركبة'}
-        subtitle="اختر النطاقات التي تظهر فيها المركبة (داخل المدينة، خارج المدينة، الشحن…). الحفظ يحدّث التطبيق مباشرة."
+        subtitle="هنا مواصفات المركبة فقط: المقاعد، سنة الموديل، الحمولة والصورة. الإتاحة والإظهار تُدار من صفحة الخدمة."
         actions={
           <>
             <button type="button" className={ghostCls} onClick={() => router.push('/vehicles')}>
@@ -387,6 +409,13 @@ function VehicleEditScreen() {
               <Field label="أقصى حمولة (كجم)" error={errors.max_weight_kg?.message}>
                 <input className={inputCls} dir="ltr" inputMode="numeric" {...register('max_weight_kg')} />
               </Field>
+              <Field
+                label="أقل سنة إنتاج مسموحة (الموديل) *"
+                error={errors.min_year?.message}
+                hint="أقدم موديل مقبول لهذه المركبة — مثل 2009"
+              >
+                <input className={inputCls} dir="ltr" inputMode="numeric" {...register('min_year')} />
+              </Field>
               <Field label="الوصف" error={errors.description?.message} hint={`${values.description.length}/200`}>
                 <textarea className={cx(inputCls, 'h-20')} maxLength={200} {...register('description')} />
               </Field>
@@ -406,58 +435,31 @@ function VehicleEditScreen() {
           </Panel>
 
           <Panel
-            title="الإتاحة في النطاقات"
-            description="كل نطاق هنا هو صف تسعير حقيقي يقرأه التطبيق. المركبة تظهر داخل النطاق المحدد فقط."
+            title="أين تظهر المركبة؟"
+            description="الإتاحة والإظهار والأسعار تُدار الآن من صفحة الخدمة، حتى يكون القرار من مكان واحد."
           >
-            {options.length === 0 ? (
+            {data?.scopePages.length === 0 ? (
               <p className="m-0 text-xs text-muted">
-                لا توجد نطاقات خدمات حقيقية بعد. أنشئ النطاقات من صفحة الخدمات أولًا.
+                هذه المركبة ليست داخل أي نطاق بعد. أضفها من صفحة الخدمة.
               </p>
             ) : (
               <div className="grid gap-1.5 sm:grid-cols-2">
-                {options.map((option) => {
-                  const checked = selected.includes(option.code);
-                  return (
-                    <label
-                      key={option.code}
-                      className={cx(
-                        'flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px]',
-                        checked ? 'border-brand/60 bg-brand/10' : 'border-line bg-surface2/50',
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(event) =>
-                          setSelected((current) =>
-                            event.target.checked
-                              ? [...current, option.code]
-                              : current.filter((code) => code !== option.code),
-                          )
-                        }
-                      />
-                      <span className="font-semibold text-ink">{option.label}</span>
-                    </label>
-                  );
-                })}
+                {(data?.scopePages ?? []).map((scope) => (
+                  <Link
+                    key={scope.code}
+                    href={`/services/detail?code=${encodeURIComponent(scope.cardCode)}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface2/50 px-3 py-2 text-[13px] hover:border-brand/60"
+                  >
+                    <span className="font-semibold text-ink">{scope.label}</span>
+                    <span className="text-[11px] text-brand">إدارة الظهور والأسعار ←</span>
+                  </Link>
+                ))}
               </div>
             )}
             <p className="m-0 mt-2 text-[11px] text-muted">
-              المركبة متاحة الآن في {selected.length} نطاق. عند اختيار نطاق داخل أو خارج المدينة تتزامن
-              المركبة مع شاشة حجز الركاب تلقائيًا.
+              اذهب إلى صفحة الخدمة لإضافة المركبة أو إخفائها أو حذفها من نطاق، وتعديل سعرها بالساعة.
             </p>
           </Panel>
-
-          {original ? (
-            <Panel title="منطقة الخطر">
-              <ConfirmButton
-                label="حذف المركبة"
-                title={`حذف «${original}»`}
-                message="ستُزال من النطاقات غير الخاصة بالركاب وتُخفى من شاشة الركاب."
-                onConfirm={remove}
-              />
-            </Panel>
-          ) : null}
         </div>
 
         <aside className="flex flex-col gap-3">
@@ -481,6 +483,7 @@ function VehicleEditScreen() {
                   <span className="rounded-full bg-black/30 px-2 py-0.5">
                     {values.min_weight_kg}–{values.max_weight_kg} كجم
                   </span>
+                  <span className="rounded-full bg-black/30 px-2 py-0.5">موديل {values.min_year} أو أحدث</span>
                 </div>
               </div>
             </div>

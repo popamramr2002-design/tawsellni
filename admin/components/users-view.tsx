@@ -28,6 +28,16 @@ import { useAsync, useDebounced } from '@/lib/use-async';
 type Role = 'rider' | 'captain' | 'parent' | 'admin';
 type TabId = Role | 'docs' | 'gender';
 
+type RoleAssignment = { role: string; status: string; active: boolean; blocked_until?: string | null; block_reason?: string | null };
+
+type RoleRequest = {
+  id: string;
+  role: string;
+  status: string;
+  reject_reason: string | null;
+  created_at: string;
+};
+
 type UserRow = {
   id: string;
   name: string;
@@ -40,13 +50,16 @@ type UserRow = {
   vehicle: string;
   docs_verified: boolean;
   female_verified: boolean;
+  attention: boolean;
   children: number;
   active_subs: number;
+  roles: RoleAssignment[];
 };
 
 type Doc = {
   id: string;
-  captain_id: string;
+  user_id: string;
+  role: string | null;
   type: string;
   side: string;
   file_url: string | null;
@@ -143,6 +156,14 @@ type Vehicle = {
   verified: boolean;
 };
 
+type RequiredDoc = {
+  role: string;
+  doc_kind: string;
+  side: string;
+  required: boolean;
+  sort_order: number;
+};
+
 type UserDetail = {
   user: UserRow & {
     gender: string | null;
@@ -154,6 +175,7 @@ type UserDetail = {
   captain: CaptainProfile | null;
   vehicles: Vehicle[];
   documents: Doc[];
+  requiredDocuments: RequiredDoc[];
   genderVerifications: Verification[];
   trips: Trip[];
   ratingsReceived: Rating[];
@@ -161,10 +183,29 @@ type UserDetail = {
   complaints: Complaint[];
   violations: Violation[];
   notes: AdminNote[];
+  roles: RoleAssignment[];
+  roleRequests: RoleRequest[];
 };
 
 const PAGE_SIZE = 50;
-const ROLE_VALUES = ['rider', 'captain', 'admin'] as const;
+const ROLE_VALUES = ['rider', 'captain', 'guardian', 'artisan', 'delivery_agent', 'admin'] as const;
+
+const ROLE_LABELS: Record<string, string> = {
+  rider: 'راكب',
+  captain: 'كابتن',
+  parent: 'ولي أمر',
+  guardian: 'ولي أمر',
+  artisan: 'صنايعي',
+  delivery_agent: 'مندوب توصيل',
+  admin: 'إدارة',
+};
+
+const ROLE_STATUS_LABELS: Record<string, string> = {
+  approved: 'معتمد',
+  pending: 'قيد المراجعة',
+  rejected: 'مرفوض',
+  suspended: 'موقوف',
+};
 
 const TYPE_LABELS: Record<string, string> = {
   selfie: 'صورة شخصية',
@@ -189,9 +230,87 @@ const rawUsersToRows = (rows: Record<string, unknown>[]): UserRow[] =>
     vehicle: '',
     docs_verified: false,
     female_verified: false,
+    attention: false,
     children: 0,
     active_subs: 0,
+    roles: [
+      {
+        role: String(row.role ?? 'rider'),
+        status: 'approved',
+        active: true,
+      },
+    ],
   }));
+
+/** Replaces the fallback primary role with the real rows from `user_roles`. */
+const attachRoles = async (
+  sb: ReturnType<typeof requireClient>,
+  rows: UserRow[],
+): Promise<UserRow[]> => {
+  if (rows.length === 0) return rows;
+  try {
+    const { data, error } = await sb
+      .from('user_roles')
+      .select('user_id, role, status, active')
+      .in('user_id', rows.map((row) => row.id));
+    if (error || !data) return rows;
+    const map = new Map<string, RoleAssignment[]>();
+    for (const row of data as unknown as { user_id: string; role: string; status: string; active: boolean }[]) {
+      map.set(row.user_id, [
+        ...(map.get(row.user_id) ?? []),
+        { role: row.role, status: row.status, active: Boolean(row.active) },
+      ]);
+    }
+    return rows.map((row) => (map.has(row.id) ? { ...row, roles: map.get(row.id) ?? row.roles } : row));
+  } catch {
+    // Pre-migration database: keep the role from `users`.
+    return rows;
+  }
+};
+
+const RoleBadges = ({ roles }: { roles: RoleAssignment[] }) => (
+  <div className="flex flex-wrap gap-1">
+    {roles.length === 0 ? <span className="text-[11px] text-muted">—</span> : null}
+    {roles.map((assignment) => (
+      <Badge
+        key={assignment.role}
+        tone={assignment.status === 'approved' ? (assignment.active ? 'ok' : 'info') : assignment.status === 'rejected' || assignment.status === 'suspended' ? 'danger' : 'warn'}
+      >
+        {ROLE_LABELS[assignment.role] ?? assignment.role}
+        {assignment.status !== 'approved' ? ` · ${ROLE_STATUS_LABELS[assignment.status] ?? assignment.status}` : ''}
+      </Badge>
+    ))}
+  </div>
+);
+
+const loadPendingAttention = async (
+  sb: ReturnType<typeof requireClient>,
+  ids: string[],
+): Promise<Set<string>> => {
+  const result = new Set<string>();
+  if (ids.length === 0) return result;
+  try {
+    const { data: docs } = await sb
+      .from('documents')
+      .select('user_id')
+      .in('user_id', ids)
+      .eq('status', 'pending');
+    for (const row of (docs ?? []) as { user_id: string }[]) result.add(row.user_id);
+  } catch {
+    // ignore
+  }
+  try {
+    const { data: genders } = await sb
+      .from('gender_verifications')
+      .select('user_id')
+      .in('user_id', ids)
+      .eq('status', 'pending');
+    for (const row of (genders ?? []) as { user_id: string }[]) result.add(row.user_id);
+  } catch {
+    // ignore
+  }
+  return result;
+};
 
 const loadTab = async (
   tab: Role,
@@ -235,6 +354,9 @@ const loadTab = async (
       children: childCount.get(row.id) ?? 0,
       active_subs: subsCount.get(row.id) ?? 0,
     }));
+    const pendingParent = await loadPendingAttention(sb, rows.map((row) => row.id));
+    rows = rows.map((row) => ({ ...row, attention: pendingParent.has(row.id) }));
+    rows = await attachRoles(sb, rows);
     if (term) {
       rows = rows.filter((row) => row.name.includes(term) || row.phone.includes(term));
     }
@@ -296,17 +418,20 @@ const loadTab = async (
     }));
   }
 
+  const pending = await loadPendingAttention(sb, rows.map((row) => row.id));
+  rows = rows.map((row) => ({ ...row, attention: pending.has(row.id) }));
+  rows = await attachRoles(sb, rows);
   return { rows, total: count ?? rows.length };
 };
 
 const loadUserDetail = async (id: string): Promise<UserDetail> => {
   const sb = requireClient();
-  const [userRes, captainRes, vehiclesRes, docsRes, genderRes, riderTripsRes, captainTripsRes, ratingsToRes, ratingsFromRes, complaintsRes, violationsRes, notesRes] =
+  const [userRes, captainRes, vehiclesRes, docsRes, genderRes, riderTripsRes, captainTripsRes, ratingsToRes, ratingsFromRes, complaintsRes, violationsRes, notesRes, rolesRes, roleRequestsRes, requiredDocsRes] =
     await Promise.all([
       sb.from('users').select('id, name, phone, role, status, rating, created_at, gender, gender_verified').eq('id', id).maybeSingle(),
       sb.from('captain_profiles').select('user_id, trips_count, complaints_count, experience_years, active, docs_verified, is_female_verified, blocked_until, level_id').eq('user_id', id).maybeSingle(),
       sb.from('vehicles').select('captain_id, type, brand, model, plate, verified').eq('captain_id', id),
-      sb.from('documents').select('id, captain_id, type, side, file_url, status, reject_reason, expires_at, created_at, number').eq('captain_id', id).order('created_at', { ascending: false }),
+      sb.from('documents').select('id, user_id, role, type, side, file_url, status, reject_reason, expires_at, created_at, number').eq('user_id', id).order('created_at', { ascending: false }),
       sb.from('gender_verifications').select('id, user_id, role, declared_gender, id_front_path, id_back_path, selfie_path, status, reject_reason, created_at, reviewed_at').eq('user_id', id).order('created_at', { ascending: false }),
       sb.from('requests').select('id, rider_id, captain_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('rider_id', id).order('created_at', { ascending: false }).limit(50),
       sb.from('requests').select('id, rider_id, captain_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
@@ -315,6 +440,9 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
       sb.from('complaints').select('id, trip_id, from_user, subject, body, status, admin_reply, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
       sb.from('violations').select('id, captain_id, type, note, penalty_amount, block_days, created_at').eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
       sb.from('admin_notes').select('id, user_id, note, created_by, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('user_roles').select('role, status, active, blocked_until, block_reason').eq('user_id', id),
+      sb.from('role_activation_requests').select('id, role, status, reject_reason, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(20),
+      sb.from('role_required_documents').select('role, doc_kind, side, required, sort_order').order('sort_order', { ascending: true }),
     ]);
 
   const userRow = (userRes.data ?? {}) as Record<string, unknown>;
@@ -330,8 +458,10 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
     vehicle: '',
     docs_verified: false,
     female_verified: false,
+    attention: false,
     children: 0,
     active_subs: 0,
+    roles: [],
     gender: (userRow.gender as string | null) ?? null,
     gender_verified: (userRow.gender_verified as boolean | null) ?? null,
   };
@@ -341,6 +471,11 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
   const vehicles = ((vehiclesRes.data ?? []) as Vehicle[]);
 
   const documents = ((docsRes.data ?? []) as Doc[]);
+
+  const allRequired = (requiredDocsRes.data ?? []) as RequiredDoc[];
+  const userRoles = ((rolesRes.data ?? []) as RoleAssignment[]);
+  const roleSet = new Set(userRoles.map((r) => r.role));
+  const requiredDocuments = allRequired.filter((r) => roleSet.has(r.role));
 
   const genderVerifications = ((genderRes.data ?? []) as Verification[]);
 
@@ -359,11 +494,16 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
 
   const notes = ((notesRes.data ?? []) as AdminNote[]);
 
+  const roles = userRoles.length > 0 ? userRoles : [{ role: user.role, status: 'approved', active: true }];
+
+  const roleRequests = ((roleRequestsRes.data ?? []) as RoleRequest[]);
+
   return {
     user,
     captain,
     vehicles,
     documents,
+    requiredDocuments,
     genderVerifications,
     trips,
     ratingsReceived,
@@ -371,6 +511,8 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
     complaints,
     violations,
     notes,
+    roles,
+    roleRequests,
   };
 };
 
@@ -379,8 +521,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'captain', label: 'الكباتن' },
   { id: 'parent', label: 'أولياء الأمور' },
   { id: 'admin', label: 'الإدارة' },
-  { id: 'docs', label: 'توثيق المستندات' },
-  { id: 'gender', label: 'توثيق الجنس' },
 ];
 
 type PersonLite = { id: string; name: string | null; phone: string | null };
@@ -392,12 +532,12 @@ const loadDocsList = async (): Promise<DocsList> => {
   const sb = requireClient();
   const { data, error } = await sb
     .from('documents')
-    .select('id, captain_id, type, side, file_url, status, reject_reason, expires_at, created_at, number')
+    .select('id, user_id, role, type, side, file_url, status, reject_reason, expires_at, created_at, number')
     .order('created_at', { ascending: false })
     .limit(250);
   if (error) throw new Error(`تعذّر تحميل الوثائق: ${error.message}`);
   const rows = (data ?? []) as Doc[];
-  const ids = [...new Set(rows.map((row) => row.captain_id))];
+  const ids = [...new Set(rows.map((row) => row.user_id))];
   let people: Record<string, PersonLite> = {};
   if (ids.length > 0) {
     const { data: usersData } = await sb.from('users').select('id, name, phone').in('id', ids);
@@ -434,6 +574,9 @@ const DOC_STATUS_LABEL: Record<string, string> = {
   missing: 'غير مرفوعة',
 };
 
+type AddUserForm = { name: string; phone: string; email: string; password: string; role: string };
+const EMPTY_ADD_FORM: AddUserForm = { name: '', phone: '', email: '', password: '', role: 'rider' };
+
 export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const toast = useToast();
   const [tab, setTab] = useState<TabId>(initialTab ?? 'rider');
@@ -443,6 +586,9 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [roleDraft, setRoleDraft] = useState<{ user: UserRow; role: string } | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+  const [addOpen, setAddOpen] = useState(false);
+  const [addBusy, setAddBusy] = useState(false);
+  const [addForm, setAddForm] = useState<AddUserForm>(EMPTY_ADD_FORM);
 
   const isSpecial = tab === 'docs' || tab === 'gender';
   const { data, loading, error, reload, setData } = useAsync(
@@ -518,10 +664,147 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
       toast.error(`تعذّر تغيير الدور: ${updateError.message}`);
       return;
     }
-    toast.success(`دور «${roleDraft.user.name}» أصبح ${roleDraft.role}`);
+    // Keep the multi-role rows in step with the primary role the admin picked.
+    try {
+      await sb.from('user_roles').update({ active: false }).eq('user_id', roleDraft.user.id);
+      await sb.from('user_roles').upsert(
+        { user_id: roleDraft.user.id, role: roleDraft.role, active: true, status: 'approved' },
+        { onConflict: 'user_id,role' },
+      );
+    } catch {
+      // Role already changed on `users`; the role list is refreshed below.
+    }
+    toast.success(`دور «${roleDraft.user.name}» أصبح ${ROLE_LABELS[roleDraft.role] ?? roleDraft.role}`);
     setRoleDraft(null);
     reload();
     if (detailId === roleDraft.user.id) reloadDetail();
+  };
+
+  const banRole = async (userId: string, role: string) => {
+    const answer = window.prompt('حظر الدور (أيام). اكتب 0 للحظر الدائم:', '7');
+    if (answer === null) return;
+    const days = Number(answer);
+    if (!Number.isFinite(days) || days < 0) {
+      toast.error('أدخل عدد أيام صحيح (0 أو أكثر).');
+      return;
+    }
+    const reason = window.prompt('سبب الحظر (اختياري):', 'مخالفة الشروط');
+    if (reason === null) return;
+    const sb = requireClient();
+    const now = new Date().toISOString();
+    const blockedUntil = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
+    const { error: roleError } = await sb
+      .from('user_roles')
+      .update({ status: 'suspended', active: false, blocked_until: blockedUntil, block_reason: reason || null, updated_at: now })
+      .eq('user_id', userId)
+      .eq('role', role);
+    if (roleError) {
+      toast.error(`تعذّر حظر الدور: ${roleError.message}`);
+      return;
+    }
+    // If the banned role was the active one, switch to another approved role.
+    try {
+      const { data: userRow } = await sb.from('users').select('role').eq('id', userId).maybeSingle();
+      if ((userRow as { role?: string } | null)?.role === role) {
+        const { data: others } = await sb
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .eq('status', 'approved')
+          .neq('role', role);
+        const nextRole = (others as { role: string }[] | null)?.[0]?.role;
+        if (nextRole) {
+          await sb.from('user_roles').update({ active: true, updated_at: now }).eq('user_id', userId).eq('role', nextRole);
+          await sb.from('users').update({ role: nextRole, updated_at: now }).eq('id', userId);
+        }
+      }
+    } catch {
+      // Best-effort; role list is refreshed below.
+    }
+    toast.success(`تم حظر دور ${ROLE_LABELS[role] ?? role}`);
+    reloadDetail();
+    reload();
+  };
+
+  const unbanRole = async (userId: string, role: string) => {
+    const sb = requireClient();
+    const now = new Date().toISOString();
+    const { error: roleError } = await sb
+      .from('user_roles')
+      .update({ status: 'approved', active: false, blocked_until: null, block_reason: null, updated_at: now })
+      .eq('user_id', userId)
+      .eq('role', role);
+    if (roleError) {
+      toast.error(`تعذّر رفع الحظر: ${roleError.message}`);
+      return;
+    }
+    toast.success(`تم رفع الحظر عن دور ${ROLE_LABELS[role] ?? role}`);
+    reloadDetail();
+    reload();
+  };
+
+  const reviewRole = async (userId: string, role: string, status: 'approved' | 'rejected') => {
+    const sb = requireClient();
+    const now = new Date().toISOString();
+    const { error: roleError } = await sb
+      .from('user_roles')
+      .update({ status, active: status === 'approved', updated_at: now })
+      .eq('user_id', userId)
+      .eq('role', role);
+    if (roleError) {
+      toast.error(`تعذّر تحديث الدور: ${roleError.message}`);
+      return;
+    }
+    try {
+      await sb
+        .from('role_activation_requests')
+        .update({ status, reviewed_at: now, updated_at: now })
+        .eq('user_id', userId)
+        .eq('role', role)
+        .eq('status', 'pending');
+    } catch {
+      // Older databases may not have the requests table yet.
+    }
+    toast.success(status === 'approved' ? `تم اعتماد دور ${ROLE_LABELS[role] ?? role}` : `تم رفض دور ${ROLE_LABELS[role] ?? role}`);
+    reloadDetail();
+    reload();
+  };
+
+  const createUser = async () => {
+    const name = addForm.name.trim();
+    const phone = addForm.phone.trim();
+    const email = addForm.email.trim();
+    if (name.length < 2) {
+      toast.error('اكتب اسم المستخدم.');
+      return;
+    }
+    if (!phone && !email) {
+      toast.error('اكتب رقم الهاتف أو البريد الإلكتروني.');
+      return;
+    }
+    if (!phone && addForm.password.trim().length < 8) {
+      toast.error('كلمة المرور 8 أحرف على الأقل لحساب البريد.');
+      return;
+    }
+    const sb = requireClient();
+    setAddBusy(true);
+    try {
+      const { data, error: invokeError } = await sb.functions.invoke('admin-create-user', {
+        body: { name, phone, email, password: addForm.password, role: addForm.role },
+      });
+      if (invokeError) throw new Error(invokeError.message || 'تعذّر استدعاء خدمة إنشاء المستخدم');
+      const body = (data ?? {}) as { ok?: boolean; error?: string; message?: string };
+      if (!body.ok) throw new Error(body.message ?? body.error ?? 'تعذّر إنشاء المستخدم');
+      toast.success(`تم إنشاء حساب «${name}»`);
+      setAddOpen(false);
+      setAddForm(EMPTY_ADD_FORM);
+      setPage(1);
+      reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'تعذّر إنشاء المستخدم');
+    } finally {
+      setAddBusy(false);
+    }
   };
 
   const addNote = async () => {
@@ -622,10 +905,10 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   };
 
   const columns = useMemo(() => {
-    if (tab === 'captain') return ['الاسم', 'الهاتف', 'المركبة', 'التقييم', 'أنثى موثقة', 'الوثائق', 'الحالة'];
-    if (tab === 'parent') return ['الاسم', 'الهاتف', 'عدد الأبناء', 'اشتراكات نشطة', 'الحالة'];
-    if (tab === 'admin') return ['الاسم', 'الهاتف', 'تاريخ الانضمام', 'الحالة'];
-    return ['الاسم', 'الهاتف', 'عدد الطلبات', 'التقييم', 'الحالة'];
+    if (tab === 'captain') return ['الاسم', 'الهاتف', 'الأدوار', 'المركبة', 'التقييم', 'أنثى موثقة', 'الوثائق', 'الحالة'];
+    if (tab === 'parent') return ['الاسم', 'الهاتف', 'الأدوار', 'عدد الأبناء', 'اشتراكات نشطة', 'الحالة'];
+    if (tab === 'admin') return ['الاسم', 'الهاتف', 'الأدوار', 'تاريخ الانضمام', 'الحالة'];
+    return ['الاسم', 'الهاتف', 'الأدوار', 'عدد الطلبات', 'التقييم', 'الحالة'];
   }, [tab]);
 
   return (
@@ -635,6 +918,11 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
         subtitle="كل الحسابات في مكان واحد: الركاب، الكباتن، أولياء الأمور، الإدارة، توثيق المستندات وتوثيق الجنس. اختر التبويب للمتابعة دون مغادرة الصفحة."
         actions={
           <>
+            {!isSpecial ? (
+              <button type="button" className={btnCls} onClick={() => setAddOpen(true)}>
+                + إضافة مستخدم
+              </button>
+            ) : null}
             {!isSpecial ? (
               <button type="button" className={ghostCls} onClick={exportCsv}>
                 تصدير CSV
@@ -744,12 +1032,26 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   {rows.map((user) => (
                     <tr key={user.id} className="border-b border-line/60">
                       <td className={tdCls}>
-                        <button type="button" className="font-semibold text-ink hover:text-brand" onClick={() => setDetailId(user.id)}>
-                          {user.name}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button type="button" className="font-semibold text-ink hover:text-brand" onClick={() => setDetailId(user.id)}>
+                            {user.name}
+                          </button>
+                          {user.attention ? (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-600"
+                              title="مستندات قيد المراجعة"
+                            >
+                              <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                              مراجعة
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className={cx(tdCls, 'whitespace-nowrap')} dir="ltr">
                         {user.phone}
+                      </td>
+                      <td className={tdCls}>
+                        <RoleBadges roles={user.roles} />
                       </td>
                       {tab === 'captain' ? (
                         <>
@@ -823,7 +1125,15 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                 <article key={user.id} className="rounded-xl border border-line bg-surface2/60 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-semibold text-ink">{user.name}</div>
+                      <div className="flex items-center gap-2">
+                        <div className="font-semibold text-ink">{user.name}</div>
+                        {user.attention ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-600">
+                            <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                            مراجعة
+                          </span>
+                        ) : null}
+                      </div>
                       <div className="text-[11px] text-muted" dir="ltr">
                         {user.phone}
                       </div>
@@ -873,6 +1183,11 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
           <ErrorState message={detailError} onRetry={reloadDetail} />
         ) : detail ? (
           <div className="flex flex-col gap-4">
+            {detail.documents.some((d) => d.status === 'pending') || detail.genderVerifications.some((v) => v.status === 'pending') ? (
+              <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-[12.5px] font-semibold text-red-600">
+                ⚠ توجد مستندات أو طلبات توثيق قيد المراجعة لهذا المستخدم.
+              </div>
+            ) : null}
             {/* Basic info */}
             <Panel title="البيانات الأساسية" description="كل التفاصيل المحفوظة عن الحساب.">
               <dl className="grid grid-cols-2 gap-2 text-[13px]">
@@ -885,8 +1200,14 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   <dd className="m-0 text-ink" dir="ltr">{detail.user.phone}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">الدور</dt>
-                  <dd className="m-0 text-ink">{detail.user.role}</dd>
+                  <dt className="text-[11px] text-muted">الدور النشط</dt>
+                  <dd className="m-0 text-ink">{ROLE_LABELS[detail.user.role] ?? detail.user.role}</dd>
+                </div>
+                <div className="col-span-2">
+                  <dt className="text-[11px] text-muted">كل الأدوار</dt>
+                  <dd className="m-0 mt-1">
+                    <RoleBadges roles={detail.roles} />
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] text-muted">الحالة</dt>
@@ -908,6 +1229,12 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   <dt className="text-[11px] text-muted">توثيق الجنس</dt>
                   <dd className="m-0 text-ink">{detail.user.gender_verified ? 'موثّق' : 'غير موثّق'}</dd>
                 </div>
+                <div>
+                  <dt className="text-[11px] text-muted">KYC</dt>
+                  <dd className="m-0 text-ink">
+                    {detail.user.gender_verified && detail.captain?.docs_verified ? 'مكتمل' : 'ناقص'}
+                  </dd>
+                </div>
                 <div className="col-span-2">
                   <dt className="text-[11px] text-muted">المعرّف</dt>
                   <dd className="m-0 font-mono text-[11px] text-muted" dir="ltr">{detail.user.id}</dd>
@@ -916,10 +1243,92 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             </Panel>
 
             {/* Roles & permissions */}
-            <Panel title="الأدوار والصلاحيات" description="تحكم الادمن في الدور وحالة الحساب والتحقق.">
+            <Panel title="الأدوار والصلاحيات" description="أدوار المستخدم المسجّلة وطلبات تفعيل الأدوار وحالة الحساب.">
+              <div className="mb-3 flex flex-col gap-2">
+                {detail.roles.map((assignment) => (
+                  <div
+                    key={assignment.role}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[13px] font-semibold text-ink">
+                        {ROLE_LABELS[assignment.role] ?? assignment.role}
+                      </span>
+                      <Badge tone={assignment.status === 'approved' ? 'ok' : assignment.status === 'rejected' ? 'danger' : assignment.status === 'suspended' ? 'danger' : 'warn'}>
+                        {ROLE_STATUS_LABELS[assignment.status] ?? assignment.status}
+                      </Badge>
+                      {assignment.status === 'approved' && assignment.active ? <Badge tone="info">نشط الآن</Badge> : null}
+                      {assignment.status === 'suspended' && (assignment as { blocked_until?: string | null }).blocked_until ? (
+                        <span className="text-[11px] text-muted">
+                          حتى {dateOnly((assignment as { blocked_until?: string | null }).blocked_until!)}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex gap-1.5">
+                      {assignment.status !== 'approved' && assignment.status !== 'suspended' ? (
+                        <>
+                          <button
+                            type="button"
+                            className={ghostCls}
+                            onClick={() => void reviewRole(detail.user.id, assignment.role, 'approved')}
+                          >
+                            اعتماد الدور
+                          </button>
+                          <button
+                            type="button"
+                            className={ghostCls}
+                            onClick={() => void reviewRole(detail.user.id, assignment.role, 'rejected')}
+                          >
+                            رفض
+                          </button>
+                        </>
+                      ) : null}
+                      {assignment.status === 'suspended' ? (
+                        <button
+                          type="button"
+                          className={btnCls}
+                          onClick={() => void unbanRole(detail.user.id, assignment.role)}
+                        >
+                          رفع حظر الدور
+                        </button>
+                      ) : assignment.status === 'approved' ? (
+                        <button
+                          type="button"
+                          className={ghostCls}
+                          onClick={() => void banRole(detail.user.id, assignment.role)}
+                        >
+                          حظر الدور
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+                {detail.roleRequests.length > 0 ? (
+                  <div className="rounded-xl border border-line bg-surface2/40 p-2.5">
+                    <div className="mb-1.5 text-[12px] font-bold text-ink">طلبات تفعيل الأدوار</div>
+                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[12px]">
+                      {detail.roleRequests.map((request) => (
+                        <li key={request.id} className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-ink">
+                            {ROLE_LABELS[request.role] ?? request.role} ·{' '}
+                            {request.status === 'approved'
+                              ? 'معتمد'
+                              : request.status === 'rejected'
+                                ? 'مرفوض'
+                                : request.status === 'cancelled'
+                                  ? 'ملغي'
+                                  : 'قيد المراجعة'}
+                          </span>
+                          <span className="text-[11px] text-muted">{dateOnly(request.created_at)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={ghostCls} onClick={() => setRoleDraft({ user: detail.user, role: detail.user.role })}>
-                  تغيير الدور
+                  تغيير الدور النشط
                 </button>
                 {detail.user.status === 'active' ? (
                   <ConfirmButton
@@ -988,43 +1397,97 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             ) : null}
 
             {/* Documents */}
-            <Panel title="الوثائق" description="المعتمدة وغير المعتمدة.">
-              {detail.documents.length === 0 ? (
+            <Panel title="الوثائق" description="المعتمدة وغير المعتمدة، مجمّعة حسب الأدوار المسجّلة. المستندات المطلوبة وغير المرفوعة تُعرض كـ «مطلوب وغير موجود».">
+              {detail.roles.filter((r) => r.status === 'approved' || r.status === 'pending').length === 0 && detail.documents.length === 0 ? (
                 <EmptyState icon="📄" title="لا وثائق" message="لم يرفع هذا المستخدم وثائق بعد." />
               ) : (
-                <div className="flex flex-col gap-2">
-                  {detail.documents.map((doc) => (
-                    <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
-                      <div>
-                        <div className="text-[13px] font-semibold text-ink">
-                          {TYPE_LABELS[doc.type] ?? doc.type}
-                          {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                <div className="flex flex-col gap-3">
+                  {detail.roles
+                    .filter((r) => r.status === 'approved' || r.status === 'pending')
+                    .map((roleAssignment) => {
+                      const roleDocs = detail.documents.filter((d) => (d.role ?? 'captain') === roleAssignment.role);
+                      const roleRequired = detail.requiredDocuments.filter((r) => r.role === roleAssignment.role && r.required);
+                      const uploadedKeys = new Set(roleDocs.map((d) => `${d.type}:${d.side}`));
+                      const missing = roleRequired.filter((r) => !uploadedKeys.has(`${r.doc_kind}:${r.side}`));
+                      return (
+                        <div key={roleAssignment.role} className="rounded-xl border border-line bg-surface2/40 p-2.5">
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="text-[13px] font-bold text-ink">
+                              {ROLE_LABELS[roleAssignment.role] ?? roleAssignment.role} — الوثائق
+                            </span>
+                            <Badge tone={roleAssignment.status === 'approved' ? 'ok' : 'warn'}>
+                              {ROLE_STATUS_LABELS[roleAssignment.status] ?? roleAssignment.status}
+                            </Badge>
+                          </div>
+                          {roleDocs.length === 0 && missing.length === 0 ? (
+                            <p className="m-0 text-[12px] text-muted">لا توجد متطلبات وثائق لهذا الدور.</p>
+                          ) : null}
+                          <div className="flex flex-col gap-2">
+                            {roleDocs.map((doc) => (
+                              <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                                <div>
+                                  <div className="text-[13px] font-semibold text-ink">
+                                    {TYPE_LABELS[doc.type] ?? doc.type}
+                                    {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                                  </div>
+                                  <div className="text-[11px] text-muted">
+                                    {doc.number ?? '—'} · {dateOnly(doc.created_at)}
+                                    {doc.reject_reason ? ` · ${doc.reject_reason}` : ''}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Badge
+                                    tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}
+                                  >
+                                    {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
+                                  </Badge>
+                                  {doc.file_url ? (
+                                    <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
+                                      معاينة
+                                    </button>
+                                  ) : null}
+                                  <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'approved')}>
+                                    اعتماد
+                                  </button>
+                                  <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'rejected')}>
+                                    رفض
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                            {missing.map((req) => (
+                              <div key={`${req.role}-${req.doc_kind}-${req.side}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-red-500/40 bg-red-500/5 p-2.5">
+                                <div>
+                                  <div className="text-[13px] font-semibold text-red-600">
+                                    {TYPE_LABELS[req.doc_kind] ?? req.doc_kind}
+                                    {req.side !== 'single' ? ` — ${req.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                                  </div>
+                                  <div className="text-[11px] text-muted">مطلوب وغير موجود</div>
+                                </div>
+                                <Badge tone="danger">مطلوب وغير موجود</Badge>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-muted">
-                          {doc.number ?? '—'} · {dateOnly(doc.created_at)}
-                          {doc.reject_reason ? ` · ${doc.reject_reason}` : ''}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}
-                        >
-                          {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
-                        </Badge>
-                        {doc.file_url ? (
-                          <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
-                            معاينة
-                          </button>
-                        ) : null}
-                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'approved')}>
-                          اعتماد
-                        </button>
-                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'rejected')}>
-                          رفض
-                        </button>
+                      );
+                    })}
+                  {detail.documents.filter((d) => !detail.roles.some((r) => r.role === (d.role ?? 'captain'))).length > 0 ? (
+                    <div className="rounded-xl border border-line bg-surface2/40 p-2.5">
+                      <div className="mb-2 text-[13px] font-bold text-ink">مستندات أخرى</div>
+                      <div className="flex flex-col gap-2">
+                        {detail.documents
+                          .filter((d) => !detail.roles.some((r) => r.role === (d.role ?? 'captain')))
+                          .map((doc) => (
+                            <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                              <div className="text-[13px] font-semibold text-ink">{TYPE_LABELS[doc.type] ?? doc.type}</div>
+                              <Badge tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}>
+                                {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
+                              </Badge>
+                            </div>
+                          ))}
                       </div>
                     </div>
-                  ))}
+                  ) : null}
                 </div>
               )}
             </Panel>
@@ -1241,7 +1704,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             <p className="m-0 mb-2 text-sm text-muted">
               الحساب: <strong className="text-ink">{roleDraft.user.name}</strong>
             </p>
-            <Field label="الدور الجديد" hint="الأدوار المتاحة في قاعدة البيانات: rider / captain / admin">
+            <Field label="الدور النشط الجديد" hint="يمكن للمستخدم حمل أكثر من دور، وهذا الاختيار يحدد الدور الذي يعمل به الآن.">
               <select
                 className={inputCls}
                 value={roleDraft.role}
@@ -1249,13 +1712,90 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               >
                 {ROLE_VALUES.map((role) => (
                   <option key={role} value={role}>
-                    {role}
+                    {ROLE_LABELS[role] ?? role}
                   </option>
                 ))}
               </select>
             </Field>
           </>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={addOpen}
+        title="إضافة مستخدم جديد"
+        onClose={() => setAddOpen(false)}
+        width="max-w-lg"
+        footer={
+          <>
+            <button type="button" className={ghostCls} onClick={() => setAddOpen(false)}>
+              إلغاء
+            </button>
+            <button type="button" className={btnCls} disabled={addBusy} onClick={() => void createUser()}>
+              {addBusy ? 'جارٍ الإنشاء…' : 'إنشاء المستخدم'}
+            </button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <p className="m-0 rounded-xl border border-line bg-surface2/50 px-3 py-2 text-[11.5px] leading-relaxed text-muted">
+            يُنشئ الحساب بحالة نشطة ويضيفه إلى قائمة المستخدمين. المستخدم المسجّل بالهاتف يدخل للتطبيق بكود
+            التحقق المعتاد، وحساب البريد يدخل بكلمة المرور التي تحددها.
+          </p>
+          <Field label="الاسم *">
+            <input
+              className={inputCls}
+              value={addForm.name}
+              onChange={(event) => setAddForm({ ...addForm, name: event.target.value })}
+              placeholder="مثال: محمد أحمد"
+            />
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="رقم الهاتف" hint="مثال: 01012345678">
+              <input
+                className={inputCls}
+                dir="ltr"
+                inputMode="tel"
+                value={addForm.phone}
+                onChange={(event) => setAddForm({ ...addForm, phone: event.target.value })}
+              />
+            </Field>
+            <Field label="البريد الإلكتروني" hint="اختياري لحساب الهاتف">
+              <input
+                className={inputCls}
+                dir="ltr"
+                inputMode="email"
+                value={addForm.email}
+                onChange={(event) => setAddForm({ ...addForm, email: event.target.value })}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="الدور الأساسي *">
+              <select
+                className={inputCls}
+                value={addForm.role}
+                onChange={(event) => setAddForm({ ...addForm, role: event.target.value })}
+              >
+                {ROLE_VALUES.map((role) => (
+                  <option key={role} value={role}>
+                    {ROLE_LABELS[role] ?? role}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="كلمة المرور" hint="مطلوبة لحساب البريد فقط (8 أحرف على الأقل)">
+              <input
+                className={inputCls}
+                dir="ltr"
+                type="password"
+                autoComplete="new-password"
+                value={addForm.password}
+                onChange={(event) => setAddForm({ ...addForm, password: event.target.value })}
+              />
+            </Field>
+          </div>
+        </div>
       </Modal>
     </>
   );
@@ -1318,12 +1858,12 @@ function DocsSection({
             </thead>
             <tbody>
               {rows.map((doc) => {
-                const person = data.people[doc.captain_id];
+                const person = data.people[doc.user_id];
                 return (
                   <tr key={doc.id} className="border-b border-line/60">
                     <td className={tdCls}>
                       <div className="font-semibold text-ink">{person?.name ?? 'كابتن'}</div>
-                      <div className="text-[11px] text-muted" dir="ltr">{person?.phone ?? doc.captain_id.slice(0, 8)}</div>
+                      <div className="text-[11px] text-muted" dir="ltr">{person?.phone ?? doc.user_id.slice(0, 8)}</div>
                     </td>
                     <td className={tdCls}>
                       {TYPE_LABELS[doc.type] ?? doc.type}

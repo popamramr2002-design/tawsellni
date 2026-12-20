@@ -90,7 +90,7 @@ describe('صفحة المركبات', () => {
     expect((await screen.findAllByText('فان')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('موتوسيكل').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ملاكي').length).toBeGreaterThan(0);
-    expect(screen.getByText('3 من 3 مركبة — تُبنى من نطاقات الخدمات الحقيقية وإعدادات التطبيق')).toBeInTheDocument();
+    expect(screen.getByText('3 من 3 مركبة — كل مركبة مرة واحدة مع الخدمات التي تستخدمها')).toBeInTheDocument();
     // Legacy fare rows (سيدان) are not offered as services.
     expect(screen.queryByText('سيدان')).not.toBeInTheDocument();
     expect(screen.getAllByText('فان واسع للعائلات').length).toBeGreaterThan(0);
@@ -108,56 +108,14 @@ describe('صفحة المركبات', () => {
     expect(screen.getAllByText('فان').length).toBeGreaterThan(0);
   });
 
-  it('يحذف المركبة من كل الخدمات ويحدّث الإعدادات', async () => {
-    const user = userEvent.setup();
-    const mock = useSupabaseMock(makeMock());
+  it('لا تعرض إضافة أو حذف مركبة من الكتالوج — القرار من صفحة الخدمة', async () => {
+    useSupabaseMock(makeMock());
     renderPage(<VehiclesPage />);
     await screen.findAllByText('فان');
 
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
-    const row = rows.find((candidate) => {
-      const texts = candidate.textContent ?? '';
-      return texts.includes('فان') && texts.includes('شحن وطرود');
-    }) as HTMLElement;
-    expect(row).toBeTruthy();
-    await user.click(within(row).getByRole('button', { name: 'حذف' }));
-    await user.click(screen.getByRole('button', { name: 'تأكيد' }));
-
-    await waitFor(() => {
-      const updates = mock.calls.filter((call) => call.table === 'service_types' && call.action === 'update');
-      expect(updates.length).toBe(1);
-      expect((updates[0].payload as { variants: string[] }).variants).not.toContain('فان');
-    });
-    const settingsWrites = mock.calls.filter((call) => call.table === 'app_settings' && call.action === 'upsert');
-    expect(settingsWrites.length).toBe(3);
-  });
-
-  it('يخفي مركبة توصيل الركاب من التطبيق مع الحفاظ على بياناتها', async () => {
-    const user = userEvent.setup();
-    const mock = useSupabaseMock(makeMock());
-    renderPage(<VehiclesPage />);
-    await screen.findAllByText('موتوسيكل');
-
-    // The ride vehicle is toggled off, not removed from service_types.
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
-    const row = rows.find((candidate) => (candidate.textContent ?? '').includes('موتوسيكل')) as HTMLElement;
-    expect(row).toBeTruthy();
-    await user.click(within(row).getByRole('button', { name: 'حذف' }));
-    await user.click(screen.getByRole('button', { name: 'تأكيد' }));
-
-    await waitFor(() => {
-      const optionsUpserts = mock.calls.filter((call) => {
-        if (call.table !== 'app_settings' || call.action !== 'upsert') return false;
-        const payload = call.payload as { key?: string } | null;
-        return payload?.key === 'vehicle_options';
-      });
-      expect(optionsUpserts.length).toBe(1);
-      const value = (optionsUpserts[0].payload as { value: Record<string, { visible: boolean }> }).value;
-      expect(value['ride:scooter']?.visible).toBe(false);
-    });
-    // No service_types row is edited: the vehicle still exists in the service.
-    const updates = mock.calls.filter((call) => call.table === 'service_types' && call.action === 'update');
-    expect(updates).toHaveLength(0);
+    expect(screen.queryByRole('link', { name: '+ إضافة مركبة' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('تعديل المواصفات').length).toBeGreaterThan(0);
   });
 
   it('يعرض حالة فراغ عند عدم وجود مركبات', async () => {
@@ -176,34 +134,36 @@ describe('صفحة المركبات', () => {
     const seats = await screen.findByLabelText(/^عدد المقاعد/);
     await waitFor(() => expect(seats).toHaveValue('5'));
     await waitFor(() => expect(screen.getByLabelText(/^أقصى حمولة/)).toHaveValue('500'));
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: /داخل المدينة/ })).toBeChecked());
-    expect(screen.getByRole('checkbox', { name: /شحن وطرود — خارج المدينة/ })).toBeChecked();
+    expect(screen.getByRole('link', { name: /داخل المدينة/ })).toHaveAttribute(
+      'href',
+      '/services/detail?code=ride',
+    );
+    expect(screen.getByRole('link', { name: /شحن وطرود — خارج المدينة/ })).toHaveAttribute(
+      'href',
+      '/services/detail?code=ship',
+    );
     // Legacy rows never appear as an availability option.
-    expect(screen.queryByRole('checkbox', { name: /سيدان|سكوتر/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /سيدان|سكوتر/ })).not.toBeInTheDocument();
   });
 
-  it('يرفض الحفظ بلا خدمة واحدة', async () => {
-    const user = userEvent.setup();
-    search = `?name=${encodeURIComponent('فان')}`;
+  it('توجّه نموذج الإضافة إلى صفحة الخدمة', async () => {
     useSupabaseMock(makeMock());
     renderPage(<VehicleEditPage />);
-    await screen.findByLabelText(/^عدد المقاعد/);
 
-    await user.click(screen.getByRole('checkbox', { name: /داخل المدينة/ }));
-    await user.click(screen.getByRole('checkbox', { name: /شحن وطرود — خارج المدينة/ }));
-    await user.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);
-
-    expect(await screen.findByText('اختر خدمة واحدة على الأقل لتظهر فيها المركبة.')).toBeInTheDocument();
+    expect(await screen.findByText('المركبة تُضاف من الخدمة')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'فتح الخدمات' })).toHaveAttribute('href', '/services');
+    expect(screen.queryByLabelText(/^اسم المركبة/)).not.toBeInTheDocument();
   });
 
   it('يمنع أقصى حمولة أقل من الأدنى', async () => {
     const user = userEvent.setup();
+    search = `?name=${encodeURIComponent('فان')}`;
     useSupabaseMock(makeMock());
     renderPage(<VehicleEditPage />);
     await screen.findByLabelText(/^اسم المركبة/);
 
-    await user.type(screen.getByLabelText(/^اسم المركبة/), 'فان صغير');
     const max = screen.getByLabelText(/^أقصى حمولة/);
+    await waitFor(() => expect(max).toHaveValue('500'));
     await user.clear(max);
     await user.type(max, '0');
     await user.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);

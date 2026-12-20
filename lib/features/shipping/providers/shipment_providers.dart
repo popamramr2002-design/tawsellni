@@ -133,6 +133,7 @@ class ShipmentBookingState {
     this.floor = '',
     this.deliveryNotes = '',
     this.paymentChannel = ShipmentPaymentChannel.wallet,
+    this.declaredValue = 0,
   });
 
   final RidePlace from;
@@ -159,6 +160,9 @@ class ShipmentBookingState {
   /// Who pays for the freight (0054): the captain's wallet or the recipient.
   final ShipmentPaymentChannel paymentChannel;
 
+  /// Declared value of the goods (for insurance), separate from the delivery fee.
+  final double declaredValue;
+
   bool get hasRoute => !from.isEmpty && !to.isEmpty;
 
   bool get hasSchedule =>
@@ -183,6 +187,7 @@ class ShipmentBookingState {
     String? floor,
     String? deliveryNotes,
     ShipmentPaymentChannel? paymentChannel,
+    double? declaredValue,
   }) =>
       ShipmentBookingState(
         from: from ?? this.from,
@@ -207,6 +212,7 @@ class ShipmentBookingState {
         floor: floor ?? this.floor,
         deliveryNotes: deliveryNotes ?? this.deliveryNotes,
         paymentChannel: paymentChannel ?? this.paymentChannel,
+        declaredValue: declaredValue ?? this.declaredValue,
       );
 
   static const Object _sentinel = Object();
@@ -287,6 +293,9 @@ class ShipmentBookingController extends Notifier<ShipmentBookingState> {
 
   void setPaymentChannel(ShipmentPaymentChannel channel) =>
       state = state.copyWith(paymentChannel: channel);
+
+  void setDeclaredValue(double value) =>
+      state = state.copyWith(declaredValue: value < 0 ? 0 : value);
 
   void reset() => state = ShipmentBookingState(
         addOnKeys: ShipmentAddOnCatalog.defaultsFor(RideTier.intra),

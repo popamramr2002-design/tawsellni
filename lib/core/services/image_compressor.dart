@@ -5,16 +5,27 @@ import 'package:image_picker/image_picker.dart';
 // Web by default; native implementations replace it when dart:io is available.
 import 'image_compressor_web.dart' if (dart.library.io) 'image_compressor_io.dart' as impl;
 
-/// Compresses a picked image before upload (quality 70, max 1600px) on native,
-/// and returns the picked bytes unchanged on web where the browser already
-/// hands over a reasonably sized file.
-Future<Uint8List> compressForUpload(XFile file) => impl.compressImage(file);
+/// The bytes produced by [compressForUpload] together with the extension and
+/// mime type that actually describe those bytes. Keeping the three together
+/// prevents the "webp label on jpeg bytes" mismatch that the old split
+/// functions could produce on the compression-fallback path.
+class CompressedImage {
+  const CompressedImage({
+    required this.bytes,
+    required this.extension,
+    required this.mimeType,
+  });
 
-/// File extension to use for the uploaded bytes (webp on native, original on web).
-String imageExtension(XFile file) => impl.imageExtension(file);
+  final Uint8List bytes;
+  final String extension;
+  final String mimeType;
+}
 
-/// Mime type to use for the uploaded bytes.
-String imageMimeType(XFile file) => impl.imageMimeType(file);
+/// Compresses a picked image before upload. On native targets this re-encodes
+/// to WebP (stripping EXIF metadata in the process); on web the browser bytes
+/// are kept as-is. The returned [CompressedImage] always reports an
+/// extension/mime pair that matches [CompressedImage.bytes].
+Future<CompressedImage> compressForUpload(XFile file) => impl.compressImage(file);
 
 /// Maps a file extension to a mime type.
 String mimeTypeForExtension(String ext) {

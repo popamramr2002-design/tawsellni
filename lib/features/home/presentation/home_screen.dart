@@ -50,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
     ]);
     ref.invalidate(pricingRulesProvider);
     ref.read(platformServicesVersionProvider.notifier).state++;
+    ref.read(catalogRefreshTickProvider.notifier).state++;
   }
 
   @override
@@ -119,7 +120,7 @@ class HomeScreen extends ConsumerWidget {
               children: <Widget>[
                 Expanded(
                   child: AppCard(
-                    onTap: () => context.push(AppRoutes.ride),
+                    onTap: () => context.push(AppRoutes.rideIntra),
                     child: Row(
                       children: <Widget>[
                         Icon(Icons.trip_origin_rounded, color: AppColors.primary),
@@ -132,7 +133,7 @@ class HomeScreen extends ConsumerWidget {
                 AppSpacing.w8,
                 Expanded(
                   child: AppCard(
-                    onTap: () => context.push(AppRoutes.ride),
+                    onTap: () => context.push(AppRoutes.rideInter),
                     child: Row(
                       children: <Widget>[
                         Icon(Icons.place_rounded, color: AppColors.danger),
@@ -220,7 +221,9 @@ class HomeScreen extends ConsumerWidget {
 
   void _openService(BuildContext context, PlatformService service) {
     if (service.code == 'ride') {
-      context.push(AppRoutes.ride);
+      // «الركاب» opens «خارج المدينة»: that screen is the outside-city
+      // product (بين الأحياء / بين المحافظات) and shows its own vehicle list.
+      context.push(AppRoutes.rideInter);
     } else if (service.code == 'ship') {
       context.push(AppRoutes.ship);
     } else if (service.code == 'delivery_agent') {

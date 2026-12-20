@@ -1,24 +1,17 @@
 import 'package:flutter/foundation.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app_logger.dart';
 
-/// Sentry wiring without the SDK dependency (F7 / DEBT-037).
+/// Sentry wiring (F7 / DEBT-037).
 ///
-/// The project has no DSN yet, and adding `sentry_flutter` before there is a
-/// project to send to would add a native dependency plus a startup path that
-/// nobody can verify. Everything that does not need the package lives here — the
-/// DSN comes from `--dart-define=SENTRY_DSN=…`, sample rates follow the build
-/// mode, and [beforeSend] scrubs PII before any event leaves the device.
-///
-/// When the DSN exists, the SDK init is three lines:
-/// `await SentryFlutter.init((o) { o.dsn = SentryConfig.dsn;
-/// o.tracesSampleRate = SentryConfig.tracesSampleRate;
-/// o.beforeSend = (e, h) => SentryConfig.beforeSend(e.toJson(), h) as …; });`
-/// with an adapter implementing [SentryTransport]. No call site changes.
+/// The DSN comes from `--dart-define=SENTRY_DSN=…`. When it is empty the app
+/// stays on the no-op transport so demo builds and tests never try to send
+/// events. When it is set, `initSentry` calls `SentryFlutter.init` with the
+/// sample rates and PII scrubber below, and returns a live transport.
 class SentryConfig {
   SentryConfig._();
 
-  /// Empty in this repository until the DSN is provided (DEBT-037).
   static const String dsn = String.fromEnvironment('SENTRY_DSN');
 
   static bool get enabled => dsn.trim().isNotEmpty;
@@ -29,7 +22,8 @@ class SentryConfig {
   /// Screenshots can show a rider's home address, a phone number or a PIN.
   static const bool attachScreenshot = false;
 
-  /// Applied to the event map before it is sent: same scrubber as the logger.
+  /// Map-based scrubber used by tests and by callers that build event maps.
+  /// Applied to the event before it is sent: same scrubber as the logger.
   static Map<String, Object?> beforeSend(Map<String, Object?> event) {
     final Map<String, Object?> cleaned =
         Map<String, Object?>.from(PiiScrubber.scrubValue(event)! as Map);
@@ -38,6 +32,21 @@ class SentryConfig {
       'release_mode': kReleaseMode,
     };
     return cleaned;
+  }
+
+  /// SDK callback adapter: scrubs a [SentryEvent] in place and returns it.
+  static SentryEvent? beforeSendEvent(SentryEvent event, Hint hint) {
+    if (event.message != null) {
+      event.message = SentryMessage(PiiScrubber.scrub(event.message!.formatted));
+    }
+    for (final SentryException ex in event.exceptions ?? <SentryException>[]) {
+      if (ex.value != null) ex.value = PiiScrubber.scrub(ex.value!);
+    }
+    event.tags = <String, String>{
+      ...?event.tags,
+      'release_mode': kReleaseMode.toString(),
+    };
+    return event;
   }
 }
 
@@ -54,16 +63,49 @@ class NoopSentryTransport implements SentryTransport {
   void capture(Object error, StackTrace stack, {Map<String, Object?>? context}) {}
 }
 
+class SentryTransportImpl implements SentryTransport {
+  const SentryTransportImpl();
+
+  @override
+  void capture(Object error, StackTrace stack, {Map<String, Object?>? context}) {
+    Sentry.captureException(error, stackTrace: stack, withScope: (scope) {
+      if (context != null) {
+        for (final MapEntry<String, Object?> entry in context.entries) {
+          scope.setExtra(entry.key, entry.value);
+        }
+      }
+    });
+  }
+}
+
 /// Initialises the reporter only when a DSN exists; returns whether it is live.
-SentryTransport initSentry({SentryTransport? transport}) {
+Future<SentryTransport> initSentry({SentryTransport? transport}) async {
   if (!SentryConfig.enabled) {
     AppLogger.instance.info('sentry_disabled_no_dsn');
     return const NoopSentryTransport();
   }
-  final SentryTransport live = transport ?? const NoopSentryTransport();
+  await SentryFlutter.init((options) {
+    options.dsn = SentryConfig.dsn;
+    options.tracesSampleRate = SentryConfig.tracesSampleRate;
+    options.attachScreenshot = SentryConfig.attachScreenshot;
+    options.beforeSend = SentryConfig.beforeSendEvent;
+  });
   AppLogger.instance.info(
     'sentry_enabled',
     data: <String, Object?>{'traces': SentryConfig.tracesSampleRate},
   );
-  return live;
+  return transport ?? const SentryTransportImpl();
+}
+
+// Keep the old signature's Map-based helper for any callers/tests.
+extension SentryConfigLegacy on SentryConfig {
+  static Map<String, Object?> beforeSendMap(Map<String, Object?> event) {
+    final Map<String, Object?> cleaned =
+        Map<String, Object?>.from(PiiScrubber.scrubValue(event)! as Map);
+    cleaned['tags'] = <String, Object?>{
+      ...?(cleaned['tags'] as Map?)?.cast<String, Object?>(),
+      'release_mode': kReleaseMode,
+    };
+    return cleaned;
+  }
 }

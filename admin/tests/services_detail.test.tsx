@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import ServiceDetailPage from '@/app/services/detail/page';
 import ServicesPage from '@/app/services/page';
-import { createSupabaseMock } from './mock-supabase';
+import { createSupabaseMock, type QueryRecord } from './mock-supabase';
 import { renderPage, useSupabaseMock } from './harness';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(''),
-  usePathname: () => '/services',
+  useSearchParams: () => new URLSearchParams('code=ride'),
+  usePathname: () => '/services/detail',
 }));
 vi.mock('@/lib/supabase', () => ({
   getSupabase: () => globalThis.__supabaseMock?.client ?? null,
@@ -71,7 +72,7 @@ const types = [
   },
 ];
 
-const settings = (record: { filters: { column: string; value: unknown }[] }) => {
+const settings = (record: QueryRecord) => {
   const key = record.filters.find((filter) => filter.column === 'key')?.value;
   if (key === 'vehicle_details') {
     return {
@@ -112,48 +113,45 @@ const mock = () =>
     },
   });
 
-const openDetails = async (user: ReturnType<typeof userEvent.setup>) => {
-  await screen.findAllByText('توصيل الركاب');
-  await user.click(screen.getByRole('button', { name: 'تفاصيل توصيل الركاب' }));
-  return screen.findByRole('dialog', { name: 'تفاصيل: توصيل الركاب' });
+const openOutside = async (user: ReturnType<typeof userEvent.setup>) => {
+  await screen.findByRole('heading', { name: 'داخل المدينة' });
+  await user.click(screen.getByRole('tab', { name: /خارج المدينة/ }));
+  return screen.findByRole('heading', { name: 'خارج المدينة' });
 };
 
-describe('تفاصيل الخدمة — نطاقات داخل وخارج المدينة', () => {
+describe('مساحة الخدمة — المركبات والتسعير', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('يعرض داخل المدينة وخارج المدينة كمجالين منفصلين، والموتوسيكل في الاثنين', async () => {
+  it('تعرض النطاق وأسعاره ومركباته في تبويب واحد', async () => {
     const user = userEvent.setup();
     useSupabaseMock(mock());
-    renderPage(<ServicesPage />);
-    const dialog = await openDetails(user);
+    renderPage(<ServiceDetailPage />);
 
-    expect(within(dialog).getByRole('heading', { name: 'داخل المدينة' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('heading', { name: 'خارج المدينة' })).toBeInTheDocument();
-    // The motorbike is listed once inside and once outside.
-    expect(within(dialog).getAllByText('موتوسيكل')).toHaveLength(2);
-    expect(within(dialog).getByRole('switch', { name: 'إظهار موتوسيكل في داخل المدينة' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('switch', { name: 'إظهار موتوسيكل في خارج المدينة' })).toBeInTheDocument();
-    // The fare of each scope is editable on its own row.
-    expect(within(dialog).getByLabelText('داخل المدينة — base_fare')).toHaveValue('10');
-    expect(within(dialog).getByLabelText('خارج المدينة — base_fare')).toHaveValue('30');
-    // No card-level switches that do nothing here.
-    expect(within(dialog).queryByRole('switch', { name: 'ظاهرة في التطبيق' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'داخل المدينة' })).toBeInTheDocument();
+    expect(screen.getByLabelText('داخل المدينة — base_fare')).toHaveValue('10');
+    expect(screen.getByRole('switch', { name: 'إظهار موتوسيكل في داخل المدينة' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /ظاهرة في التطبيق/ })).toBeInTheDocument();
+    expect(screen.getByText('المركبات داخل «داخل المدينة» وتسعيرها')).toBeInTheDocument();
+
+    const outside = await openOutside(user);
+    expect(outside).toBeInTheDocument();
+    expect(screen.getByLabelText('خارج المدينة — base_fare')).toHaveValue('30');
+    expect(screen.getAllByText('فان').length).toBeGreaterThan(0);
   });
 
   it('إخفاء الموتوسيكل داخل المدينة لا يخفيه خارج المدينة', async () => {
     const user = userEvent.setup();
     const mockInstance = useSupabaseMock(mock());
-    renderPage(<ServicesPage />);
-    const dialog = await openDetails(user);
+    renderPage(<ServiceDetailPage />);
 
-    await user.click(within(dialog).getByRole('switch', { name: 'إظهار موتوسيكل في داخل المدينة' }));
-    const rate = within(dialog).getByLabelText('سعر الساعة لـ موتوسيكل في داخل المدينة');
+    await screen.findByRole('heading', { name: 'داخل المدينة' });
+    await user.click(screen.getByRole('switch', { name: 'إظهار موتوسيكل في داخل المدينة' }));
+    const rate = screen.getByLabelText('سعر الساعة لـ موتوسيكل في داخل المدينة');
     await user.clear(rate);
     await user.type(rate, '85');
-
-    await user.click(within(dialog).getByRole('button', { name: 'حفظ التغييرات' }));
+    await user.click(screen.getByRole('button', { name: 'حفظ التغييرات' }));
 
     await waitFor(() => {
       const upserts = mockInstance.calls.filter(
@@ -166,18 +164,17 @@ describe('تفاصيل الخدمة — نطاقات داخل وخارج الم�
       expect(value['inside_city:موتوسيكل']).toEqual({ visible: false, hourly_rate: 85 });
       expect(value['intercity:موتوسيكل']).toEqual({ visible: true, hourly_rate: 0 });
     });
-    expect(screen.queryByRole('dialog', { name: 'تفاصيل: توصيل الركاب' })).not.toBeInTheDocument();
   });
 
   it('إضافة مركبة إلى خارج المدينة تكتب variants على صف خارج المدينة فقط', async () => {
     const user = userEvent.setup();
     const mockInstance = useSupabaseMock(mock());
-    renderPage(<ServicesPage />);
-    const dialog = await openDetails(user);
+    renderPage(<ServiceDetailPage />);
 
-    await user.type(within(dialog).getByLabelText('مركبة جديدة في خارج المدينة'), 'أتوبيس');
-    await user.click(within(dialog).getByRole('button', { name: 'إضافة إلى خارج المدينة' }));
-    await user.click(within(dialog).getByRole('button', { name: 'حفظ التغييرات' }));
+    await openOutside(user);
+    await user.type(screen.getByLabelText('مركبة جديدة في خارج المدينة'), 'أتوبيس');
+    await user.click(screen.getByRole('button', { name: 'إضافة إلى خارج المدينة' }));
+    await user.click(screen.getByRole('button', { name: 'حفظ التغييرات' }));
 
     await waitFor(() => {
       const updates = mockInstance.calls.filter(
@@ -192,11 +189,11 @@ describe('تفاصيل الخدمة — نطاقات داخل وخارج الم�
   it('حذف مركبة من داخل المدينة لا يمسّ قائمة خارج المدينة', async () => {
     const user = userEvent.setup();
     const mockInstance = useSupabaseMock(mock());
-    renderPage(<ServicesPage />);
-    const dialog = await openDetails(user);
+    renderPage(<ServiceDetailPage />);
 
-    await user.click(within(dialog).getByRole('button', { name: 'حذف ملاكي من داخل المدينة' }));
-    await user.click(within(dialog).getByRole('button', { name: 'حفظ التغييرات' }));
+    await screen.findByRole('heading', { name: 'داخل المدينة' });
+    await user.click(screen.getByRole('button', { name: 'حذف ملاكي من داخل المدينة' }));
+    await user.click(screen.getByRole('button', { name: 'حفظ التغييرات' }));
 
     await waitFor(() => {
       const updates = mockInstance.calls.filter(
@@ -208,12 +205,16 @@ describe('تفاصيل الخدمة — نطاقات داخل وخارج الم�
     });
   });
 
-  it('يعرض ملخص النطاقات والمركبات لكل خدمة في القائمة', async () => {
+  it('يعرض ملخص النطاقات والمركبات لكل خدمة في قائمة الخدمات', async () => {
     useSupabaseMock(mock());
     renderPage(<ServicesPage />);
     await screen.findAllByText('توصيل الركاب');
     expect(screen.getAllByText('داخل المدينة').length).toBeGreaterThan(0);
     expect(screen.getAllByText('خارج المدينة').length).toBeGreaterThan(0);
     expect(screen.getAllByText('2/2 مركبة')).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'إدارة توصيل الركاب' })).toHaveAttribute(
+      'href',
+      '/services/detail?code=ride',
+    );
   });
 });

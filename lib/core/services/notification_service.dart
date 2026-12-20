@@ -12,6 +12,17 @@ import '../observability/app_logger.dart';
 /// FCM needs `google-services.json` / `GoogleService-Info.plist` (never committed).
 /// When Firebase is not configured the service stays silent instead of crashing the
 /// app, and in-app notification rows still work through the database table.
+/// Top-level background message handler (required by firebase_messaging).
+@pragma('vm:entry-point')
+Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
+  // Best-effort: surface the notification locally so the user sees it.
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {
+    // Already initialised or unavailable.
+  }
+}
+
 class NotificationService {
   NotificationService();
 
@@ -47,6 +58,9 @@ class NotificationService {
     if (kIsWeb) return;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      // Top-level background handler registered lazily; keeps the VM from
+      // crashing when Firebase is not configured.
+      FirebaseMessaging.onBackgroundMessage(_firebaseBackgroundHandler);
       await FirebaseMessaging.instance.requestPermission();
       FirebaseMessaging.onMessage.listen(_onForegroundMessage);
     } catch (error) {

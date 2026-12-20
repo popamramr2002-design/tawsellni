@@ -98,6 +98,7 @@ class _RiderHomeScreenState extends ConsumerState<RiderHomeScreen> {
       PlatformServicesCatalog.applyRemote(),
       MarketZones.applyRemote(),
     ]);
+    ref.read(catalogRefreshTickProvider.notifier).state++;
     if (mounted) setState(() {});
   }
 

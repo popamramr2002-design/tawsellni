@@ -27,9 +27,6 @@ class RideVehicle {
   final double baseFare;
   final double perKm;
   final int etaMinutes;
-
-  /// Key in `app_settings.vehicle_options` used by the admin show/hide switch.
-  String get adminKey => 'ride:$key';
 }
 
 class RideVehicleCatalog {
@@ -94,6 +91,9 @@ class RideVehicleCatalog {
                 icon: Icons.directions_car_rounded,
               ),
       ];
+
+  /// Every vehicle the catalog knows, keyed by `vehicles.type` value.
+  static Map<String, RideVehicle> get all => _all;
 
   static RideVehicle? byKey(String key) => _all[key];
 }

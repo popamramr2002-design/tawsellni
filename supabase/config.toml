@@ -24,6 +24,9 @@ verify_jwt = false
 [functions.verify-otp]
 verify_jwt = false
 
+[functions.health]
+verify_jwt = false
+
 [auth]
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3100", "http://localhost:3000"]

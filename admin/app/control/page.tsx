@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { writeSetting } from '@/lib/settings';
+import { RIDE_VEHICLE_KEYS, RIDE_VEHICLE_LABELS } from '@/lib/catalogue';
 import { FEATURE_FLAGS, type FlagMeta } from '@/lib/constants';
 import { Badge, EmptyState, Panel, Tabs, Toggle, cx } from '@/components/kit';
 import { Icon } from '@/components/icons';
@@ -45,8 +46,6 @@ const PHASES = [
     icon: 'flag' as const,
   },
 ];
-
-const RIDE_VEHICLE_KEYS = ['ride:scooter', 'ride:private', 'ride:tricycle', 'ride:van', 'ride:bus'];
 
 const SERVICE_ICONS: Record<string, string> = {
   scooter: '🛵',
@@ -193,10 +192,23 @@ export default function ControlPage() {
         }
       }
       for (const key of RIDE_VEHICLE_KEYS) {
+        const short = key.slice('ride:'.length);
+        const visible = next === 'expansion' ? true : short === 'scooter';
         nextOptions[key] = {
-          visible: next === 'expansion' ? true : key === 'ride:scooter',
+          visible,
           hourly_rate: Number(nextOptions[key]?.hourly_rate ?? 0),
         };
+        // The app reads the scope flag (`inside_city:موتوسيكل` …) first, so
+        // the phase switch must update it together with `ride:<key>`.
+        const label = RIDE_VEHICLE_LABELS[short];
+        if (!label) continue;
+        for (const scope of ['inside_city', 'intercity']) {
+          const scopeKey = `${scope}:${label}`;
+          nextOptions[scopeKey] = {
+            visible,
+            hourly_rate: Number(nextOptions[scopeKey]?.hourly_rate ?? 0),
+          };
+        }
       }
       await writeSetting('vehicle_options', nextOptions);
       await writeSetting('launch_phase', next);
@@ -230,26 +242,6 @@ export default function ControlPage() {
     } finally {
       setBusy(false);
     }
-  };
-
-  const toggleService = async (row: ServiceRow) => {
-    const sb = getSupabase();
-    if (!sb) return;
-    const next = !row.active;
-    setServices((current) => current.map((item) => (item.id === row.id ? { ...item, active: next } : item)));
-    const { error } = await sb
-      .from('services')
-      .update({ active: next, updated_at: new Date().toISOString() })
-      .eq('id', row.id);
-    if (error) {
-      setServices((current) => current.map((item) => (item.id === row.id ? { ...item, active: row.active } : item)));
-      setMessage({ tone: 'error', text: `تعذّر تحديث «${row.name_ar}»: ${error.message}` });
-      return;
-    }
-    setMessage({
-      tone: 'ok',
-      text: next ? `تم تفعيل «${row.name_ar}» — يظهر في شاشة الراكب.` : `تم تعطيل «${row.name_ar}» — يظهر كـ«قريبًا».`,
-    });
   };
 
   const saveGeneral = async () => {
@@ -302,45 +294,14 @@ export default function ControlPage() {
 
       {serviceTab === 'ride' ? (
         <>
-          <Panel title="خدمات توصيل الركاب" description="تفعيل أو تعطيل خدمة توصيل الركاب والخدمات المرتبطة بها.">
-            <table>
-              <thead>
-                <tr>
-                  <th>الخدمة</th>
-                  <th>الكود</th>
-                  <th>الترتيب</th>
-                  <th>الحالة</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {services
-                  .filter((service) => RIDE_SERVICE_CODES.includes(service.code))
-                  .map((service) => (
-                    <tr key={service.id}>
-                      <td style={{ fontWeight: 600 }}>{service.name_ar}</td>
-                      <td style={{ direction: 'ltr', fontFamily: 'monospace', fontSize: 11 }}>{service.code}</td>
-                      <td>{service.sort_order}</td>
-                      <td>{service.active ? <Badge tone="ok">مفعّلة</Badge> : <Badge tone="warn">معطّلة</Badge>}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className={service.active ? 'ghost small' : 'small'}
-                          disabled={busy}
-                          onClick={() => void toggleService(service)}
-                        >
-                          {service.active ? 'تعطيل' : 'تفعيل'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-            {services.filter((s) => RIDE_SERVICE_CODES.includes(s.code)).length === 0 ? (
-              <p style={{ fontSize: 12, color: 'var(--muted)' }}>لا توجد خدمات توصيل ركاب في الجدول.</p>
-            ) : null}
+          <Panel title="إظهار الخدمات والمركبات" description="تُدار من صفحة الخدمة فقط، حتى يكون القرار من مكان واحد.">
+            <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
+              افتح "/services" لتفعيل أو إخفاء خدمة أو نطاق أو مركبة. مركز التحكم لا يكرّر هذا القرار.
+            </p>
+            <div style={{ marginTop: 10 }}>
+              <a href="/services" className="small">فتح صفحة الخدمات ←</a>
+            </div>
           </Panel>
-
         </>
       ) : null}
 

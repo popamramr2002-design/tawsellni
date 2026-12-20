@@ -373,6 +373,7 @@ class Shipment {
     this.vehicleLabel = '',
     this.paymentMethod = 'cash',
     this.price = 0,
+    this.declaredValue = 0,
     this.serviceFee = 0,
     this.addOnKeys = const <String>[],
     this.carrier,
@@ -412,6 +413,7 @@ class Shipment {
   final String vehicleLabel;
   final String paymentMethod;
   final double price;
+  final double declaredValue;
   final double serviceFee;
   final List<String> addOnKeys;
   final ShipmentCarrier? carrier;

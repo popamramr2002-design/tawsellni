@@ -81,6 +81,7 @@ rls as (
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'
+     and c.relname <> 'spatial_ref_sys'
 ),
 -- The six functions the app calls by name.
 rpc_expected(fname) as (
@@ -163,9 +164,14 @@ checks(n, category, item, expected, actual, status) as (
            || case when tbl = 'otp_requests'
                    then ' (intentional: only the service role writes OTP rows;'
                         || ' no policy = no anon/authenticated access)'
+                   when tbl in ('idempotency_keys', 'user_two_factor')
+                   then ' (intentional: service-role only; no anon/authenticated policy)'
+                   when tbl = 'spatial_ref_sys'
+                   then ' (PostGIS system table; RLS not applicable)'
                    else '' end,
          case when enabled and n_pol > 0 then 'OK'
-              when tbl = 'otp_requests' then 'WARN'
+              when tbl in ('otp_requests', 'idempotency_keys', 'user_two_factor') then 'WARN'
+              when tbl = 'spatial_ref_sys' then 'WARN'
               else 'MISSING' end
     from rls
 
@@ -197,8 +203,8 @@ checks(n, category, item, expected, actual, status) as (
          m.trg_tables, 'OK' from m
 
   -- --------------------------------------------------------------- 7 seed data
-  union all select 70, '7. seed', 'services', '4', m.n_services::text,
-         case when m.n_services = 4 then 'OK' else 'MISSING' end from m
+  union all select 70, '7. seed', 'services', '5', m.n_services::text,
+         case when m.n_services = 5 then 'OK' else 'MISSING' end from m
   union all select 71, '7. seed', 'payment_methods', '15', m.n_payment_methods::text,
          case when m.n_payment_methods = 15 then 'OK' else 'MISSING' end from m
   union all select 72, '7. seed', 'governorates', '9', m.n_governorates::text,

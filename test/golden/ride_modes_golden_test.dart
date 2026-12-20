@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
 import 'package:tawsellni/features/rides/providers/ride_providers.dart';
+import 'package:tawsellni/core/logic/tier_detector.dart';
 
 import '../support/ride_harness.dart';
 import 'golden_harness.dart';

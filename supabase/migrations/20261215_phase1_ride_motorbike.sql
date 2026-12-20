@@ -41,10 +41,10 @@ values (
   'vehicle_options',
   jsonb_build_object(
     'ride:scooter',  jsonb_build_object('visible', true,  'hourly_rate', 0),
-    'ride:private',  jsonb_build_object('visible', false, 'hourly_rate', 0),
-    'ride:tricycle', jsonb_build_object('visible', false, 'hourly_rate', 0),
-    'ride:van',      jsonb_build_object('visible', false, 'hourly_rate', 0),
-    'ride:bus',      jsonb_build_object('visible', false, 'hourly_rate', 0)
+    'ride:private',  jsonb_build_object('visible', true,  'hourly_rate', 0),
+    'ride:tricycle', jsonb_build_object('visible', true, 'hourly_rate', 0),
+    'ride:van',      jsonb_build_object('visible', true, 'hourly_rate', 0),
+    'ride:bus',      jsonb_build_object('visible', true, 'hourly_rate', 0)
   )
 )
 on conflict (key) do update

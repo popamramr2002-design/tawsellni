@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import catalog from '../../../shared/service_art_catalog.json';
+import { CatalogTabs } from '@/components/catalog-tabs';
 import { getSupabase, isConfigured } from '@/lib/supabase';
 import { Notice, PageHead } from '@/components/ui';
 
@@ -22,33 +23,13 @@ type CatalogTab = {
   variantSources: string[];
   baseWhenNoVariants: boolean;
   opensMarket: boolean;
-  // Each tab ranks only the labels it shows, so the map is partial.
   rank: Record<string, number | undefined>;
 };
 
 type Catalog = { tabs: CatalogTab[]; icons: { name: string; label: string; glyph: string }[] };
-
 type Entry = { key: string; label: string; group: string };
 type Art = { image: string; icon: string };
-type Card = { key: string; label: string };
 
-/** Rider-facing description and load limits, shared by app and dashboard. */
-type Detail = {
-  description: string;
-  minWeight: string;
-  maxWeight: string;
-  seats: string;
-  note: string;
-};
-
-const EMPTY_DETAIL: Detail = { description: '', minWeight: '', maxWeight: '', seats: '', note: '' };
-
-/**
- * The tabs, the vehicles under each one and the icon list live in
- * `shared/service_art_catalog.json`, the same file the Flutter app loads, so the
- * keys saved here are exactly `inside_city` / `intercity:ملاكي` / `pickup` …
- * the app looks up.
- */
 const CATALOG = catalog as Catalog;
 
 const ICON_CHOICES: { value: string; label: string; glyph: string }[] = [
@@ -57,9 +38,9 @@ const ICON_CHOICES: { value: string; label: string; glyph: string }[] = [
 ];
 
 /** Same candidates, label de-duplication and order the app applies. */
-function tabCards(tab: CatalogTab, byCode: Map<string, Service>, base: Service): Card[] {
+function tabCards(tab: CatalogTab, byCode: Map<string, Service>, base: Service) {
   const seen = new Set<string>();
-  const cards: Card[] = [];
+  const cards: { key: string; label: string }[] = [];
   const add = (key: string, label: string) => {
     if (seen.has(label)) return;
     seen.add(label);
@@ -83,7 +64,7 @@ function tabCards(tab: CatalogTab, byCode: Map<string, Service>, base: Service):
   return cards;
 }
 
-/** Vehicles of the `/ride` passenger booking screen (keys `ride:<vehicle key>`). */
+/** The passenger booking screen's vehicle cards (`ride:<vehicle>`). */
 const RIDE_VEHICLES: Entry[] = [
   { key: 'ride:scooter', label: 'موتوسيكل', group: 'مركبات توصيل الركاب' },
   { key: 'ride:private', label: 'ملاكي', group: 'مركبات توصيل الركاب' },
@@ -109,11 +90,14 @@ function buildEntries(services: Service[]): Entry[] {
   return [...entries, ...RIDE_VEHICLES];
 }
 
+/**
+ * Artwork only. Visibility, hourly rates and vehicle details belong to the
+ * service workspace and the vehicle catalogue, so this page cannot overwrite a
+ * show/hide decision by accident.
+ */
 export default function ServiceArtPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [arts, setArts] = useState<Record<string, Art>>({});
-  const [options, setOptions] = useState<Record<string, { visible: boolean; hourlyRate: string }>>({});
-  const [details, setDetails] = useState<Record<string, Detail>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -132,11 +116,9 @@ export default function ServiceArtPage() {
       return;
     }
     setLoading(true);
-    const [services, settings, vehicleRows, detailRows] = await Promise.all([
+    const [services, settings] = await Promise.all([
       sb.from('service_types').select('code,name,icon,variants,sort_order').order('sort_order'),
       sb.from('app_settings').select('value').eq('key', 'service_art').maybeSingle(),
-      sb.from('app_settings').select('value').eq('key', 'vehicle_options').maybeSingle(),
-      sb.from('app_settings').select('value').eq('key', 'vehicle_details').maybeSingle(),
     ]);
 
     if (services.error) {
@@ -163,35 +145,6 @@ export default function ServiceArtPage() {
       setArts(parsed);
     }
 
-    const rawOptions = (vehicleRows.data?.value ?? {}) as Record<
-      string,
-      { visible?: boolean; hourly_rate?: number }
-    >;
-    const parsedOptions: Record<string, { visible: boolean; hourlyRate: string }> = {};
-    for (const [key, value] of Object.entries(rawOptions)) {
-      parsedOptions[key] = {
-        visible: value?.visible !== false,
-        hourlyRate: value?.hourly_rate ? String(value.hourly_rate) : '',
-      };
-    }
-    setOptions(parsedOptions);
-
-    const rawDetails = (detailRows.data?.value ?? {}) as Record<
-      string,
-      { description?: string; min_weight_kg?: number; max_weight_kg?: number; seats?: number; note?: string }
-    >;
-    const parsedDetails: Record<string, Detail> = {};
-    for (const [key, value] of Object.entries(rawDetails)) {
-      parsedDetails[key] = {
-        description: value?.description ?? '',
-        minWeight: value?.min_weight_kg ? String(value.min_weight_kg) : '',
-        maxWeight: value?.max_weight_kg ? String(value.max_weight_kg) : '',
-        seats: value?.seats ? String(value.seats) : '',
-        note: value?.note ?? '',
-      };
-    }
-    setDetails(parsedDetails);
-
     setEntries(buildEntries((services.data ?? []) as Service[]));
     setLoading(false);
   }, []);
@@ -209,13 +162,6 @@ export default function ServiceArtPage() {
   }, [entries]);
 
   const artOf = (entry: Entry): Art => arts[entry.key] ?? { image: '', icon: '' };
-  const optionOf = (entry: Entry) => options[entry.key] ?? { visible: true, hourlyRate: '' };
-  const detailOf = (entry: Entry): Detail => details[entry.key] ?? EMPTY_DETAIL;
-  const patchDetail = (entry: Entry, changes: Partial<Detail>) =>
-    setDetails((prev) => ({
-      ...prev,
-      [entry.key]: { ...(prev[entry.key] ?? EMPTY_DETAIL), ...changes },
-    }));
 
   const patch = (entry: Entry, changes: Partial<Art>) => {
     setArts((prev) => ({
@@ -247,36 +193,6 @@ export default function ServiceArtPage() {
   const save = async () => {
     const sb = getSupabase();
     if (!sb) return;
-    const vehicleValue: Record<string, { visible: boolean; hourly_rate: number }> = {};
-    for (const [key, option] of Object.entries(options)) {
-      const rate = Number(option.hourlyRate || 0);
-      if (option.visible && rate <= 0) continue;
-      vehicleValue[key] = { visible: option.visible, hourly_rate: rate > 0 ? rate : 0 };
-    }
-
-    const detailValue: Record<string, Record<string, string | number>> = {};
-    for (const [key, detail] of Object.entries(details)) {
-      const entry = { description: detail.description.trim(), note: detail.note.trim() };
-      const minWeight = Number(detail.minWeight || 0);
-      const maxWeight = Number(detail.maxWeight || 0);
-      const seats = Number(detail.seats || 0);
-      if (maxWeight > 0 && minWeight > maxWeight) {
-        setMessage({
-          tone: 'error',
-          text: 'أقل وزن لا يمكن أن يكون أكبر من أقصى وزن — راجع قيمة المركبة قبل الحفظ.',
-        });
-        return;
-      }
-      if (!entry.description && !entry.note && maxWeight <= 0 && seats <= 0) continue;
-      detailValue[key] = {
-        description: entry.description,
-        min_weight_kg: minWeight,
-        max_weight_kg: maxWeight,
-        seats,
-        note: entry.note,
-      };
-    }
-
     const value: Record<string, Art> = {};
     for (const [key, art] of Object.entries(arts)) {
       const image = art.image.trim();
@@ -293,44 +209,30 @@ export default function ServiceArtPage() {
     }
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
-    const [artSave, optionSave, detailSave] = await Promise.all([
-      sb.from('app_settings').upsert({
-        key: 'service_art',
-        value,
-        updated_at: new Date().toISOString(),
-        updated_by: auth.user?.id ?? null,
-      }),
-      sb.from('app_settings').upsert({
-        key: 'vehicle_options',
-        value: vehicleValue,
-        updated_at: new Date().toISOString(),
-        updated_by: auth.user?.id ?? null,
-      }),
-      sb.from('app_settings').upsert({
-        key: 'vehicle_details',
-        value: detailValue,
-        updated_at: new Date().toISOString(),
-        updated_by: auth.user?.id ?? null,
-      }),
-    ]);
+    const { error } = await sb.from('app_settings').upsert({
+      key: 'service_art',
+      value,
+      updated_at: new Date().toISOString(),
+      updated_by: auth.user?.id ?? null,
+    });
     setBusy(false);
-    const error = artSave.error ?? optionSave.error ?? detailSave.error;
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
       return;
     }
     setMessage({
       tone: 'ok',
-      text: 'تم الحفظ. يجلب التطبيق التغييرات عند التشغيل التالي أو فور سحب الشاشة الرئيسية للتحديث.',
+      text: 'تم حفظ الصور والأيقونات. لا تتغيّر حالة ظهور أي خدمة أو مركبة من هذه الصفحة.',
     });
   };
 
   return (
     <>
       <PageHead
-        title="المركبات: الصور والتفاصيل والأسعار"
-        subtitle="لكل تبويب وكل مركبة: الصورة أو الأيقونة، إظهارها للراكب، سعر الساعة، ووصف المركبة مع أقل وأقصى وزن وعدد الركاب. يقرأ التطبيق هذه القيم نفسها عند اختيار الراكب للمركبة، فما تراه هنا هو ما يراه الراكب بالحرف."
+        title="مظهر الخدمات"
+        subtitle="صور وأيقونات بطاقات الخدمات والمركبات فقط. الإظهار والإخفاء والأسعار تُدار من صفحة الخدمة."
       />
+      <CatalogTabs />
       {!isConfigured() ? (
         <Notice tone="warn">
           أضف <code>NEXT_PUBLIC_SUPABASE_URL</code> و<code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> في{' '}
@@ -356,7 +258,7 @@ export default function ServiceArtPage() {
                 style={{
                   display: 'grid',
                   gap: 14,
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
                 }}
               >
                 {groupEntries.map((entry) => {
@@ -437,115 +339,9 @@ export default function ServiceArtPage() {
                         ) : null}
                       </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          gap: 12,
-                          alignItems: 'center',
-                          marginTop: 10,
-                          flexWrap: 'wrap',
-                        }}
-                      >
-                        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
-                          <input
-                            type="checkbox"
-                            checked={optionOf(entry).visible}
-                            onChange={(e) =>
-                              setOptions((prev) => ({
-                                ...prev,
-                                [entry.key]: { ...optionOf(entry), visible: e.target.checked },
-                              }))
-                            }
-                          />
-                          متاحة للطلب (إظهار / إخفاء)
-                        </label>
-                        <div className="field" style={{ margin: 0, minWidth: 150 }}>
-                          <label>سعر الساعة (ج.م)</label>
-                          <input
-                            type="number"
-                            min={0}
-                            placeholder="مثال: 180"
-                            value={optionOf(entry).hourlyRate}
-                            onChange={(e) =>
-                              setOptions((prev) => ({
-                                ...prev,
-                                [entry.key]: { ...optionOf(entry), hourlyRate: e.target.value },
-                              }))
-                            }
-                          />
-                        </div>
-                      </div>
-                      <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
-                        سعر الساعة يُطبّق عندما يختار الراكب «أكثر من وجهة» لهذه المركبة.
-                      </div>
-
-                      <div
-                        style={{
-                          borderTop: '1px dashed #dbe6ef',
-                          marginTop: 12,
-                          paddingTop: 12,
-                          display: 'grid',
-                          gap: 10,
-                        }}
-                      >
-                        <strong style={{ fontSize: 13 }}>تفاصيل المركبة للراكب</strong>
-                        <div className="field" style={{ margin: 0 }}>
-                          <label>الوصف</label>
-                          <textarea
-                            rows={2}
-                            placeholder="اكتب وصفًا قصيرًا لما تصلح له المركبة"
-                            value={detailOf(entry).description}
-                            onChange={(e) => patchDetail(entry, { description: e.target.value })}
-                          />
-                        </div>
-                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                          <div className="field" style={{ margin: 0, flex: 1, minWidth: 110 }}>
-                            <label>أقل وزن (كجم)</label>
-                            <input
-                              type="number"
-                              min={0}
-                              placeholder="0"
-                              value={detailOf(entry).minWeight}
-                              onChange={(e) => patchDetail(entry, { minWeight: e.target.value })}
-                            />
-                          </div>
-                          <div className="field" style={{ margin: 0, flex: 1, minWidth: 110 }}>
-                            <label>أقصى وزن (كجم)</label>
-                            <input
-                              type="number"
-                              min={0}
-                              placeholder="400"
-                              value={detailOf(entry).maxWeight}
-                              onChange={(e) => patchDetail(entry, { maxWeight: e.target.value })}
-                            />
-                          </div>
-                          <div className="field" style={{ margin: 0, flex: 1, minWidth: 90 }}>
-                            <label>عدد الركاب</label>
-                            <input
-                              type="number"
-                              min={0}
-                              placeholder="1"
-                              value={detailOf(entry).seats}
-                              onChange={(e) => patchDetail(entry, { seats: e.target.value })}
-                            />
-                          </div>
-                        </div>
-                        <div className="field" style={{ margin: 0 }}>
-                          <label>ملاحظة التحميل</label>
-                          <input
-                            placeholder="مثال: يفضل تغليف الأجهزة القابلة للكسر"
-                            value={detailOf(entry).note}
-                            onChange={(e) => patchDetail(entry, { note: e.target.value })}
-                          />
-                        </div>
-                      </div>
-
                       <div className="field" style={{ marginTop: 10 }}>
                         <label>الأيقونة</label>
-                        <select
-                          value={art.icon}
-                          onChange={(e) => patch(entry, { icon: e.target.value })}
-                        >
+                        <select value={art.icon} onChange={(e) => patch(entry, { icon: e.target.value })}>
                           {ICON_CHOICES.map((choice) => (
                             <option key={choice.value || 'none'} value={choice.value}>
                               {choice.glyph} {choice.label}
@@ -553,7 +349,7 @@ export default function ServiceArtPage() {
                           ))}
                         </select>
                         <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
-                          الأيقونة تُستخدم فقط عندما لا توجد صورة. غيّرها و«حفظ» لتظهر بدل الرسم الافتراضي.
+                          الأيقونة تُستخدم فقط عندما لا توجد صورة.
                         </div>
                       </div>
                     </div>
@@ -565,7 +361,7 @@ export default function ServiceArtPage() {
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
             <button onClick={() => void save()} disabled={busy || loading}>
-              {busy ? 'جارٍ الحفظ…' : 'حفظ الصور والتفاصيل والأسعار'}
+              {busy ? 'جارٍ الحفظ…' : 'حفظ الصور والأيقونات'}
             </button>
             <button className="ghost" disabled={busy} onClick={() => void load()}>
               إعادة التحميل من قاعدة البيانات

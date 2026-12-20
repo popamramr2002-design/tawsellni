@@ -28,6 +28,7 @@ class ShipmentBookingDraft {
     this.floor = '',
     this.deliveryNotes = '',
     this.paymentChannel = ShipmentPaymentChannel.wallet,
+    this.declaredValue = 0,
   });
 
   final RidePlace from;
@@ -52,6 +53,9 @@ class ShipmentBookingDraft {
 
   /// Who settles the freight: the captain's wallet or the recipient on delivery.
   final ShipmentPaymentChannel paymentChannel;
+
+  /// Declared value of the goods (for insurance), separate from the delivery fee.
+  final double declaredValue;
 }
 
 /// Storage boundary of the two Step 7 screens.
@@ -77,11 +81,17 @@ abstract class ShipmentRepository {
   /// Locks an available parcel to the signed-in captain (RPC 0054).
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId);
 
+  /// Marks an assigned parcel as picked up by the captain.
+  Future<ShipmentActionOutcome> pickupShipment(String shipmentId);
+
   /// Pays the freight value from the captain's wallet after a grace period.
   Future<ShipmentActionOutcome> payShipment(String shipmentId);
 
   /// Marks a COD parcel delivered and records the cash the captain collected.
   Future<ShipmentActionOutcome> collectCod(String shipmentId);
+
+  /// Marks a wallet-paid parcel delivered (optionally with a proof photo URL).
+  Future<ShipmentActionOutcome> deliverShipment(String shipmentId, {String? proofPhotoUrl});
 }
 
 /// What an auction RPC answered.

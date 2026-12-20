@@ -173,6 +173,8 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               ),
               AppSpacing.h16,
               const _ContactsSection(),
+              AppSpacing.h12,
+              const _DeclaredValueSection(),
               if (tier != null) ...<Widget>[
                 AppSpacing.h12,
                 Row(
@@ -214,7 +216,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               const _SettlementSection(),
               if (quote != null) ...<Widget>[
                 AppSpacing.h16,
-                _PriceCard(quote: quote, vehicle: vehicle),
+                _PriceCard(quote: quote, vehicle: vehicle, declaredValue: draft.declaredValue),
               ],
               const SizedBox(height: 100),
             ],
@@ -340,6 +342,7 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               floor: draft.floor,
               deliveryNotes: draft.deliveryNotes,
               paymentChannel: draft.paymentChannel,
+              declaredValue: draft.declaredValue,
             ),
           );
       if (!mounted) return;
@@ -1095,10 +1098,11 @@ class _SettlementSection extends ConsumerWidget {
 }
 
 class _PriceCard extends StatelessWidget {
-  const _PriceCard({required this.quote, required this.vehicle});
+  const _PriceCard({required this.quote, required this.vehicle, this.declaredValue = 0});
 
   final ShipQuote quote;
   final ShipVehicle? vehicle;
+  final double declaredValue;
 
   @override
   Widget build(BuildContext context) {
@@ -1107,6 +1111,7 @@ class _PriceCard extends StatelessWidget {
       child: Column(
         key: const ValueKey<String>('ship-price-card'),
         children: <Widget>[
+          if (declaredValue > 0) _line('قيمة الشحنة (للتأمين)', declaredValue),
           _line('حجم الشحنة', quote.sizeFee),
           _line(
             'المسافة (${quote.distanceKm.toStringAsFixed(1)} كم)${vehicle == null ? '' : ' — ${vehicle!.label}'}',
@@ -1200,6 +1205,62 @@ class _StickyCta extends StatelessWidget {
   }
 }
 
+
+class _DeclaredValueSection extends ConsumerStatefulWidget {
+  const _DeclaredValueSection();
+
+  @override
+  ConsumerState<_DeclaredValueSection> createState() => _DeclaredValueSectionState();
+}
+
+class _DeclaredValueSectionState extends ConsumerState<_DeclaredValueSection> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final double v = ref.read(shipBookingProvider).declaredValue;
+    _controller = TextEditingController(
+      text: v > 0 ? v.toStringAsFixed(0) : '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ShipmentBookingController c = ref.read(shipBookingProvider.notifier);
+    return AppCard(
+      semanticLabel: 'قيمة الشحنة',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('قيمة الشحنة (للتأمين)', style: AppTextStyles.h4(AppColors.textPrimary)),
+          AppSpacing.h8,
+          AppTextField(
+            fieldKey: const ValueKey<String>('ship-declared-value'),
+            label: 'قيمة البضاعة (ج)',
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            onChanged: (String v) {
+              final double? parsed = double.tryParse(v.trim());
+              c.setDeclaredValue(parsed ?? 0);
+            },
+          ),
+          AppSpacing.h4,
+          Text(
+            'أدخل قيمة البضاعة لاحتساب التأمين (حتى 5000 ج تغطية مجانية).',
+            style: AppTextStyles.micro9(AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Visual 3-step indicator for the booking form (map → shipment → payment).
 

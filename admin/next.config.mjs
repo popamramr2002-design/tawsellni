@@ -2,6 +2,7 @@
 const isExport = process.env.GITHUB_PAGES === 'true';
 const nextConfig = {
   reactStrictMode: true,
+  turbopack: {},
   output: isExport ? 'export' : undefined,
   basePath: isExport ? '/tawsellni' : '',
   trailingSlash: isExport,

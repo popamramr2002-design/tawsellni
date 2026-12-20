@@ -25,21 +25,17 @@ class RoleSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
-  UserRole? _selected;
+  final Set<UserRole> _selected = <UserRole>{};
   bool _saving = false;
 
   Future<void> _submit() async {
-    final UserRole? role = _selected;
-    if (role == null) return;
+    if (_selected.isEmpty) return;
     setState(() => _saving = true);
     try {
-      await ref.read(authControllerProvider.notifier).selectRole(role);
+      await ref.read(authControllerProvider.notifier).selectRoles(_selected.toList());
       if (!mounted) return;
-      if (role == UserRole.captain) {
-        context.go(AppRoutes.captainRegistration);
-      } else {
-        context.go('${AppRoutes.riderRegistration}?signup=1');
-      }
+      // Navigate to role activation screen for document upload
+      context.go(AppRoutes.roleActivation);
     } catch (error) {
       if (!mounted) return;
       showAppSnack(context, AppErrors.message(error), error: true);
@@ -81,29 +77,97 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                     ),
                     AppSpacing.h24,
                     _RoleCard(
-                      title: context.l10n.t('authRoleRider'),
-                      subtitle: 'اطلب مشوارك داخل المدينة بالموتوسيكل، وتابع الكابتن والسعر لحظة بلحظة.',
+                      title: UserRole.rider.label,
+                      subtitle: 'اطلب مشوارك داخل المدينة، وتابع الكابتن والسعر لحظة بلحظة.',
                       icon: Icons.person_rounded,
                       bullets: const <String>[
                         'حجز فوري أو مجدول',
                         'تتبع مباشر للرحلة',
-                        'توثيق الجنس وخيار «سائقات فقط»',
                       ],
-                      selected: _selected == UserRole.rider,
-                      onTap: () => setState(() => _selected = UserRole.rider),
+                      selected: _selected.contains(UserRole.rider),
+                      onTap: () => setState(() {
+                        if (_selected.contains(UserRole.rider)) {
+                          _selected.remove(UserRole.rider);
+                        } else {
+                          _selected.add(UserRole.rider);
+                        }
+                      }),
                     ),
                     AppSpacing.h16,
                     _RoleCard(
-                      title: context.l10n.t('authRoleCaptain'),
-                      subtitle: 'استقبل طلبات توصيل الركاب القريبة واعمل بمركبتك، وأرباحك في مكان واحد.',
+                      title: UserRole.captain.label,
+                      subtitle: 'استقبل طلبات توصيل الركاب واعمل بمركبتك، وأرباحك في مكان واحد.',
                       icon: Icons.two_wheeler_rounded,
                       bullets: const <String>[
                         'طلبات ركاب داخل المدينة',
                         'اعتماد الوثائق والمركبة من الإدارة',
                         'محفظة وأرباح ومستوى',
                       ],
-                      selected: _selected == UserRole.captain,
-                      onTap: () => setState(() => _selected = UserRole.captain),
+                      selected: _selected.contains(UserRole.captain),
+                      onTap: () => setState(() {
+                        if (_selected.contains(UserRole.captain)) {
+                          _selected.remove(UserRole.captain);
+                        } else {
+                          _selected.add(UserRole.captain);
+                        }
+                      }),
+                    ),
+                    AppSpacing.h16,
+                    _RoleCard(
+                      title: UserRole.artisan.label,
+                      subtitle: 'قدم خدماتك (سباكة، كهرباء، نجارة...) واحصل على طلبات من العملاء.',
+                      icon: Icons.handyman_rounded,
+                      bullets: const <String>[
+                        'خدمات منزلية متخصصة',
+                        'اعتماد الوثائق من الإدارة',
+                        'محفظة وأرباح',
+                      ],
+                      selected: _selected.contains(UserRole.artisan),
+                      onTap: () => setState(() {
+                        if (_selected.contains(UserRole.artisan)) {
+                          _selected.remove(UserRole.artisan);
+                        } else {
+                          _selected.add(UserRole.artisan);
+                        }
+                      }),
+                    ),
+                    AppSpacing.h16,
+                    _RoleCard(
+                      title: UserRole.guardian.label,
+                      subtitle: 'تابع أبناءك في نقل المدرسة، واستقبل إشعارات الوصول والانطلاق.',
+                      icon: Icons.family_restroom_rounded,
+                      bullets: const <String>[
+                        'تتبع حافلة المدرسة',
+                        'إشعارات الوصول والانطلاق',
+                        'تقرير غياب وتأخر',
+                      ],
+                      selected: _selected.contains(UserRole.guardian),
+                      onTap: () => setState(() {
+                        if (_selected.contains(UserRole.guardian)) {
+                          _selected.remove(UserRole.guardian);
+                        } else {
+                          _selected.add(UserRole.guardian);
+                        }
+                      }),
+                    ),
+                    AppSpacing.h16,
+                    _RoleCard(
+                      title: UserRole.deliveryAgent.label,
+                      subtitle: 'توصيل الطلبات والطرود، وأرباحك في مكان واحد.',
+                      icon: Icons.delivery_dining_rounded,
+                      bullets: const <String>[
+                        'توصيل طلبات السوق',
+                        'توصيل طرود',
+                        'محفظة وأرباح',
+                      ],
+                      selected: _selected.contains(UserRole.deliveryAgent),
+                      onTap: () => setState(() {
+                        if (_selected.contains(UserRole.deliveryAgent)) {
+                          _selected.remove(UserRole.deliveryAgent);
+                        } else {
+                          _selected.add(UserRole.deliveryAgent);
+                        }
+                      }),
                     ),
                     AppSpacing.h20,
                     Text(
@@ -130,7 +194,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                 key: const ValueKey<String>('role-continue'),
                 label: context.l10n.t('continueLabel'),
                 loading: _saving,
-                onPressed: _selected == null ? null : _submit,
+                onPressed: _selected.isEmpty ? null : _submit,
                 icon: Icons.arrow_back_rounded,
               ),
             ),

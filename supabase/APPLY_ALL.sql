@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- توصّلني — Tawsellni: تطبيق المخطط كاملًا بنقرة واحدة
 -- ===========================================================================
--- يضم هذا الملف: الترحيلات 0001…2026 (68 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
+-- يضم هذا الملف: الترحيلات 0001…2026 (88 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
 -- فحصًا نهائيًا. لا يحتاج سطر أوامر، ولا كلمة مرور قاعدة بيانات، ولا توكن.
 --
 -- الخطوات:
@@ -909,7 +909,7 @@ begin
   ) as req(type)
   where not exists (
     select 1 from documents d
-     where d.captain_id = p_captain and d.type::text = req.type and d.status = 'approved'
+     where d.user_id = p_captain and d.type::text = req.type and d.status = 'approved'
   );
   v_bool := v_missing = 0;
   update captain_profiles set docs_verified = v_bool, active = case when v_bool then active else false end
@@ -928,10 +928,10 @@ begin
   update documents set status = p_status, reject_reason = p_reason,
          reviewed_by = auth.uid(), reviewed_at = now()
    where id = p_document;
-  perform refresh_docs_verified(v_doc.captain_id);
+  perform refresh_docs_verified(v_doc.user_id);
 
   insert into notifications (user_id, title, body, payload)
-  values (v_doc.captain_id,
+  values (v_doc.user_id,
           case when p_status = 'approved' then 'تم اعتماد وثيقتك' else 'تم رفض وثيقتك' end,
           coalesce(p_reason, 'يمكنك الآن استقبال الطلبات'),
           jsonb_build_object('type', 'document_review', 'document_id', p_document));
@@ -8765,6 +8765,516 @@ end $function$;
 
 
 -- ---------------------------------------------------------------------------
+-- 0063_shipment_stops
+-- ---------------------------------------------------------------------------
+-- 0063_shipment_stops.sql
+--
+-- Adds multi-destination (multi-drop) support to freight shipments: the
+-- intermediate stops between pickup and final dropoff are stored as a jsonb
+-- array of {lat, lng, address}, mirroring requests.stops_json (0001).
+
+alter table public.shipments
+  add column if not exists stops_json jsonb not null default '[]'::jsonb;
+
+comment on column public.shipments.stops_json is
+  'Intermediate drop-off points between pickup and final destination (multi-drop).';
+
+-- ---------------------------------------------------------------------------
+-- 0064_shipment_declared_value
+-- ---------------------------------------------------------------------------
+-- 0064_shipment_declared_value.sql
+--
+-- Why this exists
+-- ---------------
+-- The booking form only stored the delivery fee (`price`). Competitor apps
+-- (inDrive, etc.) ask the sender to declare the value of the goods so the
+-- parcel can be insured and so the captain knows what they are carrying.
+-- `price` stays the delivery fee; `declared_value` is the goods value, used
+-- for insurance tiers and COD reconciliation. It is optional (default 0).
+
+alter table public.shipments
+  add column if not exists declared_value numeric(10,2) not null default 0;
+
+comment on column public.shipments.declared_value is
+  'قيمة الشحنة (قيمة البضاعة) المعلنة من المرسل، منفصلة عن رسوم التوصيل؛ تُستخدم للتأمين.';
+
+-- Insurance coverage scales with the declared value: free up to the base
+-- coverage, then the insurance add-on covers the rest up to its cap.
+-- (No schema change needed; the app reads declared_value.)
+
+-- ---------------------------------------------------------------------------
+-- 0065_captain_deliver_shipment
+-- ---------------------------------------------------------------------------
+-- 0065_captain_deliver_shipment.sql
+-- Allows the assigned captain to mark a (wallet-paid) shipment delivered,
+-- optionally storing a proof-of-delivery photo URL. COD parcels are delivered
+-- via captain_collect_cod, which also settles the commission.
+
+create or replace function public.captain_deliver_shipment(
+  p_shipment_id uuid,
+  p_proof_photo_url text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_captain_id uuid := auth.uid();
+  v_is_captain boolean;
+  v_shipment public.shipments%rowtype;
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select coalesce(u.role = 'captain', false) into v_is_captain
+  from public.users u where u.id = v_captain_id;
+  if not coalesce(v_is_captain, false) then
+    return jsonb_build_object('error', 'not_a_captain');
+  end if;
+
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and carrier_id = v_captain_id
+  for update;
+
+  if not found then
+    return jsonb_build_object('error', 'not_yours');
+  end if;
+
+  if v_shipment.status in ('delivered', 'cancelled') then
+    return jsonb_build_object('error', 'shipment_closed');
+  end if;
+
+  if v_shipment.payment_status = 'cod_to_carrier' then
+    return jsonb_build_object('error', 'use_cod_collect');
+  end if;
+
+  if v_shipment.payment_status <> 'paid_to_platform' then
+    return jsonb_build_object('error', 'not_paid');
+  end if;
+
+  update public.shipments set
+    status = 'delivered',
+    proof_photo_url = coalesce(p_proof_photo_url, proof_photo_url)
+  where id = v_shipment.id;
+
+  insert into public.shipment_checkpoints (shipment_id, name, status, timestamp)
+  values (v_shipment.id, 'تم التسليم', 'delivered', now());
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'status', 'delivered'
+  );
+end $$;
+
+comment on function public.captain_deliver_shipment(uuid, text) is
+  'يسمح للكابتن المُسند تسليم شحنة مدفوعة (wallet) وتسجيل إثبات التسليم.';
+
+revoke all on function public.captain_deliver_shipment(uuid, text) from public;
+revoke all on function public.captain_deliver_shipment(uuid, text) from anon;
+grant execute on function public.captain_deliver_shipment(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 0066_shipment_proofs_bucket
+-- ---------------------------------------------------------------------------
+-- Proof-of-delivery photos for shipments (captain uploads at delivery).
+-- The bucket is private; riders, the uploading captain and admins can read.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('shipment-proofs', 'shipment-proofs', false, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "captain uploads shipment proof" on storage.objects;
+create policy "captain uploads shipment proof" on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'shipment-proofs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+drop policy if exists "read shipment proof" on storage.objects;
+create policy "read shipment proof" on storage.objects for select to authenticated
+using (
+  bucket_id = 'shipment-proofs'
+  and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or is_admin()
+    or exists (
+      select 1 from public.shipments s
+      where s.rider_id = auth.uid()
+        and s.proof_photo_url = name
+    )
+  )
+);
+
+drop policy if exists "captain deletes own shipment proof" on storage.objects;
+create policy "captain deletes own shipment proof" on storage.objects for delete to authenticated
+using (
+  bucket_id = 'shipment-proofs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+-- ---------------------------------------------------------------------------
+-- 0067_captain_pickup_shipment
+-- ---------------------------------------------------------------------------
+-- 0067_captain_pickup_shipment.sql
+-- Allows the assigned captain to mark a parcel as picked up (collected from the
+-- sender) before it moves on to delivery. Delivery still happens through
+-- captain_deliver_shipment (wallet) or captain_collect_cod (COD).
+
+create or replace function public.captain_pickup_shipment(p_shipment_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_captain_id uuid := auth.uid();
+  v_is_captain boolean;
+  v_shipment public.shipments%rowtype;
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select coalesce(u.role = 'captain', false) into v_is_captain
+  from public.users u where u.id = v_captain_id;
+  if not coalesce(v_is_captain, false) then
+    return jsonb_build_object('error', 'not_a_captain');
+  end if;
+
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and carrier_id = v_captain_id
+  for update;
+
+  if not found then
+    return jsonb_build_object('error', 'not_yours');
+  end if;
+
+  if v_shipment.status in ('delivered', 'cancelled') then
+    return jsonb_build_object('error', 'shipment_closed');
+  end if;
+
+  if v_shipment.status = 'picked_up' then
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'status', 'picked_up'
+    );
+  end if;
+
+  if v_shipment.status not in ('assigned', 'pending') then
+    return jsonb_build_object('error', 'invalid_status');
+  end if;
+
+  update public.shipments
+  set status = 'picked_up'
+  where id = v_shipment.id;
+
+  insert into public.shipment_checkpoints (shipment_id, name, status, timestamp)
+  values (v_shipment.id, 'تم استلام الشحنة', 'picked_up', now());
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'status', 'picked_up'
+  );
+end $$;
+
+comment on function public.captain_pickup_shipment(uuid) is
+  'يسمح للكابتن المُسند استلام الشحنة من نقطة الانطلاق قبل التسليم.';
+
+revoke all on function public.captain_pickup_shipment(uuid) from public;
+revoke all on function public.captain_pickup_shipment(uuid) from anon;
+grant execute on function public.captain_pickup_shipment(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 0068_captain_delivery_integrity
+-- ---------------------------------------------------------------------------
+-- 0068_captain_delivery_integrity.sql
+-- Hardens the proof-of-delivery path:
+--   * captain_deliver_shipment and captain_collect_cod now require the parcel
+--     to have been picked up first (no skipping the picked-up state).
+--   * both RPCs become idempotent: a repeat call on an already-delivered
+--     shipment returns success instead of an error, so a flaky network cannot
+--     turn a successful delivery into a failure.
+--   * storage UPDATE policy so the captain can upsert a proof photo.
+
+-- ---------- 1. wallet delivery (idempotent + pickup enforced) ----------
+create or replace function public.captain_deliver_shipment(
+  p_shipment_id uuid,
+  p_proof_photo_url text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_captain_id uuid := auth.uid();
+  v_is_captain boolean;
+  v_shipment public.shipments%rowtype;
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select coalesce(u.role = 'captain', false) into v_is_captain
+  from public.users u where u.id = v_captain_id;
+  if not coalesce(v_is_captain, false) then
+    return jsonb_build_object('error', 'not_a_captain');
+  end if;
+
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and carrier_id = v_captain_id
+  for update;
+
+  if not found then
+    return jsonb_build_object('error', 'not_yours');
+  end if;
+
+  -- Idempotent retry: an already-delivered wallet shipment is a success.
+  if v_shipment.status = 'delivered' then
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'status', 'delivered',
+      'idempotent', true
+    );
+  end if;
+
+  if v_shipment.status in ('cancelled') then
+    return jsonb_build_object('error', 'shipment_closed');
+  end if;
+
+  -- Pickup must happen before delivery; blocks skipping the picked-up state.
+  if v_shipment.status not in ('picked_up', 'in_transit', 'at_hub', 'out_for_delivery') then
+    return jsonb_build_object('error', 'not_picked_up');
+  end if;
+
+  if v_shipment.payment_status = 'cod_to_carrier' then
+    return jsonb_build_object('error', 'use_cod_collect');
+  end if;
+
+  if v_shipment.payment_status <> 'paid_to_platform' then
+    return jsonb_build_object('error', 'not_paid');
+  end if;
+
+  update public.shipments set
+    status = 'delivered',
+    proof_photo_url = coalesce(p_proof_photo_url, proof_photo_url)
+  where id = v_shipment.id;
+
+  if not exists (
+    select 1 from public.shipment_checkpoints
+    where shipment_id = v_shipment.id and status = 'delivered'
+  ) then
+    insert into public.shipment_checkpoints (shipment_id, name, status, timestamp)
+    values (v_shipment.id, 'تم التسليم', 'delivered', now());
+  end if;
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'status', 'delivered'
+  );
+end $$;
+
+comment on function public.captain_deliver_shipment(uuid, text) is
+  'يسمح للكابتن المُسند تسليم شحنة مدفوعة (wallet) وتسجيل إثبات التسليم. يتطلب استلامًا مسبقًا ويكون idempotent.';
+
+-- ---------- 2. COD collection (idempotent + pickup enforced) ----------
+create or replace function public.captain_collect_cod(p_shipment_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_captain_id uuid := auth.uid();
+  v_shipment public.shipments%rowtype;
+  v_fee_percent numeric(5,2);
+  v_fee numeric(10,2);
+  v_balance numeric(12,2);
+  v_cod numeric(10,2);
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and carrier_id = v_captain_id
+  for update;
+
+  if not found then
+    return jsonb_build_object('error', 'not_cod_or_not_yours');
+  end if;
+
+  -- Idempotent retry: an already-collected COD shipment is a success.
+  if v_shipment.status = 'delivered' and v_shipment.payment_status = 'cod_collected' then
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'payment_status', 'cod_collected',
+      'cod_amount', v_shipment.cod_amount,
+      'platform_fee', v_shipment.platform_fee,
+      'idempotent', true
+    );
+  end if;
+
+  if v_shipment.payment_status <> 'cod_to_carrier' then
+    return jsonb_build_object('error', 'not_cod_or_not_yours');
+  end if;
+
+  if v_shipment.status in ('delivered', 'cancelled') then
+    return jsonb_build_object('error', 'shipment_closed');
+  end if;
+
+  -- Pickup must happen before delivery.
+  if v_shipment.status not in ('picked_up', 'in_transit', 'at_hub', 'out_for_delivery') then
+    return jsonb_build_object('error', 'not_picked_up');
+  end if;
+
+  select coalesce((value #>> '{}')::numeric, 15) into v_fee_percent
+  from public.app_settings where key = 'shipment_platform_fee_percent';
+  v_fee_percent := coalesce(v_fee_percent, 15);
+
+  v_cod := coalesce(v_shipment.cod_amount, v_shipment.price);
+  v_fee := round(v_cod * v_fee_percent / 100, 2);
+
+  insert into public.wallets (user_id, balance)
+  values (v_captain_id, 0)
+  on conflict (user_id) do nothing;
+
+  update public.wallets
+  set balance = balance - v_fee, updated_at = now()
+  where user_id = v_captain_id
+  returning balance into v_balance;
+
+  insert into public.transactions (user_id, type, amount, status, ref, note)
+  values (
+    v_captain_id,
+    'commission',
+    -v_fee,
+    'completed',
+    v_shipment.id::text,
+    'عمولة منصة على شحنة COD #' || left(v_shipment.id::text, 8)
+  );
+
+  update public.shipments set
+    status = 'delivered',
+    payment_status = 'cod_collected',
+    platform_fee = v_fee,
+    cod_amount = v_cod,
+    cod_collected_at = now()
+  where id = v_shipment.id;
+
+  if not exists (
+    select 1 from public.shipment_checkpoints
+    where shipment_id = v_shipment.id and status = 'delivered'
+  ) then
+    insert into public.shipment_checkpoints (shipment_id, name, status, timestamp)
+    values (v_shipment.id, 'تم التسليم', 'delivered', now());
+  end if;
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'payment_status', 'cod_collected',
+    'cod_amount', v_cod,
+    'platform_fee', v_fee,
+    'wallet_balance', v_balance
+  );
+end $$;
+
+comment on function public.captain_collect_cod(uuid) is
+  'يسجّل تسليم شحنة COD وتحصيل الكابتن للمبلغ نقدًا، ويخصم عمولة المنصة من محفظته. يتطلب استلامًا مسبقًا ويكون idempotent.';
+
+-- ---------- 3. storage UPDATE policy for upsert ----------
+drop policy if exists "captain updates own shipment proof" on storage.objects;
+create policy "captain updates own shipment proof" on storage.objects for update to authenticated
+using (
+  bucket_id = 'shipment-proofs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+)
+with check (
+  bucket_id = 'shipment-proofs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+-- ---------- 4. grants ----------
+revoke all on function public.captain_deliver_shipment(uuid, text) from public;
+revoke all on function public.captain_deliver_shipment(uuid, text) from anon;
+grant execute on function public.captain_deliver_shipment(uuid, text) to authenticated;
+
+revoke all on function public.captain_collect_cod(uuid) from public;
+revoke all on function public.captain_collect_cod(uuid) from anon;
+grant execute on function public.captain_collect_cod(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 0069_fix_document_review_rpc
+-- ---------------------------------------------------------------------------
+-- 0069_fix_document_review_rpc.sql
+-- Fix admin document review after multi_role_support renamed documents.captain_id → user_id.
+-- The old functions still referenced the removed column, causing "record v.doc has no field captain id".
+
+create or replace function public.refresh_docs_verified(p_captain uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare
+  v_missing int;
+  v_bool boolean;
+begin
+  select count(*) into v_missing from (
+    values ('selfie'), ('national_id'), ('driving_license'), ('vehicle_license'), ('vehicle_photo')
+  ) as req(type)
+  where not exists (
+    select 1 from public.documents d
+     where d.user_id = p_captain and d.type::text = req.type and d.status = 'approved'
+  );
+  v_bool := v_missing = 0;
+  update public.captain_profiles
+     set docs_verified = v_bool,
+         active = case when v_bool then active else false end
+   where user_id = p_captain;
+  return v_bool;
+end $$;
+
+create or replace function public.review_document(p_document uuid, p_status doc_status, p_reason text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_doc public.documents;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  select * into v_doc from public.documents where id = p_document for update;
+  if v_doc.id is null then raise exception 'DOC_NOT_FOUND'; end if;
+  update public.documents
+     set status = p_status,
+         reject_reason = p_reason,
+         reviewed_by = auth.uid(),
+         reviewed_at = now()
+   where id = p_document;
+  perform public.refresh_docs_verified(v_doc.user_id);
+
+  insert into public.notifications (user_id, title, body, payload)
+  values (v_doc.user_id,
+          case when p_status = 'approved' then 'تم اعتماد وثيقتك' else 'تم رفض وثيقتك' end,
+          coalesce(p_reason, 'يمكنك الآن استقبال الطلبات'),
+          jsonb_build_object('type', 'document_review', 'document_id', p_document));
+end $$;
+
+grant execute on function public.review_document(uuid, doc_status, text) to authenticated;
+grant execute on function public.refresh_docs_verified(uuid) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
 -- 20261206_requests_guest_rider
 -- ---------------------------------------------------------------------------
 -- 20261206_requests_guest_rider.sql
@@ -9262,10 +9772,10 @@ values (
   'vehicle_options',
   jsonb_build_object(
     'ride:scooter',  jsonb_build_object('visible', true,  'hourly_rate', 0),
-    'ride:private',  jsonb_build_object('visible', false, 'hourly_rate', 0),
-    'ride:tricycle', jsonb_build_object('visible', false, 'hourly_rate', 0),
-    'ride:van',      jsonb_build_object('visible', false, 'hourly_rate', 0),
-    'ride:bus',      jsonb_build_object('visible', false, 'hourly_rate', 0)
+    'ride:private',  jsonb_build_object('visible', true,  'hourly_rate', 0),
+    'ride:tricycle', jsonb_build_object('visible', true, 'hourly_rate', 0),
+    'ride:van',      jsonb_build_object('visible', true, 'hourly_rate', 0),
+    'ride:bus',      jsonb_build_object('visible', true, 'hourly_rate', 0)
   )
 )
 on conflict (key) do update
@@ -9276,6 +9786,832 @@ update public.app_settings
    set value = '"mvp"'::jsonb,
        updated_at = now()
  where key = 'launch_phase';
+
+
+-- ---------------------------------------------------------------------------
+-- 20261216_scheduled_ride_respect
+-- ---------------------------------------------------------------------------
+-- Tawsellni — make the server honour `requests.scheduled_at`.
+--
+-- Bug: a ride booked with «موعد الرحلة → لاحقًا» is inserted with
+-- status = 'searching' and a future `scheduled_at`. Captains therefore see it
+-- (and can accept it) immediately, defeating the schedule.
+--
+-- Fix:
+--   * Captains only see searching/offered requests whose scheduled time has
+--     arrived (or that have no schedule).
+--   * captain_accept_request rejects a request whose scheduled_at is still in
+--     the future.
+--   * Admin overview counts only requests that are actually dispatchable now.
+
+-- ---------- RLS: captains do not see future scheduled requests ----------
+drop policy if exists "rider reads own requests" on public.requests;
+create policy "rider reads own requests" on public.requests for select
+  using (
+    rider_id = auth.uid()
+    or is_admin()
+    or (
+      status in ('searching', 'offered')
+      and my_captain_verified()
+      and (scheduled_at is null or scheduled_at <= now())
+    )
+    or exists (select 1 from public.offers o
+               where o.request_id = public.requests.id
+                 and o.captain_id = auth.uid())
+  );
+
+-- ---------- accept RPC: reject not-yet-due requests ----------
+CREATE OR REPLACE FUNCTION public.captain_accept_request(p_request_id uuid, p_price numeric DEFAULT NULL::numeric)
+ RETURNS trips
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_request requests;
+  v_trip trips;
+  v_price numeric;
+  v_verified boolean;
+  v_captain_is_female boolean;
+  v_female_only boolean;
+  v_balance numeric(12,2);
+  v_floor numeric(12,2);
+begin
+  select docs_verified, is_female_verified
+    into v_verified, v_captain_is_female
+    from captain_profiles where user_id = auth.uid();
+  if not coalesce(v_verified, false) then raise exception 'DOCS_NOT_APPROVED'; end if;
+
+  insert into public.wallets (user_id, balance)
+  values (auth.uid(), 0)
+  on conflict (user_id) do nothing;
+
+  select balance into v_balance
+    from public.wallets where user_id = auth.uid();
+
+  select coalesce((value #>> '{}')::numeric, -200) into v_floor
+    from public.app_settings where key = 'captain_min_wallet_balance';
+  v_floor := coalesce(v_floor, -200);
+
+  if v_balance <= v_floor then
+    raise exception 'WALLET_BELOW_LIMIT'
+      using detail = format('balance=%s floor=%s topup_required=%s',
+                            v_balance, v_floor, round(greatest(0, -v_balance), 2)),
+            hint = 'Top up your wallet to receive new orders.';
+  end if;
+
+  select * into v_request from requests where id = p_request_id for update;
+  if v_request.id is null then raise exception 'REQUEST_NOT_FOUND'; end if;
+  if v_request.status not in ('searching', 'offered') then raise exception 'REQUEST_CLOSED'; end if;
+
+  -- Honour a future scheduled_at: do not let a captain accept early.
+  if v_request.scheduled_at is not null and v_request.scheduled_at > now() then
+    raise exception 'REQUEST_NOT_DUE'
+      using detail = format('scheduled_at=%s', v_request.scheduled_at),
+            hint = 'هذه الرحلة مجدولة لوقت لاحق.';
+  end if;
+
+  select female_driver_only into v_female_only
+    from user_safety_settings
+   where user_id = v_request.rider_id;
+
+  if coalesce(v_female_only, false) and not coalesce(v_captain_is_female, false) then
+    raise exception 'female_driver_required'
+      using hint = 'الراكبة تفضل سائقة. هذه الرحلة غير متاحة لك.',
+            detail = 'FEMALE_DRIVER_ONLY';
+  end if;
+
+  v_price := coalesce(p_price, nullif(v_request.rider_price, 0), v_request.suggested_price);
+
+  update requests set status = 'accepted' where id = p_request_id;
+  update offers set status = 'rejected' where request_id = p_request_id and status = 'pending';
+
+  insert into offers (request_id, captain_id, price, status)
+  values (p_request_id, auth.uid(), v_price, 'accepted')
+  on conflict (request_id, captain_id) do update set price = excluded.price, status = 'accepted';
+
+  insert into trips (request_id, captain_id, final_price, commission_rate, distance_km, duration_min)
+  values (p_request_id, auth.uid(), v_price, commission_rate_for(auth.uid()),
+          v_request.distance_km, v_request.duration_min)
+  returning * into v_trip;
+
+  insert into notifications (user_id, title, body, payload)
+  values (v_request.rider_id, 'تم قبول طلبك', 'كابتن في الطريق إليك',
+          jsonb_build_object('trip_id', v_trip.id, 'type', 'trip_accepted'));
+  return v_trip;
+end $function$;
+
+-- ---------- admin overview: only dispatchable requests ----------
+create or replace function public.admin_overview()
+returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v jsonb;
+begin
+  if not is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+
+  select jsonb_build_object(
+    'riders', (select count(*) from users where role = 'rider'),
+    'captains', (select count(*) from users where role = 'captain'),
+    'open_requests', (select count(*) from requests
+                       where status in ('searching', 'offered')
+                         and (scheduled_at is null or scheduled_at <= now())),
+    'active_trips', (select count(*) from trips where completed_at is null),
+    'pending_docs', (select count(*) from documents where status = 'pending'),
+    'open_complaints', (select count(*) from complaints where status in ('open', 'under_review')),
+    'pending_topups', (select count(*) from topup_requests where status = 'pending'),
+    'pending_withdrawals', (select count(*) from withdrawal_requests where status = 'pending'),
+    'pending_topups_amount', (select coalesce(sum(amount), 0) from topup_requests where status = 'pending'),
+    'wallet_liability', (select coalesce(sum(balance), 0) from wallets),
+    'trips_completed', (select count(*) from trips where completed_at is not null),
+    'gross', (select coalesce(sum(final_price), 0) from trips where completed_at is not null),
+    'commission', (select coalesce(sum(commission_amount), 0) from trips where completed_at is not null),
+    'distance_km', (select coalesce(sum(distance_km), 0) from trips where completed_at is not null),
+    'avg_per_km', (
+      select case
+               when coalesce(sum(distance_km), 0) > 0
+               then round(coalesce(sum(final_price), 0) / sum(distance_km), 2)
+               else 0
+             end
+        from trips where completed_at is not null
+    ),
+    'topups_today', (select coalesce(sum(amount), 0) from topup_requests
+                      where status = 'approved' and reviewed_at >= current_date),
+    'withdrawals_today', (select coalesce(sum(amount), 0) from withdrawal_requests
+                           where status = 'approved' and reviewed_at >= current_date),
+    'published_posts', (select count(*) from posts where published),
+    'new_comments_today', (select count(*) from post_comments where created_at >= current_date)
+  ) into v;
+
+  return v;
+end $$;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261217_require_ride_pin_conditional
+-- ---------------------------------------------------------------------------
+-- 20261217 — Make advance_trip('started') require a PIN only when the rider
+-- enabled `require_ride_pin` in their safety settings (recorded in
+-- requests.safety_snapshot). Riders who disable the switch can start without
+-- a PIN; the default (snapshot missing or true) keeps the PIN mandatory.
+
+create or replace function public.advance_trip(p_trip_id uuid, p_status public.trip_status)
+returns public.trips
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_now timestamptz := now();
+  v_trip public.trips;
+  v_min_ride interval := interval '2 minutes';
+begin
+  if v_uid is null then
+    raise exception 'unauthorized';
+  end if;
+
+  select * into v_trip from public.trips where id = p_trip_id for update;
+  if not found then
+    raise exception 'TRIP_NOT_FOUND';
+  end if;
+
+  -- Only the trip's captain (or an admin) drives the trip.
+  if not (v_trip.captain_id = v_uid or public.is_admin()) then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  if v_trip.status = 'cancelled' then
+    raise exception 'TRIP_CANCELLED';
+  end if;
+  if v_trip.status = 'completed' and p_status <> 'completed'::public.trip_status then
+    raise exception 'TRIP_ALREADY_FINISHED';
+  end if;
+
+  -- accepted -> arriving
+  if p_status = 'arriving' then
+    if v_trip.status not in ('accepted', 'arriving') then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    update public.trips
+       set status = 'arriving',
+           accepted_at = coalesce(accepted_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+  -- accepted/arriving -> arrived
+  elsif p_status = 'arrived' then
+    if v_trip.status not in ('accepted', 'arriving', 'arrived') then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    update public.trips
+       set status = 'arrived',
+           arrived_at = coalesce(arrived_at, v_now),
+           accepted_at = coalesce(accepted_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+  -- arrived -> started  (PIN required only if rider enabled require_ride_pin)
+  elsif p_status = 'started' then
+    if v_trip.status = 'started' then
+      return v_trip;
+    end if;
+    if v_trip.status <> 'arrived' then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    if coalesce((
+          select (r.safety_snapshot->>'require_ride_pin')::boolean
+            from public.requests r
+           where r.id = v_trip.request_id
+        ), true) then
+      if not exists (
+        select 1 from public.requests r
+         where r.id = v_trip.request_id
+           and r.ride_pin_verified_at is not null
+           and r.ride_pin_verified_at > v_now - interval '10 minutes'
+      ) then
+        raise exception 'PIN_NOT_VERIFIED';
+      end if;
+    end if;
+
+    update public.trips
+       set status = 'started',
+           started_at = coalesce(started_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+    update public.requests
+       set status = 'in_progress',
+           ride_pin_verified_at = null
+     where id = v_trip.request_id;
+
+  -- started -> delivered
+  elsif p_status = 'delivered' then
+    if v_trip.status = 'delivered' or v_trip.completed_at is not null then
+      return v_trip;
+    end if;
+    if v_trip.status <> 'started' then
+      raise exception 'INVALID_TRANSITION'
+        using detail = format('current=%s requested=%s', v_trip.status, p_status);
+    end if;
+    if v_trip.started_at is null or v_now - v_trip.started_at < v_min_ride then
+      raise exception 'TOO_EARLY_TO_COMPLETE';
+    end if;
+
+    update public.trips
+       set status = 'delivered',
+           completed_at = coalesce(completed_at, v_now),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+    update public.requests
+       set status = 'completed'
+     where id = v_trip.request_id;
+
+  -- any live stage -> cancelled
+  elsif p_status = 'cancelled' then
+    if v_trip.status in ('completed', 'cancelled') then
+      raise exception 'TRIP_ALREADY_FINISHED';
+    end if;
+    update public.trips
+       set status = 'cancelled',
+           cancel_reason = coalesce(cancel_reason, 'cancelled'),
+           updated_at = v_now
+     where id = p_trip_id
+    returning * into v_trip;
+
+    update public.requests
+       set status = 'cancelled'
+     where id = v_trip.request_id;
+  else
+    raise exception 'INVALID_STATUS'
+      using detail = format('requested=%s', p_status);
+  end if;
+
+  return v_trip;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 20261218_governorate_service_active
+-- ---------------------------------------------------------------------------
+-- Add a finer-grained flag so a governorate can be "admin-enabled" without
+-- the passenger service being live there yet, and record the captain's
+-- operating governorate.
+alter table public.governorates
+  add column if not exists service_active boolean not null default false;
+
+update public.governorates
+   set service_active = active
+ where service_active is distinct from active;
+
+alter table public.captain_profiles
+  add column if not exists operating_governorate_id uuid
+    references public.governorates (id) on delete set null;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261218_vehicle_min_years
+-- ---------------------------------------------------------------------------
+-- Seed admin-managed minimum production years per vehicle type.
+insert into public.app_settings (key, value)
+values (
+  'vehicle_min_years',
+  jsonb_build_object(
+    'scooter', 2009,
+    'sedan', 2005,
+    'suv', 2008,
+    'pickup', 2006,
+    'truck', 2007
+  )
+)
+on conflict (key) do nothing;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261219_admin_notes
+-- ---------------------------------------------------------------------------
+-- Per-user internal notes written by admins from the user detail screen.
+create table if not exists public.admin_notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users(id) on delete cascade,
+  note text not null,
+  created_by uuid references public.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists admin_notes_user_idx on public.admin_notes (user_id, created_at desc);
+
+alter table public.admin_notes enable row level security;
+
+drop policy if exists admin_notes_admin_all on public.admin_notes;
+create policy admin_notes_admin_all on public.admin_notes
+  for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+
+-- ---------------------------------------------------------------------------
+-- 20261220_service_card_image_position
+-- ---------------------------------------------------------------------------
+-- Admin control over home service cards: image and its position.
+alter table public.services
+  add column if not exists image_position text not null default 'background';
+
+alter table public.services
+  drop constraint if exists services_image_position_check;
+
+alter table public.services
+  add constraint services_image_position_check
+  check (image_position in ('background', 'top', 'left', 'right', 'none'));
+
+comment on column public.services.image_position is
+  'Where the service image is rendered on the rider home card: background, top, left, right, or none.';
+
+-- ---------------------------------------------------------------------------
+-- 20261221_users_email_phone_nullable
+-- ---------------------------------------------------------------------------
+-- Email accounts (created with Supabase Auth email + password) have no phone yet.
+-- Allow a NULL phone for them and keep phone unique only when it is present.
+alter table public.users alter column phone drop not null;
+
+alter table public.users drop constraint if exists users_phone_key;
+
+create unique index if not exists users_phone_unique
+  on public.users (phone)
+  where phone is not null and phone <> '';
+
+
+-- ---------------------------------------------------------------------------
+-- 20261222_delivery_agent_service
+-- ---------------------------------------------------------------------------
+-- Add «مندوب توصيل» as a first-class service in the catalogue so it appears
+-- in the admin Services page and as a card on the rider Home grid.
+-- The app opens `/delivery-agent` for code `delivery_agent`.
+
+update public.services
+set sort_order = sort_order + 1, updated_at = now()
+where code in ('ship', 'grocery', 'school') and sort_order >= 2;
+
+insert into public.services (
+  code, name_ar, name_en, icon, description, category,
+  provider_type, requester_type, pricing_model,
+  requires_tracking, requires_approval, color_theme, sort_order, active, image_position
+) values (
+  'delivery_agent', 'مندوب توصيل', 'Delivery agent', 'delivery_dining',
+  'توصيل طرد أو مستند داخل المدينة عبر مندوب توصيل',
+  'logistics', 'captain', 'rider', 'distance',
+  true, false, '#0F766E', 2, true, 'background'
+)
+on conflict (code) do nothing;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261223_clean_service_vehicle_scopes
+-- ---------------------------------------------------------------------------
+-- Clean the fare-row vehicle lists so each scope (inside / outside the city)
+-- holds only real vehicle names. Older saves leaked the full option key
+-- (`inside_city:موتوسيكل`) into `variants`; the app reads that entry as a
+-- nameless card and the admin shows it as a duplicate of the motorbike.
+-- Safe to re-run. Does not delete any service or fare row.
+
+update public.service_types st
+   set variants = coalesce((
+         select jsonb_agg(to_jsonb(v.name) order by v.first_pos)
+           from (
+             select btrim(value) as name, min(ord) as first_pos
+               from jsonb_array_elements_text(coalesce(st.variants, '[]'::jsonb)) with ordinality as t(value, ord)
+              where btrim(value) <> ''
+                and position(':' in value) = 0
+              group by btrim(value)
+           ) v
+       ), '[]'::jsonb),
+       updated_at = now()
+ where exists (
+   select 1
+     from jsonb_array_elements_text(coalesce(st.variants, '[]'::jsonb)) as old(value)
+    where position(':' in old.value) > 0
+ );
+
+-- The motorbike must be offered both inside and outside the city for ride
+-- (the admin can still hide it per scope from /services).
+update public.service_types
+   set variants = to_jsonb(array_append(
+         array(select jsonb_array_elements_text(coalesce(variants, '[]'::jsonb))),
+         'موتوسيكل'
+       )),
+       updated_at = now()
+ where code in ('inside_city', 'intercity')
+   and not exists (
+     select 1
+       from jsonb_array_elements_text(coalesce(variants, '[]'::jsonb)) as old(value)
+      where btrim(old.value) = 'موتوسيكل'
+   );
+
+
+-- ---------------------------------------------------------------------------
+-- 20261224_index_review_for_scale
+-- ---------------------------------------------------------------------------
+-- Index review for 1000 concurrent users
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Adds indexes that are missing for the load-test query paths and the RLS
+-- subqueries that run on every SELECT/UPDATE. Every statement uses
+-- `IF NOT EXISTS` so re-running is a no-op.
+--
+-- Verified against production pg_indexes before writing: the following indexes
+-- already existed and are NOT recreated here:
+--   requests: requests_status_created_idx (status, created_at desc)
+--   requests: requests_status_idx (status, scheduled_at)
+--   captain_profiles: captain_active_idx (active, docs_verified)
+--   notifications: notifications_user_idx (user_id, created_at desc)
+--   notifications: notifications_user_unread_idx (partial read_at IS NULL)
+--   services: services_active_idx (active)
+--   trips: idx_trips_captain_accepted, idx_trips_captain_completed
+--   offers: offers_request_idx (request_id, status), offers_captain_idx
+--
+-- Missing (created below):
+--   governorates had no index on active
+--   offers had no index leading with status
+
+-- ── governorates ─────────────────────────────────────────────────────────────
+-- Home/booking screens query `governorates?active=eq.true` on every load.
+-- Previously only governorates_code_key and governorates_pkey existed, so every
+-- load did a seq scan.
+create index if not exists idx_governorates_active
+  on public.governorates (active)
+  where active = true;
+
+-- ── offers ───────────────────────────────────────────────────────────────────
+-- Captains poll `offers?status=eq.pending` every 3 s. Existing indexes lead
+-- with request_id/captain_id; none leads with status, so the poll seq-scanned.
+create index if not exists idx_offers_status_created
+  on public.offers (status, created_at desc);
+
+
+-- ---------------------------------------------------------------------------
+-- 20261225_multi_role_support
+-- ---------------------------------------------------------------------------
+-- Multi-role support: a user can hold several roles (rider, captain, artisan,
+-- guardian, delivery_agent) and activate each by uploading required documents.
+--
+-- Backward compatible: `users.role` stays the "active" role used by all existing
+-- RLS / RPCs. `user_roles` is the source of truth for which roles a user has.
+
+-- ---------- 1. extend the user_role enum ----------
+do $$ begin
+  alter type public.user_role add value if not exists 'artisan';
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter type public.user_role add value if not exists 'guardian';
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter type public.user_role add value if not exists 'delivery_agent';
+exception when duplicate_object then null; end $$;
+
+-- ---------- 2. user_roles junction (which roles a user holds) ----------
+create table if not exists public.user_roles (
+  user_id  uuid not null references public.users(id) on delete cascade,
+  role     public.user_role not null,
+  active   boolean not null default false,   -- currently selected role
+  status   text not null default 'pending',  -- pending | approved | rejected | suspended
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, role)
+);
+create index if not exists user_roles_user_idx on public.user_roles (user_id, active);
+create index if not exists user_roles_role_idx on public.user_roles (role, status);
+
+-- ---------- 3. role activation requests (document upload per role) ----------
+create table if not exists public.role_activation_requests (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references public.users(id) on delete cascade,
+  role         public.user_role not null,
+  status       text not null default 'pending',  -- pending | approved | rejected | cancelled
+  notes        text,
+  reviewed_by  uuid references public.users(id) on delete set null,
+  reviewed_at  timestamptz,
+  reject_reason text,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists role_activation_user_idx on public.role_activation_requests (user_id, role, created_at desc);
+create index if not exists role_activation_status_idx on public.role_activation_requests (status, created_at desc);
+
+-- ---------- 4. role required documents (config: which docs each role needs) ----------
+create table if not exists public.role_required_documents (
+  role     public.user_role not null,
+  doc_kind public.doc_kind not null,
+  side     public.doc_side not null default 'single',
+  required boolean not null default true,
+  sort_order int not null default 0,
+  primary key (role, doc_kind, side)
+);
+
+-- seed required documents per role
+insert into public.role_required_documents (role, doc_kind, side, required, sort_order) values
+  ('captain',        'selfie',           'single', true, 1),
+  ('captain',        'national_id',      'front',  true, 2),
+  ('captain',        'national_id',      'back',   true, 3),
+  ('captain',        'driving_license',  'front',  true, 4),
+  ('captain',        'vehicle_license',  'front',  true, 5),
+  ('captain',        'vehicle_photo',    'single', true, 6),
+  ('artisan',        'selfie',           'single', true, 1),
+  ('artisan',        'national_id',      'front',  true, 2),
+  ('artisan',        'national_id',      'back',   true, 3),
+  ('artisan',        'police_record',    'single', false, 4),
+  ('delivery_agent', 'selfie',           'single', true, 1),
+  ('delivery_agent', 'national_id',      'front',  true, 2),
+  ('delivery_agent', 'national_id',      'back',   true, 3),
+  ('delivery_agent', 'driving_license',  'front',  false, 4),
+  ('guardian',       'selfie',           'single', true, 1),
+  ('guardian',       'national_id',      'front',  true, 2),
+  ('guardian',       'national_id',      'back',   true, 3)
+on conflict (role, doc_kind, side) do nothing;
+
+-- ---------- 5. profile tables for new roles ----------
+create table if not exists public.artisan_profiles (
+  user_id     uuid primary key references public.users(id) on delete cascade,
+  specialty   text,                      -- plumbing | electrical | carpentry | etc.
+  experience_years int not null default 0,
+  active      boolean not null default false,
+  docs_verified boolean not null default false,
+  rating      numeric(3,2) not null default 5.0,
+  ratings_count int not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists public.delivery_agent_profiles (
+  user_id     uuid primary key references public.users(id) on delete cascade,
+  vehicle_type text,                     -- bike | car | scooter
+  active      boolean not null default false,
+  docs_verified boolean not null default false,
+  rating      numeric(3,2) not null default 5.0,
+  ratings_count int not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+-- guardian needs no extra profile table; guardians are identified by having
+-- at least one row in `students` (existing school transport schema).
+
+-- ---------- 6. extend documents table to support all roles ----------
+-- documents.captain_id → make it a generic user_id reference
+do $$ begin
+  alter table public.documents rename column captain_id to user_id;
+exception when undefined_column then null; end $$;
+
+-- add role column to documents to know which role the doc belongs to
+alter table public.documents
+  add column if not exists role public.user_role;
+
+-- backfill role for existing documents
+update public.documents set role = 'captain' where role is null;
+
+-- make role not null with default
+alter table public.documents
+  alter column role set default 'captain';
+
+-- update unique constraint to include role
+alter table public.documents drop constraint if exists documents_captain_id_type_side_key;
+alter table public.documents drop constraint if exists documents_user_id_type_side_key;
+alter table public.documents
+  add constraint documents_user_role_type_side_key
+  unique (user_id, role, type, side);
+
+-- ---------- 7. RPC: activate a role (idempotent) ----------
+create or replace function public.activate_role(p_role public.user_role)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  -- insert into user_roles if not exists
+  insert into public.user_roles (user_id, role, active, status)
+  values (auth.uid(), p_role, false, 'pending')
+  on conflict (user_id, role) do nothing;
+
+  -- create profile if needed
+  if p_role = 'captain' then
+    insert into public.captain_profiles (user_id) values (auth.uid())
+    on conflict (user_id) do nothing;
+  elsif p_role = 'artisan' then
+    insert into public.artisan_profiles (user_id) values (auth.uid())
+    on conflict (user_id) do nothing;
+  elsif p_role = 'delivery_agent' then
+    insert into public.delivery_agent_profiles (user_id) values (auth.uid())
+    on conflict (user_id) do nothing;
+  end if;
+
+  -- create activation request if none pending
+  if not exists (
+    select 1 from public.role_activation_requests
+    where user_id = auth.uid() and role = p_role and status = 'pending'
+  ) then
+    insert into public.role_activation_requests (user_id, role, status)
+    values (auth.uid(), p_role, 'pending');
+  end if;
+end $$;
+
+-- ---------- 8. RPC: switch active role ----------
+create or replace function public.switch_active_role(p_role public.user_role)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  -- verify user has this role approved
+  if not exists (
+    select 1 from public.user_roles
+    where user_id = auth.uid() and role = p_role and status = 'approved'
+  ) then
+    raise exception 'role_not_approved';
+  end if;
+
+  -- deactivate all
+  update public.user_roles set active = false where user_id = auth.uid();
+  -- activate selected
+  update public.user_roles set active = true where user_id = auth.uid() and role = p_role;
+  -- update users.role (active role)
+  update public.users set role = p_role, role_selected = true where id = auth.uid();
+end $$;
+
+-- ---------- 9. RLS policies ----------
+alter table public.user_roles enable row level security;
+alter table public.role_activation_requests enable row level security;
+alter table public.role_required_documents enable row level security;
+alter table public.artisan_profiles enable row level security;
+alter table public.delivery_agent_profiles enable row level security;
+
+-- user_roles: read own, admin reads all
+drop policy if exists "read own user_roles" on public.user_roles;
+create policy "read own user_roles" on public.user_roles for select
+  to authenticated using (user_id = auth.uid() or is_admin());
+
+drop policy if exists "insert own user_roles" on public.user_roles;
+create policy "insert own user_roles" on public.user_roles for insert
+  to authenticated with check (user_id = auth.uid());
+
+-- role_activation_requests: read own, admin reads all
+drop policy if exists "read own role_activation" on public.role_activation_requests;
+create policy "read own role_activation" on public.role_activation_requests for select
+  to authenticated using (user_id = auth.uid() or is_admin());
+
+drop policy if exists "insert own role_activation" on public.role_activation_requests;
+create policy "insert own role_activation" on public.role_activation_requests for insert
+  to authenticated with check (user_id = auth.uid());
+
+-- role_required_documents: read all authenticated
+drop policy if exists "read role_required_documents" on public.role_required_documents;
+create policy "read role_required_documents" on public.role_required_documents for select
+  to authenticated using (true);
+
+-- artisan_profiles: read own + admin
+drop policy if exists "read own artisan_profile" on public.artisan_profiles;
+create policy "read own artisan_profile" on public.artisan_profiles for select
+  to authenticated using (user_id = auth.uid() or is_admin());
+
+drop policy if exists "write own artisan_profile" on public.artisan_profiles;
+create policy "write own artisan_profile" on public.artisan_profiles for all
+  to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- delivery_agent_profiles: read own + admin
+drop policy if exists "read own delivery_agent_profile" on public.delivery_agent_profiles;
+create policy "read own delivery_agent_profile" on public.delivery_agent_profiles for select
+  to authenticated using (user_id = auth.uid() or is_admin());
+
+drop policy if exists "write own delivery_agent_profile" on public.delivery_agent_profiles;
+create policy "write own delivery_agent_profile" on public.delivery_agent_profiles for all
+  to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- documents: update RLS for new column (user_id instead of captain_id)
+drop policy if exists "read own documents" on public.documents;
+create policy "read own documents" on public.documents for select
+  to authenticated using (user_id = auth.uid() or is_admin());
+
+drop policy if exists "write own documents" on public.documents;
+create policy "write own documents" on public.documents for all
+  to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ---------- 10. updated_at triggers ----------
+do $$
+declare t text;
+begin
+  foreach t in array array['user_roles', 'role_activation_requests', 'artisan_profiles', 'delivery_agent_profiles'] loop
+    execute format('drop trigger if exists %I_updated_at on %I', t, t);
+    execute format('create trigger %I_updated_at before update on %I for each row execute function set_updated_at()', t, t);
+  end loop;
+end $$;
+
+-- ---------- 11. helper: check if user has a role ----------
+create or replace function public.has_role(p_role public.user_role)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.user_roles
+    where user_id = auth.uid() and role = p_role and status = 'approved'
+  );
+$$;
+
+-- ---------- 12. helper: get user's roles ----------
+create or replace function public.my_roles()
+returns setof public.user_role language sql stable security definer set search_path = public as $$
+  select role from public.user_roles
+  where user_id = auth.uid() and status = 'approved';
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 20261226_admin_roles_and_user_create
+-- ---------------------------------------------------------------------------
+-- Admin controls for the multi-role tables.
+--
+-- The admin dashboard shows each user's roles and can approve/reject pending
+-- role activations. Earlier RLS only allowed users to read/insert their own
+-- rows; these policies let an admin (`is_admin()`) manage them.
+
+drop policy if exists "admin manages user_roles" on public.user_roles;
+create policy "admin manages user_roles" on public.user_roles for all
+  to authenticated using (is_admin()) with check (is_admin());
+
+drop policy if exists "admin manages role_activation" on public.role_activation_requests;
+create policy "admin manages role_activation" on public.role_activation_requests for all
+  to authenticated using (is_admin()) with check (is_admin());
+
+-- Admin panel can insert a profile row when an account is created. Auth account
+-- creation itself stays in the `admin-create-user` edge function (service role).
+drop policy if exists "admin manages users" on public.users;
+create policy "admin manages users" on public.users for all
+  to authenticated using (is_admin()) with check (is_admin());
+
+
+-- ---------------------------------------------------------------------------
+-- 20261227_clean_vehicle_variant_keys
+-- ---------------------------------------------------------------------------
+-- Remove leaked setting keys written into `service_types.variants` (vehicle
+-- names that contain ':', like `inside_city:موتوسيكل`) and the matching
+-- `vehicle_options` / `vehicle_details` entries. A leaked name was rendered as
+-- a separate vehicle in the app and could not be hidden from the dashboard.
+update public.service_types
+set variants = (
+  select coalesce(array_agg(v order by ord), array[]::text[])
+  from unnest(coalesce(variants, array[]::text[])) with ordinality as t(v, ord)
+  where position(':' in v) = 0
+)
+where exists (
+  select 1 from unnest(coalesce(variants, array[]::text[])) v where position(':' in v) > 0
+);
+
+update public.app_settings
+set value = coalesce((
+  select jsonb_object_agg(e.k, e.v)
+  from jsonb_each(value) as e(k, v)
+  where (length(e.k) - length(replace(e.k, ':', ''))) <= 1
+), '{}'::jsonb)
+where key in ('vehicle_options', 'vehicle_details')
+  and jsonb_typeof(value) = 'object';
 
 
 -- ---------------------------------------------------------------------------
@@ -9346,11 +10682,31 @@ insert into supabase_migrations.schema_migrations (version, name) values ('0060'
 insert into supabase_migrations.schema_migrations (version, name) values ('0061', 'admin_control_center') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0061', 'clear_cancel_reason_on_accept') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0062', 'captain_accept_prepaid') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0063', 'shipment_stops') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0064', 'shipment_declared_value') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0065', 'captain_deliver_shipment') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0066', 'shipment_proofs_bucket') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0067', 'captain_pickup_shipment') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0068', 'captain_delivery_integrity') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0069', 'fix_document_review_rpc') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261206', 'requests_guest_rider') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261206', 'saved_places') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261207', 'guest_rider_complete') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261215', 'gender_verification') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261215', 'phase1_ride_motorbike') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261216', 'scheduled_ride_respect') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261217', 'require_ride_pin_conditional') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261218', 'governorate_service_active') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261218', 'vehicle_min_years') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261219', 'admin_notes') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261220', 'service_card_image_position') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261221', 'users_email_phone_nullable') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261222', 'delivery_agent_service') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261223', 'clean_service_vehicle_scopes') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261224', 'index_review_for_scale') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261225', 'multi_role_support') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261226', 'admin_roles_and_user_create') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261227', 'clean_vehicle_variant_keys') on conflict (version) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- فحص المخطط: كل الصفوف يجب أن تكون OK، والصف الأخير schema_ready = 1
@@ -9591,8 +10947,63 @@ select (to_regclass('public.app_settings') is not null)::int as schema_ready;
 
 
 -- ---------------------------------------------------------------------------
+-- 0070_role_ban_and_switch
+-- ---------------------------------------------------------------------------
+-- 0070_role_ban_and_switch.sql
+-- Allow an admin to ban a single role (rider/captain/...) for a user while
+-- keeping the rest of their roles active, optionally for a limited time.
+-- Also let the app switch the active role to a role that is still pending
+-- review (so the captain screen can show the "under review" state) and
+-- auto-lift an expired role ban.
+
+alter table public.user_roles
+  add column if not exists blocked_until timestamptz,
+  add column if not exists block_reason text;
+
+-- Update switch_active_role: allow pending roles, block suspended (unless expired).
+create or replace function public.switch_active_role(p_role public.user_role)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_status text;
+  v_blocked_until timestamptz;
+begin
+  select status, blocked_until into v_status, v_blocked_until
+    from public.user_roles
+   where user_id = auth.uid() and role = p_role;
+
+  if v_status is null then
+    raise exception 'role_not_held';
+  end if;
+
+  -- Auto-lift an expired temporary ban.
+  if v_status = 'suspended' and v_blocked_until is not null and v_blocked_until <= now() then
+    update public.user_roles
+       set status = 'approved', blocked_until = null, block_reason = null, updated_at = now()
+     where user_id = auth.uid() and role = p_role;
+    v_status := 'approved';
+  end if;
+
+  if v_status = 'suspended' then
+    raise exception 'role_suspended';
+  end if;
+
+  if v_status not in ('approved', 'pending') then
+    raise exception 'role_not_approved';
+  end if;
+
+  -- deactivate all
+  update public.user_roles set active = false where user_id = auth.uid();
+  -- activate selected
+  update public.user_roles set active = true where user_id = auth.uid() and role = p_role;
+  -- update users.role (active role)
+  update public.users set role = p_role, role_selected = true where id = auth.uid();
+end $$;
+
+grant execute on function public.switch_active_role(public.user_role) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- النتيجة النهائية (هذا آخر ما يظهر في محرّر SQL):
---   result = OK — المخطط جاهز   وجدول migrations_recorded = 68
+--   result = OK — المخطط جاهز   وجدول migrations_recorded = 88
 -- ---------------------------------------------------------------------------
 select
   case

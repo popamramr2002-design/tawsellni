@@ -16,6 +16,8 @@ import '../../../core/services/saved_places_service.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider;
 import '../../rider_orders/data/vehicle_options.dart';
+import '../../rider_orders/presentation/providers/order_providers.dart'
+    show catalogRefreshTickProvider;
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
 import '../data/ride_repository.dart';
@@ -277,17 +279,22 @@ final Provider<double> bookingDistanceProvider = Provider<double>((ref) {
   return total;
 });
 
-/// Drops the vehicles the admin switched off (`vehicle_options`, key `ride:<key>`).
-List<RideVehicle> _visibleRideVehicles(List<RideVehicle> all) => all
-    .where((RideVehicle vehicle) => VehicleOptionsSettings.isVisible(vehicle.adminKey))
+/// Drops the vehicles the admin switched off. The scope flag
+/// (`inside_city:<name>` / `intercity:<name>`, set from Services or Vehicles)
+/// is the source of truth; `ride:<key>` is only the fallback for older data.
+List<RideVehicle> _visibleRideVehicles(List<RideVehicle> all, String mode) => all
+    .where((RideVehicle vehicle) =>
+        VehicleOptionsSettings.isRideVehicleVisible(mode, vehicle.key))
     .toList(growable: false);
 
 /// Vehicle cards allowed for the current tier (empty before the tier exists).
 final Provider<List<RideVehicle>> bookingVehiclesProvider =
     Provider<List<RideVehicle>>((ref) {
+  ref.watch(catalogRefreshTickProvider);
   final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
-  return _visibleRideVehicles(RideVehicleCatalog.forTier(tier));
+  final String mode = tier == RideTier.intra ? 'intra' : 'inter';
+  return _visibleRideVehicles(RideVehicleCatalog.forTier(tier), mode);
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.
@@ -325,11 +332,6 @@ final AutoDisposeStreamProviderFamily<LocationBroadcastPayload, String>
 /// Which ride product the screen is: the plain booking flow (`any`, the
 /// pre-Part-I default), inside the city (`intra`) or between cities (`inter`).
 ///
-/// The mode only narrows what the screen offers; the tier detector still prices
-/// the actual distance, so an `inter` screen that the rider uses for a nearby
-/// trip cannot underpay.
-enum RideMode { any, intra, inter }
-
 /// The tier the mode forces. `any` keeps the detector's answer; `intra` fixes
 /// Intra; `inter` promotes a same-neighbourhood trip to Inter so the vehicles
 /// and the price match the screen the rider chose.
@@ -343,26 +345,35 @@ RideTier? tierForMode(RideMode mode, RideTier? detected) {
   };
 }
 
+/// The vehicle catalog entries a mode offers, keyed by vehicle key. «خارج
+/// المدينة» gets the long-distance fleet (ملاكي، فان، أتوبيس) and «داخل
+/// المدينة» the city fleet (ملاكي، موتوسيكل، توك توك).
+List<RideVehicle> vehiclesForMode(RideMode mode) {
+  final Set<String> allowed = getVehicleFilterForMode(mode).toSet();
+  final List<RideVehicle> out = <RideVehicle>[];
+  for (final RideVehicle vehicle in RideVehicleCatalog.all.values) {
+    if (allowed.contains(vehicle.key)) out.add(vehicle);
+  }
+  return out;
+}
+
 final ProviderFamily<RideTier?, RideMode> bookingModeTierProvider =
     Provider.family<RideTier?, RideMode>(
   (ref, RideMode mode) => tierForMode(mode, ref.watch(bookingTierProvider)),
 );
 
-/// Vehicle cards for a mode. `inter` offers both the between-neighbourhood and
-/// the between-governorate vehicles, because the rider picks the vehicle before
-/// the trip shows which of the two it is.
+/// Vehicle cards for a mode. `inter` offers the long-distance fleet, `intra`
+/// the city fleet, and `any` every vehicle the catalog knows (kept off-screen
+/// until a route exists).
 final ProviderFamily<List<RideVehicle>, RideMode> bookingModeVehiclesProvider =
     Provider.family<List<RideVehicle>, RideMode>((ref, RideMode mode) {
-  final RideTier? tier = ref.watch(bookingModeTierProvider(mode));
+  ref.watch(catalogRefreshTickProvider);
+  final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
-  if (mode != RideMode.inter) return _visibleRideVehicles(RideVehicleCatalog.forTier(tier));
-  final Map<String, RideVehicle> byKey = <String, RideVehicle>{
-    for (final RideVehicle v in _visibleRideVehicles(RideVehicleCatalog.forTier(RideTier.inter)))
-      v.key: v,
-    for (final RideVehicle v in _visibleRideVehicles(RideVehicleCatalog.forTier(RideTier.travel)))
-      v.key: v,
-  };
-  return byKey.values.toList(growable: false);
+  final List<RideVehicle> vehicles = mode == RideMode.any
+      ? RideVehicleCatalog.forTier(tier)
+      : vehiclesForMode(mode);
+  return _visibleRideVehicles(vehicles, mode.name);
 });
 
 final ProviderFamily<RideVehicle?, RideMode> bookingModeVehicleProvider =

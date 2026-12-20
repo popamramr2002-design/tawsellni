@@ -1,12 +1,19 @@
 import '../../../../core/utils/json_utils.dart';
 
-enum UserRole { rider, captain, admin }
+enum UserRole { rider, captain, artisan, guardian, deliveryAgent, admin }
 
 extension UserRoleX on UserRole {
   String get label => switch (this) {
-        UserRole.rider => 'عميل',
+        UserRole.rider => 'راكب',
         UserRole.captain => 'كابتن',
+        UserRole.artisan => 'صنايعي',
+        UserRole.guardian => 'ولي أمر',
+        UserRole.deliveryAgent => 'مندوب',
         UserRole.admin => 'إدارة',
+      };
+  String get apiValue => switch (this) {
+        UserRole.deliveryAgent => 'delivery_agent',
+        _ => name,
       };
 }
 
@@ -16,6 +23,7 @@ class AppUser {
     required this.phone,
     this.email,
     this.role = UserRole.rider,
+    this.roles = const <UserRole>[UserRole.rider],
     this.name,
     this.photoUrl,
     this.nationality,
@@ -35,6 +43,7 @@ class AppUser {
   /// Auth email for email accounts (`auth.users.email`); null for OTP-only accounts.
   final String? email;
   final UserRole role;
+  final List<UserRole> roles;
   final String? name;
   final String? photoUrl;
   final String? nationality;
@@ -55,6 +64,10 @@ class AppUser {
   bool get isNew => name == null || name!.trim().isEmpty;
   bool get needsRoleSelection => !roleSelected;
   bool get isCaptain => role == UserRole.captain;
+  bool get isArtisan => role == UserRole.artisan;
+  bool get isGuardian => role == UserRole.guardian;
+  bool get isDeliveryAgent => role == UserRole.deliveryAgent;
+  bool hasRole(UserRole r) => roles.contains(r) || role == r;
 
   bool get isFemale => gender == 'female';
   bool get isAdmin => role == UserRole.admin;
@@ -64,6 +77,7 @@ class AppUser {
         id: Json.str(map['id']),
         phone: Json.str(map['phone']),
         role: enumByName(UserRole.values, map['role'], UserRole.rider),
+        roles: (map['roles'] as List<dynamic>?)?.map((e) => enumByName(UserRole.values, e, UserRole.rider)).toList() ?? [enumByName(UserRole.values, map['role'], UserRole.rider)],
         name: Json.strOrNull(map['name']),
         photoUrl: Json.strOrNull(map['photo_url']),
         nationality: Json.strOrNull(map['nationality']),
@@ -81,6 +95,7 @@ class AppUser {
         'id': id,
         'phone': phone,
         'role': role.name,
+        'roles': roles.map((r) => r.apiValue).toList(),
         'name': name,
         'photo_url': photoUrl,
         'nationality': nationality,
@@ -99,6 +114,7 @@ class AppUser {
     String? name,
     String? photoUrl,
     UserRole? role,
+    List<UserRole>? roles,
     String? nationality,
     DateTime? birthDate,
     String? gender,
@@ -112,6 +128,7 @@ class AppUser {
         phone: phone,
         email: email ?? this.email,
         role: role ?? this.role,
+        roles: roles ?? this.roles,
         name: name ?? this.name,
         photoUrl: photoUrl ?? this.photoUrl,
         nationality: nationality ?? this.nationality,

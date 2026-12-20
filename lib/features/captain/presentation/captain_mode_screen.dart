@@ -93,7 +93,7 @@ class CaptainModeScreen extends ConsumerWidget {
             AppSpacing.h8,
             TextButton(
               onPressed: () async {
-                await ref.read(authControllerProvider.notifier).selectRole(UserRole.captain);
+                await ref.read(authControllerProvider.notifier).selectRoles(<UserRole>[UserRole.captain]);
                 if (context.mounted) context.go(AppRoutes.captainHome);
               },
               child: const Text('عندي حساب كابتن بالفعل — بدّل لوضع الكابتن'),

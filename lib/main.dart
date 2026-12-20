@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -49,7 +50,8 @@ Future<void> main() async {
   // A build crash shows an Arabic fallback instead of the grey/blank box, and
   // the error is logged with PII scrubbed. No DSN yet, so the transport is a
   // no-op (DEBT-037).
-  AppErrorBoundary.install(transport: initSentry());
+  final SentryTransport transport = await initSentry();
+  AppErrorBoundary.install(transport: transport);
   AppLogger.instance.info(
     'app_boot',
     data: <String, Object?>{'demo': AppConfig.demoMode},

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +23,9 @@ import '../../safety/data/safety_settings.dart';
 import '../../safety/providers/safety_providers.dart';
 import '../../safety/widgets/female_captain_banner.dart';
 import '../../wallet/presentation/widgets/payment_method_selector.dart';
+import '../../rider_orders/data/vehicle_options.dart';
+import '../../rider_orders/presentation/providers/order_providers.dart'
+    show catalogRefreshTickProvider;
 import '../data/ride_repository.dart';
 import '../data/ride_zone_settings.dart';
 import '../domain/entities/ride_models.dart';
@@ -63,6 +68,15 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   void initState() {
     super.initState();
     _forSomeoneElse = widget.forSomeoneElse;
+    unawaited(_refreshVisibility());
+  }
+
+  /// The booking screen can stay in the navigation stack while the admin hides
+  /// a service, scope or vehicle. Read the decision when it opens again.
+  Future<void> _refreshVisibility() async {
+    await VehicleOptionsSettings.applyRemote();
+    if (!mounted) return;
+    ref.read(catalogRefreshTickProvider.notifier).state++;
   }
 
   /// «موعد الرحلة» — optional; a set time stores `requests.scheduled_at`.
@@ -109,8 +123,13 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
     final List<RideVehicle> modeVehicles = ref.watch(bookingModeVehiclesProvider(_mode));
-    final bool hasInterVehicles =
-        ref.watch(bookingModeVehiclesProvider(RideMode.inter)).isNotEmpty;
+    // «خارج المدينة» appears only when its fleet exists, so a switch that
+    // hides it cannot claim it. «داخل المدينة» is always shown first.
+    final bool hasInterVehicles = vehiclesForMode(RideMode.inter)
+        .any((vehicle) => VehicleOptionsSettings.isRideVehicleVisible('inter', vehicle.key));
+    final bool hasIntraVehicles = vehiclesForMode(RideMode.intra)
+        .any((vehicle) => VehicleOptionsSettings.isRideVehicleVisible('intra', vehicle.key));
+
     final bool forSomeoneElse = _forSomeoneElse || isGuest;
     final String guestName = _guestNameController.text.trim();
     final String guestPhone = _guestPhoneController.text.trim();
@@ -173,6 +192,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   AppSpacing.h12,
                   _ModeToggle(
                     mode: _mode,
+                    showIntra: hasIntraVehicles,
                     showInter: hasInterVehicles,
                     onChanged: _setMode,
                   ),
@@ -1007,42 +1027,58 @@ class _PlaceRow extends StatelessWidget {
   }
 }
 
+/// The «داخل المدينة» / «خارج المدينة» switch.
+///
+/// A chip is only shown when its fleet exists, so a fleet the admin switched
+/// off cannot be selected.
 class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({required this.mode, required this.onChanged, this.showInter = true});
+  const _ModeToggle({
+    required this.mode,
+    required this.onChanged,
+    this.showIntra = true,
+    this.showInter = true,
+  });
 
   final RideMode mode;
   final ValueChanged<RideMode> onChanged;
+  final bool showIntra;
   final bool showInter;
 
   @override
   Widget build(BuildContext context) {
+    // A chip is added only when its fleet exists, so the rider cannot open
+    // a mode with no vehicles.
+    final List<Widget> chips = <Widget>[];
+    if (showIntra) {
+      chips.add(
+        Expanded(
+          child: _ModeChip(
+            key: const ValueKey<String>('ride-mode-intra'),
+            label: 'داخل المدينة',
+            icon: Icons.location_city_rounded,
+            selected: mode != RideMode.inter || !showInter,
+            onTap: () => onChanged(RideMode.intra),
+          ),
+        ),
+      );
+    }
+    if (showInter) {
+      if (chips.isNotEmpty) chips.add(AppSpacing.w8);
+      chips.add(
+        Expanded(
+          child: _ModeChip(
+            key: const ValueKey<String>('ride-mode-inter'),
+            label: 'خارج المدينة',
+            icon: Icons.add_road_rounded,
+            selected: mode == RideMode.inter,
+            onTap: () => onChanged(RideMode.inter),
+          ),
+        ),
+      );
+    }
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.s4),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: _ModeChip(
-              key: const ValueKey<String>('ride-mode-intra'),
-              label: 'داخل المدينة',
-              icon: Icons.location_city_rounded,
-              selected: mode != RideMode.inter || !showInter,
-              onTap: () => onChanged(RideMode.intra),
-            ),
-          ),
-          if (showInter) ...<Widget>[
-            AppSpacing.w8,
-            Expanded(
-              child: _ModeChip(
-                key: const ValueKey<String>('ride-mode-inter'),
-                label: 'خارج المدينة',
-                icon: Icons.add_road_rounded,
-                selected: mode == RideMode.inter,
-                onTap: () => onChanged(RideMode.inter),
-              ),
-            ),
-          ],
-        ],
-      ),
+      child: Row(children: chips),
     );
   }
 }

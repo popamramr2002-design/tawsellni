@@ -93,9 +93,10 @@ class GenderVerificationRepository {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       return 'demo/gender-$side.webp';
     }
-    final Uint8List bytes = await compressor.compressForUpload(file);
-    final String ext = compressor.imageExtension(file);
-    final String mime = compressor.imageMimeType(file);
+    final compressor.CompressedImage compressed = await compressor.compressForUpload(file);
+    final Uint8List bytes = compressed.bytes;
+    final String ext = compressed.extension;
+    final String mime = compressed.mimeType;
     final String path = '$_uid/gender-$side-${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {
       await _db.storage.from('documents').uploadBinary(

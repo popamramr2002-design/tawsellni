@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
@@ -31,9 +32,101 @@ class VehicleOptionsSettings {
 
   static Map<String, VehicleOption> _options = const <String, VehicleOption>{};
 
+  /// `service_types.code` -> enabled by its own switch and its parent service.
+  /// Loaded with the same refresh as the vehicle options.
+  static Map<String, bool> _scopeEnabled = const <String, bool>{};
+  static Set<String> _activeServiceCodes = const <String>{};
+
+  /// Legacy fare rows without `service_id` still belong to a known service.
+  static const Map<String, String> _serviceCodeByScope = <String, String>{
+    'inside_city': 'ride',
+    'intercity': 'ride',
+    'freight': 'ship',
+    'parcel': 'ship',
+    'market': 'grocery',
+    'school': 'school',
+    'delivery': 'delivery_agent',
+  };
+
+  static bool _rideServiceActive() =>
+      _activeServiceCodes.isEmpty ||
+      _activeServiceCodes.contains('ride') ||
+      _activeServiceCodes.contains('scooter');
+
+  /// Whether one scope row is enabled. An unknown scope stays enabled, so an
+  /// offline device never hides a service by accident.
+  static bool isScopeEnabled(String serviceCode) =>
+      _scopeEnabled[serviceCode] ?? true;
+
   /// Whether a vehicle card is offered to riders. Unknown keys stay visible, so
   /// a fresh install never hides a service by accident.
-  static bool isVisible(String key) => _options[key]?.visible ?? true;
+  static bool isVisible(String key) {
+    final VehicleOption? option = _options[key];
+    if (option != null && !option.visible) return false;
+    return isScopeEnabled(key);
+  }
+
+  static String _normalize(String value) => value
+      .trim()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه');
+
+  static const Map<String, String> _rideKeyByLabel = <String, String>{
+    'موتوسيكل': 'scooter',
+    'سكوتر': 'scooter',
+    'ملاكي': 'private',
+    'سيارة': 'private',
+    'توك توك': 'tricycle',
+    'تروسيكل': 'tricycle',
+    'فان': 'van',
+    'أتوبيس': 'bus',
+    'اتوبيس': 'bus',
+    'باص': 'bus',
+  };
+
+  static const Map<String, String> _rideLabelByKey = <String, String>{
+    'scooter': 'موتوسيكل',
+    'private': 'ملاكي',
+    'tricycle': 'توك توك',
+    'van': 'فان',
+    'bus': 'أتوبيس',
+  };
+
+  /// Whether a vehicle variant is offered for one service scope.
+  ///
+  /// `serviceCode:variant` in `vehicle_options` is the single source of truth
+  /// for the admin and the app. `ride:<key>` is only a fallback for older data
+  /// that has no scope flag yet.
+  static bool isVehicleVisible(String serviceCode, String variant) {
+    if (!isScopeEnabled(serviceCode)) return false;
+    final VehicleOption? scopeOption = _options['$serviceCode:$variant'];
+    if (scopeOption != null) return scopeOption.visible;
+    if (serviceCode != 'inside_city' && serviceCode != 'intercity') return true;
+    final String? rideKey = _rideKeyByLabel[_normalize(variant)];
+    if (rideKey == null) return true;
+    return _options['ride:$rideKey']?.visible ?? true;
+  }
+
+  /// Visibility of a booking-screen vehicle for one ride mode. «داخل المدينة»
+  /// reads `inside_city`, «خارج المدينة» reads `intercity`, and `any` shows a
+  /// vehicle that is visible in either scope (or in the legacy ride flag).
+  static bool isRideVehicleVisible(String mode, String vehicleKey) {
+    // Hiding the ride service or both ride scopes removes every booking card.
+    if (!_rideServiceActive()) return false;
+    final String? label = _rideLabelByKey[vehicleKey];
+    if (label == null) return isVisible('ride:$vehicleKey');
+    if (mode == 'intra') return isVehicleVisible('inside_city', label);
+    if (mode == 'inter') return isVehicleVisible('intercity', label);
+    final VehicleOption? inside = _options['inside_city:$label'];
+    final VehicleOption? inter = _options['intercity:$label'];
+    if (inside == null && inter == null) return isVisible('ride:$vehicleKey');
+    final bool insideVisible =
+        isScopeEnabled('inside_city') && (inside?.visible ?? false);
+    final bool interVisible =
+        isScopeEnabled('intercity') && (inter?.visible ?? false);
+    return insideVisible || interVisible;
+  }
 
   /// Admin hourly fare for this vehicle, or `null` when not configured.
   static double? hourlyRateFor(String key) {
@@ -44,29 +137,109 @@ class VehicleOptionsSettings {
 
   static Map<String, VehicleOption> get all => _options;
 
-  /// Re-reads the admin row; called at startup and on pull-to-refresh.
+  /// Re-reads the admin rows; called at startup and on pull-to-refresh.
+  ///
+  /// Visibility needs three rows: the vehicle flag, the scope row
+  /// (`service_types.active`) and its parent service (`services.active`). They
+  /// are read together so the app applies exactly the decision made in the
+  /// service workspace.
   static Future<void> applyRemote() async {
     if (!AppConfig.hasSupabase) return;
+    final SupabaseClient client = Supabase.instance.client;
+
     try {
-      final SupabaseClient client = Supabase.instance.client;
       final Map<String, dynamic>? row = await client
           .from('app_settings')
           .select('value')
           .eq('key', rowKey)
           .maybeSingle();
       final Object? value = row?['value'];
-      if (value is! Map) return;
-
-      final Map<String, VehicleOption> parsed = <String, VehicleOption>{};
-      value.forEach((Object? key, Object? raw) {
-        if (key == null || raw is! Map) return;
-        parsed[key.toString()] = VehicleOption.fromMap(
-          Map<String, dynamic>.from(raw),
-        );
-      });
-      _options = parsed;
+      if (value is Map) {
+        final Map<String, VehicleOption> parsed = <String, VehicleOption>{};
+        value.forEach((Object? key, Object? raw) {
+          if (key == null || raw is! Map) return;
+          parsed[key.toString()] = VehicleOption.fromMap(
+            Map<String, dynamic>.from(raw),
+          );
+        });
+        _options = parsed;
+      }
     } catch (_) {
       // A missing table or an offline device must never block startup.
     }
+
+    try {
+      final List<dynamic> services = await client
+          .from('services')
+          .select('id, code, active');
+      final List<dynamic> scopes = await client
+          .from('service_types')
+          .select('code, active, service_id');
+
+      final Set<String> activeCodes = <String>{};
+      final Map<String, bool> activeById = <String, bool>{};
+      for (final dynamic raw in services) {
+        if (raw is! Map) continue;
+        final String code = (raw['code'] ?? '').toString();
+        final String id = (raw['id'] ?? '').toString();
+        final bool enabled = raw['active'] != false;
+        if (id.isNotEmpty) activeById[id] = enabled;
+        if (code.isNotEmpty && enabled) activeCodes.add(code);
+      }
+
+      final Map<String, bool> enabledScopes = <String, bool>{};
+      final bool hasServices = services.isNotEmpty;
+      for (final dynamic raw in scopes) {
+        if (raw is! Map) continue;
+        final String code = (raw['code'] ?? '').toString();
+        if (code.isEmpty) continue;
+        final String parentId = (raw['service_id'] ?? '').toString();
+        final String? parentCode = _serviceCodeByScope[code];
+        bool parentActive = true;
+        if (hasServices) {
+          if (parentId.isNotEmpty && activeById.containsKey(parentId)) {
+            parentActive = activeById[parentId]!;
+          } else if (parentCode != null) {
+            parentActive = parentCode == 'ride'
+                ? activeCodes.contains('ride') || activeCodes.contains('scooter')
+                : activeCodes.contains(parentCode);
+          }
+        }
+        enabledScopes[code] = raw['active'] != false && parentActive;
+      }
+
+      _activeServiceCodes = activeCodes;
+      _scopeEnabled = enabledScopes;
+    } catch (_) {
+      // Service rows are optional; the vehicle flag alone still works.
+    }
+  }
+
+  /// Test-only override of the cached admin decisions, so a widget test can
+  /// prove that a vehicle hidden on the service page disappears from the
+  /// booking screen without a live backend.
+  @visibleForTesting
+  static void debugOverride({
+    Map<String, VehicleOption>? options,
+    Map<String, bool>? scopeEnabled,
+    Set<String>? activeServiceCodes,
+  }) {
+    if (options != null) {
+      _options = Map<String, VehicleOption>.from(options);
+    }
+    if (scopeEnabled != null) {
+      _scopeEnabled = Map<String, bool>.from(scopeEnabled);
+    }
+    if (activeServiceCodes != null) {
+      _activeServiceCodes = Set<String>.from(activeServiceCodes);
+    }
+  }
+
+  /// Test-only reset of the cached admin decisions.
+  @visibleForTesting
+  static void debugReset() {
+    _options = const <String, VehicleOption>{};
+    _scopeEnabled = const <String, bool>{};
+    _activeServiceCodes = const <String>{};
   }
 }

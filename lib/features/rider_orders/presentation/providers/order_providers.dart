@@ -13,6 +13,10 @@ final FutureProvider<List<ServiceType>> serviceTypesProvider = FutureProvider<Li
   (ref) => ref.watch(ordersRepositoryProvider).serviceTypes(),
 );
 
+/// Bumped after the admin rows are re-read on pull-to-refresh, so screens that
+/// read the static catalogue classes rebuild with the new show/hide decisions.
+final StateProvider<int> catalogRefreshTickProvider = StateProvider<int>((ref) => 0);
+
 final Provider<PricingEngine> pricingEngineProvider = Provider<PricingEngine>((ref) {
   return const PricingEngine();
 });

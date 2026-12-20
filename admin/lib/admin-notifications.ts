@@ -84,7 +84,7 @@ export async function loadAdminNotifications(): Promise<AdminNotification[]> {
     safe(async () => {
       const { data, error } = await sb
         .from('documents')
-        .select('id, type, side, status, created_at, captain_id')
+        .select('id, type, side, status, created_at, user_id')
         .eq('status', 'pending')
         .order('created_at', { ascending: false })
         .limit(50);

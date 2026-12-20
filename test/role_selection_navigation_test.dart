@@ -10,6 +10,7 @@ import 'package:tawsellni/core/router/routes.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/rider_registration_screen.dart';
+import 'package:tawsellni/features/auth/presentation/role_activation_screen.dart';
 import 'package:tawsellni/features/auth/presentation/role_selection_screen.dart';
 import 'package:tawsellni/features/docs/presentation/captain_registration_screen.dart';
 
@@ -34,6 +35,10 @@ void main() {
         GoRoute(
           path: AppRoutes.role,
           builder: (_, __) => const RoleSelectionScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.roleActivation,
+          builder: (_, __) => const RoleActivationScreen(),
         ),
         GoRoute(
           path: AppRoutes.captainRegistration,
@@ -78,19 +83,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(CaptainRegistrationScreen), findsOneWidget);
+    expect(find.byType(RoleActivationScreen), findsOneWidget);
   });
 
   testWidgets('choosing rider opens rider registration', (WidgetTester tester) async {
     await tester.pumpWidget(appFor(tester));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('عميل'));
+    await tester.tap(find.text('راكب'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('role-continue')));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(RiderRegistrationScreen), findsOneWidget);
+    expect(find.byType(RoleActivationScreen), findsOneWidget);
   });
 }

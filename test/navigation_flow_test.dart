@@ -15,7 +15,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-card-delivery')));
     await tester.pumpAndSettle();
-    expect(find.text('marker-ride'), findsOneWidget);
+    expect(find.text('marker-ride-inter'), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();

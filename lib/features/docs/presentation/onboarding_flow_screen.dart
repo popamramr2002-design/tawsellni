@@ -33,6 +33,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   final Map<String, String> _uploaded = <String, String>{};
   final Set<String> _busyKeys = <String>{};
   int _step = 0;
+  bool _checkingStatus = true;
+  bool _underReview = false;
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _idNumber = TextEditingController();
@@ -93,22 +95,70 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     if (currentName != null && currentName.isNotEmpty) _name.text = currentName;
     _loadMinYears();
     _loadGovernorates();
+    _checkReviewStatus();
+  }
+
+  Future<void> _checkReviewStatus() async {
+    if (!AppConfig.hasSupabase) {
+      if (mounted) setState(() => _checkingStatus = false);
+      return;
+    }
+    try {
+      final String? uid = Supabase.instance.client.auth.currentUser?.id;
+      if (uid == null) {
+        if (mounted) setState(() => _checkingStatus = false);
+        return;
+      }
+      final List<dynamic> rows = await Supabase.instance.client
+          .from('documents')
+          .select('id,status')
+          .eq('user_id', uid)
+          .eq('status', 'pending');
+      final bool pending = rows.isNotEmpty;
+      if (mounted) {
+        setState(() {
+          _underReview = pending;
+          _checkingStatus = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _checkingStatus = false);
+    }
   }
 
   Future<void> _loadMinYears() async {
     if (!AppConfig.hasSupabase) return;
     try {
-      final Map<String, dynamic>? row = await Supabase.instance.client
+      final List<dynamic> rows = await Supabase.instance.client
           .from('app_settings')
-          .select('value')
-          .eq('key', 'vehicle_min_years')
-          .maybeSingle();
-      if (row == null) return;
-      final Object? value = row['value'];
-      if (value is! Map) return;
+          .select('key, value')
+          .inFilter('key', <String>['vehicle_min_years', 'vehicle_details']);
       final Map<String, int> parsed = <String, int>{};
-      for (final MapEntry<dynamic, dynamic> e in (value as Map).entries) {
-        if (e.value is num) parsed[e.key.toString()] = (e.value as num).toInt();
+      for (final dynamic raw in rows) {
+        if (raw is! Map) continue;
+        final String key = (raw['key'] ?? '').toString();
+        final Object? value = raw['value'];
+        if (value is! Map) continue;
+        if (key == 'vehicle_min_years') {
+          for (final MapEntry<dynamic, dynamic> e in (value as Map).entries) {
+            if (e.value is num) parsed[e.key.toString()] = (e.value as num).toInt();
+          }
+        } else if (key == 'vehicle_details') {
+          // The admin sets the minimum production year per vehicle on the
+          // vehicles page. Ride vehicles are stored under `ride:<key>`.
+          int? readYear(String detailKey) {
+            final Object? entry = (value as Map)[detailKey];
+            if (entry is Map && entry['min_year'] is num) {
+              return (entry['min_year'] as num).toInt();
+            }
+            return null;
+          }
+
+          final int? scooterYear = readYear('ride:scooter');
+          if (scooterYear != null) parsed['scooter'] = scooterYear;
+          final int? sedanYear = readYear('ride:private');
+          if (sedanYear != null) parsed['sedan'] = sedanYear;
+        }
       }
       if (parsed.isNotEmpty && mounted) {
         setState(() => _minYears = <String, int>{..._minYearByVehicle, ...parsed});
@@ -371,6 +421,51 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    if (_checkingStatus) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('تسجيل الكابتن')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_underReview) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('تسجيل الكابتن'),
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(Icons.hourglass_top_rounded, size: 64, color: AppColors.warning),
+                  AppSpacing.h16,
+                  Text('مستنداتك قيد المراجعة', style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+                  AppSpacing.h8,
+                  Text(
+                    'تم رفع مستنداتك بنجاح وهي الآن قيد المراجعة من قبل الإدارة. '
+                    'ستصلك إشعار فور الاعتماد، ويمكنك بعدها استقبال الطلبات.',
+                    style: theme.textTheme.bodyMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                  AppSpacing.h24,
+                  AppButton(
+                    label: 'العودة',
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final AsyncValue<DocumentSummary> summary = ref.watch(documentsSummaryProvider);
     return Scaffold(
       appBar: AppBar(

@@ -142,9 +142,10 @@ class _RiderRegistrationScreenState
     if (client == null) return _avatarUrl;
     final String uid = client.auth.currentUser?.id ?? '';
     if (uid.isEmpty) return _avatarUrl;
-    final Uint8List bytes = await compressor.compressForUpload(file);
-    final String ext = compressor.imageExtension(file);
-    final String mime = compressor.imageMimeType(file);
+    final compressor.CompressedImage compressed = await compressor.compressForUpload(file);
+    final Uint8List bytes = compressed.bytes;
+    final String ext = compressed.extension;
+    final String mime = compressed.mimeType;
     final String path =
         '$uid/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
     try {

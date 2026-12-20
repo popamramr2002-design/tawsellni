@@ -17,6 +17,12 @@ class ServiceMenuItem {
   /// admin artwork (`pickup`, `intercity:ملاكي`).
   String get key => variant == null ? service.code : '${service.code}:$variant';
 
+  /// True when the admin did not hide this choice. The scope flag
+  /// (`serviceCode:variant`) is the source of truth the admin edits.
+  bool get visible => variant == null
+      ? VehicleOptionsSettings.isVisible(service.code)
+      : VehicleOptionsSettings.isVehicleVisible(service.code, variant!);
+
   IconData get icon => service.iconData;
 }
 
@@ -78,7 +84,8 @@ List<ServiceCategory> buildServiceCategories(List<ServiceType> services) {
               for (final String code in tab.services) menu(code),
               for (final String source in tab.variantSources)
                 for (final String variant in byCode[source]?.variants ?? const <String>[])
-                  menu(source, variant: variant),
+                  if (variant.trim().isNotEmpty && !variant.contains(':'))
+                    menu(source, variant: variant),
             ],
             tab.rank,
           );
@@ -89,9 +96,7 @@ List<ServiceCategory> buildServiceCategories(List<ServiceType> services) {
 
     // The admin can switch a single vehicle off without deleting it from the
     // catalogue, so its artwork and hourly fare are kept for later.
-    items = items
-        .where((ServiceMenuItem item) => VehicleOptionsSettings.isVisible(item.key))
-        .toList();
+    items = items.where((ServiceMenuItem item) => item.visible).toList();
 
     categories.add(
       ServiceCategory(

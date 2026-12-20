@@ -201,7 +201,7 @@ begin
   ) as req(type)
   where not exists (
     select 1 from documents d
-     where d.captain_id = p_captain and d.type::text = req.type and d.status = 'approved'
+     where d.user_id = p_captain and d.type::text = req.type and d.status = 'approved'
   );
   v_bool := v_missing = 0;
   update captain_profiles set docs_verified = v_bool, active = case when v_bool then active else false end
@@ -220,10 +220,10 @@ begin
   update documents set status = p_status, reject_reason = p_reason,
          reviewed_by = auth.uid(), reviewed_at = now()
    where id = p_document;
-  perform refresh_docs_verified(v_doc.captain_id);
+  perform refresh_docs_verified(v_doc.user_id);
 
   insert into notifications (user_id, title, body, payload)
-  values (v_doc.captain_id,
+  values (v_doc.user_id,
           case when p_status = 'approved' then 'تم اعتماد وثيقتك' else 'تم رفض وثيقتك' end,
           coalesce(p_reason, 'يمكنك الآن استقبال الطلبات'),
           jsonb_build_object('type', 'document_review', 'document_id', p_document));
