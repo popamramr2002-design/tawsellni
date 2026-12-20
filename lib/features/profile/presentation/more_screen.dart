@@ -180,15 +180,8 @@ class MoreScreen extends ConsumerWidget {
                     theme,
                     Icons.swap_horiz_rounded,
                     'التبديل إلى كابتن',
-                    'أنت مسجل ككابتن — اضغط للتبديل',
-                    () async {
-                      try {
-                        await ref.read(authControllerProvider.notifier).switchActiveRole(UserRole.captain);
-                        if (context.mounted) context.go(AppRoutes.captainHome);
-                      } catch (e) {
-                        if (context.mounted) showAppSnack(context, 'تعذّر التبديل: $e', error: true);
-                      }
-                    },
+                    'اضغط للتبديل أو متابعة حالة مراجعة المستندات',
+                    () => context.push(AppRoutes.onboarding),
                   )
                 else if (!captain)
                   _tile(

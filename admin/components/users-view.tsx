@@ -22,6 +22,7 @@ import {
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
 import { dateOnly, dateTime, downloadCsv } from '@/lib/format';
+import { buildRoleDocumentGroups } from '@/lib/user-documents';
 import { requireClient } from '@/lib/settings';
 import { useAsync, useDebounced } from '@/lib/use-async';
 
@@ -474,7 +475,10 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
 
   const allRequired = (requiredDocsRes.data ?? []) as RequiredDoc[];
   const userRoles = ((rolesRes.data ?? []) as RoleAssignment[]);
-  const roleSet = new Set(userRoles.map((r) => r.role));
+  // Fall back to the primary role when the user has no `user_roles` rows yet,
+  // otherwise a rider with no documents would show no required documents at all.
+  const roles = userRoles.length > 0 ? userRoles : [{ role: user.role, status: 'approved', active: true }];
+  const roleSet = new Set(roles.map((r) => r.role));
   const requiredDocuments = allRequired.filter((r) => roleSet.has(r.role));
 
   const genderVerifications = ((genderRes.data ?? []) as Verification[]);
@@ -493,8 +497,6 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
   const violations = ((violationsRes.data ?? []) as Violation[]);
 
   const notes = ((notesRes.data ?? []) as AdminNote[]);
-
-  const roles = userRoles.length > 0 ? userRoles : [{ role: user.role, status: 'approved', active: true }];
 
   const roleRequests = ((roleRequestsRes.data ?? []) as RoleRequest[]);
 
@@ -1402,75 +1404,99 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                 <EmptyState icon="📄" title="لا وثائق" message="لم يرفع هذا المستخدم وثائق بعد." />
               ) : (
                 <div className="flex flex-col gap-3">
-                  {detail.roles
-                    .filter((r) => r.status === 'approved' || r.status === 'pending')
-                    .map((roleAssignment) => {
-                      const roleDocs = detail.documents.filter((d) => (d.role ?? 'captain') === roleAssignment.role);
-                      const roleRequired = detail.requiredDocuments.filter((r) => r.role === roleAssignment.role && r.required);
-                      const uploadedKeys = new Set(roleDocs.map((d) => `${d.type}:${d.side}`));
-                      const missing = roleRequired.filter((r) => !uploadedKeys.has(`${r.doc_kind}:${r.side}`));
-                      return (
-                        <div key={roleAssignment.role} className="rounded-xl border border-line bg-surface2/40 p-2.5">
-                          <div className="mb-2 flex items-center justify-between">
-                            <span className="text-[13px] font-bold text-ink">
-                              {ROLE_LABELS[roleAssignment.role] ?? roleAssignment.role} — الوثائق
-                            </span>
-                            <Badge tone={roleAssignment.status === 'approved' ? 'ok' : 'warn'}>
-                              {ROLE_STATUS_LABELS[roleAssignment.status] ?? roleAssignment.status}
-                            </Badge>
+                  {buildRoleDocumentGroups({
+                    documents: detail.documents,
+                    genderVerifications: detail.genderVerifications,
+                    requiredDocuments: detail.requiredDocuments,
+                    roles: detail.roles,
+                  }).map(({ role, status: roleStatus, roleDocs, sharedSatisfied, missing }) => (
+                    <div key={role} className="rounded-xl border border-line bg-surface2/40 p-2.5">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[13px] font-bold text-ink">
+                          {ROLE_LABELS[role] ?? role} — الوثائق
+                        </span>
+                        <Badge tone={roleStatus === 'approved' ? 'ok' : 'warn'}>
+                          {ROLE_STATUS_LABELS[roleStatus] ?? roleStatus}
+                        </Badge>
+                      </div>
+                            {roleDocs.length === 0 && missing.length === 0 && sharedSatisfied.length === 0 ? (
+                              <p className="m-0 text-[12px] text-muted">لا توجد متطلبات وثائق لهذا الدور.</p>
+                            ) : null}
+                            <div className="flex flex-col gap-2">
+                              {roleDocs.map((doc) => (
+                                <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                                  <div>
+                                    <div className="text-[13px] font-semibold text-ink">
+                                      {TYPE_LABELS[doc.type] ?? doc.type}
+                                      {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                                    </div>
+                                    <div className="text-[11px] text-muted">
+                                      {doc.fromGender ? 'من طلب توثيق الجنس' : (doc.number ?? '—')} · {dateOnly(doc.created_at)}
+                                      {doc.reject_reason ? ` · ${doc.reject_reason}` : ''}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Badge
+                                      tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}
+                                    >
+                                      {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
+                                    </Badge>
+                                    {doc.file_url ? (
+                                      <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
+                                        معاينة
+                                      </button>
+                                    ) : null}
+                                    {doc.fromGender ? null : (
+                                      <>
+                                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'approved')}>
+                                          اعتماد
+                                        </button>
+                                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'rejected')}>
+                                          رفض
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                              {sharedSatisfied.map(({ req, doc }) => (
+                                <div key={`shared-${req.role}-${req.doc_kind}-${req.side}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/30 p-2.5">
+                                  <div>
+                                    <div className="text-[13px] font-semibold text-ink">
+                                      {TYPE_LABELS[req.doc_kind] ?? req.doc_kind}
+                                      {req.side !== 'single' ? ` — ${req.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                                    </div>
+                                    <div className="text-[11px] text-muted">
+                                      مستوفى من دور {ROLE_LABELS[doc.role ?? 'captain'] ?? doc.role} — لا يُطلب مرة أخرى
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Badge tone={doc.status === 'approved' ? 'ok' : 'warn'}>
+                                      {doc.status === 'approved' ? 'معتمدة' : 'قيد المراجعة'}
+                                    </Badge>
+                                    {doc.file_url ? (
+                                      <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
+                                        معاينة
+                                      </button>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              ))}
+                              {missing.map((req) => (
+                                <div key={`${req.role}-${req.doc_kind}-${req.side}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-red-500/40 bg-red-500/5 p-2.5">
+                                  <div>
+                                    <div className="text-[13px] font-semibold text-red-600">
+                                      {TYPE_LABELS[req.doc_kind] ?? req.doc_kind}
+                                      {req.side !== 'single' ? ` — ${req.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                                    </div>
+                                    <div className="text-[11px] text-muted">مطلوب وغير موجود</div>
+                                  </div>
+                                  <Badge tone="danger">مطلوب وغير موجود</Badge>
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          {roleDocs.length === 0 && missing.length === 0 ? (
-                            <p className="m-0 text-[12px] text-muted">لا توجد متطلبات وثائق لهذا الدور.</p>
-                          ) : null}
-                          <div className="flex flex-col gap-2">
-                            {roleDocs.map((doc) => (
-                              <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
-                                <div>
-                                  <div className="text-[13px] font-semibold text-ink">
-                                    {TYPE_LABELS[doc.type] ?? doc.type}
-                                    {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
-                                  </div>
-                                  <div className="text-[11px] text-muted">
-                                    {doc.number ?? '—'} · {dateOnly(doc.created_at)}
-                                    {doc.reject_reason ? ` · ${doc.reject_reason}` : ''}
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Badge
-                                    tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}
-                                  >
-                                    {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
-                                  </Badge>
-                                  {doc.file_url ? (
-                                    <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
-                                      معاينة
-                                    </button>
-                                  ) : null}
-                                  <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'approved')}>
-                                    اعتماد
-                                  </button>
-                                  <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'rejected')}>
-                                    رفض
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                            {missing.map((req) => (
-                              <div key={`${req.role}-${req.doc_kind}-${req.side}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-red-500/40 bg-red-500/5 p-2.5">
-                                <div>
-                                  <div className="text-[13px] font-semibold text-red-600">
-                                    {TYPE_LABELS[req.doc_kind] ?? req.doc_kind}
-                                    {req.side !== 'single' ? ` — ${req.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
-                                  </div>
-                                  <div className="text-[11px] text-muted">مطلوب وغير موجود</div>
-                                </div>
-                                <Badge tone="danger">مطلوب وغير موجود</Badge>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
+                  ))}
                   {detail.documents.filter((d) => !detail.roles.some((r) => r.role === (d.role ?? 'captain'))).length > 0 ? (
                     <div className="rounded-xl border border-line bg-surface2/40 p-2.5">
                       <div className="mb-2 text-[13px] font-bold text-ink">مستندات أخرى</div>

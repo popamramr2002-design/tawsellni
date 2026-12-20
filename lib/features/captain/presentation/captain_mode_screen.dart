@@ -6,7 +6,6 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 
 /// "الكابتن" tab for riders: how to join, what is required, and the entry point to onboarding.
@@ -92,11 +91,8 @@ class CaptainModeScreen extends ConsumerWidget {
             ),
             AppSpacing.h8,
             TextButton(
-              onPressed: () async {
-                await ref.read(authControllerProvider.notifier).selectRoles(<UserRole>[UserRole.captain]);
-                if (context.mounted) context.go(AppRoutes.captainHome);
-              },
-              child: const Text('عندي حساب كابتن بالفعل — بدّل لوضع الكابتن'),
+              onPressed: () => context.push(AppRoutes.onboarding),
+              child: const Text('عندي حساب كابتن بالفعل — متابعة التفعيل أو التبديل'),
             ),
             Text(
               'لا يمكن استقبال أي طلب قبل اعتماد كل الوثائق من فريق المراجعة.',

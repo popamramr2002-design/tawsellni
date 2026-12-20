@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/router/app_router.dart';
+import '../../auth/domain/entities/app_user.dart';
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
@@ -33,8 +36,11 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   final Map<String, String> _uploaded = <String, String>{};
   final Set<String> _busyKeys = <String>{};
   int _step = 0;
-  bool _checkingStatus = true;
-  bool _underReview = false;
+  bool _gateLoading = true;
+  String? _gateError;
+  CaptainActivationState? _gate;
+  bool _openingCaptain = false;
+  bool _redirecting = false;
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _idNumber = TextEditingController();
@@ -95,36 +101,80 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     if (currentName != null && currentName.isNotEmpty) _name.text = currentName;
     _loadMinYears();
     _loadGovernorates();
-    _checkReviewStatus();
+    _loadGate();
   }
 
-  Future<void> _checkReviewStatus() async {
-    if (!AppConfig.hasSupabase) {
-      if (mounted) setState(() => _checkingStatus = false);
-      return;
+  Future<void> _loadGate({bool showSpinner = true}) async {
+    if (showSpinner && mounted) {
+      setState(() {
+        _gateLoading = true;
+        _gateError = null;
+      });
     }
     try {
-      final String? uid = Supabase.instance.client.auth.currentUser?.id;
-      if (uid == null) {
-        if (mounted) setState(() => _checkingStatus = false);
-        return;
+      final CaptainActivationState state =
+          await ref.read(documentsRepositoryProvider).captainActivation();
+      if (!mounted) return;
+      setState(() {
+        _gate = state;
+        _gateLoading = false;
+        _gateError = null;
+      });
+      if (state.stage == CaptainActivationStage.approved) {
+        await _openCaptain();
       }
-      final List<dynamic> rows = await Supabase.instance.client
-          .from('documents')
-          .select('id,status')
-          .eq('user_id', uid)
-          .eq('status', 'pending');
-      final bool pending = rows.isNotEmpty;
-      if (mounted) {
-        setState(() {
-          _underReview = pending;
-          _checkingStatus = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _checkingStatus = false);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _gateLoading = false;
+        _gateError = AppErrors.message(error);
+      });
     }
   }
+
+  /// Everything approved: make captain the active role and open the captain
+  /// screen without showing the registration form again.
+  Future<void> _openCaptain() async {
+    if (_openingCaptain) return;
+    _openingCaptain = true;
+    if (mounted) setState(() => _redirecting = true);
+    try {
+      final AppUser? user = ref.read(authControllerProvider).valueOrNull;
+      if (user == null) return;
+      if (!user.isCaptain) {
+        try {
+          await ref.read(authControllerProvider.notifier).switchActiveRole(UserRole.captain);
+        } catch (error) {
+          if (error.toString().contains('role_not_held')) {
+            await ref.read(documentsRepositoryProvider).requestRoleActivation();
+            await ref.read(authControllerProvider.notifier).switchActiveRole(UserRole.captain);
+          } else {
+            rethrow;
+          }
+        }
+      }
+      if (mounted) context.go(AppRoutes.captainHome);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _redirecting = false;
+          _gateError = AppErrors.message(error);
+        });
+      }
+    } finally {
+      _openingCaptain = false;
+    }
+  }
+
+  DocumentStatus _docStatus(DocumentKind kind, [DocumentSide side = DocumentSide.single]) {
+    final CaptainRequiredDoc? req = _gate?.find(kind, side);
+    if (req != null) return req.status;
+    return ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(kind, side) ??
+        DocumentStatus.missing;
+  }
+
+  String? _rejectReason(DocumentKind kind, [DocumentSide side = DocumentSide.single]) =>
+      _gate?.find(kind, side)?.rejectReason;
 
   Future<void> _loadMinYears() async {
     if (!AppConfig.hasSupabase) return;
@@ -140,14 +190,14 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         final Object? value = raw['value'];
         if (value is! Map) continue;
         if (key == 'vehicle_min_years') {
-          for (final MapEntry<dynamic, dynamic> e in (value as Map).entries) {
+          for (final MapEntry<dynamic, dynamic> e in value.entries) {
             if (e.value is num) parsed[e.key.toString()] = (e.value as num).toInt();
           }
         } else if (key == 'vehicle_details') {
           // The admin sets the minimum production year per vehicle on the
           // vehicles page. Ride vehicles are stored under `ride:<key>`.
           int? readYear(String detailKey) {
-            final Object? entry = (value as Map)[detailKey];
+            final Object? entry = value[detailKey];
             if (entry is Map && entry['min_year'] is num) {
               return (entry['min_year'] as num).toInt();
             }
@@ -282,8 +332,12 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                 : null,
           );
       if (kind == DocumentKind.nationalId) await _syncGenderVerification();
+      await ref.read(documentsRepositoryProvider).requestRoleActivation();
       ref.invalidate(documentsSummaryProvider);
-      if (mounted) showAppSnack(context, 'تم رفع ${kind.label} — قيد المراجعة');
+      if (mounted) {
+        showAppSnack(context, 'تم رفع ${kind.label} — قيد المراجعة');
+        await _loadGate(showSpinner: false);
+      }
     } catch (error) {
       if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
     } finally {
@@ -418,16 +472,115 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     }
   }
 
+  Widget _gateMessageScaffold(
+    BuildContext context, {
+    required ThemeData theme,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String message,
+    required List<Widget> actions,
+    bool showSpinner = false,
+  }) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('تسجيل الكابتن'),
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(icon, size: 64, color: color),
+                AppSpacing.h16,
+                Text(title, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+                AppSpacing.h8,
+                Text(message, style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+                AppSpacing.h24,
+                if (showSpinner)
+                  const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2.4)),
+                ...actions,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    if (_checkingStatus) {
+    if (_gateLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('تسجيل الكابتن')),
+        appBar: AppBar(
+          title: const Text('تسجيل الكابتن'),
+          leading: IconButton(
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
-    if (_underReview) {
+    if (_gateError != null) {
+      return _gateMessageScaffold(
+        context,
+        theme: theme,
+        icon: Icons.cloud_off_rounded,
+        color: AppColors.danger,
+        title: 'تعذّر التحقق من المستندات',
+        message: _gateError!,
+        actions: <Widget>[
+          AppButton(
+            label: 'إعادة المحاولة',
+            icon: Icons.refresh_rounded,
+            onPressed: () => _loadGate(),
+          ),
+          AppSpacing.h8,
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: const Text('العودة'),
+          ),
+        ],
+      );
+    }
+    final CaptainActivationState? gate = _gate;
+    if (gate == null || gate.stage == CaptainActivationStage.approved || _redirecting) {
+      return _gateMessageScaffold(
+        context,
+        theme: theme,
+        icon: Icons.verified_rounded,
+        color: AppColors.accent,
+        title: 'تم اعتماد مستنداتك',
+        message: 'جارٍ فتح شاشة الكابتن…',
+        actions: const <Widget>[],
+        showSpinner: true,
+      );
+    }
+    if (gate.stage == CaptainActivationStage.suspended) {
+      return _gateMessageScaffold(
+        context,
+        theme: theme,
+        icon: Icons.block_rounded,
+        color: AppColors.danger,
+        title: 'دور الكابتن محظور حاليًا',
+        message: 'تم إيقاف دور الكابتن لحسابك من الإدارة. تواصل مع الدعم لمعرفة السبب.',
+        actions: <Widget>[
+          AppButton(label: 'العودة', onPressed: () => Navigator.of(context).maybePop()),
+        ],
+      );
+    }
+    if (gate.stage == CaptainActivationStage.underReview) {
+      final int total = gate.docs.length;
+      final int approved = gate.approvedCount;
       return Scaffold(
         appBar: AppBar(
           title: const Text('تسجيل الكابتن'),
@@ -438,29 +591,66 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         ),
         body: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Icon(Icons.hourglass_top_rounded, size: 64, color: AppColors.warning),
-                  AppSpacing.h16,
-                  Text('مستنداتك قيد المراجعة', style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-                  AppSpacing.h8,
-                  Text(
-                    'تم رفع مستنداتك بنجاح وهي الآن قيد المراجعة من قبل الإدارة. '
-                    'ستصلك إشعار فور الاعتماد، ويمكنك بعدها استقبال الطلبات.',
-                    style: theme.textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
+              children: <Widget>[
+                Icon(Icons.hourglass_top_rounded, size: 64, color: AppColors.warning),
+                AppSpacing.h16,
+                Text('مستنداتك قيد المراجعة', style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+                AppSpacing.h8,
+                Text(
+                  'تم رفع مستنداتك بنجاح وهي الآن قيد مراجعة الإدارة ($approved من $total معتمدة). '
+                  'لا يمكنك رفعها مرة أخرى حتى تنتهي المراجعة، وستُفتح شاشة الكابتن تلقائيًا بعد اعتمادها بالكامل.',
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                AppSpacing.h16,
+                AppCard(
+                  key: const ValueKey<String>('captain-under-review-docs'),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Column(
+                    children: <Widget>[
+                      for (final CaptainRequiredDoc doc in gate.docs)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Row(
+                            children: <Widget>[
+                              Icon(
+                                doc.status == DocumentStatus.approved
+                                    ? Icons.verified_rounded
+                                    : Icons.schedule_rounded,
+                                size: 18,
+                                color: doc.status == DocumentStatus.approved
+                                    ? AppColors.accent
+                                    : AppColors.warning,
+                              ),
+                              AppSpacing.w8,
+                              Expanded(child: Text(doc.label, style: theme.textTheme.bodySmall)),
+                              StatusBadge(
+                                label: doc.status == DocumentStatus.approved ? 'معتمدة' : 'قيد المراجعة',
+                                color: doc.status == DocumentStatus.approved
+                                    ? AppColors.accent
+                                    : AppColors.warning,
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                  AppSpacing.h24,
-                  AppButton(
-                    label: 'العودة',
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                ],
-              ),
+                ),
+                AppSpacing.h20,
+                AppButton(
+                  label: 'إعادة التحقق',
+                  icon: Icons.refresh_rounded,
+                  onPressed: () => _loadGate(),
+                ),
+                AppSpacing.h8,
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('العودة'),
+                ),
+              ],
             ),
           ),
         ),
@@ -506,6 +696,25 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
             children: <Widget>[
+              if (_gate?.rejectedDocs.isNotEmpty ?? false) ...<Widget>[
+                AppCard(
+                  color: AppColors.danger.withValues(alpha: 0.08),
+                  borderColor: AppColors.danger.withValues(alpha: 0.35),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(Icons.error_outline_rounded, color: AppColors.danger),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          'بعض المستندات مرفوضة: ${_gate!.rejectedDocs.map((CaptainRequiredDoc d) => d.label).join('، ')}. أعد رفعها للمراجعة.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.h12,
+              ],
               if (summary.valueOrNull != null) ...<Widget>[
                 AppCard(
                   color: AppColors.primarySoft,
@@ -631,7 +840,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         _DocumentTile(
           title: 'صورة شخصية (سيلفي)',
           kind: DocumentKind.selfie,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.selfie),
+          status: _docStatus(DocumentKind.selfie),
+          rejectReason: _rejectReason(DocumentKind.selfie),
           uploading: _busyKeys.contains('selfie:single'),
           uploaded: _uploaded.containsKey('selfie:single'),
           onTap: () => _pick(DocumentKind.selfie, DocumentSide.single),
@@ -639,7 +849,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         _DocumentTile(
           title: 'بطاقة الرقم القومي — أمامي',
           kind: DocumentKind.nationalId,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.nationalId, DocumentSide.front),
+          status: _docStatus(DocumentKind.nationalId, DocumentSide.front),
+          rejectReason: _rejectReason(DocumentKind.nationalId, DocumentSide.front),
           uploading: _busyKeys.contains('national_id:front'),
           uploaded: _uploaded.containsKey('national_id:front'),
           onTap: () => _pick(DocumentKind.nationalId, DocumentSide.front),
@@ -648,7 +859,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           title: 'بطاقة الرقم القومي — خلفي',
           kind: DocumentKind.nationalId,
           side: DocumentSide.back,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.nationalId, DocumentSide.back),
+          status: _docStatus(DocumentKind.nationalId, DocumentSide.back),
+          rejectReason: _rejectReason(DocumentKind.nationalId, DocumentSide.back),
           uploading: _busyKeys.contains('national_id:back'),
           uploaded: _uploaded.containsKey('national_id:back'),
           onTap: () => _pick(DocumentKind.nationalId, DocumentSide.back),
@@ -657,7 +869,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           title: 'جواز السفر (اختياري)',
           optional: true,
           kind: DocumentKind.passport,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.passport, DocumentSide.front),
+          status: _docStatus(DocumentKind.passport, DocumentSide.front),
           uploading: _busyKeys.contains('passport:front'),
           uploaded: _uploaded.containsKey('passport:front'),
           onTap: () => _pick(DocumentKind.passport, DocumentSide.front),
@@ -666,7 +878,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           title: 'فيش وتشبيه (اختياري)',
           optional: true,
           kind: DocumentKind.policeRecord,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.policeRecord),
+          status: _docStatus(DocumentKind.policeRecord),
           uploading: _busyKeys.contains('police_record:single'),
           uploaded: _uploaded.containsKey('police_record:single'),
           onTap: () => _pick(DocumentKind.policeRecord, DocumentSide.single),
@@ -697,7 +909,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         _DocumentTile(
           title: 'رخصة القيادة — أمامي',
           kind: DocumentKind.drivingLicense,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.drivingLicense, DocumentSide.front),
+          status: _docStatus(DocumentKind.drivingLicense, DocumentSide.front),
+          rejectReason: _rejectReason(DocumentKind.drivingLicense, DocumentSide.front),
           uploading: _busyKeys.contains('driving_license:front'),
           uploaded: _uploaded.containsKey('driving_license:front'),
           onTap: () => _pick(DocumentKind.drivingLicense, DocumentSide.front),
@@ -706,7 +919,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           title: 'رخصة القيادة — خلفي',
           kind: DocumentKind.drivingLicense,
           side: DocumentSide.back,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.drivingLicense, DocumentSide.back),
+          status: _docStatus(DocumentKind.drivingLicense, DocumentSide.back),
+          rejectReason: _rejectReason(DocumentKind.drivingLicense, DocumentSide.back),
           uploading: _busyKeys.contains('driving_license:back'),
           uploaded: _uploaded.containsKey('driving_license:back'),
           onTap: () => _pick(DocumentKind.drivingLicense, DocumentSide.back),
@@ -853,7 +1067,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         _DocumentTile(
           title: 'رخصة المركبة — أمامي',
           kind: DocumentKind.vehicleLicense,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.vehicleLicense, DocumentSide.front),
+          status: _docStatus(DocumentKind.vehicleLicense, DocumentSide.front),
+          rejectReason: _rejectReason(DocumentKind.vehicleLicense, DocumentSide.front),
           uploading: _busyKeys.contains('vehicle_license:front'),
           uploaded: _uploaded.containsKey('vehicle_license:front'),
           onTap: () => _pick(DocumentKind.vehicleLicense, DocumentSide.front),
@@ -862,7 +1077,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           title: 'رخصة المركبة — خلفي',
           kind: DocumentKind.vehicleLicense,
           side: DocumentSide.back,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.vehicleLicense, DocumentSide.back),
+          status: _docStatus(DocumentKind.vehicleLicense, DocumentSide.back),
+          rejectReason: _rejectReason(DocumentKind.vehicleLicense, DocumentSide.back),
           uploading: _busyKeys.contains('vehicle_license:back'),
           uploaded: _uploaded.containsKey('vehicle_license:back'),
           onTap: () => _pick(DocumentKind.vehicleLicense, DocumentSide.back),
@@ -870,7 +1086,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         _DocumentTile(
           title: 'صورة المركبة مع لوحة الأرقام',
           kind: DocumentKind.vehiclePhoto,
-          status: ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(DocumentKind.vehiclePhoto),
+          status: _docStatus(DocumentKind.vehiclePhoto),
+          rejectReason: _rejectReason(DocumentKind.vehiclePhoto),
           uploading: _busyKeys.contains('vehicle_photo:single'),
           uploaded: _uploaded.containsKey('vehicle_photo:single'),
           onTap: () => _pick(DocumentKind.vehiclePhoto, DocumentSide.single),
@@ -923,6 +1140,7 @@ class _DocumentTile extends StatelessWidget {
     required this.onTap,
     this.side = DocumentSide.single,
     this.optional = false,
+    this.rejectReason,
   });
 
   final String title;
@@ -932,6 +1150,7 @@ class _DocumentTile extends StatelessWidget {
   final bool uploading;
   final bool uploaded;
   final bool optional;
+  final String? rejectReason;
   final VoidCallback onTap;
 
   @override
@@ -939,6 +1158,8 @@ class _DocumentTile extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final DocumentStatus effective = status ??
         (uploaded ? DocumentStatus.pending : DocumentStatus.missing);
+    // A pending or approved document is locked: no re-upload until review.
+    final bool locked = effective == DocumentStatus.pending || effective == DocumentStatus.approved;
     final Color color = switch (effective) {
       DocumentStatus.approved => AppColors.accent,
       DocumentStatus.pending => AppColors.warning,
@@ -949,7 +1170,7 @@ class _DocumentTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: AppCard(
-        onTap: uploading ? null : onTap,
+        onTap: uploading || locked ? null : onTap,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
         child: Row(
           children: <Widget>[
@@ -980,6 +1201,14 @@ class _DocumentTile extends StatelessWidget {
                     optional ? 'اختياري' : kind.label,
                     style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
                   ),
+                  if (rejectReason != null && rejectReason!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        'سبب الرفض: $rejectReason',
+                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: AppColors.danger),
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -114,6 +114,9 @@ class AppErrors {
     'delivery_failed': 'تعذّر إرسال الكود. جرّب وسيلة أخرى.',
     'insufficient_stock': 'بعض الأصناف لم تعد متوفرة بالكمية المطلوبة.',
     'not_authenticated': 'يجب تسجيل الدخول للمتابعة.',
+    'role_suspended': 'تم حظر هذا الدور من الإدارة. تواصل مع الدعم.',
+    'role_not_held': 'هذا الدور غير مسجل على حسابك.',
+    'role_not_approved': 'هذا الدور غير معتمد بعد.',
   };
 
   /// The Arabic text for a known backend code, or `null` when it is unknown.

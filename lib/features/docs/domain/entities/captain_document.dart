@@ -98,6 +98,75 @@ class CaptainDocument {
       );
 }
 
+/// One required captain document, resolved for the activation gate.
+class CaptainRequiredDoc {
+  const CaptainRequiredDoc(
+    this.kind,
+    this.side,
+    this.status, {
+    this.rejectReason,
+    this.fromRole,
+  });
+
+  final DocumentKind kind;
+  final DocumentSide side;
+  final DocumentStatus status;
+  final String? rejectReason;
+
+  /// Role that holds the approved copy for shared docs (selfie, national ID).
+  final String? fromRole;
+
+  String get key => '${kind.apiValue}:${side.name}';
+  String get label => side == DocumentSide.single
+      ? kind.label
+      : '${kind.label} — ${side == DocumentSide.front ? 'أمامي' : 'خلفي'}';
+}
+
+enum CaptainActivationStage { needsUpload, underReview, approved, suspended }
+
+/// Result of checking the captain role documents: either open the captain
+/// screen, wait for the admin review, or let the user upload missing/rejected docs.
+class CaptainActivationState {
+  const CaptainActivationState({
+    required this.stage,
+    required this.docs,
+    this.roleStatus,
+  });
+
+  final CaptainActivationStage stage;
+  final List<CaptainRequiredDoc> docs;
+  final String? roleStatus;
+
+  static const List<(DocumentKind, DocumentSide)> requiredCaptainDocs =
+      <(DocumentKind, DocumentSide)>[
+    (DocumentKind.selfie, DocumentSide.single),
+    (DocumentKind.nationalId, DocumentSide.front),
+    (DocumentKind.nationalId, DocumentSide.back),
+    (DocumentKind.drivingLicense, DocumentSide.front),
+    (DocumentKind.vehicleLicense, DocumentSide.front),
+    (DocumentKind.vehiclePhoto, DocumentSide.single),
+  ];
+
+  CaptainRequiredDoc? find(DocumentKind kind, [DocumentSide side = DocumentSide.single]) {
+    for (final CaptainRequiredDoc doc in docs) {
+      if (doc.kind == kind && doc.side == side) return doc;
+    }
+    return null;
+  }
+
+  DocumentStatus statusOf(DocumentKind kind, [DocumentSide side = DocumentSide.single]) =>
+      find(kind, side)?.status ?? DocumentStatus.missing;
+
+  int get approvedCount =>
+      docs.where((CaptainRequiredDoc d) => d.status == DocumentStatus.approved).length;
+
+  int get pendingCount =>
+      docs.where((CaptainRequiredDoc d) => d.status == DocumentStatus.pending).length;
+
+  List<CaptainRequiredDoc> get rejectedDocs =>
+      docs.where((CaptainRequiredDoc d) => d.status == DocumentStatus.rejected).toList();
+}
+
 /// Aggregate used by the onboarding screens and the admin review queue.
 class DocumentSummary {
   const DocumentSummary({

@@ -160,14 +160,9 @@ class AuthRepository {
           .from('users')
           .update(<String, dynamic>{'role': active.apiValue, 'role_selected': true}).eq('id', current.id);
 
-      // Insert into user_roles and create profiles + activation requests
+      // `activate_role` inserts a pending row only when the role is new, so an
+      // already approved role is never downgraded back to pending.
       for (final UserRole r in roles) {
-        await client.from('user_roles').upsert(<String, dynamic>{
-          'user_id': current.id,
-          'role': r.apiValue,
-          'status': 'pending',
-        }, onConflict: 'user_id,role');
-
         await client.rpc('activate_role', params: <String, dynamic>{
           'p_role': r.apiValue,
         });
@@ -193,7 +188,9 @@ class AuthRepository {
       await client.rpc('switch_active_role', params: <String, dynamic>{
         'p_role': role.apiValue,
       });
-      return current.copyWith(role: role);
+      // Re-read the profile so `role` and the approved `roles` list stay in sync.
+      final AppUser refreshed = await restoreSession() ?? current;
+      return refreshed.copyWith(role: role);
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تغيير الدور.');
     }

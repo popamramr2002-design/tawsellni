@@ -22,7 +22,11 @@ class _RoleDocumentSpec {
 }
 
 final Map<UserRole, List<_RoleDocumentSpec>> _roleDocSpecs = {
-  UserRole.rider: <_RoleDocumentSpec>[],
+  UserRole.rider: <_RoleDocumentSpec>[
+    _RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
+    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
+    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
+  ],
   UserRole.captain: <_RoleDocumentSpec>[
     _RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
     _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
