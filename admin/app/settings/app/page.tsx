@@ -45,8 +45,8 @@ const CATEGORIES: { key: string; label: string }[] = [
 ];
 
 const DEFAULTS: Record<string, unknown> = {
-  commission_rides: 10,
   commission_delivery: 12,
+  commission_rides: 10,
   commission_craftsman: 8,
   commission_tutoring: 10,
   commission_food: 15,
@@ -55,7 +55,36 @@ const DEFAULTS: Record<string, unknown> = {
   price_per_min: 100,
   min_fare: 2000,
   peak_multiplier: 1.25,
+  peak_start_hour: 7,
+  peak_end_hour: 10,
+  vehicle_class_multiplier: 1,
+  service_fee: 0,
   free_cancel_minutes: 5,
+  cancel_fee: 0,
+  min_withdrawal: 200,
+  max_withdrawal_daily: 5000,
+  offer_countdown_seconds: 25,
+  redistribution_count: 3,
+  max_dispatch_distance_km: 10,
+  captain_location_validity_seconds: 60,
+  min_rating_to_receive: 4,
+  insurance_required: false,
+  insurance_min_trips: 50,
+  insurance_paid_by: 'platform',
+  deposit_pct: 20,
+  deposit_min: 5000,
+  deposit_max: 50000,
+  food_delivery_minutes: 45,
+  default_lessons: 1,
+  captain_ready_minutes_before: 15,
+  wait_at_door_minutes: 5,
+  payout_delay_days: 7,
+  refund_policy_no_show: 'credit',
+  payment_mode_delivery: 'full',
+  payment_mode_rides: 'full',
+  payment_mode_craftsman: 'full',
+  payment_mode_tutoring: 'full',
+  payment_mode_food: 'full',
 };
 
 function unitOf(vt: string, key: string): string {
@@ -186,6 +215,8 @@ export default function AppSettingsPage() {
   const isModified = (row: SettingRow): boolean => {
     const d = DEFAULTS[row.key];
     if (d === undefined) return false;
+    if (typeof d === 'number') return Number(row.value) !== d;
+    if (typeof d === 'boolean') return Boolean(row.value) !== d;
     return JSON.stringify(d) !== JSON.stringify(row.value);
   };
 
@@ -330,9 +361,20 @@ export default function AppSettingsPage() {
   const activeLabel = CATEGORIES.find((c) => c.key === activeSection)?.label ?? activeSection;
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', direction: 'rtl' }}>
+    <div className="settings-layout" style={{ display: 'flex', minHeight: '100vh', direction: 'rtl' }}>
+      <style>{`
+        @media (max-width: 900px) {
+          .settings-layout { flex-direction: column; }
+          .settings-sidebar { position: static !important; width: 100% !important; height: auto !important; border-left: none !important; border-bottom: 1px solid #E5E0D8; }
+          .settings-main { margin-right: 0 !important; max-width: 100% !important; }
+        }
+        @media (max-width: 640px) {
+          .settings-row { flex-direction: column !important; }
+          .settings-row > div { min-width: 0 !important; }
+        }
+      `}</style>
       {/* Sidebar */}
-      <aside style={{
+      <aside className="settings-sidebar" style={{
         width: 260, position: 'fixed', top: 0, right: 0, bottom: 0,
         background: '#F7F5F2', borderLeft: '1px solid #E5E0D8',
         padding: 16, overflowY: 'auto', zIndex: 10,
@@ -376,7 +418,7 @@ export default function AppSettingsPage() {
       </aside>
 
       {/* Content */}
-      <main style={{ marginRight: 260, flex: 1, padding: 24, maxWidth: 900 }}>
+      <main className="settings-main" style={{ marginRight: 260, flex: 1, padding: 24, maxWidth: 900 }}>
         <h1 style={{ fontSize: 20, margin: '0 0 4px' }}>الإعدادات</h1>
         <h2 style={{ fontSize: 16, margin: '0 0 16px', color: '#555' }}>{activeLabel}</h2>
 
@@ -406,7 +448,7 @@ export default function AppSettingsPage() {
             const unit = unitOf(vt, row.key);
             return (
               <div key={row.key} style={{ background: '#fff', borderRadius: 12, padding: 16, border: '1px solid #E5E0D8' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+                <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 200 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 14, fontWeight: 600 }}>{row.label_ar ?? row.key}</span>

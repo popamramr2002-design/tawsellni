@@ -81,7 +81,8 @@ export default function SettingsHistoryPage() {
         />
       </div>
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+      <div style={{ overflowX: 'auto' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, minWidth: 600 }}>
         <thead>
           <tr>
             <th style={{ textAlign: 'right', padding: 8 }}>الوقت</th>
@@ -103,6 +104,7 @@ export default function SettingsHistoryPage() {
           ))}
         </tbody>
       </table>
+      </div>
       {filtered.length === 0 ? <p style={{ marginTop: 12, color: '#888' }}>لا توجد سجلات.</p> : null}
     </div>
   );
