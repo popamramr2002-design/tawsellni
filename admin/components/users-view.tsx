@@ -149,12 +149,20 @@ type CaptainProfile = {
 };
 
 type Vehicle = {
+  id: string;
   captain_id: string;
   type: string;
   brand: string | null;
   model: string | null;
   plate: string | null;
+  color: string | null;
+  year: number | null;
   verified: boolean;
+  reject_reason: string | null;
+  is_active: boolean;
+  photo_front_url: string | null;
+  photo_back_url: string | null;
+  photo_plate_url: string | null;
 };
 
 type RequiredDoc = {
@@ -188,7 +196,7 @@ type UserDetail = {
   roleRequests: RoleRequest[];
 };
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 const ROLE_VALUES = ['rider', 'captain', 'guardian', 'artisan', 'delivery_agent', 'admin'] as const;
 
 const ROLE_LABELS: Record<string, string> = {
@@ -317,10 +325,11 @@ const loadTab = async (
   tab: Role,
   page: number,
   search: string,
+  pageSize: number = 20,
 ): Promise<{ rows: UserRow[]; total: number }> => {
   const sb = requireClient();
-  const from = (page - 1) * PAGE_SIZE;
-  const to = from + PAGE_SIZE - 1;
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
   const term = search.trim();
 
   if (tab === 'parent') {
@@ -431,7 +440,7 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
     await Promise.all([
       sb.from('users').select('id, name, phone, role, status, rating, created_at, gender, gender_verified').eq('id', id).maybeSingle(),
       sb.from('captain_profiles').select('user_id, trips_count, complaints_count, experience_years, active, docs_verified, is_female_verified, blocked_until, level_id').eq('user_id', id).maybeSingle(),
-      sb.from('vehicles').select('captain_id, type, brand, model, plate, verified').eq('captain_id', id),
+      sb.from('vehicles').select('id, captain_id, type, brand, model, plate, color, year, verified, reject_reason, is_active, photo_front_url, photo_back_url, photo_plate_url').eq('captain_id', id),
       sb.from('documents').select('id, user_id, role, type, side, file_url, status, reject_reason, expires_at, created_at, number').eq('user_id', id).order('created_at', { ascending: false }),
       sb.from('gender_verifications').select('id, user_id, role, declared_gender, id_front_path, id_back_path, selfie_path, status, reject_reason, created_at, reviewed_at').eq('user_id', id).order('created_at', { ascending: false }),
       sb.from('requests').select('id, rider_id, captain_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('rider_id', id).order('created_at', { ascending: false }).limit(50),
@@ -579,6 +588,107 @@ const DOC_STATUS_LABEL: Record<string, string> = {
 type AddUserForm = { name: string; phone: string; email: string; password: string; role: string };
 const EMPTY_ADD_FORM: AddUserForm = { name: '', phone: '', email: '', password: '', role: 'rider' };
 
+type PendingDocItem = { user_id: string; person: PersonLite | null; docs: Doc[] };
+type PendingGenderItem = { verification: Verification; person: GenderPerson | null };
+type PendingVehicleItem = { vehicle: Vehicle; captain: PersonLite | null };
+type PendingRoleItem = { request: RoleRequest & { user_id: string }; user: PersonLite | null };
+type PendingItems = {
+  docs: PendingDocItem[];
+  genders: PendingGenderItem[];
+  vehicles: PendingVehicleItem[];
+  roles: PendingRoleItem[];
+};
+
+const loadPendingItems = async (): Promise<PendingItems> => {
+  const sb = requireClient();
+  const result: PendingItems = { docs: [], genders: [], vehicles: [], roles: [] };
+  try {
+    const { data } = await sb
+      .from('documents')
+      .select('id, user_id, role, type, side, file_url, status, reject_reason, expires_at, created_at, number')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(5);
+    const rows = (data ?? []) as Doc[];
+    const ids = [...new Set(rows.map((row) => row.user_id))];
+    let people: Record<string, PersonLite> = {};
+    if (ids.length > 0) {
+      const { data: usersData } = await sb.from('users').select('id, name, phone').in('id', ids);
+      people = Object.fromEntries(((usersData ?? []) as PersonLite[]).map((user) => [user.id, user]));
+    }
+    const grouped = new Map<string, Doc[]>();
+    for (const row of rows) {
+      const list = grouped.get(row.user_id) ?? [];
+      list.push(row);
+      grouped.set(row.user_id, list);
+    }
+    result.docs = [...grouped.entries()].map(([userId, docs]) => ({
+      user_id: userId,
+      person: people[userId] ?? null,
+      docs,
+    }));
+  } catch {
+    // ignore
+  }
+  try {
+    const { data } = await sb
+      .from('gender_verifications')
+      .select('id, user_id, role, declared_gender, id_front_path, id_back_path, selfie_path, status, reject_reason, created_at, reviewed_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(5);
+    const rows = (data ?? []) as Verification[];
+    const ids = [...new Set(rows.map((row) => row.user_id))];
+    let people: Record<string, GenderPerson> = {};
+    if (ids.length > 0) {
+      const { data: usersData } = await sb.from('users').select('id, name, phone, gender, gender_verified').in('id', ids);
+      people = Object.fromEntries(((usersData ?? []) as GenderPerson[]).map((user) => [user.id, user]));
+    }
+    result.genders = rows.map((row) => ({ verification: row, person: people[row.user_id] ?? null }));
+  } catch {
+    // ignore
+  }
+  try {
+    const { data } = await sb
+      .from('vehicles')
+      .select('id, captain_id, type, brand, model, plate, color, year, verified, reject_reason, is_active, photo_front_url, photo_back_url, photo_plate_url, created_at')
+      .eq('verified', false)
+      .is('reject_reason', null)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    // created_at may not be selected; fallback ordering is fine.
+    const rows = (data ?? []) as Vehicle[];
+    const ids = [...new Set(rows.map((row) => row.captain_id))];
+    let captains: Record<string, PersonLite> = {};
+    if (ids.length > 0) {
+      const { data: usersData } = await sb.from('users').select('id, name, phone').in('id', ids);
+      captains = Object.fromEntries(((usersData ?? []) as PersonLite[]).map((user) => [user.id, user]));
+    }
+    result.vehicles = rows.map((row) => ({ vehicle: row, captain: captains[row.captain_id] ?? null }));
+  } catch {
+    // ignore
+  }
+  try {
+    const { data } = await sb
+      .from('role_activation_requests')
+      .select('id, user_id, role, status, reject_reason, created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(5);
+    const rows = ((data ?? []) as (RoleRequest & { user_id: string })[]);
+    const ids = [...new Set(rows.map((row) => row.user_id))];
+    let people: Record<string, PersonLite> = {};
+    if (ids.length > 0) {
+      const { data: usersData } = await sb.from('users').select('id, name, phone').in('id', ids);
+      people = Object.fromEntries(((usersData ?? []) as PersonLite[]).map((user) => [user.id, user]));
+    }
+    result.roles = rows.map((row) => ({ request: row, user: people[row.user_id] ?? null }));
+  } catch {
+    // ignore
+  }
+  return result;
+};
+
 export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const toast = useToast();
   const [tab, setTab] = useState<TabId>(initialTab ?? 'rider');
@@ -593,9 +703,10 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const [addForm, setAddForm] = useState<AddUserForm>(EMPTY_ADD_FORM);
 
   const isSpecial = tab === 'docs' || tab === 'gender';
+  const [pageSize, setPageSize] = useState<number>(20);
   const { data, loading, error, reload, setData } = useAsync(
-    () => (isSpecial ? Promise.resolve({ rows: [], total: 0 }) : loadTab(tab as Role, page, debounced)),
-    [tab, page, debounced, isSpecial],
+    () => (isSpecial ? Promise.resolve({ rows: [], total: 0 }) : loadTab(tab as Role, page, debounced, pageSize)),
+    [tab, page, debounced, isSpecial, pageSize],
   );
 
   const {
@@ -622,7 +733,36 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
 
   const rows = data?.rows ?? [];
   const total = data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+
+  const { data: pendingCounts } = useAsync(
+    async () => {
+      const sb = requireClient();
+      try {
+        const [docs, genders, vehicles, roles] = await Promise.all([
+          sb.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+          sb.from('gender_verifications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+          sb.from('vehicles').select('id', { count: 'exact', head: true }).eq('verified', false).is('reject_reason', null),
+          sb.from('role_activation_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        ]);
+        return {
+          docs: docs.count ?? 0,
+          genders: genders.count ?? 0,
+          vehicles: vehicles.count ?? 0,
+          roles: roles.count ?? 0,
+        };
+      } catch {
+        return { docs: 0, genders: 0, vehicles: 0, roles: 0 };
+      }
+    },
+    [],
+  );
+
+  const {
+    data: pendingItems,
+    loading: pendingItemsLoading,
+    reload: reloadPendingItems,
+  } = useAsync<PendingItems | null>(() => loadPendingItems(), []);
 
   const setStatus = async (user: UserRow, blocked: boolean) => {
     const sb = requireClient();
@@ -769,6 +909,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     }
     toast.success(status === 'approved' ? `تم اعتماد دور ${ROLE_LABELS[role] ?? role}` : `تم رفض دور ${ROLE_LABELS[role] ?? role}`);
     reloadDetail();
+    reloadPendingItems();
     reload();
   };
 
@@ -858,6 +999,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     toast.success(status === 'approved' ? 'تم توثيق الطلب.' : 'تم رفض الطلب.');
     reloadDetail();
     if (tab === 'gender') reloadGender();
+    reloadPendingItems();
     reload();
   };
 
@@ -880,7 +1022,33 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     toast.success(status === 'approved' ? 'تم اعتماد الوثيقة' : 'تم رفض الوثيقة');
     reloadDetail();
     if (tab === 'docs') reloadDocs();
+    reloadPendingItems();
     reload();
+  };
+
+  const reviewVehicle = async (vehicle: Vehicle, approved: boolean) => {
+    const sb = requireClient();
+    let reason: string | null = null;
+    if (!approved) {
+      reason = window.prompt('سبب رفض المركبة (يظهر للكابتن):', 'صورة أو بيانات المركبة غير واضحة');
+      if (reason === null) return;
+    }
+    const { error: updateError } = await sb
+      .from('vehicles')
+      .update({
+        verified: approved,
+        reject_reason: approved ? null : reason,
+        is_active: approved ? vehicle.is_active : false,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', vehicle.id);
+    if (updateError) {
+      toast.error(`تعذّر تحديث المركبة: ${updateError.message}`);
+      return;
+    }
+    toast.success(approved ? 'تم اعتماد المركبة' : 'تم رفض المركبة وإبلاغ الكابتن');
+    reloadDetail();
+    reloadPendingItems();
   };
 
   const previewFile = async (path: string | null) => {
@@ -947,6 +1115,103 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
       />
 
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
+
+      <Panel title="إشعارات جديدة" description="عناصر قيد المراجعة — اتخذ قرارًا دون تحميل كل المستخدمين.">
+        {pendingItemsLoading ? (
+          <div className="text-[12px] text-muted">جارٍ تحميل عناصر المراجعة…</div>
+        ) : !pendingItems ||
+          pendingItems.docs.length === 0 &&
+            pendingItems.genders.length === 0 &&
+            pendingItems.vehicles.length === 0 &&
+            pendingItems.roles.length === 0 ? (
+          <div className="text-[12px] text-muted">لا توجد عناصر قيد المراجعة.</div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {pendingItems.docs.map(({ user_id, person, docs }) => (
+              <div key={`docs-${user_id}`} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface2/60 p-2.5">
+                <div className="text-[12.5px] font-semibold text-ink">
+                  {person?.name ?? user_id}
+                </div>
+                {docs.map((doc) => (
+                  <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[12.5px]">
+                      وثيقة {TYPE_LABELS[doc.type] ?? doc.type}
+                      {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
+                    </span>
+                    <div className="flex gap-1.5">
+                      <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'approved')}>
+                        اعتماد
+                      </button>
+                      <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'rejected')}>
+                        رفض
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+            {pendingItems.genders.map(({ verification, person }) => (
+              <div key={`gender-${verification.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                <div className="text-[12.5px]">
+                  <span className="font-semibold text-ink">توثيق جنس</span>
+                  <span className="text-muted"> — {person?.name ?? verification.user_id} ({verification.declared_gender})</span>
+                </div>
+                <div className="flex gap-1.5">
+                  <button type="button" className={ghostCls} onClick={() => void reviewGender(verification, 'approved')}>
+                    اعتماد
+                  </button>
+                  <button type="button" className={ghostCls} onClick={() => void reviewGender(verification, 'rejected')}>
+                    رفض
+                  </button>
+                </div>
+              </div>
+            ))}
+            {pendingItems.vehicles.map(({ vehicle, captain }) => (
+              <div key={`vehicle-${vehicle.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                <div className="text-[12.5px]">
+                  <span className="font-semibold text-ink">مركبة {vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}</span>
+                  <span className="text-muted"> — {captain?.name ?? vehicle.captain_id}</span>
+                </div>
+                <div className="flex gap-1.5">
+                  <button type="button" className={ghostCls} onClick={() => void reviewVehicle(vehicle, true)}>
+                    اعتماد
+                  </button>
+                  <button type="button" className={ghostCls} onClick={() => void reviewVehicle(vehicle, false)}>
+                    رفض
+                  </button>
+                </div>
+              </div>
+            ))}
+            {pendingItems.roles.map(({ request, user }) => (
+              <div key={`role-${request.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                <div className="text-[12.5px]">
+                  <span className="font-semibold text-ink">دور {ROLE_LABELS[request.role] ?? request.role}</span>
+                  <span className="text-muted"> — {user?.name ?? request.user_id}</span>
+                </div>
+                <div className="flex gap-1.5">
+                  <button type="button" className={ghostCls} onClick={() => void reviewRole(request.user_id, request.role, 'approved')}>
+                    اعتماد
+                  </button>
+                  <button type="button" className={ghostCls} onClick={() => void reviewRole(request.user_id, request.role, 'rejected')}>
+                    رفض
+                  </button>
+                </div>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button type="button" className={ghostCls} onClick={() => { setTab('docs'); setPage(1); }}>
+                كل الوثائق ({pendingCounts?.docs ?? 0})
+              </button>
+              <button type="button" className={ghostCls} onClick={() => { setTab('gender'); setPage(1); }}>
+                كل التوثيق ({pendingCounts?.genders ?? 0})
+              </button>
+              <a href="/vehicles/review" className={ghostCls}>
+                كل المركبات ({pendingCounts?.vehicles ?? 0})
+              </a>
+            </div>
+          </div>
+        )}
+      </Panel>
 
       <Panel
         title={tab === 'docs' ? 'توثيق المستندات' : tab === 'gender' ? 'توثيق الجنس' : 'المستخدمون'}
@@ -1152,9 +1417,25 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             </div>
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-              <span>
-                صفحة {page} من {pages} — {total} حساب
-              </span>
+              <div className="flex items-center gap-2">
+                <span>عدد الحسابات في الصفحة:</span>
+                <select
+                  className={inputCls}
+                  style={{ width: 80 }}
+                  value={pageSize}
+                  onChange={(event) => {
+                    setPageSize(Number(event.target.value));
+                    setPage(1);
+                  }}
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+                <span>صفحة {page} من {pages} — {total} حساب</span>
+              </div>
               <div className="flex gap-1.5">
                 <button
                   type="button"
@@ -1383,16 +1664,64 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   </div>
                 </dl>
                 {detail.vehicles.length > 0 ? (
-                  <div className="mt-2">
-                    <h3 className="mb-1 text-sm font-bold text-ink">المركبات</h3>
-                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
-                      {detail.vehicles.map((vehicle, index) => (
-                        <li key={index} className="flex justify-between gap-2">
-                          <span className="text-ink">{vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}</span>
-                          <span className="text-muted">{vehicle.plate ?? '—'} · {vehicle.verified ? 'معتمدة' : 'غير معتمدة'}</span>
-                        </li>
+                  <div className="mt-3">
+                    <h3 className="mb-2 text-sm font-bold text-ink">مراجعة المركبات</h3>
+                    <div className="flex flex-col gap-2">
+                      {detail.vehicles.map((vehicle) => (
+                        <div key={vehicle.id} className="rounded-xl border border-line bg-surface2/60 p-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[13px] font-semibold text-ink">
+                                {vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}
+                              </div>
+                              <div className="text-[11px] text-muted">
+                                {vehicle.plate ?? '—'} · {vehicle.color ?? '—'} · {vehicle.year ?? '—'}
+                              </div>
+                              {vehicle.reject_reason ? (
+                                <div className="text-[11px] text-red-600">سبب الرفض: {vehicle.reject_reason}</div>
+                              ) : null}
+                              <div className="mt-1 flex gap-1.5">
+                                {vehicle.photo_front_url ? (
+                                  <button type="button" className={ghostCls} onClick={() => void previewFile(vehicle.photo_front_url)}>
+                                    أمامية
+                                  </button>
+                                ) : null}
+                                {vehicle.photo_back_url ? (
+                                  <button type="button" className={ghostCls} onClick={() => void previewFile(vehicle.photo_back_url)}>
+                                    خلفية
+                                  </button>
+                                ) : null}
+                                {vehicle.photo_plate_url ? (
+                                  <button type="button" className={ghostCls} onClick={() => void previewFile(vehicle.photo_plate_url)}>
+                                    لوحة
+                                  </button>
+                                ) : null}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge tone={vehicle.verified ? 'ok' : vehicle.reject_reason ? 'danger' : 'warn'}>
+                                {vehicle.verified ? 'معتمدة' : vehicle.reject_reason ? 'مرفوضة' : 'قيد المراجعة'}
+                              </Badge>
+                              {vehicle.is_active ? <Badge tone="info">نشطة</Badge> : null}
+                              {!vehicle.verified ? (
+                                <>
+                                  <button type="button" className={ghostCls} onClick={() => void reviewVehicle(vehicle, true)}>
+                                    اعتماد
+                                  </button>
+                                  <button type="button" className={ghostCls} onClick={() => void reviewVehicle(vehicle, false)}>
+                                    رفض
+                                  </button>
+                                </>
+                              ) : (
+                                <button type="button" className={ghostCls} onClick={() => void reviewVehicle(vehicle, false)}>
+                                  إلغاء الاعتماد
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
                       ))}
-                    </ul>
+                    </div>
                   </div>
                 ) : null}
               </Panel>

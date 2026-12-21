@@ -78,6 +78,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   /// The pin dropped on the map (or picked from a search result).
   GeoPoint? _pinned;
   String _pinnedAddress = '';
+  bool _approximate = false;
   bool _searching = false;
   bool _locating = false;
   String? _error;
@@ -315,8 +316,8 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
             point == null
                 ? 'لم يتم وضع الدبوس بعد — ابحث أو اضغط على الخريطة.'
                 : (_pinnedAddress.isEmpty
-                    ? '${point.lat.toStringAsFixed(5)}, ${point.lng.toStringAsFixed(5)}'
-                    : _pinnedAddress),
+                    ? 'موقع على الخريطة'
+                    : (_approximate ? '$_pinnedAddress (تقديري)' : _pinnedAddress)),
             key: const ValueKey<String>('picker-map-pin-label'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -328,7 +329,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   }
 
   String _labelOf(SearchResult result) => result.displayName.isEmpty
-      ? '${result.lat.toStringAsFixed(4)}, ${result.lng.toStringAsFixed(4)}'
+      ? 'موقع على الخريطة'
       : result.displayName;
 
   void _onQueryChanged(String value) {
@@ -390,6 +391,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       _error = null;
       _pinned = GeoPoint(lat: result.lat, lng: result.lng, address: label);
       _pinnedAddress = label;
+      _approximate = false;
     });
     if (result.displayName.isNotEmpty) _search.text = result.displayName;
     await _describe(GeoPoint(lat: result.lat, lng: result.lng));
@@ -402,6 +404,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       _error = null;
       _pinned = point;
       _pinnedAddress = point.address;
+      _approximate = false;
     });
     await _describe(point);
   }
@@ -448,6 +451,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         _error = null;
         _pinned = GeoPoint(lat: lat, lng: lng, address: savedLabel);
         _pinnedAddress = savedLabel;
+        _approximate = false;
         _search.text = savedLabel;
       });
       return;
@@ -477,6 +481,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         _results = const <SearchResult>[];
         _pinned = GeoPoint(lat: first.lat, lng: first.lng, address: label);
         _pinnedAddress = label;
+        _approximate = false;
         _search.text = label;
       });
     } catch (_) {
@@ -497,7 +502,10 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
           .read(locationServiceProvider)
           .reverseGeocode(point.lat, point.lng);
       if (!mounted || address.trim().isEmpty) return;
-      setState(() => _pinnedAddress = address);
+      setState(() {
+        _pinnedAddress = address;
+        _approximate = address != 'موقع على الخريطة';
+      });
     } catch (_) {
       // Keep the coordinates.
     }
@@ -508,7 +516,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     Navigator.of(context).pop(
       RidePlace(
         label: _pinnedAddress.isEmpty
-            ? '${point.lat.toStringAsFixed(5)}, ${point.lng.toStringAsFixed(5)}'
+            ? 'موقع على الخريطة'
             : _pinnedAddress,
         lat: point.lat,
         lng: point.lng,

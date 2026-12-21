@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/demo/demo_store.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
@@ -82,6 +83,35 @@ class CaptainRepository {
           .where((RideRequest r) => r.status.isOpen || r.status == RequestStatus.searching)
           .toList();
     }
+    // Distribution gate: a captain who is offline or not approved must never
+    // receive requests, even if a stale feed tick is still in flight.
+    if (!_demo) {
+      try {
+        final Map<String, dynamic>? prof = await _db
+            .from('captain_profiles')
+            .select('active, docs_verified, current_lat, current_lng, location_updated_at')
+            .eq('user_id', _uid)
+            .maybeSingle();
+        if (prof == null ||
+            prof['active'] != true ||
+            prof['docs_verified'] != true) {
+          return <RideRequest>[];
+        }
+        // Location freshness: no coordinates or update older than 60s → no offers.
+        if (prof['current_lat'] == null || prof['current_lng'] == null) {
+          return <RideRequest>[];
+        }
+        final dynamic raw = prof['location_updated_at'];
+        DateTime? updated;
+        if (raw is String) updated = DateTime.tryParse(raw);
+        if (updated == null ||
+            DateTime.now().difference(updated.toLocal()).inSeconds > 60) {
+          return <RideRequest>[];
+        }
+      } catch (_) {
+        // Fall through to the normal query on a profile read failure.
+      }
+    }
     try {
       final List<dynamic> rows = await _db
           .from('requests')
@@ -148,6 +178,29 @@ class CaptainRepository {
         ),
       ];
     }
+    // Distribution gate (see nearbyRequests).
+    try {
+      final Map<String, dynamic>? prof = await _db
+          .from('captain_profiles')
+          .select('active, docs_verified, current_lat, current_lng, location_updated_at')
+          .eq('user_id', _uid)
+          .maybeSingle();
+      if (prof == null || prof['active'] != true || prof['docs_verified'] != true) {
+        return <RideRequest>[];
+      }
+      if (prof['current_lat'] == null || prof['current_lng'] == null) {
+        return <RideRequest>[];
+      }
+      final dynamic raw = prof['location_updated_at'];
+      DateTime? updated;
+      if (raw is String) updated = DateTime.tryParse(raw);
+      if (updated == null ||
+          DateTime.now().difference(updated.toLocal()).inSeconds > 60) {
+        return <RideRequest>[];
+      }
+    } catch (_) {
+      // Fall through.
+    }
     final String from = DateTime.now().toUtc().toIso8601String();
     final String to = DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String();
     final List<dynamic> rows = await _db
@@ -180,7 +233,10 @@ class CaptainRepository {
   }
 
   bool _matchesVehicle(RideRequest request, String? vehicleType) {
-    if (vehicleType == null || vehicleType.isEmpty) return true;
+    // A captain with no (active) vehicle must not receive any request; in demo
+    // mode a null type means "no filter" so the seeded feed still shows.
+    if (vehicleType == null || vehicleType.isEmpty) return _demo;
+
     final String text = '${request.serviceName} ${request.variant ?? ''}';
     final bool twoWheelRequest = text.contains('موتوسيكل') ||
         text.contains('سكوتر') ||
@@ -207,8 +263,33 @@ class CaptainRepository {
     }
     try {
       await _db.rpc('set_captain_active', params: <String, dynamic>{'p_active': active});
+      if (active) {
+        // Best-effort: stamp the captain's current position so distribution
+        // (location < 60s) can include them. Never blocks going online.
+        try {
+          final GeoPoint point = await const LocationService().currentPosition();
+          await setCaptainLocation(point.lat, point.lng, true);
+        } catch (_) {
+          // Location unavailable; captain still goes online, but will not
+          // receive requests until a position is stamped.
+        }
+      }
     } catch (error) {
       throw AppException.backend(error);
+    }
+  }
+
+  /// Stamps the captain's current position for distribution (location freshness).
+  Future<void> setCaptainLocation(double lat, double lng, bool online) async {
+    if (_demo) return;
+    try {
+      await _db.rpc('captain_set_location', params: <String, dynamic>{
+        'p_lat': lat,
+        'p_lng': lng,
+        'p_online': online,
+      });
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحديث موقعك.');
     }
   }
 
@@ -217,7 +298,7 @@ class CaptainRepository {
     try {
       final Map<String, dynamic>? row = await _db
           .from('captain_profiles')
-          .select('$_captainProfileColumns, users($_userColumns), levels($_levelColumns)')
+          .select('$_captainProfileColumns, current_lat, current_lng, users($_userColumns), levels($_levelColumns)')
           .eq('user_id', _uid)
           .maybeSingle();
       if (row == null) {

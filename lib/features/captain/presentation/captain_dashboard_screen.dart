@@ -209,6 +209,13 @@ class _CaptainDashboardScreenState extends ConsumerState<CaptainDashboardScreen>
                   message: 'فعّل الاستقبال أعلى الشاشة لتظهر الطلبات.',
                   icon: Icons.location_off_rounded,
                 )
+              else if (!((me?.vehicle?.verified ?? false) ||
+                  (me?.vehicles.any((VehicleInfo v) => v.verified) ?? false)))
+                StateViews.empty(
+                  title: 'أضف مركبة',
+                  message: 'أضف مركبة أولاً من «بيانات المركبة» ثم انتظر اعتمادها.',
+                  icon: Icons.directions_car_outlined,
+                )
               else
                 nearby.when(
                   loading: () => const SkeletonList(itemCount: 2, height: 150),

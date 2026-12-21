@@ -292,6 +292,19 @@ class DocumentsRepository {
     }
   }
 
+  Future<void> deactivateVehicle(String vehicleId) async {
+    if (_demo) return;
+    try {
+      await _db
+          .from('vehicles')
+          .update(<String, dynamic>{'is_active': false})
+          .eq('id', vehicleId)
+          .eq('captain_id', _uid);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إلغاء تفعيل المركبة.');
+    }
+  }
+
   /// Sends the captain's gender + national ID paths for admin review.
   Future<void> submitGenderVerification({
     required String gender,

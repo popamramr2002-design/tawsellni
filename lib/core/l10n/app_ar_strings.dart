@@ -196,7 +196,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'rideStatusCancelled': 'ملغية',
   'errorOfferNotFound': 'هذا العرض لم يعد متاحًا.',
   'errorOfferNotPending': 'تم التعامل مع هذا العرض بالفعل.',
-  'errorRequestClosed': 'تم إغلاق الطلب بالفعل.',
+  'errorRequestClosed': 'الطلب اتاخد.',
   'errorRequestNotFound': 'لم يعد الطلب موجودًا.',
   'errorDocsNotApproved': 'لا يمكنك استقبال الطلبات قبل اعتماد وثائقك.',
   'errorTripNotFound': 'الرحلة غير موجودة.',

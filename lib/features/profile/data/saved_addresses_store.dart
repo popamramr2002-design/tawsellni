@@ -9,20 +9,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// An entry written by an older build has no coordinates; [hasCoordinates] is
 /// then `false` and the picker geocodes the text instead.
 class SavedAddress {
-  const SavedAddress({required this.label, required this.address, this.lat, this.lng});
+  const SavedAddress({required this.label, required this.address, this.lat, this.lng, this.notes});
 
   final String label;
   final String address;
   final double? lat;
   final double? lng;
+  final String? notes;
 
   bool get hasCoordinates => lat != null && lng != null;
 
-  SavedAddress copyWith({String? label, String? address, double? lat, double? lng}) => SavedAddress(
+  SavedAddress copyWith({String? label, String? address, double? lat, double? lng, String? notes}) => SavedAddress(
         label: label ?? this.label,
         address: address ?? this.address,
         lat: lat ?? this.lat,
         lng: lng ?? this.lng,
+        notes: notes ?? this.notes,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -30,6 +32,7 @@ class SavedAddress {
         'address': address,
         if (lat != null) 'lat': lat,
         if (lng != null) 'lng': lng,
+        if (notes != null) 'notes': notes,
       };
 
   /// Tolerant: a row written by an older build has no coordinates.
@@ -38,6 +41,7 @@ class SavedAddress {
         address: json['address']?.toString() ?? '',
         lat: json['lat'] is num ? (json['lat'] as num).toDouble() : null,
         lng: json['lng'] is num ? (json['lng'] as num).toDouble() : null,
+        notes: json['notes']?.toString(),
       );
 }
 

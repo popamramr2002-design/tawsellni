@@ -151,10 +151,9 @@ class _AddressPickerSheetState extends ConsumerState<AddressPickerSheet> {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.location_on_outlined, color: AppColors.primary),
                       title: Text(point.address, style: theme.textTheme.bodyMedium),
-                      subtitle: Text(
-                        '${point.lat.toStringAsFixed(4)}, ${point.lng.toStringAsFixed(4)}',
-                        style: theme.textTheme.labelSmall,
-                      ),
+                      subtitle: point.address.isEmpty
+                          ? Text('موقع على الخريطة', style: theme.textTheme.labelSmall)
+                          : null,
                       onTap: () => Navigator.of(context).pop(point),
                     ),
                   ),

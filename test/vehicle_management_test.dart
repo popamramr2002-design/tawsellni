@@ -149,4 +149,7 @@ void main() {
 class _NoVehicleRepository extends UnverifiedVehicleRepository {
   @override
   Future<VehicleInfo?> vehicle() async => null;
+
+  @override
+  Future<List<VehicleInfo>> vehicles() async => <VehicleInfo>[];
 }

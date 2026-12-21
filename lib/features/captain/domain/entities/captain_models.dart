@@ -55,6 +55,8 @@ class CaptainProfile {
     this.complaintsCount = 0,
     this.experienceYears = 0,
     this.active = false,
+    this.lat,
+    this.lng,
     this.docsVerified = false,
     this.blockedUntil,
     this.level,
@@ -72,6 +74,8 @@ class CaptainProfile {
   final int complaintsCount;
   final int experienceYears;
   final bool active;
+  final double? lat;
+  final double? lng;
   final bool docsVerified;
   final DateTime? blockedUntil;
   final CaptainLevel? level;
@@ -102,6 +106,8 @@ class CaptainProfile {
       complaintsCount: Json.integer(map['complaints_count']),
       experienceYears: Json.integer(map['experience_years']),
       active: Json.boolean(map['active']),
+      lat: map['current_lat'] == null ? null : Json.dbl(map['current_lat']),
+      lng: map['current_lng'] == null ? null : Json.dbl(map['current_lng']),
       docsVerified: Json.boolean(map['docs_verified']),
       blockedUntil: Json.dateOrNull(map['blocked_until']),
       level: level.isEmpty ? null : CaptainLevel.fromMap(level),

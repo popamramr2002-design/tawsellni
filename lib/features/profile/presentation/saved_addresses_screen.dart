@@ -27,15 +27,21 @@ class SavedAddressesScreen extends ConsumerWidget {
     );
     if (place == null || !context.mounted) return;
 
-    final String? label = await showDialog<String>(
+    final ({String label, String notes})? details = await showDialog<({String label, String notes})>(
       context: context,
       builder: (BuildContext dialogContext) => const _LabelDialog(),
     );
-    if (label == null || !context.mounted) return;
+    if (details == null || !context.mounted) return;
 
     final String? userId = ref.read(currentUserProvider)?.id;
     await ref.read(savedAddressesProvider(userId).notifier).add(
-          SavedAddress(label: label, address: place.label, lat: place.lat, lng: place.lng),
+          SavedAddress(
+            label: details.label,
+            address: place.label,
+            lat: place.lat,
+            lng: place.lng,
+            notes: details.notes.trim().isEmpty ? null : details.notes.trim(),
+          ),
         );
     if (context.mounted) showAppSnack(context, 'تم حفظ العنوان');
   }
@@ -77,11 +83,9 @@ class SavedAddressesScreen extends ConsumerWidget {
                         children: <Widget>[
                           Text(addresses[index].label, style: theme.textTheme.titleSmall),
                           Text(addresses[index].address, style: theme.textTheme.bodySmall),
-                          if (addresses[index].hasCoordinates)
+                          if ((addresses[index].notes ?? '').isNotEmpty)
                             Text(
-                              '${addresses[index].lat!.toStringAsFixed(5)}, '
-                              '${addresses[index].lng!.toStringAsFixed(5)}',
-                              textDirection: TextDirection.ltr,
+                              addresses[index].notes!,
                               style: theme.textTheme.labelSmall,
                             ),
                         ],
@@ -113,11 +117,13 @@ class _LabelDialog extends StatefulWidget {
 
 class _LabelDialogState extends State<_LabelDialog> {
   final TextEditingController _label = TextEditingController();
+  final TextEditingController _notes = TextEditingController();
   String? _error;
 
   @override
   void dispose() {
     _label.dispose();
+    _notes.dispose();
     super.dispose();
   }
 
@@ -127,7 +133,7 @@ class _LabelDialogState extends State<_LabelDialog> {
       setState(() => _error = 'أدخل اسم العنوان');
       return;
     }
-    Navigator.of(context).pop(name);
+    Navigator.of(context).pop((label: name, notes: _notes.text));
   }
 
   @override
@@ -140,15 +146,15 @@ class _LabelDialogState extends State<_LabelDialog> {
           Wrap(
             spacing: AppSpacing.s8,
             children: <Widget>[
-              ActionChip(
+                              ActionChip(
                 key: const ValueKey<String>('saved-address-label-home'),
                 label: const Text('المنزل'),
-                onPressed: () => Navigator.of(context).pop('المنزل'),
+                onPressed: () => Navigator.of(context).pop((label: 'المنزل', notes: '')),
               ),
               ActionChip(
                 key: const ValueKey<String>('saved-address-label-work'),
                 label: const Text('العمل'),
-                onPressed: () => Navigator.of(context).pop('العمل'),
+                onPressed: () => Navigator.of(context).pop((label: 'العمل', notes: '')),
               ),
             ],
           ),
@@ -160,6 +166,13 @@ class _LabelDialogState extends State<_LabelDialog> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),
             decoration: const InputDecoration(labelText: 'اسم مخصص (بيت، عمل...)'),
+          ),
+          AppSpacing.h8,
+          TextField(
+            key: const ValueKey<String>('saved-address-notes-field'),
+            controller: _notes,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)'),
           ),
           if (_error != null) ...<Widget>[
             AppSpacing.h8,

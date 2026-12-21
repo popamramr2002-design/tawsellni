@@ -118,7 +118,7 @@ class LocationService {
     try {
       final List<geo.Placemark> placemarks =
           await _geocoder.placemarkFromCoordinates(lat, lng);
-      if (placemarks.isEmpty) return '$lat, $lng';
+      if (placemarks.isEmpty) return 'موقع على الخريطة';
       final geo.Placemark place = placemarks.first;
       final List<String?> parts = <String?>[
         place.street,
@@ -129,9 +129,9 @@ class LocationService {
           .whereType<String>()
           .where((String s) => s.isNotEmpty)
           .join('، ');
-      return text.isEmpty ? '$lat, $lng' : text;
+      return text.isEmpty ? 'موقع على الخريطة' : text;
     } catch (_) {
-      return '$lat, $lng';
+      return 'موقع على الخريطة';
     }
   }
 

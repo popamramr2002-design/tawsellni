@@ -170,6 +170,10 @@ class FailingDocumentsRepository extends DocumentsRepository {
   @override
   Future<VehicleInfo?> vehicle() =>
       Future<VehicleInfo?>.error(const AppException('تعذّر تحميل بيانات المركبة.'));
+
+  @override
+  Future<List<VehicleInfo>> vehicles() =>
+      Future<List<VehicleInfo>>.error(const AppException('تعذّر تحميل بيانات المركبة.'));
 }
 
 /// Vehicle with documents in every state, for the status list.
