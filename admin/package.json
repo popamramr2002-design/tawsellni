@@ -10,7 +10,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:sites": "opennextjs-cloudflare build",
+    "verify:sites": "node scripts/check-sites-build.mjs",
+    "deploy:sites:check": "node scripts/check-sites-build.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

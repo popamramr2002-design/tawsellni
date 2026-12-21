@@ -1,64 +1,24 @@
-import 'dart:io' as io;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/network/supabase_providers.dart';
-import '../../../core/router/app_router.dart';
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../docs/domain/entities/captain_document.dart';
+import '../../docs/domain/role_document_specs.dart';
+import '../../support/domain/entities/support_models.dart';
+import '../../support/presentation/notification_center.dart';
 import '../domain/entities/app_user.dart';
 import 'providers/auth_controller.dart';
 
-class _RoleDocumentSpec {
-  final DocumentKind kind;
-  final DocumentSide side;
-  _RoleDocumentSpec(this.kind, this.side);
-}
-
-final Map<UserRole, List<_RoleDocumentSpec>> _roleDocSpecs = {
-  UserRole.rider: <_RoleDocumentSpec>[
-    _RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
-  ],
-  UserRole.captain: <_RoleDocumentSpec>[
-    _RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
-    _RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.front),
-    _RoleDocumentSpec(DocumentKind.vehicleLicense, DocumentSide.front),
-    _RoleDocumentSpec(DocumentKind.vehiclePhoto, DocumentSide.single),
-  ],
-  UserRole.artisan: <_RoleDocumentSpec>[
-    _RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
-    _RoleDocumentSpec(DocumentKind.policeRecord, DocumentSide.single),
-  ],
-  UserRole.guardian: <_RoleDocumentSpec>[
-    _RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
-  ],
-  UserRole.deliveryAgent: <_RoleDocumentSpec>[
-    _RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
-    _RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
-    _RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.front),
-  ],
-  UserRole.admin: <_RoleDocumentSpec>[],
-};
-
-extension _RoleDocumentSpecX on _RoleDocumentSpec {
-  String get label => kind.label;
-}
-
+/// One activation gate for every role: rider, captain, guardian, artisan and
+/// delivery agent share the same states (needs upload / under review /
+/// approved / suspended) and the same shared identity documents.
 class RoleActivationScreen extends ConsumerStatefulWidget {
   const RoleActivationScreen({super.key});
 
@@ -69,31 +29,125 @@ class RoleActivationScreen extends ConsumerStatefulWidget {
 
 class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
   bool _loading = false;
+  bool _opening = false;
   final ImagePicker _picker = ImagePicker();
-  final Map<String, bool> _uploaded = <String, bool>{};
+  final Map<UserRole, RoleActivationState> _states =
+      <UserRole, RoleActivationState>{};
+  final Map<UserRole, String> _errors = <UserRole, String>{};
+  final Map<UserRole, bool> _roleLoading = <UserRole, bool>{};
   final Map<String, bool> _uploading = <String, bool>{};
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStates(showSpinner: true));
+  }
+
+  Future<void> _loadStates({bool showSpinner = true}) async {
+    final AppUser? user = ref.read(currentUserProvider);
+    if (user == null) return;
+    final List<UserRole> roles = user.roles.isEmpty ? <UserRole>[user.role] : user.roles;
+    if (showSpinner && mounted) {
+      setState(() {
+        _loading = true;
+        for (final UserRole role in roles) {
+          _roleLoading[role] = true;
+          _errors.remove(role);
+        }
+      });
+    }
+    await Future.wait(roles.map((UserRole role) async {
+      try {
+        final RoleActivationState state =
+            await ref.read(documentsRepositoryProvider).roleActivation(role);
+        if (!mounted) return;
+        setState(() {
+          _states[role] = state;
+          _errors.remove(role);
+          _roleLoading[role] = false;
+        });
+      } catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _errors[role] = AppErrors.message(error);
+          _roleLoading[role] = false;
+        });
+      }
+    }));
+    if (mounted) setState(() => _loading = false);
+  }
+
   Future<void> _continue() async {
+    final AppUser? user = ref.read(currentUserProvider);
+    if (user == null) return;
+    final List<UserRole> roles = user.roles.isEmpty ? <UserRole>[user.role] : user.roles;
+    final List<UserRole> approved = roles
+        .where((UserRole r) => _states[r]?.stage == RoleActivationStage.approved)
+        .toList();
+    if (approved.isNotEmpty) {
+      final UserRole target = approved.contains(user.role) ? user.role : approved.first;
+      await _openRole(user, target);
+      return;
+    }
+    final RoleActivationStage? stage = _states[user.role]?.stage;
+    if (stage == RoleActivationStage.underReview) {
+      showAppSnack(context, 'مستنداتك قيد المراجعة. سيتم فتح الدور بعد الاعتماد.');
+      return;
+    }
+    if (stage == RoleActivationStage.suspended) {
+      showAppSnack(context, 'هذا الدور محظور حاليًا. تواصل مع الدعم.', error: true);
+      return;
+    }
     setState(() => _loading = true);
     try {
-      final AppUser? user = ref.read(authControllerProvider).valueOrNull;
-      if (user == null) return;
-      if (user.isCaptain) {
+      if (user.role == UserRole.captain) {
         context.go(AppRoutes.captainRegistration);
-      } else {
+      } else if (user.role == UserRole.rider) {
         context.go('${AppRoutes.riderRegistration}?signup=1');
+      } else {
+        context.go(_landingFor(user.role));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _uploadSpec(
-    AppUser user,
-    UserRole role,
-    _RoleDocumentSpec spec,
-  ) async {
-    final String key = '${role.apiValue}:${spec.kind.apiValue}:${spec.side.name}';
+  String _landingFor(UserRole role) => switch (role) {
+        UserRole.rider => AppRoutes.home,
+        UserRole.captain => AppRoutes.captainHome,
+        UserRole.artisan => AppRoutes.handyman,
+        UserRole.guardian => AppRoutes.school,
+        UserRole.deliveryAgent => AppRoutes.deliveryAgent,
+        UserRole.admin => AppRoutes.adminDashboard,
+      };
+
+  Future<void> _openRole(AppUser user, UserRole role) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      if (user.role != role) {
+        try {
+          await ref.read(authControllerProvider.notifier).switchActiveRole(role);
+        } catch (error) {
+          final String raw = error.toString();
+          if (raw.contains('role_not_held') || raw.contains('role_not_approved')) {
+            await ref.read(documentsRepositoryProvider).requestRoleActivation(role);
+            await ref.read(authControllerProvider.notifier).switchActiveRole(role);
+          } else {
+            rethrow;
+          }
+        }
+      }
+      if (mounted) context.go(_landingFor(role));
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  Future<void> _uploadSpec(AppUser user, UserRole role, RoleDocumentSpec spec) async {
+    final String key = '${role.apiValue}:${spec.key}';
     setState(() => _uploading[key] = true);
     try {
       final XFile? picked = await _picker.pickImage(
@@ -103,55 +157,24 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
         maxHeight: 1600,
       );
       if (picked == null) return;
-      final io.File file = io.File(picked.path);
-
-      final sb.SupabaseClient? clientOrNull = ref.read(supabaseClientProvider);
-      if (clientOrNull == null) {
-        if (mounted) showAppSnack(context, 'لا يوجد اتصال.', error: true);
-        return;
-      }
-      final sb.SupabaseClient client = clientOrNull;
-
-      final bytes = await file.readAsBytes();
-      if (bytes.lengthInBytes > 5 * 1024 * 1024) {
-        if (mounted) {
-          showAppSnack(context, 'حجم الصورة أكبر من 5 ميجابايت.', error: true);
-        }
-        return;
-      }
-
-      final String ext = picked.path.split('.').last.toLowerCase();
-      final String mime = ext == 'png'
-          ? 'image/png'
-          : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
-      final String path =
-          '${user.id}/${spec.kind.apiValue}-${spec.side.name}-${DateTime.now().millisecondsSinceEpoch}.$ext';
-
-      await client.storage.from('documents').uploadBinary(
-            path,
-            bytes,
-            fileOptions: sb.FileOptions(contentType: mime, upsert: true),
+      final path = await ref.read(documentsRepositoryProvider).uploadDocument(
+            kind: spec.kind,
+            side: spec.side,
+            file: picked,
           );
-
-      await client.from('documents').upsert(<String, dynamic>{
-        'user_id': user.id,
-        'role': role.apiValue,
-        'type': spec.kind.apiValue,
-        'side': spec.side.name,
-        'file_url': path,
-        'status': 'pending',
-      }, onConflict: 'user_id,role,type,side');
-
-      if (mounted) {
-        setState(() => _uploaded[key] = true);
-        showAppSnack(context, 'تم رفع ${spec.label} بنجاح.');
-      }
+      await ref.read(documentsRepositoryProvider).saveDocument(
+            kind: spec.kind,
+            side: spec.side,
+            storagePath: path,
+            role: role,
+          );
+      await ref.read(documentsRepositoryProvider).requestRoleActivation(role);
+      if (mounted) showAppSnack(context, 'تم رفع ${spec.title} — قيد المراجعة');
+      await _loadStates(showSpinner: false);
     } catch (error) {
-      if (mounted) {
-        showAppSnack(context, 'تعذّر رفع الصورة. تحقّق من الاتصال.', error: true);
-      }
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
     } finally {
-      if (mounted) setState(() => _uploading[key] = false);
+      if (mounted) setState(() => _uploading.remove(key));
     }
   }
 
@@ -160,6 +183,13 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
     final ThemeData theme = Theme.of(context);
     final AppUser? user = ref.watch(authControllerProvider).valueOrNull;
     final List<UserRole> roles = user?.roles ?? <UserRole>[UserRole.rider];
+
+    ref.listen<AsyncValue<AppNotification>>(
+      notificationCenterProvider,
+      (AsyncValue<AppNotification>? previous, AsyncValue<AppNotification> next) {
+        if (next.hasValue) _loadStates(showSpinner: false);
+      },
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -173,34 +203,42 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
         child: Column(
           children: <Widget>[
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      'أنت الآن تملك ${roles.length} دور${roles.length > 1 ? 'اً' : ''}.',
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    AppSpacing.h8,
-                    Text(
-                      'لتفعيل كل دور، أرفع الوثائق المطلوبة. ستراجع الإدارة طلبك وتفعّل الدور.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+              child: RefreshIndicator(
+                onRefresh: () => _loadStates(showSpinner: false),
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        'أنت الآن تملك ${roles.length} دور${roles.length > 1 ? 'اً' : ''}.',
+                        style: theme.textTheme.headlineSmall,
                       ),
-                    ),
-                    AppSpacing.h24,
-                    for (final UserRole role in roles)
-                      _RoleActivationCard(
-                        role: role,
-                        user: user,
-                        uploaded: _uploaded,
-                        uploading: _uploading,
-                        onUpload: (_RoleDocumentSpec spec) {
-                          if (user != null) _uploadSpec(user, role, spec);
-                        },
+                      AppSpacing.h8,
+                      Text(
+                        'كل دور له حالته: يحتاج رفع مستندات، قيد المراجعة، أو معتمد. '
+                        'المستندات المشتركة مثل الصورة الشخصية وبطاقة الرقم القومي تُحتسب مرة واحدة لكل الأدوار.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                  ],
+                      AppSpacing.h24,
+                      for (final UserRole role in roles)
+                        _RoleActivationCard(
+                          role: role,
+                          state: _states[role],
+                          loading: _roleLoading[role] ?? _loading,
+                          error: _errors[role],
+                          uploading: _uploading,
+                          onUpload: (RoleDocumentSpec spec) {
+                            if (user != null) _uploadSpec(user, role, spec);
+                          },
+                          onOpen: user == null || _opening ? null : () => _openRole(user, role),
+                          onRetry: () => _loadStates(showSpinner: false),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -217,7 +255,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
               ),
               child: AppButton(
                 label: 'متابعة',
-                loading: _loading,
+                loading: _loading || _opening,
                 onPressed: _continue,
                 icon: Icons.arrow_back_rounded,
               ),
@@ -232,17 +270,23 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 class _RoleActivationCard extends StatelessWidget {
   const _RoleActivationCard({
     required this.role,
-    required this.user,
-    required this.uploaded,
+    required this.state,
+    required this.loading,
+    required this.error,
     required this.uploading,
     required this.onUpload,
+    required this.onOpen,
+    required this.onRetry,
   });
 
   final UserRole role;
-  final AppUser? user;
-  final Map<String, bool> uploaded;
+  final RoleActivationState? state;
+  final bool loading;
+  final String? error;
   final Map<String, bool> uploading;
-  final void Function(_RoleDocumentSpec) onUpload;
+  final void Function(RoleDocumentSpec) onUpload;
+  final VoidCallback? onOpen;
+  final VoidCallback onRetry;
 
   IconData get _icon => switch (role) {
         UserRole.rider => Icons.person_rounded,
@@ -253,13 +297,43 @@ class _RoleActivationCard extends StatelessWidget {
         UserRole.admin => Icons.admin_panel_settings_rounded,
       };
 
-  List<_RoleDocumentSpec> get _requiredSpecs =>
-      _roleDocSpecs[role] ?? <_RoleDocumentSpec>[];
+  String _roleLabel(String? apiValue) {
+    if (apiValue == null || apiValue.isEmpty) return '';
+    return UserRole.values
+        .firstWhere((UserRole r) => r.apiValue == apiValue,
+            orElse: () => UserRole.rider)
+        .label;
+  }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final RoleActivationState? current = state;
+    final RoleActivationStage? stage = current?.stage;
+    final Color badgeColor = switch (stage) {
+      RoleActivationStage.approved => AppColors.accent,
+      RoleActivationStage.underReview => AppColors.warning,
+      RoleActivationStage.needsUpload => (current?.rejectedDocs.isNotEmpty ?? false)
+          ? AppColors.danger
+          : AppColors.warning,
+      RoleActivationStage.suspended => AppColors.danger,
+      null => AppColors.textSecondary,
+    };
+    final String badgeLabel = switch (stage) {
+      RoleActivationStage.approved => 'معتمد',
+      RoleActivationStage.underReview => 'قيد المراجعة',
+      RoleActivationStage.needsUpload => (current?.rejectedDocs.isNotEmpty ?? false)
+          ? 'يوجد مستند مرفوض'
+          : 'يحتاج رفع مستندات',
+      RoleActivationStage.suspended => 'محظور',
+      null => (loading ? 'جارٍ التحقق' : 'غير معروف'),
+    };
+
+    final List<RoleDocumentSpec> specs = roleDocumentSpecs(role);
+    final bool showDocsList = current != null && stage != RoleActivationStage.suspended;
+
     return Card(
+      key: ValueKey<String>('role-card-${role.apiValue}'),
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -278,89 +352,240 @@ class _RoleActivationCard extends StatelessWidget {
                 ),
                 AppSpacing.w12,
                 Expanded(
-                  child: Text(
-                    role.label,
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  child: Text(role.label, style: theme.textTheme.titleMedium),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.15),
-                    borderRadius: AppRadius.smAll,
-                  ),
-                  child: Text(
-                    'قيد الاعتماد',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.warning,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                StatusBadge(label: badgeLabel, color: badgeColor),
               ],
             ),
-            AppSpacing.h12,
-            Text(
-              'الوثائق المطلوبة:',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
+            if (loading && current == null) ...<Widget>[
+              AppSpacing.h16,
+              const Center(
+                child: SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
+                ),
               ),
-            ),
-            AppSpacing.h8,
-            for (final _RoleDocumentSpec spec in _requiredSpecs)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+            ],
+            if (error != null) ...<Widget>[
+              AppSpacing.h12,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      error!,
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+                    ),
+                  ),
+                  TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+                ],
+              ),
+            ],
+            if (stage == RoleActivationStage.suspended) ...<Widget>[
+              AppSpacing.h12,
+              Text(
+                'تم إيقاف هذا الدور من الإدارة. تواصل مع الدعم لمعرفة السبب.',
+                style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+              ),
+            ],
+            if (stage == RoleActivationStage.approved) ...<Widget>[
+              AppSpacing.h12,
+              AppCard(
+                key: ValueKey<String>('role-approved-${role.apiValue}'),
+                color: AppColors.accent.withValues(alpha: 0.10),
+                borderColor: AppColors.accent.withValues(alpha: 0.35),
                 child: Row(
                   children: <Widget>[
-                    Builder(
-                      builder: (BuildContext context) {
-                        final String key =
-                            '${role.apiValue}:${spec.kind.apiValue}:${spec.side.name}';
-                        final bool done = uploaded[key] ?? false;
-                        return Icon(
-                          done
-                              ? Icons.check_circle_rounded
-                              : Icons.check_circle_outline_rounded,
-                          size: 16,
-                          color: done ? AppColors.accent : AppColors.textSecondary,
-                        );
-                      },
-                    ),
+                    Icon(Icons.verified_rounded, color: AppColors.accent),
                     AppSpacing.w8,
                     Expanded(
                       child: Text(
-                        spec.label,
+                        'تم اعتماد مستنداتك وفتح دور ${role.label}.',
                         style: theme.textTheme.bodySmall,
                       ),
-                    ),
-                    Builder(
-                      builder: (BuildContext context) {
-                        final String key =
-                            '${role.apiValue}:${spec.kind.apiValue}:${spec.side.name}';
-                        final bool done = uploaded[key] ?? false;
-                        final bool busy = uploading[key] ?? false;
-                        if (busy) {
-                          return const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          );
-                        }
-                        return SizedBox(
-                          width: 104,
-                          child: OutlinedButton.icon(
-                            onPressed: () => onUpload(spec),
-                            icon: const Icon(Icons.upload_file_rounded, size: 16),
-                            label: Text(done ? 'إعادة رفع' : 'رفع'),
-                          ),
-                        );
-                      },
                     ),
                   ],
                 ),
               ),
+              if (role != UserRole.admin) ...<Widget>[
+                AppSpacing.h12,
+                AppButton(
+                  key: ValueKey<String>('role-open-${role.apiValue}'),
+                  label: 'فتح شاشة ${role.label}',
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: onOpen,
+                ),
+              ],
+            ],
+            if (stage == RoleActivationStage.underReview && current != null) ...<Widget>[
+              AppSpacing.h12,
+              AppCard(
+                key: ValueKey<String>('role-under-review-${role.apiValue}'),
+                color: AppColors.warning.withValues(alpha: 0.10),
+                borderColor: AppColors.warning.withValues(alpha: 0.35),
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.hourglass_top_rounded, color: AppColors.warning),
+                    AppSpacing.w8,
+                    Expanded(
+                      child: Text(
+                        'مستنداتك قيد المراجعة (${current.approvedCount} من ${current.docs.length} معتمدة). '
+                        'لا يمكن إعادة الرفع حتى تنتهي المراجعة، وسيتم فتح الدور تلقائيًا بعد اعتمادها بالكامل.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (stage == RoleActivationStage.needsUpload && current != null) ...<Widget>[
+              AppSpacing.h12,
+              if (current.rejectedDocs.isNotEmpty)
+                AppCard(
+                  key: ValueKey<String>('role-rejected-${role.apiValue}'),
+                  color: AppColors.danger.withValues(alpha: 0.08),
+                  borderColor: AppColors.danger.withValues(alpha: 0.35),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(Icons.error_outline_rounded, color: AppColors.danger),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          'مستندات مرفوضة: ${current.rejectedDocs.map((RoleRequiredDoc d) => d.label).join('، ')}. '
+                          'أعد رفعها للمراجعة.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Text(
+                  'ارفع المستندات المطلوبة أدناه لبدء المراجعة.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+                ),
+            ],
+            if (showDocsList) ...<Widget>[
+              AppSpacing.h12,
+              for (final RoleDocumentSpec spec in specs)
+                _specRow(context, theme, current, spec),
+              if (stage == RoleActivationStage.underReview || current.hasMissingOrRejected) ...<Widget>[
+                AppSpacing.h8,
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: ValueKey<String>('role-refresh-${role.apiValue}'),
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('إعادة التحقق'),
+                  ),
+                ),
+              ],
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _specRow(
+    BuildContext context,
+    ThemeData theme,
+    RoleActivationState current,
+    RoleDocumentSpec spec,
+  ) {
+    final String key = '${role.apiValue}:${spec.key}';
+    final bool busy = uploading[key] ?? false;
+    final RoleRequiredDoc? doc = current.find(spec.kind, spec.side);
+    final DocumentStatus status = doc?.status ?? DocumentStatus.missing;
+    final bool locked = spec.required &&
+        (status == DocumentStatus.pending || status == DocumentStatus.approved);
+    final Color color = switch (status) {
+      DocumentStatus.approved => AppColors.accent,
+      DocumentStatus.pending => AppColors.warning,
+      DocumentStatus.rejected => AppColors.danger,
+      DocumentStatus.missing => AppColors.textSecondary,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                status == DocumentStatus.approved
+                    ? Icons.verified_rounded
+                    : (status == DocumentStatus.rejected
+                        ? Icons.error_rounded
+                        : Icons.circle_outlined),
+                size: 18,
+                color: color,
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      spec.title,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    if (!spec.required)
+                      Text(
+                        'اختياري',
+                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+                      ),
+                    if (spec.required && status != DocumentStatus.missing)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          status.label,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 10,
+                            color: color,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    if (doc?.fromRole != null)
+                      Text(
+                        'مستوفى من دور ${_roleLabel(doc!.fromRole)} — لا يُطلب مرة أخرى',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 10,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    if (doc?.rejectReason != null && doc!.rejectReason!.isNotEmpty)
+                      Text(
+                        'سبب الرفض: ${doc.rejectReason}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 10,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (busy)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (!locked)
+                SizedBox(
+                  width: 108,
+                  child: OutlinedButton.icon(
+                    key: ValueKey<String>('role-upload-$key'),
+                    onPressed: () => onUpload(spec),
+                    icon: const Icon(Icons.upload_file_rounded, size: 16),
+                    label: Text(status == DocumentStatus.rejected ? 'إعادة رفع' : 'رفع'),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

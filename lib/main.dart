@@ -4,7 +4,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -41,6 +40,7 @@ import 'features/rider_orders/data/service_art_settings.dart';
 import 'features/rider_orders/data/vehicle_details.dart';
 import 'features/rider_orders/data/vehicle_options.dart';
 import 'features/rider_orders/domain/entities/service_art_catalog.dart';
+import 'features/support/presentation/notification_center.dart';
 
 Future<void> main() async {
   // `--dart-define=ENV=staging|production`; demo is the default.
@@ -178,11 +178,14 @@ class TawsellniApp extends ConsumerWidget {
       if (target != null) router.go(target.route);
     });
 
+    final GlobalKey<ScaffoldMessengerState> messengerKey =
+        GlobalKey<ScaffoldMessengerState>();
     return MaterialApp.router(
       // Rebuilt from scratch when a project is linked or unlinked.
       key: ValueKey<String>('${ref.watch(appGenerationProvider)}-$arabicNumerals'),
       title: 'توصّلني',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: messengerKey,
       routerConfig: router,
       themeMode: themeMode,
       theme: AppTheme.light(
@@ -214,9 +217,13 @@ class TawsellniApp extends ConsumerWidget {
           data: media.copyWith(
             textScaler: TextScaler.linear(textScale.clamp(1, 1.6)),
           ),
-          child: Directionality(
-            textDirection: AppLocalizations.directionOf(locale),
-            child: child ?? const SizedBox.shrink(),
+          child: NotificationHost(
+            messengerKey: messengerKey,
+            onOpen: () => router.push(AppRoutes.notifications),
+            child: Directionality(
+              textDirection: AppLocalizations.directionOf(locale),
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },
