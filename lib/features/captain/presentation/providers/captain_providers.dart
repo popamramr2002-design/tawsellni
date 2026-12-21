@@ -5,7 +5,7 @@ import '../../../../core/realtime/poll_fallback.dart';
 
 import '../../../../core/di/app_providers.dart';
 import '../../data/captain_repository.dart';
-import '../../../rides/domain/pricing_rules.dart';
+import '../../../../core/settings/app_settings.dart';
 import '../../../rides/providers/ride_providers.dart';
 import '../../../docs/domain/entities/captain_document.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
@@ -67,6 +67,12 @@ final FutureProvider<DocumentSummary> documentsSummaryProvider =
 final FutureProvider<VehicleInfo?> vehicleProvider =
     FutureProvider<VehicleInfo?>((ref) => ref.watch(documentsRepositoryProvider).vehicle());
 
+/// Every registered vehicle, the active one first.
+final FutureProvider<List<VehicleInfo>> captainVehiclesProvider =
+    FutureProvider<List<VehicleInfo>>(
+  (ref) => ref.watch(documentsRepositoryProvider).vehicles(),
+);
+
 /// Step 10: one aggregate per window, computed in the repository.
 final FutureProviderFamily<CaptainStats, CaptainPeriod> captainStatsProvider =
     FutureProvider.family<CaptainStats, CaptainPeriod>(
@@ -78,9 +84,9 @@ final FutureProviderFamily<CaptainStats, CaptainPeriod> captainStatsProvider =
 /// the captain's level, exactly like `commission_rate_for()` in SQL.
 final Provider<CommissionCalculator> commissionCalculatorProvider =
     Provider<CommissionCalculator>((ref) {
-  final PricingRules rules =
-      ref.watch(pricingRulesProvider).valueOrNull ?? PricingRules.defaults;
-  return CommissionCalculator(baseRate: rules.commissionBaseRate);
+  final AppSettings settings =
+      ref.watch(appSettingsProvider).valueOrNull ?? AppSettings.defaults;
+  return CommissionCalculator(baseRate: settings.commissionRides);
 });
 
 /// Body of the "go online" switch: enforces document approval before offers can flow.

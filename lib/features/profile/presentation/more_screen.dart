@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/utils/formatters.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
@@ -55,7 +56,7 @@ class MoreScreen extends ConsumerWidget {
                     children: <Widget>[
                       Text(user?.name ?? 'مستخدم توصّلني', style: theme.textTheme.titleMedium),
                       Text(
-                        user?.phone ?? '',
+                        PhoneUtils.pretty(user?.phone ?? ''),
                         style: theme.textTheme.bodySmall,
                         textDirection: TextDirection.ltr,
                       ),
@@ -149,6 +150,14 @@ class MoreScreen extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: <Widget>[
+                if (!captain && (user?.hasRole(UserRole.deliveryAgent) ?? false))
+                  _tile(
+                    theme,
+                    Icons.directions_bike_rounded,
+                    'مركبات التوصيل',
+                    'أضف مركبة واختر المركبة النشطة للعمل',
+                    () => context.push(AppRoutes.captainVehicle),
+                  ),
                 if (captain) ...<Widget>[
                   _tile(
                     theme,

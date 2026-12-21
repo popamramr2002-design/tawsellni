@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -12,8 +13,13 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/map_canvas.dart';
+import '../../../core/services/location_service.dart' show distanceBetween;
+import '../../rider_orders/data/negotiation_settings.dart';
+import '../../../core/settings/app_settings.dart';
+import '../../../features/rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
+import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
 
 /// Full-screen route preview before accepting or bidding, matching the reference.
@@ -30,11 +36,18 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
   bool _busy = false;
 
   Future<void> _bid(RideRequest request) async {
+    // Bounds come from the catalogue fare, not from the rider's own price: the
+    // admin's window is a percentage of what the trip costs (migration 0072).
+    final double catalogue =
+        request.suggestedPrice > 0 ? request.suggestedPrice : request.offeredPrice;
     final double? price = await showModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (BuildContext context) => _BidSheet(suggested: request.offeredPrice),
+      builder: (BuildContext context) => _BidSheet(
+        catalogue: catalogue,
+        riderPrice: request.offeredPrice,
+      ),
     );
     if (price == null) return;
     setState(() => _busy = true);
@@ -71,6 +84,18 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
   }
 
   Future<void> _accept(RideRequest request) async {
+    final CaptainProfile? me = ref.read(captainProfileProvider).valueOrNull;
+    final bool hasVerifiedVehicle = (me?.vehicle?.verified ?? false) ||
+        (me?.vehicles.any((VehicleInfo v) => v.verified) ?? false);
+    if (!hasVerifiedVehicle) {
+      if (!mounted) return;
+      showAppSnack(
+        context,
+        'أضف مركبة أولاً من «بيانات المركبة» ثم انتظر اعتمادها.',
+        error: true,
+      );
+      return;
+    }
     setState(() => _busy = true);
     try {
       final trip = await ref.read(captainRepositoryProvider).acceptRequest(request.id);
@@ -215,12 +240,17 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                           ),
                         ),
                         AppSpacing.h12,
-                        OutlinedButton.icon(
-                          onPressed: _busy ? null : () => _bid(r),
-                          icon: const Icon(Icons.gavel_rounded, size: 18),
-                          label: const Text('قدّم تسعيرتك'),
-                        ),
-                        AppSpacing.h8,
+                        _OfferBreakdown(request: r),
+                        AppSpacing.h12,
+                        // Negotiation off → accept or leave; no bid action.
+                        if (NegotiationSettings.enabled) ...<Widget>[
+                          OutlinedButton.icon(
+                            onPressed: _busy ? null : () => _bid(r),
+                            icon: const Icon(Icons.gavel_rounded, size: 18),
+                            label: const Text('قدّم تسعيرتك'),
+                          ),
+                          AppSpacing.h8,
+                        ],
                       ],
                     ),
                   ),
@@ -281,16 +311,29 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
 }
 
 class _BidSheet extends StatefulWidget {
-  const _BidSheet({required this.suggested});
+  const _BidSheet({required this.catalogue, required this.riderPrice});
 
-  final double suggested;
+  /// The catalogue fare the admin's window is a percentage of.
+  final double catalogue;
+
+  /// What the rider asked for; the sheet opens there.
+  final double riderPrice;
 
   @override
   State<_BidSheet> createState() => _BidSheetState();
 }
 
 class _BidSheetState extends State<_BidSheet> {
-  late double _price = widget.suggested;
+  late final double _min = NegotiationSettings.minPriceFor(widget.catalogue);
+  late final double _max = NegotiationSettings.maxPriceFor(widget.catalogue);
+  late double _price = NegotiationSettings.clamp(widget.riderPrice, widget.catalogue);
+
+  /// A window of one value has nothing to slide; the server pins it anyway.
+  bool get _slidable => _max > _min;
+
+  void _set(double value) => setState(
+        () => _price = value.clamp(_min, _max).toDouble(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -306,9 +349,17 @@ class _BidSheetState extends State<_BidSheet> {
             children: <Widget>[
               Text('قدّم تسعيرتك', style: theme.textTheme.titleLarge),
               AppSpacing.h8,
-              Text(
-                'سعر الراكب ${Money.format(widget.suggested)} — اقترح السعر اللي يناسبك.',
+                             Text(
+                'سعر الراكب ${Money.format(widget.riderPrice)} — اقترح السعر اللي يناسبك.',
                 style: theme.textTheme.bodySmall,
+              ),
+              AppSpacing.h4,
+              Text(
+                context.l10n.t('negotiationRange', <String, Object?>{
+                  'min': Money.format(_min, withCurrency: false),
+                  'max': Money.format(_max, withCurrency: false),
+                }),
+                style: theme.textTheme.labelSmall,
               ),
               AppSpacing.h16,
               Text(
@@ -316,15 +367,16 @@ class _BidSheetState extends State<_BidSheet> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.displaySmall?.copyWith(color: AppColors.primaryDark),
               ),
-              Slider(
-                value: _price.clamp(widget.suggested * 0.6, widget.suggested * 1.6),
-                min: widget.suggested * 0.6,
-                max: widget.suggested * 1.6,
-                divisions: 20,
-                label: Money.format(_price, withCurrency: false),
-                onChanged: (double value) =>
-                    setState(() => _price = double.parse(value.toStringAsFixed(0))),
-              ),
+              if (_slidable)
+                Slider(
+                  value: _price,
+                  min: _min,
+                  max: _max,
+                  divisions: 20,
+                  label: Money.format(_price, withCurrency: false),
+                  onChanged: (double value) =>
+                      _set(double.parse(value.toStringAsFixed(0))),
+                ),
               Wrap(
                 spacing: AppSpacing.xs,
                 children: <double>[-5, 0, 5, 10]
@@ -333,7 +385,7 @@ class _BidSheetState extends State<_BidSheet> {
                         label: Text(
                           delta == 0 ? 'نفس السعر' : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(0)} ج.م',
                         ),
-                        onPressed: () => setState(() => _price = widget.suggested + delta),
+                        onPressed: () => _set(widget.riderPrice + delta),
                       ),
                     )
                     .toList(),
@@ -350,4 +402,68 @@ class _BidSheetState extends State<_BidSheet> {
       ),
     );
   }
+}
+
+class _OfferBreakdown extends ConsumerWidget {
+  const _OfferBreakdown({required this.request});
+
+  final RideRequest request;
+
+  @override
+  Widget build(BuildContext context, WidgetRef widgetRef) {
+    final AppSettings settings =
+        widgetRef.watch(appSettingsProvider).valueOrNull ?? AppSettings.defaults;
+    final CaptainProfile? me = widgetRef.watch(captainProfileProvider).valueOrNull;
+    final ThemeData theme = Theme.of(context);
+    final double total = request.offeredPrice;
+    final double rate = settings.commissionRides;
+    final double commission = total * rate / 100.0;
+    final double net = total - commission;
+    final double pricePerKm = request.distanceKm > 0 ? total / request.distanceKm : 0;
+    double? distanceToPickup;
+    if (me?.lat != null && me?.lng != null) {
+      distanceToPickup = distanceBetween(
+        GeoPoint(lat: me!.lat!, lng: me.lng!, address: ''),
+        request.pickup,
+      );
+    }
+    final DateTime expiry = request.createdAt.add(const Duration(minutes: 30));
+    final String payment = request.paymentMethod == 'cash'
+        ? 'نقدًا'
+        : request.paymentMethod == 'wallet'
+            ? 'المحفظة'
+            : request.paymentMethod == 'card'
+                ? 'بطاقة'
+                : request.paymentMethod;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('تفاصيل العرض', style: theme.textTheme.titleSmall),
+          AppSpacing.h8,
+          _row(theme, 'الإجمالي', '${total.toStringAsFixed(0)} ج.م'),
+          _row(theme, 'نسبة العمولة', '${rate.toStringAsFixed(1)} %'),
+          _row(theme, 'مبلغ العمولة', '${commission.toStringAsFixed(0)} ج.م'),
+          _row(theme, 'صافي السائق', '${net.toStringAsFixed(0)} ج.م'),
+          _row(theme, 'سعر الكيلو', '${pricePerKm.toStringAsFixed(0)} ج.م/كم'),
+          _row(theme, 'مسافة الوصول للاستلام',
+              distanceToPickup == null ? '—' : '${distanceToPickup.toStringAsFixed(1)} كم'),
+          _row(theme, 'مسافة الرحلة', '${request.distanceKm.toStringAsFixed(1)} كم'),
+          _row(theme, 'تقييم العميل', '${request.riderRating.toStringAsFixed(1)} ★'),
+          _row(theme, 'طريقة الدفع', payment),
+          _row(theme, 'انتهاء العرض', '${expiry.hour.toString().padLeft(2, '0')}:${expiry.minute.toString().padLeft(2, '0')}'),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(ThemeData theme, String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: <Widget>[
+            Expanded(child: Text(label, style: theme.textTheme.bodySmall)),
+            Text(value, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
+          ],
+        ),
+      );
 }

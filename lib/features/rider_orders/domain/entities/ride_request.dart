@@ -36,7 +36,7 @@ class GeoPoint {
   bool get isValid => lat != 0 && lng != 0;
 }
 
-enum RequestStatus { draft, searching, offered, accepted, inProgress, completed, cancelled, expired }
+enum RequestStatus { draft, searching, offered, accepted, inProgress, completed, cancelled, expired, failed }
 
 extension RequestStatusX on RequestStatus {
   String get label => switch (this) {
@@ -48,12 +48,13 @@ extension RequestStatusX on RequestStatus {
         RequestStatus.completed => 'انتهاء الرحله',
         RequestStatus.cancelled => 'ملغي',
         RequestStatus.expired => 'منتهي',
+        RequestStatus.failed => 'فشل',
       };
 
   bool get isOpen =>
       this == RequestStatus.searching || this == RequestStatus.offered || this == RequestStatus.draft;
   bool get isClosed =>
-      this == RequestStatus.completed || this == RequestStatus.cancelled || this == RequestStatus.expired;
+      this == RequestStatus.completed || this == RequestStatus.cancelled || this == RequestStatus.expired || this == RequestStatus.failed;
 }
 
 class RideRequest {
@@ -188,7 +189,6 @@ class RideRequest {
         'notes': notes,
         'distance_km': distanceKm,
         'duration_min': durationMin,
-        'suggested_price': suggestedPrice,
         'rider_price': riderPrice,
         'scheduled_at': scheduledAt?.toUtc().toIso8601String(),
         'status': status == RequestStatus.draft ? 'draft' : 'searching',

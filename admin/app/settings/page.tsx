@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { Notice, PageHead } from '@/components/ui';
 import { AdvancedSettings } from '@/components/settings-advanced';
+import { NegotiationSettingsPanel } from '@/components/settings-negotiation';
 import { ServiceOrderSettings } from '@/components/settings-service-order';
 
 type Field = { key: string; label: string; hint: string };
@@ -940,6 +941,10 @@ export default function SettingsPage() {
 
       <div style={{ marginTop: 16 }}>
         <AdvancedSettings />
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <NegotiationSettingsPanel />
       </div>
         </>
     </>

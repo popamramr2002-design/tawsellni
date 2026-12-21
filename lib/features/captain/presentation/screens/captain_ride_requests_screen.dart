@@ -145,6 +145,7 @@ class _CaptainRideRequestsScreenState extends ConsumerState<CaptainRideRequestsS
     return AppCard(
       key: ValueKey<String>('captain-ride-request-${request.id}'),
       padding: const EdgeInsets.all(AppSpacing.md),
+      onTap: () => context.push(AppRoutes.captainRequest(request.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

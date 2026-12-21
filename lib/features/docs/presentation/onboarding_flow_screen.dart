@@ -16,6 +16,8 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
+import '../../support/domain/entities/support_models.dart';
+import '../../support/presentation/notification_center.dart';
 import '../domain/entities/captain_document.dart';
 
 /// Three-step captain onboarding:
@@ -38,7 +40,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   int _step = 0;
   bool _gateLoading = true;
   String? _gateError;
-  CaptainActivationState? _gate;
+  RoleActivationState? _gate;
   bool _openingCaptain = false;
   bool _redirecting = false;
 
@@ -112,7 +114,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
       });
     }
     try {
-      final CaptainActivationState state =
+      final RoleActivationState state =
           await ref.read(documentsRepositoryProvider).captainActivation();
       if (!mounted) return;
       setState(() {
@@ -120,7 +122,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         _gateLoading = false;
         _gateError = null;
       });
-      if (state.stage == CaptainActivationStage.approved) {
+      if (state.stage == RoleActivationStage.approved) {
         await _openCaptain();
       }
     } catch (error) {
@@ -145,8 +147,9 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         try {
           await ref.read(authControllerProvider.notifier).switchActiveRole(UserRole.captain);
         } catch (error) {
-          if (error.toString().contains('role_not_held')) {
-            await ref.read(documentsRepositoryProvider).requestRoleActivation();
+          final String raw = error.toString();
+          if (raw.contains('role_not_held') || raw.contains('role_not_approved')) {
+            await ref.read(documentsRepositoryProvider).requestRoleActivation(UserRole.captain);
             await ref.read(authControllerProvider.notifier).switchActiveRole(UserRole.captain);
           } else {
             rethrow;
@@ -167,7 +170,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   }
 
   DocumentStatus _docStatus(DocumentKind kind, [DocumentSide side = DocumentSide.single]) {
-    final CaptainRequiredDoc? req = _gate?.find(kind, side);
+    final RoleRequiredDoc? req = _gate?.find(kind, side);
     if (req != null) return req.status;
     return ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(kind, side) ??
         DocumentStatus.missing;
@@ -518,6 +521,14 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    // A review notification (approve/reject) reloads the gate immediately, so
+    // an approved captain leaves the under-review screen without a manual tap.
+    ref.listen<AsyncValue<AppNotification>>(
+      notificationCenterProvider,
+      (AsyncValue<AppNotification>? previous, AsyncValue<AppNotification> next) {
+        if (next.hasValue) _loadGate(showSpinner: false);
+      },
+    );
     if (_gateLoading) {
       return Scaffold(
         appBar: AppBar(
@@ -552,8 +563,8 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         ],
       );
     }
-    final CaptainActivationState? gate = _gate;
-    if (gate == null || gate.stage == CaptainActivationStage.approved || _redirecting) {
+    final RoleActivationState? gate = _gate;
+    if (gate == null || gate.stage == RoleActivationStage.approved || _redirecting) {
       return _gateMessageScaffold(
         context,
         theme: theme,
@@ -565,7 +576,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         showSpinner: true,
       );
     }
-    if (gate.stage == CaptainActivationStage.suspended) {
+    if (gate.stage == RoleActivationStage.suspended) {
       return _gateMessageScaffold(
         context,
         theme: theme,
@@ -578,7 +589,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         ],
       );
     }
-    if (gate.stage == CaptainActivationStage.underReview) {
+    if (gate.stage == RoleActivationStage.underReview) {
       final int total = gate.docs.length;
       final int approved = gate.approvedCount;
       return Scaffold(
@@ -611,7 +622,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                   padding: const EdgeInsets.all(AppSpacing.sm),
                   child: Column(
                     children: <Widget>[
-                      for (final CaptainRequiredDoc doc in gate.docs)
+                      for (final RoleRequiredDoc doc in gate.docs)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 5),
                           child: Row(
@@ -706,7 +717,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                       AppSpacing.w8,
                       Expanded(
                         child: Text(
-                          'بعض المستندات مرفوضة: ${_gate!.rejectedDocs.map((CaptainRequiredDoc d) => d.label).join('، ')}. أعد رفعها للمراجعة.',
+                          'بعض المستندات مرفوضة: ${_gate!.rejectedDocs.map((RoleRequiredDoc d) => d.label).join('، ')}. أعد رفعها للمراجعة.',
                           style: theme.textTheme.bodySmall,
                         ),
                       ),

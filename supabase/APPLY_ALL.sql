@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- توصّلني — Tawsellni: تطبيق المخطط كاملًا بنقرة واحدة
 -- ===========================================================================
--- يضم هذا الملف: الترحيلات 0001…2026 (88 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
+-- يضم هذا الملف: الترحيلات 0001…2027 (95 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
 -- فحصًا نهائيًا. لا يحتاج سطر أوامر، ولا كلمة مرور قاعدة بيانات، ولا توكن.
 --
 -- الخطوات:
@@ -9275,6 +9275,61 @@ grant execute on function public.refresh_docs_verified(uuid) to authenticated;
 
 
 -- ---------------------------------------------------------------------------
+-- 0070_role_ban_and_switch
+-- ---------------------------------------------------------------------------
+-- 0070_role_ban_and_switch.sql
+-- Allow an admin to ban a single role (rider/captain/...) for a user while
+-- keeping the rest of their roles active, optionally for a limited time.
+-- Also let the app switch the active role to a role that is still pending
+-- review (so the captain screen can show the "under review" state) and
+-- auto-lift an expired role ban.
+
+alter table public.user_roles
+  add column if not exists blocked_until timestamptz,
+  add column if not exists block_reason text;
+
+-- Update switch_active_role: allow pending roles, block suspended (unless expired).
+create or replace function public.switch_active_role(p_role public.user_role)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_status text;
+  v_blocked_until timestamptz;
+begin
+  select status, blocked_until into v_status, v_blocked_until
+    from public.user_roles
+   where user_id = auth.uid() and role = p_role;
+
+  if v_status is null then
+    raise exception 'role_not_held';
+  end if;
+
+  -- Auto-lift an expired temporary ban.
+  if v_status = 'suspended' and v_blocked_until is not null and v_blocked_until <= now() then
+    update public.user_roles
+       set status = 'approved', blocked_until = null, block_reason = null, updated_at = now()
+     where user_id = auth.uid() and role = p_role;
+    v_status := 'approved';
+  end if;
+
+  if v_status = 'suspended' then
+    raise exception 'role_suspended';
+  end if;
+
+  if v_status not in ('approved', 'pending') then
+    raise exception 'role_not_approved';
+  end if;
+
+  -- deactivate all
+  update public.user_roles set active = false where user_id = auth.uid();
+  -- activate selected
+  update public.user_roles set active = true where user_id = auth.uid() and role = p_role;
+  -- update users.role (active role)
+  update public.users set role = p_role, role_selected = true where id = auth.uid();
+end $$;
+
+grant execute on function public.switch_active_role(public.user_role) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- 20261206_requests_guest_rider
 -- ---------------------------------------------------------------------------
 -- 20261206_requests_guest_rider.sql
@@ -10375,10 +10430,7 @@ insert into public.role_required_documents (role, doc_kind, side, required, sort
   ('delivery_agent', 'driving_license',  'front',  false, 4),
   ('guardian',       'selfie',           'single', true, 1),
   ('guardian',       'national_id',      'front',  true, 2),
-  ('guardian',       'national_id',      'back',   true, 3),
-  ('rider',          'selfie',           'single', true, 1),
-  ('rider',          'national_id',      'front',  true, 2),
-  ('rider',          'national_id',      'back',   true, 3)
+  ('guardian',       'national_id',      'back',   true, 3)
 on conflict (role, doc_kind, side) do nothing;
 
 -- ---------- 5. profile tables for new roles ----------
@@ -10618,6 +10670,589 @@ where key in ('vehicle_options', 'vehicle_details')
 
 
 -- ---------------------------------------------------------------------------
+-- 20261228_rider_required_documents
+-- ---------------------------------------------------------------------------
+-- Rider required documents: selfie + national ID (front & back) for gender verification.
+-- Shared docs (selfie, national_id) are counted once per account across roles.
+insert into public.role_required_documents (role, doc_kind, side, required, sort_order) values
+  ('rider', 'selfie',      'single', true, 1),
+  ('rider', 'national_id', 'front',  true, 2),
+  ('rider', 'national_id', 'back',   true, 3)
+on conflict (role, doc_kind, side) do update set required = excluded.required, sort_order = excluded.sort_order;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261229_captain_activation_gate
+-- ---------------------------------------------------------------------------
+-- 20261229_captain_activation_gate.sql
+-- A role must not stay "pending" after the admin has approved every required
+-- document for it. When the last required document is approved, auto-approve
+-- the role in user_roles and close its pending activation request so the app
+-- can switch the user straight to the captain screen.
+--
+-- Shared identity documents (selfie, national ID) count for every role of the
+-- same user, so a rider's approved ID is not requested again for the captain role.
+
+create or replace function public.role_docs_complete(p_user uuid, p_role public.user_role)
+returns boolean language sql stable security definer set search_path = public as $$
+  select not exists (
+    select 1
+      from public.role_required_documents r
+     where r.role = p_role
+       and r.required
+       and not exists (
+         select 1
+           from public.documents d
+          where d.user_id = p_user
+            and d.status = 'approved'
+            and d.type = r.doc_kind
+            and d.side = r.side
+            and (
+              d.role = p_role
+              or r.doc_kind::text in ('selfie', 'national_id')
+            )
+       )
+  );
+$$;
+
+create or replace function public.sync_role_activation(p_user uuid, p_role public.user_role)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare
+  v_suspended boolean;
+begin
+  if not public.role_docs_complete(p_user, p_role) then
+    return false;
+  end if;
+
+  select exists (
+    select 1 from public.user_roles
+     where user_id = p_user and role = p_role and status = 'suspended'
+  ) into v_suspended;
+  if v_suspended then
+    return false;
+  end if;
+
+  insert into public.user_roles (user_id, role, active, status)
+  values (p_user, p_role, false, 'approved')
+  on conflict (user_id, role) do update
+    set status = 'approved',
+        updated_at = now();
+
+  update public.role_activation_requests
+     set status = 'approved',
+         reviewed_at = coalesce(reviewed_at, now()),
+         updated_at = now()
+   where user_id = p_user and role = p_role and status = 'pending';
+
+  return true;
+end $$;
+
+-- Keep review_document as the single admin entry point, and sync the role
+-- right after every document decision.
+create or replace function public.review_document(p_document uuid, p_status doc_status, p_reason text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_doc public.documents;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  select * into v_doc from public.documents where id = p_document for update;
+  if v_doc.id is null then raise exception 'DOC_NOT_FOUND'; end if;
+  update public.documents
+     set status = p_status,
+         reject_reason = p_reason,
+         reviewed_by = auth.uid(),
+         reviewed_at = now()
+   where id = p_document;
+  perform public.refresh_docs_verified(v_doc.user_id);
+  if p_status = 'approved' then
+    perform public.sync_role_activation(v_doc.user_id, coalesce(v_doc.role, 'captain'::public.user_role));
+  end if;
+
+  insert into public.notifications (user_id, title, body, payload)
+  values (v_doc.user_id,
+          case when p_status = 'approved' then 'تم اعتماد وثيقتك' else 'تم رفض وثيقتك' end,
+          coalesce(p_reason, 'يمكنك الآن استقبال الطلبات'),
+          jsonb_build_object('type', 'document_review', 'document_id', p_document));
+end $$;
+
+grant execute on function public.review_document(uuid, doc_status, text) to authenticated;
+
+-- Backfill existing accounts: any held role whose required documents are all
+-- approved becomes approved now (suspended roles are left untouched).
+do $$
+declare r record;
+begin
+  for r in
+    select distinct ur.user_id, ur.role from public.user_roles ur
+    union
+    select u.id, u.role from public.users u
+  loop
+    begin
+      perform public.sync_role_activation(r.user_id, r.role);
+    exception when others then null;
+    end;
+  end loop;
+end $$;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261230_role_activation_notifications
+-- ---------------------------------------------------------------------------
+-- 20261230_role_activation_notifications.sql
+-- Shared identity documents (selfie, national ID) count for every role of the
+-- same user. Approving one document can therefore complete several held roles
+-- (rider, captain, guardian, artisan, delivery agent) at once.
+--
+-- Changes:
+--   1. sync_role_activation() sends one in-app notification when a role moves
+--      to approved (never on repeat calls), so the app knows the role opened.
+--   2. review_document() syncs every role held by the document owner, not just
+--      the document's own role, and stores a clear approved/rejected message
+--      with status + role in the payload for live in-app notifications.
+--   3. activate_role() syncs the role after inserting a pending row, so a role
+--      whose required documents are already approved becomes approved directly.
+
+create or replace function public.sync_role_activation(p_user uuid, p_role public.user_role)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare
+  v_suspended boolean;
+  v_prev text;
+  v_label text;
+begin
+  if not public.role_docs_complete(p_user, p_role) then
+    return false;
+  end if;
+
+  select exists (
+    select 1 from public.user_roles
+     where user_id = p_user and role = p_role and status = 'suspended'
+  ) into v_suspended;
+  if v_suspended then
+    return false;
+  end if;
+
+  select status::text into v_prev
+    from public.user_roles
+   where user_id = p_user and role = p_role;
+
+  insert into public.user_roles (user_id, role, active, status)
+  values (p_user, p_role, false, 'approved')
+  on conflict (user_id, role) do update
+    set status = 'approved',
+        updated_at = now();
+
+  update public.role_activation_requests
+     set status = 'approved',
+         reviewed_at = coalesce(reviewed_at, now()),
+         updated_at = now()
+   where user_id = p_user and role = p_role and status = 'pending';
+
+  if v_prev is distinct from 'approved' then
+    v_label := case p_role::text
+      when 'rider' then 'الراكب'
+      when 'captain' then 'الكابتن'
+      when 'guardian' then 'ولي الأمر'
+      when 'artisan' then 'الصنايعي'
+      when 'delivery_agent' then 'المندوب'
+      when 'admin' then 'الإدارة'
+      else p_role::text
+    end;
+    insert into public.notifications (user_id, title, body, payload)
+    values (p_user,
+            'تم تفعيل دورك',
+            'تم اعتماد مستنداتك وفتح دور ' || v_label || ' في حسابك.',
+            jsonb_build_object('type', 'role_activated', 'role', p_role::text));
+  end if;
+
+  return true;
+end $$;
+
+create or replace function public.review_document(p_document uuid, p_status doc_status, p_reason text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_doc public.documents;
+  v_role public.user_role;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  select * into v_doc from public.documents where id = p_document for update;
+  if v_doc.id is null then raise exception 'DOC_NOT_FOUND'; end if;
+  update public.documents
+     set status = p_status,
+         reject_reason = p_reason,
+         reviewed_by = auth.uid(),
+         reviewed_at = now()
+   where id = p_document;
+  perform public.refresh_docs_verified(v_doc.user_id);
+  if p_status = 'approved' then
+    for v_role in
+      select distinct ur.role
+        from public.user_roles ur
+       where ur.user_id = v_doc.user_id
+      union
+      select u.role from public.users u where u.id = v_doc.user_id
+      union
+      select coalesce(v_doc.role, 'captain'::public.user_role)
+    loop
+      perform public.sync_role_activation(v_doc.user_id, v_role);
+    end loop;
+  end if;
+
+  insert into public.notifications (user_id, title, body, payload)
+  values (v_doc.user_id,
+          case when p_status = 'approved' then 'تم اعتماد وثيقتك' else 'تم رفض وثيقتك' end,
+          case when p_status = 'approved'
+               then 'تمت مراجعة الوثيقة واعتمادها بنجاح.'
+               else coalesce(nullif(trim(p_reason), ''), 'يمكنك إعادة رفع الوثيقة بعد تعديلها.')
+          end,
+          jsonb_build_object(
+            'type', 'document_review',
+            'document_id', p_document,
+            'status', p_status::text,
+            'role', coalesce(v_doc.role::text, 'captain')
+          ));
+end $$;
+
+grant execute on function public.review_document(uuid, doc_status, text) to authenticated;
+
+create or replace function public.activate_role(p_role public.user_role)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  -- insert into user_roles if not exists
+  insert into public.user_roles (user_id, role, active, status)
+  values (auth.uid(), p_role, false, 'pending')
+  on conflict (user_id, role) do nothing;
+
+  -- create profile if needed
+  if p_role = 'captain' then
+    insert into public.captain_profiles (user_id) values (auth.uid())
+    on conflict (user_id) do nothing;
+  elsif p_role = 'artisan' then
+    insert into public.artisan_profiles (user_id) values (auth.uid())
+    on conflict (user_id) do nothing;
+  elsif p_role = 'delivery_agent' then
+    insert into public.delivery_agent_profiles (user_id) values (auth.uid())
+    on conflict (user_id) do nothing;
+  end if;
+
+  -- create activation request if none pending
+  if not exists (
+    select 1 from public.role_activation_requests
+    where user_id = auth.uid() and role = p_role and status = 'pending'
+  ) then
+    insert into public.role_activation_requests (user_id, role, status)
+    values (auth.uid(), p_role, 'pending');
+  end if;
+
+  -- A role whose required documents (including shared ones approved under
+  -- another role) are already complete becomes approved right away.
+  perform public.sync_role_activation(auth.uid(), p_role);
+end $$;
+
+grant execute on function public.activate_role(public.user_role) to authenticated;
+
+-- Backfill: any role that is complete but still pending becomes approved and
+-- gets its activation notification once.
+do $$
+declare r record;
+begin
+  for r in
+    select distinct ur.user_id, ur.role
+      from public.user_roles ur
+     where ur.status = 'pending'
+  loop
+    begin
+      perform public.sync_role_activation(r.user_id, r.role);
+    exception when others then null;
+    end;
+  end loop;
+end $$;
+
+
+-- ---------------------------------------------------------------------------
+-- 20261231_fleet_and_school_service
+-- ---------------------------------------------------------------------------
+-- Multi-vehicle fleet + active vehicle + captain school-service flag.
+--
+-- The app used to treat `vehicles.captain_id` as unique. It is not: a captain
+-- may register a motorcycle and a car, verify each one, then choose the vehicle
+-- that is active while online. One partial unique index keeps exactly one
+-- active vehicle per captain.
+
+drop index if exists public.idx_vehicles_captain_unique;
+
+alter table public.vehicles
+  add column if not exists is_active boolean not null default false,
+  add column if not exists reject_reason text;
+
+create unique index if not exists vehicles_one_active_per_captain
+  on public.vehicles (captain_id)
+  where is_active;
+
+-- Pick one active vehicle for every captain that already has vehicles:
+-- a verified one first, then the oldest.
+with ranked as (
+  select id,
+         row_number() over (
+           partition by captain_id
+           order by verified desc, created_at asc, id asc
+         ) as rn
+  from public.vehicles
+)
+update public.vehicles v
+   set is_active = true
+  from ranked r
+ where v.id = r.id
+   and r.rn = 1
+   and not exists (
+     select 1 from public.vehicles x
+      where x.captain_id = v.captain_id and x.is_active
+   );
+
+alter table public.captain_profiles
+  add column if not exists school_service_enabled boolean not null default false;
+
+-- Captains already running school seats keep the service visible.
+update public.captain_profiles p
+   set school_service_enabled = true
+ where exists (
+   select 1 from public.school_subscriptions s
+    where s.captain_id = p.user_id
+      and s.status in ('pending', 'active', 'paused')
+ );
+
+create or replace function public.set_active_vehicle(p_vehicle uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'unauthorized' using errcode = '42501';
+  end if;
+  select captain_id into v_owner from public.vehicles where id = p_vehicle;
+  if not found or v_owner <> auth.uid() then
+    raise exception 'not_owner' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.vehicles where id = p_vehicle and verified
+  ) then
+    raise exception 'VEHICLE_NOT_APPROVED';
+  end if;
+  update public.vehicles
+     set is_active = false
+   where captain_id = auth.uid()
+     and id <> p_vehicle;
+  update public.vehicles
+     set is_active = true
+   where id = p_vehicle;
+end;
+$$;
+
+grant execute on function public.set_active_vehicle(uuid) to authenticated;
+
+create or replace function public.set_school_service(p_enabled boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'unauthorized' using errcode = '42501';
+  end if;
+  insert into public.captain_profiles (user_id)
+  values (auth.uid())
+  on conflict (user_id) do nothing;
+  update public.captain_profiles
+     set school_service_enabled = coalesce(p_enabled, false)
+   where user_id = auth.uid();
+end;
+$$;
+
+grant execute on function public.set_school_service(boolean) to authenticated;
+
+-- Going online needs one verified vehicle, and that vehicle becomes active.
+create or replace function public.set_captain_active(p_active boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_vehicle uuid;
+begin
+  if p_active and not public.my_captain_verified() then
+    raise exception 'DOCS_NOT_APPROVED';
+  end if;
+
+  if p_active then
+    select id into v_vehicle
+      from public.vehicles
+     where captain_id = auth.uid() and verified
+     order by is_active desc, created_at asc
+     limit 1;
+    if v_vehicle is null then
+      raise exception 'VEHICLE_NOT_APPROVED';
+    end if;
+    update public.vehicles
+       set is_active = false
+     where captain_id = auth.uid()
+       and is_active
+       and not verified;
+    if not exists (
+      select 1 from public.vehicles
+       where captain_id = auth.uid() and is_active and verified
+    ) then
+      update public.vehicles set is_active = (id = v_vehicle)
+       where captain_id = auth.uid();
+    end if;
+  end if;
+
+  insert into public.captain_profiles (user_id)
+  values (auth.uid())
+  on conflict (user_id) do nothing;
+  update public.captain_profiles set active = p_active where user_id = auth.uid();
+end;
+$$;
+
+
+-- ---------------------------------------------------------------------------
+-- 20270101_request_status_history
+-- ---------------------------------------------------------------------------
+-- 20270101: unified order status — add 'failed' and log every transition.
+-- Stage 1 / item 1: every request status change is recorded (who/when/from/to).
+
+do $$ begin
+  alter type request_status add value if not exists 'failed';
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.request_status_history (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.requests(id) on delete cascade,
+  from_status request_status,
+  to_status request_status not null,
+  changed_by uuid references public.users(id),
+  reason text,
+  created_at timestamptz not null default now()
+);
+create index if not exists request_status_history_request_idx
+  on public.request_status_history (request_id, created_at desc);
+
+alter table public.request_status_history enable row level security;
+drop policy if exists request_status_history_read on public.request_status_history;
+create policy request_status_history_read on public.request_status_history
+  for select using (
+    exists (select 1 from public.requests r where r.id = request_id and r.rider_id = auth.uid())
+    or exists (select 1 from public.trips t where t.request_id = request_id and t.captain_id = auth.uid())
+    or is_admin()
+  );
+
+create or replace function public.log_request_status_change()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (tg_op = 'UPDATE' and old.status is distinct from new.status) then
+    insert into public.request_status_history (request_id, from_status, to_status, changed_by)
+    values (new.id, old.status, new.status, auth.uid());
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_log_request_status on public.requests;
+create trigger trg_log_request_status
+  after update of status on public.requests
+  for each row execute function public.log_request_status_change();
+
+
+-- ---------------------------------------------------------------------------
+-- 20270102_captain_location_updated_at
+-- ---------------------------------------------------------------------------
+-- Captain location freshness: add last-updated timestamp and keep it in sync.
+-- Distribution (nearbyRequests) excludes captains whose last location update
+-- is older than 60 seconds or who have no coordinates at all.
+
+alter table public.captain_profiles
+  add column if not exists location_updated_at timestamptz;
+
+-- Keep is_online in sync with the availability switch.
+create or replace function public.set_captain_active(p_active boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_vehicle uuid;
+begin
+  if p_active and not public.my_captain_verified() then
+    raise exception 'DOCS_NOT_APPROVED';
+  end if;
+
+  if p_active then
+    select id into v_vehicle
+      from public.vehicles
+     where captain_id = auth.uid() and verified
+     order by is_active desc, created_at asc
+     limit 1;
+    if v_vehicle is null then
+      raise exception 'VEHICLE_NOT_APPROVED';
+    end if;
+    update public.vehicles
+       set is_active = false
+     where captain_id = auth.uid()
+       and is_active
+       and not verified;
+    if not exists (
+      select 1 from public.vehicles
+       where captain_id = auth.uid() and is_active and verified
+    ) then
+      update public.vehicles set is_active = (id = v_vehicle)
+       where captain_id = auth.uid();
+    end if;
+  end if;
+
+  insert into public.captain_profiles (user_id)
+  values (auth.uid())
+  on conflict (user_id) do nothing;
+  update public.captain_profiles
+     set active = p_active,
+         is_online = p_active
+   where user_id = auth.uid();
+end;
+$$;
+
+-- captain_set_location now also stamps location_updated_at.
+create or replace function public.captain_set_location(
+  p_lat double precision,
+  p_lng double precision,
+  p_online boolean default true
+) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated';
+  end if;
+  if p_lat is null or p_lng is null or p_lat < -90 or p_lat > 90 or p_lng < -180 or p_lng > 180 then
+    raise exception 'invalid_location';
+  end if;
+
+  update public.captain_profiles
+     set current_lat = p_lat,
+         current_lng = p_lng,
+         is_online = coalesce(p_online, true),
+         location_updated_at = now()
+   where user_id = auth.uid();
+
+  if not found then
+    raise exception 'captain_profile_missing';
+  end if;
+end $$;
+
+grant execute on function public.captain_set_location(double precision, double precision, boolean) to authenticated;
+grant execute on function public.set_captain_active(boolean) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- سجل الترحيلات: يمنع supabase db push لاحقًا من إعادة تطبيق ما طُبّق
 -- ---------------------------------------------------------------------------
 create schema if not exists supabase_migrations;
@@ -10692,6 +11327,7 @@ insert into supabase_migrations.schema_migrations (version, name) values ('0066'
 insert into supabase_migrations.schema_migrations (version, name) values ('0067', 'captain_pickup_shipment') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0068', 'captain_delivery_integrity') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('0069', 'fix_document_review_rpc') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('0070', 'role_ban_and_switch') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261206', 'requests_guest_rider') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261206', 'saved_places') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261207', 'guest_rider_complete') on conflict (version) do nothing;
@@ -10710,6 +11346,12 @@ insert into supabase_migrations.schema_migrations (version, name) values ('20261
 insert into supabase_migrations.schema_migrations (version, name) values ('20261225', 'multi_role_support') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261226', 'admin_roles_and_user_create') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20261227', 'clean_vehicle_variant_keys') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261228', 'rider_required_documents') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261229', 'captain_activation_gate') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261230', 'role_activation_notifications') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20261231', 'fleet_and_school_service') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270101', 'request_status_history') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270102', 'captain_location_updated_at') on conflict (version) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- فحص المخطط: كل الصفوف يجب أن تكون OK، والصف الأخير schema_ready = 1
@@ -10950,143 +11592,8 @@ select (to_regclass('public.app_settings') is not null)::int as schema_ready;
 
 
 -- ---------------------------------------------------------------------------
--- 0070_role_ban_and_switch
--- ---------------------------------------------------------------------------
--- 0070_role_ban_and_switch.sql
--- Allow an admin to ban a single role (rider/captain/...) for a user while
--- keeping the rest of their roles active, optionally for a limited time.
--- Also let the app switch the active role to a role that is still pending
--- review (so the captain screen can show the "under review" state) and
--- auto-lift an expired role ban.
-
-alter table public.user_roles
-  add column if not exists blocked_until timestamptz,
-  add column if not exists block_reason text;
-
--- Update switch_active_role: allow pending roles, block suspended (unless expired).
-create or replace function public.switch_active_role(p_role public.user_role)
-returns void language plpgsql security definer set search_path = public as $$
-declare
-  v_status text;
-  v_blocked_until timestamptz;
-begin
-  select status, blocked_until into v_status, v_blocked_until
-    from public.user_roles
-   where user_id = auth.uid() and role = p_role;
-
-  if v_status is null then
-    raise exception 'role_not_held';
-  end if;
-
-  -- Auto-lift an expired temporary ban.
-  if v_status = 'suspended' and v_blocked_until is not null and v_blocked_until <= now() then
-    update public.user_roles
-       set status = 'approved', blocked_until = null, block_reason = null, updated_at = now()
-     where user_id = auth.uid() and role = p_role;
-    v_status := 'approved';
-  end if;
-
-  if v_status = 'suspended' then
-    raise exception 'role_suspended';
-  end if;
-
-  if v_status not in ('approved', 'pending') then
-    raise exception 'role_not_approved';
-  end if;
-
-  -- deactivate all
-  update public.user_roles set active = false where user_id = auth.uid();
-  -- activate selected
-  update public.user_roles set active = true where user_id = auth.uid() and role = p_role;
-  -- update users.role (active role)
-  update public.users set role = p_role, role_selected = true where id = auth.uid();
-end $$;
-
-grant execute on function public.switch_active_role(public.user_role) to authenticated;
-
--- 20261229_captain_activation_gate.sql
--- Auto-approve a role once every required document is approved, and treat
--- shared identity docs (selfie, national ID) as valid for every role.
-create or replace function public.role_docs_complete(p_user uuid, p_role public.user_role)
-returns boolean language sql stable security definer set search_path = public as $$
-  select not exists (
-    select 1
-      from public.role_required_documents r
-     where r.role = p_role
-       and r.required
-       and not exists (
-         select 1
-           from public.documents d
-          where d.user_id = p_user
-            and d.status = 'approved'
-            and d.type = r.doc_kind
-            and d.side = r.side
-            and (
-              d.role = p_role
-              or r.doc_kind::text in ('selfie', 'national_id')
-            )
-       )
-  );
-$$;
-
-create or replace function public.sync_role_activation(p_user uuid, p_role public.user_role)
-returns boolean language plpgsql security definer set search_path = public as $$
-declare
-  v_suspended boolean;
-begin
-  if not public.role_docs_complete(p_user, p_role) then
-    return false;
-  end if;
-  select exists (
-    select 1 from public.user_roles
-     where user_id = p_user and role = p_role and status = 'suspended'
-  ) into v_suspended;
-  if v_suspended then
-    return false;
-  end if;
-  insert into public.user_roles (user_id, role, active, status)
-  values (p_user, p_role, false, 'approved')
-  on conflict (user_id, role) do update
-    set status = 'approved',
-        updated_at = now();
-  update public.role_activation_requests
-     set status = 'approved',
-         reviewed_at = coalesce(reviewed_at, now()),
-         updated_at = now()
-   where user_id = p_user and role = p_role and status = 'pending';
-  return true;
-end $$;
-
-create or replace function public.review_document(p_document uuid, p_status doc_status, p_reason text default null)
-returns void language plpgsql security definer set search_path = public as $$
-declare v_doc public.documents;
-begin
-  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
-  select * into v_doc from public.documents where id = p_document for update;
-  if v_doc.id is null then raise exception 'DOC_NOT_FOUND'; end if;
-  update public.documents
-     set status = p_status,
-         reject_reason = p_reason,
-         reviewed_by = auth.uid(),
-         reviewed_at = now()
-   where id = p_document;
-  perform public.refresh_docs_verified(v_doc.user_id);
-  if p_status = 'approved' then
-    perform public.sync_role_activation(v_doc.user_id, coalesce(v_doc.role, 'captain'::public.user_role));
-  end if;
-
-  insert into public.notifications (user_id, title, body, payload)
-  values (v_doc.user_id,
-          case when p_status = 'approved' then 'تم اعتماد وثيقتك' else 'تم رفض وثيقتك' end,
-          coalesce(p_reason, 'يمكنك الآن استقبال الطلبات'),
-          jsonb_build_object('type', 'document_review', 'document_id', p_document));
-end $$;
-
-grant execute on function public.review_document(uuid, doc_status, text) to authenticated;
-
--- ---------------------------------------------------------------------------
 -- النتيجة النهائية (هذا آخر ما يظهر في محرّر SQL):
---   result = OK — المخطط جاهز   وجدول migrations_recorded = 88
+--   result = OK — المخطط جاهز   وجدول migrations_recorded = 95
 -- ---------------------------------------------------------------------------
 select
   case

@@ -119,18 +119,7 @@ class PaymentMethodSelector extends ConsumerWidget {
             ),
             // A failed request must not remove the methods: fall back to the
             // ones that work without a settings row, with a short note.
-            error: (Object error, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                _field(context, _fallbackOptions()),
-                AppSpacing.h4,
-                Text(
-                  'تعذّر تحميل كل طرق الدفع — المتاح الآن ما يظهر في القائمة.',
-                  key: const ValueKey<String>('payment-methods-error'),
-                  style: AppTextStyles.caption11(AppColors.danger),
-                ),
-              ],
-            ),
+            error: (Object error, _) => _field(context, _fallbackOptions()),
             data: (PaymentMethodsSnapshot snapshot) {
               final List<PaymentMethodOption> enabled = <PaymentMethodOption>[
                 for (final PaymentMethodOption option

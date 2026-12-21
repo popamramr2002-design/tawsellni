@@ -138,16 +138,16 @@ describe('صفحة المستخدمين', () => {
     await waitFor(() => expect(screen.queryAllByText('راكب 3')).toHaveLength(0));
   });
 
-  it('ينتقل بين الصفحات (50 لكل صفحة)', async () => {
+  it('ينتقل بين الصفحات (20 لكل صفحة)', async () => {
     const user = userEvent.setup();
     useSupabaseMock(makeMock());
     renderPage(<UsersPage />);
     await screen.findAllByText('أحمد راكب');
-    expect(screen.getByText('صفحة 1 من 2 — 56 حساب')).toBeInTheDocument();
+    expect(screen.getByText('صفحة 1 من 3 — 56 حساب')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'التالي' }));
 
-    expect(await screen.findByText('صفحة 2 من 2 — 56 حساب')).toBeInTheDocument();
+    expect(await screen.findByText('صفحة 2 من 3 — 56 حساب')).toBeInTheDocument();
   });
 
   it('يحظر الحساب بعد التأكيد', async () => {

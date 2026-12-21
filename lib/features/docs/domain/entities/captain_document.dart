@@ -45,6 +45,10 @@ extension DocumentKindX on DocumentKind {
       this == DocumentKind.passport ||
       this == DocumentKind.drivingLicense ||
       this == DocumentKind.vehicleLicense;
+
+  /// Shared identity documents count for every role of the same user.
+  bool get isSharedAcrossRoles =>
+      this == DocumentKind.selfie || this == DocumentKind.nationalId;
 }
 
 extension DocumentStatusX on DocumentStatus {
@@ -98,9 +102,9 @@ class CaptainDocument {
       );
 }
 
-/// One required captain document, resolved for the activation gate.
-class CaptainRequiredDoc {
-  const CaptainRequiredDoc(
+/// One required document, resolved for a role activation gate.
+class RoleRequiredDoc {
+  const RoleRequiredDoc(
     this.kind,
     this.side,
     this.status, {
@@ -120,21 +124,120 @@ class CaptainRequiredDoc {
   String get label => side == DocumentSide.single
       ? kind.label
       : '${kind.label} — ${side == DocumentSide.front ? 'أمامي' : 'خلفي'}';
+
+  RoleRequiredDoc copyWith({DocumentStatus? status}) => RoleRequiredDoc(
+        kind,
+        side,
+        status ?? this.status,
+        rejectReason: status == null ? rejectReason : null,
+        fromRole: fromRole,
+      );
 }
 
-enum CaptainActivationStage { needsUpload, underReview, approved, suspended }
+enum RoleActivationStage { needsUpload, underReview, approved, suspended }
 
-/// Result of checking the captain role documents: either open the captain
-/// screen, wait for the admin review, or let the user upload missing/rejected docs.
-class CaptainActivationState {
-  const CaptainActivationState({
+/// Raw document row used by [resolveRoleActivation]. One row per
+/// `documents` record; [role] is null for legacy rows created before roles.
+class RoleDocumentRow {
+  const RoleDocumentRow({
+    required this.type,
+    required this.side,
+    required this.role,
+    required this.status,
+    this.rejectReason,
+  });
+
+  final String type;
+  final String side;
+  final String? role;
+  final DocumentStatus status;
+  final String? rejectReason;
+
+  String get effectiveRole {
+    final String value = (role ?? '').trim();
+    return value.isEmpty ? 'captain' : value;
+  }
+}
+
+/// Resolves a role gate from its required documents and every document row of
+/// the user. Shared identity documents (selfie, national ID) count for every
+/// role; role-specific documents only count for the role that owns them.
+RoleActivationState resolveRoleActivation({
+  required String role,
+  required List<(DocumentKind, DocumentSide)> requiredDocs,
+  required List<RoleDocumentRow> documents,
+  String? roleStatus,
+}) {
+  final List<RoleRequiredDoc> required = <RoleRequiredDoc>[];
+  for (final (DocumentKind, DocumentSide) req in requiredDocs) {
+    final DocumentKind kind = req.$1;
+    final DocumentSide side = req.$2;
+    final bool shared = kind.isSharedAcrossRoles;
+    final List<RoleDocumentRow> matches = documents
+        .where((RoleDocumentRow d) =>
+            d.type == kind.apiValue &&
+            d.side == side.name &&
+            (shared || d.effectiveRole == role))
+        .toList();
+    RoleDocumentRow? chosen;
+    for (final RoleDocumentRow d in matches) {
+      if (d.status == DocumentStatus.approved) {
+        chosen = d;
+        break;
+      }
+    }
+    chosen ??= matches.where((RoleDocumentRow d) => d.status == DocumentStatus.pending).firstOrNull;
+    chosen ??= matches.where((RoleDocumentRow d) => d.status == DocumentStatus.rejected).firstOrNull;
+
+    DocumentStatus status = DocumentStatus.missing;
+    String? reason;
+    String? fromRole;
+    if (chosen != null) {
+      status = chosen.status;
+      if (status == DocumentStatus.rejected) reason = chosen.rejectReason;
+      if (shared && status == DocumentStatus.approved && chosen.effectiveRole != role) {
+        fromRole = chosen.effectiveRole;
+      }
+    }
+    required.add(RoleRequiredDoc(kind, side, status, rejectReason: reason, fromRole: fromRole));
+  }
+
+  final bool allRequiredApproved = required.isEmpty ||
+      required.every((RoleRequiredDoc d) => d.status == DocumentStatus.approved);
+  final bool needsUpload = required.any((RoleRequiredDoc d) =>
+      d.status == DocumentStatus.missing || d.status == DocumentStatus.rejected);
+
+  final RoleActivationStage stage;
+  if (roleStatus == 'suspended') {
+    stage = RoleActivationStage.suspended;
+  } else if (roleStatus == 'approved' || allRequiredApproved) {
+    stage = RoleActivationStage.approved;
+  } else if (needsUpload) {
+    stage = RoleActivationStage.needsUpload;
+  } else {
+    stage = RoleActivationStage.underReview;
+  }
+  return RoleActivationState(
+    role: role,
+    stage: stage,
+    docs: required,
+    roleStatus: roleStatus,
+  );
+}
+
+/// Result of checking a role's documents: open the role screen, wait for the
+/// admin review, or let the user upload missing/rejected documents.
+class RoleActivationState {
+  const RoleActivationState({
+    this.role = 'captain',
     required this.stage,
     required this.docs,
     this.roleStatus,
   });
 
-  final CaptainActivationStage stage;
-  final List<CaptainRequiredDoc> docs;
+  final String role;
+  final RoleActivationStage stage;
+  final List<RoleRequiredDoc> docs;
   final String? roleStatus;
 
   static const List<(DocumentKind, DocumentSide)> requiredCaptainDocs =
@@ -147,8 +250,8 @@ class CaptainActivationState {
     (DocumentKind.vehiclePhoto, DocumentSide.single),
   ];
 
-  CaptainRequiredDoc? find(DocumentKind kind, [DocumentSide side = DocumentSide.single]) {
-    for (final CaptainRequiredDoc doc in docs) {
+  RoleRequiredDoc? find(DocumentKind kind, [DocumentSide side = DocumentSide.single]) {
+    for (final RoleRequiredDoc doc in docs) {
       if (doc.kind == kind && doc.side == side) return doc;
     }
     return null;
@@ -158,13 +261,16 @@ class CaptainActivationState {
       find(kind, side)?.status ?? DocumentStatus.missing;
 
   int get approvedCount =>
-      docs.where((CaptainRequiredDoc d) => d.status == DocumentStatus.approved).length;
+      docs.where((RoleRequiredDoc d) => d.status == DocumentStatus.approved).length;
 
   int get pendingCount =>
-      docs.where((CaptainRequiredDoc d) => d.status == DocumentStatus.pending).length;
+      docs.where((RoleRequiredDoc d) => d.status == DocumentStatus.pending).length;
 
-  List<CaptainRequiredDoc> get rejectedDocs =>
-      docs.where((CaptainRequiredDoc d) => d.status == DocumentStatus.rejected).toList();
+  List<RoleRequiredDoc> get rejectedDocs =>
+      docs.where((RoleRequiredDoc d) => d.status == DocumentStatus.rejected).toList();
+
+  bool get hasMissingOrRejected => docs.any((RoleRequiredDoc d) =>
+      d.status == DocumentStatus.missing || d.status == DocumentStatus.rejected);
 }
 
 /// Aggregate used by the onboarding screens and the admin review queue.

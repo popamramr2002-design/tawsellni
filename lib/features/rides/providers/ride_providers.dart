@@ -11,6 +11,8 @@ import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/settings/app_settings.dart';
+import '../../../core/settings/app_settings_repository.dart';
 import '../../../core/services/payment_preference.dart';
 import '../../../core/services/saved_places_service.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
@@ -135,6 +137,26 @@ Stream<List<RideMessage>> _pollMessages(
     yield await repository.watchMessages(rideId).first;
   }
 }
+
+/// Repository that loads the public `app_settings` rows once and caches them.
+final Provider<AppSettingsRepository> appSettingsRepositoryProvider =
+    Provider<AppSettingsRepository>((ref) {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null || !EnvironmentConfig.useBackend) {
+    return AppSettingsRepository();
+  }
+  return AppSettingsRepository(client: client);
+});
+
+/// Public settings, always resolving to [AppSettings.defaults] on failure.
+final FutureProvider<AppSettings> appSettingsProvider =
+    FutureProvider<AppSettings>((ref) async {
+  try {
+    return await ref.watch(appSettingsRepositoryProvider).load();
+  } catch (_) {
+    return AppSettings.defaults;
+  }
+});
 
 /// The admin's `app_settings.pricing_rules` row. `null` without a project (the
 /// `/connect` screen or a demo build), which keeps every fare on the built-in

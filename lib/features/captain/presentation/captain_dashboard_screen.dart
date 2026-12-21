@@ -17,6 +17,7 @@ import '../../wallet/domain/entities/wallet_models.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
+import 'widgets/active_vehicle_gate.dart';
 import 'widgets/captain_widgets.dart';
 
 /// Captain dashboard: who you are, are you online, what is waiting, and what you
@@ -42,6 +43,8 @@ class _CaptainDashboardScreenState extends ConsumerState<CaptainDashboardScreen>
   Future<void> _toggle(bool value) async {
     setState(() => _toggling = true);
     try {
+      if (value && !await ensureActiveVehicle(context, ref)) return;
+      if (!mounted) return;
       await ref.read(captainAvailabilityProvider.notifier).toggle(value);
       ref.invalidate(captainProfileProvider);
       if (mounted) {
@@ -205,6 +208,13 @@ class _CaptainDashboardScreenState extends ConsumerState<CaptainDashboardScreen>
                   title: 'أنت غير متاح',
                   message: 'فعّل الاستقبال أعلى الشاشة لتظهر الطلبات.',
                   icon: Icons.location_off_rounded,
+                )
+              else if (!((me?.vehicle?.verified ?? false) ||
+                  (me?.vehicles.any((VehicleInfo v) => v.verified) ?? false)))
+                StateViews.empty(
+                  title: 'أضف مركبة',
+                  message: 'أضف مركبة أولاً من «بيانات المركبة» ثم انتظر اعتمادها.',
+                  icon: Icons.directions_car_outlined,
                 )
               else
                 nearby.when(

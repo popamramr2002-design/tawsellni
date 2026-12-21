@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../domain/entities/shipment_models.dart';
+import '../domain/ship_pricing.dart';
 import 'shipment_repository.dart';
 
 /// The real freight repository: `shipments` and `shipment_checkpoints`
@@ -194,6 +195,9 @@ class SupabaseShipmentRepository implements ShipmentRepository {
   Future<Shipment> _toShipment(Map<String, dynamic> row) async {
     final String id = '${row['id']}';
     final RideTier tier = RideTierX.fromDb(row['tier']);
+    // `shipments.vehicle_type` stores the catalogue key (`quarter_ton`); the
+    // card must show the Arabic label the booking screen showed («ربع نقل»).
+    final String vehicleKey = '${row['vehicle_type'] ?? ''}';
     final Map<ShipmentStatus, DateTime> transitions = await _transitionsOf(id, row, tier);
     final ShipmentCarrier? carrier = await _carrierFor(row['carrier_id']);
     return Shipment(
@@ -212,8 +216,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         lng: _dbl(row['drop_lng']),
       ),
       stops: _stopsFrom(row['stops_json']),
-      vehicleKey: '${row['vehicle_type'] ?? ''}',
-      vehicleLabel: '${row['vehicle_type'] ?? ''}',
+      vehicleKey: vehicleKey,
+      vehicleLabel: ShipVehicleCatalog.byKey(vehicleKey)?.label ?? vehicleKey,
       paymentMethod: '${row['payment_method'] ?? 'cash'}',
       price: _dbl(row['price']),
       declaredValue: _dbl(row['declared_value']),

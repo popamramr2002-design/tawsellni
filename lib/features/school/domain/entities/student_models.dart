@@ -161,6 +161,24 @@ class StudentDraft {
 
   bool get hasPickup => pickupLat != 0 || pickupLng != 0;
 
+  StudentDraft copyWith({String? lineId}) => StudentDraft(
+        guardianId: guardianId,
+        name: name,
+        grade: grade,
+        schoolId: schoolId,
+        schoolName: schoolName,
+        plan: plan,
+        lineId: lineId ?? this.lineId,
+        birthDate: birthDate,
+        gender: gender,
+        bloodType: bloodType,
+        medicalNotes: medicalNotes,
+        pickupAddress: pickupAddress,
+        pickupLat: pickupLat,
+        pickupLng: pickupLng,
+        emergencyContacts: emergencyContacts,
+      );
+
   static final RegExp _phonePattern = RegExp(r'^01[0-9]{9}$');
 
   /// Used by the demo store: the row it would have read back from the database.

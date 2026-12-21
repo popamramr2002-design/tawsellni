@@ -94,7 +94,7 @@ class AppErrors {
   static const Map<String, String> _messages = <String, String>{
     'OFFER_NOT_FOUND': 'هذا العرض لم يعد متاحًا.',
     'OFFER_NOT_PENDING': 'تم التعامل مع هذا العرض بالفعل.',
-    'REQUEST_CLOSED': 'تم إغلاق الطلب بالفعل.',
+    'REQUEST_CLOSED': 'الطلب اتاخد.',
     'REQUEST_NOT_FOUND': 'لم يعد الطلب موجودًا.',
     'DOCS_NOT_APPROVED': 'لا يمكنك استقبال الطلبات قبل اعتماد وثائقك.',
     // 0043 raises this from `captain_accept_request` when the rider turned on

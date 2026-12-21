@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/demo/demo_store.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
@@ -30,7 +31,8 @@ class CaptainRepository {
   static const String _walletColumns = 'balance';
   static const String _userColumns = 'id, name, phone, photo_url, rating';
   static const String _vehicleColumns =
-      'id, type, brand, model, plate, color, year, chassis, motor, verified';
+      'id, type, brand, model, plate, color, year, chassis, motor, verified, '
+      'is_active, reject_reason, created_at';
   static const String _requestColumns =
       'id, rider_id, service_type_id, variant, pickup_lat, pickup_lng, pickup_address, '
       'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
@@ -45,7 +47,8 @@ class CaptainRepository {
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '
       'captain_rating, rider_rating, cancel_reason, created_at, updated_at';
   static const String _captainProfileColumns =
-      'user_id, trips_count, complaints_count, experience_years, active, docs_verified, blocked_until';
+      'user_id, trips_count, complaints_count, experience_years, active, docs_verified, '
+      'blocked_until, school_service_enabled';
 
   /// Demo-only PIN gate state. Static so it survives the repository being
   /// rebuilt (every provider read creates a new instance), which is what makes
@@ -80,6 +83,35 @@ class CaptainRepository {
           .where((RideRequest r) => r.status.isOpen || r.status == RequestStatus.searching)
           .toList();
     }
+    // Distribution gate: a captain who is offline or not approved must never
+    // receive requests, even if a stale feed tick is still in flight.
+    if (!_demo) {
+      try {
+        final Map<String, dynamic>? prof = await _db
+            .from('captain_profiles')
+            .select('active, docs_verified, current_lat, current_lng, location_updated_at')
+            .eq('user_id', _uid)
+            .maybeSingle();
+        if (prof == null ||
+            prof['active'] != true ||
+            prof['docs_verified'] != true) {
+          return <RideRequest>[];
+        }
+        // Location freshness: no coordinates or update older than 60s → no offers.
+        if (prof['current_lat'] == null || prof['current_lng'] == null) {
+          return <RideRequest>[];
+        }
+        final dynamic raw = prof['location_updated_at'];
+        DateTime? updated;
+        if (raw is String) updated = DateTime.tryParse(raw);
+        if (updated == null ||
+            DateTime.now().difference(updated.toLocal()).inSeconds > 60) {
+          return <RideRequest>[];
+        }
+      } catch (_) {
+        // Fall through to the normal query on a profile read failure.
+      }
+    }
     try {
       final List<dynamic> rows = await _db
           .from('requests')
@@ -87,7 +119,11 @@ class CaptainRepository {
           .inFilter('status', <String>['searching', 'offered'])
           .order('created_at', ascending: false)
           .limit(30);
-      return rows.map((dynamic row) => RideRequest.fromMap(Json.map(row))).toList();
+      final String? vehicleType = await _activeVehicleType();
+      return rows
+          .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
+          .where((RideRequest request) => _matchesVehicle(request, vehicleType))
+          .toList();
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل الطلبات القريبة.');
     }
@@ -142,6 +178,29 @@ class CaptainRepository {
         ),
       ];
     }
+    // Distribution gate (see nearbyRequests).
+    try {
+      final Map<String, dynamic>? prof = await _db
+          .from('captain_profiles')
+          .select('active, docs_verified, current_lat, current_lng, location_updated_at')
+          .eq('user_id', _uid)
+          .maybeSingle();
+      if (prof == null || prof['active'] != true || prof['docs_verified'] != true) {
+        return <RideRequest>[];
+      }
+      if (prof['current_lat'] == null || prof['current_lng'] == null) {
+        return <RideRequest>[];
+      }
+      final dynamic raw = prof['location_updated_at'];
+      DateTime? updated;
+      if (raw is String) updated = DateTime.tryParse(raw);
+      if (updated == null ||
+          DateTime.now().difference(updated.toLocal()).inSeconds > 60) {
+        return <RideRequest>[];
+      }
+    } catch (_) {
+      // Fall through.
+    }
     final String from = DateTime.now().toUtc().toIso8601String();
     final String to = DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String();
     final List<dynamic> rows = await _db
@@ -151,7 +210,49 @@ class CaptainRepository {
         .gte('scheduled_at', from)
         .lte('scheduled_at', to)
         .order('scheduled_at');
-    return rows.map((dynamic row) => RideRequest.fromMap(Json.map(row))).toList();
+    final String? vehicleType = await _activeVehicleType();
+    return rows
+        .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
+        .where((RideRequest request) => _matchesVehicle(request, vehicleType))
+        .toList();
+  }
+
+  /// Only requests that suit the vehicle chosen for work. Two-wheel vehicles
+  /// see motorcycle rides; cars/vans see everything else. No active vehicle
+  /// means the captain has not gone online yet, so nothing is hidden.
+  Future<String?> _activeVehicleType() async {
+    if (_demo) return null;
+    final List<dynamic> rows = await _db
+        .from('vehicles')
+        .select('type')
+        .eq('captain_id', _uid)
+        .eq('is_active', true)
+        .eq('verified', true)
+        .limit(1);
+    return rows.isEmpty ? null : Json.str(Json.map(rows.first)['type']);
+  }
+
+  bool _matchesVehicle(RideRequest request, String? vehicleType) {
+    // A captain with no (active) vehicle must not receive any request; in demo
+    // mode a null type means "no filter" so the seeded feed still shows.
+    if (vehicleType == null || vehicleType.isEmpty) return _demo;
+
+    final String text = '${request.serviceName} ${request.variant ?? ''}';
+    final bool twoWheelRequest = text.contains('موتوسيكل') ||
+        text.contains('سكوتر') ||
+        text.contains('دراجة');
+    final bool twoWheel =
+        vehicleType == 'scooter' || vehicleType == 'tricycle' || vehicleType == 'fine';
+    return twoWheel ? twoWheelRequest : !twoWheelRequest;
+  }
+
+  Future<void> setSchoolServiceEnabled(bool enabled) async {
+    if (_demo) return;
+    try {
+      await _db.rpc('set_school_service', params: <String, dynamic>{'p_enabled': enabled});
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحديث خدمة المدارس.');
+    }
   }
 
   // ---------- availability ----------
@@ -162,8 +263,33 @@ class CaptainRepository {
     }
     try {
       await _db.rpc('set_captain_active', params: <String, dynamic>{'p_active': active});
+      if (active) {
+        // Best-effort: stamp the captain's current position so distribution
+        // (location < 60s) can include them. Never blocks going online.
+        try {
+          final GeoPoint point = await const LocationService().currentPosition();
+          await setCaptainLocation(point.lat, point.lng, true);
+        } catch (_) {
+          // Location unavailable; captain still goes online, but will not
+          // receive requests until a position is stamped.
+        }
+      }
     } catch (error) {
       throw AppException.backend(error);
+    }
+  }
+
+  /// Stamps the captain's current position for distribution (location freshness).
+  Future<void> setCaptainLocation(double lat, double lng, bool online) async {
+    if (_demo) return;
+    try {
+      await _db.rpc('captain_set_location', params: <String, dynamic>{
+        'p_lat': lat,
+        'p_lng': lng,
+        'p_online': online,
+      });
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحديث موقعك.');
     }
   }
 
@@ -172,7 +298,7 @@ class CaptainRepository {
     try {
       final Map<String, dynamic>? row = await _db
           .from('captain_profiles')
-          .select('$_captainProfileColumns, users($_userColumns), levels($_levelColumns)')
+          .select('$_captainProfileColumns, current_lat, current_lng, users($_userColumns), levels($_levelColumns)')
           .eq('user_id', _uid)
           .maybeSingle();
       if (row == null) {
@@ -180,16 +306,17 @@ class CaptainRepository {
         return CaptainProfile(userId: _uid, name: '');
       }
       // `vehicles.captain_id` references `users`, not `captain_profiles`, so
-      // PostgREST cannot embed the vehicle from this row (PGRST200); read it
-      // with its own query so `CaptainProfile.fromMap` still gets its list.
-      final Map<String, dynamic>? vehicle = await _db
+      // PostgREST cannot embed the vehicles from this row (PGRST200); read them
+      // with their own query. The active one is ordered first.
+      final List<dynamic> vehicles = await _db
           .from('vehicles')
           .select(_vehicleColumns)
           .eq('captain_id', _uid)
-          .maybeSingle();
+          .order('is_active', ascending: false)
+          .order('created_at');
       return CaptainProfile.fromMap(<String, dynamic>{
         ...row,
-        if (vehicle != null) 'vehicles': <Map<String, dynamic>>[vehicle],
+        'vehicles': vehicles,
       });
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل ملف الكابتن.');

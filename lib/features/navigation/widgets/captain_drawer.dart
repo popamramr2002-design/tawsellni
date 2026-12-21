@@ -13,6 +13,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
+import '../../captain/presentation/widgets/active_vehicle_gate.dart';
 import 'service_drawer.dart';
 
 /// Avatar, name, vehicle and the availability switch.
@@ -35,6 +36,8 @@ class _CaptainDrawerHeaderState extends ConsumerState<CaptainDrawerHeader> {
   Future<void> _toggle(bool value) async {
     setState(() => _busy = true);
     try {
+      if (value && !await ensureActiveVehicle(context, ref)) return;
+      if (!mounted) return;
       await ref.read(captainAvailabilityProvider.notifier).toggle(value);
       ref.invalidate(captainProfileProvider);
     } catch (_) {
@@ -217,6 +220,12 @@ class CaptainDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
+    final AppUser? user = ref.watch(currentUserProvider);
+    final bool schoolEnabled =
+        ref.watch(captainProfileProvider).valueOrNull?.schoolServiceEnabled ?? false;
+    final List<CaptainDrawerEntry> visibleTrips = trips
+        .where((CaptainDrawerEntry entry) => entry.id != 'school_trips' || schoolEnabled)
+        .toList(growable: false);
     return Drawer(
       key: const ValueKey<String>('captain-drawer'),
       backgroundColor: AppColors.surface,
@@ -232,10 +241,37 @@ class CaptainDrawer extends ConsumerWidget {
                   ..._rows(context, l10n, main),
                   const Divider(height: 18),
                   DrawerSectionLabel(l10n.t('captain_drawer_trips')),
-                  ..._rows(context, l10n, trips),
+                  ..._rows(context, l10n, visibleTrips),
                   const Divider(height: 18),
                   DrawerSectionLabel(l10n.t('captain_drawer_account')),
                   ..._rows(context, l10n, account),
+                  // Unified activation gate: status, documents and role switch.
+                  DrawerNavItem(
+                    id: 'role-activation',
+                    icon: Icons.verified_user_rounded,
+                    label: 'تفعيل الأدوار',
+                    active: false,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push(AppRoutes.roleActivation);
+                    },
+                  ),
+                  if (user != null &&
+                      user.role != UserRole.rider &&
+                      user.hasRole(UserRole.rider))
+                    DrawerNavItem(
+                      id: 'switch-to-rider',
+                      icon: Icons.person_rounded,
+                      label: 'التبديل إلى راكب',
+                      active: false,
+                      onTap: () async {
+                        Navigator.of(context).pop();
+                        await ref
+                            .read(authControllerProvider.notifier)
+                            .switchActiveRole(UserRole.rider);
+                        if (context.mounted) context.go(AppRoutes.riderShellHome);
+                      },
+                    ),
                 ],
               ),
             ),

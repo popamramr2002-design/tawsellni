@@ -49,6 +49,9 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
 
   bool _filled = false;
   bool _saving = false;
+  bool _creating = false;
+  String? _editingId;
+  String _type = 'private';
   String? _uploading;
 
   @override
@@ -64,11 +67,71 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
   void _prefill(VehicleInfo? vehicle) {
     if (_filled || vehicle == null) return;
     _filled = true;
+    _editingId = vehicle.id;
+    _type = vehicle.type;
     _brand.text = vehicle.brand;
     _model.text = vehicle.model;
     _plate.text = vehicle.plate;
     _color.text = vehicle.color;
     _year.text = vehicle.year == null ? '' : '${vehicle.year}';
+  }
+
+  void _edit(VehicleInfo vehicle) {
+    setState(() {
+      _creating = false;
+      _filled = true;
+      _editingId = vehicle.id;
+      _type = vehicle.type;
+      _brand.text = vehicle.brand;
+      _model.text = vehicle.model;
+      _plate.text = vehicle.plate;
+      _color.text = vehicle.color;
+      _year.text = vehicle.year == null ? '' : '${vehicle.year}';
+      _paths
+        ..['front'] = null
+        ..['back'] = null
+        ..['plate'] = null;
+    });
+  }
+
+  void _newVehicle() {
+    setState(() {
+      _creating = true;
+      _filled = true;
+      _editingId = null;
+      _type = 'private';
+      _brand.clear();
+      _model.clear();
+      _plate.clear();
+      _color.clear();
+      _year.clear();
+      _paths
+        ..['front'] = null
+        ..['back'] = null
+        ..['plate'] = null;
+    });
+  }
+
+  Future<void> _activate(VehicleInfo vehicle) async {
+    try {
+      await ref.read(documentsRepositoryProvider).setActiveVehicle(vehicle.id);
+      ref.invalidate(captainVehiclesProvider);
+      ref.invalidate(captainProfileProvider);
+      if (mounted) showAppSnack(context, 'المركبة النشطة: ${vehicle.summary}');
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    }
+  }
+
+  Future<void> _deactivate(VehicleInfo vehicle) async {
+    try {
+      await ref.read(documentsRepositoryProvider).deactivateVehicle(vehicle.id);
+      ref.invalidate(captainVehiclesProvider);
+      ref.invalidate(captainProfileProvider);
+      if (mounted) showAppSnack(context, 'تم إلغاء تفعيل ${vehicle.summary}');
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    }
   }
 
   Future<void> _pickPhoto(String side) async {
@@ -108,6 +171,12 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
       showAppSnack(context, 'اكتب الماركة والموديل ورقم اللوحة.', error: true);
       return;
     }
+    final bool creating = _creating || vehicle == null;
+    if (creating &&
+        (_paths['front'] == null || _paths['back'] == null || _paths['plate'] == null)) {
+      showAppSnack(context, 'يجب رفع صور المركبة (أمامية، خلفية، ولوحة الأرقام) قبل حفظها.', error: true);
+      return;
+    }
     final int? year = int.tryParse(_year.text.trim());
     if (_year.text.trim().isNotEmpty && (year == null || year < 1980 || year > 2100)) {
       showAppSnack(context, 'سنة الصنع غير صحيحة.', error: true);
@@ -115,20 +184,29 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
     }
     setState(() => _saving = true);
     try {
-      await ref.read(documentsRepositoryProvider).saveVehicle(<String, dynamic>{
-        if (vehicle?.type != null) 'type': vehicle!.type,
-        'brand': brand,
-        'model': model,
-        'plate': plate,
-        'color': _color.text.trim(),
-        'year': year,
-        if (_paths['front'] != null) 'photo_front_url': _paths['front'],
-        if (_paths['back'] != null) 'photo_back_url': _paths['back'],
-        if (_paths['plate'] != null) 'photo_plate_url': _paths['plate'],
-      });
+      await ref.read(documentsRepositoryProvider).saveVehicle(
+        <String, dynamic>{
+          'type': _type,
+          'brand': brand,
+          'model': model,
+          'plate': plate,
+          'color': _color.text.trim(),
+          'year': year,
+          if (_paths['front'] != null) 'photo_front_url': _paths['front'],
+          if (_paths['back'] != null) 'photo_back_url': _paths['back'],
+          if (_paths['plate'] != null) 'photo_plate_url': _paths['plate'],
+        },
+        vehicleId: creating ? null : vehicle!.id,
+        create: creating,
+      );
       if (!mounted) return;
+      ref.invalidate(captainVehiclesProvider);
       ref.invalidate(vehicleProvider);
       ref.invalidate(captainProfileProvider);
+      setState(() {
+        _creating = false;
+        _filled = false;
+      });
       showAppSnack(context, 'تم حفظ بيانات المركبة. أي تعديل يعيدها للمراجعة.');
     } catch (error) {
       if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
@@ -140,7 +218,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final AsyncValue<VehicleInfo?> vehicle = ref.watch(vehicleProvider);
+    final AsyncValue<List<VehicleInfo>> fleet = ref.watch(captainVehiclesProvider);
     final AsyncValue<DocumentSummary> docs = ref.watch(documentsSummaryProvider);
 
     return Scaffold(
@@ -151,7 +229,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
           IconButton(
             tooltip: 'تحديث',
             onPressed: () {
-              ref.invalidate(vehicleProvider);
+              ref.invalidate(captainVehiclesProvider);
               ref.invalidate(documentsSummaryProvider);
             },
             icon: const Icon(Icons.refresh_rounded),
@@ -160,26 +238,118 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
       ),
       body: Directionality(
         textDirection: TextDirection.rtl,
-        child: vehicle.when(
-          loading: () => const Center(child: LoadingView(label: 'جارٍ تحميل المركبة')),
+        child: fleet.when(
+          loading: () => const Center(child: LoadingView(label: 'جارٍ تحميل المركبات')),
           error: (Object error, StackTrace stack) => StateViews.error(
             error: error,
-            onRetry: () => ref.invalidate(vehicleProvider),
+            onRetry: () => ref.invalidate(captainVehiclesProvider),
           ),
-          data: (VehicleInfo? info) {
-            _prefill(info);
-            if (info == null) {
-              return StateViews.empty(
-                title: 'لا توجد مركبة مسجّلة',
-                message: 'أضف مركبتك من خطوات التسجيل لتظهر بياناتها هنا.',
-                icon: Icons.directions_car_outlined,
+          data: (List<VehicleInfo> list) {
+            final VehicleInfo? selected = list
+                    .where((VehicleInfo v) => v.id == _editingId)
+                    .firstOrNull ??
+                (list.isEmpty ? null : list.first);
+            if (!_creating) _prefill(selected);
+            final VehicleInfo? info = _creating ? null : selected;
+            final bool locked = info?.verified ?? false;
+            final bool rejected = info != null && !locked && info.rejectReason != null;
+            final List<VehicleInfo> approved =
+                list.where((VehicleInfo v) => v.verified).toList(growable: false);
+            final List<VehicleInfo> pendingVehicles =
+                list.where((VehicleInfo v) => !v.verified).toList(growable: false);
+            Widget typeGroup(List<VehicleInfo> items) {
+              final Map<String, List<VehicleInfo>> byType = <String, List<VehicleInfo>>{};
+              for (final VehicleInfo v in items) {
+                byType.putIfAbsent(v.type, () => <VehicleInfo>[]).add(v);
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (final MapEntry<String, List<VehicleInfo>> entry in byType.entries) ...<Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.xs),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            entry.key == 'scooter' ? Icons.two_wheeler_rounded : Icons.directions_car_rounded,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                          AppSpacing.w8,
+                          Text(
+                            VehicleInfo.typeLabels[entry.key] ?? entry.key,
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textSecondary,
+                                ),
+                          ),
+                          AppSpacing.w8,
+                          Text(
+                            '(${entry.value.length})',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    for (final VehicleInfo item in entry.value)
+                      _FleetTile(
+                        vehicle: item,
+                        onEdit: () => _edit(item),
+                        onActivate: item.verified && !item.isActive ? () => _activate(item) : null,
+                        onDeactivate: item.verified && item.isActive ? () => _deactivate(item) : null,
+                      ),
+                  ],
+                ],
               );
             }
-            final bool locked = info.verified;
+
             return ListView(
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
               children: <Widget>[
-                AppCard(
+                const SectionHeader(
+                  title: 'مركباتي',
+                  subtitle: 'أضف أكثر من مركبة، واعتمد كل واحدة، ثم فعّل مركبة واحدة للعمل',
+                ),
+                if (approved.isNotEmpty) ...<Widget>[
+                  const SectionHeader(
+                    title: 'معتمدة',
+                    subtitle: 'فعّل مركبة واحدة للعمل — تفعيل واحدة يلغي تفعيل البقية',
+                  ),
+                  typeGroup(approved),
+                ],
+                if (pendingVehicles.isNotEmpty) ...<Widget>[
+                  const SectionHeader(
+                    title: 'قيد المراجعة / مرفوضة',
+                    subtitle: 'في انتظار اعتماد الإدارة',
+                  ),
+                  typeGroup(pendingVehicles),
+                ],
+                if (list.isEmpty && !_creating)
+                  AppCard(
+                    child: Column(
+                      children: <Widget>[
+                        Icon(Icons.directions_car_outlined, color: AppColors.textSecondary),
+                        AppSpacing.h8,
+                        const Text('لا توجد مركبة مسجّلة'),
+                        AppSpacing.h12,
+                        AppButton(
+                          label: 'إضافة مركبة',
+                          icon: Icons.add_rounded,
+                          onPressed: _newVehicle,
+                        ),
+                      ],
+                    ),
+                  ),
+                if (list.isNotEmpty)
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('vehicle-add-new'),
+                    onPressed: _newVehicle,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('إضافة مركبة جديدة'),
+                  ),
+                AppSpacing.h16,
+                if (info != null)
+                  AppCard(
                   child: Row(
                     children: <Widget>[
                       Container(
@@ -195,9 +365,9 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(info.summary, style: theme.textTheme.titleSmall),
+                            Text(info.typeLabel, style: theme.textTheme.titleSmall),
                             Text(
-                              '${info.typeLabel} • ${info.color.isEmpty ? 'بدون لون' : info.color}'
+                              '${info.color.isEmpty ? 'بدون لون' : info.color}'
                               '${info.year == null ? '' : ' • ${info.year}'}',
                               style: theme.textTheme.labelSmall,
                             ),
@@ -205,14 +375,41 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                         ),
                       ),
                       StatusBadge(
-                        label: locked ? 'معتمدة' : 'قيد المراجعة',
-                        color: locked ? AppColors.accent : AppColors.warning,
-                        icon: locked ? Icons.verified_rounded : Icons.hourglass_top_rounded,
+                        label: locked
+                            ? 'معتمدة'
+                            : (rejected ? 'مرفوضة' : 'قيد المراجعة'),
+                        color: locked
+                            ? AppColors.accent
+                            : (rejected ? AppColors.danger : AppColors.warning),
+                        icon: locked
+                            ? Icons.verified_rounded
+                            : (rejected
+                                ? Icons.cancel_rounded
+                                : Icons.hourglass_top_rounded),
                         filled: locked,
                       ),
                     ],
                   ),
                 ),
+                if (rejected) ...<Widget>[
+                  AppSpacing.h8,
+                  AppCard(
+                    color: AppColors.danger.withValues(alpha: 0.07),
+                    borderColor: AppColors.danger.withValues(alpha: 0.35),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.cancel_rounded, size: 18, color: AppColors.danger),
+                        AppSpacing.w8,
+                        Expanded(
+                          child: Text(
+                            'طلبت الإدارة تعديل بيانات المركبة: ${info.rejectReason}',
+                            style: theme.textTheme.labelSmall?.copyWith(color: AppColors.danger),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (locked) ...<Widget>[
                   AppSpacing.h8,
                   AppCard(
@@ -235,6 +432,24 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                 ],
                 AppSpacing.h16,
                 const SectionHeader(title: 'بيانات المركبة', subtitle: 'تظهر للراكب قبل قبول الرحلة'),
+                DropdownButtonFormField<String>(
+                  key: const ValueKey<String>('vehicle-type'),
+                  value: _type,
+                  decoration: const InputDecoration(
+                    labelText: 'نوع المركبة',
+                    prefixIcon: Icon(Icons.category_rounded),
+                  ),
+                  items: VehicleInfo.typeLabels.entries
+                      .map(
+                        (MapEntry<String, String> item) => DropdownMenuItem<String>(
+                          value: item.key,
+                          child: Text(item.value),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: locked ? null : (String? value) => setState(() => _type = value ?? 'private'),
+                ),
+                AppSpacing.h8,
                 TextField(
                   key: const ValueKey<String>('vehicle-brand'),
                   controller: _brand,
@@ -336,6 +551,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                   icon: Icons.save_rounded,
                   loading: _saving,
                   onPressed: locked || _saving ? null : () => _save(info),
+
                 ),
                 AppSpacing.h8,
                 Text(
@@ -349,6 +565,109 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _FleetTile extends StatelessWidget {
+  const _FleetTile({required this.vehicle, required this.onEdit, this.onActivate, this.onDeactivate});
+
+  final VehicleInfo vehicle;
+  final VoidCallback onEdit;
+  final VoidCallback? onActivate;
+  final VoidCallback? onDeactivate;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool rejected = !vehicle.verified && vehicle.rejectReason != null;
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: vehicle.isActive
+                      ? AppColors.accent.withValues(alpha: 0.12)
+                      : AppColors.primarySoft,
+                  borderRadius: AppRadius.mdAll,
+                ),
+                child: Icon(
+                  vehicle.type == 'scooter'
+                      ? Icons.two_wheeler_rounded
+                      : Icons.directions_car_rounded,
+                  color: vehicle.isActive ? AppColors.accent : AppColors.primary,
+                ),
+              ),
+              AppSpacing.w12,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(vehicle.summary, style: theme.textTheme.titleSmall),
+                    Text(
+                      '${vehicle.typeLabel} • ${vehicle.color.isEmpty ? 'بدون لون' : vehicle.color}'
+                      '${vehicle.year == null ? '' : ' • ${vehicle.year}'}',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+              StatusBadge(
+                label: vehicle.verified
+                    ? 'معتمدة'
+                    : (rejected ? 'مرفوضة' : 'قيد المراجعة'),
+                color: vehicle.verified
+                    ? AppColors.accent
+                    : (rejected ? AppColors.danger : AppColors.warning),
+                filled: vehicle.verified,
+              ),
+            ],
+          ),
+          if (vehicle.isActive) ...<Widget>[
+            AppSpacing.h8,
+            Row(
+              children: <Widget>[
+                Icon(Icons.check_circle_rounded, size: 14, color: AppColors.accent),
+                AppSpacing.w4,
+                Text(
+                  'المركبة النشطة الآن',
+                  style: theme.textTheme.labelSmall?.copyWith(color: AppColors.accent, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ],
+          if (rejected) ...<Widget>[
+            AppSpacing.h8,
+            Text(
+              'سبب الرفض: ${vehicle.rejectReason!}',
+              style: theme.textTheme.labelSmall?.copyWith(color: AppColors.danger),
+            ),
+          ],
+          AppSpacing.h12,
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: <Widget>[
+              if (onActivate != null)
+                FilledButton.tonal(
+                  onPressed: onActivate,
+                  child: const Text('تفعيل للعمل'),
+                ),
+              if (onDeactivate != null)
+                OutlinedButton(
+                  onPressed: onDeactivate,
+                  child: const Text('إلغاء التفعيل'),
+                ),
+              TextButton(onPressed: onEdit, child: const Text('تعديل')),
+            ],
+          ),
+        ],
       ),
     );
   }

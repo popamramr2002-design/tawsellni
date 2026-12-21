@@ -906,5 +906,14 @@
   "rideDistanceEta": "Distance {km} km · {minutes} min",
   "rideDistanceKm": "Distance {km} km",
   "rideGuestBookingName": "Booking for: {name}",
-  "editShort": "Edit"
+  "editShort": "Edit",
+  "negotiationRange": "You can set a price between {min} and {max} EGP",
+  "@negotiationRange": {
+    "description": "The allowed price window while negotiating",
+    "placeholders": { "min": { "type": "String" }, "max": { "type": "String" } }
+  },
+  "negotiationOffNote": "Priced by the tariff — price negotiation is currently off",
+  "@negotiationOffNote": {
+    "description": "Replaces the price field when negotiation is switched off"
+  }
 }

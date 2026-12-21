@@ -213,6 +213,8 @@ class DemoStore {
     tripsCount: 143,
     experienceYears: 4,
     active: false,
+    lat: 30.0444,
+    lng: 31.2357,
     docsVerified: true,
     level: CaptainLevel(
       id: 'gold',
@@ -1354,6 +1356,8 @@ class DemoStore {
       complaintsCount: captain.complaintsCount,
       experienceYears: captain.experienceYears,
       active: active,
+      lat: captain.lat,
+      lng: captain.lng,
       docsVerified: captain.docsVerified,
       level: captain.level,
       vehicle: captain.vehicle,

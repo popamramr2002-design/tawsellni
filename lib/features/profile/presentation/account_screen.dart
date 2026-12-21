@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/utils/formatters.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 
@@ -24,7 +25,8 @@ class AccountScreen extends ConsumerWidget {
     final ThemeMode mode = ref.watch(themeModeProvider);
     final String displayName = (user?.name ?? '').trim();
     final String phone = (user?.phone ?? '').trim();
-    final String contact = phone.isNotEmpty ? phone : (user?.email ?? '').trim();
+    final String phoneDisplay = phone.isNotEmpty ? PhoneUtils.pretty(phone) : '';
+    final String contact = phoneDisplay.isNotEmpty ? phoneDisplay : (user?.email ?? '').trim();
 
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي')),

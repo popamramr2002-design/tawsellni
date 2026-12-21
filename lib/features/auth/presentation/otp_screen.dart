@@ -247,18 +247,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
                     ),
                   ],
-                  if (pending?.debugCode != null) ...<Widget>[
-                    AppSpacing.h12,
-                    Center(
-                      child: StatusBadge(
-                        label: context.l10n.t('authOtpDevCode', <String, Object?>{
-                          'code': pending!.debugCode,
-                        }),
-                        color: AppColors.warning,
-                        icon: Icons.developer_mode_rounded,
-                      ),
-                    ),
-                  ],
                   AppSpacing.h24,
                   if (_loading)
                     const Center(child: CircularProgressIndicator())

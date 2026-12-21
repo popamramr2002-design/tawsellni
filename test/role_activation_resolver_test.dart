@@ -1,0 +1,164 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
+import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
+import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
+
+RoleDocumentRow _row(
+  String type,
+  String side,
+  String role,
+  DocumentStatus status, {
+  String? reason,
+}) =>
+    RoleDocumentRow(
+      type: type,
+      side: side,
+      role: role,
+      status: status,
+      rejectReason: reason,
+    );
+
+void main() {
+  group('role document specs', () {
+    test('only required rows gate a role; optional rows are excluded', () {
+      expect(requiredRoleDocs(UserRole.rider).length, 3);
+      expect(requiredRoleDocs(UserRole.guardian).length, 3);
+      expect(requiredRoleDocs(UserRole.captain).length, 6);
+      // police_record (artisan) and driving_license (delivery agent) are optional.
+      expect(requiredRoleDocs(UserRole.artisan).length, 3);
+      expect(requiredRoleDocs(UserRole.deliveryAgent).length, 3);
+      expect(
+        roleDocumentSpecs(UserRole.artisan).any(
+          (RoleDocumentSpec s) => s.kind == DocumentKind.policeRecord && !s.required,
+        ),
+        isTrue,
+      );
+      expect(
+        roleDocumentSpecs(UserRole.deliveryAgent).any(
+          (RoleDocumentSpec s) => s.kind == DocumentKind.drivingLicense && !s.required,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('resolveRoleActivation — shared documents', () {
+    final List<RoleDocumentRow> approvedCaptainDocs = <RoleDocumentRow>[
+      _row('selfie', 'single', 'captain', DocumentStatus.approved),
+      _row('national_id', 'front', 'captain', DocumentStatus.approved),
+      _row('national_id', 'back', 'captain', DocumentStatus.approved),
+      _row('driving_license', 'front', 'captain', DocumentStatus.approved),
+      _row('vehicle_license', 'front', 'captain', DocumentStatus.approved),
+      _row('vehicle_photo', 'single', 'captain', DocumentStatus.approved),
+    ];
+
+    test('captain identity docs count once for rider, guardian, artisan and delivery', () {
+      for (final UserRole role in <UserRole>[
+        UserRole.rider,
+        UserRole.guardian,
+        UserRole.artisan,
+        UserRole.deliveryAgent,
+      ]) {
+        final RoleActivationState state = resolveRoleActivation(
+          role: role.apiValue,
+          requiredDocs: requiredRoleDocs(role),
+          documents: approvedCaptainDocs,
+          roleStatus: 'pending',
+        );
+        expect(state.stage, RoleActivationStage.approved, reason: role.label);
+        expect(state.docs.every((RoleRequiredDoc d) => d.status == DocumentStatus.approved), isTrue);
+        expect(
+          state.docs.every((RoleRequiredDoc d) => d.fromRole == 'captain'),
+          isTrue,
+          reason: '${role.label} should show the docs are fulfilled by captain',
+        );
+      }
+    });
+
+    test('shared docs pending under another role put the role under review', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'rider',
+        requiredDocs: requiredRoleDocs(UserRole.rider),
+        documents: <RoleDocumentRow>[
+          _row('selfie', 'single', 'captain', DocumentStatus.approved),
+          _row('national_id', 'front', 'captain', DocumentStatus.pending),
+          _row('national_id', 'back', 'captain', DocumentStatus.approved),
+        ],
+        roleStatus: 'pending',
+      );
+      expect(state.stage, RoleActivationStage.underReview);
+      expect(state.approvedCount, 2);
+      expect(state.pendingCount, 1);
+    });
+
+    test('role-specific docs do not leak across roles', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'captain',
+        requiredDocs: requiredRoleDocs(UserRole.captain),
+        documents: <RoleDocumentRow>[
+          ...approvedCaptainDocs.where((RoleDocumentRow d) =>
+              d.type != 'driving_license' && d.role == 'captain' || d.type == 'selfie'),
+          // A licence approved under another role must not satisfy the captain.
+          _row('driving_license', 'front', 'rider', DocumentStatus.approved),
+        ],
+        roleStatus: 'pending',
+      );
+      expect(state.stage, RoleActivationStage.needsUpload);
+      expect(state.statusOf(DocumentKind.drivingLicense, DocumentSide.front),
+          DocumentStatus.missing);
+    });
+
+    test('a rejected document keeps its reason and needs a re-upload', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'guardian',
+        requiredDocs: requiredRoleDocs(UserRole.guardian),
+        documents: <RoleDocumentRow>[
+          _row('selfie', 'single', 'guardian', DocumentStatus.approved),
+          _row('national_id', 'front', 'guardian', DocumentStatus.rejected,
+              reason: 'الصورة غير واضحة'),
+          _row('national_id', 'back', 'guardian', DocumentStatus.approved),
+        ],
+        roleStatus: 'pending',
+      );
+      expect(state.stage, RoleActivationStage.needsUpload);
+      expect(state.rejectedDocs.length, 1);
+      expect(state.rejectedDocs.single.label, 'بطاقة الرقم القومي — أمامي');
+      expect(state.rejectedDocs.single.rejectReason, 'الصورة غير واضحة');
+    });
+
+    test('approved status wins over an older rejected attempt', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'rider',
+        requiredDocs: requiredRoleDocs(UserRole.rider),
+        documents: <RoleDocumentRow>[
+          _row('selfie', 'single', 'rider', DocumentStatus.rejected, reason: 'قديمة'),
+          _row('selfie', 'single', 'rider', DocumentStatus.approved),
+          _row('national_id', 'front', 'rider', DocumentStatus.approved),
+          _row('national_id', 'back', 'rider', DocumentStatus.approved),
+        ],
+      );
+      expect(state.stage, RoleActivationStage.approved);
+      expect(state.rejectedDocs, isEmpty);
+    });
+
+    test('suspended role stays blocked even when documents are approved', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'delivery_agent',
+        requiredDocs: requiredRoleDocs(UserRole.deliveryAgent),
+        documents: approvedCaptainDocs,
+        roleStatus: 'suspended',
+      );
+      expect(state.stage, RoleActivationStage.suspended);
+    });
+
+    test('an admin-approved role opens even before documents are uploaded', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'captain',
+        requiredDocs: requiredRoleDocs(UserRole.captain),
+        documents: const <RoleDocumentRow>[],
+        roleStatus: 'approved',
+      );
+      expect(state.stage, RoleActivationStage.approved);
+    });
+  });
+}

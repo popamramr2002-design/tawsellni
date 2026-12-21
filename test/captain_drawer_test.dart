@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/demo/demo_store.dart';
+import 'package:tawsellni/features/captain/domain/entities/captain_models.dart';
 import 'package:tawsellni/features/captain/presentation/captain_dashboard_screen.dart';
 import 'package:tawsellni/features/navigation/widgets/captain_drawer.dart';
 
@@ -37,7 +38,7 @@ void main() {
     await disposeCaptain(tester);
   });
 
-  testWidgets('lists the eight destinations under three headings',
+  testWidgets('lists the seven active destinations under three headings',
       (WidgetTester tester) async {
     final ProviderContainer container = captainDrawerContainer();
     await pumpCaptain(tester, container);
@@ -47,7 +48,6 @@ void main() {
       'dashboard',
       'ride_requests',
       'ship_requests',
-      'school_trips',
       'earnings',
       'trips_history',
       'notifications',
@@ -66,6 +66,23 @@ void main() {
     ]) {
       expect(find.text(testL10n.t(section)), findsOneWidget, reason: section);
     }
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-school_trips')), findsNothing);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('school trips appear only after the captain activates the service',
+      (WidgetTester tester) async {
+    final ProviderContainer container = captainDrawerContainer(
+      captainProfile: const CaptainProfile(
+        userId: 'captain-test',
+        name: 'كابتن',
+        schoolServiceEnabled: true,
+      ),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-school_trips')), findsOneWidget);
     await disposeCaptain(tester);
   });
 

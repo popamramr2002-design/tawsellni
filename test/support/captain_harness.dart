@@ -140,7 +140,25 @@ class UnverifiedVehicleRepository extends DocumentsRepository {
       );
 
   @override
-  Future<void> saveVehicle(Map<String, dynamic> payload) async {
+  Future<List<VehicleInfo>> vehicles() async => <VehicleInfo>[
+        const VehicleInfo(
+          id: 'v-test',
+          type: 'private',
+          brand: 'تويوتا',
+          model: 'كورولا',
+          plate: 'أ ب ج 123',
+          color: 'أبيض',
+          year: 2021,
+          verified: false,
+        ),
+      ];
+
+  @override
+  Future<void> saveVehicle(
+    Map<String, dynamic> payload, {
+    String? vehicleId,
+    bool create = false,
+  }) async {
     saved.add(payload);
   }
 }
@@ -152,6 +170,10 @@ class FailingDocumentsRepository extends DocumentsRepository {
   @override
   Future<VehicleInfo?> vehicle() =>
       Future<VehicleInfo?>.error(const AppException('تعذّر تحميل بيانات المركبة.'));
+
+  @override
+  Future<List<VehicleInfo>> vehicles() =>
+      Future<List<VehicleInfo>>.error(const AppException('تعذّر تحميل بيانات المركبة.'));
 }
 
 /// Vehicle with documents in every state, for the status list.
