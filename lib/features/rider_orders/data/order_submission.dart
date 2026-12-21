@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/app_providers.dart';
+import '../../../core/network/supabase_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../wallet/domain/entities/wallet_models.dart';
 import '../../wallet/domain/payment_gateway.dart';
@@ -42,6 +43,7 @@ class OrderSubmission {
               durationMin: minutes,
             );
     final double price = draft.riderPrice ?? fare.suggested;
+    final bool demo = ref.read(demoModeProvider);
     if (price < service.minFare) {
       throw AppException(
         'السعر أقل من الحد الأدنى لهذه الخدمة (${service.minFare.toStringAsFixed(0)} ج.م).',
@@ -73,8 +75,11 @@ class OrderSubmission {
           notes: draft.notes.trim().isEmpty ? null : draft.notes.trim(),
           distanceKm: km,
           durationMin: minutes,
-          suggestedPrice: fare.suggested,
-          riderPrice: price,
+          // The server (trigger trg_requests_price) is the only writer of the
+          // fare in production, so the client no longer sends one. Demo mode
+          // keeps the local estimate so preview orders still show a price.
+          suggestedPrice: demo ? fare.suggested : 0,
+          riderPrice: demo ? price : 0,
           variant: draft.variant,
           scheduledAt: draft.scheduledAt,
           paymentMethod: method.name,
