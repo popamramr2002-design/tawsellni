@@ -35,6 +35,7 @@ import 'core/theme/tier_palette.dart';
 import 'features/market/data/market_zones.dart';
 import 'features/rides/data/ride_zone_settings.dart';
 import 'features/rider_orders/data/booking_rules.dart';
+import 'features/rider_orders/data/negotiation_settings.dart';
 import 'features/rider_orders/data/platform_services.dart';
 import 'features/rider_orders/data/service_art_settings.dart';
 import 'features/rider_orders/data/vehicle_details.dart';
@@ -100,6 +101,7 @@ Future<void> main() async {
   await TierColorSettings.applyRemote();
   await ServiceArtSettings.applyRemote();
   await VehicleOptionsSettings.applyRemote();
+  await NegotiationSettings.applyRemote();
   await PlatformServicesCatalog.applyRemote();
   await VehicleDetailsSettings.applyRemote();
   await BookingRules.applyRemote();

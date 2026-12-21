@@ -511,4 +511,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'rideDistanceKm': 'المسافة {km} كم',
   'rideGuestBookingName': 'الحجز باسم: {name}',
   'editShort': 'تعديل',
+  'negotiationRange': 'تقدر تعدّل السعر بين {min} و{max} ج.م',
+  'negotiationOffNote': 'السعر حسب التسعيرة الرسمية — التفاوض على السعر متوقف حاليًا',
 };

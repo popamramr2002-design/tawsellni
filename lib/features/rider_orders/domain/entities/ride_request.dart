@@ -189,7 +189,6 @@ class RideRequest {
         'notes': notes,
         'distance_km': distanceKm,
         'duration_min': durationMin,
-        'suggested_price': suggestedPrice,
         'rider_price': riderPrice,
         'scheduled_at': scheduledAt?.toUtc().toIso8601String(),
         'status': status == RequestStatus.draft ? 'draft' : 'searching',

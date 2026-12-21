@@ -906,5 +906,14 @@
   "rideDistanceEta": "المسافة {km} كم · {minutes} دقيقة",
   "rideDistanceKm": "المسافة {km} كم",
   "rideGuestBookingName": "الحجز باسم: {name}",
-  "editShort": "تعديل"
+  "editShort": "تعديل",
+  "negotiationRange": "تقدر تعدّل السعر بين {min} و{max} ج.م",
+  "@negotiationRange": {
+    "description": "مدى السعر المسموح عند التفاوض على السعر",
+    "placeholders": { "min": { "type": "String" }, "max": { "type": "String" } }
+  },
+  "negotiationOffNote": "السعر حسب التسعيرة الرسمية — التفاوض على السعر متوقف حاليًا",
+  "@negotiationOffNote": {
+    "description": "بديل حقل السعر لما التفاوض يكون مقفول من لوحة التحكم"
+  }
 }

@@ -205,7 +205,6 @@ class _MapCanvasState extends State<MapCanvas> {
                           GeoPoint(
                             lat: point.latitude,
                             lng: point.longitude,
-                            address: 'موقع على الخريطة',
                           ),
                         ),
               ),

@@ -46,6 +46,7 @@ class _AddressPickerSheetState extends ConsumerState<AddressPickerSheet> {
   final TextEditingController _query = TextEditingController();
   List<GeoPoint> _results = const <GeoPoint>[];
   bool _searching = false;
+  bool _resolving = false;
 
   static const List<GeoPoint> _popular = <GeoPoint>[
     GeoPoint(lat: 30.0444, lng: 31.2357, address: 'التحرير، وسط البلد'),
@@ -63,6 +64,23 @@ class _AddressPickerSheetState extends ConsumerState<AddressPickerSheet> {
   void dispose() {
     _query.dispose();
     super.dispose();
+  }
+
+  /// A map tap only knows coordinates. Resolve them to a street address before
+  /// the sheet hands the point back, so the order — and every screen that reads
+  /// it, tracking included — carries words instead of a placeholder.
+  Future<void> _pickOnMap(GeoPoint point) async {
+    setState(() => _resolving = true);
+    String address = point.address;
+    try {
+      address = await const LocationService().reverseGeocode(point.lat, point.lng);
+    } finally {
+      if (mounted) setState(() => _resolving = false);
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(
+      GeoPoint(lat: point.lat, lng: point.lng, address: address),
+    );
   }
 
   Future<void> _search() async {
@@ -111,7 +129,7 @@ class _AddressPickerSheetState extends ConsumerState<AddressPickerSheet> {
                 pickup: widget.initial ?? _popular.first,
                 zoom: 12,
                 borderRadius: AppRadius.mdAll,
-                onTap: (GeoPoint point) => Navigator.of(context).pop(point),
+                onTap: _pickOnMap,
               ),
               Text(
                 'اضغط على أي مكان في الخريطة لاختياره، أو ابحث بالأسفل.',
@@ -125,7 +143,7 @@ class _AddressPickerSheetState extends ConsumerState<AddressPickerSheet> {
                 decoration: InputDecoration(
                   hintText: 'ابحث عن شارع أو منطقة',
                   prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _searching
+                  suffixIcon: _searching || _resolving
                       ? const Padding(
                           padding: EdgeInsets.all(12),
                           child: SizedBox(
@@ -141,7 +159,7 @@ class _AddressPickerSheetState extends ConsumerState<AddressPickerSheet> {
               MapCanvas(
                 pickup: widget.isPickup ? null : const GeoPoint(lat: 30.0444, lng: 31.2357),
                 height: 160,
-                onTap: (GeoPoint point) => Navigator.of(context).pop(point),
+                onTap: _pickOnMap,
               ),
               AppSpacing.h8,
               Text('اضغط على الخريطة لتحديد نقطة دقيقة', style: theme.textTheme.labelSmall),

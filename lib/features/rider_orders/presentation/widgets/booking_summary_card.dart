@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/app_providers.dart';
+import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/entities/service_type.dart';
+import '../../data/negotiation_settings.dart';
 import '../../domain/pricing_engine.dart';
 import '../providers/order_providers.dart';
 import 'order_widgets.dart';
@@ -133,14 +135,35 @@ class _BookingSummaryCardState extends ConsumerState<BookingSummaryCard> {
             ),
           ],
           Divider(height: 24, color: theme.dividerColor),
-          PriceEditor(
-            suggested: fare.suggested,
-            value: widget.price,
-            minFare: service.minFare,
-            quickPicks: quickPicks,
-            onChanged: widget.onPriceChanged,
-          ),
-          if (widget.price < service.minFare) ...<Widget>[
+          // Negotiation off → no price field, just the fare (migration 0072).
+          if (NegotiationSettings.enabled)
+            PriceEditor(
+              suggested: fare.suggested,
+              value: widget.price,
+              minFare: service.minFare,
+              minPrice: NegotiationSettings.minPriceFor(fare.suggested),
+              maxPrice: NegotiationSettings.maxPriceFor(fare.suggested),
+              quickPicks: quickPicks,
+              onChanged: widget.onPriceChanged,
+            )
+          else
+            Row(
+              children: <Widget>[
+                Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.primary),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(
+                    context.l10n.t('negotiationOffNote'),
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
+                Text(
+                  Money.format(fare.suggested),
+                  style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primaryDark),
+                ),
+              ],
+            ),
+          if (NegotiationSettings.enabled && widget.price < service.minFare) ...<Widget>[
             AppSpacing.h8,
             Text(
               'السعر أقل من الحد الأدنى لهذه الخدمة '

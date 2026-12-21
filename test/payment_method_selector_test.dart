@@ -155,7 +155,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('payment-methods-error')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('payment-methods-error')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>(PaymentMethodSelector.fieldKey)),
+      findsOneWidget,
+    );
     await openPicker(tester);
     for (final String code in PaymentMethodSelector.fallbackCodes) {
       expect(find.byKey(ValueKey<String>('payment-method-$code')), findsOneWidget);

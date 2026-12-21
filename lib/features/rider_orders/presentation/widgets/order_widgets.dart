@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/locale_controller.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -332,6 +334,8 @@ class PriceEditor extends StatelessWidget {
     required this.quickPicks,
     required this.onChanged,
     this.minFare = 0,
+    this.minPrice = 0,
+    this.maxPrice = 0,
   });
 
   final double suggested;
@@ -339,6 +343,24 @@ class PriceEditor extends StatelessWidget {
   final List<double> quickPicks;
   final ValueChanged<double> onChanged;
   final double minFare;
+
+  /// The admin's negotiation window around [suggested] (migration 0072). Both
+  /// zero means "no window known": the field behaves as it always did and the
+  /// database is the only thing that clamps.
+  final double minPrice;
+  final double maxPrice;
+
+  bool get _bounded => minPrice > 0 && maxPrice > minPrice;
+
+  String? _helper(BuildContext context) {
+    if (_bounded) {
+      return context.l10n.t('negotiationRange', <String, Object?>{
+        'min': _fmt(minPrice),
+        'max': _fmt(maxPrice),
+      });
+    }
+    return minFare > 0 ? 'الحد الأدنى ${_fmt(minFare)} ج.م' : null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -376,7 +398,7 @@ class PriceEditor extends StatelessWidget {
           style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.primaryDark),
           decoration: InputDecoration(
             suffixText: 'ج.م',
-            helperText: minFare > 0 ? 'الحد الأدنى ${_fmt(minFare)} ج.م' : null,
+            helperText: _helper(context),
           ),
           onChanged: (String text) {
             final double? parsed = double.tryParse(text.replaceAll(',', ''));
@@ -387,8 +409,11 @@ class PriceEditor extends StatelessWidget {
         Wrap(
           spacing: AppSpacing.xs,
           runSpacing: AppSpacing.xs,
-          children: quickPicks
-              .map(
+                     children: quickPicks
+              // A quick chip outside the admin's window would only be clamped
+              // on the way to the database, so it is not offered at all.
+              .where((double price) => !_bounded || (price >= minPrice && price <= maxPrice))
+               .map(
                 (double price) => ActionChip(
                   label: Text('${_fmt(price)} ج.م'),
                   onPressed: () => onChanged(price),

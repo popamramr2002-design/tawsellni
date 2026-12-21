@@ -1,14 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/app_providers.dart';
-import '../../../core/network/supabase_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../wallet/domain/entities/wallet_models.dart';
 import '../../wallet/domain/payment_gateway.dart';
 import '../domain/entities/ride_request.dart';
 import '../domain/entities/service_type.dart';
-import '../domain/pricing_engine.dart';
 import '../presentation/providers/order_providers.dart';
+import 'negotiation_settings.dart';
 
 /// The single place an order is turned into a paid request.
 ///
@@ -35,20 +34,23 @@ class OrderSubmission {
 
     final double km = distanceKm ?? draft.distanceKm;
     final double minutes = durationMin ?? draft.durationMin;
-    final FareEstimate fare =
-        draft.estimateFor(service, distanceKm: km, durationMin: minutes) ??
-            const PricingEngine().estimate(
-              service: service,
-              distanceKm: km,
-              durationMin: minutes,
-            );
-    final double price = draft.riderPrice ?? fare.suggested;
-    final bool demo = ref.read(demoModeProvider);
-    if (price < service.minFare) {
-      throw AppException(
-        'السعر أقل من الحد الأدنى لهذه الخدمة (${service.minFare.toStringAsFixed(0)} ج.م).',
-      );
-    }
+    final double catalogue = await ref.read(ordersRepositoryProvider).quoteFare(
+          service: service,
+          distanceKm: km,
+          durationMin: minutes,
+          mode: draft.mode,
+          extraStops: draft.stops.length,
+          variant: draft.variant,
+          hourlyRate: draft.hourlyRate,
+        );
+
+    // The rider may move the fare, but only inside the window the admin set
+    // (migration 0072). The database clamps the same way; doing it here too
+    // keeps the amount charged equal to the amount stored.
+    final double price = NegotiationSettings.clamp(
+      draft.riderPrice ?? catalogue,
+      catalogue,
+    );
 
     final PaymentMethod method = PaymentMethodX.fromName(draft.paymentMethod);
 
@@ -75,11 +77,10 @@ class OrderSubmission {
           notes: draft.notes.trim().isEmpty ? null : draft.notes.trim(),
           distanceKm: km,
           durationMin: minutes,
-          // The server (trigger trg_requests_price) is the only writer of the
-          // fare in production, so the client no longer sends one. Demo mode
-          // keeps the local estimate so preview orders still show a price.
-          suggestedPrice: demo ? fare.suggested : 0,
-          riderPrice: demo ? price : 0,
+          // The catalogue fare is informational; the database recomputes it and
+          // stores the clamped rider price (see RideRequest.toInsert).
+          suggestedPrice: catalogue,
+          riderPrice: price,
           variant: draft.variant,
           scheduledAt: draft.scheduledAt,
           paymentMethod: method.name,

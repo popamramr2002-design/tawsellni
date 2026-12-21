@@ -10,6 +10,7 @@ import '../../market/domain/entities/market_models.dart';
 import '../domain/entities/offer_and_trip.dart';
 import '../domain/entities/ride_request.dart';
 import '../domain/entities/service_type.dart';
+import '../domain/pricing_engine.dart';
 
 /// Requests, offers, trips and live locations. Rider and captain methods share one
 /// repository because they operate on the same aggregates.
@@ -101,6 +102,56 @@ class OrdersRepository {
       return parsed.isEmpty ? ServiceType.fallback : parsed;
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل أنواع الخدمة.');
+    }
+  }
+
+  /// The server's fare for one trip (migration 0070, `request_fare`).
+  ///
+  /// This is the same function the insert trigger calls, so the amount charged
+  /// before the request exists and the price stored on it are one number. Demo
+  /// mode keeps the local [PricingEngine] so the demo store still works offline;
+  /// `hourlyRate` is only used there — the database resolves the admin's
+  /// per-vehicle rate itself from `app_settings.vehicle_options`.
+  Future<double> quoteFare({
+    required ServiceType service,
+    required double distanceKm,
+    required double durationMin,
+    TripMode mode = TripMode.oneWay,
+    int extraStops = 0,
+    String? variant,
+    double hourlyRate = 0,
+  }) async {
+    if (_demo) {
+      return const PricingEngine()
+          .estimate(
+            service: service,
+            distanceKm: distanceKm,
+            durationMin: durationMin,
+            roundTrip: mode == TripMode.roundTrip,
+            extraStops: extraStops,
+            multiDestination: mode == TripMode.multiStop || extraStops > 0,
+            hourlyRate: hourlyRate,
+          )
+          .suggested;
+    }
+    try {
+      final dynamic result = await _db.rpc(
+        'request_fare',
+        params: <String, dynamic>{
+          'p_service': service.id,
+          'p_distance_km': distanceKm,
+          'p_duration_min': durationMin,
+          'p_trip_mode': mode.apiValue,
+          'p_extra_stops': extraStops,
+          'p_variant': variant,
+        },
+      );
+      final double price = result is num ? result.toDouble() : double.tryParse('$result') ?? 0;
+      if (price > 0) return price;
+      throw AppException.backend('empty_quote');
+    } catch (error) {
+      if (error is AppException) rethrow;
+      throw AppException.backend(error);
     }
   }
 

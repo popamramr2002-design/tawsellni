@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/di/app_providers.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/services/directions_service.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
@@ -12,6 +13,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/map_canvas.dart';
 import '../../wallet/domain/payment_gateway.dart';
+import '../data/negotiation_settings.dart';
 import '../data/order_submission.dart';
 import '../data/vehicle_details.dart';
 import '../domain/entities/ride_request.dart';
@@ -292,19 +294,42 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
             ),
           ],
           AppSpacing.h16,
-          AppCard(
-            child: PriceEditor(
-              suggested: fare.suggested,
-              value: price,
-              minFare: service.minFare,
-              quickPicks: quickPicks,
-              onChanged: (double value) {
-                if (value >= service.minFare) {
+          // With negotiation off the rider cannot name a price at all: the
+          // field is replaced by the fare itself (migration 0072 forces the
+          // same value on the server).
+          if (NegotiationSettings.enabled)
+            AppCard(
+              child: PriceEditor(
+                suggested: fare.suggested,
+                value: price,
+                minFare: service.minFare,
+                minPrice: NegotiationSettings.minPriceFor(fare.suggested),
+                maxPrice: NegotiationSettings.maxPriceFor(fare.suggested),
+                quickPicks: quickPicks,
+                onChanged: (double value) {
                   ref.read(orderDraftProvider.notifier).setPrice(value);
-                }
-              },
+                },
+              ),
+            )
+          else
+            AppCard(
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.primary),
+                  AppSpacing.w8,
+                  Expanded(
+                    child: Text(
+                      context.l10n.t('negotiationOffNote'),
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+                  Text(
+                    Money.format(fare.suggested),
+                    style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primaryDark),
+                  ),
+                ],
+              ),
             ),
-          ),
           if (price < service.minFare) ...<Widget>[
             AppSpacing.h8,
             Text(

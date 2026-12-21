@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -13,6 +14,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/map_canvas.dart';
 import '../../../core/services/location_service.dart' show distanceBetween;
+import '../../rider_orders/data/negotiation_settings.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../features/rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../../rider_orders/domain/entities/ride_request.dart';
@@ -34,11 +36,18 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
   bool _busy = false;
 
   Future<void> _bid(RideRequest request) async {
+    // Bounds come from the catalogue fare, not from the rider's own price: the
+    // admin's window is a percentage of what the trip costs (migration 0072).
+    final double catalogue =
+        request.suggestedPrice > 0 ? request.suggestedPrice : request.offeredPrice;
     final double? price = await showModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (BuildContext context) => _BidSheet(suggested: request.offeredPrice),
+      builder: (BuildContext context) => _BidSheet(
+        catalogue: catalogue,
+        riderPrice: request.offeredPrice,
+      ),
     );
     if (price == null) return;
     setState(() => _busy = true);
@@ -233,12 +242,15 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                         AppSpacing.h12,
                         _OfferBreakdown(request: r),
                         AppSpacing.h12,
-                        OutlinedButton.icon(
-                          onPressed: _busy ? null : () => _bid(r),
-                          icon: const Icon(Icons.gavel_rounded, size: 18),
-                          label: const Text('قدّم تسعيرتك'),
-                        ),
-                        AppSpacing.h8,
+                        // Negotiation off → accept or leave; no bid action.
+                        if (NegotiationSettings.enabled) ...<Widget>[
+                          OutlinedButton.icon(
+                            onPressed: _busy ? null : () => _bid(r),
+                            icon: const Icon(Icons.gavel_rounded, size: 18),
+                            label: const Text('قدّم تسعيرتك'),
+                          ),
+                          AppSpacing.h8,
+                        ],
                       ],
                     ),
                   ),
@@ -299,16 +311,29 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
 }
 
 class _BidSheet extends StatefulWidget {
-  const _BidSheet({required this.suggested});
+  const _BidSheet({required this.catalogue, required this.riderPrice});
 
-  final double suggested;
+  /// The catalogue fare the admin's window is a percentage of.
+  final double catalogue;
+
+  /// What the rider asked for; the sheet opens there.
+  final double riderPrice;
 
   @override
   State<_BidSheet> createState() => _BidSheetState();
 }
 
 class _BidSheetState extends State<_BidSheet> {
-  late double _price = widget.suggested;
+  late final double _min = NegotiationSettings.minPriceFor(widget.catalogue);
+  late final double _max = NegotiationSettings.maxPriceFor(widget.catalogue);
+  late double _price = NegotiationSettings.clamp(widget.riderPrice, widget.catalogue);
+
+  /// A window of one value has nothing to slide; the server pins it anyway.
+  bool get _slidable => _max > _min;
+
+  void _set(double value) => setState(
+        () => _price = value.clamp(_min, _max).toDouble(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -324,9 +349,17 @@ class _BidSheetState extends State<_BidSheet> {
             children: <Widget>[
               Text('قدّم تسعيرتك', style: theme.textTheme.titleLarge),
               AppSpacing.h8,
-              Text(
-                'سعر الراكب ${Money.format(widget.suggested)} — اقترح السعر اللي يناسبك.',
+                             Text(
+                'سعر الراكب ${Money.format(widget.riderPrice)} — اقترح السعر اللي يناسبك.',
                 style: theme.textTheme.bodySmall,
+              ),
+              AppSpacing.h4,
+              Text(
+                context.l10n.t('negotiationRange', <String, Object?>{
+                  'min': Money.format(_min, withCurrency: false),
+                  'max': Money.format(_max, withCurrency: false),
+                }),
+                style: theme.textTheme.labelSmall,
               ),
               AppSpacing.h16,
               Text(
@@ -334,15 +367,16 @@ class _BidSheetState extends State<_BidSheet> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.displaySmall?.copyWith(color: AppColors.primaryDark),
               ),
-              Slider(
-                value: _price.clamp(widget.suggested * 0.6, widget.suggested * 1.6),
-                min: widget.suggested * 0.6,
-                max: widget.suggested * 1.6,
-                divisions: 20,
-                label: Money.format(_price, withCurrency: false),
-                onChanged: (double value) =>
-                    setState(() => _price = double.parse(value.toStringAsFixed(0))),
-              ),
+              if (_slidable)
+                Slider(
+                  value: _price,
+                  min: _min,
+                  max: _max,
+                  divisions: 20,
+                  label: Money.format(_price, withCurrency: false),
+                  onChanged: (double value) =>
+                      _set(double.parse(value.toStringAsFixed(0))),
+                ),
               Wrap(
                 spacing: AppSpacing.xs,
                 children: <double>[-5, 0, 5, 10]
@@ -351,7 +385,7 @@ class _BidSheetState extends State<_BidSheet> {
                         label: Text(
                           delta == 0 ? 'نفس السعر' : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(0)} ج.م',
                         ),
-                        onPressed: () => setState(() => _price = widget.suggested + delta),
+                        onPressed: () => _set(widget.riderPrice + delta),
                       ),
                     )
                     .toList(),
