@@ -110,9 +110,21 @@ class AddStudentController extends Notifier<AddStudentState> {
     }
     state = const AddStudentState(submitting: true);
     try {
-      final Student student =
-          await ref.read(schoolRepositoryForProvider(false)).addStudent(draft);
+      final SchoolRepository repository = ref.read(schoolRepositoryForProvider(false));
+      StudentDraft effective = draft;
+      if (draft.lineId == null || draft.lineId!.isEmpty) {
+        final user = ref.read(currentUserProvider);
+        final SchoolSubscription seat = await repository.requestSeat(
+          draft,
+          guardianName: user?.name ?? 'ولي الأمر',
+          guardianPhone: user?.phone ?? '',
+        );
+        effective = draft.copyWith(lineId: seat.id);
+      }
+      final Student student = await repository.addStudent(effective);
       ref.invalidate(studentsProvider);
+      ref.invalidate(mySchoolSubscriptionsProvider);
+      ref.invalidate(availableSchoolLinesProvider);
       state = const AddStudentState();
       return student;
     } catch (error) {

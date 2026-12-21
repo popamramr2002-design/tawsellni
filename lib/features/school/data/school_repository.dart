@@ -88,6 +88,84 @@ class SchoolRepository {
     }
   }
 
+  /// Creates a pending seat request for a child registered by a guardian.
+  /// The captain sees it in `availableLines()` and accepts it directly.
+  Future<SchoolSubscription> requestSeat(
+    StudentDraft draft, {
+    required String guardianName,
+    required String guardianPhone,
+  }) async {
+    final double distanceKm;
+    if (_demo) {
+      distanceKm = 0;
+    } else {
+      try {
+        final Map<String, dynamic>? row = await _client!
+            .from('schools')
+            .select(_schoolColumns)
+            .eq('id', draft.schoolId)
+            .maybeSingle();
+        if (row == null) throw const AppException('المدرسة غير موجودة.');
+        final School school = School.fromMap(Json.map(row));
+        distanceKm = schoolDistanceKm(
+          fromLat: draft.pickupLat,
+          fromLng: draft.pickupLng,
+          toLat: school.lat,
+          toLng: school.lng,
+        );
+      } catch (error) {
+        if (error is AppException) rethrow;
+        throw AppException.backend(error, message: 'تعذّر تجهيز طلب المقعد.');
+      }
+    }
+    final SchoolQuote quote = SchoolPricing.quote(
+      distanceKm: distanceKm,
+      vehicle: SchoolVehicle.van,
+      daysPerWeek: schoolWeekdays.length,
+      roundTrip: true,
+    );
+    final SchoolSubscription request = SchoolSubscription(
+      id: 'pending-${DateTime.now().microsecondsSinceEpoch}',
+      guardianId: _uid,
+      guardianName: guardianName,
+      guardianPhone: guardianPhone,
+      childName: draft.name.trim(),
+      childGrade: draft.grade.trim(),
+      schoolId: draft.schoolId,
+      schoolName: draft.schoolName,
+      schoolArea: '',
+      pickupAddress: draft.pickupAddress,
+      pickupLat: draft.pickupLat,
+      pickupLng: draft.pickupLng,
+      distanceKm: distanceKm,
+      vehicle: SchoolVehicle.van,
+      days: schoolWeekdays,
+      morningTime: '06:45',
+      returnTime: '14:30',
+      roundTrip: true,
+      monthlyPrice: quote.monthly,
+      startsOn: DateTime.now().add(const Duration(days: 1)),
+      createdAt: DateTime.now(),
+      status: SchoolSubscriptionStatus.pending,
+      notes: 'طلب مقعد تلقائي عند تسجيل الطالب',
+    );
+    if (_demo) {
+      return DemoStore.instance.addSchoolSubscription(request);
+    }
+    try {
+      final Map<String, dynamic> row = Json.map(
+        await _client!
+            .from('school_subscriptions')
+            .insert(request.toInsert())
+            .select(_subscriptionColumns)
+            .single(),
+      );
+      return SchoolSubscription.fromMap(row);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرسال طلب المقعد للمدرسة.');
+    }
+  }
+
   /// Lines a captain can claim: waiting for a captain and still live.
   Future<List<SchoolSubscription>> availableLines() async {
     if (_demo) return DemoStore.instance.availableSchoolLines();

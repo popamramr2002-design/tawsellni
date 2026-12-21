@@ -30,7 +30,8 @@ class CaptainRepository {
   static const String _walletColumns = 'balance';
   static const String _userColumns = 'id, name, phone, photo_url, rating';
   static const String _vehicleColumns =
-      'id, type, brand, model, plate, color, year, chassis, motor, verified';
+      'id, type, brand, model, plate, color, year, chassis, motor, verified, '
+      'is_active, reject_reason, created_at';
   static const String _requestColumns =
       'id, rider_id, service_type_id, variant, pickup_lat, pickup_lng, pickup_address, '
       'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
@@ -45,7 +46,8 @@ class CaptainRepository {
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '
       'captain_rating, rider_rating, cancel_reason, created_at, updated_at';
   static const String _captainProfileColumns =
-      'user_id, trips_count, complaints_count, experience_years, active, docs_verified, blocked_until';
+      'user_id, trips_count, complaints_count, experience_years, active, docs_verified, '
+      'blocked_until, school_service_enabled';
 
   /// Demo-only PIN gate state. Static so it survives the repository being
   /// rebuilt (every provider read creates a new instance), which is what makes
@@ -87,7 +89,11 @@ class CaptainRepository {
           .inFilter('status', <String>['searching', 'offered'])
           .order('created_at', ascending: false)
           .limit(30);
-      return rows.map((dynamic row) => RideRequest.fromMap(Json.map(row))).toList();
+      final String? vehicleType = await _activeVehicleType();
+      return rows
+          .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
+          .where((RideRequest request) => _matchesVehicle(request, vehicleType))
+          .toList();
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل الطلبات القريبة.');
     }
@@ -151,7 +157,46 @@ class CaptainRepository {
         .gte('scheduled_at', from)
         .lte('scheduled_at', to)
         .order('scheduled_at');
-    return rows.map((dynamic row) => RideRequest.fromMap(Json.map(row))).toList();
+    final String? vehicleType = await _activeVehicleType();
+    return rows
+        .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
+        .where((RideRequest request) => _matchesVehicle(request, vehicleType))
+        .toList();
+  }
+
+  /// Only requests that suit the vehicle chosen for work. Two-wheel vehicles
+  /// see motorcycle rides; cars/vans see everything else. No active vehicle
+  /// means the captain has not gone online yet, so nothing is hidden.
+  Future<String?> _activeVehicleType() async {
+    if (_demo) return null;
+    final List<dynamic> rows = await _db
+        .from('vehicles')
+        .select('type')
+        .eq('captain_id', _uid)
+        .eq('is_active', true)
+        .eq('verified', true)
+        .limit(1);
+    return rows.isEmpty ? null : Json.str(Json.map(rows.first)['type']);
+  }
+
+  bool _matchesVehicle(RideRequest request, String? vehicleType) {
+    if (vehicleType == null || vehicleType.isEmpty) return true;
+    final String text = '${request.serviceName} ${request.variant ?? ''}';
+    final bool twoWheelRequest = text.contains('موتوسيكل') ||
+        text.contains('سكوتر') ||
+        text.contains('دراجة');
+    final bool twoWheel =
+        vehicleType == 'scooter' || vehicleType == 'tricycle' || vehicleType == 'fine';
+    return twoWheel ? twoWheelRequest : !twoWheelRequest;
+  }
+
+  Future<void> setSchoolServiceEnabled(bool enabled) async {
+    if (_demo) return;
+    try {
+      await _db.rpc('set_school_service', params: <String, dynamic>{'p_enabled': enabled});
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر تحديث خدمة المدارس.');
+    }
   }
 
   // ---------- availability ----------
@@ -180,16 +225,17 @@ class CaptainRepository {
         return CaptainProfile(userId: _uid, name: '');
       }
       // `vehicles.captain_id` references `users`, not `captain_profiles`, so
-      // PostgREST cannot embed the vehicle from this row (PGRST200); read it
-      // with its own query so `CaptainProfile.fromMap` still gets its list.
-      final Map<String, dynamic>? vehicle = await _db
+      // PostgREST cannot embed the vehicles from this row (PGRST200); read them
+      // with their own query. The active one is ordered first.
+      final List<dynamic> vehicles = await _db
           .from('vehicles')
           .select(_vehicleColumns)
           .eq('captain_id', _uid)
-          .maybeSingle();
+          .order('is_active', ascending: false)
+          .order('created_at');
       return CaptainProfile.fromMap(<String, dynamic>{
         ...row,
-        if (vehicle != null) 'vehicles': <Map<String, dynamic>>[vehicle],
+        'vehicles': vehicles,
       });
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل ملف الكابتن.');

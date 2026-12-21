@@ -30,7 +30,8 @@ class DocumentsRepository {
   static const String _documentColumns =
       'id, type, side, file_url, number, status, reject_reason, expires_at, created_at';
   static const String _vehicleColumns =
-      'id, type, brand, model, plate, color, year, chassis, motor, verified';
+      'id, type, brand, model, plate, color, year, chassis, motor, verified, '
+      'is_active, reject_reason';
 
   static const int maxBytes = 5 * 1024 * 1024;
 
@@ -263,13 +264,32 @@ class DocumentsRepository {
 
   // ---------- vehicle ----------
   Future<VehicleInfo?> vehicle() async {
-    if (_demo) return DemoStore.instance.captain.vehicle;
-    final Map<String, dynamic>? row = await _db
+    final List<VehicleInfo> all = await vehicles();
+    return all.isEmpty ? null : all.first;
+  }
+
+  /// Every registered vehicle, the active one first.
+  Future<List<VehicleInfo>> vehicles() async {
+    if (_demo) {
+      final VehicleInfo? vehicle = DemoStore.instance.captain.vehicle;
+      return vehicle == null ? <VehicleInfo>[] : <VehicleInfo>[vehicle];
+    }
+    final List<dynamic> rows = await _db
         .from('vehicles')
         .select(_vehicleColumns)
         .eq('captain_id', _uid)
-        .maybeSingle();
-    return row == null ? null : VehicleInfo.fromMap(row);
+        .order('is_active', ascending: false)
+        .order('created_at', ascending: true);
+    return rows.map((dynamic row) => VehicleInfo.fromMap(Json.map(row))).toList(growable: false);
+  }
+
+  Future<void> setActiveVehicle(String vehicleId) async {
+    if (_demo) return;
+    try {
+      await _db.rpc('set_active_vehicle', params: <String, dynamic>{'p_vehicle': vehicleId});
+    } catch (error) {
+      throw AppException.backend(error, message: 'اعتمد المركبة أولًا ثم فعّلها للعمل.');
+    }
   }
 
   /// Sends the captain's gender + national ID paths for admin review.
@@ -292,13 +312,47 @@ class DocumentsRepository {
     }
   }
 
-  Future<void> saveVehicle(Map<String, dynamic> payload) async {
+  /// Saves one vehicle. Without [vehicleId] the first existing vehicle is
+  /// updated (onboarding), unless [create] asks for a new row.
+  Future<void> saveVehicle(
+    Map<String, dynamic> payload, {
+    String? vehicleId,
+    bool create = false,
+  }) async {
     if (_demo) return;
     try {
-      await _db.from('vehicles').upsert(<String, dynamic>{
+      final Map<String, dynamic> data = <String, dynamic>{
         ...payload,
         'captain_id': _uid,
-      }, onConflict: 'captain_id');
+        'verified': false,
+        'reject_reason': null,
+      };
+      if (vehicleId != null && vehicleId.isNotEmpty) {
+        await _db.from('vehicles').update(data).eq('id', vehicleId).eq('captain_id', _uid);
+        return;
+      }
+      if (!create) {
+        final Map<String, dynamic>? existing = await _db
+            .from('vehicles')
+            .select('id')
+            .eq('captain_id', _uid)
+            .order('created_at')
+            .limit(1)
+            .maybeSingle();
+        if (existing != null) {
+          await _db
+              .from('vehicles')
+              .update(data)
+              .eq('id', Json.str(existing['id']))
+              .eq('captain_id', _uid);
+          return;
+        }
+      }
+      final bool hasActive = (await vehicles()).any((VehicleInfo v) => v.isActive);
+      await _db.from('vehicles').insert(<String, dynamic>{
+        ...data,
+        'is_active': !hasActive,
+      });
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر حفظ بيانات المركبة.');
     }

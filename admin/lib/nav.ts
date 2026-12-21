@@ -63,6 +63,12 @@ export const NAV: NavGroup[] = [
         icon: 'users',
         keywords: 'users captains riders parents docs documents gender verification مستخدمين كباتن وثائق توثيق جنس ركاب أولياء',
       },
+      {
+        href: '/vehicles/review',
+        label: 'مراجعة مركبات الكباتن',
+        icon: 'box',
+        keywords: 'vehicles review مركبات مراجعة اعتماد رفض كابتن مندوب توصيل',
+      },
     ],
   },
   {

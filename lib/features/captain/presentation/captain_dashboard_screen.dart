@@ -17,6 +17,7 @@ import '../../wallet/domain/entities/wallet_models.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
+import 'widgets/active_vehicle_gate.dart';
 import 'widgets/captain_widgets.dart';
 
 /// Captain dashboard: who you are, are you online, what is waiting, and what you
@@ -42,6 +43,8 @@ class _CaptainDashboardScreenState extends ConsumerState<CaptainDashboardScreen>
   Future<void> _toggle(bool value) async {
     setState(() => _toggling = true);
     try {
+      if (value && !await ensureActiveVehicle(context, ref)) return;
+      if (!mounted) return;
       await ref.read(captainAvailabilityProvider.notifier).toggle(value);
       ref.invalidate(captainProfileProvider);
       if (mounted) {

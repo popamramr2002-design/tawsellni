@@ -8,6 +8,7 @@ import 'package:tawsellni/core/errors/app_exception.dart';
 import 'package:tawsellni/core/l10n/app_ar_strings.dart';
 import 'package:tawsellni/core/l10n/app_localizations.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
+import 'package:tawsellni/features/captain/domain/entities/captain_models.dart';
 import 'package:tawsellni/features/captain/domain/entities/captain_stats.dart';
 import 'package:tawsellni/features/captain/presentation/providers/captain_providers.dart';
 import 'package:tawsellni/features/rider_orders/data/orders_repository.dart';
@@ -42,6 +43,8 @@ ProviderContainer captainDrawerContainer({
   Trip? activeTrip,
   List<Trip> completed = const <Trip>[],
   List<SchoolSubscription> schoolRuns = const <SchoolSubscription>[],
+  List<SchoolSubscription> availableSchoolLines = const <SchoolSubscription>[],
+  CaptainProfile? captainProfile,
   List<AppNotification> notifications = const <AppNotification>[],
   WalletSummary? summary,
   List<WalletTransaction> transactions = const <WalletTransaction>[],
@@ -52,6 +55,9 @@ ProviderContainer captainDrawerContainer({
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       captainRepositoryProvider.overrideWithValue(demoCaptainRepository()),
+      captainProfileProvider.overrideWith(
+        (Ref ref) async => captainProfile ?? DemoStore.instance.captain,
+      ),
       documentsRepositoryProvider.overrideWithValue(demoDocumentsRepository()),
       walletRepositoryProvider.overrideWithValue(demoCaptainWallet()),
       walletRepositoryFamilyProvider.overrideWith((Ref ref, bool captain) => demoCaptainWallet()),
@@ -76,6 +82,7 @@ ProviderContainer captainDrawerContainer({
       activeTripProvider.overrideWith((Ref ref) async => activeTrip),
       completedTripsProvider.overrideWith((Ref ref) async => completed),
       captainSchoolRunsProvider.overrideWith((Ref ref) async => schoolRuns),
+      availableSchoolLinesProvider.overrideWith((Ref ref) async => availableSchoolLines),
       notificationsProvider.overrideWith((Ref ref) async => notifications),
       walletSummaryForProvider.overrideWith(
         (Ref ref, bool captain) async =>

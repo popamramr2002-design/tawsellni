@@ -149,6 +149,14 @@ class MoreScreen extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: <Widget>[
+                if (!captain && (user?.hasRole(UserRole.deliveryAgent) ?? false))
+                  _tile(
+                    theme,
+                    Icons.directions_bike_rounded,
+                    'مركبات التوصيل',
+                    'أضف مركبة واختر المركبة النشطة للعمل',
+                    () => context.push(AppRoutes.captainVehicle),
+                  ),
                 if (captain) ...<Widget>[
                   _tile(
                     theme,

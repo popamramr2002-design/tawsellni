@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -116,6 +117,34 @@ class CaptainProfileScreen extends ConsumerWidget {
                         children: <Widget>[
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
+                            value: profile.schoolServiceEnabled,
+                            onChanged: (bool value) async {
+                              try {
+                                await ref
+                                    .read(captainRepositoryProvider)
+                                    .setSchoolServiceEnabled(value);
+                                ref.invalidate(captainProfileProvider);
+                                if (context.mounted) {
+                                  showAppSnack(
+                                    context,
+                                    value
+                                        ? 'تم تفعيل خدمة النقل المدرسي'
+                                        : 'تم إيقاف خدمة النقل المدرسي',
+                                  );
+                                }
+                              } catch (error) {
+                                if (context.mounted) {
+                                  showAppSnack(context, AppErrors.message(error), error: true);
+                                }
+                              }
+                            },
+                            secondary: Icon(Icons.school_outlined, color: AppColors.primary),
+                            title: const Text('خدمة النقل المدرسي'),
+                            subtitle: const Text('عند تفعيلها تظهر طلبات المدارس في القائمة'),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
                             value: mode == ThemeMode.dark,
                             onChanged: (bool value) {
                               AppColors.setDark(value);
@@ -174,33 +203,53 @@ class CaptainProfileScreen extends ConsumerWidget {
   }
 
   void _vehiclesSheet(BuildContext context, CaptainProfile profile) {
-    final VehicleInfo? vehicle = profile.vehicle;
+    final List<VehicleInfo> vehicles = profile.vehicles;
     _showSheet(
       context,
       title: 'المركبات المسجلة',
-      child: vehicle == null
+      child: vehicles.isEmpty
           ? const Text('لم تسجّل مركبة بعد.')
           : Column(
               children: <Widget>[
-                InfoRow(label: 'النوع', value: vehicle.typeLabel, icon: Icons.directions_car_rounded),
-                InfoRow(label: 'الماركة', value: vehicle.brand, icon: Icons.badge_outlined),
-                InfoRow(label: 'الموديل', value: vehicle.model, icon: Icons.calendar_today_outlined),
-                InfoRow(label: 'اللوحة', value: vehicle.plate, icon: Icons.pin_outlined),
-                InfoRow(label: 'اللون', value: vehicle.color, icon: Icons.palette_outlined),
-                InfoRow(label: 'سنة الإنتاج', value: vehicle.year?.toString() ?? '—', icon: Icons.date_range_rounded),
-                InfoRow(
-                  label: 'الحالة',
-                  value: vehicle.verified ? 'موثقة' : 'بانتظار التوثيق',
-                  icon: Icons.verified_rounded,
-                  valueColor: vehicle.verified ? AppColors.accent : AppColors.warning,
-                ),
+                for (final VehicleInfo vehicle in vehicles)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          vehicle.type == 'scooter'
+                              ? Icons.two_wheeler_rounded
+                              : Icons.directions_car_rounded,
+                          color: vehicle.isActive ? AppColors.accent : AppColors.primary,
+                        ),
+                        AppSpacing.w8,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(vehicle.summary, style: const TextStyle(fontSize: 13)),
+                              Text(
+                                vehicle.isActive
+                                    ? 'نشطة للعمل'
+                                    : (vehicle.verified ? 'معتمدة' : 'قيد المراجعة'),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: vehicle.isActive ? AppColors.accent : AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 AppSpacing.h8,
                 OutlinedButton(
                   onPressed: () {
                     Navigator.of(context).pop();
-                    context.push(AppRoutes.onboarding);
+                    context.push(AppRoutes.captainVehicle);
                   },
-                  child: const Text('تعديل بيانات المركبة'),
+                  child: const Text('إدارة المركبات وإضافة مركبة'),
                 ),
               ],
             ),

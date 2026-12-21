@@ -59,6 +59,8 @@ class CaptainProfile {
     this.blockedUntil,
     this.level,
     this.vehicle,
+    this.vehicles = const <VehicleInfo>[],
+    this.schoolServiceEnabled = false,
   });
 
   final String userId;
@@ -73,7 +75,15 @@ class CaptainProfile {
   final bool docsVerified;
   final DateTime? blockedUntil;
   final CaptainLevel? level;
+
+  /// The active vehicle (or the first one when none is active yet).
   final VehicleInfo? vehicle;
+
+  /// Every vehicle the captain registered, active one first.
+  final List<VehicleInfo> vehicles;
+
+  /// Captain opted in to the school-transport service.
+  final bool schoolServiceEnabled;
 
   bool get isBlocked => blockedUntil != null && blockedUntil!.isAfter(DateTime.now());
   String get levelName => level?.name ?? 'مبتدئ';
@@ -95,7 +105,16 @@ class CaptainProfile {
       docsVerified: Json.boolean(map['docs_verified']),
       blockedUntil: Json.dateOrNull(map['blocked_until']),
       level: level.isEmpty ? null : CaptainLevel.fromMap(level),
-      vehicle: vehicles.isEmpty ? null : VehicleInfo.fromMap(vehicles.first),
+      vehicles: vehicles.map(VehicleInfo.fromMap).toList(growable: false),
+      vehicle: vehicles.isEmpty
+          ? null
+          : VehicleInfo.fromMap(
+              vehicles.firstWhere(
+                (Map<String, dynamic> v) => Json.boolean(v['is_active']),
+                orElse: () => vehicles.first,
+              ),
+            ),
+      schoolServiceEnabled: Json.boolean(map['school_service_enabled']),
     );
   }
 
@@ -114,6 +133,8 @@ class VehicleInfo {
     this.chassis = '',
     this.motor = '',
     this.verified = false,
+    this.isActive = false,
+    this.rejectReason,
   });
 
   final String id;
@@ -126,6 +147,10 @@ class VehicleInfo {
   final String chassis;
   final String motor;
   final bool verified;
+  final bool isActive;
+
+  /// Why the admin rejected this vehicle; null when pending or approved.
+  final String? rejectReason;
 
   static const Map<String, String> typeLabels = <String, String>{
     'private': 'ملاكي',
@@ -151,6 +176,8 @@ class VehicleInfo {
         chassis: Json.str(map['chassis']),
         motor: Json.str(map['motor']),
         verified: Json.boolean(map['verified']),
+        isActive: Json.boolean(map['is_active']),
+        rejectReason: Json.strOrNull(map['reject_reason']),
       );
 }
 

@@ -140,7 +140,25 @@ class UnverifiedVehicleRepository extends DocumentsRepository {
       );
 
   @override
-  Future<void> saveVehicle(Map<String, dynamic> payload) async {
+  Future<List<VehicleInfo>> vehicles() async => <VehicleInfo>[
+        const VehicleInfo(
+          id: 'v-test',
+          type: 'private',
+          brand: 'تويوتا',
+          model: 'كورولا',
+          plate: 'أ ب ج 123',
+          color: 'أبيض',
+          year: 2021,
+          verified: false,
+        ),
+      ];
+
+  @override
+  Future<void> saveVehicle(
+    Map<String, dynamic> payload, {
+    String? vehicleId,
+    bool create = false,
+  }) async {
     saved.add(payload);
   }
 }

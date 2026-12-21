@@ -23,8 +23,17 @@ type Seat = {
   monthly_price: number;
   payment_method: string;
   status: SeatStatus;
+  captain_id: string | null;
   captain_name: string | null;
+  captain_phone: string | null;
   created_at: string;
+};
+
+type CaptainOption = {
+  id: string;
+  name: string;
+  phone: string | null;
+  vehicleTypes: string[];
 };
 
 type SchoolRow = {
@@ -60,6 +69,7 @@ const statusTone = (status: SeatStatus): 'ok' | 'warn' | 'danger' =>
 export default function SchoolsPage() {
   const [seats, setSeats] = useState<Seat[]>([]);
   const [schools, setSchools] = useState<SchoolRow[]>([]);
+  const [captains, setCaptains] = useState<CaptainOption[]>([]);
   const [filter, setFilter] = useState<'all' | SeatStatus>('all');
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -69,14 +79,16 @@ export default function SchoolsPage() {
     const sb = getSupabase();
     if (!sb) return;
     setLoading(true);
-    const [seatRows, schoolRows] = await Promise.all([
+    const [seatRows, schoolRows, captainRows, vehicleRows] = await Promise.all([
       sb
         .from('school_subscriptions')
         .select(
-          'id, guardian_name, guardian_phone, child_name, child_grade, school_name, school_area, distance_km, vehicle, days, morning_time, return_time, round_trip, monthly_price, payment_method, status, captain_name, created_at',
+          'id, guardian_name, guardian_phone, child_name, child_grade, school_name, school_area, distance_km, vehicle, days, morning_time, return_time, round_trip, monthly_price, payment_method, status, captain_id, captain_name, captain_phone, created_at',
         )
         .order('created_at', { ascending: false }),
       sb.from('schools').select('id, name, area, stages, active').order('name'),
+      sb.from('users').select('id, name, phone, role').eq('role', 'captain').order('name'),
+      sb.from('vehicles').select('captain_id, type, verified').eq('verified', true),
     ]);
     if (seatRows.error) {
       setMessage({
@@ -87,6 +99,22 @@ export default function SchoolsPage() {
       setSeats((seatRows.data ?? []) as Seat[]);
     }
     if (!schoolRows.error) setSchools((schoolRows.data ?? []) as SchoolRow[]);
+    const typesByCaptain = new Map<string, string[]>();
+    for (const vehicle of (vehicleRows.data ?? []) as { captain_id: string; type: string | null }[]) {
+      const types = typesByCaptain.get(vehicle.captain_id) ?? [];
+      if (vehicle.type && !types.includes(vehicle.type)) types.push(vehicle.type);
+      typesByCaptain.set(vehicle.captain_id, types);
+    }
+    setCaptains(
+      ((captainRows.data ?? []) as { id: string; name: string | null; phone: string | null }[]).map(
+        (captain) => ({
+          id: captain.id,
+          name: captain.name ?? 'كابتن',
+          phone: captain.phone,
+          vehicleTypes: typesByCaptain.get(captain.id) ?? [],
+        }),
+      ),
+    );
     setLoading(false);
   }, []);
 
@@ -101,6 +129,48 @@ export default function SchoolsPage() {
 
   const active = seats.filter((seat) => seat.status === 'active');
   const monthlyRevenue = active.reduce((sum, seat) => sum + Number(seat.monthly_price), 0);
+
+  const assign = async (seat: Seat, captainId: string) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const captain = captains.find((item) => item.id === captainId) ?? null;
+    const capacity = seat.vehicle === 'van' ? 12 : 4;
+    if (captain) {
+      const used = seats.filter(
+        (item) => item.id !== seat.id && item.captain_id === captain.id && item.status !== 'cancelled',
+      ).length;
+      if (used >= capacity) {
+        setMessage({
+          tone: 'error',
+          text: `لا توجد مقاعد فارغة لدى ${captain.name}: ${used} من ${capacity}.`,
+        });
+        return;
+      }
+    }
+    setBusyId(seat.id);
+    const { error } = await sb
+      .from('school_subscriptions')
+      .update({
+        captain_id: captain?.id ?? null,
+        captain_name: captain?.name ?? null,
+        captain_phone: captain?.phone ?? null,
+        status: captain ? (seat.status === 'pending' ? 'active' : seat.status) : 'pending',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', seat.id);
+    setBusyId(null);
+    if (error) {
+      setMessage({ tone: 'error', text: 'تعذّر تعيين الكابتن للمقعد.' });
+      return;
+    }
+    setMessage({
+      tone: 'ok',
+      text: captain
+        ? `تم تعيين ${captain.name} لطالب ${seat.child_name}.`
+        : `أُزيل كابتن ${seat.child_name}؛ المقعد عاد للكباتن المتاحين.`,
+    });
+    void load();
+  };
 
   const update = async (seat: Seat, status: SeatStatus) => {
     const sb = getSupabase();
@@ -185,6 +255,36 @@ export default function SchoolsPage() {
                   </div>
                   <div style={{ fontSize: 12, marginTop: 6 }}>
                     الكابتن: {seat.captain_name ?? 'لم يُستلم بعد — يظهر في تطبيق الكباتن'}
+                  </div>
+                  <div style={{ fontSize: 12, marginTop: 6 }}>
+                    <select
+                      value={seat.captain_id ?? ''}
+                      disabled={busyId === seat.id || seat.status === 'cancelled'}
+                      onChange={(event) => void assign(seat, event.target.value)}
+                      style={{ maxWidth: 260 }}
+                    >
+                      <option value="">بدون كابتن</option>
+                      {captains.map((captain) => {
+                        const capacity = seat.vehicle === 'van' ? 12 : 4;
+                        const used = seats.filter(
+                          (item) =>
+                            item.id !== seat.id &&
+                            item.captain_id === captain.id &&
+                            item.status !== 'cancelled',
+                        ).length;
+                        const free = Math.max(0, capacity - used);
+                        const isCurrent = seat.captain_id === captain.id;
+                        return (
+                          <option
+                            key={captain.id}
+                            value={captain.id}
+                            disabled={free === 0 && !isCurrent}
+                          >
+                            {captain.name} — متاح {free} من {capacity}
+                          </option>
+                        );
+                      })}
+                    </select>
                   </div>
                 </div>
                 <div style={{ textAlign: 'left', minWidth: 150 }}>

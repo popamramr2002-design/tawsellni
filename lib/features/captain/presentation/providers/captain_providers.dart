@@ -67,6 +67,12 @@ final FutureProvider<DocumentSummary> documentsSummaryProvider =
 final FutureProvider<VehicleInfo?> vehicleProvider =
     FutureProvider<VehicleInfo?>((ref) => ref.watch(documentsRepositoryProvider).vehicle());
 
+/// Every registered vehicle, the active one first.
+final FutureProvider<List<VehicleInfo>> captainVehiclesProvider =
+    FutureProvider<List<VehicleInfo>>(
+  (ref) => ref.watch(documentsRepositoryProvider).vehicles(),
+);
+
 /// Step 10: one aggregate per window, computed in the repository.
 final FutureProviderFamily<CaptainStats, CaptainPeriod> captainStatsProvider =
     FutureProvider.family<CaptainStats, CaptainPeriod>(
