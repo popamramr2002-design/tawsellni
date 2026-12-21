@@ -8,6 +8,7 @@ import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/_placeholders/handyman_home_screen.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
+import 'package:tawsellni/features/captain/domain/entities/captain_models.dart';
 import 'package:tawsellni/features/captain/presentation/captain_dashboard_screen.dart';
 import 'package:tawsellni/features/navigation/widgets/captain_drawer.dart';
 import 'package:tawsellni/features/navigation/widgets/service_scaffold.dart';
@@ -61,7 +62,14 @@ void main() {
     testWidgets('the drawer still lists exactly the eight captain destinations',
         (WidgetTester tester) async {
       useTallCaptainScreen(tester, height: 2400);
-      final ProviderContainer container = captainDrawerContainer();
+      // The school-trips row is shown to captains who enable the school service.
+      final ProviderContainer container = captainDrawerContainer(
+        captainProfile: const CaptainProfile(
+          userId: 'captain-1',
+          name: 'كريم',
+          schoolServiceEnabled: true,
+        ),
+      );
       await tester.pumpWidget(captainDrawerApp(const CaptainDashboardScreen(), container));
       await tester.pumpAndSettle();
       await openCaptainDrawer(tester, 'dashboard');
