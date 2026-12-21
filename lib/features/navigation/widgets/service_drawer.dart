@@ -334,6 +334,17 @@ class ServiceDrawer extends ConsumerWidget {
                       badge: entry.id == 'notifications' ? unread : 0,
                       onTap: () => _go(context, entry.location, currentService),
                     ),
+                  // Unified activation gate for every role (status + upload).
+                  DrawerNavItem(
+                    id: 'role-activation',
+                    icon: Icons.verified_user_rounded,
+                    label: 'تفعيل الأدوار',
+                    active: false,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push(AppRoutes.roleActivation);
+                    },
+                  ),
                   // Switch to captain (for riders who want to become captains)
                   if (user != null && !user.isCaptain)
                     DrawerNavItem(

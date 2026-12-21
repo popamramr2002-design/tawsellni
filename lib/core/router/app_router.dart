@@ -91,10 +91,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
 
       final AppUser? user = auth.valueOrNull;
       final bool isGuest = ref.read(guestModeProvider);
+      // `roleActivation` is deliberately NOT public: after choosing roles the
+      // user must stay on the activation gate instead of being sent to the
+      // landing screen, and a signed-out visitor goes to login.
       final bool isPublic = location == AppRoutes.login ||
           location == AppRoutes.otp ||
           location == AppRoutes.role ||
-          location == AppRoutes.roleActivation ||
           location == AppRoutes.connect ||
           location == AppRoutes.diagnostics;
 

@@ -468,23 +468,24 @@ class AuthRepository {
       user = AppUser.fromMap(created).copyWith(email: email);
     }
 
-    // Load the user's approved roles from the user_roles junction table.
+    // Load every role the user holds (pending, approved or suspended) so the
+    // activation gate keeps showing pending/rejected roles after a refresh.
+    // The active role from `users` is always included and listed first.
     try {
       final List<dynamic> roleRows = await client
           .from('user_roles')
-          .select('role')
-          .eq('user_id', id)
-          .eq('status', 'approved');
-      final List<UserRole> approvedRoles = roleRows
+          .select('role, status')
+          .eq('user_id', id);
+      final List<UserRole> heldRoles = roleRows
           .map((dynamic r) => enumByName(
               UserRole.values,
               (r as Map<String, dynamic>)['role'],
               UserRole.rider))
           .toList();
-      // If no approved roles yet, fall back to the active role in users table.
-      final List<UserRole> roles = approvedRoles.isNotEmpty
-          ? approvedRoles
-          : <UserRole>[user.role];
+      final List<UserRole> roles = <UserRole>[user.role];
+      for (final UserRole r in heldRoles) {
+        if (!roles.contains(r)) roles.add(r);
+      }
       user = user.copyWith(roles: roles);
     } catch (_) {
       // user_roles table may not exist yet (demo mode / pre-migration); keep

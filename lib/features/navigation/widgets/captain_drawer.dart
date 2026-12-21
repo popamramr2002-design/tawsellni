@@ -236,6 +236,17 @@ class CaptainDrawer extends ConsumerWidget {
                   const Divider(height: 18),
                   DrawerSectionLabel(l10n.t('captain_drawer_account')),
                   ..._rows(context, l10n, account),
+                  // Unified activation gate: status, documents and role switch.
+                  DrawerNavItem(
+                    id: 'role-activation',
+                    icon: Icons.verified_user_rounded,
+                    label: 'تفعيل الأدوار',
+                    active: false,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      context.push(AppRoutes.roleActivation);
+                    },
+                  ),
                 ],
               ),
             ),
