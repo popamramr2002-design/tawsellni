@@ -6,6 +6,9 @@ import 'support/navigation_harness.dart';
 
 /// Part I — one card opens one screen, the drawer opens another, and Back
 /// returns to Home instead of walking through every service.
+///
+/// The ride tile opens the inside-city product (`/ride/intra`); between-city
+/// travel keeps its own entry on Home (`home-travel`).
 void main() {
   testWidgets('Home card → delivery screen → back → Home', (WidgetTester tester) async {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
@@ -14,6 +17,26 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey<String>('home-card-delivery')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-card-delivery')));
+    await tester.pumpAndSettle();
+    expect(find.text('marker-ride-intra'), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>(HomeScreen.screenKey)), findsOneWidget);
+  });
+
+  testWidgets('Home travel entry → between-cities screen → back → Home',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(navigationApp(home: const HomeScreen()));
+    await tester.pump();
+
+    // The travel entry sits under the service list, so it has to be scrolled to.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey<String>('home-card-travel')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('home-card-travel')));
     await tester.pumpAndSettle();
     expect(find.text('marker-ride-inter'), findsOneWidget);
 
@@ -29,7 +52,7 @@ void main() {
     await openDrawer(tester, 'home');
     await tester.tap(find.byKey(const ValueKey<String>('drawer-item-delivery')));
     await tester.pumpAndSettle();
-    expect(find.text('marker-ride'), findsOneWidget);
+    expect(find.text('marker-ride-intra'), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();

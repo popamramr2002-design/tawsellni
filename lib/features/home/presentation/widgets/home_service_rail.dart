@@ -1,0 +1,204 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../rider_orders/data/platform_services.dart';
+
+/// The on-demand services, side by side, in the admin's `sort_order`.
+///
+/// It is deliberately one self-contained widget: the home screen hands it the
+/// catalogue and one callback, and nothing else. Reordering, restyling or
+/// swapping this pattern (a grid, a map-first sheet, a "where to?" bar) is a
+/// change to this file alone: routing, the visibility rules in
+/// [PlatformServicesCatalog] and the feature flags stay where they are.
+///
+/// It sells the service, never the vehicle class: the label is the service name
+/// and the description is not shown here, because «موتوسيكل يوصلك …» belongs on
+/// the screen that sells the class.
+class HomeServiceRail extends StatelessWidget {
+  const HomeServiceRail({
+    super.key,
+    required this.services,
+    required this.onOpen,
+    required this.emptyMessage,
+  });
+
+  /// The on-demand slice of `PlatformServicesCatalog.active`.
+  final List<PlatformService> services;
+
+  /// One tap = one route. The screen owns the mapping.
+  final ValueChanged<PlatformService> onOpen;
+
+  /// Shown when the admin has every on-demand service switched off.
+  final String emptyMessage;
+
+  @override
+  Widget build(BuildContext context) {
+    if (services.isEmpty) {
+      return _EmptyServices(message: emptyMessage);
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      // Equal heights without a hard-coded pixel height, so a larger font scale
+      // cannot overflow the rail.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < services.length; i++) ...<Widget>[
+              HomeServiceTile(
+                // The ride service keeps its historical `home-card-delivery` key.
+                id: services[i].code == 'ride' ? 'delivery' : services[i].code,
+                icon: services[i].iconData,
+                title: services[i].name,
+                colorTheme: services[i].colorTheme,
+                imageUrl: services[i].imageUrl,
+                onTap: () => onOpen(services[i]),
+              ),
+              if (i != services.length - 1) AppSpacing.w12,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One on-demand service: a tinted glyph and its name.
+class HomeServiceTile extends StatelessWidget {
+  const HomeServiceTile({
+    super.key,
+    required this.id,
+    required this.icon,
+    required this.title,
+    required this.colorTheme,
+    this.imageUrl,
+    required this.onTap,
+  });
+
+  /// `home-card-<id>` — the key the widget tests and the preview tooling use.
+  final String id;
+  final IconData icon;
+  final String title;
+  final String colorTheme;
+  final String? imageUrl;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return SizedBox(
+      width: 96,
+      child: AppCard(
+        key: ValueKey<String>('home-card-$id'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s8,
+          vertical: AppSpacing.s10,
+        ),
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            ServiceGlyph(icon: icon, colorTheme: colorTheme, imageUrl: imageUrl),
+            AppSpacing.h8,
+            Text(
+              title,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The service's own colour as a 44px tile, with the admin's image when there
+/// is one. Shared with the planned cards so both read as the same catalogue.
+class ServiceGlyph extends StatelessWidget {
+  const ServiceGlyph({
+    super.key,
+    required this.icon,
+    required this.colorTheme,
+    this.imageUrl,
+    this.size = 44,
+  });
+
+  final IconData icon;
+  final String colorTheme;
+  final String? imageUrl;
+  final double size;
+
+  /// `#RRGGBB` from the admin; anything else falls back to the brand colour.
+  static Color colorOf(String colorTheme) {
+    final String cleaned = colorTheme.trim().replaceFirst('#', '');
+    if (cleaned.length != 6) return AppColors.primary;
+    final int? value = int.tryParse(cleaned, radix: 16);
+    if (value == null) return AppColors.primary;
+    return Color(0xFF000000 | value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color tint = colorOf(colorTheme);
+    final bool hasImage = imageUrl != null && imageUrl!.trim().isNotEmpty;
+    if (hasImage) {
+      return ClipRRect(
+        borderRadius: AppRadius.mdAll,
+        child: CachedNetworkImage(
+          imageUrl: imageUrl!,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorWidget: (_, __, ___) => _Tinted(icon: icon, tint: tint, size: size),
+        ),
+      );
+    }
+    return _Tinted(icon: icon, tint: tint, size: size);
+  }
+}
+
+class _Tinted extends StatelessWidget {
+  const _Tinted({required this.icon, required this.tint, required this.size});
+
+  final IconData icon;
+  final Color tint;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.12),
+        borderRadius: AppRadius.mdAll,
+      ),
+      child: Icon(icon, size: size * 0.5, color: tint),
+    );
+  }
+}
+
+class _EmptyServices extends StatelessWidget {
+  const _EmptyServices({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return AppCard(
+      key: const ValueKey<String>('home-no-services'),
+      color: AppColors.primarySoft,
+      borderColor: AppColors.primarySoft,
+      child: Text(message, style: theme.textTheme.bodySmall),
+    );
+  }
+}

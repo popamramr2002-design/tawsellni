@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +9,6 @@ import '../../../features/auth/domain/entities/app_user.dart';
 import '../../../features/auth/presentation/providers/auth_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../../core/widgets/map_canvas.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
@@ -21,16 +19,27 @@ import '../../rider_orders/data/service_art_settings.dart';
 import '../../rider_orders/data/vehicle_details.dart';
 import '../../rider_orders/data/vehicle_options.dart';
 import '../../rides/data/ride_zone_settings.dart';
-import '../../rides/providers/ride_providers.dart' show pricingRulesProvider;
+import '../../rides/providers/ride_providers.dart'
+    show pricingRulesProvider, rideBookingProvider, RideBookingState;
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
+import 'widgets/home_header.dart';
+import 'widgets/home_planned_card.dart';
+import 'widgets/home_service_rail.dart';
 
-/// `/home` — the service hub.
+/// `/home` — where the rider is starting from, one question, the on-demand
+/// services, and the planned products.
 ///
-/// The cards come from the admin-managed `services` table (`PlatformServicesCatalog`),
-/// so hiding or adding a service in the dashboard changes this screen without an
-/// app release. «توصيل» opens the passenger ride flow; other known codes open
-/// their own screen, and a new code opens its own placeholder.
+/// The rows come from the admin-managed `services` table
+/// (`PlatformServicesCatalog`), so hiding or adding a service in the dashboard
+/// changes this screen without an app release. The cut that matters is
+/// on-demand versus planned: matching, pricing and cancellation differ between
+/// them, so the school subscription is never a tile next to a car in minutes.
+///
+/// The rail lives in [HomeServiceRail], the top block in [HomeHeader] and the
+/// planned cards in [HomePlannedCard], so the layout can be reordered or
+/// replaced without touching this file's routing, the catalogue's visibility
+/// rules or the feature flags.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -56,12 +65,13 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     ref.watch(platformServicesVersionProvider);
     final List<PlatformService> services = PlatformServicesCatalog.active;
-    final List<PlatformService> gridServices =
-        services.where((PlatformService service) => !service.isSchool).toList();
-    final bool schoolActive = services.any((PlatformService service) => service.isSchool);
+    final List<PlatformService> onDemand = services
+        .where((PlatformService service) => !service.isSchool)
+        .toList();
+    final PlatformService? school =
+        services.where((PlatformService service) => service.isSchool).firstOrNull;
     final RideRequest? active = ref
         .watch(myRequestsProvider)
         .valueOrNull
@@ -73,6 +83,13 @@ class HomeScreen extends ConsumerWidget {
             ?.where((AppNotification n) => n.readAt == null)
             .length ??
         0;
+    final AppUser? user = ref.watch(currentUserProvider);
+    final String name = (user?.name ?? '').trim();
+    // The address line reads the real booking draft, not a copy of it: it is the
+    // pickup the next ride will start from, and tapping it opens the screen that
+    // changes it.
+    final RideBookingState booking = ref.watch(rideBookingProvider);
+    final String? address = booking.from.isEmpty ? null : booking.from.label;
 
     return ServiceScaffold(
       serviceId: 'home',
@@ -90,140 +107,73 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
       ],
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Padding(
-            padding: AppSpacing.page,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _HomeGreeting(user: ref.watch(currentUserProvider)),
-                AppSpacing.h8,
-                _HomeSearchBar(onTap: () => context.push(AppRoutes.ride)),
-              ],
-            ),
+      body: RefreshIndicator(
+        onRefresh: () => _reload(ref),
+        child: ListView(
+          // A short list must still overscroll, or pull-to-refresh dies.
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s12,
+            AppSpacing.s16,
+            AppSpacing.s24,
           ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () => _reload(ref),
-              child: ListView(
-                padding: AppSpacing.page,
-                children: <Widget>[
-                  const MapCanvas(
-              key: ValueKey<String>('home-map'),
-              height: 180,
-              interactive: true,
+          children: <Widget>[
+            HomeHeader(
+              greeting:
+                  l10n.t('homeGreeting', <String, Object?>{'name': name}).trim(),
+              address: address,
+              addressHint: l10n.t('homeAddressHint'),
+              onAddressTap: () => context.push(AppRoutes.rideIntra),
+              // Contextual: a rider with a live order is asked a different
+              // question than one who is starting from scratch.
+              question: active == null
+                  ? l10n.t('homeQuestion')
+                  : l10n.t('homeQuestionActive'),
+              activeOrder: active == null ? null : _ActiveOrderCard(request: active),
             ),
-            AppSpacing.h12,
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: AppCard(
-                    onTap: () => context.push(AppRoutes.rideIntra),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(Icons.trip_origin_rounded, color: AppColors.primary),
-                        AppSpacing.w8,
-                        Expanded(child: Text(l10n.t('rideFrom'), style: theme.textTheme.bodyMedium)),
-                      ],
-                    ),
-                  ),
-                ),
-                AppSpacing.w8,
-                Expanded(
-                  child: AppCard(
-                    onTap: () => context.push(AppRoutes.rideInter),
-                    child: Row(
-                      children: <Widget>[
-                        Icon(Icons.place_rounded, color: AppColors.danger),
-                        AppSpacing.w8,
-                        Expanded(child: Text(l10n.t('rideTo'), style: theme.textTheme.bodyMedium)),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+            AppSpacing.h20,
+            HomeServiceRail(
+              services: onDemand,
+              emptyMessage: l10n.t('homeNoServices'),
+              onOpen: (PlatformService service) => _openService(context, service),
             ),
-            AppSpacing.h12,
-            if (active != null) ...<Widget>[
-              _ActiveOrderCard(request: active),
-              AppSpacing.h16,
+            AppSpacing.h20,
+            HomePlannedCard(
+              id: 'travel',
+              icon: Icons.add_road_rounded,
+              title: l10n.t('ride_inter'),
+              subtitle: l10n.t('ride_inter_desc'),
+              // No catalogue row owns this card, so it wears the brand colour.
+              colorTheme: '',
+              onTap: () => context.push(AppRoutes.rideInter),
+            ),
+            if (school != null) ...<Widget>[
+              AppSpacing.h12,
+              HomePlannedCard(
+                id: 'school',
+                icon: school.iconData,
+                title: school.name,
+                subtitle: school.description,
+                colorTheme: school.colorTheme,
+                imageUrl: school.imageUrl,
+                onTap: () => _openService(context, school),
+              ),
             ],
-            AppSpacing.h16,
-            Text(l10n.t('homeChooseService'), style: theme.textTheme.titleSmall),
-            AppSpacing.h12,
-            if (gridServices.isEmpty)
-              AppCard(
-                key: const ValueKey<String>('home-no-services'),
-                color: AppColors.primarySoft,
-                borderColor: AppColors.primarySoft,
-                child: Text(
-                  'لا توجد خدمات مفعّلة حاليًا.',
-                  style: theme.textTheme.bodySmall,
-                ),
-              )
-            else
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                childAspectRatio: 1.12,
-                mainAxisSpacing: AppSpacing.s12,
-                crossAxisSpacing: AppSpacing.s12,
-                children: <Widget>[
-                  for (final PlatformService service in gridServices)
-                    _ServiceTile(
-                      id: service.code == 'ride' ? 'delivery' : service.code,
-                      icon: service.iconData,
-                      title: service.name,
-                      subtitle: service.description,
-                      colorTheme: service.colorTheme,
-                      imageUrl: service.imageUrl,
-                      imagePosition: service.imagePosition,
-                      onTap: () => _openService(context, service),
-                    ),
-                ],
-              ),
-            if (schoolActive) ...<Widget>[
-              AppSpacing.h16,
-              _SchoolCard(onTap: () => context.push(AppRoutes.school)),
-            ],
-            AppSpacing.h16,
-            AppCard(
-              child: ListTile(
-                leading: Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
-                title: Text(l10n.t('guestSectionTitle'), style: theme.textTheme.bodyMedium),
-                trailing: const Icon(Icons.chevron_left_rounded),
-                onTap: () => context.push(AppRoutes.rideGuest),
-              ),
-            ),
-            AppSpacing.h12,
-            AppCard(
-              key: const ValueKey<String>('home-safety-centre'),
-              child: ListTile(
-                leading: Icon(Icons.shield_outlined, color: AppColors.primary),
-                title: Text(l10n.t('safetyAndPrivacy'), style: theme.textTheme.bodyMedium),
-                trailing: const Icon(Icons.chevron_left_rounded),
-                onTap: () => context.pushSafetySettings(),
-              ),
-            ),
-            AppSpacing.h24,
+            AppSpacing.h20,
+            const _HomeSecondaryActions(),
           ],
         ),
       ),
-    ),
-  ],
-  ),
-      floatingActionButton: null,
     );
   }
 
   void _openService(BuildContext context, PlatformService service) {
     if (service.code == 'ride') {
-      // «الركاب» opens «خارج المدينة»: that screen is the outside-city
-      // product (بين الأحياء / بين المحافظات) and shows its own vehicle list.
-      context.push(AppRoutes.rideInter);
+      // «الركاب» is the inside-city product: city fleet (ملاكي / موتوسيكل /
+      // توك توك), tier forced to Intra, and the class is chosen there, never
+      // here. Between-city travel has its own card below the rail.
+      context.push(AppRoutes.rideIntra);
     } else if (service.code == 'ship') {
       context.push(AppRoutes.ship);
     } else if (service.code == 'delivery_agent') {
@@ -238,69 +188,8 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// AlDodii-style greeting header: "مساء الخير يا <name>".
-class _HomeGreeting extends StatelessWidget {
-  const _HomeGreeting({required this.user});
-
-  final AppUser? user;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final String name = (user?.name ?? '').trim();
-    final String greeting =
-        l10n.t('homeGreeting', <String, Object?>{'name': name}).trim();
-    return Text(
-      greeting,
-      style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-    );
-  }
-}
-
-/// AlDodii-style pill search bar.
-class _HomeSearchBar extends StatelessWidget {
-  const _HomeSearchBar({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(28),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(28),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            children: <Widget>[
-              Icon(Icons.search_rounded, color: AppColors.textSecondary),
-              AppSpacing.w8,
-              Expanded(
-                child: Text(
-                  context.l10n.t('homeSearchPlaceholder'),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A live order sits above the grid: the rider opens the app to check it, not to
-/// pick a service again.
+/// A live order sits above the question: the rider opens the app to check it,
+/// not to pick a service again.
 class _ActiveOrderCard extends StatelessWidget {
   const _ActiveOrderCard({required this.request});
 
@@ -341,234 +230,38 @@ class _ActiveOrderCard extends StatelessWidget {
   }
 }
 
-/// One service card. `home-card-<id>` is the test/preview key.
-class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({
-    required this.id,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.colorTheme,
-    this.imageUrl,
-    this.imagePosition = 'background',
-    required this.onTap,
-  });
-
-  final String id;
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String colorTheme;
-  final String? imageUrl;
-  final String imagePosition;
-  final VoidCallback onTap;
-
-  Color get _color {
-    final String cleaned = colorTheme.trim().replaceFirst('#', '');
-    if (cleaned.length != 6) return AppColors.primary;
-    final int? value = int.tryParse(cleaned, radix: 16);
-    if (value == null) return AppColors.primary;
-    return Color(0xFF000000 | value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final Color color = _color;
-    final bool hasImage = imageUrl != null && imageUrl!.trim().isNotEmpty;
-
-    Widget content = Padding(
-      padding: const EdgeInsets.all(AppSpacing.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: AppRadius.mdAll,
-            ),
-            child: Icon(icon, color: Colors.white, size: 24),
-          ),
-          const Spacer(),
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70),
-          ),
-        ],
-      ),
-    );
-
-    if (hasImage && (imagePosition == 'top' || imagePosition == 'left' || imagePosition == 'right')) {
-      final Widget image = ClipRRect(
-        borderRadius: AppRadius.mdAll,
-        child: CachedNetworkImage(
-          imageUrl: imageUrl!,
-          height: imagePosition == 'top' ? 64 : 48,
-          width: imagePosition == 'top' ? double.infinity : 48,
-          fit: BoxFit.cover,
-          errorWidget: (_, __, ___) => const SizedBox.shrink(),
-        ),
-      );
-      if (imagePosition == 'top') {
-        content = Padding(
-          padding: const EdgeInsets.all(AppSpacing.s16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              image,
-              AppSpacing.h8,
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: AppRadius.mdAll,
-                ),
-                child: Icon(icon, color: Colors.white, size: 20),
-              ),
-              AppSpacing.h8,
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70),
-              ),
-            ],
-          ),
-        );
-      } else {
-        content = Padding(
-          padding: const EdgeInsets.all(AppSpacing.s16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (imagePosition == 'left') ...<Widget>[image, AppSpacing.w12],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: AppRadius.mdAll,
-                      ),
-                      child: Icon(icon, color: Colors.white, size: 20),
-                    ),
-                    const Spacer(),
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70),
-                    ),
-                  ],
-                ),
-              ),
-              if (imagePosition == 'right') ...<Widget>[AppSpacing.w12, image],
-            ],
-          ),
-        );
-      }
-    }
-
-    return Material(
-      color: color,
-      borderRadius: AppRadius.lgAll,
-      elevation: 2,
-      child: InkWell(
-        key: ValueKey<String>('home-card-$id'),
-        borderRadius: AppRadius.lgAll,
-        onTap: onTap,
-        child: Stack(
-          children: <Widget>[
-            if (hasImage && imagePosition == 'background')
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: AppRadius.lgAll,
-                  child: Opacity(
-                    opacity: 0.25,
-                    child: CachedNetworkImage(
-                      imageUrl: imageUrl!,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-              ),
-            content,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SchoolCard extends StatelessWidget {
-  const _SchoolCard({required this.onTap});
-
-  final VoidCallback onTap;
+/// The entries the rail and the planned cards have no slot for.
+///
+/// Neither is the only way to its screen: the ride booking screen carries the
+/// same guest toggle and the same safety button. They stay here at the lowest
+/// weight instead of being dropped, so nothing a rider could reach yesterday is
+/// gone today.
+class _HomeSecondaryActions extends StatelessWidget {
+  const _HomeSecondaryActions();
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    const Color violet = Color(0xFF6C2BD9);
     return AppCard(
-      onTap: onTap,
-      key: const ValueKey<String>('home-card-school'),
-      color: violet.withValues(alpha: 0.06),
-      borderColor: violet.withValues(alpha: 0.28),
-      child: Row(
+      padding: EdgeInsets.zero,
+      child: Column(
         children: <Widget>[
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: const BoxDecoration(color: violet, borderRadius: AppRadius.mdAll),
-            child: const Icon(Icons.school_rounded, color: Colors.white, size: 24),
+          ListTile(
+            key: const ValueKey<String>('home-guest'),
+            leading: Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
+            title: Text(l10n.t('guestSectionTitle'), style: theme.textTheme.bodyMedium),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => context.push(AppRoutes.rideGuest),
           ),
-          AppSpacing.w12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(l10n.t('home_school_title'), style: theme.textTheme.titleSmall),
-                Text(l10n.t('home_school_desc'), style: theme.textTheme.labelSmall),
-              ],
-            ),
+          const Divider(height: 1),
+          ListTile(
+            key: const ValueKey<String>('home-safety-centre'),
+            leading: Icon(Icons.shield_outlined, color: AppColors.primary),
+            title: Text(l10n.t('safetyAndPrivacy'), style: theme.textTheme.bodyMedium),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => context.pushSafetySettings(),
           ),
-          const Icon(Icons.chevron_left_rounded),
         ],
       ),
     );

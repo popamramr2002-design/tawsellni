@@ -13,6 +13,7 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../data/safety_exception.dart';
 import '../data/safety_settings.dart';
 import '../providers/safety_providers.dart';
+import '../widgets/female_only_preference_card.dart';
 
 /// `/settings/safety` — الأمان والخصوصية.
 ///
@@ -147,6 +148,15 @@ class _Body extends ConsumerWidget {
               ],
             ),
           ),
+          if (section == SafetySection.personal) ...<Widget>[
+            // 0076: the on/off toggle above stays the switch; this card adds the
+            // window ("only from 21:00") and writes both in one row update.
+            FemaleOnlyPreferenceCard(
+              gender: gender,
+              genderVerified: genderVerified,
+              enabled: settings.isOn(SafetyToggle.femaleDriverOnly),
+            ),
+          ],
           if (section == SafetySection.emergency) ...<Widget>[
             AppSpacing.h12,
             _ContactsCard(settings: settings),

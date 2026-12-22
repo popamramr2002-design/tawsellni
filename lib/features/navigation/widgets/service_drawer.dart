@@ -247,7 +247,9 @@ class ServiceDrawer extends ConsumerWidget {
   final String currentService;
 
   static const List<DrawerEntry> _allRiderServices = <DrawerEntry>[
-         DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.ride),
+    // «توصيل» is the inside-city product everywhere: the same route the home
+    // ride row opens. Between-city travel has its own entry on Home.
+    DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.rideIntra),
     DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
     DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
     DrawerEntry('courses', Icons.school_outlined, 'drawer_courses', AppRoutes.courses),

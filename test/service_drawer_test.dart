@@ -105,7 +105,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('drawer-item-delivery')));
     await tester.pumpAndSettle();
 
-    expect(find.text('marker-ride'), findsOneWidget);
+    expect(find.text('marker-ride-intra'), findsOneWidget);
     expect(find.byType(ServiceDrawer), findsNothing);
   });
 
