@@ -544,4 +544,13 @@ const Map<String, String> kArabicStrings = <String, String>{
   'rideSummarySchedule': 'الموعد',
   'rideSummaryFor': 'لصالح',
   'rideSummaryTotal': 'الإجمالي',
+  'fareBreakdownTitle': 'تفاصيل السعر',
+  'fareDistance': 'المسافة',
+  'fareDuration': 'الزمن',
+  'farePerHour': 'سعر الساعة',
+  'fareComputed': 'الأجرة المحسوبة',
+  'fareMinFareNote': 'رُفعت للحد الأدنى للخدمة ({min} ج.م)',
+  'fareTotal': 'الإجمالي',
+  'fareYourPrice': 'سعرك',
+  'fareSuggested': 'السعر المقترح',
 };

@@ -945,5 +945,18 @@
   "rideVehicle": "العربية",
   "rideSummarySchedule": "الموعد",
   "rideSummaryFor": "لصالح",
-  "rideSummaryTotal": "الإجمالي"
+  "rideSummaryTotal": "الإجمالي",
+  "fareBreakdownTitle": "تفاصيل السعر",
+  "fareDistance": "المسافة",
+  "fareDuration": "الزمن",
+  "farePerHour": "سعر الساعة",
+  "fareComputed": "الأجرة المحسوبة",
+  "fareMinFareNote": "رُفعت للحد الأدنى للخدمة ({min} ج.م)",
+  "fareTotal": "الإجمالي",
+  "fareYourPrice": "سعرك",
+  "fareSuggested": "السعر المقترح",
+  "@fareMinFareNote": {
+    "description": "الحد الأدنى للخدمة رفع الأجرة",
+    "placeholders": { "min": { "type": "String" } }
+  }
 }

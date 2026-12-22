@@ -945,5 +945,18 @@
   "rideVehicle": "Vehicle",
   "rideSummarySchedule": "Scheduled",
   "rideSummaryFor": "For",
-  "rideSummaryTotal": "Total"
+  "rideSummaryTotal": "Total",
+  "fareBreakdownTitle": "Fare breakdown",
+  "fareDistance": "Distance",
+  "fareDuration": "Time",
+  "farePerHour": "Hourly rate",
+  "fareComputed": "Computed fare",
+  "fareMinFareNote": "Raised to the service minimum ({min} EGP)",
+  "fareTotal": "Total",
+  "fareYourPrice": "Your price",
+  "fareSuggested": "Suggested price",
+  "@fareMinFareNote": {
+    "description": "The service minimum lifted the fare",
+    "placeholders": { "min": { "type": "String" } }
+  }
 }

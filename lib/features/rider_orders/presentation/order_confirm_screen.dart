@@ -9,6 +9,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/map_canvas.dart';
@@ -20,6 +21,7 @@ import '../domain/entities/ride_request.dart';
 import '../domain/entities/service_type.dart';
 import '../domain/pricing_engine.dart';
 import 'providers/order_providers.dart';
+import 'widgets/fare_breakdown_card.dart';
 import 'widgets/order_widgets.dart';
 
 /// Order confirmation: route map, distance/time, editable fare and scheduling.
@@ -175,6 +177,12 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
           ),
         ],
       ),
+      bottomNavigationBar: _ConfirmBar(
+        total: price,
+        label: draft.scheduledAt == null ? 'ابحث عن كابتن' : 'جدولة الطلب',
+        loading: _submitting,
+        onPressed: price < service.minFare ? null : () => _submit(draft),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 24),
         children: <Widget>[
@@ -263,6 +271,14 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
                 ],
               ],
             ),
+          ),
+          AppSpacing.h12,
+          FareBreakdownCard(
+            fare: fare,
+            price: price,
+            priceLabel: NegotiationSettings.enabled && draft.riderPrice != null
+                ? context.l10n.t('fareYourPrice')
+                : context.l10n.t('fareSuggested'),
           ),
           if (fare.isHourly) ...<Widget>[
             AppSpacing.h8,
@@ -427,12 +443,6 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
             ),
           ),
           AppSpacing.h24,
-          AppButton(
-            label: draft.scheduledAt == null ? 'ابحث عن كابتن' : 'جدولة الطلب',
-            icon: Icons.search_rounded,
-            loading: _submitting,
-            onPressed: price < service.minFare ? null : () => _submit(draft),
-          ),
           AppSpacing.h8,
           Center(
             child: Text(
@@ -467,6 +477,67 @@ class _Metric extends StatelessWidget {
           Text(value, style: theme.textTheme.titleSmall),
           Text(label, style: theme.textTheme.labelSmall),
         ],
+      ),
+    );
+  }
+}
+
+/// The total and the one action that commits to it, pinned where the thumb is.
+///
+/// It used to sit at the end of a scrolling list, under the payment card, so the
+/// number she was agreeing to had scrolled away by the time she reached it.
+class _ConfirmBar extends StatelessWidget {
+  const _ConfirmBar({
+    required this.total,
+    required this.label,
+    required this.loading,
+    required this.onPressed,
+  });
+
+  final double total;
+  final String label;
+  final bool loading;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    context.l10n.t('fareTotal'),
+                    style: AppTextStyles.body13(AppColors.textSecondary),
+                  ),
+                ),
+                Text(
+                  Money.format(total),
+                  key: const ValueKey<String>('order-confirm-total'),
+                  style: AppTextStyles.h3(AppColors.primaryDeep),
+                ),
+              ],
+            ),
+            AppSpacing.h8,
+            AppButton(
+              key: const ValueKey<String>('order-confirm-cta'),
+              label: label,
+              icon: Icons.search_rounded,
+              loading: loading,
+              onPressed: onPressed,
+            ),
+          ],
+        ),
       ),
     );
   }
