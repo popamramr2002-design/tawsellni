@@ -4,6 +4,7 @@ import '../../../../core/l10n/locale_controller.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/bidi.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../market/domain/entities/market_models.dart';
 import '../../domain/entities/offer_and_trip.dart';
@@ -304,7 +305,7 @@ class LocationField extends StatelessWidget {
                   Text(label, style: theme.textTheme.labelSmall),
                   const SizedBox(height: 2),
                   Text(
-                    value?.isNotEmpty == true ? value! : 'اضغط لتحديد الموقع',
+                    value?.isNotEmpty == true ? ltrIsolate(value!) : 'اضغط لتحديد الموقع',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(

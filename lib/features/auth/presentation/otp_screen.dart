@@ -9,6 +9,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/bidi.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../data/auth_repository.dart';
@@ -228,7 +229,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       'channel': pending == null
                           ? context.l10n.t('channelWhatsapp')
                           : _channelName(pending.channel),
-                      'phone': PhoneUtils.pretty(pending?.phone ?? ''),
+                      'phone': ltrIsolate(PhoneUtils.pretty(pending?.phone ?? '')),
                     }),
                     style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     textAlign: TextAlign.center,

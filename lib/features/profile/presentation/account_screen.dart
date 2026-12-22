@@ -55,7 +55,9 @@ class AccountScreen extends ConsumerWidget {
                         Text(
                           contact,
                           style: theme.textTheme.bodySmall,
-                          textDirection: phone.isNotEmpty ? null : TextDirection.ltr,
+                          // A phone number or an email: both read left to right,
+                          // and the ambient direction here is Arabic.
+                          textDirection: TextDirection.ltr,
                         ),
                       Row(
                         children: <Widget>[

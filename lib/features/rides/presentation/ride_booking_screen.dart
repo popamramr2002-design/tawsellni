@@ -9,6 +9,7 @@ import '../../../core/logic/tier_detector.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/services/phonebook_service.dart';
 import '../../../core/services/saved_places_service.dart';
+import '../../../core/utils/bidi.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -1055,7 +1056,7 @@ class _PlaceRow extends StatelessWidget {
             ),
             Expanded(
               child: Text(
-                empty ? hint : value,
+                empty ? hint : ltrIsolate(value),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.body13(
