@@ -610,5 +610,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'tradeAc': 'تكييف وتبريد',
   'tradeCarpentry': 'نجارة',
   'tradeAluminium': 'ألوميتال',
-  'tradePainting': 'دهانات'
+  'tradePainting': 'دهانات',
+  'payment_card_unavailable': 'الدفع بالبطاقة لسه مش متاح — هنفعّله أول ما بوابة الدفع تتعمل.'
 };

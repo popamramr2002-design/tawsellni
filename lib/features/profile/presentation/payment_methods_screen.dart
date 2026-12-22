@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/feature_flags.dart';
 import '../../../core/di/app_providers.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -79,6 +81,11 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
     final ThemeData theme = Theme.of(context);
     final PaymentMethod selected = ref.watch(selectedPaymentProvider);
     final PaymentGateway gateway = ref.watch(paymentGatewayProvider);
+    // Card is offered only when the build allows it *and* the gateway can take
+    // it. Paymob is postponed until the company exists, so today this is off and
+    // the row says why instead of pretending.
+    final bool cardOff =
+        !FeatureFlags.cardPaymentsEnabled || !gateway.isAvailable;
     final bool captain = GoRouterState.of(context).uri.queryParameters['captain'] == '1' ||
         (ref.watch(currentUserProvider)?.isCaptain ?? false);
     final PayoutDetails? payout = ref.watch(payoutDetailsForProvider(captain)).valueOrNull;
@@ -170,7 +177,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
             (PaymentMethod method) => Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: AppCard(
-                onTap: method == PaymentMethod.card && !gateway.isAvailable
+                onTap: method == PaymentMethod.card && cardOff
                     ? null
                     : () => ref.read(selectedPaymentProvider.notifier).state = method,
                 color: selected == method ? AppColors.primarySoft : null,
@@ -197,9 +204,9 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
                                 : method.description,
                             style: theme.textTheme.labelSmall,
                           ),
-                          if (method == PaymentMethod.card && !gateway.isAvailable)
+                          if (method == PaymentMethod.card && cardOff)
                             Text(
-                              'غير متاحة — الشحن يتم بتحويل محفظة كاش مع إرفاق الإيصال',
+                              context.l10n.t('payment_card_unavailable'),
                               style: theme.textTheme.labelSmall?.copyWith(color: AppColors.warning),
                             ),
                         ],

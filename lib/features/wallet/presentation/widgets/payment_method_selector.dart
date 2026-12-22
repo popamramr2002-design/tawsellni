@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../data/payment_settings_repository.dart';
+import '../../domain/payment_gateway.dart';
 
 /// One selectable payment method (code + Arabic label + icon).
 @immutable
@@ -40,6 +41,16 @@ class PaymentMethodCatalog {
     PaymentMethodOption('valu', 'فاليو', Icons.schedule_rounded),
     PaymentMethodOption('points', 'نقاط المكافآت', Icons.stars_rounded),
   ];
+
+  static bool isCardCode(String code) => PaymentMethodX.cardCodes.contains(code);
+
+  static List<PaymentMethodOption> visible() {
+    if (FeatureFlags.cardPaymentsEnabled) return all;
+    return <PaymentMethodOption>[
+      for (final PaymentMethodOption option in all)
+        if (!isCardCode(option.code)) option,
+    ];
+  }
 
   static PaymentMethodOption? forCode(String code) {
     for (final PaymentMethodOption option in all) {
@@ -123,16 +134,28 @@ class PaymentMethodSelector extends ConsumerWidget {
             data: (PaymentMethodsSnapshot snapshot) {
               final List<PaymentMethodOption> enabled = <PaymentMethodOption>[
                 for (final PaymentMethodOption option
-                    in PaymentMethodCatalog.all)
+                    in PaymentMethodCatalog.visible())
                   if (snapshot.isEnabled(option.code)) option,
               ];
               // Nothing enabled is an admin decision, not a network failure:
               // never invent a method the platform is not accepting.
               if (enabled.isEmpty) {
+                // The admin may have enabled only card methods, which this
+                // build switches off. Say that in one line instead of «لا توجد
+                // طرق دفع», which reads like a mistake.
+                final bool cardOnly = PaymentMethodCatalog.all.any(
+                  (PaymentMethodOption option) =>
+                      snapshot.isEnabled(option.code) &&
+                      PaymentMethodCatalog.isCardCode(option.code),
+                );
                 return Text(
-                  context.l10n.t('payment_no_methods'),
+                  context.l10n.t(
+                    cardOnly ? 'payment_card_unavailable' : 'payment_no_methods',
+                  ),
                   key: const ValueKey<String>('payment-methods-empty'),
-                  style: AppTextStyles.body13(AppColors.danger),
+                  style: AppTextStyles.body13(
+                    cardOnly ? AppColors.textSecondary : AppColors.danger,
+                  ),
                 );
               }
               return _field(context, enabled);
@@ -144,8 +167,16 @@ class PaymentMethodSelector extends ConsumerWidget {
   }
 
   Widget _field(BuildContext context, List<PaymentMethodOption> options) {
-    final PaymentMethodOption? chosen =
-        selected == null ? null : PaymentMethodCatalog.forCode(selected!);
+    // Only a method that is actually on offer can be the field's value. A card
+    // code remembered from an earlier build (or saved before the flag was
+    // switched off) must not show as a choice the rider can no longer make.
+    PaymentMethodOption? chosen;
+    for (final PaymentMethodOption option in options) {
+      if (option.code == selected) {
+        chosen = option;
+        break;
+      }
+    }
     final bool empty = chosen == null;
     return Material(
       color: Colors.transparent,
