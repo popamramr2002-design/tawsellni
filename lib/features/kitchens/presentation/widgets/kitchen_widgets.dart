@@ -1,0 +1,350 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/config/app_config.dart';
+import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/arabic_digits.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../domain/entities/kitchen_models.dart';
+
+/// `42 ج.م` — whole pounds keep no decimals, anything with piastres keeps two.
+///
+/// Western digits on purpose: the owner asked for `42` and not `٤٢`, and a price
+/// is the one number a customer compares across apps.
+String kitchenMoney(double value) {
+  // Whole pounds keep no decimals; anything with piastres keeps two. The
+  // formatter takes a number, and grouping stays on so 1250 reads as 1,250.
+  final num amount = value == value.roundToDouble()
+      ? value.round()
+      : double.parse(value.toStringAsFixed(2));
+  return '${ArabicDigits.format(amount, useArabic: false)} ${AppConfig.currencySymbol}';
+}
+
+/// Turns a [KitchenException] code into the sentence the screen shows.
+///
+/// One place, so the same failure reads the same way on the list, the kitchen
+/// page, the cart and the checkout, and a new backend code cannot surface as an
+/// untranslated token.
+String kitchenErrorText(BuildContext context, String? code) {
+  final String key = 'kitchenError_${code ?? 'generic'}';
+  final String text = context.l10n.t(key);
+  return text == key ? context.l10n.t('kitchenError_generic') : text;
+}
+
+/// A kitchen photo with a branded placeholder: the live catalogue may not have
+/// a photograph yet, and a broken URL must never leave an empty grey box.
+class KitchenImage extends StatelessWidget {
+  const KitchenImage({
+    super.key,
+    required this.url,
+    this.height = 140,
+    this.width,
+    this.radius = 16,
+    this.icon = Icons.restaurant_rounded,
+  });
+
+  final String? url;
+  final double height;
+  final double? width;
+  final double radius;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget placeholder = Container(
+      height: height,
+      width: width,
+      color: AppColors.primarySoft,
+      alignment: Alignment.center,
+      child: Icon(icon, size: height * 0.32, color: AppColors.primaryDark),
+    );
+    final String? source = url?.trim();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: source == null || source.isEmpty
+          ? placeholder
+          : Image.network(
+              source,
+              height: height,
+              width: width,
+              fit: BoxFit.cover,
+              errorBuilder: (BuildContext _, Object __, StackTrace? ___) => placeholder,
+              loadingBuilder: (BuildContext context, Widget child, ImageChunkEvent? progress) =>
+                  progress == null ? child : placeholder,
+            ),
+    );
+  }
+}
+
+/// One kitchen in the list: photo, name, area, the two facts that decide an
+/// order (minimum and delivery fee) and whether it is open.
+class KitchenCard extends StatelessWidget {
+  const KitchenCard({super.key, required this.kitchen, required this.onTap});
+
+  final Kitchen kitchen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: ValueKey<String>('kitchen-card-${kitchen.id}'),
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      semanticLabel: kitchen.name,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Stack(
+            children: <Widget>[
+              // Clipped to the card's own top radius: a square photo inside a
+              // rounded card leaves a pale sliver over both top corners.
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                child: KitchenImage(url: kitchen.coverUrl, height: 132, radius: 0),
+              ),
+              if (!kitchen.orderable)
+                PositionedDirectional(
+                  top: AppSpacing.s8,
+                  start: AppSpacing.s8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s8,
+                      vertical: AppSpacing.s4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      context.l10n.t('kitchenClosed'),
+                      style: AppTextStyles.caption11(AppColors.danger),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.s12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  kitchen.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.h3(AppColors.textPrimary),
+                ),
+                AppSpacing.h4,
+                Text(
+                  kitchen.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+                AppSpacing.h8,
+                // Wrap, not Row: at 320 wide with the largest font step the two
+                // facts must move to a second line instead of overflowing.
+                Wrap(
+                  spacing: AppSpacing.s12,
+                  runSpacing: AppSpacing.s4,
+                  children: <Widget>[
+                    _Fact(
+                      icon: Icons.place_outlined,
+                      text: kitchen.area,
+                      valueKey: 'kitchen-area-${kitchen.id}',
+                    ),
+                    _Fact(
+                      icon: Icons.shopping_bag_outlined,
+                      text:
+                          '${context.l10n.t('kitchenMinOrder')} ${kitchenMoney(kitchen.minOrder)}',
+                      valueKey: 'kitchen-min-${kitchen.id}',
+                    ),
+                    _Fact(
+                      icon: Icons.delivery_dining_rounded,
+                      text:
+                          '${context.l10n.t('kitchenDeliveryFee')} ${kitchenMoney(kitchen.deliveryFee)}',
+                      valueKey: 'kitchen-fee-${kitchen.id}',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.text, required this.valueKey});
+
+  final IconData icon;
+  final String text;
+  final String valueKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(icon, size: 14, color: AppColors.textSecondary),
+        const SizedBox(width: AppSpacing.s4),
+        Text(
+          text,
+          key: ValueKey<String>(valueKey),
+          style: AppTextStyles.caption11(AppColors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+/// One dish: photo, name, description, price and the add control. An
+/// unavailable dish stays visible and priced — a customer needs to see that the
+/// kitchen has it, and that it is finished for today.
+class DishTile extends StatelessWidget {
+  const DishTile({
+    super.key,
+    required this.dish,
+    this.qty = 0,
+    this.onAdd,
+    this.onIncrement,
+    this.onDecrement,
+  });
+
+  final KitchenDish dish;
+  final int qty;
+  final VoidCallback? onAdd;
+  final VoidCallback? onIncrement;
+  final VoidCallback? onDecrement;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool buyable = dish.available && onAdd != null;
+    return AppCard(
+      key: ValueKey<String>('dish-${dish.id}'),
+      padding: const EdgeInsets.all(AppSpacing.s8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          KitchenImage(url: dish.photoUrl, height: 64, width: 64, icon: Icons.rice_bowl_rounded),
+          AppSpacing.w12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  dish.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                ),
+                if ((dish.description ?? '').isNotEmpty) ...<Widget>[
+                  AppSpacing.h2,
+                  Text(
+                    dish.description!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ],
+                AppSpacing.h4,
+                Text(
+                  kitchenMoney(dish.price),
+                  key: ValueKey<String>('dish-price-${dish.id}'),
+                  style: AppTextStyles.h4(AppColors.primary),
+                ),
+              ],
+            ),
+          ),
+          AppSpacing.w8,
+          if (!dish.available)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: AppSpacing.s4),
+              child: Text(
+                context.l10n.t('kitchenUnavailable'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            )
+          else if (qty > 0)
+            QuantityStepperCompact(
+              value: qty,
+              onIncrement: onIncrement,
+              onDecrement: onDecrement,
+              dishId: dish.id,
+            )
+          else
+            // The same control the grocery card uses: a filled circle in the
+            // theme's brand colour with a white plus. The tonal variant painted
+            // a peach disc that read as a third colour next to the brown.
+            IconButton.filled(
+              key: ValueKey<String>('dish-add-${dish.id}'),
+              onPressed: buyable ? onAdd : null,
+              tooltip: context.l10n.t('kitchenAddToCart'),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.secondary,
+                foregroundColor: AppColors.onPrimary,
+                disabledBackgroundColor: AppColors.surfaceMuted,
+              ),
+              icon: const Icon(Icons.add_rounded, size: 20),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The ± pair on a dish row, kept small so a long dish name keeps its width.
+class QuantityStepperCompact extends StatelessWidget {
+  const QuantityStepperCompact({
+    super.key,
+    required this.value,
+    required this.dishId,
+    this.onIncrement,
+    this.onDecrement,
+  });
+
+  final int value;
+  final String dishId;
+  final VoidCallback? onIncrement;
+  final VoidCallback? onDecrement;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        IconButton(
+          key: ValueKey<String>('dish-minus-$dishId'),
+          onPressed: onDecrement,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.remove_rounded, size: 18),
+        ),
+        Text(
+          '$value',
+          key: ValueKey<String>('dish-qty-$dishId'),
+          style: AppTextStyles.body13(AppColors.textPrimary),
+        ),
+        IconButton(
+          key: ValueKey<String>('dish-plus-$dishId'),
+          onPressed: onIncrement,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.add_rounded, size: 18),
+        ),
+      ],
+    );
+  }
+}
+
+/// Groups dishes by their section, keeping the order the operator set.
+/// A dish with no section falls into one default group at the top.
+Map<String, List<KitchenDish>> groupDishes(List<KitchenDish> dishes) {
+  final Map<String, List<KitchenDish>> grouped = <String, List<KitchenDish>>{};
+  for (final KitchenDish dish in dishes) {
+    grouped.putIfAbsent(dish.section, () => <KitchenDish>[]).add(dish);
+  }
+  return grouped;
+}

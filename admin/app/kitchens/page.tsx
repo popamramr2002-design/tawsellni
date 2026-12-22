@@ -1,0 +1,504 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { getSupabase } from '@/lib/supabase';
+import { dateTime, money } from '@/lib/format';
+import { useAsync } from '@/lib/use-async';
+import {
+  Badge,
+  EmptyState,
+  ErrorState,
+  Field,
+  Modal,
+  PageHeader,
+  Panel,
+  SkeletonTable,
+  Tabs,
+  Toggle,
+  btnCls,
+  ghostCls,
+  quietCls,
+} from '@/components/kit';
+
+type Application = {
+  id: string;
+  full_name: string;
+  phone: string;
+  area: string;
+  city: string;
+  cooks: string;
+  photo_urls: string[] | null;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note: string | null;
+  created_at: string;
+};
+
+type Kitchen = {
+  id: string;
+  name: string;
+  cook_name: string;
+  area: string;
+  status: 'active' | 'paused' | 'blocked';
+  is_open: boolean;
+  min_order: number;
+  delivery_fee: number;
+  service_fee: number;
+  commission_pct: number;
+  prep_minutes: number;
+  sort_order: number;
+  photo_urls: string[] | null;
+};
+
+type Feed = { applications: Application[]; kitchens: Kitchen[] };
+
+/**
+ * Home kitchens: the applications a woman sends from the public form, and the
+ * kitchens already live.
+ *
+ * Approving is the one action that creates a kitchen, and it happens on the
+ * server (`approve_kitchen_application`), so the panel cannot half-create one:
+ * the application flips to approved only when the kitchen row exists.
+ *
+ * The street-address field below is the only place an address is ever typed. It
+ * is written to `kitchen_pickup`, which has no customer policy, and the app
+ * reads `kitchen_cards`, which does not select it.
+ */
+export default function KitchensPage() {
+  const [tab, setTab] = useState<'pending' | 'approved' | 'rejected' | 'kitchens'>('pending');
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const [approveFor, setApproveFor] = useState<Application | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    commission: '0',
+    delivery: '15',
+    address: '',
+    description: '',
+  });
+
+  const feed = useAsync<Feed>(async () => {
+    const sb = getSupabase();
+    if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
+    const [apps, kitchens] = await Promise.all([
+      sb
+        .from('kitchen_applications')
+        .select('id, full_name, phone, area, city, cooks, photo_urls, status, admin_note, created_at')
+        .order('created_at', { ascending: false })
+        .limit(200),
+      sb
+        .from('kitchens')
+        .select(
+          'id, name, cook_name, area, status, is_open, min_order, delivery_fee, service_fee, commission_pct, prep_minutes, sort_order, photo_urls',
+        )
+        .order('sort_order'),
+    ]);
+    if (apps.error) throw apps.error;
+    if (kitchens.error) throw kitchens.error;
+    return {
+      applications: (apps.data ?? []) as Application[],
+      kitchens: (kitchens.data ?? []) as Kitchen[],
+    };
+  });
+
+  const applications = feed.data?.applications ?? [];
+  const kitchens = feed.data?.kitchens ?? [];
+  const pending = applications.filter((a) => a.status === 'pending');
+  const approved = applications.filter((a) => a.status === 'approved');
+  const rejected = applications.filter((a) => a.status === 'rejected');
+
+  const openApprove = (application: Application) => {
+    setApproveFor(application);
+    setForm({
+      name: application.full_name,
+      commission: '0',
+      delivery: '15',
+      address: '',
+      description: application.cooks,
+    });
+  };
+
+  const approve = async () => {
+    const sb = getSupabase();
+    if (!sb || !approveFor) return;
+    const { data, error } = await sb.rpc('approve_kitchen_application', {
+      p_application_id: approveFor.id,
+      p_name: form.name.trim(),
+      p_commission_pct: Number(form.commission || 0),
+      p_delivery_fee: Number(form.delivery || 15),
+      p_street_address: form.address.trim() || null,
+      p_description: form.description.trim() || null,
+    });
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر القبول: ${error.message}` });
+      return;
+    }
+    const result = (data ?? {}) as { error?: string; kitchen_id?: string };
+    if (result.error) {
+      setMessage({ tone: 'error', text: `تعذّر القبول: ${result.error}` });
+      return;
+    }
+    setApproveFor(null);
+    setMessage({ tone: 'ok', text: 'تم قبول المطبخ. ضيف أكلاته من «أكل المطابخ».' });
+    feed.reload();
+  };
+
+  const reject = async (application: Application) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const note = window.prompt('سبب الرفض (يظهر لك انت بس):') ?? '';
+    const { error } = await sb.rpc('reject_kitchen_application', {
+      p_application_id: application.id,
+      p_note: note.trim() || null,
+    });
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر الرفض: ${error.message}` });
+      return;
+    }
+    setMessage({ tone: 'ok', text: 'تم رفض الطلب.' });
+    feed.reload();
+  };
+
+  const patchKitchen = async (kitchen: Kitchen, changes: Partial<Kitchen>) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const { error } = await sb.from('kitchens').update(changes).eq('id', kitchen.id);
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    setMessage({ tone: 'ok', text: 'تم الحفظ.' });
+    feed.reload();
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="المطابخ البيتية"
+        subtitle="طلبات الستات اللي عايزة تفتح مطبخ، والمطابخ الشغالة. العنوان بيظهر لك انت بس."
+        actions={
+          <Link href="/kitchens/menu" className={ghostCls}>
+            أكل المطابخ ←
+          </Link>
+        }
+      />
+
+      {message ? (
+        <div className={`alert ${message.tone === 'ok' ? 'ok' : 'error'}`}>{message.text}</div>
+      ) : null}
+
+      <Tabs
+        items={[
+          { id: 'pending', label: 'طلبات جديدة', count: pending.length },
+          { id: 'approved', label: 'مقبولة', count: approved.length },
+          { id: 'rejected', label: 'مرفوضة', count: rejected.length },
+          { id: 'kitchens', label: 'المطابخ', count: kitchens.length },
+        ]}
+        active={tab}
+        onChange={(id) => setTab(id as typeof tab)}
+      />
+
+      {feed.loading ? <SkeletonTable rows={4} cols={5} /> : null}
+      {feed.error ? <ErrorState message={feed.error} onRetry={feed.reload} /> : null}
+
+      {!feed.loading && !feed.error && tab !== 'kitchens' ? (
+        <Panel title="الطلبات" description="اسم ورقم ومنطقة وأكل — من غير عنوان.">
+          {(() => {
+            const rows = tab === 'pending' ? pending : tab === 'approved' ? approved : rejected;
+            if (rows.length === 0) {
+              return (
+                <EmptyState
+                  title={tab === 'pending' ? 'مفيش طلبات جديدة' : 'مفيش طلبات هنا'}
+                  message="الطلبات بتوصل من صفحة التقديم اللي بتبعتها للستات على واتساب."
+                  icon="🍲"
+                />
+              );
+            }
+            return (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>الاسم</th>
+                    <th>الرقم</th>
+                    <th>المنطقة</th>
+                    <th>بتطبخ إيه</th>
+                    <th>الصور</th>
+                    <th>الوقت</th>
+                    <th>الحالة</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((application) => (
+                    <tr key={application.id}>
+                      <td>{application.full_name}</td>
+                      <td dir="ltr">{application.phone}</td>
+                      <td>{application.area}</td>
+                      <td style={{ maxWidth: 240 }}>{application.cooks}</td>
+                      <td>
+                        {(application.photo_urls ?? []).length === 0 ? (
+                          <span style={{ color: 'var(--muted)' }}>—</span>
+                        ) : (
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            {(application.photo_urls ?? []).slice(0, 3).map((url) => (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                key={url}
+                                src={url}
+                                alt=""
+                                style={{ width: 34, height: 34, objectFit: 'cover', borderRadius: 8 }}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{dateTime(application.created_at)}</td>
+                      <td>
+                        {application.status === 'pending' ? (
+                          <Badge tone="warn">جديد</Badge>
+                        ) : application.status === 'approved' ? (
+                          <Badge tone="ok">مقبول</Badge>
+                        ) : (
+                          <Badge tone="danger">مرفوض</Badge>
+                        )}
+                      </td>
+                      <td>
+                        {application.status === 'pending' ? (
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className={btnCls}
+                              onClick={() => openApprove(application)}
+                            >
+                              قبول
+                            </button>
+                            <button
+                              type="button"
+                              className={quietCls}
+                              onClick={() => void reject(application)}
+                            >
+                              رفض
+                            </button>
+                          </div>
+                        ) : (
+                          <span style={{ color: 'var(--muted)' }}>—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            );
+          })()}
+        </Panel>
+      ) : null}
+
+      {!feed.loading && !feed.error && tab === 'kitchens' ? (
+        <Panel
+          title="المطابخ"
+          description="العمولة والتوصيل وأقل طلب تتعدل هنا، وبتتطبق على كل طلب جديد."
+        >
+          {kitchens.length === 0 ? (
+            <EmptyState
+              title="مفيش مطابخ لسه"
+              message="اقبل طلب من تبويب «طلبات جديدة» والمطبخ يظهر هنا."
+              icon="🏠"
+            />
+          ) : (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>المطبخ</th>
+                  <th>المنطقة</th>
+                  <th>عمولة %</th>
+                  <th>التوصيل</th>
+                  <th>أقل طلب</th>
+                  <th>خدمة التطبيق</th>
+                  <th>التجهيز (دقيقة)</th>
+                  <th>مفتوح</th>
+                  <th>الحالة</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {kitchens.map((kitchen) => (
+                  <tr key={kitchen.id}>
+                    <td>{kitchen.name}</td>
+                    <td>{kitchen.area}</td>
+                    <td>
+                      <input
+                        type="number"
+                        defaultValue={kitchen.commission_pct}
+                        style={{ width: 70 }}
+                        onBlur={(event) => {
+                          const value = Number(event.target.value);
+                          if (value !== Number(kitchen.commission_pct)) {
+                            void patchKitchen(kitchen, { commission_pct: value });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        defaultValue={kitchen.delivery_fee}
+                        style={{ width: 80 }}
+                        onBlur={(event) => {
+                          const value = Number(event.target.value);
+                          if (value !== Number(kitchen.delivery_fee)) {
+                            void patchKitchen(kitchen, { delivery_fee: value });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        defaultValue={kitchen.min_order}
+                        style={{ width: 80 }}
+                        onBlur={(event) => {
+                          const value = Number(event.target.value);
+                          if (value !== Number(kitchen.min_order)) {
+                            void patchKitchen(kitchen, { min_order: value });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>{money(kitchen.service_fee)}</td>
+                    <td>
+                      <input
+                        type="number"
+                        defaultValue={kitchen.prep_minutes}
+                        style={{ width: 70 }}
+                        onBlur={(event) => {
+                          const value = Number(event.target.value);
+                          if (value !== Number(kitchen.prep_minutes)) {
+                            void patchKitchen(kitchen, { prep_minutes: value });
+                          }
+                        }}
+                      />
+                    </td>
+                    <td>
+                      <Toggle
+                        checked={kitchen.is_open}
+                        label="مفتوح"
+                        onChange={(next) => void patchKitchen(kitchen, { is_open: next })}
+                      />
+                    </td>
+                    <td>
+                      <select
+                        defaultValue={kitchen.status}
+                        onChange={(event) =>
+                          void patchKitchen(kitchen, {
+                            status: event.target.value as Kitchen['status'],
+                          })
+                        }
+                      >
+                        <option value="active">ظاهر</option>
+                        <option value="paused">موقوف مؤقتًا</option>
+                        <option value="blocked">محجوب</option>
+                      </select>
+                    </td>
+                    <td>
+                      <Link href={`/kitchens/menu?kitchen=${kitchen.id}`} className={quietCls}>
+                        الأكل
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      ) : null}
+
+      <Modal
+        open={approveFor != null}
+        title={`قبول ${approveFor?.full_name ?? ''}`}
+        onClose={() => setApproveFor(null)}
+        footer={
+          <>
+            <button type="button" className={ghostCls} onClick={() => setApproveFor(null)}>
+              إلغاء
+            </button>
+            <button type="button" className={btnCls} onClick={() => void approve()}>
+              قبول وفتح المطبخ
+            </button>
+          </>
+        }
+      >
+        <Field label="اسم المطبخ في التطبيق" hint="ده اللي العميل هيشوفه">
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </Field>
+        <Field label="عمولة المنصة %" hint="من إجمالي الأكل، مش من التوصيل">
+          <input
+            type="number"
+            value={form.commission}
+            onChange={(e) => setForm({ ...form, commission: e.target.value })}
+          />
+        </Field>
+        <Field label="رسوم التوصيل">
+          <input
+            type="number"
+            value={form.delivery}
+            onChange={(e) => setForm({ ...form, delivery: e.target.value })}
+          />
+        </Field>
+        <Field
+          label="عنوان المطبخ (لك انت والسواق بس)"
+          hint="بيتحفظ في جدول مقفول — العميل مش بيشوفه ولا بيقدر يقراه"
+        >
+          <input
+            value={form.address}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+            placeholder="مثال: 12 شارع الملك فيصل، الدور 3"
+          />
+        </Field>
+        <Field
+          label="الكلام اللي هيظهر للعميل تحت اسم المطبخ"
+          hint="دي كلامها هي — عدّله لو فيه عنوان أو تفاصيل مش المفروض تبقى علنية"
+        >
+          <textarea
+            rows={3}
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+          />
+        </Field>
+
+        {approveFor ? (
+          <div style={{ marginTop: 4 }}>
+            <p style={{ fontSize: 12.5, marginBottom: 6 }}>
+              <strong>صورها</strong> — بص عليها قبل القبول: رقم عمارة أو لافتة شارع في
+              الصورة بيبقى علني زي الكلام بالظبط.
+            </p>
+            {(approveFor.photo_urls ?? []).length === 0 ? (
+              <p style={{ color: 'var(--muted)', fontSize: 12 }}>مفيش صور مرفوعة.</p>
+            ) : (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {(approveFor.photo_urls ?? []).map((url) => (
+                  <a key={url} href={url} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={url}
+                      alt=""
+                      style={{
+                        width: 132,
+                        height: 132,
+                        objectFit: 'cover',
+                        borderRadius: 10,
+                        border: '1px solid var(--border)',
+                      }}
+                    />
+                  </a>
+                ))}
+              </div>
+            )}
+            <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 10 }}>
+              المنطقة اللي هتظهر للعميل: {approveFor.area} · الرقم: {approveFor.phone} ·
+              العنوان اللي كتبته فوق بيتحفظ لك انت والسواق بس
+            </p>
+          </div>
+        ) : null}
+      </Modal>
+    </>
+  );
+}

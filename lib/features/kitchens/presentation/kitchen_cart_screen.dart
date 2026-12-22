@@ -1,0 +1,398 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/locale_controller.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/quantity_stepper.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../grocery/data/grocery_repository.dart';
+import '../../grocery/domain/entities/coupon_model.dart';
+import '../../grocery/providers/grocery_providers.dart';
+import '../../grocery/presentation/widgets/grocery_widgets.dart';
+import '../domain/entities/kitchen_cart.dart';
+import '../domain/entities/kitchen_models.dart';
+import '../providers/kitchen_providers.dart';
+import 'widgets/kitchen_widgets.dart';
+
+/// `/kitchens/cart` — the lines, the promo code and the money.
+///
+/// The cart is a kitchen's cart: one cook, one receipt. The minimum order is
+/// shown as a line rather than a dead button, and the same minimum is enforced
+/// again by `place_kitchen_order` on the server.
+class KitchenCartScreen extends ConsumerStatefulWidget {
+  const KitchenCartScreen({super.key});
+
+  static const String screenKey = 'kitchen-cart-screen';
+
+  @override
+  ConsumerState<KitchenCartScreen> createState() => _KitchenCartScreenState();
+}
+
+class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
+  final TextEditingController _couponField = TextEditingController();
+  String? _message;
+  bool _messageIsError = false;
+  bool _checking = false;
+
+  @override
+  void dispose() {
+    _couponField.dispose();
+    super.dispose();
+  }
+
+  Future<void> _applyCoupon(double subtotal) async {
+    final String code = _couponField.text.trim();
+    if (code.isEmpty) return;
+    setState(() {
+      _checking = true;
+      _message = null;
+    });
+    try {
+      // The same `validate_promo` function the grocery cart calls: one promo
+      // system, one set of rules, judged by the database.
+      final Coupon coupon = await ref
+          .read(groceryRepositoryProvider)
+          .validateCoupon(code, subtotal: subtotal);
+      if (!mounted) return;
+      ref.read(kitchenCouponProvider.notifier).apply(coupon.code);
+      ref.read(kitchenCouponDiscountProvider.notifier).state = coupon;
+      _couponField.clear();
+      setState(() {
+        _message = context.l10n.t('kitchenCouponApplied');
+        _messageIsError = false;
+      });
+    } on GroceryException catch (error) {
+      if (mounted) {
+        setState(() {
+          _message = error.message;
+          _messageIsError = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _message = context.l10n.t('kitchenError_invalid_code');
+          _messageIsError = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  void _clearCoupon() {
+    ref.read(kitchenCouponProvider.notifier).clear();
+    ref.read(kitchenCouponDiscountProvider.notifier).state = null;
+    setState(() => _message = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final KitchenCart cart = ref.watch(kitchenCartProvider);
+    final AsyncValue<Kitchen?> kitchen = cart.kitchenId == null
+        ? const AsyncValue<Kitchen?>.data(null)
+        : ref.watch(kitchenProvider(cart.kitchenId!));
+    final Coupon? coupon = ref.watch(kitchenCouponDiscountProvider);
+    final Kitchen? loaded = kitchen.valueOrNull;
+    final KitchenTotals totals = loaded == null
+        ? KitchenTotals(subtotal: cart.subtotal)
+        : KitchenTotals.of(loaded, cart.subtotal, discount: coupon?.discountFor(cart.subtotal) ?? 0);
+
+    return Scaffold(
+      key: const ValueKey<String>(KitchenCartScreen.screenKey),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(context.l10n.t('kitchenCartTitle')),
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        actions: <Widget>[
+          if (cart.isNotEmpty)
+            TextButton(
+              key: const ValueKey<String>('kitchen-cart-clear'),
+              onPressed: () {
+                ref.read(kitchenCartProvider.notifier).clear();
+                _clearCoupon();
+              },
+              child: Text(context.l10n.t('kitchenClearCart')),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: cart.isEmpty
+            ? EmptyState(
+                title: context.l10n.t('kitchenCartEmptyTitle'),
+                message: context.l10n.t('kitchenCartEmptyBody'),
+                icon: Icons.shopping_basket_outlined,
+                actionLabel: context.l10n.t('kitchenBrowseKitchens'),
+                onAction: () => context.pushKitchens(),
+              )
+            : Column(
+                children: <Widget>[
+                  Expanded(
+                    child: ListView(
+                      padding: AppSpacing.page,
+                      children: <Widget>[
+                        if (cart.kitchenName.isNotEmpty) ...<Widget>[
+                          Text(
+                            cart.kitchenName,
+                            key: const ValueKey<String>('kitchen-cart-kitchen-name'),
+                            style: AppTextStyles.h3(AppColors.textPrimary),
+                          ),
+                          AppSpacing.h8,
+                        ],
+                        for (final KitchenCartLine line in cart.items) ...<Widget>[
+                          AppCard(
+                            key: ValueKey<String>('kitchen-cart-line-${line.dish.id}'),
+                            child: Row(
+                              children: <Widget>[
+                                KitchenImage(
+                                  url: line.dish.photoUrl,
+                                  height: 56,
+                                  width: 56,
+                                  icon: Icons.rice_bowl_rounded,
+                                ),
+                                AppSpacing.w12,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        line.dish.name,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.body13(AppColors.textPrimary),
+                                      ),
+                                      AppSpacing.h4,
+                                      Text(
+                                        kitchenMoney(line.dish.price),
+                                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                                      ),
+                                      AppSpacing.h8,
+                                      Wrap(
+                                        spacing: AppSpacing.s8,
+                                        runSpacing: AppSpacing.s4,
+                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                        children: <Widget>[
+                                          QuantityStepper(
+                                            value: line.qty,
+                                            min: 1,
+                                            max: 20,
+                                            compact: true,
+                                            onChanged: (int next) {
+                                              if (next >= line.qty) {
+                                                ref
+                                                    .read(kitchenCartProvider.notifier)
+                                                    .increment(line.dish.id);
+                                              } else {
+                                                ref
+                                                    .read(kitchenCartProvider.notifier)
+                                                    .decrement(line.dish.id);
+                                              }
+                                            },
+                                          ),
+                                          Text(
+                                            kitchenMoney(line.total),
+                                            key: ValueKey<String>(
+                                              'kitchen-cart-line-total-${line.dish.id}',
+                                            ),
+                                            style: AppTextStyles.h4(AppColors.textPrimary),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  key: ValueKey<String>('kitchen-cart-remove-${line.dish.id}'),
+                                  tooltip: line.dish.name,
+                                  onPressed: () =>
+                                      ref.read(kitchenCartProvider.notifier).remove(line.dish.id),
+                                  icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                                ),
+                              ],
+                            ),
+                          ),
+                          AppSpacing.h8,
+                        ],
+                        AppSpacing.h8,
+                        _CouponCard(
+                          controller: _couponField,
+                          applied: coupon,
+                          message: _message,
+                          messageIsError: _messageIsError,
+                          checking: _checking,
+                          onApply: () => _applyCoupon(cart.subtotal),
+                          onRemove: _clearCoupon,
+                        ),
+                        AppSpacing.h12,
+                        AppCard(
+                          child: Column(
+                            children: <Widget>[
+                              GrocerySummaryRow(
+                                label: context.l10n.t('kitchenSubtotal'),
+                                value: kitchenMoney(totals.subtotal),
+                                valueKey: 'kitchen-cart-subtotal',
+                              ),
+                              GrocerySummaryRow(
+                                label: context.l10n.t('kitchenDeliveryFee'),
+                                value: kitchenMoney(totals.deliveryFee),
+                                valueKey: 'kitchen-cart-delivery',
+                              ),
+                              if (totals.serviceFee > 0)
+                                GrocerySummaryRow(
+                                  label: context.l10n.t('kitchenServiceFee'),
+                                  value: kitchenMoney(totals.serviceFee),
+                                  valueKey: 'kitchen-cart-service',
+                                ),
+                              if (totals.discount > 0)
+                                GrocerySummaryRow(
+                                  label: context.l10n.t('kitchenDiscount'),
+                                  value: '- ${kitchenMoney(totals.discount)}',
+                                  valueKey: 'kitchen-cart-discount',
+                                  negative: true,
+                                ),
+                              const Divider(height: AppSpacing.s24),
+                              GrocerySummaryRow(
+                                label: context.l10n.t('kitchenTotal'),
+                                value: kitchenMoney(totals.total),
+                                valueKey: 'kitchen-cart-total',
+                                highlight: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!totals.meetsMinimum) ...<Widget>[
+                          AppSpacing.h8,
+                          Text(
+                            context.l10n.t(
+                              'kitchenMissingForMinimum',
+                              <String, Object?>{
+                                'amount': kitchenMoney(totals.missingForMinimum),
+                              },
+                            ),
+                            key: const ValueKey<String>('kitchen-cart-minimum-warning'),
+                            style: AppTextStyles.caption11(AppColors.danger),
+                          ),
+                        ],
+                        const SizedBox(height: 80),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      AppSpacing.s8,
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                    ),
+                    child: PrimaryButton(
+                      key: const ValueKey<String>('kitchen-cart-checkout'),
+                      label: context.l10n.t('kitchenCheckout'),
+                      icon: Icons.arrow_forward_rounded,
+                      onPressed: totals.meetsMinimum && loaded != null
+                          ? () => context.pushKitchenCheckout()
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _CouponCard extends StatelessWidget {
+  const _CouponCard({
+    required this.controller,
+    required this.applied,
+    required this.message,
+    required this.messageIsError,
+    required this.checking,
+    required this.onApply,
+    required this.onRemove,
+  });
+
+  final TextEditingController controller;
+  final Coupon? applied;
+  final String? message;
+  final bool messageIsError;
+  final bool checking;
+  final VoidCallback onApply;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            context.l10n.t('kitchenCouponLabel'),
+            style: AppTextStyles.h4(AppColors.textPrimary),
+          ),
+          AppSpacing.h8,
+          if (applied != null)
+            Chip(
+              key: const ValueKey<String>('kitchen-coupon-chip'),
+              avatar: const Icon(Icons.local_offer_rounded, size: 16),
+              label: Text(applied!.code),
+              onDeleted: onRemove,
+              deleteIcon: const Icon(Icons.close_rounded, size: 16),
+            )
+          else
+            Row(
+              children: <Widget>[
+                Expanded(
+                  // The height is explicit: inside a ListView the Row has no
+                  // bounded height, and a bare field fills the whole card.
+                  child: SizedBox(
+                    height: 48,
+                    child: AppTextField(
+                      controller: controller,
+                      hint: context.l10n.t('kitchenCouponHint'),
+                      fieldKey: const ValueKey<String>('kitchen-coupon-field'),
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => onApply(),
+                    ),
+                  ),
+                ),
+                AppSpacing.w8,
+                SizedBox(
+                  width: 92,
+                  height: 48,
+                  child: FilledButton(
+                    key: const ValueKey<String>('kitchen-coupon-apply'),
+                    onPressed: checking ? null : onApply,
+                    child: checking
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(context.l10n.t('kitchenCouponApply')),
+                  ),
+                ),
+              ],
+            ),
+          if (message != null) ...<Widget>[
+            AppSpacing.h8,
+            Text(
+              message!,
+              key: const ValueKey<String>('kitchen-coupon-message'),
+              style: AppTextStyles.caption11(
+                messageIsError ? AppColors.danger : AppColors.success,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

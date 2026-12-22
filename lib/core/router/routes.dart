@@ -132,6 +132,16 @@ abstract final class AppRoutes {
   static const String cart = '/cart';
   static const String checkout = '/checkout';
 
+  // ---- Home kitchens (home food) ----
+  static const String kitchens = '/kitchens';
+  static const String kitchensCart = '/kitchens/cart';
+  static const String kitchensCheckout = '/kitchens/checkout';
+  /// The cook's application form. Public: the link is sent on WhatsApp to a
+  /// woman who does not have an account.
+  static const String kitchensApply = '/kitchens/apply';
+  static const String kitchenBase = '/kitchens/k';
+  static const String kitchenOrderBase = '/kitchens/order';
+
   // ---- Step 2: new school routes ----
   static const String schoolAddStudent = '/school/add-student';
   static const String schoolTrackingBase = '/school/tracking';
@@ -183,6 +193,8 @@ abstract final class AppRoutes {
   static String shipTracking(String id) => '$shipTrackingBase/$id';
   static String groceryProduct(String id) => '$groceryProductBase/$id';
   static String groceryOrder(String id) => '$groceryOrderBase/$id';
+  static String kitchen(String id) => '$kitchenBase/$id';
+  static String kitchenOrder(String id) => '$kitchenOrderBase/$id';
   static String schoolTracking(String id) => '$schoolTrackingBase/$id';
   static String parentStudent(String id) => '$parentStudentBase/$id';
   static String parentAbsence(String id) => '$parentAbsenceBase/$id';
@@ -199,6 +211,8 @@ abstract final class AppRoutes {
   static const String shipTrackingPattern = '$shipTrackingBase/:id';
   static const String groceryProductPattern = '$groceryProductBase/:id';
   static const String groceryOrderPattern = '$groceryOrderBase/:id';
+  static const String kitchenPattern = '$kitchenBase/:id';
+  static const String kitchenOrderPattern = '$kitchenOrderBase/:id';
   static const String schoolTrackingPattern = '$schoolTrackingBase/:id';
   static const String parentStudentPattern = '$parentStudentBase/:id';
   static const String parentAbsencePattern = '$parentAbsenceBase/:id';
@@ -311,6 +325,18 @@ extension AppNavigation on BuildContext {
   Future<void> pushCart() => _push(AppRoutes.cart, null);
 
   Future<void> pushCheckout() => _push(AppRoutes.checkout, null);
+
+  Future<void> pushKitchens() => _push(AppRoutes.kitchens, null);
+
+  Future<void> pushKitchen(String id) => _push(AppRoutes.kitchen(id), null);
+
+  Future<void> pushKitchenCart() => _push(AppRoutes.kitchensCart, null);
+
+  Future<void> pushKitchenCheckout() => _push(AppRoutes.kitchensCheckout, null);
+
+  Future<void> pushKitchenOrder(String id) => _push(AppRoutes.kitchenOrder(id), null);
+
+  Future<void> pushCookApply() => _push(AppRoutes.kitchensApply, null);
 
   Future<void> pushSchoolAddStudent() =>
       _push(AppRoutes.schoolAddStudent, null);

@@ -931,7 +931,14 @@
   "negotiationRange": "You can set a price between {min} and {max} EGP",
   "@negotiationRange": {
     "description": "The allowed price window while negotiating",
-    "placeholders": { "min": { "type": "String" }, "max": { "type": "String" } }
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
   },
   "negotiationOffNote": "Priced by the tariff — price negotiation is currently off",
   "@negotiationOffNote": {
@@ -960,7 +967,11 @@
   "fareSuggested": "Suggested price",
   "@fareMinFareNote": {
     "description": "The service minimum lifted the fare",
-    "placeholders": { "min": { "type": "String" } }
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
   },
   "handymanIntro": "A handyman who comes to you: plumbing, electrical, air conditioning and carpentry. You see his work and his price before you book.",
   "handymanAllTrades": "All",
@@ -969,7 +980,11 @@
   "handymanVisitFrom": "From {price}",
   "@handymanVisitFrom": {
     "description": "Price of the cheapest visit",
-    "placeholders": { "price": { "type": "String" } }
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
   },
   "handymanLoadFailed": "Couldn't load the handymen.",
   "handymanNone": "No handymen in this trade right now",
@@ -1001,14 +1016,22 @@
   "handymanRequestSent": "Your request reached {name}",
   "@handymanRequestSent": {
     "description": "The handyman the request reached",
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "handymanRequestSentBody": "He will answer in the app. The request is stored on this device until the service opens on the server.",
   "handymanRequestDone": "Done",
   "handymanRequestBudgetShown": "Customer budget: {amount}",
   "@handymanRequestBudgetShown": {
     "description": "The budget the customer typed",
-    "placeholders": { "amount": { "type": "String" } }
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "handymanProviderTitle": "Handyman profile",
   "handymanProviderAvailability": "Ready for work",
@@ -1035,5 +1058,120 @@
   "payment_card_unavailable": "Card payment is not available yet. It opens once the payment gateway is live.",
   "@payment_card_unavailable": {
     "description": "Card payment is switched off in this build"
-  }
+  },
+  "kitchenListTitle": "Home food",
+  "kitchenListNote": "Home kitchens in Faisal — cooked at home, delivered to your door.",
+  "kitchenListEmpty": "No kitchens are open right now.",
+  "kitchenListEmptyHint": "New kitchens are added every week.",
+  "kitchenListError": "Could not load the kitchens.",
+  "kitchenOpenKitchen": "Open your kitchen",
+  "kitchenDishesEmpty": "This kitchen has no dishes yet.",
+  "kitchenDishesError": "Could not load the menu.",
+  "kitchenClosed": "Closed right now",
+  "kitchenMinOrder": "Minimum order",
+  "kitchenDeliveryFee": "Delivery",
+  "kitchenPrep": "Prep time",
+  "kitchenMinutes": "min",
+  "kitchenAddToCart": "Add",
+  "kitchenAddedToCart": "Added to cart",
+  "kitchenUnavailable": "Sold out",
+  "kitchenViewCart": "Cart",
+  "kitchenSectionOther": "More dishes",
+  "kitchenAreaOnlyNote": "Area only — the address is never shown to the customer.",
+  "kitchenCartTitle": "Food cart",
+  "kitchenCartEmptyTitle": "Your cart is empty",
+  "kitchenCartEmptyBody": "Pick a kitchen and add a dish.",
+  "kitchenBrowseKitchens": "Browse kitchens",
+  "kitchenClearCart": "Empty cart",
+  "kitchenOtherKitchenTitle": "Another kitchen is in the cart",
+  "kitchenOtherKitchenBody": "Your cart holds food from another kitchen. Start over?",
+  "kitchenStartOver": "Start over",
+  "kitchenCheckout": "Checkout",
+  "kitchenSubtotal": "Food total",
+  "kitchenServiceFee": "App service",
+  "kitchenDiscount": "Discount",
+  "kitchenTotal": "Total",
+  "kitchenCouponLabel": "Promo code",
+  "kitchenCouponHint": "e.g. TAWSEL10",
+  "kitchenCouponApply": "Apply",
+  "kitchenCouponApplied": "Code applied.",
+  "kitchenBelowMinimum": "The order is below this kitchen's minimum.",
+  "kitchenMissingForMinimum": "{amount} short of the minimum",
+  "kitchenCheckoutTitle": "Confirm order",
+  "kitchenAddressLabel": "Delivery address",
+  "kitchenAddressEmpty": "No saved address. Add one from your account.",
+  "kitchenPaymentLabel": "Payment",
+  "kitchenPaymentCash": "Cash on delivery",
+  "kitchenPaymentWallet": "Wallet",
+  "kitchenNotesLabel": "Note for the kitchen",
+  "kitchenNotesHint": "e.g. no chilli",
+  "kitchenPlaceOrder": "Confirm order",
+  "kitchenPlacingOrder": "Confirming…",
+  "kitchenOrderPlacedTitle": "Your order reached the kitchen",
+  "kitchenOrderPlacedBody": "The kitchen will call you if it needs anything.",
+  "kitchenOrderTitle": "Your order",
+  "kitchenOrderNumber": "Order {id}",
+  "kitchenOrderStatus_pending": "Waiting for the kitchen",
+  "kitchenOrderStatus_accepted": "Accepted",
+  "kitchenOrderStatus_preparing": "Being cooked",
+  "kitchenOrderStatus_on_the_way": "On the way",
+  "kitchenOrderStatus_delivered": "Delivered",
+  "kitchenOrderStatus_cancelled": "Cancelled",
+  "kitchenOrderStatus_rejected": "Declined by the kitchen",
+  "kitchenOrderNotFound": "We cannot find that order.",
+  "kitchenBackToKitchens": "Back to the kitchens",
+  "cookApplyTitle": "Open your kitchen",
+  "cookApplyIntro": "If you cook well, your food can reach people beyond your building. You cook, we deliver.",
+  "cookApplyPrivacy": "Your address is never shown to the customer — the area only.",
+  "cookNameLabel": "Your name",
+  "cookPhoneLabel": "WhatsApp number",
+  "cookAreaLabel": "Area",
+  "cookAreaHint": "e.g. Faisal — El Talbia",
+  "cookCooksLabel": "What do you cook?",
+  "cookCooksHint": "The dishes you make",
+  "cookPhotosLabel": "Photos of your food",
+  "cookAddPhoto": "Add a photo",
+  "cookPhotoHint": "One photo is enough to start",
+  "cookSubmit": "Send the request",
+  "cookSubmitting": "Sending…",
+  "cookSubmittedTitle": "We got your request",
+  "cookSubmittedBody": "We will message you on WhatsApp shortly.",
+  "cookErrorTitle": "We could not send it",
+  "kitchenError_missing_name": "Please write your name.",
+  "kitchenError_invalid_phone": "That phone number does not look right.",
+  "kitchenError_missing_area": "Please write your area.",
+  "kitchenError_missing_cooks": "Please say what you cook.",
+  "kitchenError_already_pending": "We already have your request; we will call you soon.",
+  "kitchenError_empty_cart": "The cart is empty.",
+  "kitchenError_missing_address": "Choose a delivery address.",
+  "kitchenError_kitchen_not_found": "This kitchen is not available.",
+  "kitchenError_kitchen_closed": "This kitchen is closed right now.",
+  "kitchenError_dish_unavailable": "A dish in your cart has sold out. Check the cart.",
+  "kitchenError_dish_not_found": "A dish in your cart was removed by the kitchen.",
+  "kitchenError_below_min_order": "The order is below the kitchen's minimum.",
+  "kitchenError_invalid_code": "That promo code is not valid.",
+  "kitchenError_invalid_payment_method": "Choose a payment method.",
+  "kitchenError_invalid_qty": "That quantity is not valid.",
+  "kitchenError_unauthorized": "Please sign in first.",
+  "kitchenError_offline": "No connection. Try again.",
+  "kitchenError_generic": "Something went wrong. Try again.",
+  "kitchenDemoAreaFaisal": "Faisal",
+  "kitchenDemoCityGiza": "Giza",
+  "kitchenDemoName1": "Umm Salma's kitchen",
+  "kitchenDemoDesc1": "Home cooking, slow and simple",
+  "kitchenDemoName2": "Hanan's kitchen",
+  "kitchenDemoDesc2": "Everyday food and family gatherings",
+  "kitchenDemoName3": "Nour's kitchen",
+  "kitchenDemoDesc3": "Light food and salads",
+  "kitchenDemoSectionMain": "Main dishes",
+  "kitchenDemoSectionSweet": "Sweets",
+  "kitchenDemoDish1": "Stuffed vine leaves",
+  "kitchenDemoDish1Desc": "Enough for two",
+  "kitchenDemoDish2": "Kawareh",
+  "kitchenDemoDish3": "Molokhia with chicken",
+  "kitchenDemoDish4": "Rice pudding",
+  "kitchenDemoDish5": "Fattah",
+  "kitchenDemoDish6": "Okra with meat",
+  "kitchenDemoDish7": "Grilled kofta",
+  "kitchenDemoDish8": "Lentil soup"
 }

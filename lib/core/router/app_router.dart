@@ -28,6 +28,7 @@ import '../../features/handyman/presentation/handyman_home_screen.dart';
 import '../../features/docs/presentation/onboarding_flow_screen.dart';
 import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/kitchens/presentation/kitchens_home_screen.dart';
 import '../../features/guide/presentation/guide_screen.dart';
 import '../../features/market/presentation/market_screen.dart';
 import '../../features/news/presentation/news_screen.dart';
@@ -97,7 +98,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           location == AppRoutes.otp ||
           location == AppRoutes.role ||
           location == AppRoutes.connect ||
-          location == AppRoutes.diagnostics;
+          location == AppRoutes.diagnostics ||
+          // The cook's form is the one screen a stranger may open: it is sent
+          // on WhatsApp to a woman who is not a rider and has no account.
+          location == AppRoutes.kitchensApply;
 
       // Session restored and signed out: leave the splash for the login screen,
       // unless the rider chose "continue as guest".
@@ -176,8 +180,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.platformServicePattern,
-        builder: (_, GoRouterState state) =>
-            PlatformServiceScreen(code: state.pathParameters['code'] ?? ''),
+        builder: (_, GoRouterState state) {
+          final String code = state.pathParameters['code'] ?? '';
+          // A service code the app has a real flow for opens that flow; the
+          // placeholder stays for codes the operator adds from the panel.
+          if (code == 'kitchens') return const KitchensHomeScreen();
+          return PlatformServiceScreen(code: code);
+        },
       ),
       GoRoute(
         path: AppRoutes.confirmOrder,

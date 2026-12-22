@@ -180,6 +180,9 @@ class HomeScreen extends ConsumerWidget {
       context.push(AppRoutes.deliveryAgent);
     } else if (service.code == 'grocery') {
       context.push(AppRoutes.market);
+    } else if (service.code == 'kitchens') {
+      // Home food: the kitchens in the customer's area, then one kitchen.
+      context.push(AppRoutes.kitchens);
     } else if (service.code == 'school') {
       context.push(AppRoutes.school);
     } else {

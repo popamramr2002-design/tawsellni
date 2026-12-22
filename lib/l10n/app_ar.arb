@@ -931,7 +931,14 @@
   "negotiationRange": "تقدر تعدّل السعر بين {min} و{max} ج.م",
   "@negotiationRange": {
     "description": "مدى السعر المسموح عند التفاوض على السعر",
-    "placeholders": { "min": { "type": "String" }, "max": { "type": "String" } }
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
   },
   "negotiationOffNote": "السعر حسب التسعيرة الرسمية — التفاوض على السعر متوقف حاليًا",
   "@negotiationOffNote": {
@@ -960,7 +967,11 @@
   "fareSuggested": "السعر المقترح",
   "@fareMinFareNote": {
     "description": "الحد الأدنى للخدمة رفع الأجرة",
-    "placeholders": { "min": { "type": "String" } }
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
   },
   "handymanIntro": "صنايعي ييجي لحد عندك: سباكة، كهرباء، تكييف ونجارة. تشوف شغله وسعره قبل ما تطلب.",
   "handymanAllTrades": "الكل",
@@ -969,7 +980,11 @@
   "handymanVisitFrom": "من {price}",
   "@handymanVisitFrom": {
     "description": "Price of the cheapest visit",
-    "placeholders": { "price": { "type": "String" } }
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
   },
   "handymanLoadFailed": "تعذّر تحميل الصنايعية.",
   "handymanNone": "مفيش صنايعية في التخصص ده دلوقتي",
@@ -1001,14 +1016,22 @@
   "handymanRequestSent": "وصل طلبك لـ{name}",
   "@handymanRequestSent": {
     "description": "The handyman the request reached",
-    "placeholders": { "name": { "type": "String" } }
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "handymanRequestSentBody": "هيرد عليك في التطبيق. الطلب متسجل على الجهاز ده لحد ما الخدمة تتفتح على السيرفر.",
   "handymanRequestDone": "تمام",
   "handymanRequestBudgetShown": "ميزانية العميل: {amount}",
   "@handymanRequestBudgetShown": {
     "description": "The budget the customer typed",
-    "placeholders": { "amount": { "type": "String" } }
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "handymanProviderTitle": "بروفايل الصنايعي",
   "handymanProviderAvailability": "جاهز للشغل",
@@ -1035,5 +1058,120 @@
   "payment_card_unavailable": "الدفع بالبطاقة لسه مش متاح — هنفعّله أول ما بوابة الدفع تتعمل.",
   "@payment_card_unavailable": {
     "description": "Card payment is switched off in this build"
-  }
+  },
+  "kitchenListTitle": "أكل بيتي",
+  "kitchenListNote": "مطابخ بيتية في فيصل — الأكل بيوصلك من البيت للباب.",
+  "kitchenListEmpty": "مفيش مطابخ متاحة دلوقتي.",
+  "kitchenListEmptyHint": "بنضيف مطابخ جديدة كل أسبوع.",
+  "kitchenListError": "تعذّر تحميل المطابخ.",
+  "kitchenOpenKitchen": "افتحي مطبخك",
+  "kitchenDishesEmpty": "المطبخ ده لسه مفيش فيه أكل.",
+  "kitchenDishesError": "تعذّر تحميل أكل المطبخ.",
+  "kitchenClosed": "المطبخ مقفول دلوقتي",
+  "kitchenMinOrder": "أقل طلب",
+  "kitchenDeliveryFee": "التوصيل",
+  "kitchenPrep": "وقت التجهيز",
+  "kitchenMinutes": "دقيقة",
+  "kitchenAddToCart": "أضف",
+  "kitchenAddedToCart": "أُضيف للسلة",
+  "kitchenUnavailable": "خلص دلوقتي",
+  "kitchenViewCart": "السلة",
+  "kitchenSectionOther": "أكلات تانية",
+  "kitchenAreaOnlyNote": "المنطقة بس — العنوان مش بيظهر للعميل.",
+  "kitchenCartTitle": "سلة الأكل",
+  "kitchenCartEmptyTitle": "السلة فاضية",
+  "kitchenCartEmptyBody": "اختار مطبخ وأضف أكل.",
+  "kitchenBrowseKitchens": "اتفرج على المطابخ",
+  "kitchenClearCart": "فضّي السلة",
+  "kitchenOtherKitchenTitle": "السلة فيها مطبخ تاني",
+  "kitchenOtherKitchenBody": "السلة فيها أكل من مطبخ تاني. نبدأ من الأول؟",
+  "kitchenStartOver": "ابدأ من الأول",
+  "kitchenCheckout": "كمّل الطلب",
+  "kitchenSubtotal": "إجمالي الأكل",
+  "kitchenServiceFee": "خدمة التطبيق",
+  "kitchenDiscount": "خصم",
+  "kitchenTotal": "الإجمالي",
+  "kitchenCouponLabel": "كود الخصم",
+  "kitchenCouponHint": "مثال: TAWSEL10",
+  "kitchenCouponApply": "تطبيق",
+  "kitchenCouponApplied": "تم تطبيق الكود.",
+  "kitchenBelowMinimum": "الطلب لسه أقل من الحد الأدنى للمطبخ.",
+  "kitchenMissingForMinimum": "ناقص {amount} للحد الأدنى",
+  "kitchenCheckoutTitle": "تأكيد الطلب",
+  "kitchenAddressLabel": "عنوان التوصيل",
+  "kitchenAddressEmpty": "مفيش عنوان محفوظ. ضيف عنوان من حسابك.",
+  "kitchenPaymentLabel": "طريقة الدفع",
+  "kitchenPaymentCash": "كاش عند التسليم",
+  "kitchenPaymentWallet": "من المحفظة",
+  "kitchenNotesLabel": "ملاحظات للمطبخ",
+  "kitchenNotesHint": "مثال: من غير شطة",
+  "kitchenPlaceOrder": "أكّد الطلب",
+  "kitchenPlacingOrder": "بنأكد الطلب…",
+  "kitchenOrderPlacedTitle": "وصل طلبك للمطبخ",
+  "kitchenOrderPlacedBody": "المطبخ هيكلمك لو محتاج حاجة.",
+  "kitchenOrderTitle": "طلبك",
+  "kitchenOrderNumber": "طلب رقم {id}",
+  "kitchenOrderStatus_pending": "في انتظار المطبخ",
+  "kitchenOrderStatus_accepted": "المطبخ وافق",
+  "kitchenOrderStatus_preparing": "بيتجهّز",
+  "kitchenOrderStatus_on_the_way": "في الطريق",
+  "kitchenOrderStatus_delivered": "تم التسليم",
+  "kitchenOrderStatus_cancelled": "ملغي",
+  "kitchenOrderStatus_rejected": "المطبخ اعتذر",
+  "kitchenOrderNotFound": "مش لاقيين الطلب.",
+  "kitchenBackToKitchens": "رجوع للمطابخ",
+  "cookApplyTitle": "افتحي مطبخك",
+  "cookApplyIntro": "لو بتطبخي حلو، أكلك يقدر يوصل لناس بره عمارتك. انتي بتطبخي، واحنا بنوصّل.",
+  "cookApplyPrivacy": "عنوانك مش هيظهر للعميل — المنطقة بس.",
+  "cookNameLabel": "اسمك",
+  "cookPhoneLabel": "رقم الواتساب",
+  "cookAreaLabel": "المنطقة",
+  "cookAreaHint": "مثال: فيصل — الطالبية",
+  "cookCooksLabel": "بتطبخي إيه؟",
+  "cookCooksHint": "اكتبي الأكلات اللي بتعمليها",
+  "cookPhotosLabel": "صور من أكلك",
+  "cookAddPhoto": "ضيفي صورة",
+  "cookPhotoHint": "صورة واحدة تكفي للبداية",
+  "cookSubmit": "ابعتي الطلب",
+  "cookSubmitting": "بنبعت…",
+  "cookSubmittedTitle": "وصلنا طلبك",
+  "cookSubmittedBody": "هنكلمك على الواتساب في أقرب وقت.",
+  "cookErrorTitle": "مش عارفين نبعت الطلب",
+  "kitchenError_missing_name": "اكتبي اسمك.",
+  "kitchenError_invalid_phone": "رقم الموبايل مش مظبوط.",
+  "kitchenError_missing_area": "اكتبي المنطقة.",
+  "kitchenError_missing_cooks": "اكتبي بتطبخي إيه.",
+  "kitchenError_already_pending": "عندنا طلب باسمك، هنكلمك قريب.",
+  "kitchenError_empty_cart": "السلة فاضية.",
+  "kitchenError_missing_address": "اختار عنوان التوصيل.",
+  "kitchenError_kitchen_not_found": "المطبخ مش متاح.",
+  "kitchenError_kitchen_closed": "المطبخ مقفول دلوقتي.",
+  "kitchenError_dish_unavailable": "صنف في السلة خلص. راجع السلة.",
+  "kitchenError_dish_not_found": "صنف في السلة اتشال من المطبخ.",
+  "kitchenError_below_min_order": "الطلب أقل من الحد الأدنى للمطبخ.",
+  "kitchenError_invalid_code": "كود الخصم مش صحيح.",
+  "kitchenError_invalid_payment_method": "اختار طريقة دفع.",
+  "kitchenError_invalid_qty": "الكمية مش مظبوطة.",
+  "kitchenError_unauthorized": "سجّل الدخول الأول.",
+  "kitchenError_offline": "مفيش اتصال. جرّب تاني.",
+  "kitchenError_generic": "حصلت مشكلة. جرّب تاني.",
+  "kitchenDemoAreaFaisal": "فيصل",
+  "kitchenDemoCityGiza": "الجيزة",
+  "kitchenDemoName1": "مطبخ أم سلمى",
+  "kitchenDemoDesc1": "أكل بيتي على نار هادية",
+  "kitchenDemoName2": "مطبخ حنان",
+  "kitchenDemoDesc2": "طبيخ بيتي وطلبات العزايم",
+  "kitchenDemoName3": "مطبخ نور",
+  "kitchenDemoDesc3": "أكل صحي وسلطات",
+  "kitchenDemoSectionMain": "أكل رئيسي",
+  "kitchenDemoSectionSweet": "حلو",
+  "kitchenDemoDish1": "محشي ورق عنب",
+  "kitchenDemoDish1Desc": "طبق يكفي شخصين",
+  "kitchenDemoDish2": "كوارع",
+  "kitchenDemoDish3": "ملوخية بالدجاج",
+  "kitchenDemoDish4": "رز بلبن",
+  "kitchenDemoDish5": "فتة",
+  "kitchenDemoDish6": "بامية باللحمة",
+  "kitchenDemoDish7": "كفتة مشوية",
+  "kitchenDemoDish8": "شوربة عدس"
 }

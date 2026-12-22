@@ -129,6 +129,17 @@ export const NAV: NavGroup[] = [
         children: [{ href: '/market-zones', label: 'مناطق طازة', keywords: 'market zones مناطق طازة' }],
       },
       {
+        // Home food: a sibling of طازة because both are the two catalogue
+        // surfaces the operator runs himself.
+        href: '/kitchens',
+        label: 'المطابخ البيتية',
+        icon: 'box',
+        keywords: 'kitchens مطابخ أكل بيتي طبخ',
+        children: [
+          { href: '/kitchens/menu', label: 'أكل المطابخ', keywords: 'kitchen menu أكل أسعار' },
+        ],
+      },
+      {
         // Promo codes apply to طازة orders only, so they sit with طازة
         // instead of next to the price list.
         href: '/coupons',

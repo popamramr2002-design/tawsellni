@@ -10,6 +10,12 @@ import '../../features/grocery/presentation/checkout_screen.dart';
 import '../../features/grocery/presentation/grocery_home_screen.dart';
 import '../../features/grocery/presentation/order_tracking_screen.dart';
 import '../../features/grocery/presentation/product_detail_screen.dart';
+import '../../features/kitchens/presentation/cook_apply_screen.dart';
+import '../../features/kitchens/presentation/kitchen_cart_screen.dart';
+import '../../features/kitchens/presentation/kitchen_checkout_screen.dart';
+import '../../features/kitchens/presentation/kitchen_order_screen.dart';
+import '../../features/kitchens/presentation/kitchen_screen.dart';
+import '../../features/kitchens/presentation/kitchens_home_screen.dart';
 import '../../features/handyman/presentation/handyman_profile_screen.dart';
 import '../../features/handyman/presentation/handyman_provider_screen.dart';
 import '../../features/handyman/presentation/handyman_request_screen.dart';
@@ -168,6 +174,36 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
       GoRoute(
         path: AppRoutes.checkout,
         builder: (_, GoRouterState state) => const CheckoutScreen(),
+      ),
+
+      // ---- Home kitchens ----
+      // `/kitchens/cart`, `/kitchens/checkout` and `/kitchens/apply` are
+      // declared before the `:id` route so they can never be read as a kitchen.
+      GoRoute(
+        path: AppRoutes.kitchens,
+        builder: (_, GoRouterState state) => const KitchensHomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.kitchensCart,
+        builder: (_, GoRouterState state) => const KitchenCartScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.kitchensCheckout,
+        builder: (_, GoRouterState state) => const KitchenCheckoutScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.kitchensApply,
+        builder: (_, GoRouterState state) => const CookApplyScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.kitchenPattern,
+        builder: (_, GoRouterState state) =>
+            KitchenScreen(kitchenId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.kitchenOrderPattern,
+        builder: (_, GoRouterState state) =>
+            KitchenOrderScreen(orderId: state.pathParameters['id'] ?? ''),
       ),
 
       // ---- School (the `/school` root already exists) ----

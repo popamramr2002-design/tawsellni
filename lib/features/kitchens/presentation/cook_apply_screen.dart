@@ -1,0 +1,264 @@
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/config/environment.dart';
+import '../../../core/l10n/locale_controller.dart';
+import '../../../core/network/supabase_providers.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/state_views.dart';
+import '../data/kitchen_repository.dart';
+import '../domain/entities/kitchen_models.dart';
+import '../providers/kitchen_providers.dart';
+import 'widgets/kitchen_widgets.dart';
+
+/// `/kitchens/apply` — the form a woman fills to open a kitchen.
+///
+/// It is the one public screen in the app: the link can be sent on WhatsApp and
+/// opened without an account, because the woman this is for is not a rider and
+/// asking her to register first would lose her. It asks for five things and no
+/// more, it addresses her in the feminine, and it says the one thing she needs
+/// to hear before she types her area: her address is never shown.
+class CookApplyScreen extends ConsumerStatefulWidget {
+  const CookApplyScreen({super.key});
+
+  static const String screenKey = 'cook-apply-screen';
+
+  @override
+  ConsumerState<CookApplyScreen> createState() => _CookApplyScreenState();
+}
+
+class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
+  final TextEditingController _area = TextEditingController();
+  final TextEditingController _cooks = TextEditingController();
+
+  final List<String> _photoUrls = <String>[];
+  bool _submitting = false;
+  bool _sent = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _area.dispose();
+    _cooks.dispose();
+    super.dispose();
+  }
+
+  /// Uploads one photo to the public `kitchen-photos` bucket and returns its
+  /// URL. A failed upload drops the photo and keeps the form usable — a woman on
+  /// a weak connection must still be able to send the rest.
+  Future<void> _pickPhoto() async {
+    try {
+      final XFile? picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+      final Uint8List bytes = await picked.readAsBytes();
+      if (!EnvironmentConfig.useBackend) return;
+      final SupabaseClient? client = ref.read(supabaseClientProvider);
+      if (client == null) return;
+      // A random name, never the file's own: the bucket is public to read, and
+      // a photo called `sanaa-kitchen.jpg` would carry her name into a URL. The
+      // extension is clamped to the three types the bucket accepts, so the
+      // declared content type and the stored object always agree.
+      final String rawExtension = picked.name.contains('.')
+          ? picked.name.split('.').last.toLowerCase()
+          : 'jpg';
+      final String extension = <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension)
+          ? rawExtension
+          : 'jpg';
+      final String contentType = switch (extension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
+      final String path = 'applications/${const Uuid().v4()}.$extension';
+      await client.storage.from('kitchen-photos').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(upsert: false, contentType: contentType),
+          );
+      final String url = client.storage.from('kitchen-photos').getPublicUrl(path);
+      if (mounted) setState(() => _photoUrls.add(url));
+    } catch (_) {
+      if (mounted) setState(() => _error = 'generic');
+    }
+  }
+
+  Future<void> _submit() async {
+    final KitchenApplicationDraft draft = KitchenApplicationDraft(
+      fullName: _name.text,
+      phone: _phone.text,
+      area: _area.text,
+      cooks: _cooks.text,
+      photoUrls: _photoUrls,
+    );
+    final String? problem = draft.firstProblem;
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(kitchenRepositoryProvider).submitApplication(draft);
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _sent = true;
+      });
+    } on KitchenException catch (error) {
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _error = error.code;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _error = 'generic';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: const ValueKey<String>(CookApplyScreen.screenKey),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(context.l10n.t('cookApplyTitle')),
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+      ),
+      body: SafeArea(
+        child: _sent
+            ? EmptyState(
+                title: context.l10n.t('cookSubmittedTitle'),
+                message: context.l10n.t('cookSubmittedBody'),
+                icon: Icons.check_circle_outline_rounded,
+              )
+            : ListView(
+                padding: AppSpacing.page,
+                children: <Widget>[
+                  Text(
+                    context.l10n.t('cookApplyIntro'),
+                    style: AppTextStyles.body13(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h12,
+                  AppCard(
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.lock_outline_rounded, color: AppColors.primary, size: 20),
+                        AppSpacing.w12,
+                        Expanded(
+                          child: Text(
+                            context.l10n.t('cookApplyPrivacy'),
+                            key: const ValueKey<String>('cook-privacy-note'),
+                            style: AppTextStyles.caption11(AppColors.textPrimary),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppSpacing.h16,
+                  AppTextField(
+                    controller: _name,
+                    label: context.l10n.t('cookNameLabel'),
+                    fieldKey: const ValueKey<String>('cook-name'),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  AppSpacing.h12,
+                  AppTextField(
+                    controller: _phone,
+                    label: context.l10n.t('cookPhoneLabel'),
+                    fieldKey: const ValueKey<String>('cook-phone'),
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
+                  ),
+                  AppSpacing.h12,
+                  AppTextField(
+                    controller: _area,
+                    label: context.l10n.t('cookAreaLabel'),
+                    hint: context.l10n.t('cookAreaHint'),
+                    fieldKey: const ValueKey<String>('cook-area'),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  AppSpacing.h12,
+                  AppTextField(
+                    controller: _cooks,
+                    label: context.l10n.t('cookCooksLabel'),
+                    hint: context.l10n.t('cookCooksHint'),
+                    fieldKey: const ValueKey<String>('cook-cooks'),
+                    maxLines: 3,
+                  ),
+                  AppSpacing.h16,
+                  Text(
+                    context.l10n.t('cookPhotosLabel'),
+                    style: AppTextStyles.h4(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h8,
+                  Wrap(
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
+                    children: <Widget>[
+                      for (final String url in _photoUrls)
+                        KitchenImage(url: url, height: 72, width: 72, radius: 12),
+                      ActionChip(
+                        key: const ValueKey<String>('cook-add-photo'),
+                        avatar: const Icon(Icons.add_a_photo_outlined, size: 18),
+                        label: Text(context.l10n.t('cookAddPhoto')),
+                        onPressed: _pickPhoto,
+                      ),
+                    ],
+                  ),
+                  AppSpacing.h4,
+                  Text(
+                    context.l10n.t('cookPhotoHint'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                  if (_error != null) ...<Widget>[
+                    AppSpacing.h12,
+                    Text(
+                      kitchenErrorText(context, _error),
+                      key: const ValueKey<String>('cook-error'),
+                      style: AppTextStyles.caption11(AppColors.danger),
+                    ),
+                  ],
+                  AppSpacing.h24,
+                  PrimaryButton(
+                    key: const ValueKey<String>('cook-submit'),
+                    label: _submitting
+                        ? context.l10n.t('cookSubmitting')
+                        : context.l10n.t('cookSubmit'),
+                    loading: _submitting,
+                    onPressed: _submitting ? null : _submit,
+                  ),
+                  AppSpacing.h32,
+                ],
+              ),
+      ),
+    );
+  }
+}
