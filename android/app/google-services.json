@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "602617972842",
+    "project_id": "tawsellini",
+    "storage_bucket": "tawsellini.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:602617972842:android:e8c89dfb4f9b3735a2e213",
+        "android_client_info": {
+          "package_name": "com.tawsellni.tawsellni"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCUDgkpuLAoSk5H7Hd7mmhnpwuGurkZeV8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

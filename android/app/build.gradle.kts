@@ -4,6 +4,21 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase, but only when the config file is present.
+//
+// The google-services plugin turns android/app/google-services.json into
+// resources at build time; without the file it fails the build outright. The
+// file is not in the repository yet (it comes from the Firebase console), so
+// applying it unconditionally would break every build until it lands. This way
+// a clone builds exactly as it does today - push off, in-app notifications
+// working - and the moment the file is added the plugin runs and Firebase is
+// configured, with no other change.
+//
+// `apply(false)` in android/settings.gradle.kts is what puts it on the classpath.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.tawsellni.tawsellni"
     compileSdk = flutter.compileSdkVersion

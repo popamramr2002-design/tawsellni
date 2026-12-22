@@ -24,10 +24,18 @@ build/
 !admin/.env.local.example
 admin/.env.local
 admin/.env
-google-services.json
-GoogleService-Info.plist
-android/app/google-services.json
-ios/Runner/GoogleService-Info.plist
+# Firebase config is tracked on purpose (it used to be ignored here).
+#
+# Both files hold only client-side identifiers - project id, app id, sender id
+# and an API key - and those same values ship inside every APK that is built
+# with them, so a public repository adds no exposure the binary does not already
+# have. What it does add is a build that can actually configure Firebase: the
+# APK is built in CI (.github/workflows/build-apk.yml), and a file that is not
+# in the repo is a file CI never sees.
+#
+# The API key must still be restricted in Google Cloud (Android: package name
+# com.tawsellni.tawsellni plus the signing SHA-1; iOS: bundle id
+# com.tawsellni.tawsellni). That restriction, not secrecy, is what protects it.
 *.pem
 *.p12
 
