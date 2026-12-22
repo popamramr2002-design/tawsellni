@@ -208,7 +208,7 @@ class WalletRepository {
     }
     final String? numberError = PayoutDetails.validate(provider, senderNumber);
     if (numberError != null) throw AppException(numberError);
-    if (proofBytes.isEmpty) throw const AppException('أرفق صورة إثبات التحويل.');
+    if (proofBytes.isEmpty) throw const AppException('', code: 'wallet_attach_proof');
 
     if (_demo) {
       return DemoStore.instance.submitTopUp(

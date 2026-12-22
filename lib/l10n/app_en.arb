@@ -1185,5 +1185,13 @@
   "settingsThemeReadFailed": "Could not read the published theme from the server — showing the theme saved on this device.",
   "@settingsThemeReadFailed": {
     "description": "settingsThemeReadFailed"
+  },
+  "walletAttachProof": "Attach the transfer receipt.",
+  "@walletAttachProof": {
+    "description": "walletAttachProof"
+  },
+  "walletEnterAmount": "Enter the transfer amount",
+  "@walletEnterAmount": {
+    "description": "walletEnterAmount"
   }
 }

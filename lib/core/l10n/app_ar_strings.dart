@@ -13,6 +13,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'loading': 'جارٍ التحميل…',
   'offlineBanner': 'وضع محدود — نعرض آخر بيانات محفوظة',
   'errorGeneric': 'حدث خطأ غير متوقع',
+  'walletAttachProof': 'أرفق صورة إثبات التحويل.',
+  'walletEnterAmount': 'اكتب مبلغ التحويل',
   'sosSent': 'تم إرسال التنبيه',
   'sosFailed': 'تعذّر إرسال التنبيه — اتصل بالطوارئ 122',
   'femaleDriverRequired': 'الراكبة تفضل سائقة. هذه الرحلة غير متاحة لك.',

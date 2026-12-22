@@ -1185,5 +1185,13 @@
   "settingsThemeReadFailed": "تعذّر قراءة السمة المنشورة من الخادم — نعرض السمة المحفوظة على هذا الجهاز.",
   "@settingsThemeReadFailed": {
     "description": "settingsThemeReadFailed"
+  },
+  "walletAttachProof": "أرفق صورة إثبات التحويل.",
+  "@walletAttachProof": {
+    "description": "walletAttachProof"
+  },
+  "walletEnterAmount": "اكتب مبلغ التحويل",
+  "@walletEnterAmount": {
+    "description": "walletEnterAmount"
   }
 }

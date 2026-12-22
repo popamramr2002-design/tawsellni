@@ -89,6 +89,7 @@ class AppErrors {
     'email_invalid': 'authEmailInvalid',
     'weak_password': 'authPasswordShort',
     'signup_disabled': 'authEmailSignUpFailed',
+    'wallet_attach_proof': 'walletAttachProof',
   };
 
   static const Map<String, String> _messages = <String, String>{

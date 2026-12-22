@@ -198,7 +198,7 @@ export default function KitchensPage() {
       />
 
       {feed.loading ? <SkeletonTable rows={4} cols={5} /> : null}
-      {feed.error ? <ErrorState message={feed.error} onRetry={feed.reload} /> : null}
+      {feed.error ? <ErrorState message="مش قادرين نحمّل المطابخ دلوقتي." onRetry={feed.reload} /> : null}
 
       {!feed.loading && !feed.error && tab !== 'kitchens' ? (
         <Panel title="الطلبات" description="اسم ورقم ومنطقة وأكل — من غير عنوان.">

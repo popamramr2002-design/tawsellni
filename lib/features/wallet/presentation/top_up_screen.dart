@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
@@ -59,7 +60,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
   Future<void> _submit(PaymentSettings settings, CashProvider provider) async {
     final double? amount = double.tryParse(_amount.text.trim());
     if (amount == null || amount <= 0) {
-      showAppSnack(context, 'اكتب مبلغ التحويل', error: true);
+      showAppSnack(context, context.l10n.t('walletEnterAmount'), error: true);
       return;
     }
     if (_bytes == null) {

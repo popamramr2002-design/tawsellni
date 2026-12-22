@@ -127,7 +127,7 @@ export default function KitchenMenuPage() {
       ) : null}
 
       {feed.loading ? <SkeletonTable rows={4} cols={4} /> : null}
-      {feed.error ? <ErrorState message={feed.error} onRetry={feed.reload} /> : null}
+      {feed.error ? <ErrorState message="مش قادرين نحمّل قائمة المطبخ دلوقتي." onRetry={feed.reload} /> : null}
 
       {!feed.loading && !feed.error && kitchens.length === 0 ? (
         <EmptyState

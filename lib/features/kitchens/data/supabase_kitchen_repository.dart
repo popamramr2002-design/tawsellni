@@ -68,6 +68,11 @@ class SupabaseKitchenRepository implements KitchenRepository {
       final List<Map<String, dynamic>> rows =
           await query.order('sort_order').order('created_at', ascending: false);
       return rows.map(Kitchen.fromMap).toList(growable: false);
+    } on PostgrestException {
+      // The database answered and refused. Calling that "no connection" sends
+      // the customer to check wifi that is working, so it stays a plain
+      // "could not load" with a retry.
+      throw const KitchenException('generic');
     } catch (_) {
       throw const KitchenException('offline');
     }
@@ -82,6 +87,11 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .eq('id', id)
           .maybeSingle();
       return row == null ? null : Kitchen.fromMap(row);
+    } on PostgrestException {
+      // The database answered and refused. Calling that "no connection" sends
+      // the customer to check wifi that is working, so it stays a plain
+      // "could not load" with a retry.
+      throw const KitchenException('generic');
     } catch (_) {
       throw const KitchenException('offline');
     }
@@ -97,6 +107,11 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .order('sort_order')
           .order('name');
       return rows.map(KitchenDish.fromMap).toList(growable: false);
+    } on PostgrestException {
+      // The database answered and refused. Calling that "no connection" sends
+      // the customer to check wifi that is working, so it stays a plain
+      // "could not load" with a retry.
+      throw const KitchenException('generic');
     } catch (_) {
       throw const KitchenException('offline');
     }
