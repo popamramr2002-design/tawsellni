@@ -1173,5 +1173,17 @@
   "kitchenDemoDish5": "فتة",
   "kitchenDemoDish6": "بامية باللحمة",
   "kitchenDemoDish7": "كفتة مشوية",
-  "kitchenDemoDish8": "شوربة عدس"
+  "kitchenDemoDish8": "شوربة عدس",
+  "settingsThemeSavedLocally": "تم تغيير السمة على هذا الجهاز، لكن لم نحفظها للحساب. تحقق من الاتصال.",
+  "@settingsThemeSavedLocally": {
+    "description": "settingsThemeSavedLocally"
+  },
+  "settingsThemeUnknown": "السمة المنشورة من الإدارة غير معروفة لهذا الإصدار — نعرض السمة المحفوظة على الجهاز.",
+  "@settingsThemeUnknown": {
+    "description": "settingsThemeUnknown"
+  },
+  "settingsThemeReadFailed": "تعذّر قراءة السمة المنشورة من الخادم — نعرض السمة المحفوظة على هذا الجهاز.",
+  "@settingsThemeReadFailed": {
+    "description": "settingsThemeReadFailed"
+  }
 }

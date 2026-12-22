@@ -82,9 +82,7 @@ class SettingsScreen extends ConsumerWidget {
       await AppearancePreference.markLocalOnly(!saved);
       if (!context.mounted || saved) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم تغيير السمة على هذا الجهاز، لكن لم نحفظها للحساب. تحقق من الاتصال.'),
-        ),
+        SnackBar(content: Text(l10n.t('settingsThemeSavedLocally'))),
       );
     }
 
@@ -131,8 +129,8 @@ class SettingsScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 ThemeSettings.lastOutcome == ThemeReadOutcome.unknownId
-                    ? 'السمة المنشورة من الإدارة غير معروفة لهذا الإصدار — نعرض السمة المحفوظة على الجهاز.'
-                    : 'تعذّر قراءة السمة المنشورة من الخادم — نعرض السمة المحفوظة على هذا الجهاز.',
+                    ? l10n.t('settingsThemeUnknown')
+                    : l10n.t('settingsThemeReadFailed'),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.warning),
               ),
             ),

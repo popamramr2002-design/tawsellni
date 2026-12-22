@@ -29,7 +29,10 @@ void main() {
     expect(find.text('داخل المدينة'), findsWidgets);
     // The tier badge lives on the vehicle step now.
     await advanceBookingStep(tester);
-    expect(find.text('داخل الحي'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('tier-badge-${RideTier.intra.label}')),
+      findsOneWidget,
+    );
     expect(find.text('بين المحافظات'), findsNothing);
   });
 

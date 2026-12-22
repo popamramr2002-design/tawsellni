@@ -43,8 +43,9 @@ void main() {
         expect(entry.key.startsWith('@'), isFalse);
       }
       // A handful of high-traffic keys must be translated, not copied.
+      // appName is the brand name (عمهم) and does not translate; it is not in
+      // this list on purpose.
       for (final String key in <String>[
-        'appName',
         'retry',
         'cancel',
         'rideTracking',

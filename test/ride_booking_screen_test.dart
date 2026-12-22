@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/logic/tier_detector.dart';
 import 'package:tawsellni/core/widgets/buttons.dart';
 import 'package:tawsellni/features/rides/data/demo_ride_repository.dart';
 import 'package:tawsellni/features/rides/data/ride_repository.dart';
@@ -68,7 +69,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await advanceBookingStep(tester);
-    expect(find.text('داخل الحي'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('tier-badge-${RideTier.intra.label}')),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey<String>('ride-eta')), findsOneWidget);
   });
 

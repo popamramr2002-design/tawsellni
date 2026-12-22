@@ -1173,5 +1173,17 @@
   "kitchenDemoDish5": "Fattah",
   "kitchenDemoDish6": "Okra with meat",
   "kitchenDemoDish7": "Grilled kofta",
-  "kitchenDemoDish8": "Lentil soup"
+  "kitchenDemoDish8": "Lentil soup",
+  "settingsThemeSavedLocally": "The theme changed on this device, but it was not saved to your account. Check your connection.",
+  "@settingsThemeSavedLocally": {
+    "description": "settingsThemeSavedLocally"
+  },
+  "settingsThemeUnknown": "The theme published by the admin is not known to this version — showing the theme saved on this device.",
+  "@settingsThemeUnknown": {
+    "description": "settingsThemeUnknown"
+  },
+  "settingsThemeReadFailed": "Could not read the published theme from the server — showing the theme saved on this device.",
+  "@settingsThemeReadFailed": {
+    "description": "settingsThemeReadFailed"
+  }
 }

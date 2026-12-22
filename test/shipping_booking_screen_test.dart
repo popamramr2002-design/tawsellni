@@ -64,7 +64,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(shipTierProvider), RideTier.intra);
-    expect(find.text('داخل الحي'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('tier-badge-${RideTier.intra.label}')),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey<String>('ship-eta')), findsOneWidget);
     for (final String key in <String>['car', 'quarter_ton', 'half_ton', 'truck']) {
       expect(find.byKey(ValueKey<String>('ship-vehicle-$key')), findsOneWidget);
