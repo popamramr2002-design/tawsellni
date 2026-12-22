@@ -81,6 +81,18 @@ Future<void> main() async {
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,
         publishableKey: AppConfig.supabaseAnonKey,
+        // On the web the app shares an origin with the admin panel, and both
+        // Supabase clients default to `sb-<project-ref>-auth-token`. Signing in
+        // here as a driver would then overwrite the panel's session, so the web
+        // build keeps its own key. Mobile is untouched: a phone has its own
+        // storage and the default key is fine there.
+        authOptions: kIsWeb
+            ? FlutterAuthClientOptions(
+                localStorage: SharedPreferencesLocalStorage(
+                  persistSessionKey: 'amhom-app-auth',
+                ),
+              )
+            : const FlutterAuthClientOptions(),
       );
     } catch (error) {
       // A stored project that no longer answers must not brick the boot: fall
