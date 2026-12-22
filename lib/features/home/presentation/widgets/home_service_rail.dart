@@ -140,7 +140,10 @@ class ServiceGlyph extends StatelessWidget {
   /// The retired orange the catalogue used to default to. Rows written before
   /// the themes still carry it, and it is not a deliberate choice: it follows the
   /// brand colour instead of pinning every service tile to the old palette.
-  static const int _legacyOrange = 0xFFFF6B35;
+  /// The 24-bit value the catalogue stores (`#RRGGBB`). It must be compared
+  /// against the parsed colour, not an 0xFF-prefixed int, or the match never
+  /// fires and every legacy row keeps painting its tile the retired orange.
+  static const int _legacyOrange = 0xFF6B35;
 
   static Color colorOf(String colorTheme) {
     final String cleaned = colorTheme.trim().replaceFirst('#', '');
