@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/grocery/presentation/grocery_home_screen.dart';
 import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
-import 'package:tawsellni/features/rider_orders/presentation/rider_home_screen.dart';
 
 import 'golden/golden_harness.dart';
 import 'support/grocery_harness.dart';
@@ -85,16 +84,6 @@ void main() {
       () => const GroceryHomeScreen(),
       groceryContainer,
       find.byKey(const ValueKey<String>('grocery-product-$tomatoId')),
-    );
-  });
-
-  testWidgets('rider home — the screen mirrors in RTL', (WidgetTester tester) async {
-    // «نمط الرحلة» is a start-aligned section label inside the scrolling body.
-    await expectMirrored(
-      tester,
-      () => const RiderHomeScreen(),
-      () => ProviderContainer(),
-      find.text('نمط الرحلة'),
     );
   });
 

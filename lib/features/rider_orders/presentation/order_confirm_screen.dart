@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/map_canvas.dart';
+import '../../wallet/domain/entities/wallet_models.dart';
 import '../../wallet/domain/payment_gateway.dart';
 import '../data/negotiation_settings.dart';
 import '../data/order_submission.dart';
@@ -163,7 +164,12 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
             );
     final double price = draft.riderPrice ?? fare.suggested;
     final List<double> quickPicks = ref.read(pricingEngineProvider).quickPicks(price);
-    final double walletBalance = ref.watch(walletSummaryProvider).valueOrNull?.balance ?? 0;
+    // 0075-stage5: the balance is a remote read. Until it answers, `?? 0` would
+    // make the screen tell a funded rider her wallet is empty — a claim, not a
+    // state. `walletKnown` gates the sentence, not the payment method.
+    final AsyncValue<WalletSummary> walletAsync = ref.watch(walletSummaryProvider);
+    final bool walletKnown = walletAsync.hasValue;
+    final double walletBalance = walletAsync.valueOrNull?.balance ?? 0;
     final PaymentMethod method = PaymentMethodX.fromName(draft.paymentMethod);
 
     return Scaffold(
@@ -424,21 +430,25 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
                     ),
                   ],
                 ),
-                AppSpacing.h8,
-                Text(
-                  method == PaymentMethod.cash
-                      ? 'ادفع نقدًا للكابتن، والعمولة تُخصم من محفظته تلقائيًا.'
-                      : method == PaymentMethod.wallet
-                          ? walletBalance >= price
-                              ? 'يُخصم المبلغ من رصيد محفظتك (${walletBalance.toStringAsFixed(2)} ج.م) بعد تأكيد التسليم.'
-                              : 'رصيد محفظتك ${walletBalance.toStringAsFixed(2)} ج.م لا يكفي — اشحن المحفظة أو ادفع كاش.'
-                          : 'الدفع بالبطاقة يحتاج بوابة مفعّلة؛ استخدم كاش أو المحفظة.',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: method == PaymentMethod.wallet && walletBalance < price
-                        ? AppColors.danger
-                        : null,
+                // Hidden while the balance is unknown: saying «رصيدك لا يكفي»
+                // before the wallet has answered is a wrong claim about money.
+                if (method == PaymentMethod.cash || walletKnown) ...<Widget>[
+                  AppSpacing.h8,
+                  Text(
+                    method == PaymentMethod.cash
+                        ? 'ادفع نقدًا للكابتن، والعمولة تُخصم من محفظته تلقائيًا.'
+                        : method == PaymentMethod.wallet
+                            ? walletBalance >= price
+                                ? 'يُخصم المبلغ من رصيد محفظتك (${walletBalance.toStringAsFixed(2)} ج.م) بعد تأكيد التسليم.'
+                                : 'رصيد محفظتك ${walletBalance.toStringAsFixed(2)} ج.م لا يكفي — اشحن المحفظة أو ادفع كاش.'
+                            : 'الدفع بالبطاقة يحتاج بوابة مفعّلة؛ استخدم كاش أو المحفظة.',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: method == PaymentMethod.wallet && walletBalance < price
+                          ? AppColors.danger
+                          : null,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

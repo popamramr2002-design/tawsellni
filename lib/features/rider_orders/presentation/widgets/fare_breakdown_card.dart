@@ -15,10 +15,10 @@ import '../../domain/pricing_engine.dart';
 /// by the hour, the computed fare, and the minimum-fare floor when it lifted the
 /// number. Nothing is invented to make the card look fuller.
 ///
-/// This is the live replacement for `booking_summary_card.dart`, which only ever
-/// rendered inside the dead `rider_home_screen.dart`. Stage 3 owns this widget,
-/// so the cleanup stage can delete that file without losing anything the confirm
-/// screen needs.
+/// This replaced the price block that used to live in the old booking summary
+/// card, which only ever rendered inside the dead rider home and was deleted in
+/// stage 6. It renders on the live confirm screen, so nothing here depends on
+/// either of them.
 class FareBreakdownCard extends StatelessWidget {
   const FareBreakdownCard({
     super.key,

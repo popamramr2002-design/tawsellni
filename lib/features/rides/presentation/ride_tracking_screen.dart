@@ -145,6 +145,23 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       // this ride. Never a silent fallback to a male captain.
                       _FemaleOnlyWaitCard(rideId: ride.id, from: ride.from),
                     ],
+                    // 0076-stage4: who is coming and how far along the trip is
+                    // come before the evidence cards — the rider opens this
+                    // screen to answer "where is he", not "what is the code".
+                    AppSpacing.h16,
+                    _CaptainCard(captain: liveCaptain, rideId: ride.id),
+                    AppSpacing.h16,
+                    AppCard(
+                      semanticLabel: context.l10n.t('rideStages'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(context.l10n.t('rideStages'), style: AppTextStyles.h4(AppColors.textPrimary)),
+                          AppSpacing.h12,
+                          TripTimeline(key: const ValueKey<String>('tracking-timeline'), steps: _steps(ride)),
+                        ],
+                      ),
+                    ),
                     AppSpacing.h16,
                     _TripDetailsCard(ride: ride),
                     AppSpacing.h16,
@@ -183,20 +200,6 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                         ),
                       ),
                     ],
-                    AppSpacing.h16,
-                    _CaptainCard(captain: liveCaptain, rideId: ride.id),
-                    AppSpacing.h16,
-                    AppCard(
-                      semanticLabel: context.l10n.t('rideStages'),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(context.l10n.t('rideStages'), style: AppTextStyles.h4(AppColors.textPrimary)),
-                          AppSpacing.h12,
-                          TripTimeline(key: const ValueKey<String>('tracking-timeline'), steps: _steps(ride)),
-                        ],
-                      ),
-                    ),
                     if (ride.status.canCancel) ...<Widget>[
                       AppSpacing.h16,
                       SecondaryButton(
