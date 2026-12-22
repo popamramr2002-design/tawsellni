@@ -9,6 +9,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/action_pill_row.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/manual_payment.dart';
 import '../domain/entities/wallet_models.dart';
@@ -98,8 +99,13 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               data: (WalletSummary data) => Container(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
-                  gradient: AppColors.headerGradient,
+                  // A light card on the cream page: the balance carries the
+                  // contrast, and brown stays an accent (the mark, the pill and
+                  // the primary action below) instead of a full-bleed surface
+                  // behind the numbers.
+                  color: AppColors.surface,
                   borderRadius: AppRadius.lgAll,
+                  border: Border.all(color: AppColors.border),
                   boxShadow: AppShadow.card,
                 ),
                 child: Column(
@@ -107,37 +113,70 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        const Icon(Icons.account_balance_wallet_rounded, color: Colors.white),
-                        AppSpacing.w8,
-                        const Text(
-                          'الرصيد المتاح',
-                          style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 13),
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.10),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
                         ),
-                        const Spacer(),
+                        AppSpacing.w8,
+                        Expanded(
+                          child: Text(
+                            'الرصيد المتاح',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: AppColors.primary.withValues(alpha: 0.10),
                             borderRadius: AppRadius.pillAll,
                           ),
-                          child: const Text(
-                            'ج.م',
-                            style: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 11),
+                          child: MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.3,
+                            child: Text(
+                              'ج.م',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    AppSpacing.h8,
-                    Text(
-                      Money.format(data.balance),
-                      style: const TextStyle(
-                        fontFamily: 'Tajawal',
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                    AppSpacing.h12,
+                    // The largest number on the screen, and the darkest ink on
+                    // it: at the biggest system font size it scales down rather
+                    // than wrapping or clipping.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        Money.format(data.balance),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontFamily: 'Tajawal',
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                     AppSpacing.h16,
+                    Divider(height: 1, color: AppColors.border),
+                    AppSpacing.h12,
                     Row(
                       children: <Widget>[
                         _Metric(
@@ -169,34 +208,27 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               ),
             ),
             AppSpacing.h12,
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => _open(AppRoutes.walletTopUp),
-                    icon: const Icon(Icons.add_card_rounded),
-                    label: const Text('إيداع'),
+            ActionPillRow(
+              actions: <PillAction>[
+                PillAction(
+                  label: 'إيداع',
+                  icon: Icons.add_card_rounded,
+                  primary: true,
+                  onPressed: () => _open(AppRoutes.walletTopUp),
+                ),
+                PillAction(
+                  label: 'سحب',
+                  icon: Icons.account_balance_rounded,
+                  onPressed: () => _open(
+                    _captain && FeatureFlags.captainWithdrawEnabled
+                        ? AppRoutes.captainWithdraw
+                        : AppRoutes.walletWithdraw,
                   ),
                 ),
-                AppSpacing.w8,
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _open(
-                      _captain && FeatureFlags.captainWithdrawEnabled
-                          ? AppRoutes.captainWithdraw
-                          : AppRoutes.walletWithdraw,
-                    ),
-                    icon: const Icon(Icons.account_balance_rounded),
-                    label: const Text('سحب'),
-                  ),
-                ),
-                AppSpacing.w8,
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _open(AppRoutes.walletReport),
-                    icon: const Icon(Icons.bar_chart_rounded),
-                    label: const Text('التقارير'),
-                  ),
+                PillAction(
+                  label: 'التقارير',
+                  icon: Icons.bar_chart_rounded,
+                  onPressed: () => _open(AppRoutes.walletReport),
                 ),
               ],
             ),
@@ -224,16 +256,18 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               title: 'الحركات المالية',
               subtitle: 'آخر 200 حركة — إيداع، سحب، أرباح وعمولات',
             ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: <Widget>[
-                  _FilterChip(label: 'الكل', selected: _filter == 0, onTap: () => setState(() => _filter = 0)),
-                  _FilterChip(label: 'إيداع', selected: _filter == 1, onTap: () => setState(() => _filter = 1)),
-                  _FilterChip(label: 'سحب', selected: _filter == 2, onTap: () => setState(() => _filter = 2)),
-                  _FilterChip(label: 'أرباح', selected: _filter == 3, onTap: () => setState(() => _filter = 3)),
-                ],
-              ),
+            // Wrapped, not scrolled: at the largest system font size a
+            // horizontal strip hides the last chip off-screen, which reads as a
+            // broken row rather than a scrollable one.
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _FilterChip(label: 'الكل', selected: _filter == 0, onTap: () => setState(() => _filter = 0)),
+                _FilterChip(label: 'إيداع', selected: _filter == 1, onTap: () => setState(() => _filter = 1)),
+                _FilterChip(label: 'سحب', selected: _filter == 2, onTap: () => setState(() => _filter = 2)),
+                _FilterChip(label: 'أرباح', selected: _filter == 3, onTap: () => setState(() => _filter = 3)),
+              ],
             ),
             AppSpacing.h12,
             transactions.when(
@@ -316,24 +350,31 @@ class _Metric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: 'Tajawal',
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.titleSmall?.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 10),
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 2,
+              style: text.labelSmall?.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -348,13 +389,10 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-      ),
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
     );
   }
 }
