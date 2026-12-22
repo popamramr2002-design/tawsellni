@@ -31,7 +31,7 @@ class NewsPost {
   String get authorLabel => switch (authorRole) {
         'captain' => 'كابتن',
         'rider' => 'عميل',
-        _ => 'إدارة توصّلني',
+        _ => 'إدارة عمهم',
       };
 
   NewsPost copyWith({bool? likedByMe, int? likes, int? commentsCount}) => NewsPost(
@@ -52,7 +52,7 @@ class NewsPost {
         id: Json.str(map['id']),
         title: Json.str(map['title']),
         body: Json.str(map['body']),
-        authorName: Json.str(map['author_name'], 'توصّلني'),
+        authorName: Json.str(map['author_name'], 'عمهم'),
         authorRole: Json.str(map['author_role'], 'admin'),
         createdAt: Json.date(map['created_at']),
         imageUrl: Json.strOrNull(map['image_url']),

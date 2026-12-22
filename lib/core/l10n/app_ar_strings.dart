@@ -3,7 +3,7 @@
 
 /// Arabic strings available without the async asset load.
 const Map<String, String> kArabicStrings = <String, String>{
-  'appName': 'توصّلني',
+  'appName': 'عمهم',
   'language': 'اللغة',
   'languageArabic': 'العربية',
   'languageEnglish': 'English',
@@ -278,7 +278,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'ride_intra_empty': 'لا مناطق أخرى في نفس المحافظة',
   'groceryAppBarTitle': 'طازة — سوبر ماركت',
   'schoolAppBarTitle': 'مدرستي',
-  'drawer_user_fallback': 'مستخدم توصّلني',
+  'drawer_user_fallback': 'مستخدم عمهم',
   'shipBookingTitle': 'شحن وتوصيل',
   'pickerLabelWithCity': '{area}، {city}',
   'captain_drawer_main': 'الرئيسية',
@@ -400,7 +400,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'phonebook_manual': 'إدخال يدوي',
   'phonebook_ok': 'حسنًا',
   'phonebook_unavailable_title': 'جهات الاتصال غير متاحة',
-  'phonebook_unavailable_message': 'المتصفح الحالي لا يسمح بفتح دليل الهاتف. أدخل الاسم والرقم يدويًا بالأسفل، أو استخدم تطبيق توصّلني على أندرويد.',
+  'phonebook_unavailable_message': 'المتصفح الحالي لا يسمح بفتح دليل الهاتف. أدخل الاسم والرقم يدويًا بالأسفل، أو استخدم تطبيق عمهم على أندرويد.',
   'phonebook_error_title': 'تعذّر فتح جهات الاتصال',
   'phonebook_error_message': 'حدث خطأ أثناء قراءة جهات الاتصال. حاول مرة أخرى أو أدخل الرقم يدويًا.',
   'guestSectionTitle': 'الحجز لشخص آخر',

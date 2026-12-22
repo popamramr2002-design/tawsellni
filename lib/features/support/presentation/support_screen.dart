@@ -72,7 +72,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('فريق دعم توصّلني', style: theme.textTheme.titleSmall),
+                      Text('فريق دعم عمهم', style: theme.textTheme.titleSmall),
                       Text(
                         'متاح من 9 صباحًا حتى 12 منتصف الليل — الرد خلال 24 ساعة كحد أقصى.',
                         style: theme.textTheme.labelSmall,

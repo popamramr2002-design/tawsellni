@@ -54,7 +54,7 @@ class MoreScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(user?.name ?? 'مستخدم توصّلني', style: theme.textTheme.titleMedium),
+                      Text(user?.name ?? 'مستخدم عمهم', style: theme.textTheme.titleMedium),
                       Text(
                         PhoneUtils.pretty(user?.phone ?? ''),
                         style: theme.textTheme.bodySmall,
@@ -145,7 +145,7 @@ class MoreScreen extends ConsumerWidget {
             ),
           ),
           AppSpacing.h16,
-          SectionHeader(title: captain ? 'ملف الكابتن' : 'كابتن توصّلني'),
+          SectionHeader(title: captain ? 'ملف الكابتن' : 'كابتن عمهم'),
           AppCard(
             padding: EdgeInsets.zero,
             child: Column(
@@ -314,7 +314,7 @@ class MoreScreen extends ConsumerWidget {
             label: Text(context.l10n.t('signOut'), style: TextStyle(color: AppColors.danger)),
           ),
           AppSpacing.h24,
-          Center(child: Text('توصّلني • 1.0.0', style: theme.textTheme.labelSmall)),
+          Center(child: Text('عمهم • 1.0.0', style: theme.textTheme.labelSmall)),
         ],
       ),
     );

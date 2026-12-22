@@ -303,7 +303,7 @@ export const PAYMENT_METHODS: PaymentMethod[] = [
   { code: 'apple', label: 'آبل باي', mirror: 'payment_apple', kind: 'card' },
   { code: 'google', label: 'جوجل باي', mirror: 'payment_google', kind: 'card' },
   { code: 'cash', label: 'كاش', mirror: 'payment_cash', kind: 'cash' },
-  { code: 'wallet', label: 'محفظة توصّلني', mirror: 'payment_wallet', kind: 'wallet' },
+  { code: 'wallet', label: 'محفظة عمهم', mirror: 'payment_wallet', kind: 'wallet' },
   { code: 'valu', label: 'فاليو', mirror: 'payment_valu', kind: 'loyalty' },
   { code: 'points', label: 'نقاط المكافآت', mirror: 'payment_points', kind: 'loyalty' },
 ];

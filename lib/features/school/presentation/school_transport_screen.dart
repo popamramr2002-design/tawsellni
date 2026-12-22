@@ -271,7 +271,7 @@ class _HeroCard extends StatelessWidget {
               AppSpacing.w12,
               const Expanded(
                 child: Text(
-                  'مدارس توصّلني',
+                  'مدارس عمهم',
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 20,

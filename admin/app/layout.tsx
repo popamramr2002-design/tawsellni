@@ -5,8 +5,8 @@ import AdminShell from '@/components/AdminShell';
 import { ToastProvider } from '@/components/toast';
 
 export const metadata: Metadata = {
-  title: 'توصّلني — لوحة التحكم',
-  description: 'إدارة توصّلني: الخدمات، التسعير، المركبات، المناطق، المدارس، المستخدمون والطلبات',
+  title: 'عمهم — لوحة التحكم',
+  description: 'إدارة عمهم: الخدمات، التسعير، المركبات، المناطق، المدارس، المستخدمون والطلبات',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

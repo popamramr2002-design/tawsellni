@@ -37,7 +37,7 @@ class PaymentMethodCatalog {
     PaymentMethodOption('apple', 'آبل باي', Icons.phone_android_rounded),
     PaymentMethodOption('google', 'جوجل باي', Icons.phone_android_rounded),
     PaymentMethodOption(
-        'wallet', 'محفظة توصّلني', Icons.account_balance_wallet_rounded),
+        'wallet', 'محفظة عمهم', Icons.account_balance_wallet_rounded),
     PaymentMethodOption('valu', 'فاليو', Icons.schedule_rounded),
     PaymentMethodOption('points', 'نقاط المكافآت', Icons.stars_rounded),
   ];

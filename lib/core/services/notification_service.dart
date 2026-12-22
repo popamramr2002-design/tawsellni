@@ -31,7 +31,7 @@ class NotificationService {
 
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'tawsellni_default',
-    'توصّلني',
+    'عمهم',
     description: 'تحديثات الطلبات والرحلات والوثائق',
     importance: Importance.high,
   );
@@ -82,7 +82,7 @@ class NotificationService {
     final RemoteNotification? notification = message.notification;
     if (notification == null) return;
     await show(
-      title: notification.title ?? 'توصّلني',
+      title: notification.title ?? 'عمهم',
       body: notification.body ?? '',
       payload: jsonEncode(message.data),
     );

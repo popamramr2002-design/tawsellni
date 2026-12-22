@@ -500,7 +500,7 @@ export default function SettingsPage() {
               fontSize: 13,
             }}
           >
-            توصّلني — كروت بلون {colors.surface}
+            عمهم — كروت بلون {colors.surface}
           </span>
           <span
             style={{
@@ -697,7 +697,7 @@ export default function SettingsPage() {
       <div className="card">
         <h2 style={{ fontSize: 16, marginTop: 0 }}>قواعد الحجز</h2>
         <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
-          توصّلني يطبّق هذه القواعد على شاشة الرحلات قبل إرسال الطلب: تفاصيل الشحنة الإلزامية للشحن والطرود،
+          عمهم يطبّق هذه القواعد على شاشة الرحلات قبل إرسال الطلب: تفاصيل الشحنة الإلزامية للشحن والطرود،
           وعدد المحطات الإضافية المسموح به، وطريقة الدفع الافتراضية.
         </p>
         {loading ? (
@@ -861,7 +861,7 @@ export default function SettingsPage() {
         <h2 style={{ fontSize: 16, marginTop: 0 }}>إعدادات الشحن</h2>
         <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
           القيم الثلاث التي تحكم مسار الشحنة: مهلة دفع الكابتن، مهلة الإسناد التلقائي، ونسبة
-          منصة توصّلني من كل شحنة. تُقرأ من <code>app_settings</code> وتُطبَّق داخل
+          منصة عمهم من كل شحنة. تُقرأ من <code>app_settings</code> وتُطبَّق داخل
           <code>captain_accept_shipment</code> و<code>captain_collect_cod</code>.
         </p>
         {loading ? (

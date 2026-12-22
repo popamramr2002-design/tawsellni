@@ -45,7 +45,7 @@ class CaptainModeScreen extends ConsumerWidget {
                       AppSpacing.w12,
                       Expanded(
                         child: Text(
-                          'انضم لكباتن توصّلني',
+                          'انضم لكباتن عمهم',
                           style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
                         ),
                       ),

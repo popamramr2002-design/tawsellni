@@ -3,8 +3,8 @@
 class S {
   const S._();
 
-  static const String appName = 'توصّلني';
-  static const String tagline = 'مشوارك أسهل مع توصّلني';
+  static const String appName = 'عمهم';
+  static const String tagline = 'مشوارك أسهل مع عمهم';
 
   // auth
   static const String login = 'تسجيل الدخول';

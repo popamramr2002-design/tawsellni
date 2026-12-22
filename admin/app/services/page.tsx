@@ -323,7 +323,7 @@ export default function ServicesPage() {
                   </div>
 
                   <p className="svc-card-desc">
-                    {row.description || 'خدمة في كتالوج توصّلني.'}
+                    {row.description || 'خدمة في كتالوج عمهم.'}
                   </p>
 
                   <div className="flex flex-wrap gap-1.5">

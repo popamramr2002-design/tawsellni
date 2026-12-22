@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
   });
   if (insertError) return json({ error: 'storage_failed' }, 500);
 
-  const message = `كود الدخول لتوصّلني: ${code}\nصالح لمدة 5 دقائق. لا تشاركه مع أي شخص.`;
+  const message = `كود الدخول لعمهم: ${code}\nصالح لمدة 5 دقائق. لا تشاركه مع أي شخص.`;
 
   // OTP_DEBUG=true means "this project has no messaging account yet": the code
   // is not sent anywhere, it only travels back in this response and the app
@@ -129,7 +129,7 @@ Deno.serve(async (req: Request) => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          sender: Deno.env.get('SMS_SENDER') ?? 'Tawsellni',
+          sender: Deno.env.get('SMS_SENDER') ?? 'Amhom',
           to: `+${phone}`,
           message,
         }),

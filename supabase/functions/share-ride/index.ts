@@ -57,7 +57,7 @@ export function shareLink(rideId: string, token: string, baseUrl = DEFAULT_BASE_
 }
 
 export function shareMessage(link: string): string {
-  return `تابع رحلتي على توصّلني مباشرة من هذا الرابط: ${link}`;
+  return `تابع رحلتي على عمهم مباشرة من هذا الرابط: ${link}`;
 }
 
 export async function handleShareRide(req: Request, deps: ShareRideDeps): Promise<Response> {

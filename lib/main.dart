@@ -185,7 +185,7 @@ class TawsellniApp extends ConsumerWidget {
     return MaterialApp.router(
       // Rebuilt from scratch when a project is linked or unlinked.
       key: ValueKey<String>('${ref.watch(appGenerationProvider)}-$arabicNumerals'),
-      title: 'توصّلني',
+      title: 'عمهم',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messengerKey,
       routerConfig: router,

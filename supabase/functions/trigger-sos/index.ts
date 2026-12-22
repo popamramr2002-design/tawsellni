@@ -61,7 +61,7 @@ function isCoordinate(value: unknown, min: number, max: number): value is number
 }
 
 export function sosMessage(name: string, rideId: string): string {
-  return `تنبيه طوارئ من توصّلني: ${name} طلب مساعدة أثناء الرحلة ${rideId}. حاول التواصل معه الآن.`;
+  return `تنبيه طوارئ من عمهم: ${name} طلب مساعدة أثناء الرحلة ${rideId}. حاول التواصل معه الآن.`;
 }
 
 export async function handleTriggerSos(req: Request, deps: SosDeps): Promise<Response> {

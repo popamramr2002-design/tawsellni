@@ -312,7 +312,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <div className="login-wrap">
         <div className="login-card">
           <div className="brand" style={{ color: 'var(--text)', padding: '0 0 10px' }}>
-            <span className="logo">🛵</span> توصّلني — لوحة التحكم
+            <span className="logo">🛵</span> عمهم — لوحة التحكم
           </div>
           {gate === 'forbidden' ? (
             <div className="alert error">
@@ -381,7 +381,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <span className="logo">🛵</span>
           {collapsed ? null : (
             <span className="sidebar-brand-text">
-              توصّلني
+              عمهم
               <small>لوحة التحكم</small>
             </span>
           )}

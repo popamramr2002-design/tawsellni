@@ -28,7 +28,7 @@ class SplashScreen extends StatelessWidget {
               ),
               AppSpacing.h24,
               const Text(
-                'توصّلني',
+                'عمهم',
                 style: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 30,

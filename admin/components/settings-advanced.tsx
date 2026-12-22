@@ -232,7 +232,7 @@ export function AdvancedSettings() {
               className="mt-1 text-ink"
               style={{ fontFamily: `'${fontFamily}', 'Segoe UI', sans-serif`, fontSize: `${16 * Number(fontScale || 1)}px` }}
             >
-              توصّلني — كل مشوار له عنوان
+              عمهم — كل مشوار له عنوان
             </div>
           </div>
         </div>

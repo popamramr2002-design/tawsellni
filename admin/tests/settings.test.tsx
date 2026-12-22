@@ -68,7 +68,7 @@ describe('إعدادات متقدمة', () => {
     const font = await screen.findByLabelText('نوع الخط');
     await waitFor(() => expect(font).toHaveValue('Cairo'));
     await waitFor(() => expect(screen.getByLabelText('مقياس الخط')).toHaveValue('1.1'));
-    expect(screen.getByText('توصّلني — كل مشوار له عنوان')).toBeInTheDocument();
+    expect(screen.getByText('عمهم — كل مشوار له عنوان')).toBeInTheDocument();
   });
 
   it('يعرض كل الرايات الاثنتين والعشرين', async () => {

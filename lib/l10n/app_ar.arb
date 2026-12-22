@@ -1,6 +1,6 @@
 {
   "@@locale": "ar",
-  "appName": "توصّلني",
+  "appName": "عمهم",
   "@appName": {
     "description": "اسم التطبيق"
   },
@@ -416,7 +416,7 @@
   "@schoolAppBarTitle": {
     "description": "schoolAppBarTitle"
   },
-  "drawer_user_fallback": "مستخدم توصّلني",
+  "drawer_user_fallback": "مستخدم عمهم",
   "@drawer_user_fallback": {
     "description": "drawer header name fallback"
   },
@@ -732,7 +732,7 @@
   "phonebook_manual": "إدخال يدوي",
   "phonebook_ok": "حسنًا",
   "phonebook_unavailable_title": "جهات الاتصال غير متاحة",
-  "phonebook_unavailable_message": "المتصفح الحالي لا يسمح بفتح دليل الهاتف. أدخل الاسم والرقم يدويًا بالأسفل، أو استخدم تطبيق توصّلني على أندرويد.",
+  "phonebook_unavailable_message": "المتصفح الحالي لا يسمح بفتح دليل الهاتف. أدخل الاسم والرقم يدويًا بالأسفل، أو استخدم تطبيق عمهم على أندرويد.",
   "phonebook_error_title": "تعذّر فتح جهات الاتصال",
   "phonebook_error_message": "حدث خطأ أثناء قراءة جهات الاتصال. حاول مرة أخرى أو أدخل الرقم يدويًا.",
   "guestSectionTitle": "الحجز لشخص آخر",

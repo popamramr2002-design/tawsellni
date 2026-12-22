@@ -100,7 +100,7 @@ class _SchoolBookingScreenState extends ConsumerState<SchoolBookingScreen> {
               Text('اختر مدرسة الطفل', style: theme.textTheme.titleLarge),
               AppSpacing.h4,
               Text(
-                'المدارس المتعاقدة مع توصّلني — لو مدرسة طفلك غير موجودة تواصل مع الدعم لإضافتها.',
+                'المدارس المتعاقدة مع عمهم — لو مدرسة طفلك غير موجودة تواصل مع الدعم لإضافتها.',
                 style: theme.textTheme.labelSmall,
               ),
               AppSpacing.h12,

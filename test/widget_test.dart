@@ -12,7 +12,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(TawsellniApp), findsOneWidget);
-    expect(find.text('توصّلني'), findsWidgets);
+    expect(find.text('عمهم'), findsWidgets);
   });
 
   test('route helpers build the expected paths', () {

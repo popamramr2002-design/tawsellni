@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "Tawsellni",
+  "appName": "عمهم",
   "@appName": {
     "description": "Application name"
   },
@@ -732,7 +732,7 @@
   "phonebook_manual": "Enter manually",
   "phonebook_ok": "OK",
   "phonebook_unavailable_title": "Contacts unavailable",
-  "phonebook_unavailable_message": "This browser cannot open the phonebook. Type the name and number below, or use the Tawsellni Android app.",
+  "phonebook_unavailable_message": "This browser cannot open the phonebook. Type the name and number below, or use the عمهم Android app.",
   "phonebook_error_title": "Could not open contacts",
   "phonebook_error_message": "Something went wrong while reading contacts. Try again or type the number manually.",
   "guestSectionTitle": "Booking for someone else",

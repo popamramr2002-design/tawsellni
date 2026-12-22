@@ -18,7 +18,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
-    expect(find.text('توصّلني'), findsOneWidget);
+    expect(find.text('عمهم'), findsOneWidget);
     // The phone tab label and the field label carry the same copy.
     expect(find.text('رقم الهاتف'), findsNWidgets(2));
     expect(find.byType(TextFormField), findsOneWidget);

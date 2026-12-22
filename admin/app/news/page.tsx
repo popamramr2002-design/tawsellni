@@ -73,7 +73,7 @@ export default function NewsPage() {
     const { data: auth } = await sb.auth.getUser();
     const { error } = await sb.from('posts').insert({
       author_id: auth.user?.id ?? null,
-      author_name: 'إدارة توصّلني',
+      author_name: 'إدارة عمهم',
       author_role: 'admin',
       title: title.trim(),
       body: body.trim(),

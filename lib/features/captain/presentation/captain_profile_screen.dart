@@ -186,7 +186,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                       AppSpacing.h16,
                       Center(
                         child: Text(
-                          'توصّلني • الإصدار 1.0.0',
+                          'عمهم • الإصدار 1.0.0',
                           style: theme.textTheme.labelSmall,
                         ),
                       ),
@@ -475,7 +475,7 @@ class CaptainProfileScreen extends ConsumerWidget {
   void _rulesDialog(BuildContext context) {
     showAboutDialog(
       context: context,
-      applicationName: 'توصّلني — لوائح الكباتن',
+      applicationName: 'عمهم — لوائح الكباتن',
       applicationVersion: '1.0.0',
       children: const <Widget>[
         Text(

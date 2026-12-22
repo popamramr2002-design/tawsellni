@@ -609,7 +609,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       final bool open = await _askForSettings(
         title: 'صلاحية الموقع مرفوضة',
         message: 'صلاحية الموقع مرفوضة لهذا التطبيق. اضغط «فتح الإعدادات» '
-            'وامنح «توصّلني» صلاحية الموقع، وسنكمل تلقائيًا بعد عودتك.',
+            'وامنح «عمهم» صلاحية الموقع، وسنكمل تلقائيًا بعد عودتك.',
         action: 'فتح الإعدادات',
       );
       if (!mounted || !open) return;

@@ -250,7 +250,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                               ),
                               Text(
                                 _school == null
-                                    ? 'المدارس المتعاقدة مع توصّلني'
+                                    ? 'المدارس المتعاقدة مع عمهم'
                                     : '${_school!.area} • ${_school!.stages.join(' / ')}',
                                 style: AppTextStyles.caption11(AppColors.textSecondary),
                               ),
