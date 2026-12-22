@@ -1,8 +1,7 @@
 /* Tawsellni admin — service worker.
  *
- * Its whole job is to make the panel installable and to keep the install from
- * dying in a tunnel: it caches the panel's own shell assets and shows a small
- * offline page when the network is gone.
+ * Two jobs: make the panel installable (and keep the install from dying in a
+ * tunnel), and raise the OTP alert when a push arrives with the panel closed.
  *
  * Two rules it never breaks:
  *   1. Nothing from Supabase is cached. Every admin table, RPC and session call
@@ -14,8 +13,12 @@
  *
  * The scope is read from the worker's own URL instead of being hard-coded, so
  * this one file works at '/' (Freebuff Sites) and at '/tawsellni/admin/' (GitHub Pages).
+ *
+ * A third rule it never breaks: every push event ends in a visible notification.
+ * Chrome counts a push that shows nothing as abuse and revokes the permission,
+ * so even a payload it cannot parse produces the fallback below.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SCOPE = new URL('./', self.location.href).pathname; // '/' or '/tawsellni/admin/'
 const OFFLINE_URL = `${SCOPE}offline.html`;
 
@@ -129,4 +132,78 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(networkFirst(request, PAGE_CACHE, null));
+});
+
+/* --------------------------------------------------------------- push ---- */
+
+/** The notification a push asks for, with sane defaults for a broken payload. */
+function readPush(event) {
+  const fallback = { title: 'عمهم', body: 'في حاجة جديدة في لوحة التحكم.', url: 'otp/' };
+  if (!event.data) return fallback;
+  try {
+    const parsed = event.data.json();
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    return {
+      ...fallback,
+      ...parsed,
+      title: typeof parsed.title === 'string' && parsed.title ? parsed.title : fallback.title,
+      body: typeof parsed.body === 'string' ? parsed.body : fallback.body,
+    };
+  } catch {
+    // Not JSON (or not a push payload we wrote): still show something.
+    return fallback;
+  }
+}
+
+self.addEventListener('push', (event) => {
+  const payload = readPush(event);
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: `${SCOPE}icons/icon-192.png`,
+      badge: `${SCOPE}icons/icon-192.png`,
+      lang: 'ar',
+      dir: 'rtl',
+      // One live notification per kind of alert: a second OTP request replaces
+      // the first instead of stacking two on the lock screen.
+      tag: typeof payload.tag === 'string' && payload.tag ? payload.tag : 'tawsellni',
+      renotify: true,
+      // Android may ignore this, and that is fine: the notification still shows.
+      requireInteraction: true,
+      data: {
+        url: typeof payload.url === 'string' ? payload.url : 'otp/',
+        requestId: payload.request_id ?? null,
+      },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  // The payload carries a path relative to the worker's scope ('otp/'), so the
+  // same notification opens /tawsellni/otp/ on Pages and /otp/ anywhere else.
+  const path = String(event.notification.data?.url || 'otp/').replace(/^\/+/, '');
+  const target = new URL(path, self.registration.scope).href;
+
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windows) {
+        if (!client.url.startsWith(self.registration.scope)) continue;
+        // The panel is already open: bring it forward and move it to the page
+        // the alert is about, rather than opening a second copy.
+        await client.focus();
+        if (typeof client.navigate === 'function') {
+          try {
+            await client.navigate(target);
+          } catch {
+            /* the tab navigates on its next load instead */
+          }
+        }
+        return;
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
 });

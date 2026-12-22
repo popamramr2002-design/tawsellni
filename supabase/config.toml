@@ -27,6 +27,12 @@ verify_jwt = false
 [functions.health]
 verify_jwt = false
 
+# Called by a Supabase database webhook on `otp_requests` INSERT. pg_net cannot
+# mint a Supabase JWT, so the function authenticates the caller with the
+# PUSH_WEBHOOK_SECRET header instead and fails closed when that secret is unset.
+[functions.notify-otp-request]
+verify_jwt = false
+
 [auth]
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3100", "http://localhost:3000"]

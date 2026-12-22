@@ -16,6 +16,7 @@ import {
 import { Badge, EmptyState, ErrorState, Panel, SkeletonTable, Toggle, btnCls, cx, ghostCls } from '@/components/kit';
 import { Icon } from '@/components/icons';
 import { Notice } from '@/components/ui';
+import PushToggle from '@/components/push-toggle';
 
 type Message = { tone: 'ok' | 'error' | 'warn'; text: string };
 
@@ -111,6 +112,10 @@ export default function ManualOtpPage() {
       </header>
 
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+
+      {/* Push first: the alert has to reach him before he opens the page, and
+          this card is the only place the panel is allowed to ask for it. */}
+      <PushToggle />
 
       <Panel
         title="وضع الإرسال اليدوي"
