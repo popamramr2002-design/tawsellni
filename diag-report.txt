@@ -1,4 +1,6 @@
-FAIL COUNT 7
+FAIL COUNT 8
+
+## [admin_controls_test.dart] feature flags only three flags are read from the database
 
 ## [widget_tester.dart] ride booking — intra city
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
