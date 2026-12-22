@@ -1,4 +1,36 @@
-FAIL COUNT 9
+FAIL COUNT 13
+
+## [widget_tester.dart] shows the intra tier badge for a trip inside one neighbourhood
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _TextWidgetFinder:<Found 0 widgets with text "داخل الحي": []>
+   Which: means none were found but one was expected
+   When the exception was thrown, this was the stack:
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_booking_screen_test.dart:71:5)
+   <asynchronous suspension>
+
+## [widget_tester.dart] shows the intra badge and forces the intra tier
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _TextWidgetFinder:<Found 0 widgets with text "داخل الحي": []>
+   Which: means none were found but one was expected
+   When the exception was thrown, this was the stack:
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_intra_mode_test.dart:32:5)
+   <asynchronous suspension>
 
 ## [widget_tester.dart] saved addresses - default (light, RTL)
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -17,6 +49,12 @@ FAIL COUNT 9
    #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
 ## [widget_tester.dart] ride booking — intra city
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following assertion was thrown while running async test code:
    Golden "baselines/ride_intra_screen.png": Pixel test failed, 6.32%, 18194px diff detected.
@@ -25,14 +63,14 @@ FAIL COUNT 9
    #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
    <asynchronous suspension>
    #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
 ## [widget_tester.dart] ride booking — inter city
+   [warning] no admin fare for ride:private (intercity) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:van (intercity) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:bus (intercity) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:private (intercity) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:van (intercity) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:bus (intercity) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following assertion was thrown while running async test code:
    Golden "baselines/ride_inter_screen.png": Pixel test failed, 6.32%, 18194px diff detected.
@@ -41,17 +79,11 @@ FAIL COUNT 9
    #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
    <asynchronous suspension>
    #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
 ## [widget_tester.dart] grocery — filled cart
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following assertion was thrown while running async test code:
-   Golden "baselines/grocery_cart.png": Pixel test failed, 6.32%, 18194px diff detected.
+   Golden "baselines/grocery_cart.png": Pixel test failed, 6.35%, 18283px diff detected.
    Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
    When the exception was thrown, this was the stack:
    #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
@@ -81,6 +113,10 @@ FAIL COUNT 9
    #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
 ## [widget_tester.dart] ride booking — priced route
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
    The following assertion was thrown while running async test code:
    Golden "baselines/ride_booking_route.png": Pixel test failed, 6.32%, 18194px diff detected.
@@ -91,10 +127,22 @@ FAIL COUNT 9
    #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
    <asynchronous suspension>
    <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+
+## [widget_tester.dart] ride booking — dark palette
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:bus (inside_city) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
+   [warning] no admin fare for ride:bus (inside_city) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_booking_dark.png": Pixel test failed, 6.32%, 18196px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
    <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
 
 ## [widget_tester.dart] safety settings - default (light, RTL)
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -112,20 +160,22 @@ FAIL COUNT 9
    <asynchronous suspension>
    #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
-## [widget_tester.dart] ride booking — dark palette
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_booking_dark.png": Pixel test failed, 6.32%, 18196px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
-
 ## [i18n_test.dart] ARB files no key is empty, metadata is stripped, and English is really English
+
+## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
+
+## [widget_tester.dart] an intra route shows the intra badge and four freight vehicles
+   [1m[flutter_map][0m
+   We want to help keep OpenStreetMap available for everyone. Our examples
+   and demo app use the public tile servers, but they are NOT free to use by
+   everyone! Please review whether the OpenStreetMap tile servers are suitable
+   for your project.
+   See:
+   * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+   * https://docs.fleaflet.dev/osm-warn for more information about this warning
+   [warning] no admin fare for car (freight) — using the built-in fallback (20.0 + 6.0/km). Save the row in the admin panel.
+   [warning] no admin fare for quarter_ton (freight) — using the built-in fallback (30.0 + 8.0/km). Save the row in the admin panel.
+   [warning] no admin fare for half_ton (freight) — using the built-in fallback (45.0 + 11.0/km). Save the row in the admin panel.
+   [warning] no admin fare for truck (freight) — using the built-in fallback (80.0 + 16.0/km). Save the row in the admin panel.
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
