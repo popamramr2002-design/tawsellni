@@ -112,7 +112,11 @@ Future<void> main() async {
   await ServiceArtCatalog.load();
   // Remote switches (e.g. `use_new_shells`); defaults keep the current UI.
   await FeatureFlags.applyRemote();
-  await ThemeSettings.applyRemote();
+  // The published theme wins over the device default: adopt it before the
+  // providers are created, or the device value overwrites it on the first build.
+  if (await ThemeSettings.applyRemote() && ThemeSettings.themeId != null) {
+    await AppearancePreference.adoptRemoteTheme(ThemeSettings.themeId!);
+  }
   await ThemeSettings.applyRemoteFonts();
   await TierColorSettings.applyRemote();
   await ServiceArtSettings.applyRemote();

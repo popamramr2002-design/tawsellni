@@ -5,6 +5,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_providers.dart';
+import '../../../core/theme/theme_settings.dart';
 import '../../../core/theme/theme_tokens.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -67,11 +68,24 @@ class SettingsScreen extends ConsumerWidget {
       AppColors.applyTheme(ThemeRegistry.tokensFor(resolved));
     }
 
-    void setTheme(String id) {
+    Future<void> setTheme(String id) async {
+      // Paint first: the tap must land instantly whatever the network does.
       ref.read(themeIdProvider.notifier).state = id;
-      AppearancePreference.saveThemeId(id);
       ThemeRegistry.select(id);
       AppColors.applyTheme(ThemeRegistry.tokensFor(Theme.of(context).brightness));
+      // Then publish to the same row the admin panel writes, so the panel and
+      // the app keep one source of truth instead of two preferences.
+      final bool saved = await ThemeSettings.publish(id);
+      await AppearancePreference.saveThemeId(id);
+      // A choice that could not be published stays this device's choice, so a
+      // published theme does not quietly revert it on the next launch.
+      await AppearancePreference.markLocalOnly(!saved);
+      if (!context.mounted || saved) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم تغيير السمة على هذا الجهاز، لكن لم نحفظها للحساب. تحقق من الاتصال.'),
+        ),
+      );
     }
 
     return ServiceScaffold(
@@ -111,6 +125,17 @@ class SettingsScreen extends ConsumerWidget {
             child: Text('الشكل', style: Theme.of(context).textTheme.titleSmall),
           ),
           _ThemeRow(selected: themeId, onPick: setTheme),
+          if (ThemeSettings.lastOutcome == ThemeReadOutcome.error ||
+              ThemeSettings.lastOutcome == ThemeReadOutcome.unknownId)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                ThemeSettings.lastOutcome == ThemeReadOutcome.unknownId
+                    ? 'السمة المنشورة من الإدارة غير معروفة لهذا الإصدار — نعرض السمة المحفوظة على الجهاز.'
+                    : 'تعذّر قراءة السمة المنشورة من الخادم — نعرض السمة المحفوظة على هذا الجهاز.',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.warning),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(l10n.t('settingsDarkMode'), style: Theme.of(context).textTheme.titleSmall),
