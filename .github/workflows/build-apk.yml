@@ -97,6 +97,18 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      # Push is the one part of the app that fails without saying anything: the
+      # google-services plugin is applied only when the file exists, so a build
+      # without it succeeds and ships an APK that can never receive a
+      # notification. Say it out loud in the log instead of leaving it silent.
+      - name: Check the Firebase config
+        run: |
+          if [ -f android/app/google-services.json ]; then
+            echo "Firebase: android/app/google-services.json found."
+          else
+            echo "::warning title=Push disabled::android/app/google-services.json is missing, so this APK cannot receive push notifications. Add the file from the Firebase console."
+          fi
+
       - name: Build APK (universal)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -134,6 +146,7 @@ jobs:
           TAG=apk-latest
           gh release delete "$TAG" -y 2>/dev/null || true
           gh release create "$TAG" build/app/outputs/flutter-apk/*.apk \
+            --title "Latest APK (build ${{ github.run_number }})" \
             --title "Latest APK (build ${{ github.run_number }})" \
             --notes "Auto-built from commit ${{ github.sha }}" \
             --prerelease
