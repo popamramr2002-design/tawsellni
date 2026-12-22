@@ -34,8 +34,14 @@ class AppButton extends StatelessWidget {
       AppButtonTone.danger => AppColors.danger,
       AppButtonTone.neutral => Theme.of(context).colorScheme.surfaceContainerHighest,
     };
-    final Color foreground =
-        tone == AppButtonTone.neutral ? Theme.of(context).colorScheme.onSurface : Colors.white;
+    // On-primary is near-white in light mode and the theme's dark neutral in
+    // dark mode, which is exactly what a filled success chip needs too; danger
+    // carries its own on-danger.
+    final Color foreground = switch (tone) {
+      AppButtonTone.primary || AppButtonTone.success => AppColors.onPrimary,
+      AppButtonTone.danger => AppColors.onDanger,
+      AppButtonTone.neutral => Theme.of(context).colorScheme.onSurface,
+    };
 
     final Widget child = loading
         ? SizedBox(

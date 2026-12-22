@@ -137,11 +137,16 @@ class ServiceGlyph extends StatelessWidget {
   final double size;
 
   /// `#RRGGBB` from the admin; anything else falls back to the brand colour.
+  /// The retired orange the catalogue used to default to. Rows written before
+  /// the themes still carry it, and it is not a deliberate choice: it follows the
+  /// brand colour instead of pinning every service tile to the old palette.
+  static const int _legacyOrange = 0xFFFF6B35;
+
   static Color colorOf(String colorTheme) {
     final String cleaned = colorTheme.trim().replaceFirst('#', '');
     if (cleaned.length != 6) return AppColors.primary;
     final int? value = int.tryParse(cleaned, radix: 16);
-    if (value == null) return AppColors.primary;
+    if (value == null || value == _legacyOrange) return AppColors.primary;
     return Color(0xFF000000 | value);
   }
 

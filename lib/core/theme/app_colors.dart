@@ -241,6 +241,15 @@ class AppColors {
   static Color get primaryDeep => _tokens.primaryDeep;
   static Color get primarySoft => _tokens.primarySoft;
   static Color get onPrimary => _tokens.onPrimary;
+  static Color get onDanger => _tokens.onDanger;
+
+  /// Status chip fills, re-tinted per brightness. A light-mode wash of a status
+  /// colour is a bright patch on a dark card, which is why these are tokens.
+  static Color get tint => _tokens.tint;
+  static Color get successBg => _tokens.successBg;
+  static Color get warningBg => _tokens.warningBg;
+  static Color get dangerBg => _tokens.dangerBg;
+  static Color get infoBg => _tokens.infoBg;
 
   /// The old "accent" was the success colour, and the old "secondary" was an
   /// orange call to action. A theme has one call to action — the brand colour —

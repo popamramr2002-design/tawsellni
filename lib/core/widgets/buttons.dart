@@ -4,7 +4,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 
-/// Orange call-to-action used for the single most important action on a screen.
+/// The brand call-to-action: the theme's primary, used for the single most
+/// important action on a screen.
 class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
@@ -54,10 +55,13 @@ class _PrimaryButtonState extends State<PrimaryButton> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: canPress
-                    ? const LinearGradient(
+                    ? LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: <Color>[Color(0xFFFF6B35), Color(0xFFFF9264)],
+                        // The theme's own brand ramp: the old hard-coded orange
+                        // survived here after the palette moved, which is how a
+                        // brown app ended up with orange calls to action.
+                        colors: <Color>[AppColors.primary, AppColors.primaryDark],
                       )
                     : null,
                 color: canPress ? null : AppColors.border,
@@ -65,7 +69,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                 boxShadow: canPress
                     ? <BoxShadow>[
                         BoxShadow(
-                          color: const Color(0xFFFF6B35).withOpacity(0.3),
+                          color: AppColors.primary.withValues(alpha: 0.30),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -81,12 +85,12 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                   borderRadius: const BorderRadius.all(Radius.circular(16)),
                   child: Center(
                     child: widget.loading
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.2,
-                              color: Colors.white,
+                              color: AppColors.onPrimary,
                             ),
                           )
                         : Row(
@@ -94,14 +98,14 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               if (widget.icon != null) ...<Widget>[
-                                Icon(widget.icon, size: 19, color: Colors.white),
+                                Icon(widget.icon, size: 19, color: AppColors.onPrimary),
                                 const SizedBox(width: 8),
                               ],
                               Flexible(
                                 child: Text(
                                   widget.label,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.h4(Colors.white),
+                                  style: AppTextStyles.h4(AppColors.onPrimary),
                                 ),
                               ),
                             ],

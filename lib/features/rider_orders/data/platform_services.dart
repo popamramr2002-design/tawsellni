@@ -14,7 +14,7 @@ class PlatformService {
     this.icon = 'grid_view',
     this.imageUrl,
     this.imagePosition = 'background',
-    this.colorTheme = '#FF6B35',
+    this.colorTheme = '',
     this.sortOrder = 0,
   });
 
@@ -83,7 +83,7 @@ class PlatformServicesCatalog {
                 ? null
                 : (data['image_url'] ?? '').toString().trim(),
             imagePosition: (data['image_position'] ?? 'background').toString(),
-            colorTheme: (data['color_theme'] ?? '#FF6B35').toString(),
+            colorTheme: (data['color_theme'] ?? '').toString(),
             sortOrder: int.tryParse('${data['sort_order']}') ?? 0,
           ),
         );
