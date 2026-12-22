@@ -158,3 +158,14 @@ void useTallScreen(WidgetTester tester) {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
+
+
+/// The booking screen is three steps: trip → vehicle → summary. A test that
+/// looks at the vehicle list, the tier badge or the price has to get past the
+/// first step, and a test that submits has to pass all three.
+Future<void> advanceBookingStep(WidgetTester tester, {int times = 1}) async {
+  for (int i = 0; i < times; i++) {
+    await tester.tap(find.byKey(const ValueKey<String>('ride-cta')));
+    await tester.pumpAndSettle();
+  }
+}

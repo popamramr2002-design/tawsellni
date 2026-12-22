@@ -61,6 +61,13 @@ class RideBookingScreen extends ConsumerStatefulWidget {
 class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   bool _submitting = false;
 
+  /// The booking is three steps instead of one long scroll: the trip, the
+  /// vehicle, then a summary she can read before she pays for anything.
+  /// 0 = الرحلة، 1 = العربية، 2 = التأكيد.
+  int _step = 0;
+
+  static const int _lastStep = 2;
+
   /// «الحجز لشخص آخر» — off by default, so a normal booking is unchanged.
   bool _forSomeoneElse = false;
 
@@ -97,7 +104,12 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
 
   void _setMode(RideMode mode) {
     if (mode == _mode) return;
-    setState(() => _mode = mode);
+    // Changing the mode resets the draft, so the trip step is where she has to
+    // be afterwards — never a summary of a route that no longer exists.
+    setState(() {
+      _mode = mode;
+      _step = 0;
+    });
     ref.read(rideBookingProvider.notifier).reset();
   }
 
@@ -144,6 +156,17 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
         draft.hasRoute ? ref.watch(bookingModeTierProvider(_mode)) : null;
     const String title = 'توصيل';
 
+    final bool onLastStep = _step == _lastStep;
+    final bool routeReady = draft.hasRoute;
+    final bool vehicleReady = vehicle != null && draft.paymentMethod != null;
+    final bool ctaEnabled =
+        onLastStep ? canOrder : (_step == 0 ? routeReady : vehicleReady);
+    final String? ctaHint = onLastStep
+        ? _ctaHint(draft)
+        : (_step == 0
+            ? (routeReady ? null : context.l10n.t('ridePickDestination'))
+            : (vehicleReady ? null : context.l10n.t('ridePickVehicle')));
+
     return ServiceScaffold(
       serviceId: 'ride_${_mode.name}',
       title: title,
@@ -173,138 +196,157 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               child: ListView(
                 padding: AppSpacing.page,
                 children: <Widget>[
-                  Stack(
-                    children: <Widget>[
-                      RideMap(from: draft.from, to: draft.to, height: 220, interactive: true),
-                      Positioned(
-                        bottom: AppSpacing.s12,
-                        right: AppSpacing.s12,
-                        child: FloatingActionButton.small(
-                          onPressed: () => _centerOnMyLocation(context, ref),
-                          backgroundColor: AppColors.surface,
-                          elevation: 2,
-                          child: Icon(Icons.my_location, color: AppColors.primary),
-                          key: const Key('ride-my-location-fab'),
+                  if (_step == 0) ...<Widget>[
+                    Stack(
+                      children: <Widget>[
+                        RideMap(from: draft.from, to: draft.to, height: 220, interactive: true),
+                        Positioned(
+                          bottom: AppSpacing.s12,
+                          right: AppSpacing.s12,
+                          child: FloatingActionButton.small(
+                            onPressed: () => _centerOnMyLocation(context, ref),
+                            backgroundColor: AppColors.surface,
+                            elevation: 2,
+                            child: Icon(Icons.my_location, color: AppColors.primary),
+                            key: const Key('ride-my-location-fab'),
+                          ),
                         ),
+                      ],
+                    ),
+                    AppSpacing.h12,
+                    _ModeToggle(
+                      mode: _mode,
+                      showIntra: hasIntraVehicles,
+                      showInter: hasInterVehicles,
+                      onChanged: _setMode,
+                    ),
+                    AppSpacing.h16,
+                  ],
+                  _StepBar(
+                    step: _step,
+                    onBack: _step == 0 ? null : () => setState(() => _step -= 1),
+                  ),
+                  AppSpacing.h16,
+                  if (_step == 0) ...<Widget>[
+                    _RouteCard(
+                      from: draft.from,
+                      to: draft.to,
+                      stops: draft.stops,
+                      distanceKm: routeKm,
+                      zoneTier: zoneTier,
+                      onPickFrom: () => _pick(isFrom: true),
+                      onPickTo: () => _pick(isFrom: false),
+                      onSwap: _swapRoute,
+                      onAddStop: _addStop,
+                      onEditStop: _editStop,
+                      onRemoveStop: _removeStop,
+                    ),
+                    _QuickPlacesRow(onSelected: _applySavedPlace),
+                    AppSpacing.h12,
+                    _ScheduleButton(
+                      scheduledAt: _scheduledAt,
+                      onPick: _pickSchedule,
+                      onClear: () => setState(() => _scheduledAt = null),
+                    ),
+                    if (forSomeoneElse && guestName.isNotEmpty) ...<Widget>[
+                      AppSpacing.h8,
+                      Row(
+                        key: const ValueKey<String>('ride-guest-summary'),
+                        children: <Widget>[
+                          Icon(Icons.person_add_alt_1_rounded,
+                              size: 16, color: AppColors.primary),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              context.l10n.t('rideGuestBookingName', <String, Object?>{
+                                'name': guestName,
+                              }),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _openGuestSheet,
+                            child: Text(context.l10n.t('editShort')),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                  AppSpacing.h12,
-                  _ModeToggle(
-                    mode: _mode,
-                    showIntra: hasIntraVehicles,
-                    showInter: hasInterVehicles,
-                    onChanged: _setMode,
-                  ),
-                  AppSpacing.h16,
-                  _RouteCard(
-                    from: draft.from,
-                    to: draft.to,
-                    stops: draft.stops,
-                    distanceKm: routeKm,
-                    zoneTier: zoneTier,
-                    onPickFrom: () => _pick(isFrom: true),
-                    onPickTo: () => _pick(isFrom: false),
-                    onSwap: _swapRoute,
-                    onAddStop: _addStop,
-                    onEditStop: _editStop,
-                    onRemoveStop: _removeStop,
-                  ),
-                  _QuickPlacesRow(onSelected: _applySavedPlace),
-                  AppSpacing.h12,
-                  _ScheduleButton(
-                    scheduledAt: _scheduledAt,
-                    onPick: _pickSchedule,
-                    onClear: () => setState(() => _scheduledAt = null),
-                  ),
-                  if (forSomeoneElse && guestName.isNotEmpty) ...<Widget>[
-                    AppSpacing.h8,
-                    Row(
-                      key: const ValueKey<String>('ride-guest-summary'),
-                      children: <Widget>[
-                        Icon(Icons.person_add_alt_1_rounded,
-                            size: 16, color: AppColors.primary),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            context.l10n.t('rideGuestBookingName', <String, Object?>{
-                              'name': guestName,
-                            }),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption11(AppColors.textSecondary),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _openGuestSheet,
-                          child: Text(context.l10n.t('editShort')),
-                        ),
-                      ],
-                    ),
-                  ],
-                  AppSpacing.h12,
-                  TextField(
-                    controller: _notesController,
-                    maxLines: 2,
-                    maxLength: 200,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.t('notesForCaptain'),
-                      hintText: context.l10n.t('notesHint'),
-                      prefixIcon: const Icon(Icons.note_outlined),
-                      suffixIcon: _notesController.text.trim().isEmpty
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _notesController.clear();
-                                setState(() {});
-                              },
-                            ),
-                    ),
-                  ),
-                  AppSpacing.h12,
-                  AppSpacing.h12,
-                  FemaleCaptainBanner(
-                    from: draft.from,
-                    enabled: ref.watch(safetyControllerProvider)
-                        .isOn(SafetyToggle.femaleDriverOnly),
-                  ),
-                  if (tier != null) ...<Widget>[
                     AppSpacing.h12,
-                    Row(
-                      children: <Widget>[
-                        TierBadge.tier(tier),
-                        AppSpacing.w12,
-                        Expanded(
-                          child: Text(
-                            getEtaText(tier),
-                            key: const ValueKey<String>('ride-eta'),
-                            style: AppTextStyles.caption11(AppColors.textSecondary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  AppSpacing.h16,
-                  if (tier != null && modeVehicles.isEmpty)
-                    AppCard(
-                      key: const ValueKey<String>('ride-no-vehicles'),
-                      color: AppColors.primarySoft,
-                      borderColor: AppColors.primarySoft,
-                      child: Text(
-                        context.l10n.t('rideNoVehicles'),
-                        style: AppTextStyles.body13(AppColors.textPrimary),
+                    TextField(
+                      controller: _notesController,
+                      maxLines: 2,
+                      maxLength: 200,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.t('notesForCaptain'),
+                        hintText: context.l10n.t('notesHint'),
+                        prefixIcon: const Icon(Icons.note_outlined),
+                        suffixIcon: _notesController.text.trim().isEmpty
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _notesController.clear();
+                                  setState(() {});
+                                },
+                              ),
                       ),
                     ),
-                  if (tier != null && modeVehicles.isNotEmpty)
-                    _VehicleSelectorHorizontal(mode: _mode),
-                  if (tier != null) AppSpacing.h16,
-                  AppSpacing.h16,
-                  _CompactPaymentRow(),
-                  if (quote != null) ...<Widget>[
-                    AppSpacing.h16,
-                    _PriceCard(quote: quote, vehicle: vehicle),
+                    AppSpacing.h12,
+                    FemaleCaptainBanner(
+                      from: draft.from,
+                      enabled: ref.watch(safetyControllerProvider)
+                          .isOn(SafetyToggle.femaleDriverOnly),
+                    ),
+                  ],
+                  if (_step == 1) ...<Widget>[
+                    if (tier != null) ...<Widget>[
+                      Row(
+                        children: <Widget>[
+                          TierBadge.tier(tier),
+                          AppSpacing.w12,
+                          Expanded(
+                            child: Text(
+                              getEtaText(tier),
+                              key: const ValueKey<String>('ride-eta'),
+                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                      AppSpacing.h16,
+                    ],
+                    if (tier != null && modeVehicles.isEmpty)
+                      AppCard(
+                        key: const ValueKey<String>('ride-no-vehicles'),
+                        color: AppColors.primarySoft,
+                        borderColor: AppColors.primarySoft,
+                        child: Text(
+                          context.l10n.t('rideNoVehicles'),
+                          style: AppTextStyles.body13(AppColors.textPrimary),
+                        ),
+                      ),
+                    if (tier != null && modeVehicles.isNotEmpty)
+                      _VehicleSelectorHorizontal(mode: _mode),
+                    if (tier != null) AppSpacing.h16,
+                    _CompactPaymentRow(),
+                    if (quote != null) ...<Widget>[
+                      AppSpacing.h16,
+                      _PriceCard(quote: quote, vehicle: vehicle),
+                    ],
+                  ],
+                  if (_step == 2) ...<Widget>[
+                    _SummaryCard(
+                      from: draft.from,
+                      to: draft.to,
+                      stopCount: draft.stops.length,
+                      vehicle: vehicle,
+                      quote: quote,
+                      scheduledAt: _scheduledAt,
+                      guestName: forSomeoneElse && guestName.isNotEmpty ? guestName : null,
+                    ),
                   ],
                   const SizedBox(height: 100),
                 ],
@@ -312,11 +354,14 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
             ),
             _StickyCta(
               quote: quote,
-              enabled: canOrder,
+              label: onLastStep ? null : context.l10n.t('rideNext'),
+              enabled: ctaEnabled,
               loading: _submitting,
-              scheduled: _scheduledAt != null,
-              hint: _ctaHint(draft),
-              onPressed: canOrder ? _submit : null,
+              scheduled: _scheduledAt != null && onLastStep,
+              hint: ctaHint,
+              onPressed: !ctaEnabled
+                  ? null
+                  : (onLastStep ? _submit : () => setState(() => _step += 1)),
             ),
           ],
         ),
@@ -1331,6 +1376,7 @@ class _StickyCta extends StatelessWidget {
     required this.hint,
     required this.onPressed,
     this.scheduled = false,
+    this.label,
   });
 
   final RideQuote? quote;
@@ -1340,15 +1386,21 @@ class _StickyCta extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool scheduled;
 
+  /// When set, the button says this instead of the price ("التالي" on the two
+  /// steps before the summary). The price label stays for the last step, where
+  /// the number is what she is about to commit to.
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
     final RideQuote? current = quote;
     final String? hintText = hint;
     final String actionLabel = context.l10n
         .t(scheduled ? 'rideScheduleCta' : 'bookRide');
-    final String label = current == null
-        ? (hintText ?? actionLabel)
-        : '$actionLabel · ${current.total.toStringAsFixed(0)} ${context.l10n.t('egp')}';
+    final String labelText = label ??
+        (current == null
+            ? (hintText ?? actionLabel)
+            : '$actionLabel · ${current.total.toStringAsFixed(0)} ${context.l10n.t('egp')}');
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(
@@ -1360,7 +1412,7 @@ class _StickyCta extends StatelessWidget {
         children: <Widget>[
           PrimaryButton(
             key: const ValueKey<String>('ride-cta'),
-            label: label,
+            label: labelText,
             icon: Icons.arrow_forward,
             enabled: enabled,
             loading: loading,
@@ -1376,6 +1428,180 @@ class _StickyCta extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+
+/// The three steps, always visible, so she knows how much is left.
+///
+/// The bar is also the only way back: a step that was answered stays answered,
+/// but going back is explicit rather than a scroll she has to rediscover.
+class _StepBar extends StatelessWidget {
+  const _StepBar({required this.step, required this.onBack});
+
+  final int step;
+  final VoidCallback? onBack;
+
+  static const List<String> _labels = <String>[
+    'rideStepRoute',
+    'rideStepVehicle',
+    'rideStepConfirm',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      key: const ValueKey<String>('ride-step-bar'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (onBack != null)
+          IconButton(
+            key: const ValueKey<String>('ride-step-back'),
+            onPressed: onBack,
+            icon: const Icon(Icons.arrow_back_rounded, size: 20),
+            color: AppColors.textSecondary,
+            tooltip: context.l10n.t('rideBack'),
+          ),
+        for (int i = 0; i < _labels.length; i++) ...<Widget>[
+          if (i > 0) AppSpacing.w8,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: i <= step ? AppColors.primary : AppColors.border,
+                    borderRadius: AppRadius.pillAll,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  context.l10n.t(_labels[i]),
+                  key: ValueKey<String>('ride-step-$i'),
+                  style: AppTextStyles.micro9(
+                    i == step ? AppColors.textPrimary : AppColors.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// What she is about to order, in one card, before the button says "اطلب".
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.from,
+    required this.to,
+    required this.stopCount,
+    required this.vehicle,
+    required this.quote,
+    this.scheduledAt,
+    this.guestName,
+  });
+
+  final RidePlace from;
+  final RidePlace to;
+  final int stopCount;
+  final RideVehicle? vehicle;
+  final RideQuote? quote;
+  final DateTime? scheduledAt;
+  final String? guestName;
+
+  @override
+  Widget build(BuildContext context) {
+    final RideQuote? currentQuote = quote;
+    final RideVehicle? currentVehicle = vehicle;
+    final DateTime? when = scheduledAt;
+    final String? guest = guestName;
+    return AppCard(
+      key: const ValueKey<String>('ride-summary'),
+      semanticLabel: context.l10n.t('rideSummaryTitle'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            context.l10n.t('rideSummaryTitle'),
+            style: AppTextStyles.h4(AppColors.textPrimary),
+          ),
+          AppSpacing.h12,
+          _row(context, Icons.trip_origin_rounded, context.l10n.t('rideFrom'), from.label),
+          AppSpacing.h8,
+          _row(context, Icons.place_rounded, context.l10n.t('rideTo'), to.label),
+          if (stopCount > 0) ...<Widget>[
+            AppSpacing.h8,
+            _row(context, Icons.add_location_alt_outlined, context.l10n.t('rideStops'),
+                '$stopCount'),
+          ],
+          if (currentVehicle != null) ...<Widget>[
+            AppSpacing.h8,
+            _row(context, Icons.two_wheeler_rounded, context.l10n.t('rideVehicle'),
+                currentVehicle.label),
+          ],
+          if (when != null) ...<Widget>[
+            AppSpacing.h8,
+            _row(
+              context,
+              Icons.schedule_rounded,
+              context.l10n.t('rideSummarySchedule'),
+              '${when.day}/${when.month} · '
+                  '${when.hour.toString().padLeft(2, '0')}:'
+                  '${when.minute.toString().padLeft(2, '0')}',
+            ),
+          ],
+          if (guest != null) ...<Widget>[
+            AppSpacing.h8,
+            _row(context, Icons.person_add_alt_1_rounded, context.l10n.t('rideSummaryFor'), guest),
+          ],
+          if (currentQuote != null) ...<Widget>[
+            AppSpacing.h12,
+            Divider(color: AppColors.border, height: 1),
+            AppSpacing.h12,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    context.l10n.t('rideSummaryTotal'),
+                    style: AppTextStyles.body13(AppColors.textSecondary),
+                  ),
+                ),
+                Text(
+                  '${currentQuote.total.toStringAsFixed(0)} ${context.l10n.t('egp')}',
+                  key: const ValueKey<String>('ride-summary-total'),
+                  style: AppTextStyles.h4(AppColors.primaryDeep),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context, IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Icon(icon, size: 16, color: AppColors.primary),
+        AppSpacing.w8,
+        SizedBox(
+          width: 72,
+          child: Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: AppTextStyles.body13(AppColors.textPrimary),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

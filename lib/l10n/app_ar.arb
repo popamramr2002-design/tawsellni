@@ -933,5 +933,17 @@
   "negotiationOffNote": "السعر حسب التسعيرة الرسمية — التفاوض على السعر متوقف حاليًا",
   "@negotiationOffNote": {
     "description": "بديل حقل السعر لما التفاوض يكون مقفول من لوحة التحكم"
-  }
+  },
+  "rideNext": "التالي",
+  "rideBack": "رجوع",
+  "ridePickVehicle": "اختر العربية وطريقة الدفع",
+  "rideStepRoute": "الرحلة",
+  "rideStepVehicle": "العربية",
+  "rideStepConfirm": "التأكيد",
+  "rideSummaryTitle": "ملخص الطلب",
+  "rideStops": "محطات",
+  "rideVehicle": "العربية",
+  "rideSummarySchedule": "الموعد",
+  "rideSummaryFor": "لصالح",
+  "rideSummaryTotal": "الإجمالي"
 }

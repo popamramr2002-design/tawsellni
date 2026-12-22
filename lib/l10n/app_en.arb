@@ -933,5 +933,17 @@
   "negotiationOffNote": "Priced by the tariff — price negotiation is currently off",
   "@negotiationOffNote": {
     "description": "Replaces the price field when negotiation is switched off"
-  }
+  },
+  "rideNext": "Next",
+  "rideBack": "Back",
+  "ridePickVehicle": "Choose a vehicle and a payment method",
+  "rideStepRoute": "Trip",
+  "rideStepVehicle": "Vehicle",
+  "rideStepConfirm": "Confirm",
+  "rideSummaryTitle": "Booking summary",
+  "rideStops": "Stops",
+  "rideVehicle": "Vehicle",
+  "rideSummarySchedule": "Scheduled",
+  "rideSummaryFor": "For",
+  "rideSummaryTotal": "Total"
 }

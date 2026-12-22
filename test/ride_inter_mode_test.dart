@@ -23,6 +23,8 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('ride-mode-inter')), findsOneWidget);
     expect(find.text('خارج المدينة'), findsWidgets);
+    // The tier badge lives on the vehicle step now.
+    await advanceBookingStep(tester);
     expect(find.text('بين الأحياء'), findsWidgets);
   });
 
@@ -38,6 +40,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await advanceBookingStep(tester);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-private')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsOneWidget);

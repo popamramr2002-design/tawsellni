@@ -67,6 +67,7 @@ void main() {
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
+    await advanceBookingStep(tester);
     expect(find.text('داخل الحي'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-eta')), findsOneWidget);
   });
@@ -78,6 +79,7 @@ void main() {
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
+    await advanceBookingStep(tester);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-private')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-tricycle')), findsOneWidget);
@@ -92,6 +94,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('خارج المدينة'), findsWidgets);
+    await advanceBookingStep(tester);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsNothing);
@@ -105,6 +108,7 @@ void main() {
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
+    await advanceBookingStep(tester);
     expect(find.byKey(const ValueKey<String>('ride-price-card')), findsOneWidget);
     expect(find.text('معامل الفئة ×1.4'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-total')), findsOneWidget);
@@ -123,30 +127,39 @@ void main() {
     expect(container.read(rideBookingProvider).paymentMethod, 'cash');
     expect(_ctaEnabled(tester), isTrue);
 
+    await advanceBookingStep(tester);
     await pickPaymentMethod(tester, 'wallet');
 
     expect(container.read(rideBookingProvider).paymentMethod, 'wallet');
     expect(_ctaEnabled(tester), isTrue);
   });
 
-  testWidgets('selecting another vehicle changes the CTA price', (WidgetTester tester) async {
+  testWidgets('selecting another vehicle changes the total', (WidgetTester tester) async {
     useTallScreen(tester);
     final ProviderContainer container = rideContainer();
     _pickRoute(container, to: 'maadi');
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
+    // Step 1 → step 2, read the total, go back, change the vehicle, read again.
+    await advanceBookingStep(tester, times: 2);
     final String before = tester
-        .widget<PrimaryButton>(find.byKey(const ValueKey<String>('ride-cta')))
-        .label;
+        .widget<Text>(find.byKey(const ValueKey<String>('ride-summary-total')))
+        .data!;
+
+    await tester.tap(find.byKey(const ValueKey<String>('ride-step-back')));
+    await tester.pumpAndSettle();
+
     final Finder tricycle = find.byKey(const ValueKey<String>('ride-vehicle-tricycle'));
     await tester.ensureVisible(tricycle);
     await tester.pumpAndSettle();
     await tester.tap(tricycle);
     await tester.pumpAndSettle();
+
+    await advanceBookingStep(tester);
     final String after = tester
-        .widget<PrimaryButton>(find.byKey(const ValueKey<String>('ride-cta')))
-        .label;
+        .widget<Text>(find.byKey(const ValueKey<String>('ride-summary-total')))
+        .data!;
 
     expect(before, isNot(after));
     expect(container.read(rideBookingProvider).vehicleKey, 'tricycle');
@@ -173,8 +186,7 @@ void main() {
     await tester.pumpWidget(rideRouterApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey<String>('ride-cta')));
-    await tester.pumpAndSettle();
+    await advanceBookingStep(tester, times: 3);
 
     expect(find.textContaining('tracking-marker-'), findsOneWidget);
     expect(container.read(rideBookingProvider).hasRoute, isFalse);
@@ -187,8 +199,7 @@ void main() {
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey<String>('ride-cta')));
-    await tester.pumpAndSettle();
+    await advanceBookingStep(tester, times: 3);
 
     expect(find.byKey(const ValueKey<String>('ride-booking-error')), findsOneWidget);
     expect(find.textContaining('تعذّر إنشاء الطلب'), findsOneWidget);

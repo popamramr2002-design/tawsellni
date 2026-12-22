@@ -35,6 +35,7 @@ void main() {
         rideApp(const RideBookingScreen(mode: RideMode.intra), container),
       );
       await tester.pumpAndSettle();
+      await advanceBookingStep(tester);
 
       expect(
         find.byKey(const ValueKey<String>('ride-vehicle-scooter')),
@@ -63,6 +64,7 @@ void main() {
         rideApp(const RideBookingScreen(mode: RideMode.intra), container),
       );
       await tester.pumpAndSettle();
+      await advanceBookingStep(tester);
 
       expect(
         find.byKey(const ValueKey<String>('ride-vehicle-scooter')),
