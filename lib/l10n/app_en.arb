@@ -101,7 +101,6 @@
   "homeSchoolDelivery": "School student transport",
   "homeNew": "New",
   "homeSchoolDesc": "A monthly subscription for a school or private van on fixed times",
-  "homeGreeting": "Hi {name}",
   "rideBookingTitle": "Book your ride",
   "ridePickDestination": "Pick a destination first",
   "ridePickPayment": "Choose a payment method",
