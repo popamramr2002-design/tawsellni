@@ -37,6 +37,11 @@ class VehicleOptionsSettings {
   static Map<String, bool> _scopeEnabled = const <String, bool>{};
   static Set<String> _activeServiceCodes = const <String>{};
 
+  /// `service_types.variants` per scope, in the admin's order. The booking
+  /// screen offers a known ride vehicle the admin listed in a scope even when
+  /// the app's own fleet list did not include it there.
+  static Map<String, List<String>> _variantsByScope = const <String, List<String>>{};
+
   /// Legacy fare rows without `service_id` still belong to a known service.
   static const Map<String, String> _serviceCodeByScope = <String, String>{
     'inside_city': 'ride',
@@ -57,6 +62,18 @@ class VehicleOptionsSettings {
   /// offline device never hides a service by accident.
   static bool isScopeEnabled(String serviceCode) =>
       _scopeEnabled[serviceCode] ?? true;
+
+  /// The ride keys (`private`, `scooter`, `tricycle`, `van`, `bus`) the admin
+  /// listed in one scope's `variants`, in the order the panel shows them.
+  static List<String> rideKeysForScope(String scopeCode) {
+    final List<String> names = _variantsByScope[scopeCode] ?? const <String>[];
+    final List<String> out = <String>[];
+    for (final String name in names) {
+      final String? key = _rideKeyByLabel[_normalize(name)];
+      if (key != null && !out.contains(key)) out.add(key);
+    }
+    return out;
+  }
 
   /// Whether a vehicle card is offered to riders. Unknown keys stay visible, so
   /// a fresh install never hides a service by accident.
@@ -174,7 +191,7 @@ class VehicleOptionsSettings {
           .select('id, code, active');
       final List<dynamic> scopes = await client
           .from('service_types')
-          .select('code, active, service_id');
+          .select('code, active, service_id, variants');
 
       final Set<String> activeCodes = <String>{};
       final Map<String, bool> activeById = <String, bool>{};
@@ -188,6 +205,7 @@ class VehicleOptionsSettings {
       }
 
       final Map<String, bool> enabledScopes = <String, bool>{};
+      final Map<String, List<String>> variantsByScope = <String, List<String>>{};
       final bool hasServices = services.isNotEmpty;
       for (final dynamic raw in scopes) {
         if (raw is! Map) continue;
@@ -206,10 +224,16 @@ class VehicleOptionsSettings {
           }
         }
         enabledScopes[code] = raw['active'] != false && parentActive;
+        final Object? variants = raw['variants'];
+        if (variants is List) {
+          variantsByScope[code] =
+              variants.map((Object? item) => item?.toString() ?? '').toList(growable: false);
+        }
       }
 
       _activeServiceCodes = activeCodes;
       _scopeEnabled = enabledScopes;
+      _variantsByScope = variantsByScope;
     } catch (_) {
       // Service rows are optional; the vehicle flag alone still works.
     }
@@ -223,6 +247,7 @@ class VehicleOptionsSettings {
     Map<String, VehicleOption>? options,
     Map<String, bool>? scopeEnabled,
     Set<String>? activeServiceCodes,
+    Map<String, List<String>>? variantsByScope,
   }) {
     if (options != null) {
       _options = Map<String, VehicleOption>.from(options);
@@ -233,6 +258,12 @@ class VehicleOptionsSettings {
     if (activeServiceCodes != null) {
       _activeServiceCodes = Set<String>.from(activeServiceCodes);
     }
+    if (variantsByScope != null) {
+      _variantsByScope = <String, List<String>>{
+        for (final MapEntry<String, List<String>> entry in variantsByScope.entries)
+          entry.key: List<String>.from(entry.value),
+      };
+    }
   }
 
   /// Test-only reset of the cached admin decisions.
@@ -241,5 +272,6 @@ class VehicleOptionsSettings {
     _options = const <String, VehicleOption>{};
     _scopeEnabled = const <String, bool>{};
     _activeServiceCodes = const <String>{};
+    _variantsByScope = const <String, List<String>>{};
   }
 }

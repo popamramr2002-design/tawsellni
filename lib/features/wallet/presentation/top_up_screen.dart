@@ -364,6 +364,13 @@ class _TransferNumberCard extends StatelessWidget {
             provider.isInstaPay ? 'حوّل إلى حساب إنستا باي' : 'حوّل إلى رقم ${provider.label}',
             style: theme.textTheme.labelSmall,
           ),
+          if (number.trim().isEmpty) ...<Widget>[
+            AppSpacing.h8,
+            Text(
+              'الرقم مش متسجّل عند الإدارة بعد — تواصل مع الدعم قبل التحويل.',
+              style: theme.textTheme.labelSmall?.copyWith(color: AppColors.danger),
+            ),
+          ],
           AppSpacing.h8,
           Row(
             children: <Widget>[

@@ -72,6 +72,12 @@ class School {
     required this.lng,
     this.stages = const <String>[],
     this.active = true,
+    this.monthlyPrice = 0,
+    this.quarterlyPrice = 0,
+    this.annualPrice = 0,
+    this.siblingDiscountSecond = 10,
+    this.siblingDiscountThird = 15,
+    this.registrationFee = 0,
   });
 
   final String id;
@@ -85,6 +91,22 @@ class School {
   final List<String> stages;
   final bool active;
 
+  /// The monthly seat price the admin panel sets for this school
+  /// (`schools.monthly_price`). Zero means the school has no catalogue price
+  /// yet, and the seat is quoted from the distance formula instead.
+  final double monthlyPrice;
+  final double quarterlyPrice;
+  final double annualPrice;
+
+  /// Percent off for the second and third child of the same family
+  /// (`schools.sibling_discount_second` / `_third`).
+  final double siblingDiscountSecond;
+  final double siblingDiscountThird;
+
+  final double registrationFee;
+
+  bool get hasCataloguePrice => monthlyPrice > 0;
+
   factory School.fromMap(Map<String, dynamic> map) => School(
         id: Json.str(map['id']),
         name: Json.str(map['name']),
@@ -94,7 +116,19 @@ class School {
         lng: Json.dbl(map['lng']),
         stages: Json.strings(map['stages']),
         active: Json.boolean(map['active'], true),
+        monthlyPrice: Json.dbl(map['monthly_price']),
+        quarterlyPrice: Json.dbl(map['quarterly_price']),
+        annualPrice: Json.dbl(map['annual_price']),
+        siblingDiscountSecond:
+            Json.dbl(map['sibling_discount_second'], fallbackSiblingDiscount),
+        siblingDiscountThird:
+            Json.dbl(map['sibling_discount_third'], fallbackSiblingDiscount),
+        registrationFee: Json.dbl(map['registration_fee']),
       );
+
+  /// The percent the migration seeds for `sibling_discount_second`, used only
+  /// when a school row has no value of its own.
+  static const double fallbackSiblingDiscount = 10;
 
   Map<String, dynamic> toInsert() => <String, dynamic>{
         'name': name,
@@ -211,7 +245,15 @@ class SchoolSubscription {
   bool get hasCaptain => (captainName ?? '').isNotEmpty;
 
   /// What the captain is paid after the 10% platform commission.
-  double get captainMonthly => monthlyPrice * 0.9;
+  /// What the captain keeps after the platform commission.
+  ///
+  /// [commissionPercent] is the admin's `commission_rides` (the same row
+  /// `company_commission_rate()` charges), so the captain's line and the payout
+  /// cannot disagree. It used to be a fixed 10% here.
+  double captainNet(double commissionPercent) {
+    final double rate = commissionPercent.clamp(0, 100);
+    return (monthlyPrice * (1 - rate / 100) * 100).roundToDouble() / 100;
+  }
 
   String get scheduleLabel => days.map(schoolWeekdayLabel).join(' • ');
 
@@ -327,6 +369,7 @@ class SchoolQuote {
     required this.perDay,
     required this.monthly,
     required this.minimumApplied,
+    this.siblingDiscountPercent = 10,
   });
 
   final double distanceKm;
@@ -343,8 +386,15 @@ class SchoolQuote {
   /// True when the monthly minimum raised the calculated price.
   final bool minimumApplied;
 
-  /// Second child of the same family pays 10% less.
-  double get siblingMonthly => SchoolPricing.round(monthly * 0.9);
+  /// Percent off the second child, from the school the admin configured
+  /// (`schools.sibling_discount_second`). The literal default mirrors the
+  /// migration seed and only applies to a quote built without a school.
+  final double siblingDiscountPercent;
+
+  /// Monthly price of the second child of the same family.
+  double get siblingMonthly => SchoolPricing.round(
+        monthly * (1 - (siblingDiscountPercent.clamp(0, 100) / 100)),
+      );
 }
 
 /// School-transport pricing, shared by the booking screen, the demo seeds and
@@ -362,15 +412,23 @@ class SchoolPricing {
   static const double minMonthly = 850;
   static const int weeksPerMonth = 4;
   static const int maxDaysPerWeek = 6;
-  static const double commissionRate = 0.10;
 
   static double round(double value) => (value * 100).roundToDouble() / 100;
 
+  /// Prices one seat.
+  ///
+  /// When the school has a catalogue price (`schools.monthly_price`, set in the
+  /// admin panel) that price is the monthly figure and the distance formula is
+  /// skipped: the panel owns the price. The formula below — and the constants
+  /// above — are the fallback for a school the admin has not priced yet, and the
+  /// per-day breakdown they produce is still shown so the parent sees the build
+  /// up. The sibling discount always comes from the school.
   static SchoolQuote quote({
     required double distanceKm,
     required SchoolVehicle vehicle,
     required int daysPerWeek,
     required bool roundTrip,
+    School? school,
   }) {
     final int days = daysPerWeek.clamp(1, maxDaysPerWeek);
     final double km = distanceKm < 0 ? 0 : distanceKm;
@@ -379,6 +437,20 @@ class SchoolPricing {
         (roundTrip ? roundTripFactor : 1);
     final double perDay = round((dailyBase + dailyPerKm * extraKm) * factor);
     final double raw = perDay * days * weeksPerMonth;
+    final double siblingDiscount = school?.siblingDiscountSecond ?? 10;
+    final bool pricedBySchool = school?.hasCataloguePrice ?? false;
+    if (pricedBySchool) {
+      return SchoolQuote(
+        distanceKm: km,
+        vehicle: vehicle,
+        daysPerWeek: days,
+        roundTrip: roundTrip,
+        perDay: perDay,
+        monthly: school!.monthlyPrice,
+        minimumApplied: false,
+        siblingDiscountPercent: siblingDiscount,
+      );
+    }
     final bool minimumApplied = raw < minMonthly;
     return SchoolQuote(
       distanceKm: km,
@@ -388,6 +460,7 @@ class SchoolPricing {
       perDay: perDay,
       monthly: minimumApplied ? minMonthly : round(raw),
       minimumApplied: minimumApplied,
+      siblingDiscountPercent: siblingDiscount,
     );
   }
 

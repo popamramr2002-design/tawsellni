@@ -1,4 +1,4 @@
-import '../../../core/config/app_config.dart';
+import '../../../core/settings/app_settings.dart';
 import 'entities/captain_models.dart';
 
 /// Result of applying a level to a trip price. Kept as a value object so the same
@@ -28,8 +28,13 @@ class CommissionBreakdown {
 /// Company commission rules:
 ///   rate = baseRate - level.commissionDiscount   (never below 0)
 ///   commission = round(price * rate / 100, 2)
+///
+/// [baseRate] is the admin's `commission_rides` (through
+/// [AppSettings.commissionRides]); the captain providers pass it in. The default
+/// is the fallback that applies before that row is saved, and it equals the seed
+/// `company_commission_rate()` returns, so the screen and the charge agree.
 class CommissionCalculator {
-  const CommissionCalculator({this.baseRate = AppConfig.baseCommissionRate});
+  const CommissionCalculator({this.baseRate = AppSettings.fallbackCommissionRides});
 
   final double baseRate;
 

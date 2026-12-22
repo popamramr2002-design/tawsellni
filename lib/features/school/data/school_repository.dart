@@ -22,7 +22,9 @@ class SchoolRepository {
   final String? _userId;
 
   /// Explicit column lists (DEBT-042) — shared const per table.
-  static const String _schoolColumns = 'id, name, area, address, lat, lng, stages, active';
+  static const String _schoolColumns =
+      'id, name, area, address, lat, lng, stages, active, monthly_price, quarterly_price, '
+      'annual_price, sibling_discount_second, sibling_discount_third, registration_fee';
   static const String _subscriptionColumns =
       'id, guardian_id, guardian_name, guardian_phone, child_name, child_grade, school_id, '
       'school_name, school_area, pickup_address, pickup_lat, pickup_lng, distance_km, vehicle, '

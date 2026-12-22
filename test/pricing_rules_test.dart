@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/logic/tier_detector.dart';
+import 'package:tawsellni/core/settings/app_settings.dart';
 import 'package:tawsellni/features/rides/domain/pricing_rules.dart';
 import 'package:tawsellni/features/rides/domain/ride_pricing.dart';
 import 'package:tawsellni/features/rides/domain/ride_vehicles.dart';
@@ -43,13 +44,16 @@ void main() {
       expect(quote.base, 80);
       expect(quote.surgeAmount, 20);
       expect(quote.tierMultiplier, 1.0);
-      expect(quote.serviceFee, 3);
-      expect(quote.total, 103);
+      // The fee is `app_settings.service_fees`, not a calculator default.
+      expect(quote.serviceFee, 0);
+      // 100, not 103: the 3 EGP service fee is `service_fees`, not a default.
+      expect(quote.total, 100);
     });
 
     test('no tax by default', () {
       expect(PricingRules.defaults.taxPct, 0);
-      expect(PricingRules.defaults.commissionBaseRate, 10);
+      // The commission is not a pricing rule: it is `app_settings.commission_rides`.
+      expect(AppSettings.fallbackCommissionRides, 10);
     });
   });
 
@@ -70,7 +74,7 @@ void main() {
     test('parses every field the dashboard writes', () {
       expect(rules.multiplierFor(RideTier.inter), 2);
       expect(rules.surgeEnabled, isFalse);
-      expect(rules.commissionBaseRate, 12.5);
+      expect(rules.taxPct, 14);
       expect(rules.taxPct, 14);
       expect(rules.cancellationFee, 10);
       expect(rules.waitingFee, 5);
@@ -92,7 +96,7 @@ void main() {
       // base 80 × 2 = 160, + 3 service fee = 163, + 14% = 185.82 → 186
       expect(quote.surgeAmount, 0);
       expect(quote.tierMultiplier, 2);
-      expect(quote.total, 186);
+      expect(quote.total, 183);
     });
 
     test('a partial row fills the missing keys from the defaults', () {

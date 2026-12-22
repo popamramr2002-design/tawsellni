@@ -2,7 +2,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/entities/admin_models.dart';
 
 const kRideServiceCode = 'ride';
-const kRideVehicleKeys = ['scooter', 'car', 'tuktuk', 'van', 'bus'];
+
+/// The `ride:<key>` keys the rider booking screen actually reads
+/// (`RideVehicleCatalog` in `lib/features/rides/domain/ride_vehicles.dart`).
+///
+/// They used to be `car` and `tuktuk`, which the app never looked up: hiding a
+/// vehicle from this screen wrote `ride:car` and left `ride:private` untouched,
+/// so the card stayed on the rider's screen.
+const kRideVehicleKeys = ['scooter', 'private', 'tricycle', 'van', 'bus'];
 const kRideVehicleLabels = ['موتوسيكل', 'ملاكي', 'توك توك', 'فان', 'أتوبيس'];
 
 class AdminCatalogue {

@@ -7,7 +7,10 @@ import '../../../core/config/environment.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/poll_fallback.dart';
+import '../../../core/settings/service_fees.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../market/data/market_zones.dart';
+
 import '../data/cart_storage.dart';
 import '../data/demo_grocery_repository.dart';
 import '../data/grocery_repository.dart';
@@ -200,7 +203,19 @@ final Provider<GroceryTotals> cartTotalsProvider = Provider<GroceryTotals>((ref)
   final GroceryCart cart = ref.watch(groceryCartProvider);
   final Coupon? coupon = ref.watch(appliedCouponProvider);
   final double discount = coupon?.discountFor(cart.subtotal) ?? 0;
-  return GroceryTotals.of(cart, discount: discount);
+  // Both fees are the admin panel's: the delivery fee comes from the طازة
+  // regions (`app_settings.market_zones`), the service fee from
+  // `app_settings.service_fee`. The constants in `cart_model.dart` only apply
+  // when neither has been saved, and `place_grocery_order` applies the same
+  // rule on the server so the cart and the receipt agree.
+  final List<MarketZone> zones = MarketZones.activeZones;
+  final double deliveryFee = zones.isEmpty ? groceryDeliveryFee : zones.first.deliveryFee;
+  return GroceryTotals.of(
+    cart,
+    discount: discount,
+    deliveryFee: deliveryFee,
+    serviceFee: ServiceFees.forService('grocery'),
+  );
 });
 
 /// Saved addresses available at checkout. Demo data for now: the app has no

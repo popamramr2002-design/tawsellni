@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/config/feature_flags.dart';
+import 'package:tawsellni/core/settings/app_settings.dart';
 import 'package:tawsellni/core/logic/tier_detector.dart';
 import 'package:tawsellni/core/theme/theme_settings.dart';
 import 'package:tawsellni/core/theme/tier_palette.dart';
@@ -26,7 +27,6 @@ void main() {
       expect(rules.multiplierFor(RideTier.intra), 1.0);
       expect(rules.multiplierFor(RideTier.inter), 1.4);
       expect(rules.multiplierFor(RideTier.travel), 2.8);
-      expect(rules.commissionBaseRate, 10);
       expect(rules.taxPct, 0);
     });
 
@@ -39,22 +39,30 @@ void main() {
       expect(rules.multiplierFor(RideTier.travel), 3.1);
     });
 
-    test('commission and tax are read from the row', () {
+    test('tax is read from the row', () {
       final PricingRules rules = PricingRules.fromJson(<String, dynamic>{
-        'commission_base_rate': 12.5,
         'tax_pct': 14,
       });
-      expect(rules.commissionBaseRate, 12.5);
       expect(rules.taxPct, 14);
+    });
+
+    test('the commission is the app_settings row, not a pricing rule', () {
+      // `commission_rides` is the only copy: `company_commission_rate()` reads it
+      // in the database and the captain screens read it through AppSettings.
+      expect(AppSettings.fallbackCommissionRides, 10);
+      final AppSettings settings =
+          AppSettings.fromFlat(<String, dynamic>{'commission_rides': 12.5});
+      expect(settings.commissionRides, 12.5);
+      expect(AppSettings.defaults.commissionRides, 10);
     });
 
     test('a malformed row falls back per field instead of throwing', () {
       final PricingRules rules = PricingRules.fromJson(<String, dynamic>{
         'tier_multipliers': <String, dynamic>{'intra': 'x'},
-        'commission_base_rate': null,
+        'tax_pct': null,
       });
       expect(rules.multiplierFor(RideTier.intra), 1.0);
-      expect(rules.commissionBaseRate, 10);
+      expect(rules.taxPct, 0);
     });
 
     test('surge_enabled: false switches the peak surcharge off', () {
@@ -148,29 +156,6 @@ void main() {
   });
 
   group('feature flags', () {
-    /// The keys `FeatureFlags.applyRemote()` actually pulls from `app_settings`.
-    List<String> remoteKeysInSource() {
-      final String source = File('lib/core/config/feature_flags.dart').readAsStringSync();
-      final int call = source.indexOf("inFilter('key'");
-      expect(call, greaterThan(0), reason: 'applyRemote no longer filters by key');
-      final int open = source.indexOf('[', call);
-      final int close = source.indexOf(']', open);
-      // The list holds constant names (`useNewShellsKey`), so resolve each one
-      // through its `static const String … = '…'` declaration.
-      final Map<String, String> declared = <String, String>{
-        for (final RegExpMatch match
-            in RegExp(r"static const String (\w+) = '([a-z_]+)'").allMatches(source))
-          match.group(1)!: match.group(2)!,
-      };
-      return source
-          .substring(open + 1, close)
-          .split(',')
-          .map((String part) => part.trim())
-          .where((String part) => part.isNotEmpty)
-          .map((String name) => declared[name] ?? 'unresolved:$name')
-          .toList();
-    }
-
     /// Every flag the dashboard renders a toggle for.
     List<String> adminFlagKeys() {
       final String source = File('admin/lib/constants.ts').readAsStringSync();
@@ -184,23 +169,23 @@ void main() {
           .toList();
     }
 
-    test('only four flags are read from the database', () {
-      // Deliberate: a stale `false` row must never turn a released screen back
-      // into «قيد التطوير». Everything else is a local, on-by-default switch.
-      //
-      // `card_payments_enabled` is the one exception, and it is remote on
-      // purpose: card payments stay off until the company exists, so the owner
-      // has to be able to switch them without a release, and a stale `false`
-      // row is exactly the state we want there.
+    test('every flag the app defines is read from the database', () {
+      // The app used to read four keys and ignore the rest, so the panel could
+      // turn a screen off and watch it stay on. `allKeys` is the whole list and
+      // `applyRemote` filters by it.
       expect(
-        remoteKeysInSource(),
-        <String>[
+        FeatureFlags.allKeys,
+        containsAll(<String>[
           'use_new_shells',
           'safety_panel_enabled',
           'realtime_enabled',
           'card_payments_enabled',
-        ],
+          'grocery_tracking_enabled',
+        ]),
       );
+      final String source = File('lib/core/config/feature_flags.dart').readAsStringSync();
+      expect(source.contains(".inFilter('key', allKeys)"), isTrue,
+          reason: 'applyRemote must read every key in allKeys');
     });
 
     test('the three remote keys are the three documented constants', () {
@@ -212,16 +197,17 @@ void main() {
     test('every dashboard toggle names a flag the app defines', () {
       final String source = File('lib/core/config/feature_flags.dart').readAsStringSync();
       final List<String> adminKeys = adminFlagKeys();
-      expect(adminKeys, hasLength(22));
+      expect(adminKeys, hasLength(FeatureFlags.allKeys.length));
       for (final String key in adminKeys) {
         expect(source.contains("'$key'"), isTrue, reason: 'the app never defines $key');
       }
     });
 
-    test('nineteen of the twenty-two dashboard switches are local by design', () {
-      final Set<String> remote = remoteKeysInSource().toSet();
-      final int local = adminFlagKeys().where((String key) => !remote.contains(key)).length;
-      expect(local, 19);
+    test('no dashboard switch is local-only', () {
+      final List<String> orphans = adminFlagKeys()
+          .where((String key) => !FeatureFlags.allKeys.contains(key))
+          .toList();
+      expect(orphans, isEmpty, reason: 'the panel offers switches the app ignores');
     });
 
     test('use_new_shells decides which landing screen a user gets', () {

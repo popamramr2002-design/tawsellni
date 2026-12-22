@@ -45,12 +45,15 @@ type Coupon = {
   applicable_to: string;
 };
 
+/**
+ * The services that actually apply a promo code at checkout. Only طازة calls
+ * `validate_promo` today, so offering مشاوير / شحن / مدرسة here produced a code
+ * that was refused with «الكود لا ينطبق على هذه الخدمة». Add a service here when
+ * its checkout starts sending the code.
+ */
 const APPLICABLE_OPTIONS = [
   { value: 'all', label: 'كل الخدمات' },
-  { value: 'rides', label: 'المشاوير' },
-  { value: 'shipping', label: 'الشحن' },
   { value: 'grocery', label: 'طازة' },
-  { value: 'school', label: 'المدارس' },
 ];
 
 const schema = z
@@ -60,7 +63,7 @@ const schema = z
     value: z.string().regex(/^\d{1,6}(\.\d{1,2})?$/, 'رقم موجب (حتى منزلتين عشريتين)'),
     min_order: z.string().regex(/^\d{1,6}$/, 'رقم صحيح'),
     usage_limit: z.string().regex(/^\d{0,4}$/, 'عدد صحيح أو اتركه فارغًا'),
-    applicable_to: z.enum(['all', 'rides', 'shipping', 'grocery', 'school']),
+    applicable_to: z.enum(['all', 'grocery']),
     valid_until: z.string(),
     active: z.boolean(),
   })

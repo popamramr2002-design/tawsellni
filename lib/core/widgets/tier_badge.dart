@@ -5,10 +5,11 @@ import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/tier_palette.dart';
 
-/// Pill that names the ride tier. Colours are fixed semantics:
-/// green = داخل الحي، blue = بين الأحياء، orange = بين المحافظات.
+/// Pill that names the ride tier.
 ///
-/// Step 5 maps `RideTier` onto the three named constructors.
+/// The word comes from the admin panel ([TierLabels], `app_settings.ride_zones`)
+/// and the colours from the panel's tier palette (`app_settings.tier_color_*`),
+/// so the badge has no copy or colour of its own.
 class TierBadge extends StatelessWidget {
   const TierBadge({
     super.key,
@@ -20,10 +21,16 @@ class TierBadge extends StatelessWidget {
     this.compact = false,
   });
 
-  TierBadge.intra({Key? key, String label = 'داخل الحي', bool animate = true, bool compact = false})
+  /// One per tier, kept for the screens and tests that name the tier directly.
+  ///
+  /// The colours follow the active palette (the admin's `tier_color_*` row is an
+  /// override on top of it) and the word comes from [TierLabels], i.e. the
+  /// panel's `ride_zones` row — these constructors used to carry their own Arabic
+  /// copy, which is how one screen ended up showing two names for one tier.
+  TierBadge.intra({Key? key, String? label, bool animate = true, bool compact = false})
       : this(
           key: key,
-          label: label,
+          label: label ?? RideTier.intra.label,
           background: TierColorSettings.current.intraBg,
           foreground: TierColorSettings.current.intraFg,
           icon: Icons.home_work_rounded,
@@ -31,10 +38,10 @@ class TierBadge extends StatelessWidget {
           compact: compact,
         );
 
-  TierBadge.inter({Key? key, String label = 'بين الأحياء', bool animate = true, bool compact = false})
+  TierBadge.inter({Key? key, String? label, bool animate = true, bool compact = false})
       : this(
           key: key,
-          label: label,
+          label: label ?? RideTier.inter.label,
           background: TierColorSettings.current.interBg,
           foreground: TierColorSettings.current.interFg,
           icon: Icons.location_city_rounded,
@@ -42,10 +49,10 @@ class TierBadge extends StatelessWidget {
           compact: compact,
         );
 
-  TierBadge.travel({Key? key, String label = 'بين المحافظات', bool animate = true, bool compact = false})
+  TierBadge.travel({Key? key, String? label, bool animate = true, bool compact = false})
       : this(
           key: key,
-          label: label,
+          label: label ?? RideTier.travel.label,
           background: TierColorSettings.current.travelBg,
           foreground: TierColorSettings.current.travelFg,
           icon: Icons.map_rounded,
@@ -53,11 +60,7 @@ class TierBadge extends StatelessWidget {
           compact: compact,
         );
 
-  /// Reads the admin-editable tier palette (`app_settings.tier_color_*`).
-  ///
-  /// The `const` named constructors keep the fixed brand semantics; this one is
-  /// for screens that show a detected tier, so a dashboard colour change lands
-  /// without editing a widget.
+  /// The constructor for a tier that was detected at runtime.
   TierBadge.tier(
     RideTier tier, {
     Key? key,

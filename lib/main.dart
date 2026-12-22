@@ -21,6 +21,7 @@ import 'core/di/app_generation.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/l10n/locale_controller.dart';
 import 'core/observability/app_logger.dart';
+import 'core/settings/service_fees.dart';
 import 'core/observability/error_boundary.dart';
 import 'core/observability/sentry_config.dart';
 import 'core/router/app_router.dart';
@@ -39,9 +40,11 @@ import 'features/rider_orders/data/booking_rules.dart';
 import 'features/rider_orders/data/negotiation_settings.dart';
 import 'features/rider_orders/data/platform_services.dart';
 import 'features/rider_orders/data/service_art_settings.dart';
+import 'features/rider_orders/data/service_fares.dart';
 import 'features/rider_orders/data/vehicle_details.dart';
 import 'features/rider_orders/data/vehicle_options.dart';
 import 'features/rider_orders/domain/entities/service_art_catalog.dart';
+import 'features/shipping/data/shipment_addons_settings.dart';
 import 'features/support/presentation/notification_center.dart';
 
 Future<void> main() async {
@@ -117,6 +120,9 @@ Future<void> main() async {
   await NegotiationSettings.applyRemote();
   await PlatformServicesCatalog.applyRemote();
   await VehicleDetailsSettings.applyRemote();
+  await ServiceFees.applyRemote();
+  await ServiceFares.applyRemote();
+  await ShipmentAddOns.applyRemote();
   await BookingRules.applyRemote();
   await RideZoneSettings.applyRemote();
   await MarketZones.applyRemote();

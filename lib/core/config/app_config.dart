@@ -52,9 +52,16 @@ class AppConfig {
   static const int otpResendSeconds = 45;
   static const Duration captainLocationInterval = Duration(seconds: 7);
 
-  /// Base company commission, in percent of the final trip price.
-  static const double baseCommissionRate = 10;
+  /// Fallback only. The company commission is owned by the admin panel: the
+  /// `app_settings` row `commission_rides`, which `company_commission_rate()`
+  /// reads in the database and which the captain screens read through
+  /// [AppSettings.commissionRides]. This constant applies only when that row has
+  /// never been saved, and it mirrors the value migration 20270103 seeds.
+  static const double fallbackCommissionRate = 10;
 
+  /// Fallback only. طازة charges the delivery fee and the minimum basket the
+  /// admin sets per region in `app_settings.market_zones` (`MarketZone`); these
+  /// apply when no region covers the address.
   static const double marketDeliveryFee = 15;
   static const double marketMinOrder = 50;
 

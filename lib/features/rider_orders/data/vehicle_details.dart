@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/observability/app_logger.dart';
 
 /// What a rider sees after tapping a vehicle card: a short description of the
 /// vehicle, the load it can carry and how many people fit beside the driver.
@@ -16,6 +17,8 @@ class VehicleDetail {
     this.maxWeightKg = 0,
     this.seats = 0,
     this.note = '',
+    this.baseFare = 0,
+    this.perKm = 0,
   });
 
   /// One or two sentences about what this vehicle is good for.
@@ -33,6 +36,15 @@ class VehicleDetail {
   /// Extra handling / packing instruction shown to the rider and captain.
   final String note;
 
+  /// Base fare and per-kilometre rate the admin set for this vehicle inside this
+  /// service. Zero means "not set": the `service_types` scope row then decides,
+  /// and only when that row is empty too does the app's built-in fare apply.
+  final double baseFare;
+  final double perKm;
+
+  /// True when the admin priced this vehicle on its own.
+  bool get hasFare => baseFare > 0 || perKm > 0;
+
   bool get hasWeight => maxWeightKg > 0;
 
   /// «من 20 إلى 400 كجم» — hidden when the admin left the limits empty.
@@ -49,6 +61,8 @@ class VehicleDetail {
         maxWeightKg: _num(map['max_weight_kg'] ?? map['maxWeightKg']),
         seats: _num(map['seats']).round(),
         note: (map['note'] ?? '').toString().trim(),
+        baseFare: _num(map['base_fare'] ?? map['baseFare']),
+        perKm: _num(map['per_km'] ?? map['perKm']),
       );
 
   Map<String, dynamic> toMap() => <String, dynamic>{
@@ -57,6 +71,8 @@ class VehicleDetail {
         'max_weight_kg': maxWeightKg,
         'seats': seats,
         'note': note,
+        'base_fare': baseFare,
+        'per_km': perKm,
       };
 
   static double _num(Object? raw) {
@@ -166,7 +182,16 @@ class VehicleDetailsSettings {
   static VehicleDetail resolve({required String key, required String label}) {
     final VehicleDetail? saved = _details[key];
     if (saved != null) return saved;
-    return defaults[label] ?? const VehicleDetail();
+    final VehicleDetail? builtIn = defaults[label];
+    if (builtIn != null) {
+      // Loud on purpose: a renamed vehicle or a changed key silently showed the
+      // built-in copy before, which is exactly how a stale value survived.
+      AppLogger.instance.warning(
+        'vehicle_details has no entry for «$key» — showing the built-in copy for «$label».',
+      );
+      return builtIn;
+    }
+    return const VehicleDetail();
   }
 
   /// Reads the admin row; called at startup and on pull-to-refresh.

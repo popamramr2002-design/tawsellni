@@ -29,7 +29,60 @@ class PlatformService {
 
   bool get isSchool => code == 'school';
 
-  IconData get iconData => switch (code) {
+  /// The Material names the panel offers in `SERVICE_ICONS`
+  /// (`admin/lib/constants.ts`). The name is the admin's choice; this map is the
+  /// app's half of the binding, so the icon the operator picks is the icon the
+  /// rider sees. Keep it in step with that list.
+  static const Map<String, IconData> materialIcons = <String, IconData>{
+    'local_taxi': Icons.local_taxi_rounded,
+    'local_shipping': Icons.local_shipping_rounded,
+    'delivery_dining': Icons.delivery_dining_rounded,
+    'shopping_basket': Icons.shopping_basket_rounded,
+    'school': Icons.school_rounded,
+    'grid_view': Icons.grid_view_rounded,
+    'location_city': Icons.location_city_rounded,
+    'map': Icons.map_rounded,
+    'directions_car': Icons.directions_car_rounded,
+    'two_wheeler': Icons.two_wheeler_rounded,
+    'local_hospital': Icons.local_hospital_rounded,
+    'medical_services': Icons.medical_services_rounded,
+    'inventory_2': Icons.inventory_2_rounded,
+    'home_repair_service': Icons.home_repair_service_rounded,
+    'cleaning_services': Icons.cleaning_services_rounded,
+    'pets': Icons.pets_rounded,
+    'restaurant': Icons.restaurant_rounded,
+    'local_pharmacy': Icons.local_pharmacy_rounded,
+    'build': Icons.build_rounded,
+    'water_drop': Icons.water_drop_rounded,
+    'bolt': Icons.bolt_rounded,
+    'electric_rickshaw': Icons.electric_rickshaw_rounded,
+    'pedal_bike': Icons.pedal_bike_rounded,
+    'airport_shuttle': Icons.airport_shuttle_rounded,
+    'workspace_premium': Icons.workspace_premium_rounded,
+    'directions_car_filled': Icons.directions_car_filled_rounded,
+    'agriculture': Icons.agriculture_rounded,
+    'fire_truck': Icons.fire_truck_rounded,
+  };
+
+  /// The icon the admin saved on `services.icon`: a Material name when the panel
+  /// picked one, otherwise the app's own icon for the service code.
+  IconData get iconData {
+    final IconData? chosen = materialIcons[icon.trim()];
+    if (chosen != null) return chosen;
+    return fallbackIcon;
+  }
+
+  /// The admin's `services.icon` when it is an emoji, else `null`. The panel's
+  /// picker offers emojis for the services Material has no icon for.
+  String? get emoji {
+    final String value = icon.trim();
+    if (value.isEmpty || materialIcons.containsKey(value)) return null;
+    return value.runes.length <= 2 ? value : null;
+  }
+
+  /// The icon the app ships for this code, used when the admin picked nothing
+  /// the app can draw.
+  IconData get fallbackIcon => switch (code) {
         'ride' => Icons.local_taxi_rounded,
         'ship' => Icons.local_shipping_rounded,
         'delivery_agent' => Icons.delivery_dining_rounded,

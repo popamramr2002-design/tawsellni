@@ -8,11 +8,8 @@ import 'package:material_ui/material_ui.dart';
 enum RideTier { intra, inter, travel }
 
 extension RideTierX on RideTier {
-  String get label => switch (this) {
-        RideTier.intra => 'داخل الحي',
-        RideTier.inter => 'بين الأحياء',
-        RideTier.travel => 'بين المحافظات',
-      };
+  /// The word the rider sees, from the admin panel's `ride_zones` row.
+  String get label => TierLabels.of(this);
 
   /// Value stored in `requests.tier`.
   String get dbValue => switch (this) {
@@ -30,6 +27,50 @@ extension RideTierX on RideTier {
       default:
         return RideTier.intra;
     }
+  }
+}
+
+/// The three tier words.
+///
+/// The admin panel owns them: `app_settings.ride_zones` (`intra_label`,
+/// `inter_label`, `travel_label`), which `RideZoneSettings.applyRemote` writes
+/// here at startup. The literals below are the panel's own defaults, so a device
+/// that cannot read the row shows the same words the panel does. Before this
+/// existed the app had its own «داخل الحي» while the panel said «داخل المدينة»,
+/// and one screen showed both.
+class TierLabels {
+  const TierLabels._();
+
+  static const String defaultIntra = 'داخل المدينة';
+  static const String defaultInter = 'بين الأحياء';
+  static const String defaultTravel = 'بين المحافظات';
+
+  static String intra = defaultIntra;
+  static String inter = defaultInter;
+  static String travel = defaultTravel;
+
+  static String of(RideTier tier) => switch (tier) {
+        RideTier.intra => intra,
+        RideTier.inter => inter,
+        RideTier.travel => travel,
+      };
+
+  /// Applies the panel's words; an empty value keeps the current one.
+  static void apply({String? intra, String? inter, String? travel}) {
+    TierLabels.intra = _clean(intra, TierLabels.intra);
+    TierLabels.inter = _clean(inter, TierLabels.inter);
+    TierLabels.travel = _clean(travel, TierLabels.travel);
+  }
+
+  static void reset() {
+    intra = defaultIntra;
+    inter = defaultInter;
+    travel = defaultTravel;
+  }
+
+  static String _clean(String? value, String fallback) {
+    final String text = (value ?? '').trim();
+    return text.isEmpty ? fallback : text;
   }
 }
 

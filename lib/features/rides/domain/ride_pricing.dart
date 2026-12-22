@@ -34,16 +34,23 @@ class RideQuote {
 /// Fare rules for the booking screen.
 ///
 /// `base = vehicle.baseFare + vehicle.perKm × km`, then the peak surge, then the
-/// tier multiplier from Step 5, then a flat service fee and the tax percentage.
-/// Everything is rounded to the nearest pound so the CTA and the receipt agree.
+/// tier multiplier, then a flat service fee and the tax percentage. Everything is
+/// rounded to the nearest pound so the CTA and the receipt agree.
 ///
-/// The tier multiplier, the surge windows and the tax come from
-/// [PricingRules] — the admin's `app_settings.pricing_rules` row when it exists,
-/// [PricingRules.defaults] otherwise (DEBT-028). With the defaults the numbers
-/// are exactly the ones Steps 5–11 shipped.
+/// `service_types.min_fare` is carried on the vehicle but deliberately **not**
+/// applied here yet: a floor raises the price of very short trips, which is the
+/// operator's decision, not something a refactor should do on its own.
+///
+/// Every number has one owner in the admin panel:
+///   * the vehicle's `baseFare` / `perKm` and the scope's `minFare` come from
+///     `vehicle_details` / `service_types` through `VehicleFareResolver`;
+///   * [serviceFee] is `app_settings.service_fee`;
+///   * the tier multiplier, the surge windows and the tax come from
+///     [PricingRules] (`app_settings.pricing_rules`).
+/// The defaults here only apply before those rows are saved.
 class RidePricingCalculator {
   const RidePricingCalculator({
-    this.serviceFee = 3,
+    this.serviceFee = 0,
     this.rules = PricingRules.defaults,
   });
 

@@ -7,6 +7,7 @@ import '../../../core/demo/demo_store.dart';
 import '../../../core/services/image_compressor.dart' as compressor;
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/json_utils.dart';
+import '../../../core/settings/app_settings.dart';
 import '../domain/entities/manual_payment.dart';
 import '../domain/entities/wallet_models.dart';
 
@@ -97,6 +98,9 @@ class WalletRepository {
     }
   }
 
+  /// The transfer numbers from the `payments` row and the withdrawal minimum
+  /// from `app_settings.min_withdrawal` — the two rows the panel owns. The
+  /// payments row no longer carries a `min_withdrawal` of its own.
   Future<PaymentSettings> settings() async {
     if (_demo) return DemoStore.instance.paymentSettings;
     try {
@@ -105,7 +109,15 @@ class WalletRepository {
           .select('value')
           .eq('key', 'payments')
           .maybeSingle();
-      return PaymentSettings.fromJson(Json.map(row?['value']));
+      final Map<String, dynamic>? withdrawal = await _client
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'min_withdrawal')
+          .maybeSingle();
+      return PaymentSettings.fromJson(
+        Json.map(row?['value']),
+        minWithdrawal: Json.dbl(withdrawal?['value'], AppSettings.defaults.minWithdrawal),
+      );
     } catch (_) {
       return const PaymentSettings();
     }
@@ -185,6 +197,11 @@ class WalletRepository {
     final PaymentSettings settings = await this.settings();
     if (!settings.isEnabled(provider)) {
       throw AppException('${provider.label} غير مفعّل حاليًا. اختر طريقة أخرى.');
+    }
+    if (!settings.hasTransferTarget(provider)) {
+      throw AppException(
+        'رقم التحويل لـ${provider.label} مش متسجّل عند الإدارة بعد — تواصل مع الدعم.',
+      );
     }
     if (amount < settings.minTopUp) {
       throw AppException('الحد الأدنى للإيداع ${settings.minTopUp.toStringAsFixed(0)} ج.م.');

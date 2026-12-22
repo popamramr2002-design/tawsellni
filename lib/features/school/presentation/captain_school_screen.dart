@@ -4,8 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/arabic_digits.dart';
+import '../../../core/settings/app_settings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../domain/entities/school_models.dart';
 import 'providers/school_providers.dart';
 
@@ -43,8 +46,13 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
     final AsyncValue<List<SchoolSubscription>> runs = ref.watch(captainSchoolRunsProvider);
     final AsyncValue<List<SchoolSubscription>> available = ref.watch(availableSchoolLinesProvider);
     final List<SchoolSubscription> myRuns = runs.valueOrNull ?? const <SchoolSubscription>[];
-    final double monthlyIncome =
-        myRuns.fold<double>(0, (double sum, SchoolSubscription s) => sum + s.captainMonthly);
+    // The commission is the admin's `commission_rides`, the same row the
+    // database charges through `company_commission_rate()`.
+    final double commissionPercent = ref.watch(appSettingsProvider).valueOrNull
+            ?.commissionRides ??
+        AppSettings.fallbackCommissionRides;
+    final double monthlyIncome = myRuns.fold<double>(
+        0, (double sum, SchoolSubscription s) => sum + s.captainNet(commissionPercent));
 
     return Scaffold(
       appBar: AppBar(
@@ -94,7 +102,7 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
                   ),
                   AppSpacing.h4,
                   Text(
-                    'بعد خصم عمولة المنصة ${(SchoolPricing.commissionRate * 100).round()}% • ${myRuns.length} خط',
+                    'بعد خصم عمولة المنصة ${ArabicDigits.format(commissionPercent.round())}% • ${myRuns.length} خط',
                     style: const TextStyle(fontFamily: 'Cairo', color: Colors.white70, fontSize: 11),
                   ),
                 ],
@@ -121,7 +129,11 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
                   : Column(
                       children: <Widget>[
                         for (final SchoolSubscription line in list) ...<Widget>[
-                          _LineCard(line: line, assigned: true),
+                          _LineCard(
+                            line: line,
+                            assigned: true,
+                            commissionPercent: commissionPercent,
+                          ),
                           AppSpacing.h8,
                         ],
                       ],
@@ -153,6 +165,7 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
                           _LineCard(
                             line: line,
                             assigned: false,
+                            commissionPercent: commissionPercent,
                             busy: _accepting == line.id,
                             onAccept: () => _accept(line),
                           ),
@@ -191,12 +204,16 @@ class _LineCard extends StatelessWidget {
   const _LineCard({
     required this.line,
     required this.assigned,
+    required this.commissionPercent,
     this.busy = false,
     this.onAccept,
   });
 
   final SchoolSubscription line;
   final bool assigned;
+
+  /// The platform commission, from the admin's `commission_rides` row.
+  final double commissionPercent;
   final bool busy;
   final VoidCallback? onAccept;
 
@@ -230,7 +247,7 @@ class _LineCard extends StatelessWidget {
                 ),
               ),
               Text(
-                Money.label(assigned ? line.captainMonthly : line.monthlyPrice),
+                Money.label(assigned ? line.captainNet(commissionPercent) : line.monthlyPrice),
                 style: theme.textTheme.titleSmall?.copyWith(color: AppColors.accent),
               ),
             ],

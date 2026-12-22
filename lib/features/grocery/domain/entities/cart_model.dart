@@ -31,10 +31,14 @@ class GroceryCartLine {
       );
 }
 
-/// Delivery fee charged on every grocery order, in EGP.
+/// Fallback only. طازة charges the delivery fee the admin sets per region in
+/// `app_settings.market_zones`; this amount applies when no region is
+/// configured, and `place_grocery_order` in the database applies the same rule.
 const double groceryDeliveryFee = 15;
 
-/// Platform service fee added on top of the delivery fee.
+/// Fallback only. The platform service fee is the «طازة» entry of
+/// `app_settings.service_fees` (`ServiceFees.forService('grocery')`); this
+/// amount applies only before that row is saved.
 const double groceryServiceFee = 3;
 
 /// The cart itself. Immutable: every mutation returns a new instance so
@@ -139,8 +143,16 @@ class GroceryTotals {
 
   bool get isEmpty => subtotal <= 0;
 
-  factory GroceryTotals.of(GroceryCart cart, {double discount = 0}) => GroceryTotals(
+  factory GroceryTotals.of(
+    GroceryCart cart, {
+    double discount = 0,
+    double? deliveryFee,
+    double? serviceFee,
+  }) =>
+      GroceryTotals(
         subtotal: cart.subtotal,
         discount: discount.clamp(0, cart.subtotal).toDouble(),
+        deliveryFee: deliveryFee ?? groceryDeliveryFee,
+        serviceFee: serviceFee ?? groceryServiceFee,
       );
 }

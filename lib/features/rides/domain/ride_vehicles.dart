@@ -17,6 +17,7 @@ class RideVehicle {
     this.baseFare = 8,
     this.perKm = 6,
     this.etaMinutes = 8,
+    this.minFare = 0,
   });
 
   /// `vehicles.type` value (`private`, `van`, `scooter`, `tricycle`, `bus`).
@@ -27,6 +28,30 @@ class RideVehicle {
   final double baseFare;
   final double perKm;
   final int etaMinutes;
+
+  /// The least the rider pays for this vehicle, from the `service_types` scope
+  /// row the admin priced. Read and carried, not applied yet: a floor raises the
+  /// price of very short trips, which is the operator's decision.
+  final double minFare;
+
+  /// The same card with the fare the admin saved (`vehicle_details` or the
+  /// `service_types` scope row). Only `VehicleFareResolver` calls this; the
+  /// literals above are the fallback for a database that has neither.
+  RideVehicle withFare({
+    required double baseFare,
+    required double perKm,
+    double minFare = 0,
+  }) =>
+      RideVehicle(
+        key: key,
+        label: label,
+        description: description,
+        icon: icon,
+        baseFare: baseFare,
+        perKm: perKm,
+        etaMinutes: etaMinutes,
+        minFare: minFare,
+      );
 }
 
 class RideVehicleCatalog {

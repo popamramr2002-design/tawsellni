@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tawsellni/core/config/app_config.dart';
+import 'package:tawsellni/core/settings/app_settings.dart';
 import 'package:tawsellni/core/config/feature_flags.dart';
 import 'package:tawsellni/features/captain/data/captain_repository.dart';
 import 'package:tawsellni/features/captain/presentation/active_trip_screen.dart';
@@ -139,7 +139,7 @@ void main() {
     await pumpTrip(tester, container);
 
     // Demo captain is gold: base rate minus 8 points.
-    const double expectedRate = AppConfig.baseCommissionRate - 8;
+    const double expectedRate = AppSettings.fallbackCommissionRides - 8;
     expect(find.textContaining('عمولة المنصة (${expectedRate.toStringAsFixed(0)}%)'), findsOneWidget);
     await disposeTrip(tester);
   });

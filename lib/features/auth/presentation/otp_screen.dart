@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
@@ -28,7 +29,12 @@ class OtpScreen extends ConsumerStatefulWidget {
 class _OtpScreenState extends ConsumerState<OtpScreen> {
   final GlobalKey<OtpInputState> _inputKey = GlobalKey<OtpInputState>();
   Timer? _timer;
-  int _secondsLeft = 45;
+
+  /// The resend countdown. `request-otp` returns `resend_after` and the
+  /// repository falls back to [AppConfig.otpResendSeconds], so the literal 45
+  /// that used to sit here and in `_startTimer` was a third copy of a number the
+  /// server owns.
+  int _secondsLeft = AppConfig.otpResendSeconds;
   bool _loading = false;
   bool _hasError = false;
   String? _error;
@@ -42,7 +48,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   void _startTimer() {
     _timer?.cancel();
-    setState(() => _secondsLeft = 45);
+    setState(() => _secondsLeft = AppConfig.otpResendSeconds);
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted) return;
       if (_secondsLeft <= 1) {

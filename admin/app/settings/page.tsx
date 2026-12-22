@@ -50,7 +50,6 @@ type Payments = {
   etisalatNumber: string;
   instaPayAddress: string;
   minTopUp: string;
-  minWithdrawal: string;
   vodafoneEnabled: boolean;
   etisalatEnabled: boolean;
   instaPayEnabled: boolean;
@@ -61,7 +60,6 @@ const PAYMENTS_DEFAULTS: Payments = {
   etisalatNumber: '01112345678',
   instaPayAddress: 'platform@instapay',
   minTopUp: '50',
-  minWithdrawal: '100',
   vodafoneEnabled: true,
   etisalatEnabled: true,
   instaPayEnabled: true,
@@ -172,10 +170,6 @@ export default function SettingsPage() {
       etisalatNumber: String(rawPayments.etisalat_number ?? PAYMENTS_DEFAULTS.etisalatNumber),
       instaPayAddress: String(rawPayments.instapay_address ?? PAYMENTS_DEFAULTS.instaPayAddress),
       minTopUp: rawPayments.min_topup != null ? String(rawPayments.min_topup) : PAYMENTS_DEFAULTS.minTopUp,
-      minWithdrawal:
-        rawPayments.min_withdrawal != null
-          ? String(rawPayments.min_withdrawal)
-          : PAYMENTS_DEFAULTS.minWithdrawal,
       // Older rows hold the pre-0028 names (`vodafone_cash`); the catalogue and
       // «إعدادات متقدمة» use the plain codes. Accept both so the switch reads
       // correctly whichever writer touched the row last.
@@ -315,7 +309,6 @@ export default function SettingsPage() {
         etisalat_number: payments.etisalatNumber.trim(),
         instapay_address: payments.instaPayAddress.trim(),
         min_topup: Number(payments.minTopUp) || 0,
-        min_withdrawal: Number(payments.minWithdrawal) || 0,
         enabled,
       },
       // The app reads the payment_* columns first, so the three switches must
@@ -840,12 +833,10 @@ export default function SettingsPage() {
               </div>
               <div className="field" style={{ margin: 0, flex: 1, minWidth: 160 }}>
                 <label>الحد الأدنى للسحب (ج.م)</label>
-                <input
-                  type="number"
-                  min={1}
-                  value={payments.minWithdrawal}
-                  onChange={(e) => setPayments((p) => ({ ...p, minWithdrawal: e.target.value }))}
-                />
+                <div className="text-[12px] text-muted" style={{ paddingTop: 8 }}>
+                  يُدار من «إعدادات التطبيق» ← المحفظة: صف <code>min_withdrawal</code> الوحيد.
+                  الحقل القديم هنا كان نسخة تانية الرقم اللي كان بيتطبّق كان بتاع الإعدادات.
+                </div>
               </div>
             </div>
           </div>

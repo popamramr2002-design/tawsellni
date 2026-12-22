@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tawsellni/core/logic/tier_detector.dart';
 import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/core/utils/arabic_digits.dart';
 import 'package:tawsellni/core/widgets/app_bottom_sheet.dart';
@@ -49,7 +50,8 @@ void main() {
       final BoxDecoration decoration = container.decoration! as BoxDecoration;
 
       expect(decoration.color, AppColors.intraBg);
-      expect(find.text('داخل الحي'), findsOneWidget);
+      // The word is the panel's (`ride_zones.intra_label`), not the widget's.
+      expect(find.text(TierLabels.intra), findsOneWidget);
     });
 
     testWidgets('ألوان المستويات الثلاثة ثابتة', (WidgetTester tester) async {

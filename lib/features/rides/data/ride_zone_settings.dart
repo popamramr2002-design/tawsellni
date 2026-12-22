@@ -14,24 +14,15 @@ class RideZoneSettings {
 
   static const String rowKey = 'ride_zones';
 
-  static const String defaultIntraLabel = 'داخل المدينة';
-  static const String defaultInterLabel = 'بين الأحياء';
-  static const String defaultTravelLabel = 'بين المحافظات';
-
   static double sameCityKm = 25;
   static double interCityKm = 120;
-  static String intraLabel = defaultIntraLabel;
-  static String interLabel = defaultInterLabel;
-  static String travelLabel = defaultTravelLabel;
   static int minScheduleMinutes = 10;
   static int maxScheduleDays = 30;
 
-  /// The wording for a detected tier; falls back to the built-in labels.
-  static String labelFor(RideTier tier) => switch (tier) {
-        RideTier.intra => intraLabel,
-        RideTier.inter => interLabel,
-        RideTier.travel => travelLabel,
-      };
+  /// The wording for a detected tier. The words themselves live in
+  /// [TierLabels], which is also what `RideTier.label` and every `TierBadge`
+  /// read, so the panel's label is the only copy.
+  static String labelFor(RideTier tier) => TierLabels.of(tier);
 
   /// Re-reads the admin row; called at startup and on pull-to-refresh.
   static Future<void> applyRemote() async {
@@ -54,9 +45,11 @@ class RideZoneSettings {
       TierThresholds.sameCityKm = inside;
       TierThresholds.interCityKm = inter;
 
-      intraLabel = _text(map['intra_label'], defaultIntraLabel);
-      interLabel = _text(map['inter_label'], defaultInterLabel);
-      travelLabel = _text(map['travel_label'], defaultTravelLabel);
+      TierLabels.apply(
+        intra: _text(map['intra_label'], TierLabels.intra),
+        inter: _text(map['inter_label'], TierLabels.inter),
+        travel: _text(map['travel_label'], TierLabels.travel),
+      );
       minScheduleMinutes = _int(map['min_schedule_minutes'], 10, 1, 180);
       maxScheduleDays = _int(map['max_schedule_days'], 30, 1, 90);
     } catch (_) {

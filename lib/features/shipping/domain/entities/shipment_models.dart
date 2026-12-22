@@ -236,6 +236,19 @@ class ShipmentAddOn {
   final bool defaultOn;
 
   bool availableFor(RideTier tier) => tiers.isEmpty || tiers.contains(tier);
+
+  /// The same add-on with the fees the admin saved.
+  ShipmentAddOn withFees({required double fixedFee, required double percentFee}) =>
+      ShipmentAddOn(
+        key: key,
+        label: label,
+        description: description,
+        icon: icon,
+        fixedFee: fixedFee,
+        percentFee: percentFee,
+        tiers: tiers,
+        defaultOn: defaultOn,
+      );
 }
 
 class ShipmentAddOnCatalog {
@@ -285,6 +298,9 @@ class ShipmentAddOnCatalog {
     tiers: <RideTier>[RideTier.inter, RideTier.travel],
   );
 
+  /// The built-in catalogue: labels, descriptions, tiers and the fees the app
+  /// ships with. The fees are **fallbacks**; the admin panel owns them through
+  /// `app_settings.shipment_addons` ([applyFees]).
   static const List<ShipmentAddOn> all = <ShipmentAddOn>[
     insurance,
     express,
@@ -293,13 +309,31 @@ class ShipmentAddOnCatalog {
     cashOnDelivery,
   ];
 
-  /// The add-ons offered for a tier, in display order.
-  static List<ShipmentAddOn> forTier(RideTier tier) =>
-      <ShipmentAddOn>[for (final ShipmentAddOn addOn in all) if (addOn.availableFor(tier)) addOn];
+  static Map<String, ({double fixedFee, double percentFee})> _fees =
+      const <String, ({double fixedFee, double percentFee})>{};
+
+  /// Applies the admin's fees. A key the admin never saved keeps the built-in
+  /// amount, so a new add-on in a later release still shows a price.
+  static void applyFees(Map<String, ({double fixedFee, double percentFee})> fees) => _fees = fees;
+
+  static void resetFees() =>
+      _fees = const <String, ({double fixedFee, double percentFee})>{};
+
+  static ShipmentAddOn _priced(ShipmentAddOn addOn) {
+    final ({double fixedFee, double percentFee})? saved = _fees[addOn.key];
+    if (saved == null) return addOn;
+    return addOn.withFees(fixedFee: saved.fixedFee, percentFee: saved.percentFee);
+  }
+
+  /// The add-ons offered for a tier, in display order, with the admin's fees.
+  static List<ShipmentAddOn> forTier(RideTier tier) => <ShipmentAddOn>[
+        for (final ShipmentAddOn addOn in all)
+          if (addOn.availableFor(tier)) _priced(addOn),
+      ];
 
   static ShipmentAddOn? byKey(String key) {
     for (final ShipmentAddOn addOn in all) {
-      if (addOn.key == key) return addOn;
+      if (addOn.key == key) return _priced(addOn);
     }
     return null;
   }

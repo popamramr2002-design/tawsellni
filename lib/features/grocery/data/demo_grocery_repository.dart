@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../domain/entities/cart_model.dart';
 import '../domain/entities/coupon_model.dart';
 import '../domain/entities/grocery_order_model.dart';
 import '../domain/entities/product_model.dart';
@@ -180,8 +181,8 @@ class DemoGroceryRepository implements GroceryRepository {
       final Coupon coupon = await validateCoupon(draft.couponCode!, subtotal: subtotal);
       discount = coupon.discountFor(subtotal);
     }
-    const double deliveryFee = 15;
-    const double serviceFee = 3;
+    const double deliveryFee = groceryDeliveryFee;
+    const double serviceFee = groceryServiceFee;
     final double total = subtotal + deliveryFee + serviceFee - discount;
     final GroceryOrder order = GroceryOrder(
       id: 'go-demo-new-$_sequence',

@@ -11,6 +11,8 @@ import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/payment_preference.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../../core/settings/service_fees.dart';
+import '../../rider_orders/data/service_fares.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../data/demo_shipment_repository.dart';
 import '../data/shipment_repository.dart';
@@ -106,8 +108,11 @@ Stream<Shipment?> _pollCurrentShipment(ShipmentRepository repository) async* {
 }
 
 /// The freight fare calculator; a test override changes every price on screen.
+/// The service fee is the «شحن وطرود» entry of the admin's `service_fees` row.
 final Provider<ShipPricingCalculator> shipPricingProvider =
-    Provider<ShipPricingCalculator>((ref) => const ShipPricingCalculator());
+    Provider<ShipPricingCalculator>(
+  (ref) => ShipPricingCalculator(serviceFee: ServiceFees.forService('ship')),
+);
 
 /// «الآن» أو «مجدول» on the booking form.
 enum ShipScheduleMode { now, scheduled }
@@ -411,20 +416,42 @@ final Provider<List<ShipVehicle>?> shipAdminDeliveryVehiclesProvider =
   return mapAdminVariants(ref.watch(shipInsideCityVariantsProvider).valueOrNull);
 });
 
+/// Prices every freight card from the admin's fare rows.
+///
+/// The delivery-agent tab is priced from the `parcel` scope, the freight tab
+/// from `freight`; a vehicle the admin priced on its own in `vehicle_details`
+/// wins over the scope row (see `VehicleFareResolver`).
+List<ShipVehicle> _pricedShipVehicles(List<ShipVehicle> vehicles, String scope) {
+  final List<ShipVehicle> out = <ShipVehicle>[];
+  for (final ShipVehicle vehicle in vehicles) {
+    final FareLine fare = VehicleFareResolver.forShip(vehicle, scopeCode: scope);
+    out.add(vehicle.withFare(
+      baseFare: fare.baseFare,
+      perKm: fare.perKm,
+      minFare: fare.minFare,
+    ));
+  }
+  return List<ShipVehicle>.unmodifiable(out);
+}
+
 /// Freight vehicles allowed for the current tab and tier, with admin override.
 final Provider<List<ShipVehicle>> shipVehiclesProvider =
     Provider<List<ShipVehicle>>((ref) {
   final String mode = ref.watch(shipServiceModeProvider);
   if (mode == 'delivery') {
     final List<ShipVehicle>? admin = ref.watch(shipAdminDeliveryVehiclesProvider);
-    if (admin != null && admin.isNotEmpty) return admin;
-    return ShipVehicleCatalog.deliveryVehicles;
+    if (admin != null && admin.isNotEmpty) {
+      return _pricedShipVehicles(admin, 'parcel');
+    }
+    return _pricedShipVehicles(ShipVehicleCatalog.deliveryVehicles, 'parcel');
   }
   final List<ShipVehicle>? admin = ref.watch(shipAdminShippingVehiclesProvider);
-  if (admin != null && admin.isNotEmpty) return admin;
+  if (admin != null && admin.isNotEmpty) {
+    return _pricedShipVehicles(admin, 'freight');
+  }
   final RideTier? tier = ref.watch(shipTierProvider);
   if (tier == null) return const <ShipVehicle>[];
-  return ShipVehicleCatalog.shippingVehicles;
+  return _pricedShipVehicles(ShipVehicleCatalog.shippingVehicles, 'freight');
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.

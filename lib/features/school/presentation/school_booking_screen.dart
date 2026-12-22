@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/arabic_digits.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../auth/domain/entities/app_user.dart';
@@ -82,6 +83,8 @@ class _SchoolBookingScreenState extends ConsumerState<SchoolBookingScreen> {
       vehicle: _vehicle,
       daysPerWeek: _days.length,
       roundTrip: _roundTrip,
+      // The school's own price and sibling discount, set in the admin panel.
+      school: _school,
     );
   }
 
@@ -481,11 +484,13 @@ class _SchoolBookingScreenState extends ConsumerState<SchoolBookingScreen> {
                       style: theme.textTheme.labelSmall,
                     ),
                   ],
-                  AppSpacing.h4,
-                  Text(
-                    'الأخ الثاني في نفس الخط يدفع ${Money.label(quote.siblingMonthly)} (خصم ١٠٪).',
-                    style: theme.textTheme.labelSmall,
-                  ),
+                  if (quote.siblingDiscountPercent > 0) ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      'الأخ الثاني في نفس الخط يدفع ${Money.label(quote.siblingMonthly)} (خصم ${ArabicDigits.format(quote.siblingDiscountPercent.round())}٪).',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
                 ],
               ),
             ),

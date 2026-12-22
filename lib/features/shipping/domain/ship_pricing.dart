@@ -18,6 +18,7 @@ class ShipVehicle {
     this.baseFare = 15,
     this.perKm = 5,
     this.maxWeightKg = 20,
+    this.minFare = 0,
   });
 
   /// `shipments.vehicle_type` value (`bike`, `tuk_tuk`, `quarter_ton`, …).
@@ -28,6 +29,30 @@ class ShipVehicle {
   final double baseFare;
   final double perKm;
   final int maxWeightKg;
+
+  /// The least the rider pays for this vehicle, from the `service_types` scope
+  /// row the admin priced. Read and carried, not applied yet: a floor raises the
+  /// price of very short trips, which is the operator's decision.
+  final double minFare;
+
+  /// The same card with the fare the admin saved (`vehicle_details` or the
+  /// `service_types` scope row). Only `VehicleFareResolver` calls this; the
+  /// literals above are the fallback for a database that has neither.
+  ShipVehicle withFare({
+    required double baseFare,
+    required double perKm,
+    double minFare = 0,
+  }) =>
+      ShipVehicle(
+        key: key,
+        label: label,
+        description: description,
+        icon: icon,
+        baseFare: baseFare,
+        perKm: perKm,
+        maxWeightKg: maxWeightKg,
+        minFare: minFare,
+      );
 }
 
 class ShipVehicleCatalog {

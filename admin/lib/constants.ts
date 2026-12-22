@@ -122,8 +122,13 @@ export type FlagMeta = {
 };
 
 /**
- * The twenty-two switches `lib/core/config/feature_flags.dart` reads at startup.
- * `realtime_enabled` is on by default; every screen flag ships off.
+ * The switches `lib/core/config/feature_flags.dart` reads at startup — every one
+ * of them, and nothing else.
+ *
+ * `defaultOn` is the value the app runs with when the row does not exist, so it
+ * has to be the value the app actually ships: a released screen is on. It used
+ * to say `false` for eighteen screens the app showed anyway, which made the
+ * panel a second, wrong source for the same answer.
  */
 export const FEATURE_FLAGS: FlagMeta[] = [
   {
@@ -137,7 +142,7 @@ export const FEATURE_FLAGS: FlagMeta[] = [
     key: 'safety_panel_enabled',
     label: 'لوحة الأمان في حجز الرحلة',
     description: 'يُظهر لوحة الأمان (مشاركة الرحلة، SOS) أعلى شاشة الحجز. شاشة الأمان نفسها متاحة دائمًا.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'الهيكل',
   },
   {
@@ -145,6 +150,13 @@ export const FEATURE_FLAGS: FlagMeta[] = [
     label: 'البث المباشر (Realtime)',
     description: 'مفتوح افتراضيًا: عند إغلاقه يعود تطبيق الكابتن إلى التحديث كل ٣ ثوانٍ.',
     defaultOn: true,
+    group: 'الهيكل',
+  },
+  {
+    key: 'card_payments_enabled',
+    label: 'الدفع بالبطاقة (فيزا / ماستركارد / ميزة)',
+    description: 'يفتح البطاقات في قائمة طرق الدفع. مقفول لحد ما بوّابة الدفع تشتغل.',
+    defaultOn: false,
     group: 'الهيكل',
   },
   {
@@ -158,7 +170,7 @@ export const FEATURE_FLAGS: FlagMeta[] = [
     key: 'payment_selector_enabled',
     label: 'اختيار طريقة الدفع',
     description: 'يُظهر قائمة طرق الدفع الجديدة قبل تأكيد الطلب.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٥',
   },
   {
@@ -172,112 +184,119 @@ export const FEATURE_FLAGS: FlagMeta[] = [
     key: 'ride_booking_enabled',
     label: 'شاشة حجز الرحلة',
     description: 'الشاشة الجديدة لحجز المشوار؛ عند الإغلاق يعود المسار للشاشة السابقة.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٦',
   },
   {
     key: 'ride_tracking_enabled',
     label: 'تتبّع الرحلة',
     description: 'شاشة التتبّع المباشر للرحلة.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٦',
   },
   {
     key: 'ride_chat_enabled',
     label: 'محادثة الرحلة',
     description: 'دردشة الراكب مع الكابتن أثناء الرحلة.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٦',
   },
   {
     key: 'ride_rating_enabled',
     label: 'تقييم الرحلة',
     description: 'شاشة تقييم الكابتن بعد الوصول.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٦',
   },
   {
     key: 'ship_booking_enabled',
     label: 'حجز الشحن',
     description: 'شاشة حجز الشحنة والطرود.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٧',
   },
   {
     key: 'ship_tracking_enabled',
     label: 'تتبّع الشحنة',
     description: 'شاشة تتبّع الشحنة ونقاط الفحص.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٧',
+  },
+  {
+    key: 'grocery_tracking_enabled',
+    label: 'تتبّع طلب طازة',
+    description: 'شاشة تتبّع الطلب بعد الدفع (/grocery/order/:id).',
+    defaultOn: true,
+    group: 'مرحلة ٨',
   },
   {
     key: 'grocery_enabled',
     label: 'ماركت طازة',
     description: 'سلسلة التسوق: التصفح، صفحة المنتج، السلة، والدفع.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٨',
   },
   {
     key: 'school_parent_enabled',
     label: 'شاشات ولي الأمر',
     description: 'لوحة ولي الأمر لمقاعد المدرسة والفواتير.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٩',
   },
   {
     key: 'school_tracking_enabled',
     label: 'تتبّع رحلة المدرسة',
     description: 'العرض المباشر للطالب داخل رحلة المدرسة.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٩',
   },
   {
     key: 'school_captain_enabled',
     label: 'شاشة كابتن المدرسة',
     description: 'شاشة الكابتن لرحلات المدرسة والخطوط.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ٩',
   },
   {
     key: 'captain_pin_enabled',
     label: 'رمز الرحلة (PIN)',
     description: 'شاشة إدخال رمز الرحلة وبوابة البدء للكابتن.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ١٠',
   },
   {
     key: 'captain_trip_enabled',
     label: 'ملخص الأجرة للكابتن',
     description: 'إضافة بوابة الرمز وملخص الأجرة على شاشة الرحلة القائمة.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ١٠',
   },
   {
     key: 'captain_vehicle_enabled',
     label: 'شاشة مركبة الكابتن',
     description: 'رفع صور المركبة (أمامي/خلفي/لوحة) ومراجعتها.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ١٠',
   },
   {
     key: 'captain_stats_enabled',
     label: 'إحصائيات الكابتن',
     description: 'الأرباح، ساعات الذروة، والتقييمات.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ١٠',
   },
   {
     key: 'captain_withdraw_enabled',
     label: 'سحب الكابتن',
     description: 'شاشة سحب الرصيد مع تحقق الحد الأدنى وبيانات البنك.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ١٠',
   },
   {
     key: 'captain_dashboard_enabled',
     label: 'لوحة الكابتن',
     description: 'لوحة الكابتن اليومية مع مفتاح الاتصال والاختصارات.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'مرحلة ١٠',
   },
 ];

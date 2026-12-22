@@ -91,13 +91,22 @@ class PayoutDetails {
 }
 
 /// Admin-managed transfer numbers and limits (stored in app_settings.payments).
+///
+/// The transfer numbers start **empty** on purpose: the app used to ship the
+/// placeholders `01012345678` / `platform@instapay`, so a panel that had never
+/// been saved still showed a rider a number to transfer money to. An empty value
+/// now reads as "not configured" and the screen refuses the transfer instead.
+///
+/// `minWithdrawal` is not in this row: it is `app_settings.min_withdrawal`, the
+/// structured row the settings page owns, and [WalletRepository.settings] fills
+/// it from there. The payments form no longer carries a second copy.
 class PaymentSettings {
   const PaymentSettings({
-    this.vodafoneNumber = '01012345678',
-    this.etisalatNumber = '01112345678',
-    this.instaPayAddress = 'platform@instapay',
+    this.vodafoneNumber = '',
+    this.etisalatNumber = '',
+    this.instaPayAddress = '',
     this.minTopUp = 50,
-    this.minWithdrawal = 100,
+    this.minWithdrawal = 200,
     this.enabled = const <CashProvider>{
       CashProvider.vodafoneCash,
       CashProvider.etisalatCash,
@@ -122,6 +131,10 @@ class PaymentSettings {
 
   bool isEnabled(CashProvider provider) => enabled.contains(provider);
 
+  /// Whether the panel saved a destination for this provider. A transfer to an
+  /// empty number must never be offered.
+  bool hasTransferTarget(CashProvider provider) => numberFor(provider).trim().isNotEmpty;
+
   List<CashProvider> get activeProviders =>
       CashProvider.values.where(isEnabled).toList(growable: false);
 
@@ -134,16 +147,18 @@ class PaymentSettings {
         'enabled': enabled.map((CashProvider p) => p.key).toList(),
       };
 
-  factory PaymentSettings.fromJson(Map<String, dynamic> json) {
+  /// [minWithdrawal] comes from `app_settings.min_withdrawal`; the value in the
+  /// payments row is ignored so only one place can set it.
+  factory PaymentSettings.fromJson(Map<String, dynamic> json, {double? minWithdrawal}) {
     final List<CashProvider> enabled = (json['enabled'] as List<dynamic>? ?? const <dynamic>[])
         .map((dynamic value) => CashProviderX.fromKey(value?.toString()))
         .toList();
     return PaymentSettings(
-      vodafoneNumber: Json.str(json['vodafone_number'], '01012345678'),
-      etisalatNumber: Json.str(json['etisalat_number'], '01112345678'),
-      instaPayAddress: Json.str(json['instapay_address'], 'platform@instapay'),
+      vodafoneNumber: Json.str(json['vodafone_number'], ''),
+      etisalatNumber: Json.str(json['etisalat_number'], ''),
+      instaPayAddress: Json.str(json['instapay_address'], ''),
       minTopUp: Json.dbl(json['min_topup'], 50),
-      minWithdrawal: Json.dbl(json['min_withdrawal'], 100),
+      minWithdrawal: minWithdrawal ?? 200,
       enabled: enabled.isEmpty ? const <CashProvider>{
         CashProvider.vodafoneCash,
         CashProvider.etisalatCash,

@@ -3,7 +3,7 @@ import '../../core/utils/json_utils.dart';
 class AppSettings {
   const AppSettings({
     this.commissionDelivery = 12,
-    this.commissionRides = 10,
+    this.commissionRides = fallbackCommissionRides,
     this.commissionCraftsman = 8,
     this.commissionTutoring = 10,
     this.commissionFood = 15,
@@ -15,7 +15,6 @@ class AppSettings {
     this.peakStartHour = 7,
     this.peakEndHour = 10,
     this.vehicleClassMultiplier = 1,
-    this.serviceFee = 0,
     this.freeCancelMinutes = 5,
     this.cancelFee = 0,
     this.minWithdrawal = 200,
@@ -44,6 +43,12 @@ class AppSettings {
     this.paymentModeFood = 'full',
   });
 
+  /// The value the app uses when the admin has never saved
+  /// `commission_rides`. It must equal the seed in migration 20270103, and the
+  /// same row is what `company_commission_rate()` charges in the database, so
+  /// the app and the server can never disagree once the row exists.
+  static const double fallbackCommissionRides = 10;
+
   final double commissionDelivery;
   final double commissionRides;
   final double commissionCraftsman;
@@ -57,7 +62,6 @@ class AppSettings {
   final int peakStartHour;
   final int peakEndHour;
   final double vehicleClassMultiplier;
-  final double serviceFee;
   final int freeCancelMinutes;
   final double cancelFee;
   final double minWithdrawal;
@@ -125,7 +129,7 @@ class AppSettings {
 
     return AppSettings(
       commissionDelivery: n('commission_delivery', 12),
-      commissionRides: n('commission_rides', 10),
+      commissionRides: n('commission_rides', fallbackCommissionRides),
       commissionCraftsman: n('commission_craftsman', 8),
       commissionTutoring: n('commission_tutoring', 10),
       commissionFood: n('commission_food', 15),
@@ -137,7 +141,6 @@ class AppSettings {
       peakStartHour: i('peak_start_hour', 7),
       peakEndHour: i('peak_end_hour', 10),
       vehicleClassMultiplier: n('vehicle_class_multiplier', 1),
-      serviceFee: n('service_fee', 0),
       freeCancelMinutes: i('free_cancel_minutes', 5),
       cancelFee: n('cancel_fee', 0),
       minWithdrawal: n('min_withdrawal', 200),

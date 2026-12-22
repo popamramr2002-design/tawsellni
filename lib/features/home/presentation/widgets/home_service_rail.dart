@@ -52,6 +52,7 @@ class HomeServiceRail extends StatelessWidget {
                 // The ride service keeps its historical `home-card-delivery` key.
                 id: services[i].code == 'ride' ? 'delivery' : services[i].code,
                 icon: services[i].iconData,
+                emoji: services[i].emoji,
                 title: services[i].name,
                 colorTheme: services[i].colorTheme,
                 imageUrl: services[i].imageUrl,
@@ -74,6 +75,7 @@ class HomeServiceTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.colorTheme,
+    this.emoji,
     this.imageUrl,
     required this.onTap,
   });
@@ -81,6 +83,9 @@ class HomeServiceTile extends StatelessWidget {
   /// `home-card-<id>` — the key the widget tests and the preview tooling use.
   final String id;
   final IconData icon;
+
+  /// The admin's emoji for this service, when the panel picked one.
+  final String? emoji;
   final String title;
   final String colorTheme;
   final String? imageUrl;
@@ -101,7 +106,12 @@ class HomeServiceTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            ServiceGlyph(icon: icon, colorTheme: colorTheme, imageUrl: imageUrl),
+            ServiceGlyph(
+              icon: icon,
+              emoji: emoji,
+              colorTheme: colorTheme,
+              imageUrl: imageUrl,
+            ),
             AppSpacing.h8,
             Text(
               title,
@@ -127,11 +137,15 @@ class ServiceGlyph extends StatelessWidget {
     super.key,
     required this.icon,
     required this.colorTheme,
+    this.emoji,
     this.imageUrl,
     this.size = 44,
   });
 
   final IconData icon;
+
+  /// The admin's emoji for the service; drawn instead of [icon] when present.
+  final String? emoji;
   final String colorTheme;
   final String? imageUrl;
   final double size;
@@ -165,18 +179,25 @@ class ServiceGlyph extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorWidget: (_, __, ___) => _Tinted(icon: icon, tint: tint, size: size),
+          errorWidget: (_, __, ___) =>
+              _Tinted(icon: icon, emoji: emoji, tint: tint, size: size),
         ),
       );
     }
-    return _Tinted(icon: icon, tint: tint, size: size);
+    return _Tinted(icon: icon, emoji: emoji, tint: tint, size: size);
   }
 }
 
 class _Tinted extends StatelessWidget {
-  const _Tinted({required this.icon, required this.tint, required this.size});
+  const _Tinted({
+    required this.icon,
+    required this.tint,
+    required this.size,
+    this.emoji,
+  });
 
   final IconData icon;
+  final String? emoji;
   final Color tint;
   final double size;
 
@@ -189,7 +210,15 @@ class _Tinted extends StatelessWidget {
         color: tint.withValues(alpha: 0.12),
         borderRadius: AppRadius.mdAll,
       ),
-      child: Icon(icon, size: size * 0.5, color: tint),
+      child: emoji == null
+          ? Icon(icon, size: size * 0.5, color: tint)
+          : Center(
+              child: Text(
+                emoji!,
+                style: TextStyle(fontSize: size * 0.42),
+                textAlign: TextAlign.center,
+              ),
+            ),
     );
   }
 }

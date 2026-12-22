@@ -12,11 +12,13 @@ import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/settings/app_settings.dart';
+import '../../../core/settings/service_fees.dart';
 import '../../../core/settings/app_settings_repository.dart';
 import '../../../core/services/payment_preference.dart';
 import '../../../core/services/saved_places_service.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider;
+import '../../rider_orders/data/service_fares.dart';
 import '../../rider_orders/data/vehicle_options.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart'
     show catalogRefreshTickProvider;
@@ -187,7 +189,11 @@ final Provider<RidePricingCalculator> ridePricingCalculatorProvider =
     Provider<RidePricingCalculator>((ref) {
   final PricingRules rules =
       ref.watch(pricingRulesProvider).valueOrNull ?? PricingRules.defaults;
-  return RidePricingCalculator(rules: rules);
+  // The platform fee is the admin's `service_fees` row, the «ركاب» entry.
+  return RidePricingCalculator(
+    rules: rules,
+    serviceFee: ServiceFees.forService('ride'),
+  );
 });
 
 /// The pricing dependency under the name Step 6 asks for. It is the same
@@ -301,13 +307,29 @@ final Provider<double> bookingDistanceProvider = Provider<double>((ref) {
   return total;
 });
 
-/// Drops the vehicles the admin switched off. The scope flag
-/// (`inside_city:<name>` / `intercity:<name>`, set from Services or Vehicles)
-/// is the source of truth; `ride:<key>` is only the fallback for older data.
-List<RideVehicle> _visibleRideVehicles(List<RideVehicle> all, String mode) => all
-    .where((RideVehicle vehicle) =>
-        VehicleOptionsSettings.isRideVehicleVisible(mode, vehicle.key))
-    .toList(growable: false);
+/// The `service_types` scope a mode is priced from.
+String scopeForMode(String mode) => mode == 'inter' ? 'intercity' : 'inside_city';
+
+/// Drops the vehicles the admin switched off and prices the rest.
+///
+/// The scope flag (`inside_city:<name>` / `intercity:<name>`, set from Services
+/// or Vehicles) decides visibility; `ride:<key>` is only the fallback for older
+/// data. The fare of every surviving card comes from the admin through
+/// [VehicleFareResolver], so the price on the card is the price the panel set.
+List<RideVehicle> _pricedRideVehicles(List<RideVehicle> all, String mode) {
+  final String scope = scopeForMode(mode);
+  final List<RideVehicle> out = <RideVehicle>[];
+  for (final RideVehicle vehicle in all) {
+    if (!VehicleOptionsSettings.isRideVehicleVisible(mode, vehicle.key)) continue;
+    final FareLine fare = VehicleFareResolver.forRide(vehicle, scopeCode: scope);
+    out.add(vehicle.withFare(
+      baseFare: fare.baseFare,
+      perKm: fare.perKm,
+      minFare: fare.minFare,
+    ));
+  }
+  return List<RideVehicle>.unmodifiable(out);
+}
 
 /// Vehicle cards allowed for the current tier (empty before the tier exists).
 final Provider<List<RideVehicle>> bookingVehiclesProvider =
@@ -316,7 +338,7 @@ final Provider<List<RideVehicle>> bookingVehiclesProvider =
   final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
   final String mode = tier == RideTier.intra ? 'intra' : 'inter';
-  return _visibleRideVehicles(RideVehicleCatalog.forTier(tier), mode);
+  return _pricedRideVehicles(RideVehicleCatalog.forTier(tier), mode);
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.
@@ -372,6 +394,12 @@ RideTier? tierForMode(RideMode mode, RideTier? detected) {
 /// المدينة» the city fleet (ملاكي، موتوسيكل، توك توك).
 List<RideVehicle> vehiclesForMode(RideMode mode) {
   final Set<String> allowed = getVehicleFilterForMode(mode).toSet();
+  // A vehicle the admin added to this scope's `variants` is offered too, so the
+  // panel can widen the fleet. Nothing is ever removed here: hiding stays the
+  // `vehicle_options` switch, which the rider screen already honours.
+  if (mode != RideMode.any) {
+    allowed.addAll(VehicleOptionsSettings.rideKeysForScope(scopeForMode(mode.name)));
+  }
   final List<RideVehicle> out = <RideVehicle>[];
   for (final RideVehicle vehicle in RideVehicleCatalog.all.values) {
     if (allowed.contains(vehicle.key)) out.add(vehicle);
@@ -395,7 +423,7 @@ final ProviderFamily<List<RideVehicle>, RideMode> bookingModeVehiclesProvider =
   final List<RideVehicle> vehicles = mode == RideMode.any
       ? RideVehicleCatalog.forTier(tier)
       : vehiclesForMode(mode);
-  return _visibleRideVehicles(vehicles, mode.name);
+  return _pricedRideVehicles(vehicles, mode.name);
 });
 
 final ProviderFamily<RideVehicle?, RideMode> bookingModeVehicleProvider =

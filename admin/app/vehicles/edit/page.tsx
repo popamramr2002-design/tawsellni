@@ -43,6 +43,14 @@ type VehicleDetail = {
   min_year?: number;
   description?: string;
   note?: string;
+  /**
+   * This vehicle's own fare inside this service. When set it wins over the
+   * `service_types` scope row on the pricing page, which stays the default for
+   * every vehicle in the scope. The app reads it through `VehicleFareResolver`,
+   * so the price on the rider's card is the price saved here.
+   */
+  base_fare?: number;
+  per_km?: number;
 };
 type Art = { image?: string; icon?: string };
 
@@ -55,6 +63,12 @@ const schema = z
     min_year: z.string().regex(/^\d{4}$/, 'سنة موديل من ٤ أرقام'),
     description: z.string().max(200, 'الحد الأقصى ٢٠٠ حرف'),
     note: z.string().max(200, 'الحد الأقصى ٢٠٠ حرف'),
+    base_fare: z
+      .string()
+      .regex(/^(\d{1,6}(\.\d{1,2})?)?$/, 'رقم موجب، أو اتركه فارغًا لسعر الخدمة'),
+    per_km: z
+      .string()
+      .regex(/^(\d{1,6}(\.\d{1,2})?)?$/, 'رقم موجب، أو اتركه فارغًا لسعر الخدمة'),
     image: z.string(),
   })
   .refine((values) => Number(values.min_weight_kg) <= Number(values.max_weight_kg), {
@@ -79,6 +93,8 @@ const EMPTY: VehicleForm = {
   min_year: '2009',
   description: '',
   note: '',
+  base_fare: '',
+  per_km: '',
   image: '',
 };
 
@@ -130,6 +146,8 @@ function VehicleEditScreen() {
       if (detail.min_year == null && found.min_year != null) detail.min_year = found.min_year;
       if (!detail.description && found.description) detail.description = found.description;
       if (!detail.note && found.note) detail.note = found.note;
+      if (detail.base_fare == null && found.base_fare != null) detail.base_fare = found.base_fare;
+      if (detail.per_km == null && found.per_km != null) detail.per_km = found.per_km;
     }
     const image = keys.map((entryKey) => settings.art[entryKey]?.image ?? '').find(Boolean) ?? '';
     const scopePages = scopes.map((scopeCode) => {
@@ -164,6 +182,8 @@ function VehicleEditScreen() {
       min_year: String(data.detail.min_year ?? EMPTY.min_year),
       description: data.detail.description ?? '',
       note: data.detail.note ?? '',
+      base_fare: data.detail.base_fare == null ? '' : String(data.detail.base_fare),
+      per_km: data.detail.per_km == null ? '' : String(data.detail.per_km),
       image: data.image ?? '',
     });
   }, [data, reset]);
@@ -231,6 +251,9 @@ function VehicleEditScreen() {
         min_year: Number(form.min_year),
         description: form.description.trim() || undefined,
         note: form.note.trim() || undefined,
+        // Empty means "use the service's fare", not zero.
+        ...(form.base_fare.trim() === '' ? {} : { base_fare: Number(form.base_fare) }),
+        ...(form.per_km.trim() === '' ? {} : { per_km: Number(form.per_km) }),
       };
 
       const optionCodes = options.length > 0 ? options.map((option) => option.code) : [...selected];
@@ -422,6 +445,20 @@ function VehicleEditScreen() {
               <Field label="ملاحظة للراكب" error={errors.note?.message} hint={`${values.note.length}/200`}>
                 <textarea className={cx(inputCls, 'h-20')} maxLength={200} {...register('note')} />
               </Field>
+              <Field
+                label="سعر افتتاح الرحلة لهذه المركبة (ج.م)"
+                error={errors.base_fare?.message}
+                hint="اتركه فارغًا ليأخذ سعر الخدمة من صفحة التسعير"
+              >
+                <input className={inputCls} dir="ltr" inputMode="decimal" {...register('base_fare')} />
+              </Field>
+              <Field
+                label="سعر الكيلومتر لهذه المركبة (ج.م)"
+                error={errors.per_km?.message}
+                hint="اتركه فارغًا ليأخذ سعر الخدمة من صفحة التسعير"
+              >
+                <input className={inputCls} dir="ltr" inputMode="decimal" {...register('per_km')} />
+              </Field>
               <div className="sm:col-span-2">
                 <ImageField
                   bucket={BUCKETS.vehicles}
@@ -436,7 +473,7 @@ function VehicleEditScreen() {
 
           <Panel
             title="أين تظهر المركبة؟"
-            description="الإتاحة والإظهار والأسعار تُدار الآن من صفحة الخدمة، حتى يكون القرار من مكان واحد."
+            description="الإتاحة والإظهار تُدار من صفحة الخدمة. السعر: هذا الحقل يتقدّم على سعر الخدمة، وسعر الخدمة هو الافتراضي لكل مركباتها — لا يوجد سعر ثالث في التطبيق."
           >
             {data?.scopePages.length === 0 ? (
               <p className="m-0 text-xs text-muted">

@@ -38,14 +38,14 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('cart-line-$tomatoId')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('cart-line-gp-baladi-bread')), findsOneWidget);
-    // 18.5 × 2 + 10 = 47; + 15 delivery + 3 service = 65.
+    // 18.5 × 2 + 10 = 47; + 15 delivery + 0 service (طازة's fee).
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('cart-subtotal'))).data,
       '٤٧ ج.م',
     );
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('cart-total'))).data,
-      '٦٥ ج.م',
+      '٦٢ ج.م',
     );
   });
 
@@ -64,10 +64,10 @@ void main() {
     await tester.pump();
 
     expect(container.read(groceryCartProvider).qtyOf(tomatoId), 2);
-    // 18.5 × 2 = 37, plus 15 delivery and 3 service.
+    // 18.5 × 2 = 37, plus 15 delivery and 0 service.
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('cart-total'))).data,
-      '٥٥ ج.م',
+      '٥٢ ج.م',
     );
   });
 

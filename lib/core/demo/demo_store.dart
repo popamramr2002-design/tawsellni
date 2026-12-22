@@ -76,7 +76,13 @@ class DemoStore {
   final Map<String, Set<String>> newsLikes = <String, Set<String>>{};
 
   /// Manual wallet payments (Vodafone/Etisalat Cash transfers reviewed by an admin).
-  PaymentSettings paymentSettings = const PaymentSettings();
+  /// Demo-only transfer targets so the top-up flow stays reviewable offline.
+  /// The production defaults are empty on purpose (see [PaymentSettings]).
+  PaymentSettings paymentSettings = const PaymentSettings(
+    vodafoneNumber: '01000000000',
+    etisalatNumber: '01100000000',
+    instaPayAddress: 'demo@instapay',
+  );
   final List<TopUpRequest> topUps = <TopUpRequest>[];
   final List<WithdrawalRequest> withdrawals = <WithdrawalRequest>[];
   final Map<String, PayoutDetails> payoutDetails = <String, PayoutDetails>{

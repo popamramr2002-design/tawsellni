@@ -41,10 +41,10 @@ void main() {
     expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
     await tester.pumpAndSettle();
-    // 37 + 15 + 3 = 55.
+    // 37 + 15 + 0 = 52 (طازة's service fee is 0).
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-total'))).data,
-      '٥٥ ج.م',
+      '٥٢ ج.م',
     );
     expect(payButton(tester).enabled, isTrue);
   });
@@ -189,7 +189,8 @@ void main() {
 
     expect(repository.drafts.single.discount, closeTo(11.1, 0.001));
     expect(repository.drafts.single.couponCode, 'TAWSEL10');
-    expect(repository.drafts.single.total, closeTo(117.9, 0.001));
+    // 3 less than before: طازة's service fee is 0, not the old literal 3.
+    expect(repository.drafts.single.total, closeTo(114.9, 0.001));
   });
 }
 

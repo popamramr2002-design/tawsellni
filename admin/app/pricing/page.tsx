@@ -101,10 +101,61 @@ type PricingRules = {
   surge_enabled: boolean;
   surge_multiplier: number;
   surge_windows: SurgeWindow[];
-  commission_base_rate: number;
   tax_pct: number;
   cancellation_fee: number;
   waiting_fee: number;
+};
+
+/**
+ * The base commission lives in `app_settings.commission_rides` — one row, read by
+ * `company_commission_rate()` in the database and by the captain screens in the
+ * app. This page used to keep a second copy in `pricing_rules.commission_base_rate`
+ * that nothing charged.
+ */
+const DEFAULT_COMMISSION_RATE = 10;
+
+/**
+ * The shipping add-on fees (`app_settings.shipment_addons`). The app reads this
+ * row through `ShipmentAddOns`; the amounts it ships with are only a fallback,
+ * so these five numbers have exactly one editable home — this form.
+ */
+type ShipmentAddOnFees = { fixed_fee: number; percent_fee: number };
+
+const SHIPPING_ADDON_LABELS: { key: string; label: string }[] = [
+  { key: 'insurance', label: 'تأمين شامل' },
+  { key: 'express', label: 'توصيل سريع' },
+  { key: 'proof', label: 'إثبات تسليم' },
+  { key: 'cooling', label: 'تبريد' },
+  { key: 'cod', label: 'الدفع عند الاستلام (نسبة)' },
+];
+
+/**
+ * The platform service fee, per service (`app_settings.service_fees`). One entry
+ * per service code, so a service's costs can be priced on their own instead of
+ * one number shared by every service. The app reads it through `ServiceFees`.
+ */
+const DEFAULT_SERVICE_FEES: Record<string, number> = {
+  ride: 3,
+  delivery_agent: 0,
+  ship: 5,
+  grocery: 0,
+  school: 0,
+};
+
+const SERVICE_FEE_LABELS: Record<string, string> = {
+  ride: 'توصيل الركاب',
+  delivery_agent: 'مندوب توصيل',
+  ship: 'شحن وطرود',
+  grocery: 'طازة',
+  school: 'المدارس',
+};
+
+const DEFAULT_SHIPMENT_ADDONS: Record<string, ShipmentAddOnFees> = {
+  insurance: { fixed_fee: 15, percent_fee: 0 },
+  express: { fixed_fee: 25, percent_fee: 0 },
+  proof: { fixed_fee: 5, percent_fee: 0 },
+  cooling: { fixed_fee: 40, percent_fee: 0 },
+  cod: { fixed_fee: 0, percent_fee: 0.01 },
 };
 
 const DEFAULT_RULES: PricingRules = {
@@ -115,7 +166,6 @@ const DEFAULT_RULES: PricingRules = {
     { start: '07:00', end: '10:00', multiplier: 1.25 },
     { start: '16:00', end: '20:00', multiplier: 1.25 },
   ],
-  commission_base_rate: 10,
   tax_pct: 0,
   cancellation_fee: 0,
   waiting_fee: 0,
@@ -176,13 +226,24 @@ const loadPricing = async () => {
   if (types.error) throw new Error(`تعذّر تحميل الأسعار: ${types.error.message}`);
   if (levels.error) throw new Error(`تعذّر تحميل المستويات: ${levels.error.message}`);
   const rules = await readSetting<PricingRules>('pricing_rules', DEFAULT_RULES);
-  const { data: commission } = await sb.rpc('company_commission_rate');
+  const addons = await readSetting<Record<string, ShipmentAddOnFees>>(
+    'shipment_addons',
+    DEFAULT_SHIPMENT_ADDONS,
+  );
+  const serviceFees = await readSetting<Record<string, number>>(
+    'service_fees',
+    DEFAULT_SERVICE_FEES,
+  );
+  const commissionRow = await readSetting<number | string>('commission_rides', DEFAULT_COMMISSION_RATE);
+  const commission = Number(commissionRow);
   return {
     types: (types.data ?? []) as ServiceType[],
     levels: (levels.data ?? []) as Level[],
     cards: (cards.data ?? []) as ServiceCard[],
     rules: { ...DEFAULT_RULES, ...rules, tier_multipliers: { ...DEFAULT_RULES.tier_multipliers, ...(rules.tier_multipliers ?? {}) } },
-    companyRate: Number(commission ?? DEFAULT_RULES.commission_base_rate),
+    addons: { ...DEFAULT_SHIPMENT_ADDONS, ...addons },
+    serviceFees: { ...DEFAULT_SERVICE_FEES, ...serviceFees },
+    companyRate: Number.isFinite(commission) ? commission : DEFAULT_COMMISSION_RATE,
   };
 };
 
@@ -193,6 +254,9 @@ export default function PricingPage() {
   const [rules, setRules] = useState<PricingRules | null>(null);
   const [levels, setLevels] = useState<Level[] | null>(null);
   const [school, setSchool] = useState<SchoolPricing>(DEFAULT_SCHOOL);
+  const [commissionRate, setCommissionRate] = useState<number | null>(null);
+  const [addons, setAddons] = useState<Record<string, ShipmentAddOnFees> | null>(null);
+  const [serviceFees, setServiceFees] = useState<Record<string, number> | null>(null);
   const [previewKm, setPreviewKm] = useState('10');
   const [previewTier, setPreviewTier] = useState<'intra' | 'inter' | 'travel'>('intra');
   const [busy, setBusy] = useState<string | null>(null);
@@ -201,6 +265,23 @@ export default function PricingPage() {
   const cards = useMemo(() => data?.cards ?? [], [data]);
   const fareDraft = useMemo(() => fares ?? draftFromRows(types), [fares, types]);
   const ruleDraft = rules ?? (data?.rules ?? DEFAULT_RULES);
+  const commissionDraft = commissionRate ?? data?.companyRate ?? DEFAULT_COMMISSION_RATE;
+  const addonDraft = addons ?? data?.addons ?? DEFAULT_SHIPMENT_ADDONS;
+  const serviceFeeDraft = serviceFees ?? data?.serviceFees ?? DEFAULT_SERVICE_FEES;
+
+  /// One row per service, named from the `services` catalogue the app shows.
+  const serviceFeeRows = useMemo(() => {
+    const fromCatalogue = cards.map((card) => ({ code: card.code, name: card.name_ar }));
+    const known = new Set(fromCatalogue.map((row) => row.code));
+    for (const code of Object.keys(serviceFeeDraft)) {
+      if (known.has(code)) continue;
+      fromCatalogue.push({ code, name: SERVICE_FEE_LABELS[code] ?? code });
+    }
+    return fromCatalogue;
+  }, [cards, serviceFeeDraft]);
+
+  const patchAddon = (key: string, patch: Partial<ShipmentAddOnFees>) =>
+    setAddons({ ...addonDraft, [key]: { ...addonDraft[key], ...patch } });
   const levelDraft = levels ?? (data?.levels ?? []);
 
   const km = Math.max(1, Number(previewKm) || 10);
@@ -272,10 +353,24 @@ export default function PricingPage() {
       toast.error('نسبة الضريبة بين ٠ و٢٠٪.');
       return;
     }
+    if (commissionDraft < 0 || commissionDraft > 30) {
+      toast.error('المعدّل الأساسي للعمولة بين ٠ و٣٠٪.');
+      return;
+    }
     setBusy('rules');
     try {
+      // The commission is its own row, written through the validated admin RPC so
+      // it lands in `app_settings_history` like every other setting.
+      const sb = requireClient();
+      const { error: commissionError } = await sb.rpc('admin_update_setting', {
+        p_key: 'commission_rides',
+        p_value: commissionDraft,
+      });
+      if (commissionError) throw new Error(commissionError.message);
       await writeSetting('pricing_rules', ruleDraft);
-      toast.success('تم حفظ قواعد التسعير');
+      await writeSetting('shipment_addons', addonDraft);
+      await writeSetting('service_fees', serviceFeeDraft);
+      toast.success('تم حفظ قواعد التسعير والعمولة ورسوم الخدمات وإضافات الشحن');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر الحفظ');
     } finally {
@@ -388,8 +483,8 @@ export default function PricingPage() {
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="عمولة المنصة الحالية"
-          value={data ? `${data.companyRate}٪` : '…'}
-          hint="من الدالة company_commission_rate()"
+          value={`${commissionDraft}٪`}
+          hint="صف commission_rides — تقرأه company_commission_rate()"
         />
         <Metric label="خدمات مسعّرة" value={types.length} hint="صفوف جدول service_types" />
         <Metric label="مستويات الكباتن" value={levelDraft.length} />
@@ -641,10 +736,8 @@ export default function PricingPage() {
                 className={inputCls}
                 dir="ltr"
                 inputMode="decimal"
-                value={ruleDraft.commission_base_rate}
-                onChange={(event) =>
-                  setRules({ ...ruleDraft, commission_base_rate: Number(event.target.value) || 0 })
-                }
+                value={commissionDraft}
+                onChange={(event) => setCommissionRate(Number(event.target.value) || 0)}
               />
             </Field>
             <Field label="رسم الإلغاء (ج.م)">
@@ -666,10 +759,95 @@ export default function PricingPage() {
               />
             </Field>
           </div>
-          <NotWired>
-            المعدّل الأساسي يُقرأ من الدالة company_commission_rate() التي تُرجع {data ? `${data.companyRate}٪` : 'النسبة الحالية'}. القيمة
-            المحفوظة هنا للمراجعة فقط حتى تُنقل الدالة إلى الإعدادات.
-          </NotWired>
+          <div className="mt-3 overflow-x-auto">
+            <div className="mb-2 text-xs font-semibold text-ink">
+              رسوم الخدمة لكل خدمة (ج.م لكل طلب)
+            </div>
+            <table className={tableCls}>
+              <thead>
+                <tr className="border-b border-line">
+                  <th className={thCls}>الخدمة</th>
+                  <th className={thCls}>رسم الخدمة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {serviceFeeRows.map((row) => (
+                  <tr key={row.code} className="border-b border-line/60">
+                    <td className={tdCls}>{row.name}</td>
+                    <td className={tdCls}>
+                      <input
+                        className={cx(inputCls, 'w-24')}
+                        dir="ltr"
+                        inputMode="decimal"
+                        value={serviceFeeDraft[row.code] ?? 0}
+                        onChange={(event) =>
+                          setServiceFees({
+                            ...serviceFeeDraft,
+                            [row.code]: Number(event.target.value) || 0,
+                          })
+                        }
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-2 text-xs text-ink-muted">
+              صف <code>app_settings.service_fees</code>: مفتاح لكل خدمة، يقرأه التطبيق
+              و<code>service_fee_for()</code> في قاعدة البيانات.
+            </div>
+          </div>
+
+          <div className="mt-3 overflow-x-auto">
+            <table className={tableCls}>
+              <thead>
+                <tr className="border-b border-line">
+                  <th className={thCls}>إضافة الشحن</th>
+                  <th className={thCls}>رسم ثابت (ج.م)</th>
+                  <th className={thCls}>نسبة من الطلب</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SHIPPING_ADDON_LABELS.map((addon) => (
+                  <tr key={addon.key} className="border-b border-line/60">
+                    <td className={tdCls}>{addon.label}</td>
+                    <td className={tdCls}>
+                      <input
+                        className={cx(inputCls, 'w-24')}
+                        dir="ltr"
+                        inputMode="decimal"
+                        value={addonDraft[addon.key]?.fixed_fee ?? 0}
+                        onChange={(event) =>
+                          patchAddon(addon.key, { fixed_fee: Number(event.target.value) || 0 })
+                        }
+                      />
+                    </td>
+                    <td className={tdCls}>
+                      <input
+                        className={cx(inputCls, 'w-24')}
+                        dir="ltr"
+                        inputMode="decimal"
+                        value={addonDraft[addon.key]?.percent_fee ?? 0}
+                        onChange={(event) =>
+                          patchAddon(addon.key, { percent_fee: Number(event.target.value) || 0 })
+                        }
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mt-2 text-xs text-ink-muted">
+              النسبة تُكتب ككسر: 0.01 يعني ١٪. هذه الصفوف هي <code>app_settings.shipment_addons</code>{' '}
+              التي يقرأها التطبيق.
+            </div>
+          </div>
+
+          <div className="mb-3 rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
+            المعدّل الأساسي هو صف <code>commission_rides</code> نفسه: الدالة{' '}
+            <code>company_commission_rate()</code> تقرأه، وشاشة الكابتن في التطبيق تقرأه. تعديله هنا
+            يعدّل ما يُخصم فعلًا — لا نسخة ثانية في أي مكان.
+          </div>
 
           <div className="mt-3 overflow-x-auto">
             <table className={tableCls}>
@@ -737,7 +915,7 @@ export default function PricingPage() {
                       />
                     </td>
                     <td className={cx(tdCls, 'font-semibold text-brand')}>
-                      {data ? `${Math.max(0, data.companyRate - Number(level.commission_discount))}٪` : '…'}
+                      {`${Math.max(0, commissionDraft - Number(level.commission_discount))}٪`}
                     </td>
                   </tr>
                 ))}

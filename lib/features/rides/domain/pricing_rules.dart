@@ -55,11 +55,14 @@ class PricingSurgeWindow {
 /// The admin's fare settings (`app_settings.pricing_rules`), as written by
 /// `admin/app/pricing/page.tsx`.
 ///
-/// [defaults] is deliberately **not** the dashboard's `DEFAULT_RULES`: it mirrors
-/// what the app shipped before Phase 12 (tier multipliers 1 / 1.4 / 2.8, 25%
-/// surge at 07–10 and 16–20, 10% commission, no tax), so a build without the
-/// row prices exactly like Steps 5–11. Once the where the row exists, its values
-/// win — including `surge_enabled: false`, which turns the peak surcharge off.
+/// [defaults] mirrors the dashboard's `DEFAULT_RULES` exactly, because the panel
+/// owns these numbers: tier multipliers 1 / 1.4 / 2.8, peak surcharge **off**,
+/// 25% when it is switched on, windows 07–10 and 16–20, no tax. A build that
+/// cannot read the row therefore prices like a panel that was never saved,
+/// instead of inventing a surcharge the operator never asked for.
+///
+/// The company commission is **not** here: it is `app_settings.commission_rides`
+/// (see `AppSettings.commissionRides`), the same row the database charges.
 class PricingRules {
   const PricingRules({
     this.tierMultipliers = const <RideTier, double>{
@@ -73,7 +76,6 @@ class PricingRules {
       PricingSurgeWindow(start: '07:00', end: '10:00', multiplier: 1.25),
       PricingSurgeWindow(start: '16:00', end: '20:00', multiplier: 1.25),
     ],
-    this.commissionBaseRate = 10,
     this.taxPct = 0,
     this.cancellationFee = 0,
     this.waitingFee = 0,
@@ -87,7 +89,6 @@ class PricingRules {
   /// Used only when [surgeWindows] is empty: rate = multiplier − 1.
   final double surgeMultiplier;
   final List<PricingSurgeWindow> surgeWindows;
-  final double commissionBaseRate;
   final double taxPct;
 
   /// Stored for the cancellation/waiting-fee screens; no checkout applies them
@@ -109,7 +110,6 @@ class PricingRules {
       surgeWindows: windows.isEmpty
           ? defaults.surgeWindows
           : windows.map(PricingSurgeWindow.fromMap).toList(growable: false),
-      commissionBaseRate: Json.dbl(json['commission_base_rate'], defaults.commissionBaseRate),
       taxPct: Json.dbl(json['tax_pct'], defaults.taxPct),
       cancellationFee: Json.dbl(json['cancellation_fee'], defaults.cancellationFee),
       waitingFee: Json.dbl(json['waiting_fee'], defaults.waitingFee),
