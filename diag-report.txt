@@ -1,5 +1,131 @@
-FAIL COUNT 2
+FAIL COUNT 9
+
+## [widget_tester.dart] saved addresses - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/saved_addresses_default.png": Pixel test failed, 0.16%, 474px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — intra city
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_intra_screen.png": Pixel test failed, 6.32%, 18194px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — inter city
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_inter_screen.png": Pixel test failed, 6.32%, 18194px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] grocery — filled cart
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/grocery_cart.png": Pixel test failed, 6.32%, 18194px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — empty form
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_booking_empty.png": Pixel test failed, 0.11%, 307px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — priced route
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_booking_route.png": Pixel test failed, 6.32%, 18194px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] safety settings - default (light, RTL)
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/safety_settings_default.png": Pixel test failed, 0.22%, 624px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+
+## [widget_tester.dart] ride booking — dark palette
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following assertion was thrown while running async test code:
+   Golden "baselines/ride_booking_dark.png": Pixel test failed, 6.32%, 18196px diff detected.
+   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   When the exception was thrown, this was the stack:
+   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   <asynchronous suspension>
+   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
 
 ## [i18n_test.dart] ARB files no key is empty, metadata is stripped, and English is really English
-
-## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
