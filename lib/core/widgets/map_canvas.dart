@@ -156,7 +156,7 @@ class _MapCanvasState extends State<MapCanvas> {
             child: Text(
               '${i + 1}',
               style: const TextStyle(
-                fontFamily: 'Cairo',
+                fontFamily: 'Tajawal',
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,

@@ -250,7 +250,7 @@ class _CaptainHeader extends StatelessWidget {
                   child: Text(
                     name.characters.first,
                     style: const TextStyle(
-                      fontFamily: 'Cairo',
+                      fontFamily: 'Tajawal',
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),

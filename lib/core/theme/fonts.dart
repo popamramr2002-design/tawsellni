@@ -25,7 +25,11 @@ class AppFonts {
 
   static const List<AppFontOption> available = <AppFontOption>[
     AppFontOption('Tajawal', 'Tajawal — الافتراضي'),
-    AppFontOption('Cairo', 'Cairo — عريض'),
+    // The Cairo TTFs that used to ship here were not valid font files, so the
+    // family never loaded and every style that asked for it painted tofu.
+    // The name stays in the list so an admin row that still says Cairo keeps
+    // working; [resolve] maps it to the bundled face instead.
+    AppFontOption('Cairo', 'Cairo — عريض', bundled: false),
     // Not in pubspec/assets yet: offered so the dashboard can record the
     // intent, resolved to Tajawal until the files are added.
     AppFontOption('Almarai', 'Almarai (قريبًا)', bundled: false),

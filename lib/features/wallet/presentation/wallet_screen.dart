@@ -111,7 +111,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         AppSpacing.w8,
                         const Text(
                           'الرصيد المتاح',
-                          style: TextStyle(fontFamily: 'Cairo', color: Colors.white70, fontSize: 13),
+                          style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 13),
                         ),
                         const Spacer(),
                         Container(
@@ -122,7 +122,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           ),
                           child: const Text(
                             'ج.م',
-                            style: TextStyle(fontFamily: 'Cairo', color: Colors.white, fontSize: 11),
+                            style: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 11),
                           ),
                         ),
                       ],
@@ -131,7 +131,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     Text(
                       Money.format(data.balance),
                       style: const TextStyle(
-                        fontFamily: 'Cairo',
+                        fontFamily: 'Tajawal',
                         fontSize: 32,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -323,7 +323,7 @@ class _Metric extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              fontFamily: 'Cairo',
+              fontFamily: 'Tajawal',
               color: Colors.white,
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -331,7 +331,7 @@ class _Metric extends StatelessWidget {
           ),
           Text(
             label,
-            style: const TextStyle(fontFamily: 'Cairo', color: Colors.white70, fontSize: 10),
+            style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 10),
           ),
         ],
       ),
@@ -495,7 +495,7 @@ class StatusPill extends StatelessWidget {
       ),
       child: Text(
         status.label,
-        style: TextStyle(fontFamily: 'Cairo', fontSize: 9, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(fontFamily: 'Tajawal', fontSize: 9, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

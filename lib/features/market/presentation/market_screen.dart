@@ -136,7 +136,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                             Text(
                               'ماركت طازة — ${zone.name}',
                               style: const TextStyle(
-                                fontFamily: 'Cairo',
+                                fontFamily: 'Tajawal',
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
@@ -150,7 +150,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                   child: Text(
                                     'توصيل داخل ${zone.name} فقط • ${zone.deliveryFee.toStringAsFixed(0)} ج.م',
                                     style: const TextStyle(
-                                      fontFamily: 'Cairo',
+                                      fontFamily: 'Tajawal',
                                       color: Colors.white70,
                                       fontSize: 11,
                                     ),
@@ -187,7 +187,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                 child: Text(
                                   '${cart.count}',
                                   style: const TextStyle(
-                                    fontFamily: 'Cairo',
+                                    fontFamily: 'Tajawal',
                                     color: Colors.white,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,

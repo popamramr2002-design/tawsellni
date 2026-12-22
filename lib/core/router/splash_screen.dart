@@ -30,7 +30,7 @@ class SplashScreen extends StatelessWidget {
               const Text(
                 'عمهم',
                 style: TextStyle(
-                  fontFamily: 'Cairo',
+                  fontFamily: 'Tajawal',
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -39,7 +39,7 @@ class SplashScreen extends StatelessWidget {
               AppSpacing.h8,
               const Text(
                 'مشوارك أسهل… في أي وقت',
-                style: TextStyle(fontFamily: 'Cairo', fontSize: 14, color: Colors.white70),
+                style: TextStyle(fontFamily: 'Tajawal', fontSize: 14, color: Colors.white70),
               ),
               AppSpacing.h24,
               const SizedBox(

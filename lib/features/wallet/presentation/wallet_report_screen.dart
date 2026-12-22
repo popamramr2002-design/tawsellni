@@ -213,7 +213,7 @@ class _WalletReportScreenState extends ConsumerState<WalletReportScreen> {
                             child: Text(
                               '${days[i].day.day}',
                               style: TextStyle(
-                                fontFamily: 'Cairo',
+                                fontFamily: 'Tajawal',
                                 fontSize: 12,
                                 color: AppColors.primaryDark,
                                 fontWeight: FontWeight.w700,
@@ -325,7 +325,7 @@ class _Bars extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         day.gross == 0 ? '' : day.gross.toStringAsFixed(0),
-                        style: const TextStyle(fontFamily: 'Cairo', fontSize: 8),
+                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 8),
                       ),
                       const SizedBox(height: 2),
                       Container(
@@ -338,7 +338,7 @@ class _Bars extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${day.day.day}',
-                        style: const TextStyle(fontFamily: 'Cairo', fontSize: 8),
+                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 8),
                       ),
                     ],
                   ),

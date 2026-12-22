@@ -36,13 +36,15 @@ void main() {
     });
 
     test('reads the remote row when it exists', () {
+      // A row saved while Cairo still shipped: the family is no longer bundled,
+      // so the row is honoured but renders in the brand face.
       ThemeSettings.fontFamily = 'Cairo';
       ThemeSettings.fontScale = 1.15;
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
       final ThemePreferences prefs = container.read(themePreferencesProvider);
-      expect(prefs.fontFamily, 'Cairo');
+      expect(prefs.fontFamily, 'Tajawal');
       expect(prefs.fontScale, 1.15);
       expect(prefs.isDefault, isFalse);
     });
@@ -51,8 +53,8 @@ void main() {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
-      container.read(themePreferencesProvider.notifier).setFontFamily('Cairo');
-      expect(container.read(themePreferencesProvider).fontFamily, 'Cairo');
+      container.read(themePreferencesProvider.notifier).setFontFamily('Tajawal');
+      expect(container.read(themePreferencesProvider).fontFamily, 'Tajawal');
     });
 
     test('a family this build does not ship falls back to Tajawal', () {
@@ -95,7 +97,7 @@ void main() {
       expect(AppFonts.families, <String>['Tajawal', 'Cairo', 'Almarai']);
       expect(AppFonts.defaultFamily, 'Tajawal');
       expect(AppFonts.resolve(null), 'Tajawal');
-      expect(AppFonts.resolve('Cairo'), 'Cairo');
+      expect(AppFonts.resolve('Cairo'), 'Tajawal');
     });
   });
 
@@ -109,13 +111,14 @@ void main() {
     });
 
     test('font_family reaches both the ThemeData and the TextTheme', () {
-      final theme = AppTheme.light(fontFamily: 'Cairo');
-      expect(theme.textTheme.bodyMedium!.fontFamily, 'Cairo');
-      expect(theme.textTheme.titleLarge!.fontFamily, 'Cairo');
+      // Any family string: this is about the plumbing, not about a shipped face.
+      final theme = AppTheme.light(fontFamily: 'Almarai');
+      expect(theme.textTheme.bodyMedium!.fontFamily, 'Almarai');
+      expect(theme.textTheme.titleLarge!.fontFamily, 'Almarai');
     });
 
     test('dark and adminDark accept the same typography', () {
-      expect(AppTheme.dark(fontFamily: 'Cairo').textTheme.bodyMedium!.fontFamily, 'Cairo');
+      expect(AppTheme.dark(fontFamily: 'Almarai').textTheme.bodyMedium!.fontFamily, 'Almarai');
       expect(AppTheme.adminDark(fontScale: 1.1).textTheme.bodyMedium!.fontSize, greaterThan(0));
     });
 

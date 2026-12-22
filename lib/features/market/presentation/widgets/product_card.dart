@@ -85,7 +85,7 @@ class ProductCard extends StatelessWidget {
                       child: Text(
                         '-${product.discount.toStringAsFixed(0)}%',
                         style: const TextStyle(
-                          fontFamily: 'Cairo',
+                          fontFamily: 'Tajawal',
                           fontSize: 10,
                           color: Colors.white,
                           fontWeight: FontWeight.w700,

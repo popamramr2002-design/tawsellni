@@ -562,7 +562,7 @@ class _ProfileHeader extends StatelessWidget {
               child: Text(
                 (profile.name.isEmpty ? 'ك' : profile.name).characters.first,
                 style: const TextStyle(
-                  fontFamily: 'Cairo',
+                  fontFamily: 'Tajawal',
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -733,7 +733,7 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon, color: AppColors.primary, size: 21),
-      title: Text(title, style: const TextStyle(fontFamily: 'Cairo', fontSize: 13)),
+      title: Text(title, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 13)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

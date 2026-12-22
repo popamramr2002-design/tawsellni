@@ -273,7 +273,7 @@ class _HeroCard extends StatelessWidget {
                 child: Text(
                   'مدارس عمهم',
                   style: TextStyle(
-                    fontFamily: 'Cairo',
+                    fontFamily: 'Tajawal',
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -285,7 +285,7 @@ class _HeroCard extends StatelessWidget {
           AppSpacing.h8,
           const Text(
             'مقعد ثابت لطفلك في فان مدرسي أو ملاكي، كابتن معتمد ومواعيد لا تتأخر.',
-            style: TextStyle(fontFamily: 'Cairo', color: Colors.white70, fontSize: 13, height: 1.5),
+            style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 13, height: 1.5),
           ),
           AppSpacing.h12,
           const Wrap(
@@ -335,7 +335,7 @@ class _HeroChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(fontFamily: 'Cairo', fontSize: 11, color: Colors.white),
+            style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11, color: Colors.white),
           ),
         ],
       ),

@@ -209,7 +209,7 @@ class _GuideHeader extends StatelessWidget {
                 Text(
                   'دليل عمهم',
                   style: TextStyle(
-                    fontFamily: 'Cairo',
+                    fontFamily: 'Tajawal',
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
                     color: Colors.white,
@@ -218,7 +218,7 @@ class _GuideHeader extends StatelessWidget {
                 SizedBox(height: 4),
                 Text(
                   'كل الخدمات والأسعار والقواعد في مكان واحد',
-                  style: TextStyle(fontFamily: 'Cairo', fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: Colors.white70),
                 ),
               ],
             ),

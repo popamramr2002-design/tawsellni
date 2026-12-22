@@ -129,13 +129,13 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                   children: <Widget>[
                     const Text(
                       'الرصيد المتاح للسحب',
-                      style: TextStyle(fontFamily: 'Cairo', color: Colors.white70, fontSize: 12),
+                      style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
                     ),
                     AppSpacing.h8,
                     Text(
                       Money.format(balance),
                       style: const TextStyle(
-                        fontFamily: 'Cairo',
+                        fontFamily: 'Tajawal',
                         color: Colors.white,
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
