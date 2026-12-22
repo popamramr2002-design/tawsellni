@@ -64,6 +64,12 @@ export const NAV: NavGroup[] = [
         keywords: 'users captains riders parents docs documents gender verification مستخدمين كباتن وثائق توثيق جنس ركاب أولياء',
       },
       {
+        href: '/otp',
+        label: 'أكواد الدخول',
+        icon: 'message',
+        keywords: 'otp whatsapp codes login manual دخول كود أكواد واتساب تسجيل',
+      },
+      {
         href: '/vehicles/review',
         label: 'مراجعة مركبات الكباتن',
         icon: 'box',

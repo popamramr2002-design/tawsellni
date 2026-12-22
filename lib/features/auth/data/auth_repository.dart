@@ -11,6 +11,7 @@ class OtpRequestResult {
     required this.channel,
     this.resendAfter = AppConfig.otpResendSeconds,
     this.debugCode,
+    this.manual = false,
   });
 
   final OtpChannel channel;
@@ -18,6 +19,12 @@ class OtpRequestResult {
 
   /// Populated only by the backend when OTP_DEBUG=true (development projects).
   final String? debugCode;
+
+  /// True when the backend kept the request instead of sending it
+  /// (`app_settings.manual_otp_enabled`): the owner reads the code in the
+  /// dashboard and sends it over WhatsApp himself. No provider was called, so
+  /// the app must confirm the request instead of saying «تم الإرسال».
+  final bool manual;
 }
 
 /// Phone-OTP authentication.
@@ -72,6 +79,11 @@ class AuthRepository {
         channel: channel,
         resendAfter: Json.integer(data['resend_after'], AppConfig.otpResendSeconds),
         debugCode: Json.strOrNull(data['debug_code']),
+        // `delivery: 'manual'` is the explicit signal; `status:
+        // 'request_received'` is the same answer spelled the way the function
+        // documents it, so an older build still reads it correctly.
+        manual: Json.str(data['delivery']) == 'manual' ||
+            Json.str(data['status']) == 'request_received',
       );
     } on sb.FunctionException catch (error) {
       throw _functionError(error, fallbackCode: 'delivery_failed');

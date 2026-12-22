@@ -15,9 +15,10 @@ type Alerts = {
   docs: number;
   topups: number;
   withdrawals: number;
+  otp: number;
 };
 
-const NO_ALERTS: Alerts = { complaints: 0, docs: 0, topups: 0, withdrawals: 0 };
+const NO_ALERTS: Alerts = { complaints: 0, docs: 0, topups: 0, withdrawals: 0, otp: 0 };
 
 const STORAGE = {
   collapsed: 'admin-sidebar-collapsed',
@@ -152,9 +153,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     if (!sb) return;
     let alive = true;
     const load = async () => {
-      const [{ data: overview }, { data: state }] = await Promise.all([
+      const [{ data: overview }, { data: state }, { data: manualOtp }] = await Promise.all([
         sb.rpc('admin_overview'),
         sb.from('app_settings').select('value').eq('key', 'system_state').maybeSingle(),
+        // Manual OTP: the requests waiting for the owner to send the code. The
+        // RPC is admin-only and answers an empty list everywhere else, and a
+        // project without 20270104 just errors into `null`.
+        sb.rpc('admin_manual_otp_pending'),
       ]);
       if (!alive) return;
       const row = (overview ?? {}) as Record<string, number>;
@@ -163,6 +168,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         docs: Number(row.pending_docs ?? 0),
         topups: Number(row.pending_topups ?? 0),
         withdrawals: Number(row.pending_withdrawals ?? 0),
+        otp: Array.isArray(manualOtp) ? manualOtp.length : 0,
       });
       const value = state?.value as unknown;
       setSystemState(value === 'maintenance' ? 'maintenance' : 'online');
@@ -196,7 +202,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const alertCount = alerts.complaints + alerts.docs + alerts.topups + alerts.withdrawals;
+  const alertCount = alerts.complaints + alerts.docs + alerts.topups + alerts.withdrawals + alerts.otp;
 
   const searchHits = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -413,6 +419,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   {item.href === '/notifications' && notificationCount > 0 ? (
                     <span className="badge-dot">{notificationCount}</span>
                   ) : null}
+                  {item.href === '/otp' && alerts.otp > 0 ? (
+                    <span className="badge-dot">{alerts.otp}</span>
+                  ) : null}
                 </Link>
               ))}
             </div>
@@ -494,6 +503,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 <div className="menu-panel">
                   <div className="menu-head">تحتاج قرارك</div>
                   {[
+                    { label: 'أكواد دخول مستنية الإرسال', value: alerts.otp, href: '/otp' },
                     { label: 'مدفوعات بانتظار المراجعة', value: alerts.topups, href: '/payments' },
                     { label: 'سحوبات بانتظار التحويل', value: alerts.withdrawals, href: '/payments' },
                     { label: 'وثائق كباتن', value: alerts.docs, href: '/documents' },

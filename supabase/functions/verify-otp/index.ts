@@ -2,6 +2,12 @@
 // Verifies the hashed code and returns a real Supabase session for a synthetic
 // phone-based account (`<digits>@phone.tawsellni.app`).
 //
+// The same function serves both delivery modes: a manual request (migration
+// 20270104) is an ordinary `otp_requests` row with the same `sha256(phone:code:
+// pepper)` hash, so nothing here distinguishes it from an automatic one. The row
+// is single use (`consumed_at`, then the other live rows are dropped) and dies
+// at `expires_at`, which the manual flow sets to ten minutes.
+//
 // Deploy:  supabase functions deploy verify-otp
 // Secrets: OTP_PEPPER, OTP_PASSWORD_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 // deno-lint-ignore-file no-explicit-any

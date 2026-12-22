@@ -113,6 +113,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
         phone: phone,
         channel: channel,
         debugCode: result.debugCode,
+        manual: result.manual,
       );
       await context.push(AppRoutes.otp);
     } catch (error) {

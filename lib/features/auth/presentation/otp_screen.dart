@@ -117,6 +117,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         phone: pending.phone,
         channel: pending.channel,
         debugCode: result.debugCode,
+        manual: result.manual,
       );
       _inputKey.currentState?.clear();
       setState(() {
@@ -127,9 +128,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       _startTimer();
       showAppSnack(
         context,
-        context.l10n.t('authOtpSentNew', <String, Object?>{
-          'channel': _channelName(pending.channel),
-        }),
+        context.l10n.t(
+          result.manual ? 'authOtpManualResent' : 'authOtpSentNew',
+          <String, Object?>{'channel': _channelName(pending.channel)},
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -141,7 +143,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   Future<void> _changeChannel() async {
     final PendingOtp? pending = ref.read(pendingOtpProvider);
-    if (pending == null) return;
+    if (pending == null || pending.manual) return;
     final OtpChannel next =
         pending.channel == OtpChannel.whatsapp ? OtpChannel.sms : OtpChannel.whatsapp;
     setState(() => _loading = true);
@@ -225,15 +227,51 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   ),
                   AppSpacing.h8,
                   Text(
-                    context.l10n.t('authOtpSubtitle', <String, Object?>{
-                      'channel': pending == null
-                          ? context.l10n.t('channelWhatsapp')
-                          : _channelName(pending.channel),
-                      'phone': ltrIsolate(PhoneUtils.pretty(pending?.phone ?? '')),
-                    }),
+                    (pending?.manual ?? false)
+                        ? context.l10n.t('authOtpManualSubtitle', <String, Object?>{
+                            'phone': ltrIsolate(PhoneUtils.pretty(pending?.phone ?? '')),
+                          })
+                        : context.l10n.t('authOtpSubtitle', <String, Object?>{
+                            'channel': pending == null
+                                ? context.l10n.t('channelWhatsapp')
+                                : _channelName(pending.channel),
+                            'phone': ltrIsolate(PhoneUtils.pretty(pending?.phone ?? '')),
+                          }),
                     style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),
+                  if (pending?.manual ?? false) ...<Widget>[
+                    AppSpacing.h16,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s12,
+                        vertical: AppSpacing.s10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: AppRadius.mdAll,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Icon(
+                            Icons.chat_rounded,
+                            size: 18,
+                            color: AppColors.primaryDark,
+                          ),
+                          AppSpacing.w8,
+                          Expanded(
+                            child: Text(
+                              context.l10n.t('authOtpManualNotice'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.primaryDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   AppSpacing.h32,
                   OtpInput(
                     key: _inputKey,
@@ -279,15 +317,21 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         onPressed: canResend ? _resend : null,
                         child: Text(context.l10n.t('authOtpResend')),
                       ),
-                      Text(
-                        '•',
-                        style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-                      ),
-                      TextButton(
-                        style: linkStyle,
-                        onPressed: _loading ? null : _changeChannel,
-                        child: Text(context.l10n.t('authOtpChangeChannel')),
-                      ),
+                      // Manual mode has one channel only: the owner sends the
+                      // code over WhatsApp, so switching to SMS would do nothing.
+                      if (!(pending?.manual ?? false)) ...<Widget>[
+                        Text(
+                          '•',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        TextButton(
+                          style: linkStyle,
+                          onPressed: _loading ? null : _changeChannel,
+                          child: Text(context.l10n.t('authOtpChangeChannel')),
+                        ),
+                      ],
                     ],
                   ),
                   AppSpacing.h16,

@@ -2,11 +2,18 @@
 // Sends a 4-digit OTP to an Egyptian number over WhatsApp (Meta Cloud API) with an SMS fallback.
 // The code is stored hashed; the plain code never leaves this function.
 //
+// Manual mode: when `app_settings.manual_otp_enabled` is true this function calls
+// no provider at all. It stores the pending request with its code and answers
+// `status: 'request_received'`, and the owner reads the code in the dashboard and
+// sends it over WhatsApp himself (migration 20270104). With the switch off — the
+// default — nothing below the switch is reached and the Meta path is untouched.
+//
 // Deploy:  supabase functions deploy request-otp
 // Secrets: WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_TEMPLATE,
 //          SMS_PROVIDER_URL, SMS_PROVIDER_TOKEN, SMS_SENDER, OTP_PEPPER
 //          OTP_DEBUG=true skips delivery and returns the code to the app
 //          (development projects only — never set it in production).
+//          Manual mode needs no secret: the switch is a row in `app_settings`.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -37,6 +44,68 @@ async function sha256(value: string): Promise<string> {
   const data = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Manual codes live ten minutes, not the automatic five. */
+const MANUAL_TTL_SECONDS = 600;
+
+/** The switch, read from `app_settings`; a missing row or a read error means off. */
+async function manualModeOn(admin: any): Promise<boolean> {
+  const { data, error } = await admin
+    .from('app_settings')
+    .select('value')
+    .eq('key', 'manual_otp_enabled')
+    .maybeSingle();
+  if (error || !data) return false;
+  const value = data.value;
+  if (typeof value === 'boolean') return value;
+  if (value && typeof value === 'object' && typeof value.enabled === 'boolean') return value.enabled;
+  return false;
+}
+
+/**
+ * Stores a pending request for the owner to send by hand. No provider is called.
+ *
+ * The plain code is written to `manual_code` because the owner has to read it in
+ * the dashboard; `code_hash` is what `verify-otp` checks, so the verification
+ * path stays exactly the one the automatic flow uses.
+ */
+async function storeManualRequest(admin: any, phone: string): Promise<Response> {
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const pepper = Deno.env.get('OTP_PEPPER') ?? '';
+  const codeHash = await sha256(`${phone}:${code}:${pepper}`);
+  const expiresAt = new Date(Date.now() + MANUAL_TTL_SECONDS * 1000).toISOString();
+
+  // One live code per number: a resend replaces the pending request, so the code
+  // the owner is about to send is always the one `verify-otp` will accept.
+  await admin
+    .from('otp_requests')
+    .delete()
+    .eq('phone', phone)
+    .eq('delivery_mode', 'manual')
+    .is('consumed_at', null);
+
+  const { error: insertError } = await admin.from('otp_requests').insert({
+    phone,
+    channel: 'whatsapp',
+    delivery_mode: 'manual',
+    manual_code: code,
+    code_hash: codeHash,
+    expires_at: expiresAt,
+  });
+  if (insertError) {
+    console.error('manual otp storage failed', insertError.message);
+    return json({ error: 'storage_failed' }, 500);
+  }
+
+  return json({
+    ok: true,
+    status: 'request_received',
+    delivery: 'manual',
+    channel: 'whatsapp',
+    expires_in: MANUAL_TTL_SECONDS,
+    resend_after: 45,
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -74,6 +143,12 @@ Deno.serve(async (req: Request) => {
     .maybeSingle();
   if (recent && Date.now() - new Date(recent.created_at).getTime() < 45_000) {
     return json({ error: 'rate_limited', retry_after: 45 }, 429);
+  }
+
+  // Manual mode: the owner sends the code, so no provider is contacted. The
+  // requested channel is ignored — the hand-off is always WhatsApp.
+  if (await manualModeOn(admin)) {
+    return await storeManualRequest(admin, phone);
   }
 
   const code = String(Math.floor(1000 + Math.random() * 9000));
