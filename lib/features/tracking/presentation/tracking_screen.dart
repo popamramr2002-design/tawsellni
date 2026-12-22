@@ -313,7 +313,7 @@ class _TrackingBody extends ConsumerWidget {
         ],
         AppSpacing.h16,
         Text(
-          'لو حصلت مشكلة، تقدر تفتح شكوى من شاشة الدعم وسيتم مراجعتها خلال 24 ساعة.',
+          'لو حصلت مشكلة، تقدر تفتح شكوى من شاشة الدعم وسيتم مراجعتها في نفس اليوم.',
           textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall,
         ),

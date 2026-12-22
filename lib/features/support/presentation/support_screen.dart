@@ -43,7 +43,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       _subject.clear();
       _body.clear();
       ref.invalidate(complaintsProvider);
-      if (mounted) showAppSnack(context, 'تم إرسال شكوتك — سيتم الرد خلال 24 ساعة');
+      if (mounted) showAppSnack(context, 'تم إرسال شكوتك — هنرد عليك في نفس اليوم');
     } catch (error) {
       if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
     } finally {
@@ -74,7 +74,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                     children: <Widget>[
                       Text('فريق دعم عمهم', style: theme.textTheme.titleSmall),
                       Text(
-                        'متاح من 9 صباحًا حتى 12 منتصف الليل — الرد خلال 24 ساعة كحد أقصى.',
+                        'متاح من 9 صباحًا حتى 12 منتصف الليل — الرد في نفس اليوم.',
                         style: theme.textTheme.labelSmall,
                       ),
                     ],
