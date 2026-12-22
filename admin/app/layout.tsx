@@ -7,7 +7,7 @@ import { ToastProvider } from '@/components/toast';
 import { MANIFEST_PATH, iconPath } from '@/lib/pwa';
 
 export const metadata: Metadata = {
-  title: 'عمهم — لوحة التحكم',
+  title: 'عمهم إدارة',
   description: 'إدارة عمهم: الخدمات، التسعير، المركبات، المناطق، المدارس، المستخدمون والطلبات',
   applicationName: 'عمهم',
   // The manifest is generated for this build's base path by scripts/generate-pwa.mjs.

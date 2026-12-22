@@ -318,7 +318,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <div className="login-wrap">
         <div className="login-card">
           <div className="brand" style={{ color: 'var(--text)', padding: '0 0 10px' }}>
-            <span className="logo">🛵</span> عمهم — لوحة التحكم
+            <span className="logo">🛵</span> عمهم إدارة
           </div>
           {gate === 'forbidden' ? (
             <div className="alert error">
