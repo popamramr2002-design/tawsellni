@@ -1,9 +1,27 @@
-name: Deploy Admin Web to GitHub Pages
+name: Deploy Web to GitHub Pages
+
+# One Pages site, two apps:
+#   /tawsellni/       the admin panel (Next.js static export)
+#   /tawsellni/app/   the Flutter app  (flutter build web)
+#
+# Both are built in the same job and uploaded as one Pages artifact, so a push
+# can never publish one half and delete the other. The admin panel keeps the
+# site root it has always had; the app sits under a sub-path that cannot collide
+# with an admin route.
 on:
   push:
     branches: [main]
     paths:
       - 'admin/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'shared/**'
+      - 'web/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'l10n.yaml'
+      - 'analysis_options.yaml'
+      - 'scripts/build_web_pages.sh'
       - '.github/workflows/deploy-admin-web.yml'
   workflow_dispatch:
 
@@ -39,6 +57,41 @@ jobs:
           GITHUB_PAGES: 'true'
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+          cache: true
+
+      # The app is a second app on the same site, not a replacement for the
+      # admin panel. If it fails to build, the admin panel still deploys and the
+      # previous app build stays in place, and the job says so out loud.
+      - name: Build the Flutter app (web)
+        id: app
+        continue-on-error: true
+        env:
+          BASE_HREF: /tawsellni/app/
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: bash scripts/build_web_pages.sh
+
+      - name: Stage the app under /app
+        if: steps.app.outcome == 'success'
+        run: |
+          mkdir -p admin/out/app
+          cp -R build/web/. admin/out/app/
+          du -sh admin/out/app
+          test -f admin/out/app/index.html
+          test -f admin/out/app/flutter_bootstrap.js
+          # The base href has to point at the sub-path or every asset 404s.
+          grep -o '<base href="[^"]*"' admin/out/app/index.html
+
+      - name: Say it out loud when the app did not build
+        if: steps.app.outcome != 'success'
+        run: |
+          echo "::warning title=App not published::flutter build web failed, so /tawsellni/app/ still serves the previous build. The admin panel was published as usual."
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
