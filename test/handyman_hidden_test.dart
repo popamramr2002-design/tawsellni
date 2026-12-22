@@ -132,13 +132,14 @@ void main() {
   });
 
   group('the rider still reaches both services', () {
-    test('the rider drawer registers handyman and courses', () {
+    test('the rider drawer registers handyman and no longer registers courses', () {
       final String drawer = File('lib/features/navigation/widgets/service_drawer.dart')
           .readAsStringSync();
       expect(drawer.contains("DrawerEntry('handyman'"), isTrue);
-      expect(drawer.contains("DrawerEntry('courses'"), isTrue);
       expect(drawer.contains('AppRoutes.handyman'), isTrue);
-      expect(drawer.contains('AppRoutes.courses'), isTrue);
+      // دورات is closed, not hidden: nothing in the drawer may point at it.
+      expect(drawer.contains("DrawerEntry('courses'"), isFalse);
+      expect(drawer.contains('AppRoutes.courses'), isFalse);
     });
 
     testWidgets('a rider opening /handyman sees the trades',

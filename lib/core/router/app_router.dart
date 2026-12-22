@@ -24,7 +24,6 @@ import '../../features/captain/presentation/screens/captain_trips_history_screen
 import '../../features/captain/presentation/levels_screen.dart';
 import '../../features/captain/presentation/route_preview_screen.dart';
 import '../../features/captain/presentation/scheduled_requests_screen.dart';
-import '../../features/_placeholders/courses_home_screen.dart';
 import '../../features/handyman/presentation/handyman_home_screen.dart';
 import '../../features/docs/presentation/onboarding_flow_screen.dart';
 import '../../features/docs/presentation/captain_registration_screen.dart';
@@ -216,7 +215,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
             WalletReportScreen(captain: state.uri.queryParameters['captain'] == '1'),
       ),
       GoRoute(path: AppRoutes.market, builder: (_, __) => const MarketScreen()),
-      GoRoute(path: AppRoutes.courses, builder: (_, __) => const CoursesHomeScreen()),
       GoRoute(path: AppRoutes.handyman, builder: (_, __) => const HandymanHomeScreen()),
       GoRoute(path: AppRoutes.orders, builder: (_, __) => const DeliveriesScreen()),
       GoRoute(path: AppRoutes.settings, builder: (_, __) => const SettingsScreen()),

@@ -88,8 +88,10 @@ class ServiceScaffold extends StatelessWidget {
   }
 }
 
-/// The empty body of a screen that ships before its backend does (Part I's
-/// courses and handyman). One place, so the two cannot drift apart.
+/// The empty body of a screen that ships before its backend does. One place, so
+/// two such screens cannot drift apart. الصنايعي has real screens now and دورات
+/// is closed, so nothing uses it today; it stays for the next service that has
+/// to say «قريباً» honestly instead of showing an empty page.
 class ComingSoonBody extends StatelessWidget {
   const ComingSoonBody({
     super.key,

@@ -227,8 +227,8 @@ class DrawerEntry {
   final String location;
 }
 
-/// Set to `true` to bring the other rider services (ship, market, courses,
-/// handyman) back into the sidebar. They stay hidden by default for the
+/// Set to `true` to bring the other rider services (ship, market, handyman)
+/// back into the sidebar. They stay hidden by default for the
 /// passenger-only launch; flipping this one constant is all it takes to show
 /// them again.
 const bool kShowAllRiderServices = false;
@@ -236,14 +236,15 @@ const bool kShowAllRiderServices = false;
 /// The app's only cross-service navigation.
 ///
 /// Two groups: the transport services (داخل المدينة، خارج المدينة، الشحن، طازة
-/// ماركت، دورات، صنايعي) and the account shortcuts. The ride and shipping rows
+/// ماركت، صنايعي) and the account shortcuts. دورات is not one of them: it was
+/// closed rather than hidden, so nothing here points at it. The ride and shipping rows
 /// belong here: a rider who is on `/market` or `/wallet` should reach a booking
 /// without walking back to Home first.
 class ServiceDrawer extends ConsumerWidget {
   const ServiceDrawer({super.key, required this.currentService});
 
-  /// The open screen's id (`home`, `market`, `courses`, `handyman`, `wallet`,
-  /// `orders`, `notifications`, `settings`), used for the active highlight.
+  /// The open screen's id (`home`, `market`, `handyman`, `wallet`, `orders`,
+  /// `notifications`, `settings`), used for the active highlight.
   final String currentService;
 
   static const List<DrawerEntry> _allRiderServices = <DrawerEntry>[
@@ -252,7 +253,6 @@ class ServiceDrawer extends ConsumerWidget {
     DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.rideIntra),
     DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
     DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
-    DrawerEntry('courses', Icons.school_outlined, 'drawer_courses', AppRoutes.courses),
     DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman),
   ];
 
@@ -445,7 +445,6 @@ void _go(BuildContext context, String location, String currentService) {
     AppRoutes.rideInter => 'delivery',
     AppRoutes.ship => 'ship',
     AppRoutes.market => 'market',
-    AppRoutes.courses => 'courses',
     AppRoutes.handyman => 'handyman',
     AppRoutes.wallet => 'wallet',
     AppRoutes.orders => 'orders',

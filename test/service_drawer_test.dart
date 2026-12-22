@@ -36,7 +36,7 @@ void main() {
     for (final String id in <String>['delivery']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
     }
-    for (final String id in <String>['ship', 'market', 'courses', 'handyman']) {
+    for (final String id in <String>['ship', 'market', 'handyman']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsNothing);
     }
     // Home also names these services on its cards, so the labels are matched

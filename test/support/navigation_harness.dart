@@ -40,10 +40,6 @@ Widget navigationApp({
             builder: (_, __) => const Scaffold(body: Text('marker-market')),
           ),
           GoRoute(
-            path: '/courses',
-            builder: (_, __) => const Scaffold(body: Text('marker-courses')),
-          ),
-          GoRoute(
             path: '/handyman',
             builder: (_, __) => const Scaffold(body: Text('marker-handyman')),
           ),

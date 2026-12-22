@@ -111,7 +111,6 @@ abstract final class AppRoutes {
   static const String rideGuest = '/ride/guest';
 
   // ---- Part I: drawer services and account shortcuts ----
-  static const String courses = '/courses';
   static const String handyman = '/handyman';
   static const String orders = '/orders';
   static const String settings = '/settings';
