@@ -1028,5 +1028,9 @@
   "tradeAc": "Air conditioning",
   "tradeCarpentry": "Carpentry",
   "tradeAluminium": "Aluminium",
-  "tradePainting": "Painting"
+  "tradePainting": "Painting",
+  "payment_card_unavailable": "Card payment is not available yet. It opens once the payment gateway is live.",
+  "@payment_card_unavailable": {
+    "description": "Card payment is switched off in this build"
+  }
 }

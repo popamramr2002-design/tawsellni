@@ -12,7 +12,10 @@ import 'package:material_ui/material_ui.dart';
 /// Phase A — Step 5: the selector only shows what the admin enabled, inside one
 /// combo field instead of a wall of chips.
 void main() {
-  tearDown(() => FeatureFlags.setPaymentSelectorEnabled(false));
+  tearDown(() {
+    FeatureFlags.setPaymentSelectorEnabled(false);
+    FeatureFlags.setCardPaymentsEnabled(false);
+  });
 
   Widget app({
     required Future<PaymentMethodsSnapshot> Function(Ref ref) load,
@@ -166,7 +169,7 @@ void main() {
     }
   });
 
-  testWidgets('every one of the fifteen methods can be picked',
+  testWidgets('every offered method can be picked',
       (WidgetTester tester) async {
     // A tall surface so the whole picker sheet is on screen at once.
     tester.view.physicalSize = const Size(800, 2600);
@@ -183,7 +186,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    for (final PaymentMethodOption option in PaymentMethodCatalog.all) {
+    for (final PaymentMethodOption option in PaymentMethodCatalog.visible()) {
       await openPicker(tester);
       final Finder row = find.byKey(ValueKey<String>('payment-method-${option.code}'));
       await tester.scrollUntilVisible(row, 120, scrollable: find.byType(Scrollable).last);
@@ -191,7 +194,68 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    expect(picked, PaymentMethodCatalog.all.map((PaymentMethodOption o) => o.code).toList());
+    expect(picked, PaymentMethodCatalog.visible().map((PaymentMethodOption o) => o.code).toList());
+  });
+
+  testWidgets('card rows are hidden while card payments are off',
+      (WidgetTester tester) async {
+    FeatureFlags.setPaymentSelectorEnabled(true);
+    FeatureFlags.setCardPaymentsEnabled(false);
+    await tester.pumpWidget(
+      app(load: (_) => Future<PaymentMethodsSnapshot>.value(PaymentMethodsSnapshot.all)),
+    );
+    await tester.pumpAndSettle();
+    await openPicker(tester);
+    // Paymob is postponed: the three card rows must not promise a payment the
+    // app cannot take.
+    for (final String code in <String>['visa', 'mastercard', 'meeza']) {
+      expect(find.byKey(ValueKey<String>('payment-method-$code')), findsNothing,
+          reason: code);
+    }
+    expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
+  });
+
+  testWidgets('card rows return when card payments are turned on',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    FeatureFlags.setPaymentSelectorEnabled(true);
+    FeatureFlags.setCardPaymentsEnabled(true);
+    await tester.pumpWidget(
+      app(load: (_) => Future<PaymentMethodsSnapshot>.value(PaymentMethodsSnapshot.all)),
+    );
+    await tester.pumpAndSettle();
+    await openPicker(tester);
+    final Finder visaRow = find.byKey(const ValueKey<String>('payment-method-visa'));
+    await tester.scrollUntilVisible(visaRow, 120, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    // The admin row `card_payments_enabled` brings them back with no code change.
+    expect(visaRow, findsOneWidget);
+  });
+
+  testWidgets('an admin who enabled only card methods gets the honest line',
+      (WidgetTester tester) async {
+    FeatureFlags.setPaymentSelectorEnabled(true);
+    FeatureFlags.setCardPaymentsEnabled(false);
+    await tester.pumpWidget(
+      app(
+        load: (_) => Future<PaymentMethodsSnapshot>.value(
+          const PaymentMethodsSnapshot(
+            enabled: <String>{'visa', 'mastercard'},
+            source: 'app_settings_columns',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('payment-methods-empty')), findsOneWidget);
+    // One honest line, not the generic "no methods" message: the admin did
+    // enable a method, this build just cannot take it yet.
+    expect(find.textContaining('البطاقة'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>(PaymentMethodSelector.fieldKey)), findsNothing);
   });
 
   testWidgets('picking a method reports its code and shows it in the field',

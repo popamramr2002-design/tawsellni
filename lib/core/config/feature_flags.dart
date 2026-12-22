@@ -6,8 +6,8 @@ import 'app_config.dart';
 /// Remote switches kept in `app_settings` (one row per flag, value = bool or
 /// `{ "enabled": true }`).
 ///
-/// Only three keys are still read from the database: `use_new_shells`,
-/// `safety_panel_enabled` and `realtime_enabled`. The screen switches that were
+/// Four keys are still read from the database: `use_new_shells`,
+/// `safety_panel_enabled`, `realtime_enabled` and `card_payments_enabled`. The screen switches that were
 /// introduced for staged rollouts (`ride_booking_enabled`, `ship_booking_enabled`,
 /// `grocery_enabled`, …) are **local, on, and never overwritten remotely**: a
 /// single stale `false` row in production used to replace every shipped screen
@@ -78,6 +78,13 @@ class FeatureFlags {
   /// primary path the tables and RLS were built for.
   static const String realtimeEnabledKey = 'realtime_enabled';
 
+  /// `true` offers card payment (فيزا / ماستركارد / ميزة) in the method picker
+  /// and routes it to the payment gateway. Off by default: Paymob is postponed
+  /// until the company exists, and a method that cannot settle must not be
+  /// offered. Flipping this row in `app_settings` brings the path back with no
+  /// app release.
+  static const String cardPaymentsEnabledKey = 'card_payments_enabled';
+
   static bool _useNewShells = false;
   static bool _safetyPanelEnabled = true;
   static bool _tierLogicEnabled = false;
@@ -101,6 +108,7 @@ class FeatureFlags {
   static bool _captainWithdrawEnabled = true;
   static bool _captainDashboardEnabled = true;
   static bool _realtimeEnabled = true;
+  static bool _cardPaymentsEnabled = false;
 
   static bool get useNewShells => _useNewShells;
 
@@ -147,6 +155,8 @@ class FeatureFlags {
   static bool get captainDashboardEnabled => _captainDashboardEnabled;
 
   static bool get realtimeEnabled => _realtimeEnabled;
+
+  static bool get cardPaymentsEnabled => _cardPaymentsEnabled;
 
   /// Test/preview overrides; production changes go through the admin rows.
   static void setUseNewShells(bool value) => _useNewShells = value;
@@ -195,6 +205,8 @@ class FeatureFlags {
 
   static void setRealtimeEnabled(bool value) => _realtimeEnabled = value;
 
+  static void setCardPaymentsEnabled(bool value) => _cardPaymentsEnabled = value;
+
   /// Restores every switch to the value the app ships with. Tests use it so one
   /// case cannot leak a flipped flag into the next.
   static void resetDefaults() {
@@ -221,6 +233,7 @@ class FeatureFlags {
     _captainWithdrawEnabled = true;
     _captainDashboardEnabled = true;
     _realtimeEnabled = true;
+    _cardPaymentsEnabled = false;
   }
 
   /// Re-reads the three keys that are still remote. Any failure keeps the last
@@ -240,6 +253,7 @@ class FeatureFlags {
             useNewShellsKey,
             safetyPanelEnabledKey,
             realtimeEnabledKey,
+            cardPaymentsEnabledKey,
           ]);
       for (final dynamic raw in rows) {
         if (raw is! Map) continue;
@@ -252,6 +266,8 @@ class FeatureFlags {
             _safetyPanelEnabled = parsed;
           case realtimeEnabledKey:
             _realtimeEnabled = parsed;
+          case cardPaymentsEnabledKey:
+            _cardPaymentsEnabled = parsed;
         }
       }
     } catch (_) {

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/feature_flags.dart';
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../wallet/domain/entities/wallet_models.dart';
@@ -58,7 +59,15 @@ class OrderSubmission {
     // the request exists, so an order is never opened for a payment the rider
     // cannot settle (the wallet must cover the fare).
     final WalletSummary wallet = await ref.read(walletSummaryProvider.future);
-    final PaymentResult payment = await ref.read(paymentGatewayProvider).charge(
+    // Card is the only method that leaves the app, and only when the build
+    // allows it. With `card_payments_enabled` off, a card method never reaches
+    // the gateway from a normal flow: the picker does not offer it and
+    // `PaymentPreference.resolve` has already fallen back to cash.
+    final PaymentGateway gateway =
+        method == PaymentMethod.card && FeatureFlags.cardPaymentsEnabled
+            ? const PaymobGateway()
+            : ref.read(paymentGatewayProvider);
+    final PaymentResult payment = await gateway.charge(
           amount: price,
           reference: 'request-${DateTime.now().millisecondsSinceEpoch}',
           method: method,

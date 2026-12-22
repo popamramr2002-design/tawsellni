@@ -1028,5 +1028,9 @@
   "tradeAc": "تكييف وتبريد",
   "tradeCarpentry": "نجارة",
   "tradeAluminium": "ألوميتال",
-  "tradePainting": "دهانات"
+  "tradePainting": "دهانات",
+  "payment_card_unavailable": "الدفع بالبطاقة لسه مش متاح — هنفعّله أول ما بوابة الدفع تتعمل.",
+  "@payment_card_unavailable": {
+    "description": "Card payment is switched off in this build"
+  }
 }

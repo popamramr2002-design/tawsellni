@@ -15,12 +15,28 @@ extension PaymentMethodX on PaymentMethod {
         PaymentMethod.card => 'عبر بوابة دفع مصرية آمنة',
       };
 
+  /// The catalog codes that all mean "a bank card".
+  ///
+  /// The picker offers them as three separate rows (فيزا / ماستركارد / ميزة)
+  /// because that is how a rider thinks about them, but they are one method to
+  /// settle, and they are the ones `card_payments_enabled` switches.
+  static const Set<String> cardCodes = <String>{
+    'card',
+    'visa',
+    'mastercard',
+    'meeza',
+  };
+
   /// Reads the value stored on the request/draft back into the enum.
-  static PaymentMethod fromName(String? name) => switch (name) {
-        'wallet' => PaymentMethod.wallet,
-        'card' => PaymentMethod.card,
-        _ => PaymentMethod.cash,
-      };
+  ///
+  /// Every card code becomes [PaymentMethod.card]; anything unknown stays cash,
+  /// which is the app's default and the only method that always settles.
+  static PaymentMethod fromName(String? name) {
+    final String code = (name ?? '').trim().toLowerCase();
+    if (code == 'wallet') return PaymentMethod.wallet;
+    if (cardCodes.contains(code)) return PaymentMethod.card;
+    return PaymentMethod.cash;
+  }
 }
 
 class PaymentResult {

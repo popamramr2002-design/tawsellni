@@ -1,5 +1,8 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/wallet/domain/payment_gateway.dart';
+import '../config/feature_flags.dart';
+
 /// The rider's preferred payment method, with **cash** as the shipped default.
 ///
 /// Cash is preselected on the ride booking flow, the choice is remembered in
@@ -49,6 +52,11 @@ class PaymentPreference {
   /// The method a booking should use: the rider's pick, otherwise cash.
   static String resolve(String? selected) {
     final String? code = selected?.trim();
-    return (code == null || code.isEmpty) ? cash : code;
+    if (code == null || code.isEmpty) return cash;
+    if (!FeatureFlags.cardPaymentsEnabled &&
+        PaymentMethodX.cardCodes.contains(code.toLowerCase())) {
+      return cash;
+    }
+    return code;
   }
 }
