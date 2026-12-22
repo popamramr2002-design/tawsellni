@@ -66,7 +66,7 @@ class CaptainDriverCard extends StatelessWidget {
                     ),
                     if (verified) ...<Widget>[
                       AppSpacing.w4,
-                      const Icon(Icons.verified_rounded, size: 17, color: AppColors.success),
+                      Icon(Icons.verified_rounded, size: 17, color: AppColors.success),
                     ],
                   ],
                 ),

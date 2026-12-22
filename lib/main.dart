@@ -30,6 +30,7 @@ import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/theme_settings.dart';
+import 'core/theme/theme_tokens.dart';
 import 'core/theme/theme_providers.dart';
 import 'core/theme/tier_palette.dart';
 import 'features/market/data/market_zones.dart';
@@ -163,18 +164,10 @@ class TawsellniApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeMode themeMode = ref.watch(themeModeProvider);
-    // The two local colour choices (Settings → المظهر) are layered over the
-    // brand palette; `null` keeps the brand accent/background.
-    AppColors.setOverrides(
-      accent: ref.watch(accentColorProvider),
-      background: ref.watch(backgroundColorProvider),
-    );
-    // Screens read their colours from [AppColors] (not from the theme alone),
-    // so the static dark switch has to follow the theme on every build. It used
-    // to be set only inside the four toggle handlers, which meant a dark theme
-    // could paint light-mode text — or the opposite — after a restart or a hot
-    // reload, and the text disappeared into its own background.
-    AppColors.setDark(themeMode == ThemeMode.dark);
+    // Which of the four themes. The picker writes this; the admin row can publish
+    // a default for a fresh install.
+    final ThemeSpec themeSpec = ThemeRegistry.byId(ref.watch(themeIdProvider));
+    ThemeRegistry.select(themeSpec.id);
     final double textScale = ref.watch(textScaleProvider);
     final ThemePreferences typography = ref.watch(themePreferencesProvider);
     final router = ref.watch(routerProvider);
@@ -202,15 +195,19 @@ class TawsellniApp extends ConsumerWidget {
       scaffoldMessengerKey: messengerKey,
       routerConfig: router,
       themeMode: themeMode,
+      // Both themes come straight from the registry, so neither depends on the
+      // mutable [AppColors] state that the two of them share.
       theme: AppTheme.light(
         textScale: textScale,
         fontFamily: typography.fontFamily,
         fontScale: typography.safeScale,
+        tokens: themeSpec.light,
       ),
       darkTheme: AppTheme.dark(
         textScale: textScale,
         fontFamily: typography.fontFamily,
         fontScale: typography.safeScale,
+        tokens: themeSpec.dark,
       ),
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -222,10 +219,12 @@ class TawsellniApp extends ConsumerWidget {
       ],
       builder: (BuildContext context, Widget? child) {
         // The resolved brightness is the one that is actually painted, so it is
-        // the final word on the [AppColors] switch (a `ThemeMode.system` device
-        // can differ from the toggle). Children build after this, so every
-        // screen below sees matching colours.
-        AppColors.setDark(Theme.of(context).brightness == Brightness.dark);
+        // the final word on the palette [AppColors] hands out (a
+        // `ThemeMode.system` device can differ from the toggle). Children build
+        // after this, so every screen below paints the matching tokens.
+        AppColors.applyTheme(
+          ThemeRegistry.tokensFor(Theme.of(context).brightness),
+        );
         final MediaQueryData media = MediaQuery.of(context);
         return MediaQuery(
           data: media.copyWith(

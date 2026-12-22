@@ -152,10 +152,19 @@ void main() {
       expect(badge.label, 'بين المحافظات');
     });
 
-    test('the const named constructors keep the brand defaults', () {
-      expect(const TierBadge.intra().background, AppColors.intraBg);
-      expect(const TierBadge.inter().background, AppColors.interBg);
-      expect(const TierBadge.travel().background, AppColors.travelBg);
+    test('the named constructors follow the active theme', () {
+      // They used to be `const` and pinned to the old light-mode chip colours,
+      // which is exactly what made a tier badge a bright patch in dark mode.
+      expect(TierBadge.intra().background, AppColors.intraBg);
+      expect(TierBadge.inter().background, AppColors.interBg);
+      expect(TierBadge.travel().background, AppColors.travelBg);
+
+      final Color lightIntra = AppColors.intraBg;
+      AppColors.setDark(true);
+      expect(TierBadge.intra().background, AppColors.intraBg);
+      expect(TierBadge.intra().background, isNot(lightIntra));
+      AppColors.setDark(false);
+      expect(TierBadge.intra().background, lightIntra);
     });
   });
 }

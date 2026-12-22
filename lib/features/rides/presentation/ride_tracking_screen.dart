@@ -596,7 +596,7 @@ class _CaptainCard extends StatelessWidget {
                         ),
                         if (riderCaptain.verified) ...<Widget>[
                           AppSpacing.w4,
-                          const Icon(Icons.verified_rounded, size: 16, color: AppColors.success),
+                          Icon(Icons.verified_rounded, size: 16, color: AppColors.success),
                         ],
                       ],
                     ),

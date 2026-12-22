@@ -139,7 +139,7 @@ void main() {
     });
 
     test('the three tiers keep three distinct default colours', () {
-      const TierColors colors = TierColors.defaults;
+      final TierColors colors = TierColors.defaults;
       expect(
         <Color>{colors.intraBg, colors.interBg, colors.travelBg},
         hasLength(3),

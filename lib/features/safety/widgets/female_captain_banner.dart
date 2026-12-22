@@ -79,7 +79,7 @@ class FemaleCaptainBanner extends ConsumerWidget {
             ),
             child: Row(
               children: <Widget>[
-                const Icon(Icons.female_rounded, size: 18, color: AppColors.success),
+                Icon(Icons.female_rounded, size: 18, color: AppColors.success),
                 AppSpacing.w8,
                 Expanded(
                   child: Text(

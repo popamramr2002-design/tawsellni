@@ -191,7 +191,7 @@ class _Body extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textTertiary),
+              Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textTertiary),
               AppSpacing.w8,
               Expanded(
                 child: Text(

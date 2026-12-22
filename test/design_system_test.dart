@@ -39,7 +39,7 @@ void main() {
 
   group('TierBadge', () {
     testWidgets('TierBadge.intra يستخدم لون intraBg', (WidgetTester tester) async {
-      await tester.pumpWidget(_wrap(const TierBadge.intra(animate: false)));
+      await tester.pumpWidget(_wrap(TierBadge.intra(animate: false)));
 
       final Container container = tester.widget<Container>(
         find
@@ -54,11 +54,11 @@ void main() {
 
     testWidgets('ألوان المستويات الثلاثة ثابتة', (WidgetTester tester) async {
       expect(
-        const TierBadge.inter(animate: false).background,
+        TierBadge.inter(animate: false).background,
         AppColors.interBg,
       );
       expect(
-        const TierBadge.travel(animate: false).background,
+        TierBadge.travel(animate: false).background,
         AppColors.travelBg,
       );
     });

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/core/theme/theme_providers.dart';
+import 'package:tawsellni/core/theme/theme_tokens.dart';
 import 'package:tawsellni/features/profile/presentation/settings_screen.dart';
 
 /// The appearance section: mode + the two colour choices, both persisted.
@@ -37,24 +38,28 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>(SettingsScreen.screenKey)), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('settings-theme-dark')));
+    // Four themes, and a light / dark / system control under them.
+    for (final ThemeSpec spec in ThemeRegistry.all) {
+      expect(find.byKey(ValueKey<String>('settings-theme-${spec.id}')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey<String>('settings-theme-mode-system')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('settings-theme-mode-dark')));
     await tester.pumpAndSettle();
     expect(container.read(themeModeProvider), ThemeMode.dark);
     expect(AppearancePreference.mode, ThemeMode.dark);
 
-    await tester.tap(find.byKey(const ValueKey<String>('settings-accent-2')));
+    await tester.tap(find.byKey(const ValueKey<String>('settings-theme-olive')));
     await tester.pumpAndSettle();
-    expect(container.read(accentColorProvider), isNotNull);
-    expect(AppearancePreference.accent, AppearanceChoices.accents[2].color);
+    expect(container.read(themeIdProvider), 'olive');
+    expect(AppearancePreference.themeId, 'olive');
+    expect(ThemeRegistry.activeId, 'olive');
 
-    // The first swatch is the brand default.
-    await tester.tap(find.byKey(const ValueKey<String>('settings-accent-0')));
+    // Back to the owner's default.
+    await tester.tap(find.byKey(const ValueKey<String>('settings-theme-mocha')));
     await tester.pumpAndSettle();
-    expect(container.read(accentColorProvider), isNull);
-
-    await tester.tap(find.byKey(const ValueKey<String>('settings-background-2')));
-    await tester.pumpAndSettle();
-    expect(container.read(backgroundColorProvider), AppearanceChoices.backgrounds[2].color);
+    expect(container.read(themeIdProvider), 'mocha');
+    expect(ThemeRegistry.activeId, ThemeRegistry.defaultId);
   });
 
   testWidgets('a dark theme keeps every settings row readable',
@@ -92,7 +97,7 @@ void main() {
       expect(color, isNot(AppColors.background));
       expect(color, isNot(AppColors.surface));
     }
-    for (final String label in <String>['إعدادات الأمان', 'جهات الطوارئ', 'لون الواجهة']) {
+    for (final String label in <String>['إعدادات الأمان', 'جهات الطوارئ', 'الشكل']) {
       expect(find.text(label), findsWidgets);
     }
     expect(tester.takeException(), isNull);

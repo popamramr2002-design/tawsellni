@@ -2,12 +2,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
 import 'app_colors.dart';
+import 'theme_tokens.dart';
 
 /// Reads the admin-managed theme row (`app_settings` where key = 'theme').
 ///
 /// The table is readable by everyone and writable only by admins (see
 /// `supabase/migrations/0012_app_settings.sql`), so the app can apply the brand
-/// colours before sign-in. Any failure keeps the built-in palette.
+/// before sign-in. Any failure keeps the built-in defaults.
+///
+/// The row now carries `theme_id` — one of [ThemeRegistry.all] — instead of the
+/// eight loose colours it used to hold. A row written before the theme system
+/// has no `theme_id`, so it resolves to [ThemeRegistry.defaultId] and the app
+/// keeps working; the old eight-colour editor is superseded by the picker.
 class ThemeSettings {
   const ThemeSettings._();
 
@@ -17,13 +23,18 @@ class ThemeSettings {
   static const double minFontScale = 0.85;
   static const double maxFontScale = 1.35;
 
+  /// The theme id the admin published, or `null` when the row predates themes.
+  static String? themeId;
+
   /// Typography read from the same `theme` row (columns added in migration 0023).
   /// `null` keeps the bundled defaults.
   static String? fontFamily;
   static double? fontScale;
 
-  static Future<AppPalette?> load() async {
-    if (!AppConfig.hasSupabase) return null;
+  /// Reads `theme_id` from the row's jsonb value and selects it in the registry.
+  /// Returns whether a known theme was published.
+  static Future<bool> applyRemote() async {
+    if (!AppConfig.hasSupabase) return false;
     try {
       final SupabaseClient client = Supabase.instance.client;
       final Map<String, dynamic>? row = await client
@@ -31,29 +42,17 @@ class ThemeSettings {
           .select('value')
           .eq('key', rowKey)
           .maybeSingle();
-      if (row == null) return null;
+      if (row == null) return false;
       final Object? value = row['value'];
-      if (value is! Map) return null;
-      final Map<String, dynamic> stored = Map<String, dynamic>.from(value);
-      // FALLBACK: a `theme` row saved before the navy redesign still holds the
-      // retired cyan palette (#12A5DC) — or an explicit `font_family: Cairo`.
-      // Such a row is not a real customisation (the dashboard simply never
-      // wrote again), so the app must not restore the old look/font: it keeps
-      // the built-in Navy/Orange defaults plus the bundled Tajawal family.
-      if (AppPalette.looksLegacy(stored)) return null;
-      return AppPalette.fromMap(stored);
+      if (value is! Map) return false;
+      final Object? stored = value['theme_id'];
+      if (stored is! String || stored.trim().isEmpty) return false;
+      themeId = stored.trim();
+      return ThemeRegistry.select(themeId);
     } catch (_) {
-      // A missing table or offline device must never block startup.
-      return null;
+      // A missing table or an offline device must never block startup.
+      return false;
     }
-  }
-
-  /// Applies the remote palette (if any) and returns whether it was customised.
-  static Future<bool> applyRemote() async {
-    final AppPalette? palette = await load();
-    if (palette == null) return false;
-    AppColors.apply(palette);
-    return true;
   }
 
   /// Reads `font_family` / `font_scale` from the admin-managed theme row.
@@ -79,4 +78,8 @@ class ThemeSettings {
       // Offline or a database without 0023: keep the bundled typography.
     }
   }
+
+  /// The eight-key view of the active palette, kept for the screens that still
+  /// ask for an [AppPalette].
+  static AppPalette get palette => AppColors.palette;
 }

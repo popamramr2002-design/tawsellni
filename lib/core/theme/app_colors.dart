@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'theme_tokens.dart';
+
 /// The admin-editable part of the brand: the eight base colours stored in
 /// `app_settings.theme`. Shades, tints, borders and gradients are derived from
 /// these so one colour change stays consistent across the whole app.
@@ -182,99 +184,103 @@ class AppPalette {
   }
 }
 
-/// Brand colours used across the UI. Every value resolves through the active
-/// [AppPalette], which [ThemeSettings] replaces at startup when the admin has
-/// customised the colours in `app_settings`.
+/// Brand colours used across the UI.
 ///
-/// Fixed semantics (success / tier / admin dark) never change with the palette:
-/// a trip tier must read the same green/blue/orange on every install.
+/// Every value resolves through the active [ThemeTokens]: one of the four themes
+/// in [ThemeRegistry], at the brightness that is actually on screen.
+///
+/// [applyTheme] is called from `TawsellniApp.builder` with the *resolved*
+/// brightness, so a device set to `ThemeMode.system` that flips to dark repaints
+/// every screen that reads a colour from here — the flag used to be set from the
+/// stored mode instead, which left a system-dark phone painting light-mode text
+/// on a dark surface.
 class AppColors {
   const AppColors._();
 
+  static ThemeTokens _tokens = ThemeRegistry.mocha.light;
+
+  /// The palette the current screen paints with.
+  static ThemeTokens get tokens => _tokens;
+
   static AppPalette _palette = AppPalette.defaults;
 
-  /// Whether the user-facing dark theme is active. Screens read colours through
-  /// the getters below, so flipping this repaints the whole app.
-  static bool _dark = false;
-
-  static bool get isDark => _dark;
-
-  static void setDark(bool value) {
-    if (_dark == value) return;
-    _dark = value;
-  }
-
-  /// Local colour choices (Settings → المظهر), layered over the brand palette.
-  /// Kept separate from [_palette] so re-applying the remote theme never eats a
-  /// user choice and a user choice never compounds on itself.
-  static Color? _accentOverride;
-  static Color? _backgroundOverride;
-
-  static Color get _effectivePrimary => _accentOverride ?? _palette.primary;
-  static Color get _effectiveBackground => _backgroundOverride ?? _palette.background;
-
-  static void setOverrides({Color? accent, Color? background}) {
-    _accentOverride = accent;
-    _backgroundOverride = background;
-  }
-
+  /// The eight-key view of the active palette, for the screens and the admin row
+  /// that still speak [AppPalette].
   static AppPalette get palette => _palette;
 
-  static void apply(AppPalette palette) => _palette = palette;
-
-  static void reset() {
-    _palette = AppPalette.defaults;
-    _dark = false;
-    _accentOverride = null;
-    _backgroundOverride = null;
+  static void applyTheme(ThemeTokens tokens) {
+    _tokens = tokens;
+    _palette = AppPalette(
+      primary: tokens.primary,
+      accent: tokens.success,
+      warning: tokens.warning,
+      danger: tokens.danger,
+      background: tokens.background,
+      surface: tokens.surface,
+      textPrimary: tokens.text,
+      textSecondary: tokens.muted,
+    );
   }
 
-  static const Color darkPrimary = Color(0xFF3FC4F0);
+  /// Whether the palette in use is a dark one.
+  static bool get isDark => _tokens.isDark;
 
-  static Color get primary => _dark ? darkPrimary : _effectivePrimary;
-  static Color get primaryDark => _dark ? darkPrimary : _palette.copyWith(primary: _effectivePrimary).primaryDark;
-  static Color get primaryDeep => _dark ? darkPrimary : _palette.copyWith(primary: _effectivePrimary).primaryDeep;
-  static Color get primarySoft => _dark ? primarySoftDark : _palette.copyWith(primary: _effectivePrimary).primarySoft;
+  /// Kept for the screens that still say "make it dark": it now swaps in the
+  /// active theme's palette for that brightness instead of flipping a flag that
+  /// only half the app read.
+  static void setDark(bool value) => applyTheme(
+        ThemeRegistry.active.forBrightness(value ? Brightness.dark : Brightness.light),
+      );
 
-  static Color get accent => _palette.accent;
+  /// Back to the active theme, light.
+  static void reset() => setDark(false);
 
-  /// Orange call-to-action (the brief's "secondary").
-  static Color get secondary => _palette.secondary;
-  static Color get secondaryDark => _palette.secondaryDark;
-  static Color get secondarySoft => _palette.secondarySoft;
+  // ---- brand ----
+  static Color get primary => _tokens.primary;
+  static Color get primaryDark => _tokens.primaryDark;
+  static Color get primaryDeep => _tokens.primaryDeep;
+  static Color get primarySoft => _tokens.primarySoft;
+  static Color get onPrimary => _tokens.onPrimary;
 
-  static Color get warning => _palette.warning;
-  static Color get danger => _palette.danger;
+  /// The old "accent" was the success colour, and the old "secondary" was an
+  /// orange call to action. A theme has one call to action — the brand colour —
+  /// so `secondary` now resolves to it.
+  static Color get accent => _tokens.success;
+  static Color get secondary => _tokens.primary;
+  static Color get secondaryDark => _tokens.primaryDark;
+  static Color get secondarySoft => _tokens.tint;
 
-  static const Color success = Color(0xFF22C55E);
+  static Color get warning => _tokens.warning;
+  static Color get danger => _tokens.danger;
+  static Color get success => _tokens.success;
+  static Color get info => _tokens.info;
   static const Color purple = Color(0xFF7C3AED);
-  static const Color info = Color(0xFF3B82F6);
 
-  static Color get background => _dark ? darkBackground : _effectiveBackground;
-  static Color get surface => _dark ? darkSurface : _palette.surface;
-  static Color get surfaceMuted =>
-      _dark ? darkSurfaceMuted : _palette.copyWith(background: _effectiveBackground).surfaceMuted;
-  static Color get border =>
-      _dark ? darkBorder : _palette.copyWith(background: _effectiveBackground).border;
+  static Color get background => _tokens.background;
+  static Color get surface => _tokens.surface;
+  static Color get surfaceMuted => _tokens.surfaceMuted;
+  static Color get border => _tokens.border;
 
-  /// The brief's fixed border (#E6EBF2) for surfaces that must not tint with
-  /// the palette (admin tables, cards on white).
-  static const Color lightBorder = Color(0xFFE6EBF2);
+  /// The brief's old fixed border. Kept as an alias so screens that asked for a
+  /// "neutral" hairline now get the theme's own.
+  static Color get lightBorder => _tokens.border;
 
-  static Color get textPrimary => _dark ? darkTextPrimary : _palette.textPrimary;
-  static Color get textSecondary => _dark ? darkTextSecondary : _palette.textSecondary;
-  static const Color textTertiary = Color(0xFFC3CBD8);
-  static const Color textOnPrimary = Colors.white;
+  static Color get textPrimary => _tokens.text;
+  static Color get textSecondary => _tokens.muted;
+  static Color get textTertiary => _tokens.textTertiary;
+  static Color get textOnPrimary => _tokens.onPrimary;
 
   // ---- Ride tier semantics: داخل الحي / بين الأحياء / بين المحافظات ----
-  static const Color intraBg = Color(0xFFE7F8EF);
-  static const Color intraFg = Color(0xFF15803D);
-  static const Color interBg = Color(0xFFE8F0FE);
-  static const Color interFg = Color(0xFF1E40AF);
-  static const Color travelBg = Color(0xFFFFF0E9);
-  static const Color travelFg = Color(0xFFC2410C);
+  // Green / blue / amber in every theme, re-tinted per brightness, so a tier
+  // chip never turns into a bright patch on a dark card.
+  static Color get intraBg => _tokens.successBg;
+  static Color get intraFg => _tokens.success;
+  static Color get interBg => _tokens.infoBg;
+  static Color get interFg => _tokens.info;
+  static Color get travelBg => _tokens.warningBg;
+  static Color get travelFg => _tokens.warning;
 
-  // ---- Admin dashboard dark theme (admin-only; the rider app stays light) ----
+  // ---- Admin dashboard dark theme (the Flutter admin shell; unchanged) ----
   static const Color adminBg = Color(0xFF0F1729);
   static const Color adminSurface = Color(0xFF1E293B);
   static const Color adminBorder = Color(0xFF334155);
@@ -282,20 +288,23 @@ class AppColors {
   static const Color adminTextPrimary = Color(0xFFE8EEF7);
   static const Color adminTextSecondary = Color(0xFF94A3B8);
 
-  // ---- App dark mode (kept for the existing user-facing toggle) ----
-  static const Color darkBackground = Color(0xFF0B1620);
-  static const Color darkSurface = Color(0xFF13212C);
-  static const Color darkSurfaceMuted = Color(0xFF1B2C39);
-  static const Color darkBorder = Color(0xFF243544);
-  static const Color darkTextPrimary = Color(0xFFF2F7FA);
-  static const Color darkTextSecondary = Color(0xFF9DB1BF);
-  static const Color primarySoftDark = Color(0xFF10394A);
+  static LinearGradient get primaryGradient => LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: <Color>[Color.lerp(primary, Colors.white, 0.14)!, primary],
+      );
 
-  static LinearGradient get primaryGradient => _palette.primaryGradient;
+  static LinearGradient get headerGradient => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[Color.lerp(primary, Colors.white, 0.06)!, Color.lerp(primary, Colors.black, 0.18)!],
+      );
 
-  static LinearGradient get headerGradient => _palette.headerGradient;
-
-  static LinearGradient get secondaryGradient => _palette.accentGradient;
+  static LinearGradient get secondaryGradient => LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: <Color>[Color.lerp(primary, Colors.white, 0.12)!, primary],
+      );
 
   static LinearGradient get adminGradient => const LinearGradient(
         begin: Alignment.topRight,
@@ -303,9 +312,9 @@ class AppColors {
         colors: <Color>[Color(0xFF1E3A8A), Color(0xFF0F1729)],
       );
 
-  static const LinearGradient cardSheen = LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: <Color>[Color(0x142BC3F2), Color(0x00000000)],
-  );
+  static LinearGradient get cardSheen => LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: <Color>[primary.withValues(alpha: 0.08), const Color(0x00000000)],
+      );
 }

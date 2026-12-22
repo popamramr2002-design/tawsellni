@@ -27,14 +27,17 @@ class TierColors {
   final Color travelBg;
   final Color travelFg;
 
-  static const TierColors defaults = TierColors(
-    intraBg: AppColors.intraBg,
-    intraFg: AppColors.intraFg,
-    interBg: AppColors.interBg,
-    interFg: AppColors.interFg,
-    travelBg: AppColors.travelBg,
-    travelFg: AppColors.travelFg,
-  );
+  /// The active theme's own green / blue / amber, re-tinted for the brightness
+  /// in use. Not a constant any more: a tier chip painted with a light-mode
+  /// background would glare on a dark card.
+  static TierColors get defaults => TierColors(
+        intraBg: AppColors.intraBg,
+        intraFg: AppColors.intraFg,
+        interBg: AppColors.interBg,
+        interFg: AppColors.interFg,
+        travelBg: AppColors.travelBg,
+        travelFg: AppColors.travelFg,
+      );
 
   Color backgroundFor(RideTier tier) => switch (tier) {
         RideTier.intra => intraBg,
@@ -77,13 +80,15 @@ class TierColors {
 class TierColorSettings {
   const TierColorSettings._();
 
-  static TierColors _current = TierColors.defaults;
+  /// An admin override from `app_settings.tier_color_*`; `null` means "use the
+  /// active theme's own tier colours".
+  static TierColors? _override;
 
-  static TierColors get current => _current;
+  static TierColors get current => _override ?? TierColors.defaults;
 
-  static void apply(TierColors colors) => _current = colors;
+  static void apply(TierColors colors) => _override = colors;
 
-  static void reset() => _current = TierColors.defaults;
+  static void reset() => _override = null;
 
   /// Reads the three `tier_color_*` columns. Any failure keeps the defaults.
   static Future<void> applyRemote() async {

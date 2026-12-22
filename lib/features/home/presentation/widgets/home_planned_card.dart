@@ -73,7 +73,7 @@ class HomePlannedCard extends StatelessWidget {
             ),
           ),
           AppSpacing.w8,
-          const Icon(
+          Icon(
             Icons.chevron_left_rounded,
             size: 20,
             color: AppColors.textTertiary,

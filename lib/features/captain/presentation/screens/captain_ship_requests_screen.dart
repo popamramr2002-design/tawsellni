@@ -222,7 +222,7 @@ class _ShipmentOfferCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Icon(Icons.arrow_back_rounded, size: 16, color: AppColors.textTertiary),
+              Icon(Icons.arrow_back_rounded, size: 16, color: AppColors.textTertiary),
               Expanded(
                 child: Text(
                   shipment.to.label,

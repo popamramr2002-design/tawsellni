@@ -58,7 +58,7 @@ class _SafetySettingsPanelState extends ConsumerState<SafetySettingsPanel> {
                     color: AppColors.success.withValues(alpha: 0.12),
                     borderRadius: AppRadius.mdAll,
                   ),
-                  child: const Icon(Icons.shield_rounded, size: 19, color: AppColors.success),
+                  child: Icon(Icons.shield_rounded, size: 19, color: AppColors.success),
                 ),
                 AppSpacing.w12,
                 Expanded(

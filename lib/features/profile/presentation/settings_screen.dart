@@ -5,6 +5,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_providers.dart';
+import '../../../core/theme/theme_tokens.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/app_localizations.dart';
@@ -51,13 +52,26 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final bool arabicNumerals = ref.watch(arabicNumeralsProvider);
     final ThemeMode mode = ref.watch(themeModeProvider);
-    final Color? accent = ref.watch(accentColorProvider);
-    final Color? background = ref.watch(backgroundColorProvider);
+    final String themeId = ref.watch(themeIdProvider);
 
     void setMode(ThemeMode next) {
       ref.read(themeModeProvider.notifier).state = next;
-      AppColors.setDark(next == ThemeMode.dark);
       AppearancePreference.saveMode(next);
+      // `system` follows the device; the palette has to follow the *resolved*
+      // brightness, which is why it is re-applied here instead of from `next`.
+      final Brightness resolved = switch (next) {
+        ThemeMode.dark => Brightness.dark,
+        ThemeMode.light => Brightness.light,
+        ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+      };
+      AppColors.applyTheme(ThemeRegistry.tokensFor(resolved));
+    }
+
+    void setTheme(String id) {
+      ref.read(themeIdProvider.notifier).state = id;
+      AppearancePreference.saveThemeId(id);
+      ThemeRegistry.select(id);
+      AppColors.applyTheme(ThemeRegistry.tokensFor(Theme.of(context).brightness));
     }
 
     return ServiceScaffold(
@@ -93,7 +107,12 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           SectionHeader(title: l10n.t('settingsAppearanceSection')),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text('الشكل', style: Theme.of(context).textTheme.titleSmall),
+          ),
+          _ThemeRow(selected: themeId, onPick: setTheme),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(l10n.t('settingsDarkMode'), style: Theme.of(context).textTheme.titleSmall),
           ),
           Padding(
@@ -105,7 +124,7 @@ class SettingsScreen extends ConsumerWidget {
                 for (final (mode: ThemeMode value, :String label, :IconData icon)
                     in AppearanceChoices.modes)
                   ChoiceChip(
-                    key: ValueKey<String>('settings-theme-${value.name}'),
+                    key: ValueKey<String>('settings-theme-mode-${value.name}'),
                     avatar: Icon(icon, size: 18),
                     label: Text(label),
                     selected: mode == value,
@@ -115,33 +134,11 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text('لون الواجهة', style: Theme.of(context).textTheme.titleSmall),
-          ),
-          _SwatchRow(
-            keyPrefix: 'settings-accent',
-            swatches: AppearanceChoices.accents,
-            selected: accent,
-            resolved: AppColors.palette.primary,
-            onPick: (Color? color) {
-              ref.read(accentColorProvider.notifier).state = color;
-              AppearancePreference.saveAccent(color);
-            },
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Text('لون الخلفية', style: Theme.of(context).textTheme.titleSmall),
-          ),
-          _SwatchRow(
-            keyPrefix: 'settings-background',
-            swatches: AppearanceChoices.backgrounds,
-            selected: background,
-            resolved: AppColors.palette.background,
-            onPick: (Color? color) {
-              ref.read(backgroundColorProvider.notifier).state = color;
-              AppearancePreference.saveBackground(color);
-            },
-            withBorder: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+              '«حسب النظام» بيتبع وضع الجهاز تلقائيًا. اختيارك هنا محفوظ على الجهاز ده لوحده.',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
+            ),
           ),
           const Divider(),
           const SectionHeader(title: 'الأمان والخصوصية'),
@@ -188,64 +185,65 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// One row of colour swatches; the first (default) entry means "the brand".
-class _SwatchRow extends StatelessWidget {
-  const _SwatchRow({
-    required this.keyPrefix,
-    required this.swatches,
-    required this.selected,
-    required this.resolved,
-    required this.onPick,
-    this.withBorder = false,
-  });
+/// The four themes, as tappable cards: two dots (the theme's light and dark
+/// brand colour) and its Arabic name. The check ring is the app's own primary,
+/// so the selected card is obvious in every theme.
+class _ThemeRow extends StatelessWidget {
+  const _ThemeRow({required this.selected, required this.onPick});
 
-  final String keyPrefix;
-  final List<AppearanceSwatch> swatches;
-  final Color? selected;
-  final Color resolved;
-  final ValueChanged<Color?> onPick;
-  final bool withBorder;
+  final String selected;
+  final ValueChanged<String> onPick;
 
   @override
   Widget build(BuildContext context) {
-    final Color active = selected ?? resolved;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Wrap(
-        spacing: 12,
-        runSpacing: 8,
+        spacing: 10,
+        runSpacing: 10,
         children: <Widget>[
-          for (int i = 0; i < swatches.length; i++)
+          for (final ThemeSpec spec in ThemeRegistry.all)
             Semantics(
               button: true,
-              selected: active.toARGB32() == swatches[i].color.toARGB32(),
-              label: swatches[i].name,
+              selected: selected == spec.id,
+              label: spec.nameAr,
               child: InkWell(
-                key: ValueKey<String>('$keyPrefix-$i'),
-                borderRadius: BorderRadius.circular(18),
-                onTap: () => onPick(i == 0 ? null : swatches[i].color),
+                key: ValueKey<String>('settings-theme-${spec.id}'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onPick(spec.id),
                 child: Container(
-                  width: 36,
-                  height: 36,
+                  width: 84,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                   decoration: BoxDecoration(
-                    color: swatches[i].color,
-                    shape: BoxShape.circle,
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: active.toARGB32() == swatches[i].color.toARGB32()
-                          ? AppColors.primary
-                          : (withBorder ? AppColors.border : Colors.transparent),
-                      width: 2.5,
+                      color: selected == spec.id ? AppColors.primary : AppColors.border,
+                      width: selected == spec.id ? 2 : 1,
                     ),
                   ),
-                  child: active.toARGB32() == swatches[i].color.toARGB32()
-                      ? Icon(
-                          Icons.check_rounded,
-                          size: 18,
-                          color: swatches[i].color.computeLuminance() > 0.6
-                              ? AppColors.textPrimary
-                              : Colors.white,
-                        )
-                      : null,
+                  child: Column(
+                    children: <Widget>[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          _dot(spec.light.primary),
+                          const SizedBox(width: 4),
+                          _dot(spec.dark.primary),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        spec.nameAr,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -253,4 +251,14 @@ class _SwatchRow extends StatelessWidget {
       ),
     );
   }
+
+  Widget _dot(Color color) => Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.border),
+        ),
+      );
 }

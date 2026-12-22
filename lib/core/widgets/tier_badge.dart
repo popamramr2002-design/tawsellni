@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/tier_detector.dart';
-import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/tier_palette.dart';
@@ -21,34 +20,34 @@ class TierBadge extends StatelessWidget {
     this.compact = false,
   });
 
-  const TierBadge.intra({Key? key, String label = 'داخل الحي', bool animate = true, bool compact = false})
+  TierBadge.intra({Key? key, String label = 'داخل الحي', bool animate = true, bool compact = false})
       : this(
           key: key,
           label: label,
-          background: AppColors.intraBg,
-          foreground: AppColors.intraFg,
+          background: TierColorSettings.current.intraBg,
+          foreground: TierColorSettings.current.intraFg,
           icon: Icons.home_work_rounded,
           animate: animate,
           compact: compact,
         );
 
-  const TierBadge.inter({Key? key, String label = 'بين الأحياء', bool animate = true, bool compact = false})
+  TierBadge.inter({Key? key, String label = 'بين الأحياء', bool animate = true, bool compact = false})
       : this(
           key: key,
           label: label,
-          background: AppColors.interBg,
-          foreground: AppColors.interFg,
+          background: TierColorSettings.current.interBg,
+          foreground: TierColorSettings.current.interFg,
           icon: Icons.location_city_rounded,
           animate: animate,
           compact: compact,
         );
 
-  const TierBadge.travel({Key? key, String label = 'بين المحافظات', bool animate = true, bool compact = false})
+  TierBadge.travel({Key? key, String label = 'بين المحافظات', bool animate = true, bool compact = false})
       : this(
           key: key,
           label: label,
-          background: AppColors.travelBg,
-          foreground: AppColors.travelFg,
+          background: TierColorSettings.current.travelBg,
+          foreground: TierColorSettings.current.travelFg,
           icon: Icons.map_rounded,
           animate: animate,
           compact: compact,

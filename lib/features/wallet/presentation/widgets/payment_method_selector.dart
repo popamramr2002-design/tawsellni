@@ -252,7 +252,7 @@ class PaymentMethodSelector extends ConsumerWidget {
                   title: Text(option.label,
                       style: AppTextStyles.body13(AppColors.textPrimary)),
                   trailing: selected == option.code
-                      ? const Icon(Icons.check_rounded,
+                      ? Icon(Icons.check_rounded,
                           color: AppColors.success)
                       : null,
                   onTap: () => Navigator.of(sheet).pop(option.code),

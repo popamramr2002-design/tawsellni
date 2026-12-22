@@ -359,7 +359,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const Icon(Icons.inventory_2_rounded, size: 18, color: AppColors.info),
+                Icon(Icons.inventory_2_rounded, size: 18, color: AppColors.info),
                 AppSpacing.w8,
                 Expanded(
                   child: Text(
@@ -390,7 +390,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const Icon(Icons.payments_rounded, size: 18, color: AppColors.success),
+                Icon(Icons.payments_rounded, size: 18, color: AppColors.success),
                 AppSpacing.w8,
                 Text(
                   'الدفع عند الاستلام: ${shipment.collectOnDelivery.toStringAsFixed(0)} ج',
@@ -479,7 +479,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
+                Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
                 AppSpacing.w8,
                 Expanded(
                   child: Text(
@@ -1035,7 +1035,7 @@ class _ProofCardState extends ConsumerState<_ProofCard> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
+              Icon(Icons.verified_rounded, size: 18, color: AppColors.success),
               AppSpacing.w8,
               Text('إثبات التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
               const Spacer(),
@@ -1071,7 +1071,7 @@ class _ProofCardState extends ConsumerState<_ProofCard> {
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: <Widget>[
-                          const Icon(Icons.photo_camera_rounded, size: 30, color: AppColors.textTertiary),
+                          Icon(Icons.photo_camera_rounded, size: 30, color: AppColors.textTertiary),
                           const SizedBox(height: 6),
                           Text(
                             'صورة الشحنة عند التسليم',

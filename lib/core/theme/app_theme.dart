@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
+import 'theme_tokens.dart';
 import 'app_spacing.dart';
 import 'app_text_styles.dart';
 
@@ -15,19 +16,26 @@ class AppTheme {
     double textScale = 1,
     String fontFamily = AppTextStyles.fontFamily,
     double fontScale = 1,
-  }) =>
-      _build(
-        brightness: Brightness.light,
-        background: AppColors.background,
-        surface: AppColors.surface,
-        surfaceMuted: AppColors.surfaceMuted,
-        border: AppColors.border,
-        textPrimary: AppColors.textPrimary,
-        textSecondary: AppColors.textSecondary,
-        textScale: textScale,
-        fontFamily: fontFamily,
-        fontScale: fontScale,
-      );
+    ThemeTokens? tokens,
+  }) {
+    // The theme is built from the registry, never from [AppColors]: `MaterialApp`
+    // builds `theme` and `darkTheme` in the same frame, so a shared mutable
+    // source would paint both of them with whichever brightness won last.
+    final ThemeTokens t = tokens ?? ThemeRegistry.active.light;
+    return _build(
+      brightness: Brightness.light,
+      tokens: t,
+      background: t.background,
+      surface: t.surface,
+      surfaceMuted: t.surfaceMuted,
+      border: t.border,
+      textPrimary: t.text,
+      textSecondary: t.muted,
+      textScale: textScale,
+      fontFamily: fontFamily,
+      fontScale: fontScale,
+    );
+  }
 
   /// User-facing dark mode (kept from the original app).
   ///
@@ -39,31 +47,37 @@ class AppTheme {
     double textScale = 1,
     String fontFamily = AppTextStyles.fontFamily,
     double fontScale = 1,
-  }) =>
-      _build(
-        brightness: Brightness.dark,
-        fontFamily: fontFamily,
-        fontScale: fontScale,
-        background: AppColors.darkBackground,
-        surface: AppColors.darkSurface,
-        surfaceMuted: AppColors.darkSurfaceMuted,
-        border: AppColors.darkBorder,
-        textPrimary: AppColors.darkTextPrimary,
-        textSecondary: AppColors.darkTextSecondary,
-        textScale: textScale,
-        primaryColor: const Color(0xFF3FC4F0),
-        seed: const Color(0xFF3FC4F0),
-        accentColor: const Color(0xFF3FC4F0),
-      );
+    ThemeTokens? tokens,
+  }) {
+    final ThemeTokens t = tokens ?? ThemeRegistry.active.dark;
+    return _build(
+      brightness: Brightness.dark,
+      tokens: t,
+      fontFamily: fontFamily,
+      fontScale: fontScale,
+      background: t.background,
+      surface: t.surface,
+      surfaceMuted: t.surfaceMuted,
+      border: t.border,
+      textPrimary: t.text,
+      textSecondary: t.muted,
+      textScale: textScale,
+      primaryColor: t.primary,
+      seed: t.primary,
+      accentColor: t.primary,
+    );
+  }
 
   /// Admin dashboard shell: navy surface with the blue accent, dark only.
   static ThemeData adminDark({
     double textScale = 1,
     String fontFamily = AppTextStyles.fontFamily,
     double fontScale = 1,
+    ThemeTokens? tokens,
   }) =>
       _build(
         brightness: Brightness.dark,
+        tokens: tokens ?? ThemeRegistry.active.dark,
         fontFamily: fontFamily,
         fontScale: fontScale,
         background: AppColors.adminBg,
@@ -80,6 +94,7 @@ class AppTheme {
 
   static ThemeData _build({
     required Brightness brightness,
+    required ThemeTokens tokens,
     required Color background,
     required Color surface,
     required Color surfaceMuted,
@@ -94,8 +109,8 @@ class AppTheme {
     Color? accentColor,
   }) {
     final bool isDark = brightness == Brightness.dark;
-    final Color effectivePrimary = primaryColor ?? AppColors.primary;
-    final Color effectiveAccent = accentColor ?? AppColors.accent;
+    final Color effectivePrimary = primaryColor ?? tokens.primary;
+    final Color effectiveAccent = accentColor ?? tokens.primary;
     final Color effectiveSeed = seed ?? effectivePrimary;
 
     final ColorScheme scheme = ColorScheme.fromSeed(
@@ -103,7 +118,7 @@ class AppTheme {
       brightness: brightness,
       primary: effectivePrimary,
       secondary: effectiveAccent,
-      error: AppColors.danger,
+      error: tokens.danger,
       surface: surface,
     ).copyWith(
       surfaceContainerHighest: surfaceMuted,
@@ -175,11 +190,11 @@ class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: AppColors.danger),
+          borderSide: BorderSide(color: tokens.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
-          borderSide: BorderSide(color: AppColors.danger, width: 1.4),
+          borderSide: BorderSide(color: tokens.danger, width: 1.4),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -242,7 +257,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? surfaceMuted : AppColors.textPrimary,
+        backgroundColor: isDark ? surfaceMuted : tokens.text,
         contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.smAll),
       ),
@@ -254,7 +269,7 @@ class AppTheme {
         height: 66,
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: isDark ? surfaceMuted : AppColors.primarySoft,
+        indicatorColor: isDark ? surfaceMuted : tokens.tint,
         elevation: 0,
         labelTextStyle: WidgetStatePropertyAll<TextStyle?>(
           text.labelSmall?.copyWith(color: textSecondary, fontSize: 11),

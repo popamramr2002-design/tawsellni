@@ -88,7 +88,7 @@ class HomeHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 18,
                     color: AppColors.textTertiary,

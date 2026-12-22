@@ -240,7 +240,7 @@ class _HandymanCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.textTertiary),
+          Icon(Icons.chevron_left_rounded, size: 20, color: AppColors.textTertiary),
         ],
       ),
     );

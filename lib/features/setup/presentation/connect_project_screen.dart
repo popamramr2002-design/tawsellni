@@ -218,7 +218,7 @@ class _ConnectProjectScreenState extends ConsumerState<ConnectProjectScreen> {
                       ),
                     ),
                     if (current != null)
-                      const StatusBadge(label: 'نشط', color: AppColors.success, filled: true),
+                      StatusBadge(label: 'نشط', color: AppColors.success, filled: true),
                   ],
                 ),
               ),

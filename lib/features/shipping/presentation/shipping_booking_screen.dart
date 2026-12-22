@@ -530,7 +530,7 @@ class _PlaceRow extends StatelessWidget {
             ),
             if (trailing != null) trailing!,
             if (trailing == null)
-              const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
+              Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
           ],
         ),
       ),
@@ -940,7 +940,7 @@ class _SchedulePicker extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
+                  Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
                 ],
               ),
             ),

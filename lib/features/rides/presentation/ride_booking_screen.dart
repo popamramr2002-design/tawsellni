@@ -1065,7 +1065,7 @@ class _PlaceRow extends StatelessWidget {
               ),
             ),
             if (trailing != null) trailing!,
-            const Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
+            Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
           ],
         ),
       ),
