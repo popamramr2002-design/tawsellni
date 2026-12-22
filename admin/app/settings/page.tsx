@@ -7,31 +7,21 @@ import { AdvancedSettings } from '@/components/settings-advanced';
 import { NegotiationSettingsPanel } from '@/components/settings-negotiation';
 import { ServiceOrderSettings } from '@/components/settings-service-order';
 
-type Field = { key: string; label: string; hint: string };
+type ThemeChoice = { id: string; nameAr: string; nameEn: string; primary: string; background: string };
 
-const FIELDS: Field[] = [
-  { key: 'primary', label: 'اللون الأساسي', hint: 'الشريط العلوي، الأزرار، التبويبات النشطة' },
-  { key: 'accent', label: 'لون النجاح', hint: 'التأكيد، التسليم، الحالات المكتملة' },
-  { key: 'warning', label: 'لون التحذير', hint: 'التنبيهات، المستويات، انتظار الوثائق' },
-  { key: 'danger', label: 'لون الخطر والإلغاء', hint: 'الإلغاء، الشكاوى، حظر الحساب' },
-  { key: 'background', label: 'خلفية الشاشات', hint: 'الخلفية العامة لكل الشاشات' },
-  { key: 'surface', label: 'خلفية الكروت', hint: 'البطاقات والقوائم وأوراق الخيارات' },
-  { key: 'text_primary', label: 'لون النص الأساسي', hint: 'العناوين والنصوص الأساسية' },
-  { key: 'text_secondary', label: 'لون النص الثانوي', hint: 'الوصف والتفاصيل الباهتة' },
+// The four themes the app ships, in the order its picker shows them.
+// Keep in sync with lib/core/theme/theme_tokens.dart (ThemeRegistry.all).
+const THEMES: ThemeChoice[] = [
+  { id: 'mocha', nameAr: 'موكا دافئة', nameEn: 'Warm Mocha', primary: '#52382A', background: '#F1EBE0' },
+  { id: 'olive', nameAr: 'زيتون هادئ', nameEn: 'Calm Olive', primary: '#46542A', background: '#EDEBDE' },
+  { id: 'aubergine', nameAr: 'ليل أرجواني', nameEn: 'Aubergine Night', primary: '#4C2A4A', background: '#F0EAEF' },
+  { id: 'stone', nameAr: 'حجر بارد', nameEn: 'Cool Stone', primary: '#34404A', background: '#EAEEEF' },
 ];
 
-// Brand palette (Phase A tokens): navy primary, orange accent.
-// Keep in sync with lib/core/theme/app_colors.dart and migration 0023.
-const DEFAULTS: Record<string, string> = {
-  primary: 'var(--surface)',
-  accent: 'var(--brand)',
-  warning: 'var(--warning)',
-  danger: 'var(--danger)',
-  background: '#F5F8FB',
-  surface: 'var(--on-primary)',
-  text_primary: 'var(--surface)',
-  text_secondary: '#64798B',
-};
+// ThemeRegistry.defaultId in the app.
+const THEME_DEFAULT = 'mocha';
+
+const themeById = (id: string): ThemeChoice => THEMES.find((t) => t.id === id) ?? THEMES[0];
 
 type Rules = {
   shipmentNotesMinChars: string;
@@ -113,7 +103,8 @@ const scalar = (value: unknown, fallback: string): string => {
 };
 
 export default function SettingsPage() {
-  const [colors, setColors] = useState<Record<string, string>>(DEFAULTS);
+  const [themeId, setThemeId] = useState<string>(THEME_DEFAULT);
+  const [themeValue, setThemeValue] = useState<Record<string, unknown>>({});
   const [rules, setRules] = useState<Rules>(RULES_DEFAULTS);
   const [payments, setPayments] = useState<Payments>(PAYMENTS_DEFAULTS);
   const [shipment, setShipment] = useState<ShipmentSettings>(SHIPMENT_DEFAULTS);
@@ -147,10 +138,15 @@ export default function SettingsPage() {
     if (themeRow.error) {
       setMessage({
         tone: 'error',
-        text: 'تعذّر تحميل الألوان — تأكّد من تطبيق الترحيل 0012_app_settings.sql على قاعدة البيانات.',
+        text: 'تعذّر تحميل السمة — تأكّد من تطبيق الترحيل 0012_app_settings.sql على قاعدة البيانات.',
       });
     } else if (themeRow.data?.value) {
-      setColors({ ...DEFAULTS, ...(themeRow.data.value as Record<string, string>) });
+      const value = themeRow.data.value as Record<string, unknown>;
+      setThemeValue(value);
+      const stored = value.theme_id;
+      setThemeId(
+        typeof stored === 'string' && THEMES.some((t) => t.id === stored) ? stored : THEME_DEFAULT,
+      );
     }
 
     const raw = (rulesRow.data?.value ?? {}) as Record<string, unknown>;
@@ -210,19 +206,15 @@ export default function SettingsPage() {
     void load();
   }, [load]);
 
-  const saveColors = async () => {
+  const saveTheme = async () => {
     const sb = getSupabase();
     if (!sb) return;
-    const invalid = FIELDS.filter((f) => !/^#[0-9a-fA-F]{6}$/.test(colors[f.key] ?? ''));
-    if (invalid.length > 0) {
-      setMessage({ tone: 'error', text: 'كل لون يجب أن يكون بصيغة HEX مثل #12A5DC.' });
-      return;
-    }
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
     const { error } = await sb.from('app_settings').upsert({
       key: 'theme',
-      value: colors,
+      // Spread first: a save must not drop keys another writer owns.
+      value: { ...themeValue, theme_id: themeId },
       updated_at: new Date().toISOString(),
       updated_by: auth.user?.id ?? null,
     });
@@ -231,7 +223,11 @@ export default function SettingsPage() {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
       return;
     }
-    setMessage({ tone: 'ok', text: 'تم حفظ الألوان. تظهر في تطبيق العميل والكابتن عند التشغيل التالي.' });
+    setThemeValue((prev) => ({ ...prev, theme_id: themeId }));
+    setMessage({
+      tone: 'ok',
+      text: `تم حفظ السمة: ${themeById(themeId).nameAr}. تظهر في التطبيق عند التشغيل التالي.`,
+    });
   };
 
   const saveRules = async () => {
@@ -413,7 +409,7 @@ export default function SettingsPage() {
     <>
       <PageHead
         title="إعدادات التطبيق"
-        subtitle="ألوان الهوية وقواعد الحجز في مكان واحد. كل القيم تُقرأ من جدول app_settings عند بدء التشغيل، فلا تحتاج إعادة نشر التطبيق."
+        subtitle="سمة التطبيق وقواعد الحجز في مكان واحد. كل القيم تُقرأ من جدول app_settings عند بدء التشغيل، فلا تحتاج إعادة نشر التطبيق."
       />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
@@ -468,14 +464,65 @@ export default function SettingsPage() {
           )}
         </div>
 
-        <>
-          <div className="card" style={{ marginBottom: 16 }}>
+      <div className="card" style={{ marginBottom: 16 }} data-testid="theme-picker-card">
+        <h2 style={{ fontSize: 16, marginTop: 0 }}>سمة التطبيق</h2>
+        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
+          السمة تحدد لوحة الألوان كاملة، الفاتحة والداكنة، في تطبيق العميل والكابتن. يحفظ الزر
+          <code> theme_id </code> في صف <code>theme</code>، وهو المفتاح الوحيد الذي يقرأه التطبيق عند التشغيل.
+        </p>
+        {loading ? (
+          <p>جارٍ تحميل السمة…</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 10 }}>
+            {THEMES.map((theme) => (
+              <label
+                key={theme.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  cursor: 'pointer',
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: themeId === theme.id ? '1px solid var(--brand)' : '1px solid var(--border)',
+                }}
+              >
+                <input
+                  type="radio"
+                  name="theme_id"
+                  value={theme.id}
+                  checked={themeId === theme.id}
+                  onChange={() => setThemeId(theme.id)}
+                />
+                <span
+                  aria-hidden
+                  style={{
+                    display: 'inline-flex',
+                    width: 46,
+                    height: 28,
+                    borderRadius: 8,
+                    overflow: 'hidden',
+                    border: '1px solid var(--border)',
+                  }}
+                >
+                  <span style={{ flex: 1, background: theme.background }} />
+                  <span style={{ flex: 1, background: theme.primary }} />
+                </span>
+                <span style={{ fontWeight: 600 }}>{theme.nameAr}</span>
+                <span style={{ color: 'var(--muted)', fontSize: 12 }}>
+                  {theme.nameEn} · {theme.id}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
         <div
           style={{
-            background: colors.primary,
-            color: 'var(--on-primary)',
-            borderRadius: 14,
-            padding: '18px 20px',
+            marginTop: 16,
+            background: themeById(themeId).primary,
+            color: '#FFFFFF',
+            borderRadius: 12,
+            padding: '14px 18px',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -483,93 +530,17 @@ export default function SettingsPage() {
             flexWrap: 'wrap',
           }}
         >
-          <strong style={{ fontSize: 18 }}>معاينة الشريط العلوي</strong>
-          <span
-            style={{
-              background: colors.surface,
-              color: colors.text_primary,
-              borderRadius: 999,
-              padding: '6px 14px',
-              fontSize: 13,
-            }}
-          >
-            عمهم — كروت بلون {colors.surface}
-          </span>
-          <span
-            style={{
-              background: colors.accent,
-              color: 'var(--on-primary)',
-              borderRadius: 999,
-              padding: '6px 14px',
-              fontSize: 13,
-            }}
-          >
-            نجاح
-          </span>
-          <span
-            style={{
-              background: colors.danger,
-              color: 'var(--on-primary)',
-              borderRadius: 999,
-              padding: '6px 14px',
-              fontSize: 13,
-            }}
-          >
-            إلغاء
-          </span>
+          <strong>معاينة: {themeById(themeId).nameAr}</strong>
+          <span style={{ fontSize: 12, opacity: 0.85 }}>الشريط العلوي والأزرار بهذا اللون</span>
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
+          <button onClick={() => void saveTheme()} disabled={busy || loading}>
+            {busy ? 'جارٍ الحفظ…' : 'حفظ السمة'}
+          </button>
         </div>
       </div>
 
       <ServiceOrderSettings />
-
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ fontSize: 16, marginTop: 0 }}>الألوان</h2>
-        {loading ? (
-          <p>جارٍ تحميل الألوان…</p>
-        ) : (
-          <div style={{ display: 'grid', gap: 14 }}>
-            {FIELDS.map((field) => (
-              <div
-                key={field.key}
-                style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
-              >
-                <input
-                  type="color"
-                  aria-label={field.label}
-                  value={colors[field.key] ?? DEFAULTS[field.key]}
-                  onChange={(e) => setColors((prev) => ({ ...prev, [field.key]: e.target.value.toUpperCase() }))}
-                  style={{ width: 52, height: 38, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent' }}
-                />
-                <input
-                  value={colors[field.key] ?? ''}
-                  dir="ltr"
-                  onChange={(e) => setColors((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                  style={{ width: 130, fontFamily: 'monospace' }}
-                />
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <div style={{ fontWeight: 600 }}>{field.label}</div>
-                  <div style={{ color: 'var(--muted)', fontSize: 12 }}>{field.hint}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        <div style={{ display: 'flex', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
-          <button onClick={() => void saveColors()} disabled={busy || loading}>
-            {busy ? 'جارٍ الحفظ…' : 'حفظ الألوان'}
-          </button>
-          <button
-            className="ghost"
-            disabled={busy}
-            onClick={() => {
-              setColors(DEFAULTS);
-              setMessage({ tone: 'ok', text: 'تمت استعادة الألوان الافتراضية — اضغط حفظ لتطبيقها.' });
-            }}
-          >
-            استعادة الافتراضي
-          </button>
-        </div>
-      </div>
 
       <div className="card" style={{ marginTop: 16 }} data-testid="ride-zones-card">
         <h2 style={{ fontSize: 16, marginTop: 0 }}>نطاق الرحلات والجدولة</h2>
@@ -937,7 +908,6 @@ export default function SettingsPage() {
       <div style={{ marginTop: 16 }}>
         <NegotiationSettingsPanel />
       </div>
-        </>
     </>
   );
 }
