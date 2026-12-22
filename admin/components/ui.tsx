@@ -1,38 +1,76 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { EmptyState, ErrorState, Metric, PageHeader, SkeletonTable } from '@/components/kit';
 
-export function PageHead({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <div className="page-head">
-      <div>
-        <h1>{title}</h1>
-        {subtitle ? <p>{subtitle}</p> : null}
-      </div>
-    </div>
-  );
+/**
+ * The older pages were written against this small set of helpers. They now
+ * render the same components as the newer pages, so a page built in Step 4 and
+ * a page built in Step 12 share one header, one card, one badge and one set of
+ * states instead of looking like two products.
+ */
+
+export function PageHead({
+  title,
+  subtitle,
+  actions,
+  meta,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+  meta?: ReactNode;
+}) {
+  return <PageHeader title={title} subtitle={subtitle} actions={actions} meta={meta} />;
 }
 
 export function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
-  return (
-    <div className="card">
-      <div className="stat-label">{label}</div>
-      <div className="stat-value">{value}</div>
-      {hint ? <div className="stat-label">{hint}</div> : null}
-    </div>
-  );
+  return <Metric label={label} value={value} hint={hint} />;
 }
 
 export function Notice({ tone, children }: { tone?: 'ok' | 'error' | 'warn'; children: ReactNode }) {
   return <div className={`alert ${tone ?? ''}`}>{children}</div>;
 }
 
-export function Badge({ tone, children }: { tone?: 'ok' | 'warn' | 'danger'; children: ReactNode }) {
+export function Badge({
+  tone,
+  children,
+}: {
+  tone?: 'ok' | 'warn' | 'danger' | 'neutral' | 'info';
+  children: ReactNode;
+}) {
   return <span className={`badge ${tone ?? ''}`}>{children}</span>;
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <div style={{ padding: 24, textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>{children}</div>;
+/** An empty list, with room for the action that fills it. */
+export function Empty({
+  children,
+  title,
+  icon,
+  action,
+}: {
+  children?: ReactNode;
+  title?: string;
+  icon?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <EmptyState
+      title={title ?? 'لا يوجد شيء هنا بعد'}
+      message={typeof children === 'string' ? children : undefined}
+      icon={icon}
+      action={action ?? (typeof children === 'string' ? undefined : children)}
+    />
+  );
+}
+
+/** The loading state every list shows while its rows are on the way. */
+export function Loading({ rows = 4, cols = 4 }: { rows?: number; cols?: number }) {
+  return <SkeletonTable rows={rows} cols={cols} />;
+}
+
+export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return <ErrorState message={message} onRetry={onRetry} />;
 }
 
 export const money = (value: number | null | undefined): string =>

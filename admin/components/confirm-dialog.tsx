@@ -39,7 +39,7 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
-            className={cx(tone === 'danger' ? 'rounded-lg bg-danger px-3.5 py-2 text-sm font-semibold text-[#1b0b0c]' : btnCls)}
+            className={cx(tone === 'danger' ? 'rounded-lg bg-danger px-3.5 py-2 text-sm font-semibold text-[var(--on-danger)]' : btnCls)}
             onClick={onConfirm}
             disabled={busy}
           >

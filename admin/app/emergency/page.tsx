@@ -243,11 +243,11 @@ export default function EmergencyPage() {
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-danger/40 bg-danger/10 p-4">
-          <div className="text-xs text-[#ff9aa0]">بلاغات مفتوحة</div>
+          <div className="text-xs text-[var(--danger)]">بلاغات مفتوحة</div>
           <div className="text-2xl font-bold text-ink">{counts.unresolved}</div>
         </div>
         <div className="rounded-2xl border border-ok/40 bg-ok/10 p-4">
-          <div className="text-xs text-[#6ee7c0]">مغلقة</div>
+          <div className="text-xs text-[var(--accent)]">مغلقة</div>
           <div className="text-2xl font-bold text-ink">{counts.resolved}</div>
         </div>
         <Panel>

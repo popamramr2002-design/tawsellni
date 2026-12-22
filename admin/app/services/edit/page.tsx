@@ -69,7 +69,7 @@ const schema = z.object({
   pricing_model: z.string().min(1),
   requires_tracking: z.boolean(),
   requires_approval: z.boolean(),
-  color_theme: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'صيغة HEX مثل #FF6B35'),
+  color_theme: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'صيغة HEX مثل var(--brand)'),
   sort_order: z.string().regex(/^\d{1,3}$/, 'رقم من ٠ إلى ٩٩٩'),
 });
 
@@ -87,7 +87,7 @@ const EMPTY: ServiceForm = {
   pricing_model: 'distance',
   requires_tracking: true,
   requires_approval: false,
-  color_theme: '#FF6B35',
+  color_theme: 'var(--brand)',
   sort_order: '10',
 };
 
@@ -105,7 +105,7 @@ const toForm = (row: Record<string, unknown>): ServiceForm => ({
   pricing_model: String(row.pricing_model ?? 'distance'),
   requires_tracking: Boolean(row.requires_tracking),
   requires_approval: Boolean(row.requires_approval),
-  color_theme: String(row.color_theme ?? '#FF6B35'),
+  color_theme: String(row.color_theme ?? 'var(--brand)'),
   sort_order: String(row.sort_order ?? 10),
 });
 
@@ -344,7 +344,7 @@ function ServiceEditScreen() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="الأيقونة *" error={errors.icon?.message}>
                 <div className="flex items-center gap-2">
-                  <span className="grid h-10 w-10 flex-none place-items-center rounded-lg border border-line bg-[#0d1626] text-lg">
+                  <span className="grid h-10 w-10 flex-none place-items-center rounded-lg border border-line bg-[var(--surface-2)] text-lg">
                     {values.icon.length <= 2 ? values.icon : '🧩'}
                   </span>
                   <input className={inputCls} dir="ltr" {...register('icon')} />

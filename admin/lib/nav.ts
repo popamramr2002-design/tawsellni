@@ -1,73 +1,75 @@
 import type { IconName } from '@/components/icons';
 
 /**
- * One navigation tree for the whole dashboard.
+ * One navigation tree, and the only navigation axis in the panel.
  *
- * The sidebar groups pages by the job the operator is doing — operations, the
- * catalogue, people, money, content, setup — instead of listing twenty links in
- * the order they were built. The top-bar search reads the same list, so a page
- * is always one keystroke away.
+ * The rule this file follows: a page appears in the sidebar once, and a page
+ * that is a detail of another page hangs under it. A tab inside a page filters
+ * that page; it never restates this list under a second set of names.
+ *
+ * Six groups, ordered by how often the owner opens them, with the codes page
+ * pinned above the groups because he opens it many times a day.
  */
-export type NavItem = { href: string; label: string; icon: IconName; keywords?: string };
+export type NavBadge = 'codes' | 'payments' | 'complaints' | 'notifications' | 'docs';
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  keywords?: string;
+  badge?: NavBadge;
+  children?: Array<Pick<NavItem, 'href' | 'label' | 'keywords'>>;
+};
 
 export type NavGroup = {
   id: string;
   title: string;
-  icon: IconName;
   items: NavItem[];
+};
+
+/** The page he opens many times a day: one tap from the header and the drawer. */
+export const PINNED: NavItem = {
+  href: '/otp',
+  label: 'أكواد الدخول',
+  icon: 'message',
+  keywords: 'otp whatsapp codes login manual دخول كود أكواد واتساب تسجيل',
+  badge: 'codes',
 };
 
 export const NAV: NavGroup[] = [
   {
-    id: 'operations',
-    title: 'العمليات',
-    icon: 'grid',
+    id: 'today',
+    title: 'اليوم',
     items: [
-      { href: '/', label: 'لوحة المعلومات', icon: 'grid', keywords: 'dashboard نظرة عامة' },
-      { href: '/orders', label: 'الطلبات المباشرة', icon: 'receipt', keywords: 'orders trips طلبات' },
-      { href: '/emergency', label: 'طوارئ SOS', icon: 'siren', keywords: 'sos emergency طوارئ' },
-      { href: '/complaints', label: 'الشكاوى والرسائل', icon: 'message', keywords: 'complaints شكاوى' },
-      { href: '/notifications', label: 'الإشعارات', icon: 'bell', keywords: 'notifications إشعارات unread' },
-      { href: '/health', label: 'صحة الخادم', icon: 'shield', keywords: 'health خادم حالة' },
-      { href: '/audit', label: 'سجل التدقيق', icon: 'shield', keywords: 'audit تدقيق سجل تعديلات' },
-    ],
-  },
-  {
-    id: 'catalogue',
-    title: 'الخدمات والتسعير',
-    icon: 'tag',
-    items: [
+      { href: '/', label: 'لوحة المعلومات', icon: 'grid', keywords: 'dashboard نظرة عامة رئيسية' },
+      { href: '/orders', label: 'الطلبات المباشرة', icon: 'receipt', keywords: 'orders trips طلبات رحلات' },
+      { href: '/emergency', label: 'طوارئ SOS', icon: 'siren', keywords: 'sos emergency طوارئ نجدة' },
       {
-        href: '/services',
-        label: 'الخدمات',
-        icon: 'tag',
-        keywords: 'services خدمات تسعير فئات مركبات vehicles scooters موتوسيكل صور service art',
+        href: '/complaints',
+        label: 'الشكاوى والرسائل',
+        icon: 'message',
+        keywords: 'complaints شكاوى رسائل رد',
+        badge: 'complaints',
       },
       {
-        href: '/pricing',
-        label: 'التسعير والعمولة',
-        icon: 'wallet',
-        keywords: 'pricing commission levels تسعير عمولة مستويات',
+        href: '/notifications',
+        label: 'الإشعارات',
+        icon: 'bell',
+        keywords: 'notifications إشعارات تنبيهات unread',
+        badge: 'notifications',
       },
-      { href: '/coupons', label: 'كوبونات الخصم', icon: 'tag', keywords: 'coupons كوبون' },
     ],
   },
   {
     id: 'people',
-    title: 'المستخدمون والكباتن',
-    icon: 'users',
+    title: 'الناس',
     items: [
       {
         href: '/users',
         label: 'المستخدمون والكباتن',
         icon: 'users',
-        keywords: 'users captains riders parents docs documents gender verification مستخدمين كباتن وثائق توثيق جنس ركاب أولياء',
-      },
-      {
-        href: '/otp',
-        label: 'أكواد الدخول',
-        icon: 'message',
-        keywords: 'otp whatsapp codes login manual دخول كود أكواد واتساب تسجيل',
+        keywords: 'users captains riders parents docs documents gender verification مستخدمين كباتن وثائق توثيق ركاب أولياء',
+        badge: 'docs',
       },
       {
         href: '/vehicles/review',
@@ -78,48 +80,152 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    id: 'money',
-    title: 'المال والتقارير',
-    icon: 'wallet',
+    // Every price in the panel lives in this group: the catalogue, the
+    // commission, and the school contracts. Nothing else sets a price.
+    id: 'prices',
+    title: 'الخدمات والأسعار',
     items: [
-      { href: '/payments', label: 'مدفوعات المحفظة', icon: 'wallet', keywords: 'payments topups withdrawals' },
-      { href: '/finance', label: 'التقارير المالية', icon: 'chart', keywords: 'finance مالي' },
-      { href: '/reports', label: 'تقارير المنصة', icon: 'chart', keywords: 'reports تقارير' },
+      {
+        href: '/services',
+        label: 'الخدمات',
+        icon: 'tag',
+        keywords: 'services خدمات تسعير فئات مركبات vehicles scooters موتوسيكل',
+        children: [
+          {
+            href: '/service-art',
+            label: 'صور الخدمات',
+            keywords: 'service art صور خدمات أيقونات',
+          },
+        ],
+      },
+      { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission levels تسعير عمولة مستويات' },
+      {
+        // School prices are the school's own record: one row, one price.
+        // /pricing only carries the app-wide defaults and the commission.
+        href: '/schools',
+        label: 'المدارس',
+        icon: 'users',
+        keywords: 'schools مدارس أسعار اشتراك',
+        children: [
+          {
+            href: '/schools/subscriptions',
+            label: 'اشتراكات ومقاعد',
+            keywords: 'subscriptions اشتراكات مقاعد',
+          },
+        ],
+      },
+      { href: '/locations', label: 'المناطق والمحافظات', icon: 'map', keywords: 'zones locations مناطق محافظات' },
     ],
   },
   {
     id: 'content',
-    title: 'المحتوى والمناطق',
-    icon: 'map',
+    title: 'المحتوى',
     items: [
-      { href: '/schools', label: 'المدارس والأسعار', icon: 'box', keywords: 'schools مدارس' },
-      { href: '/schools/subscriptions', label: 'اشتراكات ومقاعد', icon: 'users', keywords: 'subscriptions اشتراكات' },
-      { href: '/market', label: 'ماركت طازة', icon: 'box', keywords: 'market طازة' },
-      { href: '/market-zones', label: 'مناطق طازة', icon: 'map', keywords: 'market zones' },
-      { href: '/locations', label: 'المناطق والمحافظات', icon: 'map', keywords: 'zones locations مناطق' },
-      { href: '/news', label: 'آخر الأخبار', icon: 'message', keywords: 'news أخبار' },
+      {
+        href: '/market',
+        label: 'ماركت طازة',
+        icon: 'box',
+        keywords: 'market طازة ماركت',
+        children: [{ href: '/market-zones', label: 'مناطق طازة', keywords: 'market zones مناطق طازة' }],
+      },
+      {
+        // Promo codes apply to طازة orders only, so they sit with طازة
+        // instead of next to the price list.
+        href: '/coupons',
+        label: 'كوبونات طازة',
+        icon: 'tag',
+        keywords: 'coupons كوبون خصم طازة promo',
+      },
+      { href: '/news', label: 'آخر الأخبار', icon: 'message', keywords: 'news أخبار منشورات' },
+    ],
+  },
+  {
+    id: 'money',
+    title: 'الفلوس',
+    items: [
+      {
+        href: '/payments',
+        label: 'مدفوعات المحفظة',
+        icon: 'wallet',
+        keywords: 'payments topups withdrawals إيداعات سحوبات محفظة',
+        badge: 'payments',
+      },
+      {
+        // One report entry. The monthly ledger is a detail of it.
+        href: '/reports',
+        label: 'التقارير',
+        icon: 'chart',
+        keywords: 'reports تقارير تصدير csv رسوم بيانية',
+        children: [
+          {
+            href: '/finance',
+            label: 'ملخص الشهر',
+            keywords: 'finance مالي إيراد عمولة شهر',
+          },
+        ],
+      },
     ],
   },
   {
     id: 'setup',
     title: 'الإعدادات',
-    icon: 'gear',
     items: [
-      { href: '/settings', label: 'إعدادات التطبيق', icon: 'gear', keywords: 'settings theme payments' },
-      { href: '/control', label: 'مركز التحكم والإطلاق', icon: 'flag', keywords: 'feature flags launch اطلاق' },
-      { href: '/security', label: 'الأمان والتحقق', icon: 'shield', keywords: 'security 2fa أمان' },
+      {
+        href: '/settings',
+        label: 'إعدادات التطبيق',
+        icon: 'gear',
+        keywords: 'settings theme payments قواعد إعدادات',
+        children: [
+          {
+            href: '/settings/app',
+            label: 'كل المفاتيح (متقدّم)',
+            keywords: 'app settings keys مفاتيح متقدم',
+          },
+        ],
+      },
+      { href: '/control', label: 'مركز التحكم والإطلاق', icon: 'flag', keywords: 'feature flags launch اطلاق مزايا' },
+      { href: '/security', label: 'الأمان والتحقق', icon: 'shield', keywords: 'security 2fa أمان تحقق' },
+      // The one change log. /settings/history is a per-key drill-down of it,
+      // reachable from the settings pages, not a second entry here.
+      { href: '/audit', label: 'سجل التعديلات', icon: 'shield', keywords: 'audit تدقيق سجل تعديلات تغييرات' },
+      { href: '/health', label: 'صحة الخادم', icon: 'chart', keywords: 'health خادم حالة' },
     ],
   },
 ];
 
-export const ALL_NAV_ITEMS: NavItem[] = NAV.flatMap((group) => group.items);
+const childItems = (item: NavItem) =>
+  (item.children ?? []).map((child) => ({
+    href: child.href,
+    label: child.label,
+    icon: item.icon,
+    keywords: child.keywords,
+  }));
+
+/** Every page, children included: the search reads this list. */
+export const ALL_NAV_ITEMS: Array<NavItem & { parent?: string }> = [
+  PINNED,
+  ...NAV.flatMap((group) =>
+    group.items.flatMap((item) => [
+      item,
+      ...childItems(item).map((child) => ({ ...child, parent: item.label })),
+    ]),
+  ),
+];
 
 export const groupOf = (href: string): NavGroup | undefined =>
-  NAV.find((group) => group.items.some((item) => item.href === href));
+  NAV.find((group) =>
+    group.items.some((item) => item.href === href || item.children?.some((c) => c.href === href)),
+  );
 
+/**
+ * Which sidebar row is lit for a path.
+ *
+ * A few pages were merged into a workspace but kept their old routes, so the
+ * parent has to claim them: /vehicles and /service-art belong to /services,
+ * /levels to /pricing, and a sub-page lights its parent too.
+ */
 export const isActive = (pathname: string, href: string): boolean => {
   if (href === '/') return pathname === '/';
-  // Pages merged into a workspace keep their parent entry highlighted.
   if (href === '/services') {
     return ['/services', '/vehicles', '/service-art', '/vehicle-min-years'].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -130,5 +236,27 @@ export const isActive = (pathname: string, href: string): boolean => {
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );
   }
+  if (href === '/users') {
+    return ['/users', '/captains', '/documents', '/verifications'].some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
+  }
+  // /settings/history has no row of its own; it lights the settings row.
+  if (href === '/settings') {
+    return pathname === '/settings' || pathname.startsWith('/settings/');
+  }
+  // The monthly ledger is a child of the reports page.
+  if (href === '/reports') {
+    return pathname === '/reports' || pathname === '/finance';
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
+};
+
+/** The title the header shows on a phone, where the sidebar is behind a tap. */
+export const pageTitle = (pathname: string): { title: string; group: string } => {
+  const direct = ALL_NAV_ITEMS.find((item) => item.href === pathname);
+  if (direct) return { title: direct.label, group: groupOf(direct.href)?.title ?? '' };
+  const parent = NAV.flatMap((group) => group.items).find((item) => isActive(pathname, item.href));
+  if (parent) return { title: parent.label, group: groupOf(parent.href)?.title ?? '' };
+  return { title: 'لوحة التحكم', group: '' };
 };

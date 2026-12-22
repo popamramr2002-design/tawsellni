@@ -1,11 +1,15 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Utility classes for the Step 11 dashboard pages.
+ * Utilities for the pages that use them.
  *
- * `preflight` stays off on purpose: the dashboard shipped in Steps 1–10 as plain
- * CSS (`app/globals.css`) and resetting every element would restyle those pages
- * without anyone asking. Utilities still work, the old classes still work.
+ * Every colour is a CSS variable, so the palette in app/theme.css is the single
+ * source of truth for both the hand-written CSS and the utilities: a new
+ * direction changes theme.css and nothing else.
+ *
+ * `preflight` stays off on purpose: the panel shipped with plain CSS in
+ * app/globals.css and resetting every element would restyle those pages
+ * without anyone asking.
  */
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
@@ -13,22 +17,26 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Darb: terracotta primary, teal accent.
-        brand: '#C2410C',
-        brandDark: '#9B2F00',
-        navy: '#261814',
+        brand: 'var(--brand)',
+        brandDark: 'var(--primary-dark)',
+        navy: 'var(--navy)',
         page: 'var(--bg)',
         surface: 'var(--surface)',
         surface2: 'var(--surface-2)',
         line: 'var(--border)',
         ink: 'var(--text)',
         muted: 'var(--muted)',
-        ok: '#006A63',
-        warn: '#B45309',
+        ok: 'var(--accent)',
+        warn: 'var(--warning)',
         danger: 'var(--danger)',
       },
-      borderRadius: { xl2: '18px' },
-      boxShadow: { card: '0 10px 30px rgba(0, 0, 0, 0.35)' },
+      borderRadius: {
+        xl2: 'var(--r-lg)',
+      },
+      boxShadow: {
+        card: 'var(--elev-1)',
+        lift: 'var(--elev-2)',
+      },
     },
   },
   plugins: [],

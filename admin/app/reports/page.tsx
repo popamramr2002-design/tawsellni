@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   EmptyState,
@@ -176,10 +177,10 @@ export default function ReportsPage() {
   const serviceSlices: Slice[] = useMemo(() => {
     const totals = data?.serviceTotals ?? { rides: 0, shipping: 0, grocery: 0, school: 0 };
     return [
-      { label: 'مشاوير', value: Math.round(totals.rides), color: '#FF6B35' },
+      { label: 'مشاوير', value: Math.round(totals.rides), color: 'var(--brand)' },
       { label: 'شحن', value: Math.round(totals.shipping), color: '#2D9CDB' },
-      { label: 'طازة', value: Math.round(totals.grocery), color: '#20C08B' },
-      { label: 'مدارس', value: Math.round(totals.school), color: '#F5A524' },
+      { label: 'طازة', value: Math.round(totals.grocery), color: 'var(--accent)' },
+      { label: 'مدارس', value: Math.round(totals.school), color: 'var(--warning)' },
     ];
   }, [data]);
 
@@ -220,12 +221,17 @@ export default function ReportsPage() {
   return (
     <>
       <PageHeader
-        title="تقارير المنصة"
-        subtitle="الإيرادات والخدمات وأفضل الكباتن وساعات الذروة. كل الأرقام محسوبة من الجداول الفعلية للفترة المحددة."
+        title="التقارير"
+        subtitle="الإيرادات والخدمات وأفضل الكباتن وساعات الذروة لكل الخدمات، مع تصدير CSV. لملخّص شهر واحد ورحلاته، افتح «ملخص الشهر»."
         actions={
-          <button type="button" className={ghostCls} onClick={reload}>
-            تحديث
-          </button>
+          <>
+            <Link href="/finance" className={ghostCls}>
+              ملخص الشهر
+            </Link>
+            <button type="button" className={ghostCls} onClick={reload}>
+              تحديث
+            </button>
+          </>
         }
       />
 

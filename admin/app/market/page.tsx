@@ -273,7 +273,7 @@ export default function MarketPage() {
                               width: 34,
                               height: 34,
                               borderRadius: 8,
-                              background: '#e4eff6',
+                              background: 'var(--border)',
                               display: 'inline-block',
                             }}
                           />

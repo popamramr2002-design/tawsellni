@@ -183,7 +183,7 @@ export default function VehiclesPage() {
                     <tr key={vehicle.key} className="border-b border-line/60">
                       <td className={tdCls}>
                         <div className="flex items-center gap-2">
-                          <span className="grid h-10 w-14 place-items-center overflow-hidden rounded-lg border border-line bg-[#0d1626] text-lg">
+                          <span className="grid h-10 w-14 place-items-center overflow-hidden rounded-lg border border-line bg-[var(--surface-2)] text-lg">
                             {vehicle.image ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={vehicle.image} alt={vehicle.name} className="h-full w-full object-cover" />

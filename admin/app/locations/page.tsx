@@ -340,7 +340,7 @@ export default function LocationsPage() {
         <div
           className={cx(
             'mb-4 rounded-xl border px-4 py-3 text-sm',
-            unlinkedCount > 0 ? 'border-warn/40 bg-warn/10 text-[#ffcf7a]' : 'border-ok/40 bg-ok/10 text-[#6ee7c0]',
+            unlinkedCount > 0 ? 'border-warn/40 bg-warn/10 text-[#ffcf7a]' : 'border-ok/40 bg-ok/10 text-[var(--accent)]',
           )}
         >
           {unlinkedCount > 0

@@ -179,7 +179,7 @@ export default function NewsPage() {
         ) : (
           <div style={{ display: 'grid', gap: 12 }}>
             {posts.map((post) => (
-              <div key={post.id} style={{ border: '1px solid var(--line, #e5e7eb)', borderRadius: 10, padding: 12 }}>
+              <div key={post.id} style={{ border: '1px solid var(--line, var(--border))', borderRadius: 10, padding: 12 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <strong>{post.title}</strong>
                   <Badge tone={post.published ? 'ok' : 'warn'}>
@@ -190,7 +190,7 @@ export default function NewsPage() {
                     {date(post.created_at)}
                   </span>
                 </div>
-                <p style={{ fontSize: 13, color: '#475569', whiteSpace: 'pre-wrap' }}>{post.body}</p>
+                <p style={{ fontSize: 13, color: 'var(--muted)', whiteSpace: 'pre-wrap' }}>{post.body}</p>
                 {post.image_url ? (
                   <a href={post.image_url} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>
                     صورة المنشور
@@ -211,7 +211,7 @@ export default function NewsPage() {
                   </button>
                 </div>
                 {comments[post.id] ? (
-                  <div style={{ marginTop: 10, background: '#f8fafc', borderRadius: 8, padding: 10 }}>
+                  <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 8, padding: 10 }}>
                     {comments[post.id].length === 0 ? (
                       <div style={{ fontSize: 12, color: 'var(--muted)' }}>لا توجد تعليقات.</div>
                     ) : (

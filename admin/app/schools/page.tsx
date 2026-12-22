@@ -270,7 +270,7 @@ export default function SchoolsPage() {
                       <tr key={school.id} className="border-b border-line/60">
                         <td className={tdCls}>
                           <div className="flex items-center gap-2">
-                            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-lg border border-line bg-[#0d1626]">
+                            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-lg border border-line bg-[var(--surface-2)]">
                               {school.logo_url ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={school.logo_url} alt={school.name} className="h-full w-full object-cover" />
@@ -303,7 +303,7 @@ export default function SchoolsPage() {
                             onClick={() => void toggleActive(school)}
                             className={cx(
                               'h-5 w-9 rounded-full border transition',
-                              school.active ? 'border-ok bg-ok/70' : 'border-line bg-[#0d1626]',
+                              school.active ? 'border-ok bg-ok/70' : 'border-line bg-[var(--surface-2)]',
                             )}
                           >
                             <span

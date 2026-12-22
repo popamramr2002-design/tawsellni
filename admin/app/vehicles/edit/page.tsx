@@ -465,7 +465,7 @@ function VehicleEditScreen() {
         <aside className="flex flex-col gap-3">
           <Panel title="معاينة">
             <div className="overflow-hidden rounded-xl border border-line bg-surface2">
-              <div className="grid h-28 place-items-center bg-[#0d1626] text-3xl">
+              <div className="grid h-28 place-items-center bg-[var(--surface-2)] text-3xl">
                 {values.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={values.image} alt={values.name || 'مركبة'} className="h-full w-full object-cover" />

@@ -202,7 +202,7 @@ export default function VehicleReviewPage() {
                       {vehicle.is_active ? <Badge tone="ok">نشطة للعمل</Badge> : null}
                     </div>
                     {vehicle.reject_reason ? (
-                      <div style={{ fontSize: 12, color: 'var(--danger, #b42318)', marginTop: 6 }}>
+                      <div style={{ fontSize: 12, color: 'var(--danger, var(--danger))', marginTop: 6 }}>
                         سبب الرفض: {vehicle.reject_reason}
                       </div>
                     ) : null}

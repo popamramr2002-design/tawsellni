@@ -1,8 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
+import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable } from '@/components/kit';
+import { Notice } from '@/components/ui';
 
 type SettingRow = {
   key: string;
@@ -354,231 +357,275 @@ export default function AppSettingsPage() {
       .limit(20);
     setHistory((data ?? []) as HistoryRow[]);
   };
+  if (loading) {
+    return (
+      <>
+        <PageHeader
+          title="إعدادات الواجهة"
+          subtitle="كل قيمة يقرأها التطبيق: العمولة، التسعير، الإلغاء، المحفظة، التوزيع."
+        />
+        <Panel>
+          <SkeletonTable rows={6} cols={3} />
+        </Panel>
+      </>
+    );
+  }
 
-  if (loading) return <p style={{ padding: 24 }}>جارٍ تحميل الإعدادات…</p>;
-  if (error) return <p style={{ padding: 24, color: '#E5484D' }}>{error}</p>;
+  if (error) {
+    return (
+      <>
+        <PageHeader title="إعدادات الواجهة" subtitle="كل قيمة يقرأها التطبيق من جدول الإعدادات." />
+        <Panel>
+          <ErrorState message={error} onRetry={() => window.location.reload()} />
+        </Panel>
+      </>
+    );
+  }
 
   const activeLabel = CATEGORIES.find((c) => c.key === activeSection)?.label ?? activeSection;
 
   return (
-    <div className="settings-layout" style={{ display: 'flex', minHeight: '100vh', direction: 'rtl' }}>
-      <style>{`
-        @media (max-width: 900px) {
-          .settings-layout { flex-direction: column; }
-          .settings-sidebar { position: static !important; width: 100% !important; height: auto !important; border-left: none !important; border-bottom: 1px solid #E5E0D8; }
-          .settings-main { margin-right: 0 !important; max-width: 100% !important; }
+    <>
+      <PageHeader
+        title="إعدادات الواجهة"
+        subtitle="التعديل هنا يطبّق على كل طلب جديد من دلوقتي. كل تغيير بيتسجّل باسمك في سجل التغييرات."
+        actions={
+          <>
+            <Link href="/settings" className="btn btn-ghost">
+              إعدادات التطبيق
+            </Link>
+            <Link href="/settings/history" className="btn btn-ghost">
+              سجل التغييرات
+            </Link>
+            <button
+              type="button"
+              onClick={saveAll}
+              disabled={changedKeys.length === 0 || hasErrors || busy}
+            >
+              {busy
+                ? 'جارٍ الحفظ…'
+                : changedKeys.length > 0
+                  ? `حفظ ${changedKeys.length} تغييرات`
+                  : 'حفظ التعديلات'}
+            </button>
+          </>
         }
-        @media (max-width: 640px) {
-          .settings-row { flex-direction: column !important; }
-          .settings-row > div { min-width: 0 !important; }
+        meta={
+          changedKeys.length > 0 ? (
+            <Badge tone="warn">{changedKeys.length} تغييرات مش محفوظة</Badge>
+          ) : (
+            <Badge tone="neutral">
+              {displayRows.length} إعداد في قسم «{activeLabel}»
+            </Badge>
+          )
         }
-      `}</style>
-      {/* Sidebar */}
-      <aside className="settings-sidebar" style={{
-        width: 260, position: 'fixed', top: 0, right: 0, bottom: 0,
-        background: '#F7F5F2', borderLeft: '1px solid #E5E0D8',
-        padding: 16, overflowY: 'auto', zIndex: 10,
-      }}>
-        <h2 style={{ fontSize: 16, margin: '0 0 12px' }}>الأقسام</h2>
-        <input
-          type="search"
-          placeholder="بحث..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid #D9D3C8', marginBottom: 12, fontSize: 13 }}
-        />
-        <nav style={{ display: 'grid', gap: 4 }}>
-          {CATEGORIES.map((c) => {
-            const count = (grouped[c.key] ?? []).length;
-            if (count === 0) return null;
-            const active = c.key === activeSection;
-            return (
-              <button
-                key={c.key}
-                onClick={() => setSection(c.key)}
-                style={{
-                  textAlign: 'right', padding: '8px 10px', borderRadius: 8, border: 'none',
-                  background: active ? '#E8DFD3' : 'transparent',
-                  color: active ? '#7A3B1E' : '#333',
-                  fontWeight: active ? 700 : 500, cursor: 'pointer', fontSize: 13,
-                  display: 'flex', justifyContent: 'space-between',
-                }}
-              >
-                <span>{c.label}</span>
-                <span style={{ fontSize: 11, color: '#888' }}>{count}</span>
-              </button>
-            );
-          })}
-        </nav>
-        <div style={{ marginTop: 16, borderTop: '1px solid #E5E0D8', paddingTop: 12 }}>
-          <a href="/settings/history" style={{ color: '#7A3B1E', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
-            سجل التغييرات
-          </a>
-        </div>
-      </aside>
+      />
 
-      {/* Content */}
-      <main className="settings-main" style={{ marginRight: 260, flex: 1, padding: 24, maxWidth: 900 }}>
-        <h1 style={{ fontSize: 20, margin: '0 0 4px' }}>الإعدادات</h1>
-        <h2 style={{ fontSize: 16, margin: '0 0 16px', color: '#555' }}>{activeLabel}</h2>
+      {message ? <Notice tone="ok">{message}</Notice> : null}
 
-        {message ? <p style={{ color: '#20C08B', marginBottom: 12 }}>{message}</p> : null}
+      <div className="settings-layout">
+        <aside className="settings-sidebar" aria-label="أقسام الإعدادات">
+          <input
+            type="search"
+            placeholder="ابحث في الإعدادات…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="بحث في الإعدادات"
+            style={{ marginBottom: 6 }}
+          />
+          <nav style={{ display: 'grid', gap: 2 }}>
+            {CATEGORIES.map((c) => {
+              const count = (grouped[c.key] ?? []).length;
+              if (count === 0) return null;
+              const active = c.key === activeSection;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => setSection(c.key)}
+                  className={`nav-link${active ? ' active' : ''}`}
+                  aria-current={active ? 'true' : undefined}
+                >
+                  <span className="nav-text">{c.label}</span>
+                  <span className="nav-badge quiet">{count}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
 
-        {/* Save bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-          <button
-            onClick={saveAll}
-            disabled={changedKeys.length === 0 || hasErrors || busy}
-            style={{ padding: '8px 16px', borderRadius: 8, border: 'none', background: '#7A3B1E', color: '#fff', fontWeight: 600, cursor: 'pointer', opacity: (changedKeys.length === 0 || hasErrors) ? 0.5 : 1 }}
-          >
-            حفظ التعديلات
-          </button>
-          {changedKeys.length > 0 ? (
-            <span style={{ fontSize: 12, color: '#888' }}>فيه {changedKeys.length} تغييرات مش محفوظة</span>
-          ) : null}
-        </div>
-
-        <div style={{ display: 'grid', gap: 12 }}>
-          {displayRows.map((row) => {
-            const draft = getDraft(row);
-            const err = errors[row.key];
-            const modified = isModified(row);
-            const changed = changedKeys.includes(row.key);
-            const vt = row.value_type;
-            const unit = unitOf(vt, row.key);
-            return (
-              <div key={row.key} style={{ background: '#fff', borderRadius: 12, padding: 16, border: '1px solid #E5E0D8' }}>
-                <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1, minWidth: 200 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 14, fontWeight: 600 }}>{row.label_ar ?? row.key}</span>
-                      {modified ? (
-                        <span style={{ fontSize: 10, background: '#FDECEA', color: '#C0392B', padding: '2px 6px', borderRadius: 4 }}>معدّل</span>
-                      ) : null}
-                      {modified ? (
-                        <button
-                          onClick={() => revertToDefault(row.key)}
-                          style={{ fontSize: 11, color: '#7A3B1E', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
-                        >
-                          رجوع للافتراضي
-                        </button>
-                      ) : null}
+        <div className="settings-main">
+          {displayRows.length === 0 ? (
+            <Panel>
+              <EmptyState
+                icon="🔎"
+                title="مفيش إعدادات في القسم ده"
+                message="جرّب قسم تاني، أو امسح كلمة البحث فوق."
+              />
+            </Panel>
+          ) : (
+            displayRows.map((row) => {
+              const draft = getDraft(row);
+              const err = errors[row.key];
+              const modified = isModified(row);
+              const changed = changedKeys.includes(row.key);
+              const vt = row.value_type;
+              const unit = unitOf(vt, row.key);
+              return (
+                <section className="card setting-card" key={row.key}>
+                  <div className="setting-row">
+                    <div className="setting-label">
+                      <div className="setting-title">
+                        <strong>{row.label_ar ?? row.key}</strong>
+                        {modified ? <Badge tone="warn">معدّل</Badge> : null}
+                        {modified ? (
+                          <button
+                            type="button"
+                            className="btn btn-quiet btn-sm"
+                            onClick={() => void revertToDefault(row.key)}
+                          >
+                            رجوع للافتراضي
+                          </button>
+                        ) : null}
+                      </div>
+                      {row.description_ar ? <p className="setting-desc">{row.description_ar}</p> : null}
+                      <code className="setting-key">{row.key}</code>
                     </div>
-                    {row.description_ar ? (
-                      <div style={{ fontSize: 12, color: '#64798b', marginTop: 2 }}>{row.description_ar}</div>
-                    ) : null}
-                  </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, minWidth: 160 }}>
-                    {vt === 'boolean' ? (
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                        <input
-                          type="checkbox"
-                          checked={draft === 'true'}
-                          onChange={(e) => setDraft(row.key, e.target.checked ? 'true' : 'false')}
-                        />
-                        {draft === 'true' ? 'مفعّل' : 'معطّل'}
-                      </label>
-                    ) : vt === 'json' ? (
-                      <textarea
-                        value={draft}
-                        onChange={(e) => setDraft(row.key, e.target.value)}
-                        style={{ width: 220, minHeight: 60, padding: 6, borderRadius: 6, border: err ? '1px solid #E5484D' : '1px solid #D9D3C8', fontSize: 12, fontFamily: 'monospace' }}
-                        dir="ltr"
-                      />
-                    ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <input
-                          type="text"
+                    <div className="setting-control">
+                      {vt === 'boolean' ? (
+                        <label className="setting-bool">
+                          <input
+                            type="checkbox"
+                            checked={draft === 'true'}
+                            onChange={(e) => setDraft(row.key, e.target.checked ? 'true' : 'false')}
+                          />
+                          {draft === 'true' ? 'مفعّل' : 'معطّل'}
+                        </label>
+                      ) : vt === 'json' ? (
+                        <textarea
                           value={draft}
                           onChange={(e) => setDraft(row.key, e.target.value)}
-                          style={{
-                            width: 120, padding: 6, borderRadius: 6, fontSize: 13,
-                            border: err ? '1px solid #E5484D' : '1px solid #D9D3C8',
-                            textAlign: 'left',
-                          }}
                           dir="ltr"
+                          style={{ minHeight: 72, fontFamily: 'monospace' }}
                         />
-                        {unit ? <span style={{ fontSize: 12, color: '#555' }}>{unit}</span> : null}
-                      </div>
-                    )}
-                    {err ? <span style={{ fontSize: 11, color: '#E5484D' }}>{err}</span> : null}
-                    {!err && (row.min_value != null || row.max_value != null) ? (
-                      <span style={{ fontSize: 11, color: '#888' }}>
-                        من {row.min_value ?? '—'} إلى {row.max_value ?? '—'} {unit}
-                      </span>
-                    ) : null}
+                      ) : (
+                        <div className="setting-number">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={draft}
+                            onChange={(e) => setDraft(row.key, e.target.value)}
+                            dir="ltr"
+                            style={err ? { borderColor: 'var(--danger)' } : undefined}
+                          />
+                          {unit ? <span>{unit}</span> : null}
+                        </div>
+                      )}
+                      {err ? <span className="setting-error">{err}</span> : null}
+                      {!err && (row.min_value != null || row.max_value != null) ? (
+                        <span className="setting-range">
+                          من {row.min_value ?? '—'} إلى {row.max_value ?? '—'} {unit}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
 
-                <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
-                  <button
-                    onClick={() => requestSave(row)}
-                    disabled={!changed || !!err || busy}
-                    style={{ fontSize: 12, padding: '4px 10px', borderRadius: 6, border: '1px solid #7A3B1E', background: '#fff', color: '#7A3B1E', cursor: 'pointer', opacity: (!changed || !!err) ? 0.4 : 1 }}
-                  >
-                    حفظ
-                  </button>
-                  <button
-                    onClick={() => void loadHistory(row.key)}
-                    style={{ fontSize: 12, padding: '4px 10px', borderRadius: 6, border: '1px solid #D9D3C8', background: '#fff', color: '#555', cursor: 'pointer' }}
-                  >
-                    سجل
-                  </button>
-                </div>
-
-                {historyKey === row.key ? (
-                  <div style={{ marginTop: 12, borderTop: '1px solid #eee', paddingTop: 8 }}>
-                    {history.length === 0 ? <p style={{ fontSize: 12 }}>لا توجد تغييرات.</p> : (
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
-                        <thead>
-                          <tr>
-                            <th style={{ textAlign: 'right', padding: 4 }}>الوقت</th>
-                            <th style={{ textAlign: 'right', padding: 4 }}>قديم</th>
-                            <th style={{ textAlign: 'right', padding: 4 }}>جديد</th>
-                            <th style={{ textAlign: 'right', padding: 4 }}>إجراء</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {history.map((h) => (
-                            <tr key={h.id} style={{ borderTop: '1px solid #eee' }}>
-                              <td style={{ padding: 4 }}>{new Date(h.changed_at).toLocaleString('ar-EG')}</td>
-                              <td style={{ padding: 4 }}><code>{fmt(h.old_value, row.value_type)}</code></td>
-                              <td style={{ padding: 4 }}><code>{fmt(h.new_value, row.value_type)}</code></td>
-                              <td style={{ padding: 4 }}>
-                                {h.old_value != null ? (
-                                  <button onClick={() => void revertHistory(row.key, h.id)} disabled={busy} style={{ fontSize: 11 }}>رجوع</button>
-                                ) : null}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
+                  <div className="setting-actions">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => requestSave(row)}
+                      disabled={!changed || !!err || busy}
+                    >
+                      حفظ
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-quiet btn-sm"
+                      onClick={() => void loadHistory(row.key)}
+                    >
+                      سجل التغييرات
+                    </button>
                   </div>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </main>
 
-      {/* Confirm modal */}
-      {confirmKey ? (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: 24, maxWidth: 420, width: '90%', direction: 'rtl' }}>
-            <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>تأكيد التغيير</h3>
-            <p style={{ fontSize: 14, lineHeight: 1.6 }}>
-              ستغيّر «{rowByKey.get(confirmKey)?.label_ar ?? confirmKey}» من {fmt(confirmOld, rowByKey.get(confirmKey)?.value_type ?? "")} إلى {fmt(confirmNew, rowByKey.get(confirmKey)?.value_type ?? "")}.
-              {' '}ده هيأثر على كل طلب جديد من دلوقتي.
-            </p>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-              <button onClick={() => setConfirmKey(null)} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #D9D3C8', background: '#fff', cursor: 'pointer' }}>إلغاء</button>
-              <button onClick={() => void doSave()} disabled={busy} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: '#7A3B1E', color: '#fff', cursor: 'pointer' }}>تأكيد</button>
-            </div>
-          </div>
+                  {historyKey === row.key ? (
+                    <div className="setting-history">
+                      {history.length === 0 ? (
+                        <p className="setting-range">لا توجد تغييرات على هذا الإعداد.</p>
+                      ) : (
+                        <div className="table-wrap">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>الوقت</th>
+                                <th>قديم</th>
+                                <th>جديد</th>
+                                <th>إجراء</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {history.map((h) => (
+                                <tr key={h.id}>
+                                  <td data-label="الوقت">{new Date(h.changed_at).toLocaleString('ar-EG')}</td>
+                                  <td data-label="قديم">
+                                    <code>{fmt(h.old_value, row.value_type)}</code>
+                                  </td>
+                                  <td data-label="جديد">
+                                    <code>{fmt(h.new_value, row.value_type)}</code>
+                                  </td>
+                                  <td data-label="إجراء">
+                                    {h.old_value != null ? (
+                                      <button
+                                        type="button"
+                                        className="btn btn-ghost btn-sm"
+                                        onClick={() => void revertHistory(row.key, h.id)}
+                                        disabled={busy}
+                                      >
+                                        رجوع
+                                      </button>
+                                    ) : (
+                                      <span style={{ color: 'var(--muted)' }}>—</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                </section>
+              );
+            })
+          )}
         </div>
-      ) : null}
-    </div>
+      </div>
+
+      <Modal
+        open={!!confirmKey}
+        title="تأكيد التغيير"
+        onClose={() => setConfirmKey(null)}
+        width="max-w-md"
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmKey(null)}>
+              إلغاء
+            </button>
+            <button type="button" onClick={() => void doSave()} disabled={busy}>
+              {busy ? 'جارٍ الحفظ…' : 'تأكيد'}
+            </button>
+          </>
+        }
+      >
+        <p style={{ margin: 0, fontSize: 'var(--fs-sm)', lineHeight: 1.7 }}>
+          ستغيّر «{rowByKey.get(confirmKey ?? '')?.label_ar ?? confirmKey}» من{' '}
+          {fmt(confirmOld, rowByKey.get(confirmKey ?? '')?.value_type ?? '')} إلى{' '}
+          {fmt(confirmNew, rowByKey.get(confirmKey ?? '')?.value_type ?? '')}. ده هيأثر على كل طلب جديد
+          من دلوقتي.
+        </p>
+      </Modal>
+    </>
   );
 }

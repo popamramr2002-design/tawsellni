@@ -75,7 +75,7 @@ export function ImageField({
       <div className="flex flex-wrap items-start gap-3">
         <div
           className={cx(
-            'relative overflow-hidden rounded-xl border border-dashed border-line bg-[#0d1626]',
+            'relative overflow-hidden rounded-xl border border-dashed border-line bg-[var(--surface-2)]',
             square ? 'h-24 w-24' : 'h-24 w-40',
           )}
         >

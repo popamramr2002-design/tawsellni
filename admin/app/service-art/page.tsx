@@ -294,7 +294,7 @@ export default function ServiceArtPage() {
                         </div>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontWeight: 700 }}>{entry.label}</div>
-                          <div style={{ color: '#64798b', fontSize: 11, direction: 'ltr', textAlign: 'right' }}>
+                          <div style={{ color: 'var(--muted)', fontSize: 11, direction: 'ltr', textAlign: 'right' }}>
                             {entry.key}
                           </div>
                         </div>
@@ -348,7 +348,7 @@ export default function ServiceArtPage() {
                             </option>
                           ))}
                         </select>
-                        <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                        <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                           الأيقونة تُستخدم فقط عندما لا توجد صورة.
                         </div>
                       </div>

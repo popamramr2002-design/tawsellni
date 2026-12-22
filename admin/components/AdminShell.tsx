@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getSupabase, isConfigured } from '@/lib/supabase';
-import { ALL_NAV_ITEMS, NAV, isActive } from '@/lib/nav';
+import { ALL_NAV_ITEMS, NAV, PINNED, isActive, pageTitle, type NavBadge } from '@/lib/nav';
 import { Icon } from '@/components/icons';
 import { loadAdminNotifications, readNotificationIds } from '@/lib/admin-notifications';
 
@@ -27,10 +27,11 @@ const STORAGE = {
 };
 
 /**
- * The dashboard frame: a collapsible sidebar, a top bar (search, alerts, system
- * state, theme, direction, profile) and the page area.
+ * The frame: a drawer that is the primary navigation on a phone, a top bar
+ * that always says where he is and what is waiting, and one place for the
+ * codes page because that is the page he opens all day.
  *
- * The auth gate below is unchanged from Step 11 — role check, then the 0047
+ * The auth gate is unchanged from Step 11 — role check, then the 0047
  * second-factor window — because it is the only thing standing between a
  * signed-in captain and the admin tables.
  */
@@ -56,6 +57,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [openMenu, setOpenMenu] = useState<'alerts' | 'profile' | null>(null);
   const [adminEmail, setAdminEmail] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
 
   // ---- auth ---------------------------------------------------------------
   useEffect(() => {
@@ -129,6 +131,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     window.localStorage.setItem(STORAGE.theme, theme);
+    // The status bar in the installed app follows the palette, so theme.css
+    // stays the only file that names a colour.
+    const brand = getComputedStyle(document.documentElement).getPropertyValue('--brand').trim();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (brand && meta) meta.setAttribute('content', brand);
   }, [theme]);
 
   useEffect(() => {
@@ -144,7 +151,25 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setMobileOpen(false);
     setOpenMenu(null);
+    setQuery('');
   }, [pathname]);
+
+  // The drawer covers the page on a phone: lock the page behind it, and let
+  // Escape close it the way every other Android sheet does.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    drawerRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [mobileOpen]);
 
   // ---- live header data ---------------------------------------------------
   useEffect(() => {
@@ -195,6 +220,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        if (window.innerWidth <= 980) {
+          setMobileOpen(true);
+          return;
+        }
         searchRef.current?.focus();
       }
     };
@@ -202,7 +231,28 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const badgeCount = useCallback(
+    (key?: NavBadge): number => {
+      switch (key) {
+        case 'codes':
+          return alerts.otp;
+        case 'payments':
+          return alerts.topups + alerts.withdrawals;
+        case 'complaints':
+          return alerts.complaints;
+        case 'docs':
+          return alerts.docs;
+        case 'notifications':
+          return notificationCount;
+        default:
+          return 0;
+      }
+    },
+    [alerts, notificationCount],
+  );
+
   const alertCount = alerts.complaints + alerts.docs + alerts.topups + alerts.withdrawals + alerts.otp;
+  const here = useMemo(() => pageTitle(pathname), [pathname]);
 
   const searchHits = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -274,7 +324,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return (
       <div className="login-wrap">
         <div className="login-card">
-          <div className="brand" style={{ color: 'var(--text)', padding: '0 0 10px' }}>
+          <div className="brand">
             <span className="logo">🔐</span> التحقق بخطوتين
           </div>
           <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>
@@ -317,7 +367,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return (
       <div className="login-wrap">
         <div className="login-card">
-          <div className="brand" style={{ color: 'var(--text)', padding: '0 0 10px' }}>
+          <div className="brand">
             <span className="logo">🛵</span> عمهم إدارة
           </div>
           {gate === 'forbidden' ? (
@@ -378,13 +428,35 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     window.location.reload();
   };
 
+  const renderBadge = (key?: NavBadge, quiet = false) => {
+    const count = badgeCount(key);
+    if (!key || count <= 0) return null;
+    return (
+      <span className={`nav-badge${quiet ? ' quiet' : ''}${key === 'codes' ? ' urgent' : ''}`}>{count}</span>
+    );
+  };
+
   return (
     <div className="shell" data-collapsed={collapsed}>
-      {mobileOpen ? <button className="shell-scrim" aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} /> : null}
+      {mobileOpen ? (
+        <button
+          className="shell-scrim"
+          aria-label="إغلاق القائمة"
+          onClick={() => setMobileOpen(false)}
+        />
+      ) : null}
 
-      <aside className="sidebar" data-open={mobileOpen}>
+      <aside
+        className="sidebar"
+        data-open={mobileOpen}
+        ref={drawerRef}
+        tabIndex={-1}
+        aria-label="قائمة الصفحات"
+      >
         <div className="sidebar-brand">
-          <span className="logo">🛵</span>
+          <Link href="/" className="logo" aria-label="لوحة المعلومات">
+            🛵
+          </Link>
           {collapsed ? null : (
             <span className="sidebar-brand-text">
               عمهم
@@ -402,33 +474,111 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="sidebar-nav">
+          {/* The page he opens many times a day, above the groups. */}
+          <Link
+            href={PINNED.href}
+            className={`nav-pin${isActive(pathname, PINNED.href) ? ' active' : ''}`}
+            title={collapsed ? PINNED.label : undefined}
+          >
+            <span className="nav-pin-icon">
+              <Icon name={PINNED.icon} size={17} />
+            </span>
+            {collapsed ? null : (
+              <span className="nav-pin-text">
+                أكواد الدخول
+                <small>طلبات الدخول المستنية منك</small>
+              </span>
+            )}
+            {renderBadge(PINNED.badge)}
+          </Link>
+
           {NAV.map((group) => (
             <div key={group.id} className="nav-section">
               {collapsed ? <div className="nav-divider" /> : <div className="nav-group">{group.title}</div>}
-              {group.items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  title={collapsed ? item.label : undefined}
-                  className={`nav-link${isActive(pathname, item.href) ? ' active' : ''}`}
-                >
-                  <span className="nav-icon">
-                    <Icon name={item.icon} size={17} />
-                  </span>
-                  {collapsed ? null : <span className="nav-text">{item.label}</span>}
-                  {item.href === '/notifications' && notificationCount > 0 ? (
-                    <span className="badge-dot">{notificationCount}</span>
-                  ) : null}
-                  {item.href === '/otp' && alerts.otp > 0 ? (
-                    <span className="badge-dot">{alerts.otp}</span>
-                  ) : null}
-                </Link>
-              ))}
+              {group.items.map((item) => {
+                const active = isActive(pathname, item.href);
+                const showChildren = !collapsed && item.children?.length && active;
+                return (
+                  <div key={item.href}>
+                    <Link
+                      href={item.href}
+                      title={collapsed ? item.label : undefined}
+                      aria-current={active ? 'page' : undefined}
+                      className={`nav-link${active ? ' active' : ''}`}
+                    >
+                      <span className="nav-icon">
+                        <Icon name={item.icon} size={17} />
+                      </span>
+                      {collapsed ? null : <span className="nav-text">{item.label}</span>}
+                      {renderBadge(item.badge)}
+                    </Link>
+                    {showChildren
+                      ? item.children?.map((child) => (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            className={`nav-link nav-child${
+                              pathname === child.href ? ' active' : ''
+                            }`}
+                          >
+                            <span className="nav-icon" aria-hidden>
+                              <span className="nav-child-dot" />
+                            </span>
+                            <span className="nav-text">{child.label}</span>
+                          </Link>
+                        ))
+                      : null}
+                  </div>
+                );
+              })}
             </div>
           ))}
         </nav>
 
         <div className="sidebar-foot">
+          {collapsed ? null : (
+            <div className="sidebar-search">
+              <div className="searchbox">
+                <Icon name="search" size={15} />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="ابحث عن صفحة…"
+                  aria-label="بحث في الصفحات"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && searchHits[0]) {
+                      router.push(searchHits[0].href);
+                      setQuery('');
+                    }
+                    if (event.key === 'Escape') setQuery('');
+                  }}
+                />
+              </div>
+              {searchHits.length > 0 ? (
+                <ul className="search-results">
+                  {searchHits.map((hit) => (
+                    <li key={hit.href}>
+                      <Link href={hit.href} onClick={() => setQuery('')}>
+                        <Icon name={hit.icon} size={15} />
+                        <span>{hit.label}</span>
+                        <code>{hit.href}</code>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
+          <button
+            type="button"
+            className="drawer-theme"
+            data-on={theme === 'dark'}
+            aria-pressed={theme === 'dark'}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            <span>{theme === 'dark' ? 'الوضع الليلي' : 'الوضع النهاري'}</span>
+            <span className="switch" aria-hidden />
+          </button>
           <button className="ghost sidebar-signout" onClick={signOut} title="تسجيل الخروج">
             <Icon name="logout" size={16} />
             {collapsed ? null : <span>تسجيل الخروج</span>}
@@ -442,12 +592,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             type="button"
             className="icon-btn topbar-burger"
             aria-label="القائمة"
+            aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((open) => !open)}
           >
-            <Icon name="panel" size={18} />
+            <Icon name="panel" size={19} />
           </button>
 
-          <div className="searchbox">
+          <span className="topbar-title">
+            <strong>{here.title}</strong>
+            {here.group ? <small>{here.group}</small> : null}
+          </span>
+
+          <div className="searchbox topbar-search">
             <Icon name="search" size={16} />
             <input
               ref={searchRef}
@@ -488,11 +644,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="topbar-actions">
+            {/* The codes page is one tap from every screen. */}
+            <Link href={PINNED.href} className="icon-btn codes" aria-label="أكواد الدخول المستنية">
+              <Icon name="message" size={17} />
+              <span className="codes-label">أكواد</span>
+              {alerts.otp > 0 ? <span className="badge-dot">{alerts.otp}</span> : null}
+            </Link>
+
             <div className="menu-wrap">
               <button
                 type="button"
                 className="icon-btn"
-                aria-label="الإشعارات"
+                aria-label="الإشعارات والتنبيهات"
                 aria-expanded={openMenu === 'alerts'}
                 onClick={() => setOpenMenu(openMenu === 'alerts' ? null : 'alerts')}
               >
@@ -506,12 +669,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                     { label: 'أكواد دخول مستنية الإرسال', value: alerts.otp, href: '/otp' },
                     { label: 'مدفوعات بانتظار المراجعة', value: alerts.topups, href: '/payments' },
                     { label: 'سحوبات بانتظار التحويل', value: alerts.withdrawals, href: '/payments' },
-                    { label: 'وثائق كباتن', value: alerts.docs, href: '/documents' },
+                    { label: 'وثائق كباتن', value: alerts.docs, href: '/users' },
                     { label: 'شكاوى مفتوحة', value: alerts.complaints, href: '/complaints' },
                   ].map((row) => (
                     <Link key={row.label} href={row.href} className="menu-row">
                       <span>{row.label}</span>
-                      <strong>{row.value}</strong>
+                      <strong style={{ color: row.value > 0 ? 'var(--danger)' : 'var(--muted)' }}>
+                        {row.value}
+                      </strong>
                     </Link>
                   ))}
                 </div>
@@ -541,6 +706,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 type="button"
                 className="profile-btn"
                 aria-expanded={openMenu === 'profile'}
+                aria-label="حسابي"
                 onClick={() => setOpenMenu(openMenu === 'profile' ? null : 'profile')}
               >
                 <span className="avatar">{(adminEmail[0] ?? 'A').toUpperCase()}</span>

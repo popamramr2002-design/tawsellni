@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import { Badge, Empty, Notice, PageHead, Stat, date, money } from '@/components/ui';
+import { Badge, Empty, Loading, Notice, PageHead, Stat, date, money } from '@/components/ui';
 
 type UserRef = { name: string | null; phone: string | null } | null;
 
@@ -197,6 +197,16 @@ export default function PaymentsPage() {
       <PageHead
         title="مدفوعات المحفظة"
         subtitle="مراجعة تحويلات فودافون كاش واتصالات كاش: صورة الإيصال أولًا، ثم اعتماد يضيف الرصيد أو خصم يخصم السحب."
+        actions={
+          <button type="button" className="btn btn-ghost" onClick={() => void load()} disabled={loading}>
+            {loading ? 'جارٍ التحديث…' : 'تحديث القائمة'}
+          </button>
+        }
+        meta={
+          <Badge tone={pending.topups.length + pending.withdrawals.length > 0 ? 'warn' : 'neutral'}>
+            {pending.topups.length + pending.withdrawals.length} طلب مستني قرارك
+          </Badge>
+        }
       />
       {message ? (
         <Notice tone={message.tone === 'ok' ? 'ok' : 'error'}>{message.text}</Notice>
@@ -245,9 +255,11 @@ export default function PaymentsPage() {
 
       {tab === 'topups' ? (
         loading ? (
-          <Empty>جارٍ التحميل…</Empty>
+          <Loading rows={3} cols={3} />
         ) : topUps.length === 0 ? (
-          <Empty>لا توجد طلبات إيداع بهذه الحالة.</Empty>
+          <Empty title="لا توجد طلبات إيداع بهذه الحالة" icon="💳">
+            جرّب تغيير الحالة من «قيد المراجعة» إلى «الكل».
+          </Empty>
         ) : (
           <div style={{ display: 'grid', gap: 12 }}>
             {topUps.map((row) => (
@@ -302,9 +314,11 @@ export default function PaymentsPage() {
           </div>
         )
       ) : loading ? (
-        <Empty>جارٍ التحميل…</Empty>
+        <Loading rows={3} cols={3} />
       ) : withdrawals.length === 0 ? (
-        <Empty>لا توجد طلبات سحب بهذه الحالة.</Empty>
+        <Empty title="لا توجد طلبات سحب بهذه الحالة" icon="💸">
+          جرّب تغيير الحالة من «قيد المراجعة» إلى «الكل».
+        </Empty>
       ) : (
         <div style={{ display: 'grid', gap: 12 }}>
           {withdrawals.map((row) => (

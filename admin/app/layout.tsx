@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import './globals.css';
+// Colours live in one file: swapping the palette is a theme.css edit, nothing else.
+import './theme.css';
 import AdminShell from '@/components/AdminShell';
 import PwaRegister from '@/components/pwa-register';
 import { ToastProvider } from '@/components/toast';
@@ -36,7 +38,9 @@ export const viewport: Viewport = {
   // Lets the page paint under the status bar and gesture area when installed;
   // globals.css pads those areas back with env(safe-area-inset-*).
   viewportFit: 'cover',
-  themeColor: '#C2410C',
+  // Only the pre-hydration status bar colour; AdminShell re-reads --brand once
+  // the app is up, so the palette still lives in app/theme.css alone.
+  themeColor: '#9b2f00',
   colorScheme: 'light dark',
 };
 
@@ -44,7 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // Browser extensions (for example Grammarly) add attributes to html/body after render.
     // suppressHydrationWarning stops React from reporting these extra attributes.
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-theme-id="mocha" suppressHydrationWarning>
       <head>
         {/* iOS only reads this exact name; Next emits `mobile-web-app-capable`
             for the manifest-era browsers, not this one. */}

@@ -1,0 +1,169 @@
+/* =====================================================================
+ * عمهم — لوحة التحكم · الهوية اللونية
+ *
+ * ملف واحد للألوان. كل صفحة وكل مكوّن يقرأ متغيّرات CSS من الطبقة الوسطى
+ * (mapping) أسفل الملف، فالتبديل الكامل = تعديل كتلة واحدة هنا.
+ *
+ * The palette is a *registry*: one theme is twelve tokens per mode, and the
+ * admin-only extras are derived from them. Adding the app's next theme is one
+ * `[data-theme-id='…'][data-theme='light'|'dark']` block with the same names —
+ * no page, no component and no other file changes.
+ *
+ *   ١  primary      the colour he taps (buttons, active row, links)
+ *   ٢  on-primary   text/icons on top of primary
+ *   ٣  surface      cards, panels, tables
+ *   ٤  background   the page behind the cards
+ *   ٥  text         headings and values
+ *   ٦  muted        labels, hints, secondary text
+ *   ٧  success      approved / online / done
+ *   ٨  warning      waiting / needs a look
+ *   ٩  danger       rejected / failed / destructive
+ *  ١٠  border       hairlines and input outlines
+ *  ١١  tint         the quiet wash behind a selected row
+ *  ١٢  on-danger    the label on a filled danger chip (white is unreadable on
+ *                   the dark salmon, so dark mode needs its own value)
+ *
+ * Default theme: موكا (mocha). The admin's night ramp is موكا's own dark
+ * variant, so the panel and the app are the same product in both modes.
+ * Set `data-theme-id` on <html> from app_settings and `data-theme` to the
+ * resolved brightness (light | dark).
+ * ===================================================================== */
+
+/* ---------------------------------------------------------------------
+ * موكا — ليلي
+ * ------------------------------------------------------------------- */
+:root,
+[data-theme-id='mocha'][data-theme='dark'],
+[data-theme='dark'] {
+  --p-primary: #ddb694;
+  --p-on-primary: #2a1c12;
+  --p-surface: #201a15;
+  --p-background: #120e0a;
+  --p-text: #efe7de;
+  --p-muted: #b7a695;
+  --p-success: #7fd0a8;
+  --p-warning: #e5b568;
+  --p-danger: #f2998f;
+  --p-border: #33291f;
+  --p-tint: #372d24;
+  --p-on-danger: #2a1210;
+
+  /* status chips are filled, so the wash needs its own dark value */
+  --p-success-bg: #2b3027;
+  --p-warning-bg: #382d1f;
+  --p-danger-bg: #392924;
+  --p-info: #9dbbf7;
+  --p-info-bg: #2f2d30;
+}
+
+/* ---------------------------------------------------------------------
+ * موكا — نهاري
+ * ------------------------------------------------------------------- */
+:root,
+[data-theme-id='mocha'][data-theme='light'],
+[data-theme='light'] {
+  --p-primary: #52382a;
+  --p-on-primary: #fdf9f4;
+  --p-surface: #fdfbf7;
+  --p-background: #f1ebe0;
+  --p-text: #241c16;
+  --p-muted: #6a5a4c;
+  --p-success: #1f6b4e;
+  --p-warning: #8a5a0b;
+  --p-danger: #a81e28;
+  --p-border: #e8dfd2;
+  --p-tint: #e8e4de;
+  --p-on-danger: #ffffff;
+
+  --p-success-bg: #e2eae3;
+  --p-warning-bg: #efe8db;
+  --p-danger-bg: #f3e0de;
+  --p-info: #1e40af;
+  --p-info-bg: #e2e5ee;
+}
+
+/* The dark block is repeated last so `data-theme="dark"` always wins over the
+   light default above, whatever the registry order. */
+[data-theme='dark'] {
+  --p-primary: #ddb694;
+  --p-on-primary: #2a1c12;
+  --p-surface: #201a15;
+  --p-background: #120e0a;
+  --p-text: #efe7de;
+  --p-muted: #b7a695;
+  --p-success: #7fd0a8;
+  --p-warning: #e5b568;
+  --p-danger: #f2998f;
+  --p-border: #33291f;
+  --p-tint: #372d24;
+  --p-on-danger: #2a1210;
+  --p-success-bg: #2b3027;
+  --p-warning-bg: #382d1f;
+  --p-danger-bg: #392924;
+  --p-info: #9dbbf7;
+  --p-info-bg: #2f2d30;
+}
+
+/* ---------------------------------------------------------------------
+ * Derived tokens: everything the panel needs that the registry does not
+ * name. Computed from the twelve above, so a new theme cannot forget them.
+ * ------------------------------------------------------------------- */
+:root {
+  --p-surface-2: color-mix(in srgb, var(--p-surface) 94%, var(--p-text));
+  --p-border-strong: color-mix(in srgb, var(--p-border) 72%, var(--p-text));
+  --p-sidebar: color-mix(in srgb, var(--p-surface) 88%, var(--p-background));
+  --p-brand-soft: color-mix(in srgb, var(--p-primary) 12%, transparent);
+  --p-shadow: color-mix(in srgb, #000000 45%, transparent);
+  --p-scrim: color-mix(in srgb, var(--p-background) 72%, transparent);
+}
+
+[data-theme='light'] {
+  --p-surface-2: color-mix(in srgb, var(--p-surface) 96%, var(--p-text));
+  --p-border-strong: color-mix(in srgb, var(--p-border) 70%, var(--p-text));
+  --p-sidebar: var(--p-surface);
+  --p-brand-soft: color-mix(in srgb, var(--p-primary) 10%, transparent);
+  --p-shadow: color-mix(in srgb, var(--p-text) 12%, transparent);
+  --p-scrim: color-mix(in srgb, var(--p-text) 45%, transparent);
+}
+
+/* ---------------------------------------------------------------------
+ * Mapping: the registry becomes the tokens every page already reads
+ * (`var(--brand)`, `var(--surface)`, `var(--muted)` …).
+ * ------------------------------------------------------------------- */
+:root {
+  --brand: var(--p-primary);
+  --primary: var(--p-primary);
+  --primary-dark: color-mix(in srgb, var(--p-primary) 82%, #000000);
+  --primary-soft: var(--p-brand-soft);
+  --on-primary: var(--p-on-primary);
+
+  --accent: var(--p-success);
+  --success: var(--p-success);
+  --warning: var(--p-warning);
+  --danger: var(--p-danger);
+  --on-danger: var(--p-on-danger);
+
+  --success-bg: var(--p-success-bg);
+  --warning-bg: var(--p-warning-bg);
+  --danger-bg: var(--p-danger-bg);
+  --info: var(--p-info);
+  --info-bg: var(--p-info-bg);
+
+  --bg: var(--p-background);
+  --surface: var(--p-surface);
+  --surface-2: var(--p-surface-2);
+  --sidebar-bg: var(--p-sidebar);
+  --input-bg: var(--p-surface-2);
+  --border: var(--p-border);
+  --border-strong: var(--p-border-strong);
+
+  --text: var(--p-text);
+  --muted: var(--p-muted);
+
+  --shadow-color: var(--p-shadow);
+  --scrim: var(--p-scrim);
+
+  /* legacy names some pages still read */
+  --navy: var(--p-text);
+  --brand-soft: var(--p-brand-soft);
+}

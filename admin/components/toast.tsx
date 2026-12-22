@@ -44,22 +44,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div
-        className="fixed bottom-4 left-4 z-[60] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2"
-        role="region"
-        aria-label="التنبيهات"
-      >
+      <div className="toast-stack" role="region" aria-label="التنبيهات">
         {items.map((item) => (
           <div
             key={item.id}
             role="status"
-            className={`toast-in rounded-xl border px-4 py-3 text-sm shadow-card ${
-              item.tone === 'ok'
-                ? 'border-ok/40 bg-[#12322a] text-[#8ef0cd]'
-                : item.tone === 'error'
-                  ? 'border-danger/40 bg-[#33161c] text-[#ffb3b8]'
-                  : 'border-line bg-surface2 text-ink'
-            }`}
+            className={`toast toast-in ${item.tone}`}
             onClick={() => remove(item.id)}
           >
             {item.text}

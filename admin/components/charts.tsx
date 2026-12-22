@@ -15,7 +15,7 @@ export type Point = { label: string; value: number };
 export function LineChart({
   points,
   height = 200,
-  color = '#FF6B35',
+  color = 'var(--brand)',
   formatValue = nice,
   ariaLabel,
 }: {
@@ -78,8 +78,8 @@ export function LineChart({
         const y = pad.top + (innerH / 4) * i;
         return (
           <g key={i}>
-            <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="#26314F" strokeWidth="1" />
-            <text x={width - pad.right} y={y - 4} textAnchor="end" fontSize="9" fill="#93A4C0">
+            <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="var(--border)" strokeWidth="1" />
+            <text x={width - pad.right} y={y - 4} textAnchor="end" fontSize="9" fill="var(--muted)">
               {formatValue(tick)}
             </text>
           </g>
@@ -96,7 +96,7 @@ export function LineChart({
         const index = points.indexOf(p);
         const x = pad.left + index * stepX;
         return (
-          <text key={`label-${p.label}-${index}`} x={x} y={height - 6} textAnchor="middle" fontSize="9" fill="#93A4C0">
+          <text key={`label-${p.label}-${index}`} x={x} y={height - 6} textAnchor="middle" fontSize="9" fill="var(--muted)">
             {p.label}
           </text>
         );
@@ -120,7 +120,7 @@ export function Donut({ slices, size = 168, ariaLabel }: { slices: Slice[]; size
   return (
     <div className="flex flex-wrap items-center gap-5">
       <svg role="img" aria-label={ariaLabel} viewBox="0 0 160 160" className="h-40 w-40 flex-none">
-        <circle cx="80" cy="80" r={radius} fill="none" stroke="#1B2742" strokeWidth="20" />
+        <circle cx="80" cy="80" r={radius} fill="none" stroke="var(--surface)" strokeWidth="20" />
         {slices.map((slice) => {
           const length = (slice.value / total) * circumference;
           const dash = `${length} ${circumference - length}`;
@@ -140,10 +140,10 @@ export function Donut({ slices, size = 168, ariaLabel }: { slices: Slice[]; size
             />
           );
         })}
-        <text x="80" y="76" textAnchor="middle" fontSize="13" fill="#E9EEF8" fontWeight="700">
+        <text x="80" y="76" textAnchor="middle" fontSize="13" fill="var(--text)" fontWeight="700">
           {total.toLocaleString('ar-EG')}
         </text>
-        <text x="80" y="92" textAnchor="middle" fontSize="9" fill="#93A4C0">
+        <text x="80" y="92" textAnchor="middle" fontSize="9" fill="var(--muted)">
           الإجمالي
         </text>
       </svg>
@@ -172,7 +172,7 @@ export const WEEK_DAYS = ['السبت', 'الأحد', 'الاثنين', 'الث�
 export function Heatmap({
   matrix,
   ariaLabel,
-  color = '#FF6B35',
+  color = 'var(--brand)',
 }: {
   /** 7 rows (Saturday first) × 24 columns (hour). */
   matrix: number[][];
@@ -203,7 +203,7 @@ export function Heatmap({
                     title={`${WEEK_DAYS[dayIndex]} ${hour}:00 — ${value}`}
                     className="h-4 w-4 rounded-[3px]"
                     style={{
-                      backgroundColor: value === 0 ? '#1B2742' : color,
+                      backgroundColor: value === 0 ? 'var(--surface)' : color,
                       opacity: value === 0 ? 1 : 0.25 + (value / max) * 0.75,
                     }}
                   />

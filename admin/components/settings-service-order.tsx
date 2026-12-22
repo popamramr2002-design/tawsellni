@@ -99,8 +99,8 @@ export function ServiceOrderSettings() {
           role="status"
           className={`mb-3 rounded-xl border px-3 py-2 text-xs ${
             message.tone === 'ok'
-              ? 'border-ok/40 bg-ok/10 text-[#6ee7c0]'
-              : 'border-danger/40 bg-danger/10 text-[#ff9aa0]'
+              ? 'border-ok/40 bg-ok/10 text-[var(--accent)]'
+              : 'border-danger/40 bg-danger/10 text-[var(--danger)]'
           }`}
         >
           {message.text}
@@ -127,7 +127,7 @@ export function ServiceOrderSettings() {
                 className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface2/60 px-3 py-2"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-xs font-bold text-[#ffb08a]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-xs font-bold text-[var(--warning)]">
                     {index + 1}
                   </span>
                   <div className="min-w-0">

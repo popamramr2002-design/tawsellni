@@ -129,7 +129,7 @@ export function AdvancedSettings() {
 
   const saveAll = async () => {
     if (![tiers.intra, tiers.inter, tiers.travel, accent].every(hex)) {
-      toast.error('كل الألوان يجب أن تكون بصيغة HEX مثل #FF6B35.');
+      toast.error('كل الألوان يجب أن تكون بصيغة HEX مثل var(--brand).');
       return;
     }
     const scale = Number(fontScale);

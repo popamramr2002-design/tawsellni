@@ -63,7 +63,7 @@ export default function SettingsHistoryPage() {
       <h1 style={{ fontSize: 20, margin: '0 0 16px' }}>سجل التغييرات</h1>
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-        <select value={filterKey} onChange={(e) => setFilterKey(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid #D9D3C8', fontSize: 13 }}>
+        <select value={filterKey} onChange={(e) => setFilterKey(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}>
           <option value="">كل الإعدادات</option>
           {settings.map((s) => <option key={s.key} value={s.key}>{s.label_ar ?? s.key}</option>)}
         </select>
@@ -71,13 +71,13 @@ export default function SettingsHistoryPage() {
           placeholder="المستخدم"
           value={filterUser}
           onChange={(e) => setFilterUser(e.target.value)}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid #D9D3C8', fontSize: 13 }}
+          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}
         />
         <input
           type="date"
           value={filterDate}
           onChange={(e) => setFilterDate(e.target.value)}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid #D9D3C8', fontSize: 13 }}
+          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}
         />
       </div>
 

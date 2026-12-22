@@ -321,7 +321,7 @@ export default function SchoolsPage() {
 
       <div className="card" style={{ marginTop: 18 }}>
         <h2 style={{ fontSize: 16, marginTop: 0 }}>المدارس المتعاقدة</h2>
-        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
           تظهر هذه القائمة للراكب عند اختيار مدرسة الطفل، ونقطة كل مدرسة هي محطة النزول للخط.
         </p>
         {schools.length === 0 ? (
@@ -331,8 +331,8 @@ export default function SchoolsPage() {
             {schools.map((school) => (
               <div key={school.id} className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ flex: 1, minWidth: 200, fontWeight: 600 }}>{school.name}</div>
-                <div style={{ color: '#64798b', fontSize: 12, minWidth: 120 }}>{school.area}</div>
-                <div style={{ color: '#64798b', fontSize: 12, minWidth: 150 }}>
+                <div style={{ color: 'var(--muted)', fontSize: 12, minWidth: 120 }}>{school.area}</div>
+                <div style={{ color: 'var(--muted)', fontSize: 12, minWidth: 150 }}>
                   {(school.stages ?? []).join(' / ')}
                 </div>
                 <Badge tone={school.active ? 'ok' : 'warn'}>{school.active ? 'مفعّلة' : 'موقوفة'}</Badge>

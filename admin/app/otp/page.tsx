@@ -13,7 +13,17 @@ import {
   whatsappLink,
   type PendingOtp,
 } from '@/lib/manual-otp';
-import { Badge, EmptyState, ErrorState, Panel, SkeletonTable, Toggle, btnCls, cx, ghostCls } from '@/components/kit';
+import {
+  Badge,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Panel,
+  SkeletonTable,
+  Toggle,
+  cx,
+  ghostCls,
+} from '@/components/kit';
 import { Icon } from '@/components/icons';
 import { Notice } from '@/components/ui';
 import PushToggle from '@/components/push-toggle';
@@ -102,14 +112,33 @@ export default function ManualOtpPage() {
 
   const pending = data ?? [];
 
+  const unsent = pending.filter((row) => !row.sentAt).length;
+  const oldest = pending.reduce<PendingOtp | null>((worst, row) => {
+    if (row.sentAt) return worst;
+    if (!worst) return row;
+    return new Date(row.createdAt) < new Date(worst.createdAt) ? row : worst;
+  }, null);
+
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <header className="mb-4 border-b border-line/70 pb-4">
-        <h1 className="m-0 text-[22px] font-bold leading-tight text-ink">أكواد الدخول</h1>
-        <p className="m-0 mt-1.5 text-[12.5px] leading-relaxed text-muted">
-          طلبات الدخول اللي مستنية منك كود. اضغط زر واتساب، ابعت الرسالة، وبعدها علّم الطلب كمُرسل.
-        </p>
-      </header>
+    <div className="otp-page">
+      <PageHeader
+        title="أكواد الدخول"
+        subtitle="كل سواق طلب كود دخول بيظهر هنا. اضغط واتساب، ابعت الرسالة، وعلّم الطلب كمُرسل."
+        actions={
+          <button type="button" className={ghostCls} onClick={refresh} disabled={loading}>
+            <Icon name="chart" size={15} /> {loading ? 'جارٍ التحديث…' : 'تحديث'}
+          </button>
+        }
+        meta={
+          <>
+            <Badge tone={unsent > 0 ? 'warn' : 'neutral'}>
+              {unsent > 0 ? `${unsent} مستني الإرسال` : 'مفيش طلبات مستنية'}
+            </Badge>
+            {oldest ? <Badge tone="neutral">أطول انتظار: {waitedLabel(oldest.createdAt, now)}</Badge> : null}
+            <Badge tone="neutral">الصفحة بتحدّث نفسها كل ٢٠ ثانية</Badge>
+          </>
+        }
+      />
 
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
@@ -120,6 +149,7 @@ export default function ManualOtpPage() {
       <Panel
         title="وضع الإرسال اليدوي"
         description="مفتاح واحد. مقفول افتراضيًا، ولما تقفله الإرسال التلقائي عبر Meta يرجع كما هو."
+        className="otp-switch-card"
       >
         <Toggle
           checked={enabled}
@@ -133,27 +163,19 @@ export default function ManualOtpPage() {
           }
           testId="manual-otp-toggle"
         />
-        <p className="m-0 mt-2 text-[11.5px] leading-relaxed text-muted">
-          الكود صالح 10 دقائق ومستخدم مرة واحدة. لو السواق طلب كود جديد، الكود القديم بيلغي نفسه وبيظهر هنا مكانه.
+        <p className="otp-note">
+          الكود صالح ١٠ دقائق ومستخدم مرة واحدة. لو السواق طلب كود جديد، الكود القديم بيلغي نفسه وبيظهر هنا مكانه.
         </p>
       </Panel>
 
-      <div className="mt-4 flex items-center justify-between gap-2">
-        <h2 className="m-0 text-[15px] font-bold text-ink">
-          الطلبات المستنية
-          {pending.length > 0 ? <span className="mr-1.5 text-muted">({pending.length})</span> : null}
-        </h2>
-        <button
-          type="button"
-          className={cx(ghostCls, 'min-h-[44px]')}
-          onClick={refresh}
-          disabled={loading}
-        >
-          <Icon name="chart" size={15} /> تحديث
-        </button>
-      </div>
+      <section className="otp-list" aria-label="الطلبات المستنية">
+        <div className="otp-list-head">
+          <h2>
+            الطلبات المستنية
+            {pending.length > 0 ? <span> ({pending.length})</span> : null}
+          </h2>
+        </div>
 
-      <div className="mt-3">
         {loading && pending.length === 0 ? (
           <SkeletonTable rows={2} cols={2} />
         ) : error ? (
@@ -169,25 +191,15 @@ export default function ManualOtpPage() {
             }
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3">
+          <div className="otp-cards">
             {pending.map((row) => (
-              <article
-                key={row.id}
-                className={cx(
-                  'flex flex-col gap-3 rounded-2xl border p-4',
-                  row.sentAt ? 'border-line bg-surface2/40' : 'border-brand/40 bg-surface shadow-card',
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <a
-                      href={`tel:${row.phone}`}
-                      dir="ltr"
-                      className="mono -my-1 flex min-h-[44px] items-center truncate text-[17px] font-bold text-ink no-underline"
-                    >
+              <article key={row.id} className={cx('otp-card', row.sentAt ? 'is-sent' : 'is-waiting')}>
+                <div className="otp-card-head">
+                  <div className="otp-who">
+                    <a href={`tel:${row.phone}`} dir="ltr" className="otp-phone mono">
                       {row.phone || '—'}
                     </a>
-                    <span className="text-[11.5px] text-muted">مستني: {waitedLabel(row.createdAt, now)}</span>
+                    <span className="otp-wait">مستني: {waitedLabel(row.createdAt, now)}</span>
                   </div>
                   {row.sentAt ? (
                     <Badge tone="ok">مُرسل {clockLabel(row.sentAt)}</Badge>
@@ -196,25 +208,23 @@ export default function ManualOtpPage() {
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-[#0d1626] px-3 py-2">
-                  <span className="text-[11px] font-semibold text-muted">الكود</span>
-                  <span dir="ltr" className="mono text-[26px] font-bold leading-none tracking-[0.35em] text-ink">
-                    {row.code || '—'}
-                  </span>
+                <div className="otp-code">
+                  <span>الكود</span>
+                  <b dir="ltr">{row.code || '—'}</b>
                 </div>
 
                 <a
                   href={whatsappLink(row.phone, row.code)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cx(btnCls, 'min-h-[56px] w-full text-[15px]')}
+                  className="btn otp-send"
                 >
                   <Icon name="message" size={18} /> فتح واتساب وإرسال الكود
                 </a>
 
                 <button
                   type="button"
-                  className={cx(ghostCls, 'min-h-[48px] w-full')}
+                  className="btn btn-ghost otp-mark"
                   onClick={() => void mark(row)}
                   disabled={sendingId === row.id || row.sentAt != null}
                 >
@@ -224,11 +234,11 @@ export default function ManualOtpPage() {
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      <p className="mt-4 text-[11px] leading-relaxed text-muted">
-        مفيش مزوّد رسائل في الطريق: الرسالة بتخرج من واتساب على تليفونك أنت. لو السواق قال مش واصل، ابعتله تاني من نفس الكارت
-        أو خليه يطلب كود جديد.
+      <p className="otp-note otp-foot">
+        مفيش مزوّد رسائل في الطريق: الرسالة بتخرج من واتساب على تليفونك أنت. لو السواق قال مش واصل، ابعتله تاني من نفس
+        الكارت أو خليه يطلب كود جديد.
       </p>
     </div>
   );

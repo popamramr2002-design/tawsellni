@@ -23,13 +23,13 @@ const FIELDS: Field[] = [
 // Brand palette (Phase A tokens): navy primary, orange accent.
 // Keep in sync with lib/core/theme/app_colors.dart and migration 0023.
 const DEFAULTS: Record<string, string> = {
-  primary: '#1B3A5C',
-  accent: '#FF6B35',
-  warning: '#F5A524',
-  danger: '#E5484D',
+  primary: 'var(--surface)',
+  accent: 'var(--brand)',
+  warning: 'var(--warning)',
+  danger: 'var(--danger)',
   background: '#F5F8FB',
-  surface: '#FFFFFF',
-  text_primary: '#1B3A5C',
+  surface: 'var(--on-primary)',
+  text_primary: 'var(--surface)',
   text_secondary: '#64798B',
 };
 
@@ -426,7 +426,7 @@ export default function SettingsPage() {
 
       <div className="card" style={{ marginBottom: 16 }}>
           <h2 style={{ fontSize: 16, marginTop: 0 }}>إعدادات توصيل الركاب</h2>
-          <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+          <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
             قواعد الحجز والركاب: عدد المحطات الإضافية، طريقة الدفع الافتراضية، والحد الأدنى لتفاصيل الشحنة.
           </p>
           {loading ? (
@@ -480,7 +480,7 @@ export default function SettingsPage() {
         <div
           style={{
             background: colors.primary,
-            color: '#FFFFFF',
+            color: 'var(--on-primary)',
             borderRadius: 14,
             padding: '18px 20px',
             display: 'flex',
@@ -505,7 +505,7 @@ export default function SettingsPage() {
           <span
             style={{
               background: colors.accent,
-              color: '#FFFFFF',
+              color: 'var(--on-primary)',
               borderRadius: 999,
               padding: '6px 14px',
               fontSize: 13,
@@ -516,7 +516,7 @@ export default function SettingsPage() {
           <span
             style={{
               background: colors.danger,
-              color: '#FFFFFF',
+              color: 'var(--on-primary)',
               borderRadius: 999,
               padding: '6px 14px',
               fontSize: 13,
@@ -545,7 +545,7 @@ export default function SettingsPage() {
                   aria-label={field.label}
                   value={colors[field.key] ?? DEFAULTS[field.key]}
                   onChange={(e) => setColors((prev) => ({ ...prev, [field.key]: e.target.value.toUpperCase() }))}
-                  style={{ width: 52, height: 38, borderRadius: 10, border: '1px solid #dbe6ef', background: 'transparent' }}
+                  style={{ width: 52, height: 38, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent' }}
                 />
                 <input
                   value={colors[field.key] ?? ''}
@@ -555,7 +555,7 @@ export default function SettingsPage() {
                 />
                 <div style={{ flex: 1, minWidth: 180 }}>
                   <div style={{ fontWeight: 600 }}>{field.label}</div>
-                  <div style={{ color: '#64798b', fontSize: 12 }}>{field.hint}</div>
+                  <div style={{ color: 'var(--muted)', fontSize: 12 }}>{field.hint}</div>
                 </div>
               </div>
             ))}
@@ -580,7 +580,7 @@ export default function SettingsPage() {
 
       <div className="card" style={{ marginTop: 16 }} data-testid="ride-zones-card">
         <h2 style={{ fontSize: 16, marginTop: 0 }}>نطاق الرحلات والجدولة</h2>
-        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
           هذه القيم تحدد وصف المسار في شاشة الحجز وخيار «من الخريطة»: داخل المدينة، بين الأحياء، بين المحافظات.
           الحدود بالكيلومتر تُستخدم عندما لا تتوفر بيانات المنطقة، وتُقرأ من <code>ride_zones</code>.
         </p>
@@ -599,7 +599,7 @@ export default function SettingsPage() {
                   value={rideZones.insideCityKm}
                   onChange={(e) => setRideZones((prev) => ({ ...prev, insideCityKm: e.target.value }))}
                 />
-                <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                   المسافة حتى هذا الحد تُحسب «{(rideZones.intraLabel || RIDE_ZONES_DEFAULTS.intraLabel).trim()}».
                 </div>
               </div>
@@ -613,7 +613,7 @@ export default function SettingsPage() {
                   value={rideZones.interCityKm}
                   onChange={(e) => setRideZones((prev) => ({ ...prev, interCityKm: e.target.value }))}
                 />
-                <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                   ما بين الحدين «{(rideZones.interLabel || RIDE_ZONES_DEFAULTS.interLabel).trim()}»، وما فوقه «
                   {(rideZones.travelLabel || RIDE_ZONES_DEFAULTS.travelLabel).trim()}».
                 </div>
@@ -696,7 +696,7 @@ export default function SettingsPage() {
 
       <div className="card">
         <h2 style={{ fontSize: 16, marginTop: 0 }}>قواعد الحجز</h2>
-        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
           عمهم يطبّق هذه القواعد على شاشة الرحلات قبل إرسال الطلب: تفاصيل الشحنة الإلزامية للشحن والطرود،
           وعدد المحطات الإضافية المسموح به، وطريقة الدفع الافتراضية.
         </p>
@@ -713,7 +713,7 @@ export default function SettingsPage() {
                 value={rules.shipmentNotesMinChars}
                 onChange={(e) => setRules((prev) => ({ ...prev, shipmentNotesMinChars: e.target.value }))}
               />
-              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+              <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                 لا يمكن للراكب إرسال طلب شحن أو طرود قبل كتابة هذا العدد من الحروف، ويظهر النص للكابتن.
               </div>
             </div>
@@ -726,7 +726,7 @@ export default function SettingsPage() {
                 value={rules.maxExtraStops}
                 onChange={(e) => setRules((prev) => ({ ...prev, maxExtraStops: e.target.value }))}
               />
-              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+              <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                 من 0 إلى 10. عند اختيار أكثر من وجهة تُحسب الأجرة بالساعة بسعر المركبة.
               </div>
             </div>
@@ -766,7 +766,7 @@ export default function SettingsPage() {
 
       <div className="card">
         <h2 style={{ fontSize: 16, marginTop: 0 }}>محافظ الكاش وحدود الإيداع والسحب</h2>
-        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
           الأرقام التي يحوّل إليها العملاء والكباتن. تظهر داخل شاشة الإيداع مع خطوات التحويل وإرفاق
           صورة الإيصال. الإدارة تراجع كل طلب يدويًا قبل إضافة الرصيد. خانة «مفعّل» تُظهر أو تُخفي
           طريقة الدفع بالكامل في تطبيق الراكب والكابتن (الإيداع والسحب وأرقام المكافآت).
@@ -815,7 +815,7 @@ export default function SettingsPage() {
                   value={payments.instaPayAddress}
                   onChange={(e) => setPayments((p) => ({ ...p, instaPayAddress: e.target.value }))}
                 />
-                <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+                <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                   مثال: platform@instapay أو 01012345678
                 </div>
                 <label style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 8 }}>
@@ -859,7 +859,7 @@ export default function SettingsPage() {
 
       <div className="card" style={{ marginTop: 16 }}>
         <h2 style={{ fontSize: 16, marginTop: 0 }}>إعدادات الشحن</h2>
-        <p style={{ color: '#64798b', fontSize: 12, marginTop: 0 }}>
+        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
           القيم الثلاث التي تحكم مسار الشحنة: مهلة دفع الكابتن، مهلة الإسناد التلقائي، ونسبة
           منصة عمهم من كل شحنة. تُقرأ من <code>app_settings</code> وتُطبَّق داخل
           <code>captain_accept_shipment</code> و<code>captain_collect_cod</code>.
@@ -878,7 +878,7 @@ export default function SettingsPage() {
                 value={shipment.graceMinutes}
                 onChange={(e) => setShipment((prev) => ({ ...prev, graceMinutes: e.target.value }))}
               />
-              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+              <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                 بعد قبول الشحنة برصيد غير كافٍ، يُمنح الكابتن هذه المدة لتعبئة المحفظة قبل إلغاء
                 الإسناد. الافتراضي 30.
               </div>
@@ -895,7 +895,7 @@ export default function SettingsPage() {
                   setShipment((prev) => ({ ...prev, autoAssignMinutes: e.target.value }))
                 }
               />
-              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+              <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                 المهلة قبل أن تُعاد الشحنة إلى المزاد بعد انتهاء مهلة الدفع. الافتراضي 5.
               </div>
             </div>
@@ -912,7 +912,7 @@ export default function SettingsPage() {
                   setShipment((prev) => ({ ...prev, platformFeePercent: e.target.value }))
                 }
               />
-              <div style={{ color: '#64798b', fontSize: 11, marginTop: 4 }}>
+              <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
                 تُخصم من تحصيل الدفع عند التسليم (COD). الافتراضي 15.
               </div>
             </div>

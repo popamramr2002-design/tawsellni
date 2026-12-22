@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import { Badge, Empty, Notice, PageHead, date } from '@/components/ui';
+import { Badge, Empty, Loading, Notice, PageHead, date } from '@/components/ui';
 
 type Complaint = {
   id: string;
@@ -82,7 +82,20 @@ export default function ComplaintsPage() {
 
   return (
     <>
-      <PageHead title="الشكاوى" subtitle="مراجعة شكاوى العملاء والكباتن والرد عليها." />
+      <PageHead
+        title="الشكاوى والرسائل"
+        subtitle="مراجعة شكاوى العملاء والكباتن والرد عليها."
+        actions={
+          <button type="button" className="btn btn-ghost" onClick={() => void load()} disabled={loading}>
+            {loading ? 'جارٍ التحديث…' : 'تحديث القائمة'}
+          </button>
+        }
+        meta={
+          <Badge tone={rows.length > 0 ? 'warn' : 'neutral'}>
+            {rows.length} {filter === 'open' ? 'شكوى مفتوحة' : 'شكوى في السجل'}
+          </Badge>
+        }
+      />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <div className="row" style={{ marginBottom: 12 }}>
         <button className={filter === 'open' ? '' : 'ghost'} onClick={() => setFilter('open')}>
@@ -92,15 +105,16 @@ export default function ComplaintsPage() {
           الكل
         </button>
         <div className="spacer" />
-        <button className="ghost" onClick={() => void load()}>
-          تحديث
-        </button>
       </div>
       <div className="card">
         {loading ? (
-          <Empty>جارٍ التحميل…</Empty>
+          <Loading rows={4} cols={5} />
         ) : rows.length === 0 ? (
-          <Empty>لا توجد شكاوى.</Empty>
+          <Empty title={filter === 'open' ? 'مفيش شكاوى مفتوحة' : 'مفيش شكاوى في السجل'} icon="💬">
+            {filter === 'open'
+              ? 'كل الشكاوى الواردة اتحلّت. اضغط «الكل» لو عايز تراجع السجل.'
+              : 'أول شكوى توصل من التطبيق هتظهر هنا.'}
+          </Empty>
         ) : (
           <table>
             <thead>
