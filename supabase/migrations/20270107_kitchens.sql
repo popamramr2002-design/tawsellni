@@ -1,6 +1,20 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 20270107_kitchens.sql — home kitchens: storefront, cook applications, admin
 -- ═══════════════════════════════════════════════════════════════════════════
+-- THIS IS THE REVIEWED VERSION. Applied to production myptlgscewojxsisulwt on
+-- 2026-12-23 and verified against it: five tables with RLS on, kitchen_cards
+-- view present, kitchen-photos bucket public at 5 MB, services row
+-- kitchens | أكل | Food | sort_order 6.
+--
+-- Three things here are load-bearing and were each reverted once by a rebuild
+-- from an older base. Do not let an edit drop them:
+--   * no SELECT policy on the kitchen-photos bucket — a public bucket serves
+--     objects without one, and a SELECT policy only adds LISTING, which on this
+--     project let anon enumerate every cook's application photos;
+--   * `from public, anon` on every revoke, not `from anon` — a fresh function
+--     carries EXECUTE for PUBLIC, so revoking anon alone leaves the door open;
+--   * the 500-character cap on a kitchen description.
+-- ═══════════════════════════════════════════════════════════════════════════
 -- Four tables and one view behind the «أكل» service:
 --   kitchen_applications  a woman applying to open a kitchen (public form)
 --   kitchens              an approved kitchen (operator-owned catalogue row)
@@ -294,6 +308,11 @@ grant execute on function public.submit_kitchen_application(text, text, text, te
 
 -- ── RPC: approve / reject an application (operator) ────────────────────────
 
+-- Re-running this file after an older 5-argument version would leave both
+-- signatures in place and make every call ambiguous. Dropping the old one is a
+-- no-op on a fresh database.
+drop function if exists public.approve_kitchen_application(uuid, text, numeric, numeric, text);
+
 create or replace function public.approve_kitchen_application(
   p_application_id uuid,
   p_name text default null,
@@ -335,7 +354,9 @@ begin
     v_app.phone,
     v_app.area,
     v_app.city,
-    coalesce(nullif(trim(p_description), ''), v_app.cooks),
+    -- Silent truncation: a storefront blurb is a sentence or two, and an
+    -- approver pasting a page should publish 500 characters, not the page.
+    left(coalesce(nullif(trim(p_description), ''), v_app.cooks), 500),
     v_app.photo_urls,
     case when array_length(v_app.photo_urls, 1) > 0 then v_app.photo_urls[1] else null end,
     coalesce(p_commission_pct, 0),
@@ -358,7 +379,7 @@ end $$;
 grant execute on function public.approve_kitchen_application(uuid, text, numeric, numeric, text, text)
   to authenticated;
 revoke execute on function public.approve_kitchen_application(uuid, text, numeric, numeric, text, text)
-  from anon;
+  from public, anon;
 
 create or replace function public.reject_kitchen_application(
   p_application_id uuid,
@@ -382,7 +403,7 @@ begin
 end $$;
 
 grant execute on function public.reject_kitchen_application(uuid, text) to authenticated;
-revoke execute on function public.reject_kitchen_application(uuid, text) from anon;
+revoke execute on function public.reject_kitchen_application(uuid, text) from public, anon;
 
 -- ── RPC: place an order (server-side receipt) ──────────────────────────────
 
@@ -546,8 +567,12 @@ end $$;
 -- The tile is a `services` row, so the operator can rename it, reorder it or
 -- hide it from the admin panel without a release.
 
-insert into public.services (code, name_ar, description, icon, sort_order, active)
-select 'kitchens', 'أكل', 'أكل بيتي من مطابخ فيصل يوصل لبابك', 'restaurant', 5, true
+-- `name_en` is NOT NULL with no default: a version of this file that left it out
+-- rolled the whole migration back on 23502. Every NOT NULL column without a
+-- default is named here, and test/kitchen_insert_columns_test.dart fails if a
+-- later edit drops one.
+insert into public.services (code, name_ar, name_en, description, icon, sort_order, active)
+select 'kitchens', 'أكل', 'Food', 'أكل بيتي من مطابخ فيصل يوصل لبابك', 'restaurant', 6, true
 where not exists (select 1 from public.services where code = 'kitchens');
 
 -- ── Storage: the cook's photos ─────────────────────────────────────────────
@@ -567,9 +592,15 @@ values ('kitchen-photos', 'kitchen-photos', true, 5242880,
         array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
 
+-- No SELECT policy on purpose.
+-- A public bucket serves every object through /storage/v1/object/public/... with
+-- no policy involved, so the storefront and the cover image keep working. What a
+-- SELECT policy adds is the ability to LIST the bucket: measured on this project,
+-- anon could list service-images and school-logos (names, sizes, mime types) purely
+-- because each carries `using (bucket_id = '<bucket>')`. Anyone who can list can
+-- see every cook's application photos. Admin screens read the object path from
+-- kitchen_applications.photo_urls, so they never need to list either.
 drop policy if exists "kitchen photos public read" on storage.objects;
-create policy "kitchen photos public read" on storage.objects for select
-using (bucket_id = 'kitchen-photos');
 
 -- The one anonymous write in the product: a photo attached to an application.
 drop policy if exists "cook attaches photos to an application" on storage.objects;
