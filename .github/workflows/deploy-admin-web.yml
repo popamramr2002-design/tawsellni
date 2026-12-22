@@ -1,13 +1,17 @@
 name: Deploy Web to GitHub Pages
 
-# One Pages site, two apps:
-#   /tawsellni/       the admin panel (Next.js static export)
+# One Pages site, two sibling apps:
+#   /tawsellni/admin/ the admin panel (Next.js static export)
 #   /tawsellni/app/   the Flutter app  (flutter build web)
+#   /tawsellni/       a redirect to /tawsellni/admin/, so old bookmarks keep working
+#
+# The two scopes are siblings on purpose. While the panel owned /tawsellni/ and
+# the app lived at /tawsellni/app/, the panel's scope contained the app's, so
+# Chrome installed one app with one icon for both.
 #
 # Both are built in the same job and uploaded as one Pages artifact, so a push
-# can never publish one half and delete the other. The admin panel keeps the
-# site root it has always had; the app sits under a sub-path that cannot collide
-# with an admin route.
+# can never publish one half and delete the other. Each app sits in its own
+# sub-path, and the site root only redirects.
 on:
   push:
     branches: [main]
@@ -77,26 +81,56 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: bash scripts/build_web_pages.sh
 
-      - name: Stage the app under /app
-        if: steps.app.outcome == 'success'
+      - name: Stage the site (panel under /admin, app under /app)
         run: |
-          mkdir -p admin/out/app
-          cp -R build/web/. admin/out/app/
-          du -sh admin/out/app
-          test -f admin/out/app/index.html
-          test -f admin/out/app/flutter_bootstrap.js
-          # The base href has to point at the sub-path or every asset 404s.
-          grep -o '<base href="[^"]*"' admin/out/app/index.html
-
-      - name: Say it out loud when the app did not build
-        if: steps.app.outcome != 'success'
-        run: |
-          echo "::warning title=App not published::flutter build web failed, so /tawsellni/app/ still serves the previous build. The admin panel was published as usual."
+          set -euo pipefail
+          rm -rf site
+          mkdir -p site/admin
+          # The panel is built with basePath /tawsellni/admin, so its export goes
+          # into its own directory. The app is its sibling, never its child: two
+          # installable apps whose scopes must not contain one another.
+          cp -R admin/out/. site/admin/
+          test -f site/admin/index.html
+          test -f site/admin/manifest.webmanifest
+          if [ -f build/web/index.html ]; then
+            mkdir -p site/app
+            cp -R build/web/. site/app/
+            test -f site/app/flutter_bootstrap.js
+            # The base href has to point at the sub-path or every asset 404s.
+            grep -o '<base href="[^"]*"' site/app/index.html
+            # Absolute id, start_url and scope for the app manifest, so the app
+            # owns /tawsellni/app/ and nothing else.
+            jq '.id = "/tawsellni/app/" | .start_url = "/tawsellni/app/" | .scope = "/tawsellni/app/" | .name = "عمهم" | .short_name = "عمهم"' \
+              site/app/manifest.json > /tmp/app-manifest.json
+            mv /tmp/app-manifest.json site/app/manifest.json
+            jq -r '"app manifest: id=" + .id + " scope=" + .scope + " name=" + .name' site/app/manifest.json
+          else
+            echo "::warning title=App not published::build/web is missing, so /tawsellni/app/ is not in this artifact."
+          fi
+          # The site root is not an app of its own: it only points at the two
+          # that are, so a bookmark on /tawsellni/ never dead-ends and the root
+          # never competes for the install.
+          printf '%s\n' \
+            '<!doctype html>' \
+            '<html lang="ar" dir="rtl">' \
+            '<head>' \
+            '<meta charset="utf-8">' \
+            '<meta name="viewport" content="width=device-width, initial-scale=1">' \
+            '<title>عمهم</title>' \
+            '<link rel="canonical" href="/tawsellni/admin/">' \
+            '<meta http-equiv="refresh" content="0; url=/tawsellni/admin/">' \
+            '<script>location.replace("/tawsellni/admin/" + location.search + location.hash);</script>' \
+            '</head>' \
+            '<body>' \
+            '<p><a href="/tawsellni/admin/">لوحة الإدارة</a> · <a href="/tawsellni/app/">التطبيق</a></p>' \
+            '</body>' \
+            '</html>' > site/index.html
+          du -sh site site/admin site/app
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: admin/out
+          path: site
 
   deploy:
     needs: build

@@ -3,7 +3,12 @@
 //
 // The panel is served from two places with different base paths:
 //   * Freebuff Sites — https://tawsellni-admin-shzdd6.freebuff.site (base path '')
-//   * GitHub Pages    — https://popamramr2002-design.github.io/tawsellni ('/tawsellni')
+//   * GitHub Pages    — https://popamramr2002-design.github.io/tawsellni/admin/ ('/tawsellni/admin')
+//
+// On GitHub Pages the panel is the sibling of the Flutter app at
+// '/tawsellni/app', never its parent: if one scope contained the other, Chrome
+// would treat the app as part of the panel and give both the same home-screen
+// icon.
 //
 // `start_url`, `scope` and every icon URL are absolute paths, so they have to be
 // written for the path the build will actually live under. npm runs this from
@@ -14,8 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 const adminDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// Keep in step with next.config.mjs (`basePath: isExport ? '/tawsellni' : ''`).
-const basePath = process.env.GITHUB_PAGES === 'true' ? '/tawsellni' : '';
+// Keep in step with next.config.mjs (`basePath: isExport ? '/tawsellni/admin' : ''`).
+const basePath = process.env.GITHUB_PAGES === 'true' ? '/tawsellni/admin' : '';
 const scope = `${basePath}/`;
 const icon = (name) => `${basePath}/icons/${name}`;
 
@@ -23,9 +28,9 @@ const manifest = {
   // `id` pins the installed app to the scope, so a later change to start_url
   // updates the existing home-screen icon instead of creating a second one.
   id: scope,
-  name: 'عمهم — لوحة التحكم',
-  short_name: 'عمهم',
-  description: 'إدارة عمهم: الخدمات، التسعير، المركبات، المناطق، المدارس، المستخدمون والطلبات',
+  name: 'عمهم إدارة',
+  short_name: 'عمهم إدارة',
+  description: 'لوحة إدارة عمهم: الخدمات، التسعير، المركبات، المناطق، المدارس، المستخدمون والطلبات',
   lang: 'ar',
   dir: 'rtl',
   start_url: scope,

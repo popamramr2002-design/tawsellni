@@ -13,10 +13,10 @@
  *      interfere with anything else the host serves.
  *
  * The scope is read from the worker's own URL instead of being hard-coded, so
- * this one file works at '/' (Freebuff Sites) and at '/tawsellni/' (GitHub Pages).
+ * this one file works at '/' (Freebuff Sites) and at '/tawsellni/admin/' (GitHub Pages).
  */
 const VERSION = 'v1';
-const SCOPE = new URL('./', self.location.href).pathname; // '/' or '/tawsellni/'
+const SCOPE = new URL('./', self.location.href).pathname; // '/' or '/tawsellni/admin/'
 const OFFLINE_URL = `${SCOPE}offline.html`;
 
 const STATIC_CACHE = `tawsellni-static-${VERSION}`;
