@@ -7,12 +7,14 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../data/market_zones.dart';
 import '../domain/entities/market_models.dart';
 import 'cart_sheet.dart';
 import 'providers/market_providers.dart';
 import 'widgets/product_card.dart';
+import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/locale_controller.dart';
 
@@ -92,200 +94,207 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
       title: context.l10n.t('drawer_market'),
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        // Same page rhythm as `/home`. The cart bar floats over the list, so the
+        // list keeps room for it instead of the bar covering the last row.
+        child: ServicePageBody(
           onRefresh: () async {
             ref.invalidate(marketCatalogueProvider);
             await ref.read(marketCatalogueProvider.future);
           },
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xs,
-              AppSpacing.md,
-              cart.isEmpty ? 24 : 140,
-            ),
-            children: <Widget>[
-              // ---------- header ----------
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  gradient: AppColors.headerGradient,
-                  borderRadius: AppRadius.lgAll,
-                  boxShadow: AppShadow.card,
-                ),
-                child: Column(
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Container(
-                          padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: AppRadius.smAll,
-                          ),
-                          child: const Icon(Icons.storefront_rounded, color: Colors.white),
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.md,
+            cart.isEmpty ? 24 : 140,
+          ),
+          children: <Widget>[
+            // ---------- header ----------
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                gradient: AppColors.headerGradient,
+                borderRadius: AppRadius.lgAll,
+                boxShadow: AppShadow.card,
+              ),
+              child: Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: AppRadius.smAll,
                         ),
-                        AppSpacing.w12,
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                'ماركت طازة — ${zone.name}',
-                                style: const TextStyle(
-                                  fontFamily: 'Cairo',
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              Row(
-                                children: <Widget>[
-                                  const Icon(Icons.timer_outlined, size: 13, color: Colors.white70),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      'توصيل داخل ${zone.name} فقط • ${zone.deliveryFee.toStringAsFixed(0)} ج.م',
-                                      style: const TextStyle(
-                                        fontFamily: 'Cairo',
-                                        color: Colors.white70,
-                                        fontSize: 11,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        Stack(
-                          clipBehavior: Clip.none,
+                        child: const Icon(Icons.storefront_rounded, color: Colors.white),
+                      ),
+                      AppSpacing.w12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            IconButton.filledTonal(
-                              onPressed: () => _openCart(zone),
-                              // Follows the surface token: a hard-coded white button
-                              // left a white-on-white icon in dark mode.
-                              style: IconButton.styleFrom(backgroundColor: AppColors.surface),
-                              icon: Icon(Icons.shopping_bag_rounded, color: AppColors.primaryDark),
+                            Text(
+                              'ماركت طازة — ${zone.name}',
+                              style: const TextStyle(
+                                fontFamily: 'Cairo',
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
                             ),
-                            if (cart.count > 0)
-                              Positioned(
-                                top: -4,
-                                left: -4,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.danger,
-                                    borderRadius: AppRadius.pillAll,
-                                    border: Border.all(color: Colors.white, width: 1.5),
-                                  ),
+                            Row(
+                              children: <Widget>[
+                                const Icon(Icons.timer_outlined, size: 13, color: Colors.white70),
+                                const SizedBox(width: 4),
+                                Flexible(
                                   child: Text(
-                                    '${cart.count}',
+                                    'توصيل داخل ${zone.name} فقط • ${zone.deliveryFee.toStringAsFixed(0)} ج.م',
                                     style: const TextStyle(
                                       fontFamily: 'Cairo',
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white70,
+                                      fontSize: 11,
                                     ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: <Widget>[
+                          IconButton.filledTonal(
+                            onPressed: () => _openCart(zone),
+                            // Follows the surface token: a hard-coded white button
+                            // left a white-on-white icon in dark mode.
+                            style: IconButton.styleFrom(backgroundColor: AppColors.surface),
+                            icon: Icon(Icons.shopping_bag_rounded, color: AppColors.primaryDark),
+                          ),
+                          if (cart.count > 0)
+                            Positioned(
+                              top: -4,
+                              left: -4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.danger,
+                                  borderRadius: AppRadius.pillAll,
+                                  border: Border.all(color: Colors.white, width: 1.5),
+                                ),
+                                child: Text(
+                                  '${cart.count}',
+                                  style: const TextStyle(
+                                    fontFamily: 'Cairo',
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  AppSpacing.h12,
+                  TextField(
+                    controller: _search,
+                    onChanged: (String value) =>
+                        ref.read(marketSearchProvider.notifier).state = value,
+                    decoration: InputDecoration(
+                      hintText: 'ابحث عن منتج أو قسم...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      // Was `Colors.white`: in dark mode the theme drew white-ish
+                      // text on that white fill, so the search field looked empty.
+                      fillColor: AppColors.surface,
+                      hintStyle: TextStyle(color: AppColors.textSecondary),
+                      isDense: true,
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: () {
+                                _search.clear();
+                                ref.read(marketSearchProvider.notifier).state = '';
+                              },
+                            ),
                     ),
-                    AppSpacing.h12,
-                    TextField(
-                      controller: _search,
-                      onChanged: (String value) =>
-                          ref.read(marketSearchProvider.notifier).state = value,
-                      decoration: InputDecoration(
-                        hintText: 'ابحث عن منتج أو قسم...',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        filled: true,
-                        // Was `Colors.white`: in dark mode the theme drew white-ish
-                        // text on that white fill, so the search field looked empty.
-                        fillColor: AppColors.surface,
-                        hintStyle: TextStyle(color: AppColors.textSecondary),
-                        isDense: true,
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                                onPressed: () {
-                                  _search.clear();
-                                  ref.read(marketSearchProvider.notifier).state = '';
-                                },
-                              ),
+                  ),
+                ],
+              ),
+            ),
+            AppSpacing.h12,
+            // ---------- category chips ----------
+            SizedBox(
+              height: 42,
+              child: categories.when(
+                loading: () => const SkeletonList(itemCount: 1, height: 36),
+                error: (Object error, StackTrace stack) => Center(
+                  child: Text(AppErrors.message(error), style: theme.textTheme.bodySmall),
+                ),
+                data: (List<MarketCategory> list) => ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: <Widget>[
+                    _CategoryChip(
+                      label: 'الكل',
+                      icon: Icons.apps_rounded,
+                      selected: selectedCategory == null,
+                      onTap: () {
+                        ref.read(selectedMarketCategoryProvider.notifier).state = null;
+                        setState(() => _expandedCategory = null);
+                      },
+                    ),
+                    ...list.map(
+                      (MarketCategory category) => _CategoryChip(
+                        label: category.name,
+                        icon: _iconFor(category.icon),
+                        selected: selectedCategory == category.id,
+                        onTap: () {
+                          ref.read(selectedMarketCategoryProvider.notifier).state =
+                              selectedCategory == category.id ? null : category.id;
+                          setState(() => _expandedCategory = null);
+                        },
                       ),
                     ),
                   ],
                 ),
               ),
-              AppSpacing.h12,
-              // ---------- category chips ----------
-              SizedBox(
-                height: 42,
-                child: categories.when(
-                  loading: () => const SkeletonList(itemCount: 1, height: 36),
-                  error: (Object error, StackTrace stack) => Center(
-                    child: Text(AppErrors.message(error), style: theme.textTheme.bodySmall),
-                  ),
-                  data: (List<MarketCategory> list) => ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: <Widget>[
-                      _CategoryChip(
-                        label: 'الكل',
-                        icon: Icons.apps_rounded,
-                        selected: selectedCategory == null,
-                        onTap: () {
-                          ref.read(selectedMarketCategoryProvider.notifier).state = null;
-                          setState(() => _expandedCategory = null);
-                        },
-                      ),
-                      ...list.map(
-                        (MarketCategory category) => _CategoryChip(
-                          label: category.name,
-                          icon: _iconFor(category.icon),
-                          selected: selectedCategory == category.id,
-                          onTap: () {
-                            ref.read(selectedMarketCategoryProvider.notifier).state =
-                                selectedCategory == category.id ? null : category.id;
-                            setState(() => _expandedCategory = null);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            ),
+            AppSpacing.h12,
+            if (catalogue.isLoading)
+              const SkeletonList(itemCount: 3, height: 170)
+            else if (catalogue.hasError)
+              // A failed read used to fall through to «لا توجد منتجات مطابقة»,
+              // which reads as an empty shop instead of an offline one.
+              ErrorState(
+                message: AppErrors.message(catalogue.error!),
+                onRetry: () => ref.invalidate(marketCatalogueProvider),
+              )
+            else if (visible.isEmpty)
+              StateViews.empty(
+                title: 'لا توجد منتجات مطابقة',
+                message: 'جرّب كلمة بحث أخرى أو اختر قسمًا مختلفًا.',
+                icon: Icons.search_off_rounded,
+                actionLabel: 'مسح البحث',
+                onAction: () {
+                  _search.clear();
+                  ref.read(marketSearchProvider.notifier).state = '';
+                  ref.read(selectedMarketCategoryProvider.notifier).state = null;
+                },
+              )
+            else
+              ..._buildSections(
+                context,
+                categories.valueOrNull ?? const <MarketCategory>[],
+                grouped,
+                visible,
+                zone,
               ),
-              AppSpacing.h12,
-              if (catalogue.isLoading)
-                const SkeletonList(itemCount: 3, height: 170)
-              else if (visible.isEmpty)
-                StateViews.empty(
-                  title: 'لا توجد منتجات مطابقة',
-                  message: 'جرّب كلمة بحث أخرى أو اختر قسمًا مختلفًا.',
-                  icon: Icons.search_off_rounded,
-                  actionLabel: 'مسح البحث',
-                  onAction: () {
-                    _search.clear();
-                    ref.read(marketSearchProvider.notifier).state = '';
-                    ref.read(selectedMarketCategoryProvider.notifier).state = null;
-                  },
-                )
-              else
-                ..._buildSections(
-                  context,
-                  categories.valueOrNull ?? const <MarketCategory>[],
-                  grouped,
-                  visible,
-                  zone,
-                ),
-            ],
-          ),
+          ],
         ),
       ),
       bottomSheet: cart.isEmpty ? null : _CartBar(cart: cart, onViewCart: () => _openCart(zone)),

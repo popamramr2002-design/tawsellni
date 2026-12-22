@@ -9,6 +9,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/student_models.dart';
 import 'providers/school_providers.dart';
@@ -51,38 +52,52 @@ class SchoolHomeScreen extends ConsumerWidget {
         ),
       ],
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => _refresh(ref),
-          child: trips.when(
-            loading: () => const LoadingSkeleton(itemCount: 3, height: 150),
-            error: (Object error, _) => ErrorState(
-              message: 'تعذّر تحميل بيانات الأبناء.',
-              onRetry: () => ref.invalidate(studentTripsProvider),
-            ),
-            data: (List<StudentTrip> list) {
-              if (list.isEmpty) {
-                return EmptyState(
-                  title: 'لم تسجّل طالبًا بعد',
-                  message: 'أضف بيانات طفلك ومدرسته لنعرض حالته اليومية وفواتيره هنا.',
-                  icon: Icons.school_outlined,
-                  actionLabel: 'تسجيل طالب',
-                  onAction: () => context.pushSchoolAddStudent(),
-                );
-              }
-              return ListView(
-                padding: AppSpacing.page,
-                children: <Widget>[
-                  if (due > 0) ...<Widget>[
-                    _DueBanner(due: due),
-                    AppSpacing.h12,
-                  ],
+        child: trips.when(
+          // The skeleton brings its own scroll view, so it stays the indicator's
+          // only child while the first read is still in flight.
+          loading: () => RefreshIndicator(
+            onRefresh: () => _refresh(ref),
+            child: const LoadingSkeleton(itemCount: 3, height: 150),
+          ),
+          error: (Object error, _) => ServicePageBody(
+            onRefresh: () => _refresh(ref),
+            children: <Widget>[
+              ServicePageNote(text: context.l10n.t('home_school_desc')),
+              ErrorState(
+                message: 'تعذّر تحميل بيانات الأبناء.',
+                onRetry: () => ref.invalidate(studentTripsProvider),
+              ),
+            ],
+          ),
+          data: (List<StudentTrip> list) {
+            return ServicePageBody(
+              onRefresh: () => _refresh(ref),
+              children: <Widget>[
+                // A bill that is owed outranks everything else here, the way a
+                // live order outranks the question on `/home`.
+                if (due > 0) ...<Widget>[
+                  _DueBanner(due: due),
+                  AppSpacing.h12,
+                ],
+                ServicePageNote(text: context.l10n.t('home_school_desc')),
+                if (list.isEmpty)
+                  EmptyState(
+                    title: 'لم تسجّل طالبًا بعد',
+                    message: 'أضف بيانات طفلك ومدرسته لنعرض حالته اليومية وفواتيره هنا.',
+                    icon: Icons.school_outlined,
+                    actionLabel: 'تسجيل طالب',
+                    onAction: () => context.pushSchoolAddStudent(),
+                  )
+                else ...<Widget>[
+                  // The three shortcuts sit where `/home` puts its rail: under
+                  // the opening line, above the detail cards.
+                  _QuickActions(onAdd: () => context.pushSchoolAddStudent()),
+                  AppSpacing.h16,
                   for (final StudentTrip trip in list) ...<Widget>[
                     _ChildCard(trip: trip),
                     AppSpacing.h12,
                   ],
                   AppSpacing.h4,
-                  _QuickActions(onAdd: () => context.pushSchoolAddStudent()),
-                  AppSpacing.h16,
                   TextButton.icon(
                     key: const ValueKey<String>('school-booking-cta'),
                     onPressed: () => context.push(AppRoutes.schoolBooking),
@@ -90,9 +105,9 @@ class SchoolHomeScreen extends ConsumerWidget {
                     label: const Text('اشتراك مقعد جديد'),
                   ),
                 ],
-              );
-            },
-          ),
+              ],
+            );
+          },
         ),
       ),
     );

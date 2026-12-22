@@ -10,6 +10,9 @@ import '../../features/grocery/presentation/checkout_screen.dart';
 import '../../features/grocery/presentation/grocery_home_screen.dart';
 import '../../features/grocery/presentation/order_tracking_screen.dart';
 import '../../features/grocery/presentation/product_detail_screen.dart';
+import '../../features/handyman/presentation/handyman_profile_screen.dart';
+import '../../features/handyman/presentation/handyman_provider_screen.dart';
+import '../../features/handyman/presentation/handyman_request_screen.dart';
 import '../../features/rides/presentation/ride_booking_screen.dart';
 import '../../features/rides/presentation/ride_chat_screen.dart';
 import '../../features/rides/presentation/ride_rating_screen.dart';
@@ -39,6 +42,7 @@ String routeReferenceId(GoRouterState state, {String parameter = 'id'}) {
   if (extra is GroceryRouteArgs) return extra.id;
   if (extra is RideRatingArgs) return extra.id;
   if (extra is StudentRouteArgs) return extra.id;
+  if (extra is HandymanRouteArgs) return extra.id;
   if (extra is CaptainTripRouteArgs) return extra.id;
   return state.pathParameters[parameter] ?? '';
 }
@@ -242,5 +246,21 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
       GoRoute(
         path: AppRoutes.captainWithdraw,
         builder: (_, GoRouterState state) => const WithdrawScreen(captain: true),
+      ),
+
+      // ---- الصنايعي (`/handyman` itself is declared in app_router.dart) ----
+      GoRoute(
+        path: AppRoutes.handymanProfilePattern,
+        builder: (_, GoRouterState state) =>
+            HandymanProfileScreen(handymanId: routeReferenceId(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.handymanRequestPattern,
+        builder: (_, GoRouterState state) =>
+            HandymanRequestScreen(handymanId: routeReferenceId(state)),
+      ),
+      GoRoute(
+        path: AppRoutes.handymanProvider,
+        builder: (_, GoRouterState state) => const HandymanProviderScreen(),
       ),
     ];

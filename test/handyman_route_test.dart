@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
-import 'package:tawsellni/features/_placeholders/handyman_home_screen.dart';
+import 'package:tawsellni/features/handyman/presentation/handyman_home_screen.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 
@@ -55,7 +55,7 @@ void main() {
     expect(find.byType(HandymanHomeScreen), findsNothing);
   });
 
-  testWidgets('a rider still reaches the handyman placeholder',
+  testWidgets('a rider still reaches the handyman screen',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       app(

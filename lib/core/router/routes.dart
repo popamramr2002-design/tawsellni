@@ -63,6 +63,11 @@ abstract final class AppRoutes {
   static const String paymentMethods = '/payment-methods';
   static const String editProfile = '/profile/edit';
 
+  // ---- الصنايعي (handyman) ----
+  static const String handymanProfileBase = '/handyman/profile';
+  static const String handymanRequestBase = '/handyman/request';
+  static const String handymanProvider = '/handyman/provider';
+
   // ---- Existing school transport ----
   static const String school = '/school';
   static const String schoolBooking = '/school/booking';
@@ -183,6 +188,8 @@ abstract final class AppRoutes {
   static String parentStudent(String id) => '$parentStudentBase/$id';
   static String parentAbsence(String id) => '$parentAbsenceBase/$id';
   static String parentChat(String lineId) => '$parentChatBase/$lineId';
+  static String handymanProfile(String id) => '$handymanProfileBase/$id';
+  static String handymanRequest(String id) => '$handymanRequestBase/$id';
   static String captainPin(String id) => '$captainPinBase/$id';
   static String captainSchoolTrip(String id) => '$captainSchoolTripBase/$id';
 
@@ -197,6 +204,8 @@ abstract final class AppRoutes {
   static const String parentStudentPattern = '$parentStudentBase/:id';
   static const String parentAbsencePattern = '$parentAbsenceBase/:id';
   static const String parentChatPattern = '$parentChatBase/:id';
+  static const String handymanProfilePattern = '$handymanProfileBase/:id';
+  static const String handymanRequestPattern = '$handymanRequestBase/:id';
   static const String captainPinPattern = '$captainPinBase/:id';
   static const String captainSchoolTripPattern = '$captainSchoolTripBase/:id';
 }
@@ -226,6 +235,15 @@ class GroceryRouteArgs {
 
   final String id;
   final String? label;
+}
+
+/// Arguments for `/handyman/profile/:id` and `/handyman/request/:id`.
+@immutable
+class HandymanRouteArgs {
+  const HandymanRouteArgs({this.id = '', this.name});
+
+  final String id;
+  final String? name;
 }
 
 /// Arguments for `/ride/rating/:id` (trip being rated).
@@ -314,6 +332,14 @@ extension AppNavigation on BuildContext {
 
   Future<void> pushParentAbsence(String id) =>
       _push(AppRoutes.parentAbsence(id), StudentRouteArgs(id: id));
+
+  Future<void> pushHandymanProfile(String id) =>
+      _push(AppRoutes.handymanProfile(id), HandymanRouteArgs(id: id));
+
+  Future<void> pushHandymanRequest(String id) =>
+      _push(AppRoutes.handymanRequest(id), HandymanRouteArgs(id: id));
+
+  Future<void> pushHandymanProvider() => _push(AppRoutes.handymanProvider, null);
 
   Future<void> pushSafetySettings() => _push(AppRoutes.safetySettings, null);
 

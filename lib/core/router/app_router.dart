@@ -25,7 +25,7 @@ import '../../features/captain/presentation/levels_screen.dart';
 import '../../features/captain/presentation/route_preview_screen.dart';
 import '../../features/captain/presentation/scheduled_requests_screen.dart';
 import '../../features/_placeholders/courses_home_screen.dart';
-import '../../features/_placeholders/handyman_home_screen.dart';
+import '../../features/handyman/presentation/handyman_home_screen.dart';
 import '../../features/docs/presentation/onboarding_flow_screen.dart';
 import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';

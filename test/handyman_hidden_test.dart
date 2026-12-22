@@ -5,13 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
-import 'package:tawsellni/features/_placeholders/handyman_home_screen.dart';
+import 'package:tawsellni/features/handyman/presentation/handyman_home_screen.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/captain/domain/entities/captain_models.dart';
 import 'package:tawsellni/features/captain/presentation/captain_dashboard_screen.dart';
 import 'package:tawsellni/features/navigation/widgets/captain_drawer.dart';
-import 'package:tawsellni/features/navigation/widgets/service_scaffold.dart';
 
 import 'support/captain_drawer_harness.dart';
 import 'support/captain_harness.dart';
@@ -132,7 +131,7 @@ void main() {
     });
   });
 
-  group('the rider still reaches both placeholders', () {
+  group('the rider still reaches both services', () {
     test('the rider drawer registers handyman and courses', () {
       final String drawer = File('lib/features/navigation/widgets/service_drawer.dart')
           .readAsStringSync();
@@ -142,7 +141,7 @@ void main() {
       expect(drawer.contains('AppRoutes.courses'), isTrue);
     });
 
-    testWidgets('a rider opening /handyman sees the coming-soon body',
+    testWidgets('a rider opening /handyman sees the trades',
         (WidgetTester tester) async {
       final GoRouter router = GoRouter(
         initialLocation: '/handyman',
@@ -180,9 +179,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(HandymanHomeScreen), findsOneWidget);
-      expect(find.byType(ComingSoonBody), findsOneWidget);
-      expect(find.text(testL10n.t('handyman_coming_soon')), findsOneWidget);
-      expect(find.text(testL10n.t('handyman_desc')), findsOneWidget);
+      // The trade rail is outside the async list, so it is there on the first
+      // frame: the rider reaches the service itself, not a coming-soon body.
+      expect(
+        find.byKey(const ValueKey<String>('handyman-trade-all')),
+        findsOneWidget,
+      );
       expect(find.text('marker-captain-dashboard'), findsNothing);
     });
   });

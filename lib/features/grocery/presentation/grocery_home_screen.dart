@@ -10,6 +10,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/product_model.dart';
 import '../providers/grocery_providers.dart';
@@ -62,6 +63,17 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
     });
   }
 
+  /// Pull-to-refresh: the aisles and whichever catalogue is on screen, awaited so
+  /// the indicator stays until the new rows are in the tree.
+  Future<void> _refresh(String? category, String query) async {
+    ref.invalidate(groceryCategoriesProvider);
+    ref.invalidate(productsProvider(category));
+    ref.invalidate(productSearchProvider(query));
+    await (query.isEmpty
+        ? ref.read(productsProvider(category).future)
+        : ref.read(productSearchProvider(query).future));
+  }
+
   @override
   Widget build(BuildContext context) {
     final String query = ref.watch(groceryQueryProvider).trim();
@@ -78,10 +90,21 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
       body: SafeArea(
         child: Column(
           children: <Widget>[
+            // The opening line, then the search field where `/home` puts its
+            // address pill: both stay pinned while the catalogue scrolls.
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.s16,
                 AppSpacing.s12,
+                AppSpacing.s16,
+                0,
+              ),
+              child: ServicePageNote(text: context.l10n.t('home_grocery_desc')),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.s16,
+                0,
                 AppSpacing.s16,
                 AppSpacing.s8,
               ),
@@ -98,12 +121,17 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
             Expanded(
               child: async.when(
                 loading: () => const LoadingSkeleton(itemCount: 4, height: 150),
-                error: (Object error, _) => ErrorState(
-                  message: 'تعذّر تحميل المنتجات.',
-                  onRetry: () {
-                    ref.invalidate(productsProvider(category));
-                    ref.invalidate(productSearchProvider(query));
-                  },
+                error: (Object error, _) => ServicePageBody(
+                  onRefresh: () => _refresh(category, query),
+                  children: <Widget>[
+                    ErrorState(
+                      message: 'تعذّر تحميل المنتجات.',
+                      onRetry: () {
+                        ref.invalidate(productsProvider(category));
+                        ref.invalidate(productSearchProvider(query));
+                      },
+                    ),
+                  ],
                 ),
                 data: (List<GroceryProduct> products) {
                   // Search spans the whole catalogue, so the aisle chip still
@@ -115,38 +143,52 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
                           .where((GroceryProduct product) => product.categoryId == category)
                           .toList(growable: false);
                   if (visible.isEmpty) {
-                    return EmptyState(
-                      title: query.isEmpty
-                          ? context.l10n.t('groceryNoProducts')
-                          : context.l10n.t('groceryNoResults'),
-                      message: query.isEmpty
-                          ? context.l10n.t('groceryEmptyAisleHint')
-                          : context.l10n.t('groceryEmptySearchHint'),
-                      icon: Icons.search_off_rounded,
+                    return ServicePageBody(
+                      onRefresh: () => _refresh(category, query),
+                      children: <Widget>[
+                        EmptyState(
+                          title: query.isEmpty
+                              ? context.l10n.t('groceryNoProducts')
+                              : context.l10n.t('groceryNoResults'),
+                          message: query.isEmpty
+                              ? context.l10n.t('groceryEmptyAisleHint')
+                              : context.l10n.t('groceryEmptySearchHint'),
+                          icon: Icons.search_off_rounded,
+                        ),
+                      ],
                     );
                   }
-                  return GridView.builder(
-                    padding: AppSpacing.page,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: AppSpacing.s12,
-                      crossAxisSpacing: AppSpacing.s12,
-                      mainAxisExtent: 214,
-                    ),
-                    itemCount: visible.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final GroceryProduct product = visible[index];
-                      return GroceryProductCard(
-                        product: product,
-                        onTap: () => context.pushGroceryProduct(product.id),
-                        onAdd: product.available
-                            ? () {
-                                ref.read(groceryCartProvider.notifier).add(product);
-                                AppToast.success(context, 'أُضيف ${product.name} للسلة');
-                              }
-                            : null,
-                      );
-                    },
+                  // One scroll view, not two: the grid shrinks into the shared
+                  // list, so a pull anywhere on the page refreshes the catalogue.
+                  return ServicePageBody(
+                    onRefresh: () => _refresh(category, query),
+                    children: <Widget>[
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: AppSpacing.s12,
+                          crossAxisSpacing: AppSpacing.s12,
+                          mainAxisExtent: 214,
+                        ),
+                        itemCount: visible.length,
+                        itemBuilder: (BuildContext context, int index) {
+                          final GroceryProduct product = visible[index];
+                          return GroceryProductCard(
+                            product: product,
+                            onTap: () => context.pushGroceryProduct(product.id),
+                            onAdd: product.available
+                                ? () {
+                                    ref.read(groceryCartProvider.notifier).add(product);
+                                    AppToast.success(context, 'أُضيف ${product.name} للسلة');
+                                  }
+                                : null,
+                          );
+                        },
+                      ),
+                    ],
                   );
                 },
               ),
