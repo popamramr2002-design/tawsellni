@@ -16,6 +16,10 @@ FAIL COUNT 5
    #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_booking_screen_test.dart:71:5)
    <asynchronous suspension>
 
+## [i18n_test.dart] ARB files no key is empty, metadata is stripped, and English is really English
+
+## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
+
 ## [widget_tester.dart] shows the intra badge and forces the intra tier
    [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
    [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
@@ -31,10 +35,6 @@ FAIL COUNT 5
    When the exception was thrown, this was the stack:
    #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/ride_intra_mode_test.dart:32:5)
    <asynchronous suspension>
-
-## [i18n_test.dart] ARB files no key is empty, metadata is stripped, and English is really English
-
-## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
 
 ## [widget_tester.dart] an intra route shows the intra badge and four freight vehicles
    [1m[flutter_map][0m
