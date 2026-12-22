@@ -10,6 +10,7 @@ import {
   PageHeader,
   Panel,
   SkeletonTable,
+  Switch,
   Tabs,
   btnCls,
   cx,
@@ -306,20 +307,13 @@ export default function ServicesPage() {
                       </div>
                       <div className="text-[11px] text-muted">{row.name_en}</div>
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={row.active}
-                      aria-label={`${row.active ? 'إخفاء' : 'إظهار'} ${row.name_ar}`}
+                    <Switch
+                      checked={row.active}
+                      onChange={() => void toggleActive(row)}
+                      label={row.name_ar}
                       disabled={busyId === row.id}
-                      onClick={() => void toggleActive(row)}
-                      className={cx(
-                        'svc-switch',
-                        row.active ? 'is-on' : 'is-off',
-                      )}
-                    >
-                      <span className="svc-switch-knob" />
-                    </button>
+                      size="sm"
+                    />
                   </div>
 
                   <p className="svc-card-desc">

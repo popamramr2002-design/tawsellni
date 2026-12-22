@@ -26,6 +26,53 @@ export const tableCls = 'table';
 export const thCls = '';
 export const tdCls = '';
 
+/**
+ * The panel's one switch.
+ *
+ * On and off must be readable without comparing two rows, in sunlight, and
+ * without relying on colour: the track is filled and the knob carries a check
+ * when on, the track is outlined and the knob carries a dash when off, and the
+ * word «مفعّلة» / «مقفولة» is printed next to it.
+ */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+  size = 'md',
+  showState = true,
+  testId,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  /** Accessible name; the visible state word is separate from it. */
+  label: string;
+  disabled?: boolean;
+  size?: 'sm' | 'md';
+  showState?: boolean;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={`${label} — ${checked ? 'مفعّلة' : 'مقفولة'}`}
+      data-testid={testId}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cx('switch', checked ? 'is-on' : 'is-off', size === 'sm' && 'is-sm')}
+    >
+      <span className="switch-track" aria-hidden>
+        <span className="switch-knob">{checked ? '✓' : '–'}</span>
+      </span>
+      {showState ? (
+        <span className="switch-state">{checked ? 'مفعّلة' : 'مقفولة'}</span>
+      ) : null}
+    </button>
+  );
+}
+
 /** The page's own header: where he is, and the one thing he came to do. */
 export function PageHeader({
   title,
@@ -104,6 +151,7 @@ export function Field({
   );
 }
 
+/** A labelled setting row: the words on one side, the switch on the other. */
 export function Toggle({
   checked,
   onChange,
@@ -120,27 +168,18 @@ export function Toggle({
   testId?: string;
 }) {
   return (
-    <div
-      data-testid={testId}
-      className="toggle-row"
-      data-on={checked}
-      aria-disabled={disabled || undefined}
-    >
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className="toggle-switch"
-      >
-        <span className="toggle-knob" />
-      </button>
+    <div className="toggle-row" data-on={checked} aria-disabled={disabled || undefined}>
       <span className="toggle-text">
         <strong>{label}</strong>
         {hint ? <small>{hint}</small> : null}
       </span>
+      <Switch
+        checked={checked}
+        onChange={onChange}
+        label={label}
+        disabled={disabled}
+        testId={testId}
+      />
     </div>
   );
 }

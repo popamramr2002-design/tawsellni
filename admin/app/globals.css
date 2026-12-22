@@ -2583,7 +2583,8 @@ summary {
  * ===================================================================== */
 .toggle-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--sp-3);
   padding: var(--sp-3);
   border: 1px solid var(--border);
@@ -2592,60 +2593,12 @@ summary {
 }
 
 .toggle-row[data-on='true'] {
-  border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
-  background: color-mix(in srgb, var(--brand) 8%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  background: color-mix(in srgb, var(--brand) 6%, var(--surface-2));
 }
 
 .toggle-row[aria-disabled='true'] {
   opacity: 0.6;
-}
-
-.toggle-switch {
-  flex: none;
-  width: var(--tap);
-  min-width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  display: grid;
-  place-items: center;
-  background: transparent;
-  border: none;
-  border-radius: var(--r-sm);
-}
-
-.toggle-switch:hover {
-  background: color-mix(in srgb, var(--brand) 8%, transparent);
-}
-
-.toggle-knob {
-  width: 40px;
-  height: 24px;
-  border-radius: var(--r-pill);
-  background: var(--border-strong);
-  border: 1px solid var(--border-strong);
-  position: relative;
-  transition: background var(--dur) ease, border-color var(--dur) ease;
-}
-
-.toggle-knob::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  inset-inline-start: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: var(--r-pill);
-  background: #fff;
-  transition: inset-inline-start var(--dur) ease;
-}
-
-.toggle-row[data-on='true'] .toggle-knob {
-  background: var(--brand);
-  border-color: var(--brand);
-}
-
-.toggle-row[data-on='true'] .toggle-knob::after {
-  inset-inline-start: 19px;
 }
 
 .toggle-text {
@@ -2653,6 +2606,7 @@ summary {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
 .toggle-text strong {
@@ -2665,6 +2619,100 @@ summary {
   font-size: var(--fs-xs);
   line-height: var(--lh-snug);
   color: var(--muted);
+}
+
+/* ---- the one switch -------------------------------------------------
+ * On and off differ in shape, fill, knob glyph and words, not just hue:
+ * filled track + check + «مفعّلة»  vs  outlined track + dash + «مقفولة».
+ * That survives a colour-blind eye, a cheap phone screen and direct sun.
+ * ------------------------------------------------------------------- */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+  min-height: var(--tap);
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.switch-track {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  transition: background var(--dur) ease, border-color var(--dur) ease;
+}
+
+.switch.is-on .switch-track {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  transition: inset-inline-start var(--dur) ease, background var(--dur) ease, color var(--dur) ease;
+}
+
+.switch.is-off .switch-knob {
+  inset-inline-start: 3px;
+  background: var(--muted);
+  color: var(--surface);
+}
+
+.switch.is-on .switch-knob {
+  inset-inline-start: calc(100% - 25px);
+  background: var(--on-primary);
+  color: var(--brand);
+}
+
+.switch-state {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.switch.is-on .switch-state {
+  color: var(--brand);
+}
+
+.switch.is-off .switch-state {
+  color: var(--muted);
+}
+
+.switch.is-sm .switch-track {
+  width: 46px;
+  height: 28px;
+}
+
+.switch.is-sm .switch-knob {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+
+.switch.is-sm.is-on .switch-knob {
+  inset-inline-start: calc(100% - 21px);
 }
 
 .not-wired {

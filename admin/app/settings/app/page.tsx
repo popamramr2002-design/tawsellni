@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getSupabase } from '@/lib/supabase';
-import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable } from '@/components/kit';
+import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
 import { Notice } from '@/components/ui';
 
 type SettingRow = {
@@ -494,14 +494,11 @@ export default function AppSettingsPage() {
 
                     <div className="setting-control">
                       {vt === 'boolean' ? (
-                        <label className="setting-bool">
-                          <input
-                            type="checkbox"
-                            checked={draft === 'true'}
-                            onChange={(e) => setDraft(row.key, e.target.checked ? 'true' : 'false')}
-                          />
-                          {draft === 'true' ? 'مفعّل' : 'معطّل'}
-                        </label>
+                        <Switch
+                          checked={draft === 'true'}
+                          onChange={(next) => setDraft(row.key, next ? 'true' : 'false')}
+                          label={row.label_ar ?? row.key}
+                        />
                       ) : vt === 'json' ? (
                         <textarea
                           value={draft}
