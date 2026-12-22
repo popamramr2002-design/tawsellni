@@ -79,6 +79,7 @@ class MarketRepository {
     final dynamic result = await _db.rpc('validate_promo', params: <String, dynamic>{
       'p_code': code.trim(),
       'p_subtotal': subtotal,
+      'p_service': 'grocery',
     });
     final Map<String, dynamic> row = result is List && result.isNotEmpty
         ? Json.map(result.first)

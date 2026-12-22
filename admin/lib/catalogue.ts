@@ -54,6 +54,13 @@ export type VehicleDetail = {
   min_year?: number;
   description?: string;
   note?: string;
+  /**
+   * This vehicle's own fare inside its service. When set it wins over the
+   * `service_types` scope row on the pricing page, which remains the default for
+   * every vehicle in the scope. The app resolves it through `VehicleFareResolver`.
+   */
+  base_fare?: number;
+  per_km?: number;
 };
 
 export type Art = { image?: string; icon?: string };

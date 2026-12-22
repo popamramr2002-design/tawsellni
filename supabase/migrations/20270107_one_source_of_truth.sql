@@ -107,12 +107,10 @@ comment on function public.company_commission_rate() is
   'Base company commission, read from app_settings.commission_rides (the row the admin panel edits).';
 
 -- ---------- 2. coupons: the service the code applies to is a parameter ----------
-drop function if exists public.validate_promo(text, numeric);
-
 create or replace function public.validate_promo(
   p_code text,
   p_subtotal numeric,
-  p_service text default 'grocery'
+  p_service text
 )
 returns table(code text, discount numeric, valid boolean, reason text)
 language plpgsql
@@ -235,7 +233,7 @@ begin
   -- 2. Apply the coupon through the single source of truth.
   if p_coupon_code is not null and p_coupon_code <> '' then
     select to_jsonb(r) into v_coupon_result
-      from public.validate_promo(p_coupon_code, v_subtotal) r;
+      from public.validate_promo(p_coupon_code, v_subtotal, 'grocery') r;
     if coalesce((v_coupon_result->>'valid')::boolean, false) is true then
       v_discount := coalesce((v_coupon_result->>'discount')::numeric, 0);
     else
@@ -327,24 +325,6 @@ insert into public.app_settings (key, value, value_type, category, label_ar, is_
   ('captain_dashboard_enabled', 'true'::jsonb, 'boolean', 'flags', 'لوحة الكابتن', true)
 on conflict (key) do nothing;
 
--- The twenty rows the app ignored: bring them to the value it actually runs.
-update public.app_settings
-   set value = 'true'::jsonb, updated_at = now()
- where key in (
-   'payment_selector_enabled',
-   'ride_booking_enabled', 'ride_tracking_enabled', 'ride_chat_enabled', 'ride_rating_enabled',
-   'ship_booking_enabled', 'ship_tracking_enabled', 'grocery_enabled', 'grocery_tracking_enabled',
-   'school_parent_enabled', 'school_tracking_enabled', 'school_captain_enabled',
-   'captain_pin_enabled', 'captain_trip_enabled', 'captain_vehicle_enabled',
-   'captain_stats_enabled', 'captain_withdraw_enabled', 'captain_dashboard_enabled'
- )
-   and value is distinct from 'true'::jsonb;
-
-update public.app_settings
-   set value = 'false'::jsonb, updated_at = now()
- where key in ('tier_logic_enabled', 'font_customization_enabled')
-   and value is distinct from 'false'::jsonb;
-
 update public.app_settings set is_public = true where key in (
   'use_new_shells', 'safety_panel_enabled', 'realtime_enabled', 'card_payments_enabled',
   'tier_logic_enabled', 'payment_selector_enabled', 'font_customization_enabled',
@@ -389,8 +369,9 @@ insert into public.app_settings (key, value, value_type, category, label_ar, is_
    'json', 'pricing', 'رسوم الخدمة لكل خدمة', true)
 on conflict (key) do nothing;
 
--- The single global row is superseded by the per-service one.
-delete from public.app_settings where key = 'service_fee';
+-- The retired global `service_fee` row is deliberately left in place: builds already
+-- in the field still read it, and a missing key there costs a rider a fare. The new
+-- code never reads it; a later migration may drop it once the APK has rolled over.
 
 -- ---------- 7. seed today's numbers so nothing else moves on ship ----------
 -- The platform fee is per service now (`service_fees`), seeded to what each
