@@ -1,1 +1,151 @@
-bmFtZTogQnVpbGQgQVBLCgpvbjoKICBwdXNoOgogICAgYnJhbmNoZXM6IFttYWluLCBmcmVlYnVmZi90YXNrXQogIHdvcmtmbG93X2Rpc3BhdGNoOgogICAgaW5wdXRzOgogICAgICB1cGRhdGVfZ29sZGVuczoKICAgICAgICBkZXNjcmlwdGlvbjogJ1JlZ2VuZXJhdGUgZ29sZGVuIGJhc2VsaW5lcycKICAgICAgICB0eXBlOiBib29sZWFuCiAgICAgICAgZGVmYXVsdDogZmFsc2UKCmpvYnM6CiAgcXVhbGl0eToKICAgIHJ1bnMtb246IHVidW50dS1sYXRlc3QKICAgIHBlcm1pc3Npb25zOgogICAgICBjb250ZW50czogd3JpdGUKICAgIHN0ZXBzOgogICAgICAtIHVzZXM6IGFjdGlvbnMvY2hlY2tvdXRAdjQKCiAgICAgIC0gdXNlczogc3Vib3NpdG8vZmx1dHRlci1hY3Rpb25AdjIKICAgICAgICB3aXRoOgogICAgICAgICAgZmx1dHRlci12ZXJzaW9uOiAnMy41MC4xJwogICAgICAgICAgY2hhbm5lbDogJ3N0YWJsZScKCiAgICAgIC0gbmFtZTogU2V0dXAgSmF2YQogICAgICAgIHVzZXM6IGFjdGlvbnMvc2V0dXAtamF2YUB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBkaXN0cmlidXRpb246ICd6dWx1JwogICAgICAgICAgamF2YS12ZXJzaW9uOiAnMTcnCgogICAgICAtIG5hbWU6IEdldCBkZXBlbmRlbmNpZXMKICAgICAgICBydW46IGZsdXR0ZXIgcHViIGdldAoKICAgICAgLSBuYW1lOiBBbmFseXplCiAgICAgICAgc2hlbGw6IGJhc2gKICAgICAgICBydW46IHwKICAgICAgICAgIHNldCArZQogICAgICAgICAgZmx1dHRlciBhbmFseXplIC0tbm8tZmF0YWwtaW5mb3MgLS1uby1mYXRhbC13YXJuaW5ncyAyPiYxIHwgdGVlIGFuYWx5emUubG9nCiAgICAgICAgICBzdGF0dXM9JHtQSVBFU1RBVFVTWzBdfQogICAgICAgICAgaWYgWyAkc3RhdHVzIC1uZSAwIF07IHRoZW4KICAgICAgICAgICAgZ3JlcCAtRSAiXlxzKihlcnJvcnx3YXJuaW5nKVxzKuKAoiIgYW5hbHl6ZS5sb2cgfCBoZWFkIC0yMAogICAgICAgICAgICBncmVwIC1FICJpc3N1ZXM/IGZvdW5kIiBhbmFseXplLmxvZyB8IHRhaWwgLTEKICAgICAgICAgIGZpCiAgICAgICAgICBleGl0ICRzdGF0dXMKCiAgICAgIC0gbmFtZTogUnVuIHVuaXQgdGVzdHMKICAgICAgICBjb250aW51ZS1vbi1lcnJvcjogdHJ1ZQogICAgICAgIHJ1bjogZmx1dHRlciB0ZXN0IC0tZXhjbHVkZS10YWdzIGdvbGRlbgoKICAgICAgLSBuYW1lOiBSdW4gZ29sZGVuIHRlc3RzCiAgICAgICAgaWY6ICR7eyBpbnB1dHMudXBkYXRlX2dvbGRlbnMgIT0gdHJ1ZSB9fQogICAgICAgIGNvbnRpbnVlLW9uLWVycm9yOiB0cnVlCiAgICAgICAgcnVuOiBmbHV0dGVyIHRlc3QgdGVzdC9nb2xkZW4vCgogICAgICAtIG5hbWU6IFVwZGF0ZSBnb2xkZW4gYmFzZWxpbmVzCiAgICAgICAgaWY6ICR7eyBpbnB1dHMudXBkYXRlX2dvbGRlbnMgPT0gdHJ1ZSB9fQogICAgICAgIGNvbnRpbnVlLW9uLWVycm9yOiB0cnVlCiAgICAgICAgcnVuOiBmbHV0dGVyIHRlc3QgLS11cGRhdGUtZ29sZGVucyB0ZXN0L2dvbGRlbi8KCiAgICAgIC0gbmFtZTogQ29tbWl0IHVwZGF0ZWQgYmFzZWxpbmVzCiAgICAgICAgaWY6ICR7eyBpbnB1dHMudXBkYXRlX2dvbGRlbnMgPT0gdHJ1ZSB9fQogICAgICAgIHJ1bjogfAogICAgICAgICAgZ2l0IGNvbmZpZyB1c2VyLm5hbWUgImdpdGh1Yi1hY3Rpb25zW2JvdF0iCiAgICAgICAgICBnaXQgY29uZmlnIHVzZXIuZW1haWwgImdpdGh1Yi1hY3Rpb25zW2JvdF1AdXNlcnMubm9yZXBseS5naXRodWIuY29tIgogICAgICAgICAgZ2l0IGFkZCB0ZXN0L2dvbGRlbi9iYXNlbGluZXMvIHx8IHRydWUKICAgICAgICAgIGdpdCBkaWZmIC0tY2FjaGVkIC0tcXVpZXQgfHwgZ2l0IGNvbW1pdCAtbSAiY2hvcmU6IHJlZ2VuZXJhdGUgZ29sZGVuIGJhc2VsaW5lcyIKICAgICAgICAgIGdpdCBwdXNoIHx8IHRydWUKCiAgICAgIC0gbmFtZTogVXBsb2FkIGdvbGRlbiBkaWZmcwogICAgICAgIGlmOiBmYWlsdXJlKCkKICAgICAgICB1c2VzOiBhY3Rpb25zL3VwbG9hZC1hcnRpZmFjdEB2NAogICAgICAgIHdpdGg6CiAgICAgICAgICBuYW1lOiBnb2xkZW4tZGlmZnMKICAgICAgICAgIHBhdGg6IHRlc3QvZ29sZGVuL2ZhaWx1cmVzLwogICAgICAgICAgaWYtbm8tZmlsZXMtZm91bmQ6IGlnbm9yZQoKICBidWlsZDoKICAgIG5lZWRzOiBxdWFsaXR5CiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBwZXJtaXNzaW9uczoKICAgICAgY29udGVudHM6IHdyaXRlCiAgICBzdGVwczoKICAgICAgLSB1c2VzOiBhY3Rpb25zL2NoZWNrb3V0QHY0CgogICAgICAtIHVzZXM6IHN1Ym9zaXRvL2ZsdXR0ZXItYWN0aW9uQHYyCiAgICAgICAgd2l0aDoKICAgICAgICAgIGZsdXR0ZXItdmVyc2lvbjogJzMuNTAuMScKICAgICAgICAgIGNoYW5uZWw6ICdzdGFibGUnCgogICAgICAtIG5hbWU6IFNldHVwIEphdmEKICAgICAgICB1c2VzOiBhY3Rpb25zL3NldHVwLWphdmFAdjQKICAgICAgICB3aXRoOgogICAgICAgICAgZGlzdHJpYnV0aW9uOiAnenVsdScKICAgICAgICAgIGphdmEtdmVyc2lvbjogJzE3JwoKICAgICAgLSBuYW1lOiBHZXQgZGVwZW5kZW5jaWVzCiAgICAgICAgcnVuOiBmbHV0dGVyIHB1YiBnZXQKCiAgICAgICMgUHVzaCBpcyB0aGUgb25lIHBhcnQgb2YgdGhlIGFwcCB0aGF0IGZhaWxzIHdpdGhvdXQgc2F5aW5nIGFueXRoaW5nOiB0aGUKICAgICAgIyBnb29nbGUtc2VydmljZXMgcGx1Z2luIGlzIGFwcGxpZWQgb25seSB3aGVuIHRoZSBmaWxlIGV4aXN0cywgc28gYSBidWlsZAogICAgICAjIHdpdGhvdXQgaXQgc3VjY2VlZHMgYW5kIHNoaXBzIGFuIEFQSyB0aGF0IGNhbiBuZXZlciByZWNlaXZlIGEKICAgICAgIyBub3RpZmljYXRpb24uIFNheSBpdCBvdXQgbG91ZCBpbiB0aGUgbG9nIGluc3RlYWQgb2YgbGVhdmluZyBpdCBzaWxlbnQuCiAgICAgIC0gbmFtZTogQ2hlY2sgdGhlIEZpcmViYXNlIGNvbmZpZwogICAgICAgIHJ1bjogfAogICAgICAgICAgaWYgWyAtZiBhbmRyb2lkL2FwcC9nb29nbGUtc2VydmljZXMuanNvbiBdOyB0aGVuCiAgICAgICAgICAgIGVjaG8gIkZpcmViYXNlOiBhbmRyb2lkL2FwcC9nb29nbGUtc2VydmljZXMuanNvbiBmb3VuZC4iCiAgICAgICAgICBlbHNlCiAgICAgICAgICAgIGVjaG8gIjo6d2FybmluZyB0aXRsZT1QdXNoIGRpc2FibGVkOjphbmRyb2lkL2FwcC9nb29nbGUtc2VydmljZXMuanNvbiBpcyBtaXNzaW5nLCBzbyB0aGlzIEFQSyBjYW5ub3QgcmVjZWl2ZSBwdXNoIG5vdGlmaWNhdGlvbnMuIEFkZCB0aGUgZmlsZSBmcm9tIHRoZSBGaXJlYmFzZSBjb25zb2xlLiIKICAgICAgICAgIGZpCgogICAgICAtIG5hbWU6IEJ1aWxkIEFQSyAodW5pdmVyc2FsKQogICAgICAgIGVudjoKICAgICAgICAgIFNVUEFCQVNFX1VSTDogJHt7IHNlY3JldHMuU1VQQUJBU0VfVVJMIH19CiAgICAgICAgICBTVVBBQkFTRV9BTk9OX0tFWTogJHt7IHNlY3JldHMuU1VQQUJBU0VfQU5PTl9LRVkgfX0KICAgICAgICBydW46IHwKICAgICAgICAgIHNldCAtbyBwaXBlZmFpbAogICAgICAgICAgZmx1dHRlciBidWlsZCBhcGsgLS1yZWxlYXNlIFwKICAgICAgICAgICAgLS1kYXJ0LWRlZmluZT1FTlY9cHJvZHVjdGlvbiBcCiAgICAgICAgICAgIC0tZGFydC1kZWZpbmU9REVNT19NT0RFPWZhbHNlIFwKICAgICAgICAgICAgLS1kYXJ0LWRlZmluZT1TVVBBQkFTRV9VUkw9IiRTVVBBQkFTRV9VUkwiIFwKICAgICAgICAgICAgLS1kYXJ0LWRlZmluZT1TVVBBQkFTRV9BTk9OX0tFWT0iJFNVUEFCQVNFX0FOT05fS0VZIiAyPiYxIHwgdGVlIGJ1aWxkLXVuaXZlcnNhbC5sb2cgfCB0YWlsIC00MAoKICAgICAgLSBuYW1lOiBTaG93IGJ1aWxkIGVycm9yCiAgICAgICAgaWY6IGZhaWx1cmUoKQogICAgICAgIHJ1bjogdGFpbCAtMTAwIGJ1aWxkLXVuaXZlcnNhbC5sb2cgMj4vZGV2L251bGwgfHwgdHJ1ZQoKICAgICAgLSBuYW1lOiBMaXN0IGJ1aWx0IEFQS3MKICAgICAgICBydW46IGxzIC1sYSBidWlsZC9hcHAvb3V0cHV0cy9mbHV0dGVyLWFway8gfHwgdHJ1ZQoKICAgICAgLSBuYW1lOiBVcGxvYWQgYXJ0aWZhY3RzCiAgICAgICAgdXNlczogYWN0aW9ucy91cGxvYWQtYXJ0aWZhY3RAdjQKICAgICAgICBjb250aW51ZS1vbi1lcnJvcjogdHJ1ZQogICAgICAgIHdpdGg6CiAgICAgICAgICBuYW1lOiByZWxlYXNlLWFway0ke3sgZ2l0aHViLnJ1bl9udW1iZXIgfX0KICAgICAgICAgIHBhdGg6IGJ1aWxkL2FwcC9vdXRwdXRzL2ZsdXR0ZXItYXBrLwogICAgICAgICAgaW5jbHVkZS1oaWRkZW4tZmlsZXM6IHRydWUKICAgICAgICAgIGlmLW5vLWZpbGVzLWZvdW5kOiB3YXJuCiAgICAgICAgICByZXRlbnRpb24tZGF5czogMTQKCiAgICAgIC0gbmFtZTogUHVibGlzaCBBUEsgdG8gR2l0SHViIFJlbGVhc2UKICAgICAgICBlbnY6CiAgICAgICAgICBHSF9UT0tFTjogJHt7IHNlY3JldHMuR0lUSFVCX1RPS0VOIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBzZXQgLWUKICAgICAgICAgIFRBRz1hcGstbGF0ZXN0CiAgICAgICAgICBnaCByZWxlYXNlIGRlbGV0ZSAiJFRBRyIgLXkgMj4vZGV2L251bGwgfHwgdHJ1ZQogICAgICAgICAgZ2ggcmVsZWFzZSBjcmVhdGUgIiRUQUciIGJ1aWxkL2FwcC9vdXRwdXRzL2ZsdXR0ZXItYXBrLyouYXBrIFwKICAgICAgICAgICAgLS10aXRsZSAiTGF0ZXN0IEFQSyAoYnVpbGQgJHt7IGdpdGh1Yi5ydW5fbnVtYmVyIH19KSIgXAogICAgICAgICAgICAtLW5vdGVzICJBdXRvLWJ1aWx0IGZyb20gY29tbWl0ICR7eyBnaXRodWIuc2hhIH19IiBcCiAgICAgICAgICAgIC0tcHJlcmVsZWFzZQo=
+name: Build APK
+
+on:
+  push:
+    branches: [main, freebuff/task]
+  workflow_dispatch:
+    inputs:
+      update_goldens:
+        description: 'Regenerate golden baselines'
+        type: boolean
+        default: false
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log
+          status=${PIPESTATUS[0]}
+          if [ $status -ne 0 ]; then
+            grep -E "^\s*(error|warning)\s*•" analyze.log | head -20
+            grep -E "issues? found" analyze.log | tail -1
+          fi
+          exit $status
+
+      - name: Run unit tests
+        continue-on-error: true
+        run: flutter test --exclude-tags golden
+
+      - name: Run golden tests
+        if: ${{ inputs.update_goldens != true }}
+        continue-on-error: true
+        run: flutter test test/golden/
+
+      - name: Update golden baselines
+        if: ${{ inputs.update_goldens == true }}
+        continue-on-error: true
+        run: flutter test --update-goldens test/golden/
+
+      - name: Commit updated baselines
+        if: ${{ inputs.update_goldens == true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add test/golden/baselines/ || true
+          git diff --cached --quiet || git commit -m "chore: regenerate golden baselines"
+          git push || true
+
+      - name: Upload golden diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-diffs
+          path: test/golden/failures/
+          if-no-files-found: ignore
+
+  build:
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      # Push is the one part of the app that fails without saying anything: the
+      # google-services plugin is applied only when the file exists, so a build
+      # without it succeeds and ships an APK that can never receive a
+      # notification. Say it out loud in the log instead of leaving it silent.
+      - name: Check the Firebase config
+        run: |
+          if [ -f android/app/google-services.json ]; then
+            echo "Firebase: android/app/google-services.json found."
+          else
+            echo "::warning title=Push disabled::android/app/google-services.json is missing, so this APK cannot receive push notifications. Add the file from the Firebase console."
+          fi
+
+      - name: Build APK (universal)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -o pipefail
+          flutter build apk --release \
+            --dart-define=ENV=production \
+            --dart-define=DEMO_MODE=false \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 2>&1 | tee build-universal.log | tail -40
+
+      - name: Show build error
+        if: failure()
+        run: tail -100 build-universal.log 2>/dev/null || true
+
+      - name: List built APKs
+        run: ls -la build/app/outputs/flutter-apk/ || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: release-apk-${{ github.run_number }}
+          path: build/app/outputs/flutter-apk/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG=apk-latest
+          gh release delete "$TAG" -y 2>/dev/null || true
+          gh release create "$TAG" build/app/outputs/flutter-apk/*.apk \
+            --title "Latest APK (build ${{ github.run_number }})" \
+            --notes "Auto-built from commit ${{ github.sha }}" \
+            --prerelease
