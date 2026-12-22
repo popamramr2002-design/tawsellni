@@ -127,10 +127,11 @@ class AppPalette {
         colors: <Color>[_lighten(primary, 0.14), primary],
       );
 
+  /// Neutral, not brand: a hero block is structure, not an action.
   LinearGradient get headerGradient => LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: <Color>[_lighten(primary, 0.06), _darken(primary, 0.18)],
+        colors: <Color>[textPrimary, _darken(textPrimary, 0.10)],
       );
 
   LinearGradient get accentGradient => LinearGradient(
@@ -303,11 +304,15 @@ class AppColors {
         colors: <Color>[Color.lerp(primary, Colors.white, 0.14)!, primary],
       );
 
+  /// Neutral, not brand: see [ThemeTokens.hero].
   static LinearGradient get headerGradient => LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: <Color>[Color.lerp(primary, Colors.white, 0.06)!, Color.lerp(primary, Colors.black, 0.18)!],
+        colors: <Color>[hero, Color.lerp(hero, Colors.black, 0.10)!],
       );
+
+  static Color get hero => _tokens.hero;
+  static Color get onHero => _tokens.onHero;
 
   static LinearGradient get secondaryGradient => LinearGradient(
         begin: Alignment.topRight,

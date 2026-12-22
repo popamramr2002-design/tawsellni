@@ -34,6 +34,8 @@ class ThemeTokens {
     required this.warningBg,
     required this.dangerBg,
     required this.infoBg,
+    required this.hero,
+    required this.onHero,
   });
 
   /// Which brightness this palette is for. The derived shades below flip
@@ -86,6 +88,14 @@ class ThemeTokens {
   final Color dangerBg;
   final Color infoBg;
 
+  /// A neutral near-black block: the splash, the drawers and the hero strips
+  /// that used to be painted in the brand colour. Keeping those neutral is what
+  /// lets the accent mean "this is the action" instead of "this is the app".
+  final Color hero;
+
+  /// Text and icons on [hero].
+  final Color onHero;
+
   bool get isDark => brightness == Brightness.dark;
 
   /// A deeper brand colour for text on the tint. In dark mode "deeper" means
@@ -131,6 +141,8 @@ class ThemeTokens {
     Color? warningBg,
     Color? dangerBg,
     Color? infoBg,
+    Color? hero,
+    Color? onHero,
   }) =>
       ThemeTokens(
         brightness: brightness ?? this.brightness,
@@ -151,6 +163,8 @@ class ThemeTokens {
         warningBg: warningBg ?? this.warningBg,
         dangerBg: dangerBg ?? this.dangerBg,
         infoBg: infoBg ?? this.infoBg,
+        hero: hero ?? this.hero,
+        onHero: onHero ?? this.onHero,
       );
 }
 
@@ -181,6 +195,392 @@ class ThemeSpec {
   Color get swatch => light.primary;
 }
 
+/// Which neutral the surfaces are built from.
+///
+/// This is the "direction" the owner picks between. The four theme ids are
+/// accents on top of it, so a direction repaints every surface and a theme
+/// changes only the one colour that carries action.
+enum NeutralFamily {
+  /// Warm paper: the cream page the brand started on.
+  warm,
+
+  /// Cool stone: a neutral grey page with the same accents.
+  cool,
+}
+
+
+const Map<String, ThemeTokens> _warmLight = <String, ThemeTokens>{
+  'mocha': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF6B4A32),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF4EFE7),
+    text: Color(0xFF191512),
+    muted: Color(0xFF56504A),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFE3DBD0),
+    tint: Color(0xFFEAE6E2),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF221D19),
+    onHero: Color(0xFFFFFFFF),
+  ),
+  'olive': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF465A28),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF4EFE7),
+    text: Color(0xFF191512),
+    muted: Color(0xFF56504A),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFE3DBD0),
+    tint: Color(0xFFE5E8E1),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF221D19),
+    onHero: Color(0xFFFFFFFF),
+  ),
+  'aubergine': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF4B2C56),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF4EFE7),
+    text: Color(0xFF191512),
+    muted: Color(0xFF56504A),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFE3DBD0),
+    tint: Color(0xFFE6E1E7),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF221D19),
+    onHero: Color(0xFFFFFFFF),
+  ),
+  'stone': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF2F4A63),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF4EFE7),
+    text: Color(0xFF191512),
+    muted: Color(0xFF56504A),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFE3DBD0),
+    tint: Color(0xFFE2E6E9),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF221D19),
+    onHero: Color(0xFFFFFFFF),
+  ),
+};
+
+const Map<String, ThemeTokens> _warmDark = <String, ThemeTokens>{
+  'mocha': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFD8B491),
+    onPrimary: Color(0xFF0B0908),
+    surface: Color(0xFF1C1916),
+    background: Color(0xFF0B0908),
+    text: Color(0xFFF3EEE8),
+    muted: Color(0xFFB3AAA0),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0B0908),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF352F28),
+    tint: Color(0xFF3E352C),
+    successBg: Color(0xFF303E33),
+    warningBg: Color(0xFF443826),
+    dangerBg: Color(0xFF43302C),
+    infoBg: Color(0xFF33363E),
+    hero: Color(0xFF0D0B0A),
+    onHero: Color(0xFFF3EEE8),
+  ),
+  'olive': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFC6D39B),
+    onPrimary: Color(0xFF0B0908),
+    surface: Color(0xFF1C1916),
+    background: Color(0xFF0B0908),
+    text: Color(0xFFF3EEE8),
+    muted: Color(0xFFB3AAA0),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0B0908),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF352F28),
+    tint: Color(0xFF3B3A2E),
+    successBg: Color(0xFF303E33),
+    warningBg: Color(0xFF443826),
+    dangerBg: Color(0xFF43302C),
+    infoBg: Color(0xFF33363E),
+    hero: Color(0xFF0D0B0A),
+    onHero: Color(0xFFF3EEE8),
+  ),
+  'aubergine': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFD3B4DE),
+    onPrimary: Color(0xFF0B0908),
+    surface: Color(0xFF1C1916),
+    background: Color(0xFF0B0908),
+    text: Color(0xFFF3EEE8),
+    muted: Color(0xFFB3AAA0),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0B0908),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF352F28),
+    tint: Color(0xFF3D353A),
+    successBg: Color(0xFF303E33),
+    warningBg: Color(0xFF443826),
+    dangerBg: Color(0xFF43302C),
+    infoBg: Color(0xFF33363E),
+    hero: Color(0xFF0D0B0A),
+    onHero: Color(0xFFF3EEE8),
+  ),
+  'stone': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFA9C6DE),
+    onPrimary: Color(0xFF0B0908),
+    surface: Color(0xFF1C1916),
+    background: Color(0xFF0B0908),
+    text: Color(0xFFF3EEE8),
+    muted: Color(0xFFB3AAA0),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0B0908),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF352F28),
+    tint: Color(0xFF35383A),
+    successBg: Color(0xFF303E33),
+    warningBg: Color(0xFF443826),
+    dangerBg: Color(0xFF43302C),
+    infoBg: Color(0xFF33363E),
+    hero: Color(0xFF0D0B0A),
+    onHero: Color(0xFFF3EEE8),
+  ),
+};
+
+const Map<String, ThemeTokens> _coolLight = <String, ThemeTokens>{
+  'mocha': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF6B4A32),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF1F4F6),
+    text: Color(0xFF14191D),
+    muted: Color(0xFF4E5A63),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFDBE2E6),
+    tint: Color(0xFFEAE6E2),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF1B2226),
+    onHero: Color(0xFFFFFFFF),
+  ),
+  'olive': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF465A28),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF1F4F6),
+    text: Color(0xFF14191D),
+    muted: Color(0xFF4E5A63),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFDBE2E6),
+    tint: Color(0xFFE5E8E1),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF1B2226),
+    onHero: Color(0xFFFFFFFF),
+  ),
+  'aubergine': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF4B2C56),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF1F4F6),
+    text: Color(0xFF14191D),
+    muted: Color(0xFF4E5A63),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFDBE2E6),
+    tint: Color(0xFFE6E1E7),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF1B2226),
+    onHero: Color(0xFFFFFFFF),
+  ),
+  'stone': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF2F4A63),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF1F4F6),
+    text: Color(0xFF14191D),
+    muted: Color(0xFF4E5A63),
+    success: Color(0xFF1E6B4A),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFDBE2E6),
+    tint: Color(0xFFE2E6E9),
+    successBg: Color(0xFFE4EDE9),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF1B2226),
+    onHero: Color(0xFFFFFFFF),
+  ),
+};
+
+const Map<String, ThemeTokens> _coolDark = <String, ThemeTokens>{
+  'mocha': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFD8B491),
+    onPrimary: Color(0xFF0A0E11),
+    surface: Color(0xFF181D21),
+    background: Color(0xFF0A0E11),
+    text: Color(0xFFE9EEF1),
+    muted: Color(0xFFA7B2B9),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0A0E11),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF2A3136),
+    tint: Color(0xFF3B3835),
+    successBg: Color(0xFF2D413C),
+    warningBg: Color(0xFF413B2F),
+    dangerBg: Color(0xFF3F3335),
+    infoBg: Color(0xFF303948),
+    hero: Color(0xFF0B0F12),
+    onHero: Color(0xFFE9EEF1),
+  ),
+  'olive': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFC6D39B),
+    onPrimary: Color(0xFF0A0E11),
+    surface: Color(0xFF181D21),
+    background: Color(0xFF0A0E11),
+    text: Color(0xFFE9EEF1),
+    muted: Color(0xFFA7B2B9),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0A0E11),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF2A3136),
+    tint: Color(0xFF373E37),
+    successBg: Color(0xFF2D413C),
+    warningBg: Color(0xFF413B2F),
+    dangerBg: Color(0xFF3F3335),
+    infoBg: Color(0xFF303948),
+    hero: Color(0xFF0B0F12),
+    onHero: Color(0xFFE9EEF1),
+  ),
+  'aubergine': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFD3B4DE),
+    onPrimary: Color(0xFF0A0E11),
+    surface: Color(0xFF181D21),
+    background: Color(0xFF0A0E11),
+    text: Color(0xFFE9EEF1),
+    muted: Color(0xFFA7B2B9),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0A0E11),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF2A3136),
+    tint: Color(0xFF3A3843),
+    successBg: Color(0xFF2D413C),
+    warningBg: Color(0xFF413B2F),
+    dangerBg: Color(0xFF3F3335),
+    infoBg: Color(0xFF303948),
+    hero: Color(0xFF0B0F12),
+    onHero: Color(0xFFE9EEF1),
+  ),
+  'stone': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFFA9C6DE),
+    onPrimary: Color(0xFF0A0E11),
+    surface: Color(0xFF181D21),
+    background: Color(0xFF0A0E11),
+    text: Color(0xFFE9EEF1),
+    muted: Color(0xFFA7B2B9),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0A0E11),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF2A3136),
+    tint: Color(0xFF323B43),
+    successBg: Color(0xFF2D413C),
+    warningBg: Color(0xFF413B2F),
+    dangerBg: Color(0xFF3F3335),
+    infoBg: Color(0xFF303948),
+    hero: Color(0xFF0B0F12),
+    onHero: Color(0xFFE9EEF1),
+  ),
+};
+
+/// One name per theme id, so the picker and the settings row never change.
+const Map<String, ({String nameAr, String nameEn})> _themeNames =
+    <String, ({String nameAr, String nameEn})>{
+  'mocha': (nameAr: 'موكا دافئة', nameEn: 'Warm Mocha'),
+  'olive': (nameAr: 'زيتون هادئ', nameEn: 'Calm Olive'),
+  'aubergine': (nameAr: 'ليل أرجواني', nameEn: 'Aubergine Night'),
+  'stone': (nameAr: 'حجر بارد', nameEn: 'Cool Stone'),
+};
 /// The four themes the app ships, in the order the picker shows them.
 ///
 /// Mocha is the owner's choice for the default (`defaultId`). Everything reads
@@ -190,208 +590,38 @@ class ThemeRegistry {
 
   static const String defaultId = 'mocha';
 
-  static const ThemeTokens _oliveLight = ThemeTokens(
-    brightness: Brightness.light,
-    primary: Color(0xFF46542A),
-    onPrimary: Color(0xFFFBFAF3),
-    surface: Color(0xFFFBFAF4),
-    background: Color(0xFFEDEBDE),
-    text: Color(0xFF23271A),
-    muted: Color(0xFF5D6349),
-    success: Color(0xFF1E6B4A),
-    warning: Color(0xFF7E5209),
-    danger: Color(0xFFA32C22),
-    onDanger: Color(0xFFFFFFFF),
-    info: Color(0xFF1E40AF),
-    border: Color(0xFFE0DFCF),
-    tint: Color(0xFFE5E6DC),
-    successBg: Color(0xFFE0E9E0),
-    warningBg: Color(0xFFECE6D8),
-    dangerBg: Color(0xFFF0E1DB),
-    infoBg: Color(0xFFE0E4EC),
-  );
+  /// The neutral direction the owner chose: warm paper.
+  ///
+  /// Pinned rather than inferred — a direction that resolved itself from a
+  /// stored row, a device preference or a brightness would be one more thing
+  /// that can disagree with what was signed off. Changing it is this one line.
+  static const NeutralFamily defaultFamily = NeutralFamily.warm;
 
-  static const ThemeTokens _oliveDark = ThemeTokens(
-    brightness: Brightness.dark,
-    primary: Color(0xFFC8D39B),
-    onPrimary: Color(0xFF1A1F0E),
-    surface: Color(0xFF1C1E15),
-    background: Color(0xFF101107),
-    text: Color(0xFFE9E8DC),
-    muted: Color(0xFFA9AD97),
-    success: Color(0xFF7FD3A6),
-    warning: Color(0xFFE3B463),
-    danger: Color(0xFFF09A90),
-    onDanger: Color(0xFF1A1F0E),
-    info: Color(0xFF9DBBF7),
-    border: Color(0xFF2E3223),
-    tint: Color(0xFF313425),
-    successBg: Color(0xFF283426),
-    warningBg: Color(0xFF34301E),
-    dangerBg: Color(0xFF352D24),
-    infoBg: Color(0xFF2B3130),
-  );
+  /// The neutral direction in use. Switching it repaints every surface; the
+  /// four theme ids stay the same, because they name accents, not palettes.
+  static NeutralFamily family = defaultFamily;
 
-  static const ThemeTokens _aubergineLight = ThemeTokens(
-    brightness: Brightness.light,
-    primary: Color(0xFF4C2A4A),
-    onPrimary: Color(0xFFFBF6FA),
-    surface: Color(0xFFFCFAFB),
-    background: Color(0xFFF0EAEF),
-    text: Color(0xFF241B22),
-    muted: Color(0xFF63515E),
-    success: Color(0xFF1F6B4E),
-    warning: Color(0xFF8A5510),
-    danger: Color(0xFFB3261E),
-    onDanger: Color(0xFFFFFFFF),
-    info: Color(0xFF1E40AF),
-    border: Color(0xFFE7DEE5),
-    tint: Color(0xFFE7E1E6),
-    successBg: Color(0xFFE1E9E6),
-    warningBg: Color(0xFFEEE6DF),
-    dangerBg: Color(0xFFF3E1E0),
-    infoBg: Color(0xFFE1E4F2),
-  );
+  static Map<String, ThemeTokens> get _lightMap =>
+      family == NeutralFamily.cool ? _coolLight : _warmLight;
 
-  static const ThemeTokens _aubergineDark = ThemeTokens(
-    brightness: Brightness.dark,
-    primary: Color(0xFFDCA9D5),
-    onPrimary: Color(0xFF2A1228),
-    surface: Color(0xFF201A1F),
-    background: Color(0xFF130E12),
-    text: Color(0xFFF0E8EE),
-    muted: Color(0xFFB3A2AD),
-    success: Color(0xFF7FD0A8),
-    warning: Color(0xFFE3B267),
-    danger: Color(0xFFF49A93),
-    onDanger: Color(0xFF2A1228),
-    info: Color(0xFF9DBBF7),
-    border: Color(0xFF332A31),
-    tint: Color(0xFF372B35),
-    successBg: Color(0xFF2B302F),
-    warningBg: Color(0xFF372C28),
-    dangerBg: Color(0xFF39292D),
-    infoBg: Color(0xFF2F2D39),
-  );
+  static Map<String, ThemeTokens> get _darkMap =>
+      family == NeutralFamily.cool ? _coolDark : _warmDark;
 
-  static const ThemeTokens _mochaLight = ThemeTokens(
-    brightness: Brightness.light,
-    primary: Color(0xFF52382A),
-    onPrimary: Color(0xFFFDF9F4),
-    surface: Color(0xFFFDFBF7),
-    background: Color(0xFFF1EBE0),
-    text: Color(0xFF241C16),
-    muted: Color(0xFF6A5A4C),
-    success: Color(0xFF1F6B4E),
-    warning: Color(0xFF8A5A0B),
-    danger: Color(0xFFA81E28),
-    onDanger: Color(0xFFFFFFFF),
-    info: Color(0xFF1E40AF),
-    border: Color(0xFFE8DFD2),
-    tint: Color(0xFFE8E4DE),
-    successBg: Color(0xFFE2EAE3),
-    warningBg: Color(0xFFEFE8DB),
-    dangerBg: Color(0xFFF3E0DE),
-    infoBg: Color(0xFFE2E5EE),
-  );
+  static ThemeSpec _spec(String id) => ThemeSpec(
+        id: id,
+        nameAr: _themeNames[id]!.nameAr,
+        nameEn: _themeNames[id]!.nameEn,
+        light: _lightMap[id]!,
+        dark: _darkMap[id]!,
+      );
 
-  static const ThemeTokens _mochaDark = ThemeTokens(
-    brightness: Brightness.dark,
-    primary: Color(0xFFDDB694),
-    onPrimary: Color(0xFF2A1C12),
-    surface: Color(0xFF201A15),
-    background: Color(0xFF120E0A),
-    text: Color(0xFFEFE7DE),
-    muted: Color(0xFFB7A695),
-    success: Color(0xFF7FD0A8),
-    warning: Color(0xFFE5B568),
-    danger: Color(0xFFF2998F),
-    onDanger: Color(0xFF2A1210),
-    info: Color(0xFF9DBBF7),
-    border: Color(0xFF33291F),
-    tint: Color(0xFF372D24),
-    successBg: Color(0xFF2B3027),
-    warningBg: Color(0xFF382D1F),
-    dangerBg: Color(0xFF392924),
-    infoBg: Color(0xFF2F2D30),
-  );
+  static ThemeSpec get mocha => _spec('mocha');
+  static ThemeSpec get olive => _spec('olive');
+  static ThemeSpec get aubergine => _spec('aubergine');
+  static ThemeSpec get stone => _spec('stone');
 
-  static const ThemeTokens _stoneLight = ThemeTokens(
-    brightness: Brightness.light,
-    primary: Color(0xFF34404A),
-    onPrimary: Color(0xFFF7F9FA),
-    surface: Color(0xFFFAFBFB),
-    background: Color(0xFFEAEEEF),
-    text: Color(0xFF1B2124),
-    muted: Color(0xFF586569),
-    success: Color(0xFF1B6B4A),
-    warning: Color(0xFF8A5510),
-    danger: Color(0xFFA82A21),
-    onDanger: Color(0xFFFFFFFF),
-    info: Color(0xFF1E40AF),
-    border: Color(0xFFDEE4E6),
-    tint: Color(0xFFE2E5E6),
-    successBg: Color(0xFFDFEAE6),
-    warningBg: Color(0xFFEDE7DF),
-    dangerBg: Color(0xFFF0E2E1),
-    infoBg: Color(0xFFE0E5F2),
-  );
-
-  static const ThemeTokens _stoneDark = ThemeTokens(
-    brightness: Brightness.dark,
-    primary: Color(0xFFA9C2CE),
-    onPrimary: Color(0xFF10191D),
-    surface: Color(0xFF191E20),
-    background: Color(0xFF0C0F11),
-    text: Color(0xFFE6EAEC),
-    muted: Color(0xFFA2AEB3),
-    success: Color(0xFF78CFA6),
-    warning: Color(0xFFE2B267),
-    danger: Color(0xFFF09A92),
-    onDanger: Color(0xFF10191D),
-    info: Color(0xFF9DBBF7),
-    border: Color(0xFF293134),
-    tint: Color(0xFF2A3235),
-    successBg: Color(0xFF243330),
-    warningBg: Color(0xFF313029),
-    dangerBg: Color(0xFF332D2E),
-    infoBg: Color(0xFF29313A),
-  );
-
-  static const ThemeSpec olive = ThemeSpec(
-    id: 'olive',
-    nameAr: 'زيتون هادئ',
-    nameEn: 'Calm Olive',
-    light: _oliveLight,
-    dark: _oliveDark,
-  );
-
-  static const ThemeSpec aubergine = ThemeSpec(
-    id: 'aubergine',
-    nameAr: 'ليل أرجواني',
-    nameEn: 'Aubergine Night',
-    light: _aubergineLight,
-    dark: _aubergineDark,
-  );
-
-  static const ThemeSpec mocha = ThemeSpec(
-    id: 'mocha',
-    nameAr: 'موكا دافئة',
-    nameEn: 'Warm Mocha',
-    light: _mochaLight,
-    dark: _mochaDark,
-  );
-
-  static const ThemeSpec stone = ThemeSpec(
-    id: 'stone',
-    nameAr: 'حجر بارد',
-    nameEn: 'Cool Stone',
-    light: _stoneLight,
-    dark: _stoneDark,
-  );
-
-  /// Picker order: the default first, then the rest as they were shown.
-  static const List<ThemeSpec> all = <ThemeSpec>[mocha, olive, aubergine, stone];
+  /// The four themes the app ships, in the order the picker shows them.
+  static List<ThemeSpec> get all => <ThemeSpec>[mocha, olive, aubergine, stone];
 
   /// The id every fallback lands on: the owner's pick.
   static String _activeId = defaultId;

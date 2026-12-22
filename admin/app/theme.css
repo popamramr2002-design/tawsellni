@@ -35,25 +35,25 @@
 :root,
 [data-theme-id='mocha'][data-theme='dark'],
 [data-theme='dark'] {
-  --p-primary: #ddb694;
-  --p-on-primary: #2a1c12;
-  --p-surface: #201a15;
-  --p-background: #120e0a;
-  --p-text: #efe7de;
-  --p-muted: #b7a695;
+  --p-primary: #d8b491;
+  --p-on-primary: #0b0908;
+  --p-surface: #1c1916;
+  --p-background: #0b0908;
+  --p-text: #f3eee8;
+  --p-muted: #b3aaa0;
   --p-success: #7fd0a8;
   --p-warning: #e5b568;
   --p-danger: #f2998f;
-  --p-border: #33291f;
-  --p-tint: #372d24;
-  --p-on-danger: #2a1210;
+  --p-border: #352f28;
+  --p-tint: #3e352c;
+  --p-on-danger: #0b0908;
 
   /* status chips are filled, so the wash needs its own dark value */
-  --p-success-bg: #2b3027;
-  --p-warning-bg: #382d1f;
-  --p-danger-bg: #392924;
+  --p-success-bg: #303e33;
+  --p-warning-bg: #443826;
+  --p-danger-bg: #43302c;
   --p-info: #9dbbf7;
-  --p-info-bg: #2f2d30;
+  --p-info-bg: #33363e;
 }
 
 /* ---------------------------------------------------------------------
@@ -62,46 +62,47 @@
 :root,
 [data-theme-id='mocha'][data-theme='light'],
 [data-theme='light'] {
-  --p-primary: #52382a;
-  --p-on-primary: #fdf9f4;
-  --p-surface: #fdfbf7;
-  --p-background: #f1ebe0;
-  --p-text: #241c16;
-  --p-muted: #6a5a4c;
-  --p-success: #1f6b4e;
+  --p-primary: #6b4a32;
+  --p-on-primary: #ffffff;
+  --p-surface: #ffffff;
+  --p-background: #f4efe7;
+  --p-text: #191512;
+  --p-muted: #56504a;
+  --p-success: #1e6b4a;
   --p-warning: #8a5a0b;
   --p-danger: #a81e28;
-  --p-border: #e8dfd2;
-  --p-tint: #e8e4de;
+  --p-border: #e3dbd0;
+  --p-tint: #eae6e2;
   --p-on-danger: #ffffff;
 
-  --p-success-bg: #e2eae3;
-  --p-warning-bg: #efe8db;
-  --p-danger-bg: #f3e0de;
-  --p-info: #1e40af;
-  --p-info-bg: #e2e5ee;
+  /* status chips are filled, so the wash needs its own dark value */
+  --p-success-bg: #e4ede9;
+  --p-warning-bg: #f1ebe2;
+  --p-danger-bg: #f6e8ea;
+  --p-info: #1d4e89;
+  --p-info-bg: #e8edf3;
 }
 
 /* The dark block is repeated last so `data-theme="dark"` always wins over the
    light default above, whatever the registry order. */
 [data-theme='dark'] {
-  --p-primary: #ddb694;
-  --p-on-primary: #2a1c12;
-  --p-surface: #201a15;
-  --p-background: #120e0a;
-  --p-text: #efe7de;
-  --p-muted: #b7a695;
+  --p-primary: #d8b491;
+  --p-on-primary: #0b0908;
+  --p-surface: #1c1916;
+  --p-background: #0b0908;
+  --p-text: #f3eee8;
+  --p-muted: #b3aaa0;
   --p-success: #7fd0a8;
   --p-warning: #e5b568;
   --p-danger: #f2998f;
-  --p-border: #33291f;
-  --p-tint: #372d24;
-  --p-on-danger: #2a1210;
-  --p-success-bg: #2b3027;
-  --p-warning-bg: #382d1f;
-  --p-danger-bg: #392924;
+  --p-border: #352f28;
+  --p-tint: #3e352c;
+  --p-on-danger: #0b0908;
+  --p-success-bg: #303e33;
+  --p-warning-bg: #443826;
+  --p-danger-bg: #43302c;
   --p-info: #9dbbf7;
-  --p-info-bg: #2f2d30;
+  --p-info-bg: #33363e;
 }
 
 /* ---------------------------------------------------------------------
