@@ -138,7 +138,12 @@ export default function ManualOtpPage() {
           الطلبات المستنية
           {pending.length > 0 ? <span className="mr-1.5 text-muted">({pending.length})</span> : null}
         </h2>
-        <button type="button" className={ghostCls} onClick={refresh} disabled={loading}>
+        <button
+          type="button"
+          className={cx(ghostCls, 'min-h-[44px]')}
+          onClick={refresh}
+          disabled={loading}
+        >
           <Icon name="chart" size={15} /> تحديث
         </button>
       </div>
@@ -173,7 +178,7 @@ export default function ManualOtpPage() {
                     <a
                       href={`tel:${row.phone}`}
                       dir="ltr"
-                      className="mono truncate text-[17px] font-bold text-ink no-underline"
+                      className="mono -my-1 flex min-h-[44px] items-center truncate text-[17px] font-bold text-ink no-underline"
                     >
                       {row.phone || '—'}
                     </a>
@@ -197,7 +202,7 @@ export default function ManualOtpPage() {
                   href={whatsappLink(row.phone, row.code)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cx(btnCls, 'min-h-[52px] w-full text-[15px]')}
+                  className={cx(btnCls, 'min-h-[56px] w-full text-[15px]')}
                 >
                   <Icon name="message" size={18} /> فتح واتساب وإرسال الكود
                 </a>

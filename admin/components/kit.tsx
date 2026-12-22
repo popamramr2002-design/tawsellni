@@ -121,17 +121,20 @@ export function Toggle({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          'mt-0.5 h-5 w-9 flex-none rounded-full border transition',
-          checked ? 'border-brand bg-brand' : 'border-line bg-[#0d1626]',
+          // A 44x44 hit box around a 36x20 track: on the OTP page this switch is
+          // the first thing he touches, one-handed, on a phone.
+          'mt-0.5 flex h-11 min-h-[44px] w-11 min-w-[44px] flex-none items-center justify-center rounded-xl transition',
           disabled && 'opacity-50',
         )}
       >
         <span
           className={cx(
-            'block h-3.5 w-3.5 rounded-full bg-white transition',
-            checked ? 'mr-0.5' : 'mr-[18px]',
+            'flex h-5 w-9 items-center rounded-full border transition',
+            checked ? 'justify-start border-brand bg-brand' : 'justify-end border-line bg-[#0d1626]',
           )}
-        />
+        >
+          <span className="mx-0.5 block h-3.5 w-3.5 rounded-full bg-white transition" />
+        </span>
       </button>
       <span className="flex flex-col">
         <span className="text-[13px] font-semibold text-ink">{label}</span>

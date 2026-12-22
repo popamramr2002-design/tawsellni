@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>لا يوجد اتصال — عمهم</title>
+    <link rel="icon" href="icons/icon-192.png" />
+    <meta name="theme-color" content="#C2410C" />
+    <!--
+      The offline fallback the service worker shows when a page cannot be
+      fetched. Self-contained on purpose: no fonts, no scripts, no build assets,
+      because none of them can be loaded right now.
+    -->
+    <style>
+      :root {
+        --brand: #c2410c;
+        --brand-dark: #9b2f00;
+        --bg: #fff8f6;
+        --surface: #ffffff;
+        --border: #e1bfb5;
+        --text: #261814;
+        --muted: #59413a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+          max(20px, env(safe-area-inset-left));
+        background: radial-gradient(circle at 20% 0%, #ffe9e3 0%, #fff8f6 55%, #fce3db 100%);
+        color: var(--text);
+        font-family: 'Cairo', 'Segoe UI', 'Tahoma', 'Noto Naskh Arabic', system-ui, sans-serif;
+        line-height: 1.7;
+      }
+      main {
+        width: 100%;
+        max-width: 380px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 26px 22px;
+        box-shadow: 0 20px 60px rgba(38, 24, 20, 0.18);
+        text-align: center;
+      }
+      .logo {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 14px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+        display: block;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 19px;
+      }
+      p {
+        margin: 0 0 18px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+      button {
+        width: 100%;
+        min-height: 52px;
+        border: none;
+        border-radius: 14px;
+        background: var(--brand);
+        color: #fff;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:active {
+        filter: brightness(0.94);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="logo" src="icons/icon-192.png" alt="" width="64" height="64" />
+      <h1>مفيش اتصال بالإنترنت</h1>
+      <p>
+        الصفحة دي محتاجة الشبكة عشان تجيب الطلبات والأكواد. اتأكد من النت أو الواي فاي، وبعدها جرّب تاني.
+      </p>
+      <button type="button" onclick="location.reload()">جرّب تاني</button>
+    </main>
+  </body>
+</html>

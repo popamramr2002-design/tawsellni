@@ -4,13 +4,16 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3100",
+    "predev": "node scripts/generate-pwa.mjs",
     "build": "next build --webpack",
+    "prebuild": "node scripts/generate-pwa.mjs",
     "start": "next start -p 3100",
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
+    "verify:pwa": "node scripts/verify-pwa.mjs",
     "build:sites": "opennextjs-cloudflare build",
     "verify:sites": "node scripts/check-sites-build.mjs",
     "deploy:sites:check": "node scripts/check-sites-build.mjs"
