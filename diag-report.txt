@@ -1,3 +1,5 @@
-FAIL COUNT 1
+FAIL COUNT 2
 
 ## [i18n_test.dart] ARB files no key is empty, metadata is stripped, and English is really English
+
+## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
