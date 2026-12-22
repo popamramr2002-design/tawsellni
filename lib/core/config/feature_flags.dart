@@ -236,7 +236,7 @@ class FeatureFlags {
     _cardPaymentsEnabled = false;
   }
 
-  /// Re-reads the three keys that are still remote. Any failure keeps the last
+  /// Re-reads the four keys that are still remote. Any failure keeps the last
   /// value; a missing table or an offline device never blocks startup.
   ///
   /// Shipped screens are deliberately **not** read from here: a forgotten

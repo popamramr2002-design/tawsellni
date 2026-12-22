@@ -184,12 +184,22 @@ void main() {
           .toList();
     }
 
-    test('only three flags are read from the database', () {
+    test('only four flags are read from the database', () {
       // Deliberate: a stale `false` row must never turn a released screen back
       // into «قيد التطوير». Everything else is a local, on-by-default switch.
+      //
+      // `card_payments_enabled` is the one exception, and it is remote on
+      // purpose: card payments stay off until the company exists, so the owner
+      // has to be able to switch them without a release, and a stale `false`
+      // row is exactly the state we want there.
       expect(
         remoteKeysInSource(),
-        <String>['use_new_shells', 'safety_panel_enabled', 'realtime_enabled'],
+        <String>[
+          'use_new_shells',
+          'safety_panel_enabled',
+          'realtime_enabled',
+          'card_payments_enabled',
+        ],
       );
     });
 
