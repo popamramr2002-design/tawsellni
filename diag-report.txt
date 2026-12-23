@@ -1,1 +1,19 @@
-FAIL COUNT 0
+FAIL COUNT 2
+
+## [widget_tester.dart] the cook form builds, shows its fields and says the address rule
+   [1m[flutter_map][0m
+   We want to help keep OpenStreetMap available for everyone. Our examples
+   and demo app use the public tile servers, but they are NOT free to use by
+   everyone! Please review whether the OpenStreetMap tile servers are suitable
+   for your project.
+   See:
+   * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+   * https://docs.fleaflet.dev/osm-warn for more information about this warning
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'cook-cooks'>]: []>
+   Which: means none were found but one was expected
+   When the exception was thrown, this was the stack:
+
+## [kitchen_cart_test.dart] KitchenApplicationDraft names the first thing that is missing
