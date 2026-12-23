@@ -277,6 +277,11 @@ class AppErrors {
     'password_weak': 'authPasswordWeak',
     'password_update_failed': 'authPasswordSaveFailed',
     'login_failed': 'authSignInFailed',
+    // Demo mode has no server, so the two sentences a demo user reads when the
+    // fake credentials are wrong live in the ARB like every other sentence —
+    // a repository has no BuildContext, so they are read by code.
+    'demo_invalid_code': 'authDemoCodeHint',
+    'demo_invalid_password': 'authDemoPasswordHint',
     'account_failed': 'authSignInFailed',
     'email_exists': 'authEmailExists',
     'email_invalid': 'authEmailInvalid',

@@ -1770,5 +1770,29 @@
   "becomeCook": "كن طبّاخ",
   "@becomeCook": {
     "description": "دعوة لفتح مطبخ. المؤنث في نصوص المطبخ عمدًا («افتحي مطبخك») لأن الجمهور المستهدف ستات بيطبخوا في البيت؛ دي دعوة محايدة تقدر تقرأها أي حد."
+  },
+  "authPhonePasswordHint": "الدخول برقم الموبايل وكلمة المرور.",
+  "@authPhonePasswordHint": {
+    "description": "سطر تحت حقل الرقم"
+  },
+  "authOtpChannelHint": "هنبعت لك كود تحقق على واتساب أو رسالة قصيرة.",
+  "@authOtpChannelHint": {
+    "description": "سطر تحت زر الدخول بكود"
+  },
+  "authPasswordShow": "إظهار",
+  "@authPasswordShow": {
+    "description": "إظهار كلمة المرور"
+  },
+  "authPasswordHide": "إخفاء",
+  "@authPasswordHide": {
+    "description": "إخفاء كلمة المرور"
+  },
+  "authDemoCodeHint": "الكود غير صحيح. جرّب 123456 في الوضع التجريبي.",
+  "@authDemoCodeHint": {
+    "description": "رسالة الوضع التجريبي فقط"
+  },
+  "authDemoPasswordHint": "كلمة المرور غير صحيحة. جرّب 12345678 في الوضع التجريبي.",
+  "@authDemoPasswordHint": {
+    "description": "رسالة الوضع التجريبي فقط"
   }
 }

@@ -1761,5 +1761,29 @@
   "becomeCook": "Become a cook",
   "@becomeCook": {
     "description": "Invitation to open a kitchen. The kitchen copy elsewhere is feminine on purpose; this invitation is neutral so any reader can act on it."
+  },
+  "authPhonePasswordHint": "Sign in with your mobile number and your password.",
+  "@authPhonePasswordHint": {
+    "description": "line under the number field"
+  },
+  "authOtpChannelHint": "We will send you a code on WhatsApp or by SMS.",
+  "@authOtpChannelHint": {
+    "description": "line under the code button"
+  },
+  "authPasswordShow": "Show",
+  "@authPasswordShow": {
+    "description": "show the password"
+  },
+  "authPasswordHide": "Hide",
+  "@authPasswordHide": {
+    "description": "hide the password"
+  },
+  "authDemoCodeHint": "That code is wrong. Try 123456 in demo mode.",
+  "@authDemoCodeHint": {
+    "description": "demo mode only"
+  },
+  "authDemoPasswordHint": "That password is wrong. Try 12345678 in demo mode.",
+  "@authDemoPasswordHint": {
+    "description": "demo mode only"
   }
 }

@@ -723,7 +723,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'الدخول برقم الموبايل وكلمة المرور.',
+                  context.l10n.t('authPhonePasswordHint'),
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -742,15 +742,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
           ),
           AppSpacing.h16,
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(context.l10n.t('authPasswordLabel'), style: theme.textTheme.titleSmall),
               AppSpacing.w8,
-              Text(
-                context.l10n.t('authPasswordDigits', <String, Object?>{
-                  'n': Numbers.number(LoginRules.passwordLength),
-                }),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              // Expanded, not a bare Text: the hint is a full sentence and a Row
+              // does not wrap, so on a 432-wide form it used to overflow by 163
+              // pixels — on a real phone, not only in a test.
+              Expanded(
+                child: Text(
+                  context.l10n.t('authPasswordDigits', <String, Object?>{
+                    'n': Numbers.number(LoginRules.passwordLength),
+                  }),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -800,7 +806,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
             ),
             AppSpacing.h8,
             Text(
-              'هنبعت لك كود تحقق على واتساب أو رسالة قصيرة.',
+              context.l10n.t('authOtpChannelHint'),
               style: theme.textTheme.bodySmall,
             ),
           ] else ...<Widget>[

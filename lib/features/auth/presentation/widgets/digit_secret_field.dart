@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/l10n/locale_controller.dart';
+
 /// A password made of digits, typed on the number pad.
 ///
 /// The password is eight digits, not text: the keypad is numeric, the digits are
@@ -67,7 +69,7 @@ class _DigitSecretFieldState extends State<DigitSecretField> {
         prefixIcon: const Icon(Icons.lock_rounded),
         suffixIcon: IconButton(
           key: const ValueKey<String>('digit-secret-visibility'),
-          tooltip: _visible ? 'إخفاء' : 'إظهار',
+          tooltip: context.l10n.t(_visible ? 'authPasswordHide' : 'authPasswordShow'),
           icon: Icon(
             _visible ? Icons.visibility_off_rounded : Icons.visibility_rounded,
           ),

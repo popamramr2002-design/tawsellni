@@ -921,4 +921,10 @@ const Map<String, String> kArabicStrings = <String, String>{
   'becomeDeliveryAgent': 'كن مندوب توصيل',
   'becomeSchoolDriver': 'كن سائق مدرسة',
   'becomeCook': 'كن طبّاخ',
+  'authPhonePasswordHint': 'الدخول برقم الموبايل وكلمة المرور.',
+  'authOtpChannelHint': 'هنبعت لك كود تحقق على واتساب أو رسالة قصيرة.',
+  'authPasswordShow': 'إظهار',
+  'authPasswordHide': 'إخفاء',
+  'authDemoCodeHint': 'الكود غير صحيح. جرّب 123456 في الوضع التجريبي.',
+  'authDemoPasswordHint': 'كلمة المرور غير صحيحة. جرّب 12345678 في الوضع التجريبي.',
 };

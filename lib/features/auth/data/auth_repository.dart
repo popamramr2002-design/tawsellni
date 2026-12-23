@@ -65,6 +65,23 @@ class AuthRepository {
       'id, phone, role, name, photo_url, nationality, birth_date, gender, gender_verified, '
       'rating, ratings_count, status, last_otp_channel, role_selected';
 
+  /// The demo account, in one place.
+  ///
+  /// Demo mode has no server, so the code path and the password path both sign in
+  /// as the same fake rider. It used to be spelled out in each path, which is how
+  /// the name ended up written twice and the demo drifted.
+  static AppUser _demoUser({String phone = '', String email = ''}) {
+    return AppUser(
+      id: DemoStore.riderId,
+      phone: phone,
+      email: email.isEmpty ? null : email,
+      name: 'أحمد محمود',
+      rating: 4.9,
+      ratingsCount: 34,
+      roleSelected: true,
+    );
+  }
+
   sb.SupabaseClient get _requireClient {
     final sb.SupabaseClient? client = _client;
     if (client == null) throw AppException.unauthorized();
@@ -150,21 +167,12 @@ class AuthRepository {
     if (_demo) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       if (code != '123456') {
-        throw const AppException(
-          'الكود غير صحيح. جرّب 123456 في الوضع التجريبي.',
+        throw AppException(
+          AppErrors.sentenceFor('demo_invalid_code'),
           code: 'invalid_code',
         );
       }
-      final AppUser user = (DemoStore.instance.sessionUser ??
-              AppUser(
-                id: DemoStore.riderId,
-                phone: phone,
-                name: 'أحمد محمود',
-                rating: 4.9,
-                ratingsCount: 34,
-                roleSelected: true,
-                lastOtpChannel: channel.apiValue,
-              ))
+      final AppUser user = (DemoStore.instance.sessionUser ?? _demoUser(phone: phone))
           .copyWith(lastOtpChannel: channel.apiValue);
       DemoStore.instance.sessionUser = user;
       // The demo account has never chosen a password, so the set-password sheet
@@ -219,21 +227,13 @@ class AuthRepository {
     if (_demo) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       if (password != '12345678') {
-        throw const AppException(
-          'كلمة المرور غير صحيحة. جرّب 12345678 في الوضع التجريبي.',
+        throw AppException(
+          AppErrors.sentenceFor('demo_invalid_password'),
           code: 'invalid_credentials',
           attemptsLeft: 4,
         );
       }
-      final AppUser user = DemoStore.instance.sessionUser ??
-          AppUser(
-            id: DemoStore.riderId,
-            phone: phone,
-            name: 'أحمد محمود',
-            rating: 4.9,
-            ratingsCount: 34,
-            roleSelected: true,
-          );
+      final AppUser user = DemoStore.instance.sessionUser ?? _demoUser(phone: phone);
       DemoStore.instance.sessionUser = user;
       return user;
     }
