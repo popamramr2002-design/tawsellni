@@ -61,9 +61,15 @@ class GroceryImage extends StatelessWidget {
         borderRadius: AppRadius.mdAll,
       ),
       child: label != null && label!.trim().isNotEmpty
-          ? Text(
-              String.fromCharCode(label!.trim().runes.first),
-              style: AppTextStyles.h1(AppColors.primary).copyWith(fontSize: height * 0.34),
+          // The initial fills the tile by scaling the step, not by inventing a
+          // size: a font size computed from a layout box is the type scale
+          // leaking into a widget.
+          ? FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                String.fromCharCode(label!.trim().runes.first),
+                style: AppTextStyles.h1(AppColors.primary),
+              ),
             )
           : Icon(icon ?? Icons.shopping_basket_rounded,
               size: height * 0.42, color: AppColors.primary),
