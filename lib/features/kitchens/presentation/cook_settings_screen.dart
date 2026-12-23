@@ -291,7 +291,13 @@ class _BodyState extends ConsumerState<_Body> {
             KitchenPhotoTile(
               tileKey: const ValueKey<String>('cook-settings-portrait'),
               url: _portraitUrl,
-              radius: 36,
+              radius: 40,
+              // 80 against the cover's 72: a circle inscribed in a square gives
+              // up its corners, so at equal diameter it carries about a fifth
+              // less ink and the eye reads it as smaller. Equal area, not equal
+              // bounds, is what makes the two read as a pair.
+              height: 80,
+              width: 80,
               // The same tile as the photo beside it, round and with the same
               // camera and the same target: her face is the brand of a home
               // kitchen, and the one picture that looked inert was this one.
@@ -318,8 +324,9 @@ class _BodyState extends ConsumerState<_Body> {
         AppTextField(
           fieldKey: const ValueKey<String>('cook-settings-street'),
           controller: _street,
+          // No label: the heading above already names the section, and a label
+          // with the same words under it reads as two headings.
           hint: context.l10n.t('cookAddressHint'),
-          label: context.l10n.t('cookAddressLabel'),
         ),
         if (_resolvingAddress) ...<Widget>[
           AppSpacing.h4,

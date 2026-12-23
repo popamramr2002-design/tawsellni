@@ -95,6 +95,11 @@ void main() {
       findsOneWidget,
     );
     expect(tester.widget<InkWell>(portrait).onTap, isNotNull);
+    // Equal area, not equal bounds: the circle is the larger of the two so the
+    // pair reads level, and the square keeps its 72.
+    final Rect cover = tester.getRect(find.byKey(const ValueKey<String>('cook-settings-cover')));
+    expect(tester.getRect(portrait).height, 80);
+    expect(cover.height, 72);
   });
 
   testWidgets('nothing changed: the save button is dead, not a message about a cart',
