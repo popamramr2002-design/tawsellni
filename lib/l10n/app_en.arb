@@ -196,6 +196,7 @@
   "rideDistanceLabel": "Distance",
   "rideSosLongPress": "Emergency call — press and hold for two seconds",
   "rideSosButtonLabel": "SOS",
+  "cookOrdersNew": "{count, plural, one{1 new order} other{{count} new orders}}",
   "ridesCount": "{count, plural, one{# ride} other{# rides}}",
   "stopsCount": "{count, plural, one{# stop} other{# stops}}",
   "minutesCount": "{count, plural, one{# minute} other{# minutes}}",

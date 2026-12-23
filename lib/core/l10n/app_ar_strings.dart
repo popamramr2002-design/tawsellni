@@ -196,6 +196,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'rideDistanceLabel': 'المسافة',
   'rideSosLongPress': 'نداء الطوارئ — اضغط مطوّلًا ثانيتين',
   'rideSosButtonLabel': 'SOS',
+  'cookOrdersNew': '{count, plural, one{طلب جديد} two{طلبان جديدان} few{# طلبات جديدة} many{# طلبًا جديدًا} other{# طلب جديد}}',
   'ridesCount': '{count, plural, zero{لا رحلات} one{رحلة واحدة} two{رحلتان} few{# رحلات} many{# رحلة} other{# رحلة}}',
   'stopsCount': '{count, plural, zero{بدون محطات} one{محطة واحدة} two{محطتان} few{# محطات} many{# محطة} other{# محطة}}',
   'minutesCount': '{count, plural, zero{أقل من دقيقة} one{دقيقة} two{دقيقتان} few{# دقائق} many{# دقيقة} other{# دقيقة}}',
