@@ -704,6 +704,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenError_missing_address': 'اختار عنوان التوصيل.',
   'kitchenError_kitchen_not_found': 'المطبخ مش متاح.',
   'kitchenNotFoundTitle': 'المطبخ مش موجود',
+  'walletWithdrawPending': 'سحب قيد المراجعة',
+  'walletAvailable': 'المتاح',
   'kitchenNotFoundBody': 'يمكن اللينك قديم أو المطبخ اتشال. اختار مطبخ تاني من القائمة.',
   'kitchenError_kitchen_closed': 'المطبخ مقفول دلوقتي.',
   'kitchenError_dish_unavailable': 'صنف في السلة خلص. راجع السلة.',

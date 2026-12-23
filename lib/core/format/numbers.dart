@@ -108,13 +108,14 @@ class Numbers {
     return _render(NumberFormat('#,##0.${'#' * decimals}', locale), value);
   }
 
-  /// `12.4 كم` / `١٢٫٤ كم`.
-  static String distance(num km, {String unit = 'كم'}) =>
+  /// `12.4 كم` / `١٢٫٤ كم`. The unit is the caller's: it comes from the ARB
+  /// (`km`), not from here, so this file holds no user-visible text.
+  static String distance(num km, {required String unit}) =>
       '${number(km, decimals: 1)} $unit';
 
-  /// `12%` / `١٢٪`.
-  static String percent(num value, {int? decimals}) =>
-      '${number(value, decimals: decimals)}٪';
+  /// `12%` / `١٢٪`. The sign is the caller's, for the same reason.
+  static String percent(num value, {int? decimals, required String sign}) =>
+      '${number(value, decimals: decimals)}$sign';
 
   /// A quantity with no grouping and no decimals, for counters that never get
   /// large: `3 رحلات`.

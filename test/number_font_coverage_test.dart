@@ -38,8 +38,8 @@ void main() {
           ..write(Numbers.money(value, compact: true))
           ..write(Numbers.number(value))
           ..write(Numbers.number(value, decimals: 2))
-          ..write(Numbers.distance(value))
-          ..write(Numbers.percent(value, decimals: 1))
+          ..write(Numbers.distance(value, unit: 'كم'))
+          ..write(Numbers.percent(value, decimals: 1, sign: '٪'))
           ..write(Numbers.count(value));
       }
       final Set<int> emitted = output.toString().runes.toSet();

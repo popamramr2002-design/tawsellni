@@ -187,7 +187,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              'سحب قيد المراجعة',
+                              context.l10n.t('walletWithdrawPending'),
                               style: AppTextStyles.caption11(AppColors.textSecondary),
                             ),
                           ),
@@ -202,7 +202,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              'المتاح',
+                              context.l10n.t('walletAvailable'),
                               style: AppTextStyles.body13(AppColors.textPrimary),
                             ),
                           ),
