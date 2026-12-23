@@ -82,5 +82,11 @@ void main() {
     await tester.tap(find.text(kArabicStrings['retry']!));
     await tester.pump();
     expect(repository.calls, 2, reason: 'the retry must re-fire the request');
+
+    // The re-fired read is still open, and it carries its own bound. Let it
+    // reach that bound so no timer outlives the widget tree.
+    await tester.pump(kScreenReadTimeout + const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text(kArabicStrings['kitchenError_timeout']!), findsOneWidget);
   });
 }
