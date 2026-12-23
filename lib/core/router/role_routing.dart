@@ -1,18 +1,30 @@
 import '../../features/kitchens/providers/kitchen_providers.dart';
 import 'routes.dart';
 
-/// Where a cook belongs, and where everyone else may not go.
+/// Where a cook lands, and who may not open her screens.
 ///
 /// Pure, so it can be stated in a test without building a router: the guard in
 /// `app_router.dart` is one call to this function and nothing else.
 ///
-/// The reason it redirects in both directions: she has no home tile to fall back
-/// to (the rider home would show her a customer's app), and her screens show
-/// customers' names and orders, so they are hers alone.
+/// Two different jobs, deliberately kept apart:
+///
+/// - **A landing decision.** A cook has no home tile to fall back to, so an
+///   entry route (the splash, the rider home) sends her to her panel. It happens
+///   once, on the way in, and it is not a statement about where she may stand.
+/// - **A permission rule.** Her panel shows customers' names and orders, so
+///   nobody else may open it. That is the only refusal in this file.
+///
+/// It used to do the first job on every route outside `/cook`, which caged her:
+/// she could not browse a storefront, open another kitchen's page or follow a
+/// link, and every attempt was rendered to her as «الصفحة دي مش متاحة لحسابك» -
+/// a permission message for what was only a redirect. Both halves of that were
+/// wrong. A cook may order from any kitchen, so she may stand anywhere a
+/// customer may; only her own panel is hers alone.
 String? cookRouteRedirect({
   required bool isCook,
   required String location,
   KitchenOwnerAnswer ownerAnswer = KitchenOwnerAnswer.unknown,
+  bool isEntry = false,
 }) {
   final bool onCookRoute =
       location == AppRoutes.cook || location.startsWith('${AppRoutes.cook}/');
@@ -27,6 +39,8 @@ String? cookRouteRedirect({
   if (onCookRoute && !isCook && ownerAnswer == KitchenOwnerAnswer.notOwner) {
     return AppRoutes.home;
   }
-  if (isCook && !onCookRoute) return AppRoutes.cook;
+  // On the way in, not on every route: a landing decision, silent, and it stops
+  // applying the moment she is inside the app.
+  if (isCook && isEntry && !onCookRoute) return AppRoutes.cook;
   return null;
 }

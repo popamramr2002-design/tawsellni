@@ -106,16 +106,32 @@ void main() {
   });
 
   group('routing sends the cook to her own screens and keeps others out', () {
-    test('a cook anywhere else goes to /cook', () {
+    test('a cook lands on her panel from an entry route', () {
       for (final String location in <String>[
         AppRoutes.home,
+        AppRoutes.riderShellHome,
+      ]) {
+        expect(
+          cookRouteRedirect(isCook: true, location: location, isEntry: true),
+          AppRoutes.cook,
+          reason: location,
+        );
+      }
+    });
+
+    test('a cook is not caged outside her panel', () {
+      // She may order from any kitchen, so she may stand where a customer may.
+      // The redirect used to fire on every route outside /cook, which is what
+      // made browsing a storefront read as a permission error.
+      for (final String location in <String>[
         AppRoutes.kitchens,
-        AppRoutes.captainDashboard,
-        AppRoutes.role,
+        AppRoutes.market,
+        AppRoutes.account,
+        AppRoutes.support,
       ]) {
         expect(
           cookRouteRedirect(isCook: true, location: location),
-          AppRoutes.cook,
+          isNull,
           reason: location,
         );
       }

@@ -170,20 +170,27 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // answer must leave the guard exactly as strict as it was.
       final bool onCookRoute = location == AppRoutes.cook ||
           location.startsWith('${AppRoutes.cook}/');
+      // The entry routes are the splash and whichever home the flags currently
+      // land on. A cook is sent to her panel from those, once; anywhere else she
+      // is a customer with a panel, not a visitor who may not stand there.
+      final bool isEntry = onSplash ||
+          location == AppRoutes.home ||
+          location == FeatureFlags.landingLocation(captain: false) ||
+          location == FeatureFlags.landingLocation(captain: true);
       final String? cookRedirect = cookRouteRedirect(
         isCook: user.isCook,
         location: location,
+        isEntry: isEntry,
         ownerAnswer: onCookRoute
             ? ref.read(kitchenOwnerSnapshotProvider)
             : KitchenOwnerAnswer.unknown,
       );
       if (cookRedirect != null) {
-        // Two different things come back from the same function. A cook who
-        // opens anything but her own screens is simply sent to them, and that
-        // is not a refusal: showing «الصفحة دي مش متاحة لحسابك» for it told a
-        // working account that it had been turned away, every time she tapped a
-        // service in the drawer. Only a route she may not open at all is
-        // refused out loud.
+        // Two different things come back from the same function. Landing her on
+        // her panel is not a refusal - showing «الصفحة دي مش متاحة لحسابك» for it
+        // told a working account it had been turned away, every time she tapped
+        // a service in the drawer. Only a route she may not open at all is
+        // refused out loud, and that is the owner check below.
         final bool refused = onCookRoute &&
             !user.isCook &&
             ref.read(kitchenOwnerSnapshotProvider) == KitchenOwnerAnswer.notOwner;
@@ -198,9 +205,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       }
 
       // Handyman is rider-only while it is under development. A captain who
-      // follows an old link (or a bookmark) lands on their dashboard instead.
+      // follows an old link (or a bookmark) lands on their dashboard instead -
+      // and that is a redirect, not a refusal, so it says nothing. Telling a
+      // signed-in captain she may not open a page she was never shown is the
+      // same lie the cook guard used to tell.
       if (location == AppRoutes.handyman && user.isCaptain) {
-        _refuse(context, 'routeNotAllowed');
         return AppRoutes.captainDashboard;
       }
 
