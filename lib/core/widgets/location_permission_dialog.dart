@@ -24,7 +24,7 @@ Future<bool> ensureLocationAccess(
     // a settings screen for a permission they may already have granted, so the
     // cause is what the rider gets.
     final AppException failure =
-        AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع');
+        AppException.from(error, stack: stack, operation: 'location_permission_read');
     if (context.mounted) {
       showAppSnack(context, AppErrors.message(failure, context.l10n), error: true);
     }

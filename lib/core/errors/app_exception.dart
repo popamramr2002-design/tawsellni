@@ -297,7 +297,7 @@ class AppErrors {
       final String? fromArb = kArabicStrings[key];
       if (fromArb != null) return fromArb;
     }
-    return kArabicStrings['errorGeneric'] ?? 'حدث خطأ غير متوقع';
+    return kArabicStrings['errorGeneric']!;
   }
 
   /// Every code this map knows — used to pull a code out of a raw error body.

@@ -144,7 +144,7 @@ class WalletRepository {
       // decide from that object, so a failed read told the person their transfer
       // number was never registered, or that a method is switched off, when in
       // fact the read had failed. Say what failed; do not invent the settings.
-      throw AppException.from(error, stack: stack, operation: 'قراءة إعدادات الدفع');
+      throw AppException.from(error, stack: stack, operation: 'payment_settings_read');
     }
   }
 

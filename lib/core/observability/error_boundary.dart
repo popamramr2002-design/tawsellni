@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
 import 'app_logger.dart';
 import 'sentry_config.dart';
 
@@ -26,9 +27,6 @@ class ErrorFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // `AppColors.*` are getters, not constants: a widget that takes one cannot
-    // be `const`, and the analyzer rejects it. Read it once here instead.
-    final Color noteColor = AppColors.textSecondary;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Container(
@@ -43,17 +41,16 @@ class ErrorFallback extends StatelessWidget {
             const Text('حدث خطأ غير متوقع', style: TextStyle(fontWeight: FontWeight.bold)),
             AppSpacing.h8,
             const Text('يمكنك المتابعة أو إعادة المحاولة.', textAlign: TextAlign.center),
+            // The id is a token, not copy: the same string in every language,
+            // so it needs no key and carries no sentence. The three literals
+            // this screen already had stay, because a crash screen has to
+            // render when the thing that broke may be localisation itself.
             if (reportId != null) ...<Widget>[
               AppSpacing.h8,
               Text(
-                'رقم البلاغ: $reportId',
+                reportId!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: noteColor),
-              ),
-              Text(
-                'اذكر الرقم ده لو كلّمت الدعم.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: noteColor),
+                style: AppTextStyles.body13(AppColors.textSecondary),
               ),
             ],
             if (onRetry != null) ...<Widget>[

@@ -378,7 +378,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     } catch (error, stack) {
       if (!mounted) return;
       final AppException failure =
-          AppException.from(error, stack: stack, operation: 'البحث عن عنوان');
+          AppException.from(error, stack: stack, operation: 'address_search');
       setState(() {
         _searching = false;
         _results = const <SearchResult>[];
@@ -495,7 +495,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     } catch (error, stack) {
       if (!mounted) return;
       final AppException failure =
-          AppException.from(error, stack: stack, operation: 'تحميل عنوان محفوظ');
+          AppException.from(error, stack: stack, operation: 'saved_address_load');
       setState(() {
         _searching = false;
         _error = failure.code == 'unknown'
@@ -562,7 +562,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       setState(() {
         _locating = false;
         _error = AppErrors.message(
-          AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع'),
+          AppException.from(error, stack: stack, operation: 'location_permission_read'),
           context.l10n,
         );
       });
@@ -598,7 +598,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     } catch (error, stack) {
       if (!mounted) return;
       final AppException failure =
-          AppException.from(error, stack: stack, operation: 'تحديد موقعك');
+          AppException.from(error, stack: stack, operation: 'current_position');
       setState(() {
         _locating = false;
         _error = failure.code == 'unknown'
@@ -627,7 +627,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       setState(() {
         _locating = false;
         _error = AppErrors.message(
-          AppException.from(error, stack: stack, operation: 'قراءة حالة الموقع'),
+          AppException.from(error, stack: stack, operation: 'location_state_read'),
           context.l10n,
         );
       });
@@ -756,7 +756,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       _error = failure == null
           ? 'لم يتم تفعيل الموقع بعد. اضغط «استخدام موقعي الحالي» للمحاولة مجددًا.'
           : AppErrors.message(
-              AppException.from(failure, stack: readStack, operation: 'قراءة حالة الموقع'),
+              AppException.from(failure, stack: readStack, operation: 'location_state_read'),
               context.l10n,
             );
     });

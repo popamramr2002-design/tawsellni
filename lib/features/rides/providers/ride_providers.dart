@@ -195,7 +195,7 @@ final FutureProvider<PricingRules> pricingRulesProvider =
   try {
     return await repository.loadRules() ?? PricingRules.defaults;
   } catch (error, stack) {
-    throw AppException.from(error, stack: stack, operation: 'قراءة قواعد التسعير');
+    throw AppException.from(error, stack: stack, operation: 'pricing_rules_read');
   }
 });
 

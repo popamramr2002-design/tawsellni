@@ -42,7 +42,7 @@ class LocationService {
       return permission == LocationPermission.always ||
           permission == LocationPermission.whileInUse;
     } catch (error, stack) {
-      throw AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع');
+      throw AppException.from(error, stack: stack, operation: 'location_permission_read');
     }
   }
 
@@ -53,7 +53,7 @@ class LocationService {
     try {
       return await Geolocator.checkPermission();
     } catch (error, stack) {
-      throw AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع');
+      throw AppException.from(error, stack: stack, operation: 'location_permission_read');
     }
   }
 
@@ -66,7 +66,7 @@ class LocationService {
     try {
       return await Geolocator.isLocationServiceEnabled();
     } catch (error, stack) {
-      throw AppException.from(error, stack: stack, operation: 'قراءة مفتاح الموقع');
+      throw AppException.from(error, stack: stack, operation: 'location_switch_read');
     }
   }
 

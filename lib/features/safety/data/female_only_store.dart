@@ -42,7 +42,7 @@ class FemaleOnlyStore {
       // server kept enforcing it, and she could not tell the difference. The
       // missing-column case still returns `null`; a failed read now says so.
       if (missingColumn(error)) return null;
-      throw AppException.from(error, stack: stack, operation: 'قراءة نافذة السائقات فقط');
+      throw AppException.from(error, stack: stack, operation: 'female_only_window_read');
     }
   }
 

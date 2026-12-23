@@ -76,7 +76,7 @@ Future<PhonebookContact?> showPhonebookPicker(
     // The permission could not be read, so "refused" would be a guess. The
     // cause is logged by the mapper; the rider gets the honest phonebook error
     // and the manual fields instead of a trip to Settings.
-    AppException.from(error, stack: stack, operation: 'طلب إذن جهات الاتصال');
+    AppException.from(error, stack: stack, operation: 'phonebook_permission');
     if (context.mounted) {
       await _showMessage(
         context,
@@ -259,7 +259,7 @@ Future<bool> _isGranted(PhonebookService service) async {
   } catch (error, stack) {
     // A failed call is not a refusal. Reporting it as one sends the rider to
     // Settings for a permission she already granted.
-    throw AppException.from(error, stack: stack, operation: 'طلب إذن جهات الاتصال');
+    throw AppException.from(error, stack: stack, operation: 'phonebook_permission');
   }
 }
 

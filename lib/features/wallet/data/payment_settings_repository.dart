@@ -210,7 +210,7 @@ class PaymentSettingsRepository {
       // from. Anything else is a failure, and answering `null` made "we could
       // not read" indistinguishable from "the row is missing".
       if (_missingColumn(error)) return null;
-      throw AppException.from(error, stack: stack, operation: 'قراءة طرق الدفع');
+      throw AppException.from(error, stack: stack, operation: 'payment_methods_read');
     }
   }
 
@@ -223,7 +223,7 @@ class PaymentSettingsRepository {
       return parseJsonRow(row);
     } catch (error, stack) {
       if (_missingColumn(error)) return null;
-      throw AppException.from(error, stack: stack, operation: 'قراءة طرق الدفع');
+      throw AppException.from(error, stack: stack, operation: 'payment_methods_read');
     }
   }
 }
