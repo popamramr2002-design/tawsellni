@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +10,9 @@ import 'package:uuid/uuid.dart';
 import '../../../core/config/environment.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/network/supabase_providers.dart';
+import '../../../core/services/location_service.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../rides/data/address_search_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -50,6 +53,23 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   /// send without them, because a kitchen with no point can never be dispatched.
   GeoPoint? _pin;
 
+  /// The way in that is not a map: a woman on a phone should not have to pan
+  /// around her own neighbourhood to find her street. The field searches the
+  /// same Nominatim service the customer's address picker uses, so the app has
+  /// one geocoder and not two that disagree, and the button asks the phone for
+  /// her position instead of making her hunt for it.
+  final TextEditingController _search = TextEditingController();
+  final AddressSearchService _searchService = AddressSearchService();
+  final LocationService _locationService = LocationService();
+  Timer? _searchDebounce;
+  List<SearchResult> _results = const <SearchResult>[];
+  bool _searching = false;
+  bool _locating = false;
+
+  /// Set when the phone would not give a position, so she is told why the button
+  /// did nothing instead of tapping it again.
+  bool _locationFailed = false;
+
   final List<String> _photoUrls = <String>[];
 
   /// Her own photograph, separate from the food. Optional on purpose: a woman
@@ -80,6 +100,9 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _searchService.dispose();
+    _search.dispose();
     _name.dispose();
     _phone.dispose();
     _area.dispose();
@@ -169,6 +192,69 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     }
   }
 
+  /// Puts the pin down and closes the suggestion list. Her street field is only
+  /// filled when she has not written one, so a search never overwrites her own
+  /// words with a geocoder's.
+  void _pinAt(GeoPoint point, {String? address}) {
+    setState(() {
+      _pin = point;
+      _results = const <SearchResult>[];
+      _search.clear();
+      _locationFailed = false;
+      if (_errorField == 'location') _error = null;
+      final String? line = address?.trim();
+      if (line != null && line.isNotEmpty && _street.text.trim().isEmpty) {
+        _street.text = line;
+      }
+    });
+  }
+
+  /// Three characters, then a pause: the same rule the customer's picker uses,
+  /// because Nominatim refuses short queries and a search per keystroke gets the
+  /// app throttled.
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    final String query = value.trim();
+    if (query.length < 3) {
+      setState(() {
+        _results = const <SearchResult>[];
+        _searching = false;
+      });
+      return;
+    }
+    setState(() => _searching = true);
+    _searchDebounce = Timer(const Duration(milliseconds: 800), () async {
+      final List<SearchResult> found = await _searchService.searchOnce(query);
+      if (!mounted) return;
+      setState(() {
+        _results = found;
+        _searching = false;
+      });
+    });
+  }
+
+  Future<void> _useMyLocation() async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _locationFailed = false;
+    });
+    try {
+      final GeoPoint point = await _locationService.currentPosition();
+      if (!mounted) return;
+      setState(() => _locating = false);
+      _pinAt(point);
+    } catch (_) {
+      // Denied, GPS off, or outside Egypt: one sentence, and the map and the
+      // search are both still there to use instead.
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _locationFailed = true;
+      });
+    }
+  }
+
   Future<void> _submit() async {
     final KitchenApplicationDraft draft = KitchenApplicationDraft(
       fullName: _name.text,
@@ -239,9 +325,18 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
             : ListView(
                 padding: AppSpacing.page,
                 children: <Widget>[
-                  Text(
-                    context.l10n.t('cookApplyIntro'),
-                    style: AppTextStyles.body13(AppColors.textPrimary),
+                  // The paragraph lines up with the text inside the cards below,
+                  // not with their border. Flush at the page margin it read as
+                  // slipping off the right edge, because every other line on the
+                  // form starts 16 further in.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                    child: Text(
+                      context.l10n.t('cookApplyIntro'),
+                      key: const ValueKey<String>('cook-apply-intro'),
+                      textAlign: TextAlign.start,
+                      style: AppTextStyles.body13(AppColors.textPrimary),
+                    ),
                   ),
                   AppSpacing.h12,
                   AppCard(
@@ -308,6 +403,81 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     context.l10n.t('cookLocationHint'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
+                  AppSpacing.h8,
+                  AppTextField(
+                    controller: _search,
+                    label: context.l10n.t('cookLocationSearchLabel'),
+                    hint: context.l10n.t('cookLocationSearchHint'),
+                    fieldKey: const ValueKey<String>('cook-location-search'),
+                    textInputAction: TextInputAction.search,
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    onChanged: _onSearchChanged,
+                  ),
+                  if (_searching) ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      context.l10n.t('picker_searching'),
+                      key: const ValueKey<String>('cook-location-searching'),
+                      style: AppTextStyles.caption11(AppColors.textSecondary),
+                    ),
+                  ],
+                  if (_results.isNotEmpty) ...<Widget>[
+                    AppSpacing.h4,
+                    AppCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: <Widget>[
+                          for (final SearchResult result in _results)
+                            InkWell(
+                              key: ValueKey<String>('cook-location-result-${result.lat}-${result.lng}'),
+                              onTap: () => _pinAt(
+                                GeoPoint(lat: result.lat, lng: result.lng),
+                                address: result.address ?? result.displayName,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.s12,
+                                  vertical: AppSpacing.s10,
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    const Icon(Icons.place_outlined, size: 16),
+                                    AppSpacing.w8,
+                                    Expanded(
+                                      child: Text(
+                                        result.displayName,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.caption11(AppColors.textPrimary),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  AppSpacing.h8,
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('cook-use-my-location'),
+                    onPressed: _locating ? null : _useMyLocation,
+                    icon: const Icon(Icons.my_location_rounded, size: 18),
+                    label: Text(
+                      _locating
+                          ? context.l10n.t('picker_searching')
+                          : context.l10n.t('picker_my_location'),
+                    ),
+                  ),
+                  if (_locationFailed) ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      context.l10n.t('cookLocationFailed'),
+                      key: const ValueKey<String>('cook-location-failed'),
+                      style: AppTextStyles.caption11(AppColors.danger),
+                    ),
+                  ],
                   AppSpacing.h8,
                   ClipRRect(
                     borderRadius: BorderRadius.circular(AppSpacing.s12),

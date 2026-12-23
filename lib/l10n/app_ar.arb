@@ -1440,8 +1440,20 @@
   "@cookLocationLabel": {
     "description": "The cook application address and pin."
   },
-  "cookLocationHint": "دوسي على الخريطة عند مكانك بالظبط",
+  "cookLocationHint": "دوسي على الخريطة عند مكانك، أو استخدمي موقعك الحالي، أو ابحثي عن عنوانك",
   "@cookLocationHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationSearchLabel": "ابحثي عن شارع أو مكان",
+  "@cookLocationSearchLabel": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationSearchHint": "اكتبي ٣ حروف على الأقل — الاقتراحات هتظهر لوحدها",
+  "@cookLocationSearchHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationFailed": "تعذّر تحديد موقعك. اسمحي بالوصول للموقع، أو حرّكي الدبوس بإيدك.",
+  "@cookLocationFailed": {
     "description": "The cook application address and pin."
   },
   "cookLocationChosen": "تم تحديد المكان: {lat} , {lng}",

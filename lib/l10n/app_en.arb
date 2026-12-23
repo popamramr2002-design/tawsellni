@@ -1431,8 +1431,20 @@
   "@cookLocationLabel": {
     "description": "The cook application address and pin."
   },
-  "cookLocationHint": "Tap the map at your exact spot",
+  "cookLocationHint": "Tap the map at your spot, use your current location, or search for your address",
   "@cookLocationHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationSearchLabel": "Search for a street or a place",
+  "@cookLocationSearchLabel": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationSearchHint": "Three letters is enough — suggestions appear on their own",
+  "@cookLocationSearchHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationFailed": "We could not read your location. Allow location access, or move the pin by hand.",
+  "@cookLocationFailed": {
     "description": "The cook application address and pin."
   },
   "cookLocationChosen": "Location set: {lat} , {lng}",
