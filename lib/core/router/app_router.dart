@@ -60,6 +60,7 @@ import '../../features/wallet/presentation/wallet_report_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
 import '../../features/wallet/presentation/withdraw_screen.dart';
 import '../config/feature_flags.dart';
+import 'not_found_screen.dart';
 import 'role_routing.dart';
 import '../l10n/locale_controller.dart';
 import 'routes.dart';
@@ -104,6 +105,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
     debugLogDiagnostics: false,
+    // Without this, GoRouter draws its own debug page — the exception class and
+    // the raw location in English, sized for a desktop — for any link this
+    // build does not know. See [NotFoundScreen].
+    errorBuilder: (BuildContext context, GoRouterState state) =>
+        NotFoundScreen(location: state.uri.toString()),
     redirect: (BuildContext context, GoRouterState state) {
       final AsyncValue<AppUser?> auth = ref.read(authControllerProvider);
       final String location = state.matchedLocation;
