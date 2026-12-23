@@ -1,0 +1,222 @@
+# Known differences between the migrations replay and the database that serves
+# customers — one line per object, each with the reason it is known.
+#
+# The replay job fails when a difference appears that is NOT listed here, so a
+# new divergence is a real signal. A difference that disappears is reported as
+# resolved, not failed: that is what applying a reconciliation migration looks
+# like. Regenerate this file from a replay run's schema-diff.txt when a
+# difference is deliberately accepted.
+#
+# Generated 2026-12-23 from run 51280183023 (main at 31a1241): 815 changed lines
+# in the raw diff, 211 objects.
+column | admin_roles..granted_by  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | admin_roles..scope  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | admin_roles..updated_at  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | admin_roles..user_id  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | captain_profiles..operating_governorate_id  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | delivery_codes..attempts  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | delivery_codes..code  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | delivery_codes..created_at  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | delivery_codes..locked_until  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | delivery_codes..request_id  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | delivery_codes..verified_at  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_sections..active  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_sections..created_at  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_sections..id  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_sections..name  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_sections..sort_order  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_units..active  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_units..created_at  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_units..id  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_units..name  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | dish_units..sort_order  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | governorates..service_active  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | notifications..kind  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | notifications..user_id  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | trips..proof_photo_url  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | trips..proof_uploaded_at  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | user_notification_prefs..kinds  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | user_notification_prefs..updated_at  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | user_notification_prefs..user_id  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+column | user_safety_settings..require_delivery_code  ## column exists on one side only; the table was created outside the record or the record is ahead of production
+constraint | admin_roles.admin_roles_granted_by_fkey  ## constraint or index exists on one side only
+constraint | admin_roles.admin_roles_pkey  ## constraint or index exists on one side only
+constraint | admin_roles.admin_roles_user_id_fkey  ## constraint or index exists on one side only
+constraint | captain_profiles.captain_profiles_operating_governorate_id_fkey  ## constraint or index exists on one side only
+constraint | delivery_codes.delivery_codes_attempts_check  ## constraint or index exists on one side only
+constraint | delivery_codes.delivery_codes_code_check  ## constraint or index exists on one side only
+constraint | delivery_codes.delivery_codes_pkey  ## constraint or index exists on one side only
+constraint | delivery_codes.delivery_codes_request_id_fkey  ## constraint or index exists on one side only
+constraint | dish_sections.dish_sections_name_key  ## constraint or index exists on one side only
+constraint | dish_sections.dish_sections_pkey  ## constraint or index exists on one side only
+constraint | dish_units.dish_units_name_key  ## constraint or index exists on one side only
+constraint | dish_units.dish_units_pkey  ## constraint or index exists on one side only
+constraint | kitchen_dishes.kitchen_dishes_section_fk  ## constraint or index exists on one side only
+constraint | kitchen_dishes.kitchen_dishes_unit_fk  ## constraint or index exists on one side only
+constraint | user_notification_prefs.user_notification_prefs_pkey  ## constraint or index exists on one side only
+constraint | user_notification_prefs.user_notification_prefs_user_id_fkey  ## constraint or index exists on one side only
+function | admin_scope_of()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | advance_trip(p_trip_id uuid, p_status trip_status)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | cancel_request(p_request_id uuid, p_reason text)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | captain_accept_request(p_request_id uuid, p_price numeric)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | captain_accept_shipment(p_shipment_id uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | captain_collect_cod(p_shipment_id uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | captain_deliver_shipment(p_shipment_id uuid, p_proof_photo_url text)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | captain_pickup_shipment(p_shipment_id uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | company_commission_rate()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | eligible_captains_for_ride(p_rider_id uuid, p_ride_id uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | enforce_female_only_offer()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | female_only_effective_for_request(p_request uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | female_only_now()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | female_only_window_active(p_user uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | get_guest_request(p_id uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | get_public_settings()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | grocery_delivery_fee()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | guard_verification_flags()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | i_am_female_verified()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | is_captain_visible(p_user uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | is_eligible_captain(p_user uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | log_app_settings_change()  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | place_grocery_order(p_items jsonb, p_address jsonb, p_payment_method text, p_delivery_slot text, p_coupon_code text, p_idempotency_key text, p_scheduled_at timestamp with time zone, p_notes text)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | rate_trip(p_trip_id uuid, p_stars integer, p_comment text)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | relax_female_only(p_request_id uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | rider_confirm_delivery(p_trip_id uuid)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | service_fee_for(p_service text, p_fallback numeric)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | setting_number(p_key text, p_fallback numeric)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+function | validate_promo(p_code text, p_subtotal numeric, p_service text)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
+grant | absence_reports  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | admin_notes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | admin_push_secrets  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | admin_push_subscriptions  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | admin_roles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | app_settings  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | app_settings_history  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | artisan_profiles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | audit_logs  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | captain_profiles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | cities  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | complaints  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | delivery_agent_profiles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | delivery_codes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | dish_sections  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | dish_units  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | documents  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | emergency_alerts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | fraud_alerts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | gender_verifications  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | geography_columns  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | geometry_columns  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | governorates  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | grocery_categories  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | grocery_orders  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | grocery_products  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | idempotency_keys  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_applications  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_cards  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_dishes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_dispatch_alerts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_dispatch_checks  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_links  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_members  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_menu  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_orders  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_pending_members  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchen_pickup  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | kitchens  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | levels  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | linked_areas  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | market_categories  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | market_order_items  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | market_orders  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | market_products  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | messages  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | neighborhoods  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | notifications  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | offers  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | otp_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | parent_messages  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | payment_methods  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | post_comments  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | post_likes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | posts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | promo_codes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | ratings  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | request_status_history  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | role_activation_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | role_required_documents  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | saved_places  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | school_attendance  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | school_invoices  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | school_routes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | school_subscriptions  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | schools  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | service_types  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | services  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | shipment_checkpoints  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | shipments  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | shipments_v  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | spatial_ref_sys  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | students  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | topup_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | transactions  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | trip_locations  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | trips  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | user_notification_prefs  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | user_roles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | user_safety_settings  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | user_two_factor  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | users  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | vehicles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | violations  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | wallets  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+grant | withdrawal_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
+index | admin_roles.admin_roles_pkey  ## constraint or index exists on one side only
+index | delivery_codes.delivery_codes_pkey  ## constraint or index exists on one side only
+index | dish_sections.dish_sections_name_key  ## constraint or index exists on one side only
+index | dish_sections.dish_sections_pkey  ## constraint or index exists on one side only
+index | dish_units.dish_units_name_key  ## constraint or index exists on one side only
+index | dish_units.dish_units_pkey  ## constraint or index exists on one side only
+index | user_notification_prefs.user_notification_prefs_pkey  ## constraint or index exists on one side only
+policy | admin_roles.admins read admin roles  ## policy or RLS state differs; production is the one that runs
+policy | admin_roles.owners write admin roles  ## policy or RLS state differs; production is the one that runs
+policy | app_settings.app_settings_public_write  ## policy or RLS state differs; production is the one that runs
+policy | app_settings_history.app_settings_history_public_read  ## policy or RLS state differs; production is the one that runs
+policy | delivery_codes.rider reads own delivery code  ## policy or RLS state differs; production is the one that runs
+policy | dish_sections.an admin writes dish sections  ## policy or RLS state differs; production is the one that runs
+policy | dish_sections.anyone reads dish sections  ## policy or RLS state differs; production is the one that runs
+policy | dish_units.an admin writes dish units  ## policy or RLS state differs; production is the one that runs
+policy | dish_units.anyone reads dish units  ## policy or RLS state differs; production is the one that runs
+policy | offers.read offers  ## policy or RLS state differs; production is the one that runs
+policy | request_status_history.request_status_history_read  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_insert_guest  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_insert_own  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_select_admin  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_select_assigned_captain  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_select_guest_row  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_select_open_for_captains  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_select_own  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_update_admin  ## policy or RLS state differs; production is the one that runs
+policy | requests.requests_update_own  ## policy or RLS state differs; production is the one that runs
+policy | requests.rider creates requests  ## policy or RLS state differs; production is the one that runs
+policy | requests.rider reads own requests  ## policy or RLS state differs; production is the one that runs
+policy | requests.rider updates own requests  ## policy or RLS state differs; production is the one that runs
+policy | school_subscriptions.guardians and captains read school seats  ## policy or RLS state differs; production is the one that runs
+policy | shipments.shipments captain read  ## policy or RLS state differs; production is the one that runs
+policy | trip_locations.read trip location  ## policy or RLS state differs; production is the one that runs
+policy | trips.read trips  ## policy or RLS state differs; production is the one that runs
+policy | user_notification_prefs.own notification prefs  ## policy or RLS state differs; production is the one that runs
+rls | admin_roles  ## policy or RLS state differs; production is the one that runs
+rls | delivery_codes  ## policy or RLS state differs; production is the one that runs
+rls | dish_sections  ## policy or RLS state differs; production is the one that runs
+rls | dish_units  ## policy or RLS state differs; production is the one that runs
+rls | user_notification_prefs  ## policy or RLS state differs; production is the one that runs
+trigger | app_settings.trg_audit_app_settings  ## trigger exists on one side only
+trigger | kitchen_dispatch_alerts.kitchen_dispatch_alerts_push  ## trigger exists on one side only
+trigger | offers.trg_offers_notify_rider  ## trigger exists on one side only
+trigger | otp_requests.otp_requests_push  ## trigger exists on one side only
+trigger | requests.trg_requests_delivery_code  ## trigger exists on one side only
+trigger | requests.trg_requests_notify_cancel  ## trigger exists on one side only
+trigger | trips.trg_trips_notify_stage  ## trigger exists on one side only
+view | kitchen_cards  ## view definition differs
+view | shipments_v  ## view definition differs

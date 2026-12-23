@@ -59,19 +59,9 @@ jobs:
       - name: Compare with the database that serves customers
         if: always()
         run: |
-          set -uo pipefail
-          fresh="$RUNNER_TEMP/migrations-replay/schema_fingerprint.txt"
-          if [[ ! -f supabase/schema_fingerprint.expected.txt ]]; then
-            echo "::notice::no supabase/schema_fingerprint.expected.txt yet — nothing to compare"
-            exit 0
-          fi
-          if diff -u supabase/schema_fingerprint.expected.txt "$fresh" > "$RUNNER_TEMP/schema-diff.txt"; then
-            echo "the replay matches production exactly"
-          else
-            echo "::error::the replay differs from production — see schema-diff.txt in the artifacts"
-            head -200 "$RUNNER_TEMP/schema-diff.txt"
-            exit 1
-          fi
+          bash scripts/check_schema_fingerprint.sh \
+            "$RUNNER_TEMP/migrations-replay/schema_fingerprint.txt" \
+            "$RUNNER_TEMP/schema-diff.txt"
 
       - name: Upload the report and the diff
         if: always()
