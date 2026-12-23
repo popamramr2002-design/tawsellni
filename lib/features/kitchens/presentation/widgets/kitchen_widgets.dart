@@ -196,33 +196,54 @@ class KitchenCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                // The food, before anyone taps. Three dishes, name and price,
-                // each one still opening the kitchen: the card is a preview, not
-                // a way to order from the list.
+                // The food, before anyone taps: a strip that scrolls sideways
+                // inside the card, one dish per tile with its photo, its name and
+                // its price. A vertical list of names made the card tall and the
+                // food still read as text; a strip is what a customer scans, and
+                // it does not grow the card when a kitchen has twenty dishes.
                 if (dishes.isNotEmpty) ...<Widget>[
                   AppSpacing.h8,
-                  for (final KitchenDish dish in dishes)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              dish.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.body13(AppColors.textPrimary),
-                              key: ValueKey<String>('kitchen-dish-${dish.id}'),
-                            ),
+                  SizedBox(
+                    key: ValueKey<String>('kitchen-dishes-${kitchen.id}'),
+                    height: 124,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: EdgeInsets.zero,
+                      itemCount: dishes.length,
+                      separatorBuilder: (BuildContext _, int __) => AppSpacing.w8,
+                      itemBuilder: (BuildContext context, int index) {
+                        final KitchenDish dish = dishes[index];
+                        return SizedBox(
+                          width: 104,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              KitchenImage(
+                                url: dish.photoUrl,
+                                height: 76,
+                                width: 104,
+                                radius: 12,
+                                icon: Icons.rice_bowl_rounded,
+                              ),
+                              AppSpacing.h4,
+                              Text(
+                                dish.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.body13(AppColors.textPrimary),
+                                key: ValueKey<String>('kitchen-dish-${dish.id}'),
+                              ),
+                              Text(
+                                kitchenMoney(dish.price),
+                                maxLines: 1,
+                                style: AppTextStyles.caption11(AppColors.textSecondary),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: AppSpacing.s8),
-                          Text(
-                            kitchenMoney(dish.price),
-                            style: AppTextStyles.body13(AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
+                  ),
                 ],
               ],
             ),
