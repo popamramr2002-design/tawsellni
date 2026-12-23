@@ -129,9 +129,10 @@ class _CaptainEarningsScreenState extends ConsumerState<CaptainEarningsScreen> {
                       // `count` is formatted by `_resolve`, so it must stay a
                       // number: handing it a pre-formatted String makes
                       // NumberFormat call `isNegative` on a String.
-                      value: l10n.t('captain_earnings_trips', <String, Object?>{
-                        'count': data.trips,
-                      }),
+                      // A plural, not a count glued to a noun: «١ رحلة» is fine,
+                      // «٢ رحلة» is not Arabic, and this number is 1 as often as
+                      // it is 7.
+                      value: l10n.plural('captain_earnings_trips', data.trips),
                     ),
                   ),
                 ],

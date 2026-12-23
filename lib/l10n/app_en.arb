@@ -618,7 +618,7 @@
   "@captain_earnings_commission": {
     "description": "commission label"
   },
-  "captain_earnings_trips": "{count} trips",
+  "captain_earnings_trips": "{count, plural, one{# trip} other{# trips}}",
   "@captain_earnings_trips": {
     "description": "trips in the period",
     "placeholders": {

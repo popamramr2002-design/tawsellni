@@ -343,7 +343,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'captain_earnings_balance': 'الرصيد الحالي',
   'captain_earnings_gross': 'إجمالي الدخل',
   'captain_earnings_commission': 'العمولة',
-  'captain_earnings_trips': '{count} رحلة',
+  'captain_earnings_trips': '{count, plural, zero{لا رحلات} one{رحلة واحدة} two{رحلتان} few{# رحلات} many{# رحلة} other{# رحلة}}',
   'captain_earnings_transactions': 'الحركات',
   'captain_earnings_withdraw': 'سحب',
   'captain_earnings_empty': 'لا حركات في هذه الفترة',

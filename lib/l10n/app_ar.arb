@@ -618,7 +618,7 @@
   "@captain_earnings_commission": {
     "description": "commission label"
   },
-  "captain_earnings_trips": "{count} رحلة",
+  "captain_earnings_trips": "{count, plural, zero{لا رحلات} one{رحلة واحدة} two{رحلتان} few{# رحلات} many{# رحلة} other{# رحلة}}",
   "@captain_earnings_trips": {
     "description": "trips in the period",
     "placeholders": {
