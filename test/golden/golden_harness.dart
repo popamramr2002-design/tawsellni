@@ -24,6 +24,18 @@ import 'package:tawsellni/core/theme/app_theme.dart';
 ///      app's own font is loaded first. Loading `assets/fonts/Tajawal-*.ttf`
 ///      here means a 360 pt screen fits the way it fits on the phone, and a
 ///      layout that overflows in a golden is a layout that overflows for a user.
+///   3. **The yellow line under every text run is a capture artifact.** Every
+///      baseline in this directory carries a 1px line at each text baseline,
+///      colour `(249,250,100)`. It is in the images from before the type scale,
+///      it reproduces in a bare `Text` in its own golden with no app code, and it
+///      is not `debugPaintBaselinesEnabled` — setting that false changes nothing.
+///      It comes out of the golden capture path of this Flutter version, not from
+///      the app. Do not "fix" it by regenerating, and do not widen a tolerance to
+///      absorb it: a golden that carries these lines still catches a layout, size
+///      or colour change. The only cost is that a diff percentage reads slightly
+///      high, and higher for a wider face — which is why Cairo's diff looked
+///      bigger than the type change alone would make it.
+///
 ///   2. **One fixed surface.** 360 × 800 at device pixel ratio 1: the Samsung
 ///      Galaxy S8+ size the plan names, and an image whose pixels are the layout
 ///      units, so a diff is readable without scaling.
