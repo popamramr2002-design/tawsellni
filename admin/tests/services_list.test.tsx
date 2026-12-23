@@ -97,7 +97,10 @@ describe('صفحة الخدمات', () => {
     renderPage(<ServicesPage />);
     await screen.findAllByText('مشوار');
 
-    await user.click(screen.getByRole('switch', { name: 'إخفاء مشوار' }));
+    // The switch is named for the service it controls, not for the action: the
+    // state is aria-checked, and a name that flips with the state would be read
+    // twice by a screen reader.
+    await user.click(screen.getByRole('switch', { name: 'مشوار' }));
 
     await waitFor(() => {
       const update = mock.calls.find((call) => call.table === 'services' && call.action === 'update');
