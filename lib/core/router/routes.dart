@@ -30,7 +30,12 @@ abstract final class AppRoutes {
   /// Raw-HTTP probe of `request-otp` / `verify-otp` (status + body).
   static const String diagnostics = '/diagnostics';
 
-  /// The design system page. Deliberately unlinked: reachable by URL only.
+  /// The design system page, admin-only.
+  ///
+  /// Unlinked from every entry point, and gated on an admin session as well:
+  /// unlinked is not unreachable. The URL is guessable, and a page that shows
+  /// every component in the system with no context is not something a customer
+  /// should be able to find. Everyone else is sent to the home screen.
   static const String designSystem = '/design-system';
 
   // ---- Existing rider destinations ----

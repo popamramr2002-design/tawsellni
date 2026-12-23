@@ -123,8 +123,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // `roleActivation` is deliberately NOT public: after choosing roles the
       // user must stay on the activation gate instead of being sent to the
       // landing screen, and a signed-out visitor goes to login.
-      final bool isPublic = location == AppRoutes.designSystem ||
-          location == AppRoutes.login ||
+      final bool isPublic = location == AppRoutes.login ||
           location == AppRoutes.otp ||
           location == AppRoutes.role ||
           location == AppRoutes.connect ||
@@ -138,6 +137,17 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           // the full row. The wall stays where an account actually buys
           // something: the cart and the checkout below it are not public.
           location == AppRoutes.kitchens;
+
+      // The design gallery is admin-only.
+      //
+      // Unlinked is not unreachable: the URL is guessable, and a page that
+      // renders every component in the system with no context is not something
+      // a customer should be able to find. Anyone else is sent to the home
+      // screen rather than to a 404 - a 404 on a URL someone typed is a bug
+      // report, a redirect is a product that does not have that page.
+      if (location == AppRoutes.designSystem && user?.isAdmin != true) {
+        return AppRoutes.home;
+      }
 
       // Session restored and signed out: leave the splash for the login screen,
       // unless the rider chose "continue as guest".
@@ -220,7 +230,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // every public location to the landing screen bounced her back to the
       // home screen with no message, which reads as a dead button.
       if ((isPublic &&
-              location != AppRoutes.designSystem &&
               location != AppRoutes.kitchensApply &&
               // A signed-in customer who opens the storefront stays on it: the
               // same dead-button shape the apply screen had.
