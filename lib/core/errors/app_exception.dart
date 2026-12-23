@@ -337,7 +337,14 @@ class AppErrors {
   /// what non-UI callers (loggers, isolates) want.
   static String message(Object error, [AppLocalizations? l10n]) {
     final String? code = codeOf(error);
-    if (code != null) {
+    // A code we know names the failure precisely, so it wins over whatever a
+    // repository wrapped it in. `backend` is not one of those: it is the label
+    // for "it failed on the way to the server", and a repository's own sentence
+    // («تعذّر حفظ الوثيقة») says strictly more than the label does. This used to
+    // fall through to the label and print «خطأ في الخادم — نعمل على إصلاحه» at
+    // all 65 sites that pass a specific message, including on a phone with no
+    // connection, where the server was never asked.
+    if (code != null && code != 'backend') {
       final String? key = _keys[code];
       if (l10n != null && key != null) return l10n.t(key);
       if (_messages[code] != null) return _messages[code]!;
@@ -354,6 +361,9 @@ class AppErrors {
       final String? key = error.code == null ? null : _keys[error.code];
       if (l10n != null && key != null) return l10n.t(key);
       return sentenceFor(error.code ?? 'unknown');
+    }
+    if (code == 'backend') {
+      return l10n?.t('errorServer') ?? sentenceFor('backend');
     }
     return l10n?.t('errorGeneric') ?? kArabicStrings['errorGeneric']!;
   }
