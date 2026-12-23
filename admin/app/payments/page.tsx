@@ -263,25 +263,25 @@ export default function PaymentsPage() {
         ) : (
           <div style={{ display: 'grid', gap: 12 }}>
             {topUps.map((row) => (
-              <div key={row.id} className="card">
-                <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1, minWidth: 220 }}>
-                    <div style={{ fontWeight: 700 }}>
+              <div key={row.id} className="decision-card">
+                <div className="decision-head">
+                  <div className="decision-who">
+                    <div className="decision-name">
                       {row.users?.name ?? 'مستخدم'} — {providerLabel(row.provider)}
                     </div>
-                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', direction: 'ltr' }}>
-                      {row.users?.phone ?? row.user_id.slice(0, 8)} • من {row.sender_number}
+                    <div className="decision-meta">
+                      <span className="num">{row.users?.phone ?? row.user_id.slice(0, 8)}</span> • من <span className="num">{row.sender_number}</span>
                     </div>
-                    <div style={{ marginTop: 6 }}>
+                    <div className="decision-meta">
                       <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>{' '}
                       <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{date(row.created_at)}</span>
                     </div>
                     {row.review_note ? (
-                      <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6 }}>ملاحظة: {row.review_note}</div>
+                      <div className="decision-note">ملاحظة: {row.review_note}</div>
                     ) : null}
                   </div>
-                  <div style={{ textAlign: 'left', minWidth: 130 }}>
-                    <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 700 }}>{money(row.amount)}</div>
+                  <div>
+                    <div className="decision-amount">{money(row.amount)}</div>
                     {row.proof_url ? (
                       <a
                         className="ghost"
@@ -296,7 +296,7 @@ export default function PaymentsPage() {
                   </div>
                 </div>
                 {row.status === 'pending' ? (
-                  <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                  <div className="decision-actions">
                     <button disabled={busyId === row.id} onClick={() => void approveTopUp(row)}>
                       {busyId === row.id ? 'جارٍ…' : 'اعتماد وإضافة الرصيد'}
                     </button>
@@ -322,27 +322,27 @@ export default function PaymentsPage() {
       ) : (
         <div style={{ display: 'grid', gap: 12 }}>
           {withdrawals.map((row) => (
-            <div key={row.id} className="card">
-              <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: 220 }}>
-                  <div style={{ fontWeight: 700 }}>
+            <div key={row.id} className="decision-card">
+              <div className="decision-head">
+                <div className="decision-who">
+                  <div className="decision-name">
                     {row.users?.name ?? 'مستخدم'} — {providerLabel(row.provider)}
                   </div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', direction: 'ltr' }}>
-                    إلى {row.account_number} • {row.users?.phone ?? row.user_id.slice(0, 8)}
+                  <div className="decision-meta">
+                    إلى <span className="num">{row.account_number}</span> • <span className="num">{row.users?.phone ?? row.user_id.slice(0, 8)}</span>
                   </div>
-                  <div style={{ marginTop: 6 }}>
+                  <div className="decision-meta">
                     <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>{' '}
                     <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{date(row.created_at)}</span>
                   </div>
                   {row.review_note ? (
-                    <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6 }}>ملاحظة: {row.review_note}</div>
+                    <div className="decision-note">ملاحظة: {row.review_note}</div>
                   ) : null}
                 </div>
-                <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 700 }}>{money(row.amount)}</div>
+                <div className="decision-amount">{money(row.amount)}</div>
               </div>
               {row.status === 'pending' ? (
-                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                <div className="decision-actions">
                   <button disabled={busyId === row.id} onClick={() => void approveWithdrawal(row)}>
                     {busyId === row.id ? 'جارٍ…' : 'تم التحويل — اعتماد وخصم الرصيد'}
                   </button>

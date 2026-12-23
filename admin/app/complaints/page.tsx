@@ -116,7 +116,7 @@ export default function ComplaintsPage() {
               : 'أول شكوى توصل من التطبيق هتظهر هنا.'}
           </Empty>
         ) : (
-          <table>
+          <table className="table stack">
             <thead>
               <tr>
                 <th>المرسل</th>
@@ -132,15 +132,15 @@ export default function ComplaintsPage() {
                 const user = users[row.from_user];
                 return (
                   <tr key={row.id}>
-                    <td>
+                    <td data-label="المرسل">
                       <div>{user?.name ?? '—'}</div>
                       <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)' }}>
                         {user?.role === 'captain' ? 'كابتن' : 'عميل'} •{' '}
                         <span dir="ltr">{user?.phone ?? ''}</span>
                       </div>
                     </td>
-                    <td>{row.subject}</td>
-                    <td style={{ maxWidth: 340, whiteSpace: 'normal' }}>
+                    <td data-label="الموضوع">{row.subject}</td>
+                    <td data-label="التفاصيل" style={{ maxWidth: 340, whiteSpace: 'normal' }}>
                       {row.body}
                       {row.admin_reply ? (
                         <div style={{ marginTop: 6, fontSize: 'var(--fs-xs)', color: 'var(--primary-dark)' }}>
@@ -148,7 +148,7 @@ export default function ComplaintsPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td>
+                    <td data-label="الحالة">
                       <Badge
                         tone={
                           row.status === 'resolved'
@@ -161,8 +161,8 @@ export default function ComplaintsPage() {
                         {STATUS_LABEL[row.status]}
                       </Badge>
                     </td>
-                    <td style={{ fontSize: 'var(--fs-xs)' }}>{date(row.created_at)}</td>
-                    <td>
+                    <td data-label="التاريخ" style={{ fontSize: 'var(--fs-xs)' }}>{date(row.created_at)}</td>
+                    <td data-label="">
                       <div className="row">
                         <button className="success small" onClick={() => void update(row, 'resolved')}>
                           حل

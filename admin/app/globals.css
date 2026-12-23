@@ -2409,9 +2409,10 @@ code {
   }
 
   table.stack tr {
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: var(--r-md);
     background: var(--surface);
+    box-shadow: var(--elev-1);
     padding: var(--sp-2) var(--sp-3);
     margin-bottom: var(--sp-2);
   }
@@ -3418,4 +3419,96 @@ button.btn-danger-ghost:hover {
     flex: 1;
     justify-content: flex-end;
   }
+}
+
+/* =====================================================================
+ * 13. Decision cards — money and complaints, one decision at a time
+ *
+ * The same shape as an OTP card: who and what on one side, the number that
+ * matters on the other, and the decision on its own line behind a hairline so
+ * a thumb cannot hit «رفض» on the way to «اعتماد». No inline styles: every
+ * value here is a token, so a theme change moves the whole card.
+ * ===================================================================== */
+
+.decision-card {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--surface);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
+}
+
+.decision-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.decision-who {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.decision-name {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.decision-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.decision-meta .num {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.decision-note {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.decision-amount {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.decision-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding-top: var(--sp-3);
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+@media (max-width: 640px) {
+  .decision-actions button,
+  .decision-actions .btn {
+    flex: 1 1 auto;
+    min-height: var(--tap);
+  }
+}
+
+/* A row on a phone: the same card as a decision card, tighter. */
+.list-card {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border-radius: var(--r-md);
+  box-shadow: var(--elev-1);
 }
