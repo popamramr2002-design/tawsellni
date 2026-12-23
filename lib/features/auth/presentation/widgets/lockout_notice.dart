@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/format/numbers.dart';
-import '../../../core/l10n/locale_controller.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../domain/login_rules.dart';
+import '../../../../core/format/numbers.dart';
+import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../domain/login_rules.dart';
 
 /// The sentence a temporary lockout shows, with the wait counting down.
 ///
