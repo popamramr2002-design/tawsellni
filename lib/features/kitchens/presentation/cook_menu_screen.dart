@@ -9,6 +9,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
@@ -467,40 +468,36 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
             AppSpacing.h12,
             _photo(context),
             AppSpacing.h12,
-            SizedBox(
-              height: 48,
-              child: TextField(
-                key: const ValueKey<String>('cook-dish-name'),
-                controller: _name,
-                decoration: InputDecoration(labelText: context.l10n.t('cookDishName')),
-              ),
+            // The shared field, not a bare TextField: `labelText` floats the
+            // label onto the border and the border draws through the middle of
+            // the word, which is exactly what «تعديل الطبق» looked like. This
+            // screen had its own four fields, so the component fix never reached
+            // it.
+            AppTextField(
+              fieldKey: const ValueKey<String>('cook-dish-name'),
+              controller: _name,
+              label: context.l10n.t('cookDishName'),
             ),
             AppSpacing.h12,
-            SizedBox(
-              height: 48,
-              child: TextField(
-                key: const ValueKey<String>('cook-dish-price'),
-                controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: context.l10n.t('cookDishPrice')),
-              ),
+            AppTextField(
+              fieldKey: const ValueKey<String>('cook-dish-price'),
+              controller: _price,
+              label: context.l10n.t('cookDishPrice'),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
             AppSpacing.h12,
-            SizedBox(
-              height: 48,
-              child: TextField(
-                key: const ValueKey<String>('cook-dish-section'),
-                controller: _section,
-                decoration: InputDecoration(labelText: context.l10n.t('cookDishSection')),
-              ),
+            AppTextField(
+              fieldKey: const ValueKey<String>('cook-dish-section'),
+              controller: _section,
+              label: context.l10n.t('cookDishSection'),
             ),
             AppSpacing.h12,
-            TextField(
-              key: const ValueKey<String>('cook-dish-description'),
+            AppTextField(
+              fieldKey: const ValueKey<String>('cook-dish-description'),
               controller: _description,
+              label: context.l10n.t('cookDishDescription'),
               minLines: 1,
               maxLines: 3,
-              decoration: InputDecoration(labelText: context.l10n.t('cookDishDescription')),
             ),
             if (_error != null) ...<Widget>[
               AppSpacing.h8,
@@ -508,15 +505,11 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
             ],
             AppSpacing.h16,
             SizedBox(
-              height: 48,
+              height: 54,
               child: FilledButton(
                 key: const ValueKey<String>('cook-dish-save'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.secondary,
-                  foregroundColor: Colors.white,
-                ),
                 onPressed: _uploading ? null : _save,
-                child: Text(context.l10n.t('cookDishSave'), style: AppTextStyles.h4(Colors.white)),
+                child: Text(context.l10n.t('cookDishSave')),
               ),
             ),
           ],
