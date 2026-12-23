@@ -54,7 +54,7 @@ class _CaptainDrawerHeaderState extends ConsumerState<CaptainDrawerHeader> {
     final ThemeData theme = Theme.of(context);
     final AppUser? user = ref.watch(currentUserProvider);
     final bool online = ref.watch(captainAvailabilityProvider).valueOrNull ?? false;
-    final String name = user?.name ?? '';
+    final String name = Numbers.western(user?.name ?? '');
 
     return Container(
       width: double.infinity,

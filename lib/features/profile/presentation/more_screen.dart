@@ -56,7 +56,8 @@ class MoreScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(user?.name ?? 'مستخدم عمهم', style: theme.textTheme.titleMedium),
+                      Text(Numbers.western(user?.name ?? 'مستخدم عمهم'),
+                          style: theme.textTheme.titleMedium),
                       Text(
                         PhoneUtils.pretty(user?.phone ?? ''),
                         style: theme.textTheme.bodySmall,

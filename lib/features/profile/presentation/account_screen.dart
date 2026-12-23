@@ -52,7 +52,8 @@ class AccountScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(user?.name ?? 'مستخدم عمهم', style: theme.textTheme.titleMedium),
+                      Text(Numbers.western(user?.name ?? 'مستخدم عمهم'),
+                          style: theme.textTheme.titleMedium),
                       if (contact.isNotEmpty)
                         Text(
                           contact,

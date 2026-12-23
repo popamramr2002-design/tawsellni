@@ -299,7 +299,7 @@ class ServiceDrawer extends ConsumerWidget {
         child: Column(
           children: <Widget>[
             UserDrawerHeader(
-              name: user?.name ?? '',
+              name: Numbers.western(user?.name ?? ''),
               phone: user?.phone ?? '',
               rating: (user?.ratingsCount ?? 0) > 0 ? user?.rating : null,
               onTap: () => _go(context, AppRoutes.account, currentService),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:tawsellni/core/format/numbers.dart';
 import '../../../core/config/build_stamp.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
@@ -86,7 +87,9 @@ class HomeScreen extends ConsumerWidget {
             .length ??
         0;
     final AppUser? user = ref.watch(currentUserProvider);
-    final String name = (user?.name ?? '').trim();
+    // A name typed with Arabic-Indic digits is shown in Latin ones like every
+    // other number in the app; the stored value is not touched.
+    final String name = Numbers.western((user?.name ?? '').trim());
     // The address line reads the real booking draft, not a copy of it: it is the
     // pickup the next ride will start from, and tapping it opens the screen that
     // changes it.
