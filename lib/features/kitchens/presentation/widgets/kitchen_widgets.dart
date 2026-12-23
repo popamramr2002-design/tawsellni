@@ -214,26 +214,46 @@ class KitchenImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget placeholder = Container(
+      key: const ValueKey<String>('kitchen-image-placeholder'),
       height: height,
       width: width,
       color: AppColors.primarySoft,
       alignment: Alignment.center,
       child: Icon(icon, size: height * 0.32, color: AppColors.primaryDark),
     );
+    // The same fill without the icon: the box is opaque while the photo is on
+    // its way, but a restaurant glyph under a picture that is about to arrive
+    // reads as "no photo here".
+    final Widget waiting = Container(
+      key: const ValueKey<String>('kitchen-image-waiting'),
+      height: height,
+      width: width,
+      color: AppColors.primarySoft,
+    );
     final String? source = url?.trim();
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: source == null || source.isEmpty
-          ? placeholder
-          : Image.network(
-              source,
-              height: height,
-              width: width,
-              fit: BoxFit.cover,
-              errorBuilder: (BuildContext _, Object __, StackTrace? ___) => placeholder,
-              loadingBuilder: (BuildContext context, Widget child, ImageChunkEvent? progress) =>
-                  progress == null ? child : placeholder,
-            ),
+      // The box is opaque before the first byte, not only after it. `progress`
+      // is null both before a download starts and after it finishes, so the old
+      // check painted the image's own empty child during the gap and left a
+      // transparent hole — on web the page behind showed through it, which is
+      // how a cook's dish box came back showing the app's boot splash.
+      // `frameBuilder` answers the question that was actually being asked:
+      // is there a frame to draw yet?
+      child: Container(
+        color: AppColors.primarySoft,
+        child: source == null || source.isEmpty
+            ? placeholder
+            : Image.network(
+                source,
+                height: height,
+                width: width,
+                fit: BoxFit.cover,
+                errorBuilder: (BuildContext _, Object __, StackTrace? ___) => placeholder,
+                frameBuilder: (BuildContext context, Widget child, int? frame, bool _) =>
+                    frame == null ? waiting : child,
+              ),
+      ),
     );
   }
 }
