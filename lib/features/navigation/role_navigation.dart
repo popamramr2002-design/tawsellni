@@ -225,7 +225,13 @@ List<RoleRow> roleRows({
 
   // school driver — a captain's service, not an account. Only a captain can
   // hold it, so only a captain is shown it either way.
-  if (user.hasRole(UserRole.captain) && facts.schoolServiceExists) {
+  //
+  // The two flags answer two different questions and are not interchangeable:
+  // the WORK row follows the captain's own switch (`schoolServiceEnabled`), so
+  // a captain who turned the service on keeps the row whatever the app-wide
+  // flag says; the INVITATION follows `schoolServiceExists`, because inviting
+  // somebody to a service the app does not offer is the wrong half of the rule.
+  if (user.hasRole(UserRole.captain)) {
     if (facts.schoolServiceOn) {
       work.add(
         RoleRow(
@@ -238,7 +244,7 @@ List<RoleRow> roleRows({
           activates: servedRole == UserRole.captain ? null : UserRole.captain,
         ),
       );
-    } else {
+    } else if (facts.schoolServiceExists) {
       invitations.add(
         const RoleRow(
           id: 'become-school-driver',

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/demo/demo_store.dart';
 import 'package:tawsellni/core/di/app_providers.dart';
+import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
+import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/core/errors/app_exception.dart';
 import 'package:tawsellni/core/l10n/app_ar_strings.dart';
 import 'package:tawsellni/core/l10n/app_localizations.dart';
@@ -57,6 +59,20 @@ ProviderContainer captainDrawerContainer({
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
+      // The drawer builds its role rows from the roles the account holds, so a
+      // captain's drawer needs a signed-in captain. Without one there are no
+      // role rows at all - which is correct in production and was silently true
+      // in every test that used this container.
+      currentUserProvider.overrideWithValue(
+        const AppUser(
+          id: DemoStore.captainId,
+          phone: '201000000011',
+          role: UserRole.captain,
+          roles: <UserRole>[UserRole.rider, UserRole.captain],
+          name: 'كريم',
+          roleSelected: true,
+        ),
+      ),
       captainRepositoryProvider.overrideWithValue(demoCaptainRepository()),
       captainProfileProvider.overrideWith(
         (Ref ref) async => captainProfile ?? DemoStore.instance.captain,

@@ -38,3 +38,9 @@ and opens the storefront, which draws that state. A read that failed is not a
 - «كن مندوب توصيل» opens `/role`, the account-type picker, and «كن سائق مدرسة»
   opens `/captain/profile`, where the school switch lives. Neither has a
   dedicated activation screen of its own yet.
+
+## Known issue, not fixed tonight
+
+The school row can flicker out for the first frame while the auth read is in flight. `RoleFacts.watch` infers the captain from `currentUserProvider`, which is null until that read lands, so the captain profile is not watched and the switch reads as off. Visible on a slow connection. The fix is to stop inferring auth from a null user — `signedOutProvider` in `lib/features/auth/presentation/providers/auth_controller.dart` already distinguishes "still loading" from "signed out" — or to let the drawer that owns the captain profile pass `schoolServiceOn` in and keep `RoleFacts` out of auth inference.
+
+The eight captain destinations are a promise to a working captain whose school service is on; that is why the work row follows her own switch and only the invitation follows the app-wide flag.
