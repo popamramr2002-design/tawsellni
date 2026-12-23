@@ -1,17 +1,17 @@
 FAIL COUNT 1
 
-## [widget_tester.dart] tapping أكل بيتي from home draws the kitchen card at 390 wide
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following TestFailure was thrown running a test:
-   Expected: exactly one matching candidate
-   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'home-card-kitchens'>]: []>
-   Which: means none were found but one was expected
-   home no longer offers أكل بيتي
-   When the exception was thrown, this was the stack:
-   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/kitchens_tap_from_home_test.dart:87:5)
-   <asynchronous suspension>
-   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
-   <asynchronous suspension>
-   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
-   <asynchronous suspension>
-   <asynchronous suspension>
+## [widget_tester.dart] a read that never answers paints the skeleton, then words and a retry
+   Pending timers:
+   Timer (duration: 0:00:12.000000, periodic: false), created:
+   #0 new FakeTimer._ (package:fake_async/fake_async.dart:342:62)
+   #1 FakeAsync._createTimer (package:fake_async/fake_async.dart:260:29)
+   #2 FakeAsync.run.<anonymous closure> (package:fake_async/fake_async.dart:185:15)
+   #6 boundedRead (package:tawsellni/core/network/bounded_read.dart:38:12)
+   #7 kitchensProvider.<anonymous closure> (package:tawsellni/features/kitchens/providers/kitchen_providers.dart:43:26)
+   #8 FamilyBase.call.<anonymous closure> (package:riverpod/src/framework/family.dart:150:27)
+   #9 FutureProvider._create (package:riverpod/src/future_provider/base.dart:71:65)
+   #10 FutureProviderElement.create.<anonymous closure> (package:riverpod/src/future_provider/base.dart:117:22)
+   #11 FutureHandlerProviderElementMixin.handleFuture.<anonymous closure> (package:riverpod/src/async_notifier/base.dart:341:30)
+   #12 FutureHandlerProviderElementMixin._handleAsync (package:riverpod/src/async_notifier/base.dart:388:47)
+   #13 FutureHandlerProviderElementMixin.handleFuture (package:riverpod/src/async_notifier/base.dart:335:5)
+   #14 FutureProviderElement.create (package:riverpod/src/future_provider/base.dart:116:5)
