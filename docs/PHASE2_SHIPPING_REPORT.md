@@ -212,7 +212,7 @@ python scripts/shipping_race_real.py --rounds 6
 python scripts/shipping_race_real.py --rounds 8 --second-email 201090120268@phone.tawsellni.app
 ```
 
-Test accounts: rider `95f920d7-e480-0873-46c5-64920fe5a4cb`, captain `827840aa-385d-aed3-0954-7e095687ca8e` (`captain-test@tawsila.local`, password `Test@123456`), second captain `1327a9db-a7a5-4bd5-9394-95b650ae6670`. The race script mints the second captain's session with a magic link, so that account's password is never changed.
+Test accounts: rider `95f920d7-e480-0873-46c5-64920fe5a4cb`, captain `827840aa-385d-aed3-0954-7e095687ca8e` (`captain-test@tawsila.local`, password: whatever you set in `app.seed_password`), second captain `1327a9db-a7a5-4bd5-9394-95b650ae6670`. The race script mints the second captain's session with a magic link, so that account's password is never changed.
 
 ---
 

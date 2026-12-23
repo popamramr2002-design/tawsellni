@@ -158,8 +158,9 @@ psql "$DATABASE_URL" -f supabase/SEED_TEST_USERS.sql
 psql "$DATABASE_URL" -f supabase/verify_test_users.sql
 ```
 
-`SEED_TEST_USERS.sql` creates four confirmed accounts (password
-`Test@123456` for all) plus the rows each role needs, and prints their UUIDs. It
+`SEED_TEST_USERS.sql` creates three confirmed accounts (one password for all of
+them, the one you set at seed time; the admin account is opt-in) plus the rows
+each role needs, and prints their UUIDs. It
 is idempotent: the id is `md5(email)::uuid`, every insert is guarded, and a
 second run leaves the counts unchanged.
 
@@ -185,7 +186,7 @@ A password sign-in proves the accounts are usable:
 ```bash
 curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" \
   -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
-  -d '{"email":"rider-test@tawsila.local","password":"Test@123456"}' | jq .user.id
+  -d '{"email":"rider-test@tawsila.local","password":"<SEED_PASSWORD>"}' | jq .user.id
 # expect: 95f920d7-e480-0873-46c5-64920fe5a4cb
 ```
 
@@ -256,7 +257,7 @@ rollback;
 ```bash
 TOKEN=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" \
   -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
-  -d '{"email":"rider-test@tawsila.local","password":"Test@123456"}' \
+  -d '{"email":"rider-test@tawsila.local","password":"<SEED_PASSWORD>"}' \
   | jq -r .access_token)
 
 curl -s "$SUPABASE_URL/rest/v1/users?select=id,role&id=eq.<OTHER_UUID>" \

@@ -7,7 +7,7 @@
 
 Every step names the screen (Flutter route), the SQL function or table it hits,
 and what should be different afterwards. Accounts are the seeded ones from
-`supabase/SEED_TEST_USERS.sql` (password `Test@123456`):
+`supabase/SEED_TEST_USERS.sql` (password: whatever you set in `app.seed_password`):
 
 | alias | uuid | role |
 |---|---|---|

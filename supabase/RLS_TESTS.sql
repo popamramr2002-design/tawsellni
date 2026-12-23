@@ -12,7 +12,7 @@
 --                       '{"sub":"<uuid>","role":"authenticated"}', true);
 --   so auth.uid() inside the policy returns <uuid>.
 --
--- ACCOUNTS (seeded by supabase/SEED_TEST_USERS.sql, password Test@123456):
+-- ACCOUNTS (seeded by supabase/SEED_TEST_USERS.sql, password: whatever you set in app.seed_password):
 --   rider-test    95f920d7-e480-0873-46c5-64920fe5a4cb
 --   captain-test  827840aa-385d-aed3-0954-7e095687ca8e
 --   parent-test   ca808d49-ada1-7583-af72-5535ea9cc6fa

@@ -27,9 +27,10 @@ login() {
     -d "{\"email\":\"$1\",\"password\":\"$2\"}" | jq -r .access_token
 }
 
-R=$(login rider-test@tawsila.local 'Test@123456')
-C=$(login captain-test@tawsila.local 'Test@123456')
-A=$(login admin-test@tawsila.local 'Test@123456')
+# export SEED_PASSWORD to the password you set when you ran SEED_TEST_USERS.sql
+R=$(login rider-test@tawsila.local "$SEED_PASSWORD")
+C=$(login captain-test@tawsila.local "$SEED_PASSWORD")
+A=$(login admin-test@tawsila.local "$SEED_PASSWORD")
 
 curl -s "$URL/rest/v1/users?id=eq.$RIDER_ID&select=id,name" \
   -H "apikey: $KEY" -H "Authorization: Bearer $R"

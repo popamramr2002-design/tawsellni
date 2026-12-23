@@ -104,7 +104,7 @@ Common prefix:
 BASE="$SUPABASE_URL/functions/v1"
 TOKEN=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" \
   -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
-  -d '{"email":"rider-test@tawsila.local","password":"Test@123456"}' | jq -r .access_token)
+  -d '{"email":"rider-test@tawsila.local","password":"<SEED_PASSWORD>"}' | jq -r .access_token)
 RIDE=<a real requests.id owned by that rider>
 ```
 

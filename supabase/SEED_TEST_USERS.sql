@@ -11,16 +11,29 @@
 --                                               docs_verified, is_female_verified
 --   parent-test@tawsila.local   +201000000012   role = rider  (see note)
 --                                               + 2 rows in public.students
---   admin-test@tawsila.local    +201000000013   role = admin
+--   admin-test@tawsila.local    +201000000013   role = admin  (only when you set app.seed_admin)
 --
---   password for all four: Test@123456
+--   password for all of them: the one you set in app.seed_password, or a random
+--   one this script generates and prints. The password is deliberately NOT in
+--   this file: the repository is public, and an account is only as secret as its
+--   password. The admin account is opt-in — see "How to run".
 --
 -- NOTE on the parent: `user_role` is enum('rider','captain','admin') — it has no
 -- `parent` value (DEBT-004), and guardianship is derived from `public.students`
 -- via `public.is_parent()` (0031). So the parent account is a `rider` that owns
 -- two `students` rows; the two children only exist for that account.
 --
--- How to run: Supabase Dashboard → SQL Editor → paste this whole file → Run.
+-- How to run: Supabase Dashboard → SQL Editor. First set the password (or skip
+-- this statement and let the script generate one):
+--
+--   select set_config('app.seed_password', '<a long random password>', false);
+--
+-- The admin account is created only when you ask for it by name:
+--
+--   select set_config('app.seed_admin', 'true', false);
+--
+-- Then paste the rest of this file and Run. A generated password is printed once
+-- in the editor's output; a fixed one must never be written into this file.
 -- No service_role key is involved: the SQL Editor runs as `postgres`. The script
 -- is idempotent — every id is derived from the e-mail (`md5(email)::uuid`) and
 -- every insert either looks the row up first or uses ON CONFLICT.
@@ -35,13 +48,24 @@
 do $$
 declare
   v_user_id   uuid;
+  v_password  text := coalesce(current_setting('app.seed_password', true), '');
+  v_generated boolean := false;
+  v_seed_admin boolean := coalesce(current_setting('app.seed_admin', true), 'false') = 'true';
   v_school_id uuid;
   v_guardian  uuid;
   v_captain   uuid;
   r record;
 begin
+  if v_password = '' then
+    v_password := encode(extensions.gen_random_bytes(12), 'hex');
+    v_generated := true;
+  elsif length(v_password) < 12 then
+    raise exception 'app.seed_password is too short'
+      using hint = 'use at least 12 characters, or leave it unset and let the script generate one';
+  end if;
+
   -- -------------------------------------------------------------------------
-  -- 1. The four accounts: auth.users → auth.identities → public.users →
+  -- 1. The accounts: auth.users → auth.identities → public.users →
   --    user_safety_settings.
   -- -------------------------------------------------------------------------
   for r in
@@ -52,6 +76,7 @@ begin
         ('parent-test@tawsila.local',  '+201000000012', 'rider',   'Test Parent',  'female'),
         ('admin-test@tawsila.local',   '+201000000013', 'admin',   'Test Admin',   'male')
       ) as t(email, phone, role_code, full_name, gender)
+     where t.role_code <> 'admin' or v_seed_admin
   loop
     -- Reuse the row if the e-mail already exists (a previous run, or an account
     -- created by hand); otherwise mint a deterministic uuid.
@@ -71,7 +96,7 @@ begin
         '00000000-0000-0000-0000-000000000000', v_user_id,
         'authenticated', 'authenticated',
         r.email,
-        extensions.crypt('Test@123456', extensions.gen_salt('bf')),
+        extensions.crypt(v_password, extensions.gen_salt('bf')),
         now(), now(), now(),
         '{"provider":"email","providers":["email"]}'::jsonb,
         jsonb_build_object('full_name', r.full_name, 'test_user', true),
@@ -80,7 +105,7 @@ begin
     else
       -- Keep the documented password and confirmed state on a re-run.
       update auth.users
-         set encrypted_password = extensions.crypt('Test@123456', extensions.gen_salt('bf')),
+         set encrypted_password = extensions.crypt(v_password, extensions.gen_salt('bf')),
              email_confirmed_at = coalesce(email_confirmed_at, now()),
              updated_at = now()
        where id = v_user_id;
@@ -174,6 +199,14 @@ begin
      select 1 from public.students st
       where st.guardian_id = v_guardian and st.name = s.student_name
    );
+
+  if not v_seed_admin then
+    raise notice 'admin-test@tawsila.local was NOT created: set app.seed_admin = true first if you really want a seeded admin account.';
+  end if;
+
+  if v_generated then
+    raise notice 'Generated seed password (shown once, stored nowhere): %', v_password;
+  end if;
 end $$;
 
 -- ---------------------------------------------------------------------------

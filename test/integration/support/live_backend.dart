@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tawsellni/core/config/app_config.dart';
@@ -8,7 +10,20 @@ import 'package:tawsellni/core/config/environment.dart';
 /// Nothing here runs unless the build is told it is staging/production *and*
 /// Supabase credentials are present: every suite passes [liveSkip] to `skip`
 /// when [liveEnabled] is false, so `flutter test` stays offline by default.
-const String testPassword = 'Test@123456';
+// The live test accounts' password used to be a literal on the next line. The
+// repository is public, so that string was the way in to real accounts on the
+// live backend, and deleting the line would not have fixed it: the history keeps
+// it. It now comes from `--dart-define=LIVE_TEST_PASSWORD=...` or from the
+// `LIVE_TEST_PASSWORD` environment variable. With neither set the live suites
+// skip and say why; they do not fail, because a suite that cannot sign in must
+// not turn a build red.
+
+/// The live test accounts' password, or '' when it was not supplied.
+const String _definedTestPassword = String.fromEnvironment('LIVE_TEST_PASSWORD');
+
+final String testPassword = _definedTestPassword.isNotEmpty
+    ? _definedTestPassword
+    : (Platform.environment['LIVE_TEST_PASSWORD'] ?? '');
 const String riderEmail = 'rider-test@tawsila.local';
 const String captainEmail = 'captain-test@tawsila.local';
 const String parentEmail = 'parent-test@tawsila.local';
@@ -18,14 +33,19 @@ const String adminEmail = 'admin-test@tawsila.local';
 /// `supabase/SEED_TEST_USERS.sql`).
 const String riderTestId = '95f920d7-e480-0873-46c5-64920fe5a4cb';
 
-const String liveSkip =
-    'Needs --dart-define=ENV=staging + SUPABASE_URL/SUPABASE_ANON_KEY and the seeded test users';
+/// Why a live suite is skipping, in the words the runner prints.
+String get liveSkip => testPassword.isEmpty
+    ? 'Skipped: no live credentials. Set LIVE_TEST_PASSWORD (and ENV, SUPABASE_URL, '
+        'SUPABASE_ANON_KEY) to run this suite against the live backend.'
+    : 'Needs --dart-define=ENV=staging + SUPABASE_URL/SUPABASE_ANON_KEY and the seeded test users';
 
 bool _initialized = false;
 
 bool get liveEnabled {
   EnvironmentConfig.initialize();
-  return EnvironmentConfig.useSupabase && AppConfig.hasSupabase;
+  return EnvironmentConfig.useSupabase &&
+      AppConfig.hasSupabase &&
+      testPassword.isNotEmpty;
 }
 
 Future<void> ensureSupabase() async {
@@ -44,6 +64,11 @@ Future<void> ensureSupabase() async {
 
 /// Signs in a seeded test account and returns its auth user.
 Future<User> signInTestUser(String email) async {
+  if (testPassword.isEmpty) {
+    throw StateError(
+      'No LIVE_TEST_PASSWORD: the live suites must skip, not sign in.',
+    );
+  }
   await ensureSupabase();
   final AuthResponse response = await Supabase.instance.client.auth.signInWithPassword(
     email: email,

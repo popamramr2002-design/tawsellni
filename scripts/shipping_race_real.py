@@ -36,7 +36,8 @@ PREREQUISITES
   * `.env.local` (repo root) with SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF.
     The anon key is read through the Management API, never stored in the repo.
   * The seeded test accounts: `supabase/SEED_TEST_USERS.sql`
-    (rider-test / captain-test, password Test@123456).
+    (rider-test / captain-test). Their password is not in this file: export it as
+    LIVE_TEST_PASSWORD before running (see USAGE).
   * The second captain is the dev project's phone account
     (`201090120268@phone.tawsellni.app`). Its password is unknown, so the script
     mints a session with an `admin/generate_link` magic link — it never changes
@@ -44,8 +45,8 @@ PREREQUISITES
 
 USAGE
 -----
-    python scripts/shipping_race_real.py              # 8 rounds
-    python scripts/shipping_race_real.py --rounds 20
+    LIVE_TEST_PASSWORD=... python scripts/shipping_race_real.py     # 8 rounds
+    LIVE_TEST_PASSWORD=... python scripts/shipping_race_real.py --rounds 20
 
 The script writes real rows to the live dev database for the duration of the run
 and deletes them in a `finally` block (shipments, their ledger rows, their
@@ -70,7 +71,7 @@ RIDER = "95f920d7-e480-0873-46c5-64920fe5a4cb"
 CAPTAIN = "827840aa-385d-aed3-0954-7e095687ca8e"      # captain-test@tawsila.local
 CAPTAIN2 = "1327a9db-a7a5-4bd5-9394-95b650ae6670"    # phone account, no known password
 CAPTAIN2_EMAIL = "201090120268@phone.tawsellni.app"
-PASSWORD = "Test@123456"
+PASSWORD = os.environ.get("LIVE_TEST_PASSWORD", "")
 PRICE = 100
 
 
@@ -231,6 +232,17 @@ def main():
     ap.add_argument("--second-email", default=CAPTAIN2_EMAIL,
                     help="account used as the second captain (default: the dev phone account)")
     args = ap.parse_args()
+
+    # The password is not in this file, on purpose: this repository is public and
+    # the account it signs in to is real. Failing here, before the first request,
+    # is right for a script a person runs — a missing variable is a mistake to
+    # fix, not a run to skip.
+    if not PASSWORD:
+        raise SystemExit(
+            "LIVE_TEST_PASSWORD is not set. Export the password of the seeded\n"
+            "captain-test account before running this script:\n"
+            "    LIVE_TEST_PASSWORD=... python scripts/shipping_race_real.py"
+        )
 
     state = sql("""select (select count(*) from public.shipments) ships,
                           (select count(*) from public.transactions) tx,

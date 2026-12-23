@@ -443,7 +443,7 @@ placeholders and on the `auth.users` `instance_id`/identity columns, so none of
 those accounts existed; the only real account was the synthetic
 `+201000000001` that the OTP check created.
 
-**What exists now** — password `Test@123456` for all four, e-mail confirmed,
+**What exists now** — password: whatever you set in `app.seed_password` for all four, e-mail confirmed,
 `auth.identities` e-mail row present (GoTrue finds e-mail accounts through it):
 
 | account | phone | role | uuid |
@@ -1150,7 +1150,7 @@ two accounts to prove the policies isolate them.
 `test/integration/safety_repository_integration_test.dart` and
 `test/integration/grocery_repository_integration_test.dart`, all tagged
 `@Tags(['integration'])` and skipped by `dart_test.yaml`. They sign in the seeded
-accounts (`rider-test@tawsila.local`, password `Test@123456`), exercise the real
+accounts (`rider-test@tawsila.local`, password: whatever you set in `app.seed_password`), exercise the real
 repositories and assert what comes back. They have never run against the
 project: there is no staging build and no live session.
 
