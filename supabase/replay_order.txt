@@ -150,6 +150,12 @@
 20270139_kitchen_cook_portrait.sql
 20270140_kitchen_portrait_application.sql
 
+# 20270149 sorts before 20270157 by its number and after 20270148 in the chain
+# this file fixes, so it goes here rather than at the end of the file. A
+# migration that sorts into the middle of an order the file already corrected is
+# exactly what the comment at the top of this block warns about.
+20270149_password_login.sql
+
 # moved: this file sat at supabase/20270157_kitchen_change_requests.sql, one
 # level up, where this replay cannot see it — so a fresh database came up
 # without kitchen_change_requests and nothing in CI could say so. The file is
