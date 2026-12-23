@@ -1,97 +1,69 @@
 FAIL COUNT 6
 
-## [widget_tester.dart] ride booking — intra city
-   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:scooter (inside_city) — using the built-in fallback (6.0 + 4.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:tricycle (inside_city) — using the built-in fallback (5.0 + 3.5/km). Save the row in the admin panel.
+## [widget_tester.dart] the minimum is read from settings, not hard-coded
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_intra_screen.png": Pixel test failed, 0.14%, 408px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   The following TestFailure was thrown running a test:
+   Expected: true
+   Actual: <false>
+   الحد الأدنى 100.00 ج.م
    When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/withdraw_screen_test.dart:130:5)
    <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   (elided one frame from package:stack_trace)
 
-## [widget_tester.dart] ride booking — inter city
-   [warning] no admin fare for ride:private (intercity) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:van (intercity) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:bus (intercity) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:private (intercity) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:van (intercity) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:bus (intercity) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
+## [widget_tester.dart] shows the product name, price and description
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_inter_screen.png": Pixel test failed, 0.14%, 408px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _TextWidgetFinder:<Found 0 widgets with text "١٨.٥٠ ج.م": []>
+   Which: means none were found but one was expected
    When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/product_detail_screen_test.dart:24:5)
    <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+   <asynchronous suspension>
+   (elided one frame from package:stack_trace)
 
-## [widget_tester.dart] grocery — filled cart
+## [widget_tester.dart] the stepper changes the CTA total
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/grocery_cart.png": Pixel test failed, 0.03%, 100px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   The following TestFailure was thrown running a test:
+   Expected: contains '٣٧'
+   Actual: 'أضف للسلة 37 ج.م'
+   Which: does not contain '٣٧'
    When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/product_detail_screen_test.dart:39:5)
    <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
    <asynchronous suspension>
    <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+   (elided one frame from package:stack_trace)
 
-## [widget_tester.dart] ride booking — empty form
+## [widget_tester.dart] an unpaid bill past its date reads as overdue
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_booking_empty.png": Pixel test failed, 6.42%, 18485px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _TextWidgetFinder:<Found 0 widgets with text "متأخرة ٦ يومًا": []>
+   Which: means none were found but one was expected
    When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/school_invoices_screen_test.dart:42:5)
    <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
    <asynchronous suspension>
    <asynchronous suspension>
-   #3 _expect.<anonymous closure> (package:matcher/src/expect/expect.dart:153:17)
-   <asynchronous suspension>
-   <asynchronous suspension>
-   #5 expectLater.<anonymous closure> (package:flutter_test/src/widget_tester.dart:508:19)
+   (elided one frame from package:stack_trace)
 
-## [widget_tester.dart] ride booking — priced route
-   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_booking_route.png": Pixel test failed, 0.14%, 408px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
-   <asynchronous suspension>
-   <asynchronous suspension>
+## [i18n_test.dart] placeholders and numbers money is grouped with two decimals
 
-## [widget_tester.dart] ride booking — dark palette
-   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:bus (inside_city) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:private (inside_city) — using the built-in fallback (10.0 + 7.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:van (inside_city) — using the built-in fallback (16.0 + 9.0/km). Save the row in the admin panel.
-   [warning] no admin fare for ride:bus (inside_city) — using the built-in fallback (30.0 + 4.5/km). Save the row in the admin panel.
-   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
-   The following assertion was thrown while running async test code:
-   Golden "baselines/ride_booking_dark.png": Pixel test failed, 0.27%, 791px diff detected.
-   Failure feedback can be found at /home/runner/work/tawsellni/tawsellni/test/golden/failures
-   When the exception was thrown, this was the stack:
-   #0 LocalFileComparator.compare (package:flutter_test/src/_goldens_io.dart:108:5)
-   <asynchronous suspension>
-   #1 MatchesGoldenFile.matchAsync.<anonymous closure> (package:flutter_test/src/_matchers_io.dart:123:32)
+## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
