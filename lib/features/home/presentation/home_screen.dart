@@ -11,6 +11,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../features/auth/domain/entities/app_user.dart';
 import '../../../features/auth/presentation/providers/auth_controller.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../support/domain/entities/support_models.dart';
@@ -141,6 +142,40 @@ class HomeScreen extends ConsumerWidget {
                   : l10n.t('homeQuestionActive'),
               activeOrder: active == null ? null : _ActiveOrderCard(request: active),
             ),
+            // A cook may order from any kitchen, so she may stand on this home -
+            // it is a customer's home and she is a customer. What she must never
+            // be is stranded on it: the way back to her own panel is here, in
+            // plain sight, rather than only in a drawer that may not list it yet.
+            // Nothing else about this screen is cook-aware, on purpose - a
+            // second home screen for a role that also buys food is one more
+            // screen to keep in step.
+            if (user?.isCook ?? false) ...<Widget>[
+              AppSpacing.h16,
+              AppCard(
+                onTap: () => context.push(AppRoutes.cook),
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.s8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        borderRadius: AppRadius.mdAll,
+                      ),
+                      child: Icon(Icons.soup_kitchen_rounded,
+                          size: 20, color: AppColors.primaryDark),
+                    ),
+                    AppSpacing.w12,
+                    Expanded(
+                      child: Text(
+                        l10n.t('cookPanelEntry'),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_left_rounded),
+                  ],
+                ),
+              ),
+            ],
             AppSpacing.h20,
             HomeServiceRail(
               services: onDemand,

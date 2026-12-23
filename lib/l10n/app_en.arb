@@ -910,6 +910,7 @@
   "amountPlaceholder": "0",
   "deliveryAgentTitle": "Delivery agent",
   "shippingParcelsTitle": "Shipping & parcels",
+  "cookPanelEntry": "Kitchen panel",
   "homeGreeting": "Hello {name}",
   "homeQuestion": "What do you need today?",
   "homeAddressHint": "Set your address",
