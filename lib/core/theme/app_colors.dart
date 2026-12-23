@@ -270,6 +270,7 @@ class AppColors {
   static Color get surface => _tokens.surface;
   static Color get surfaceMuted => _tokens.surfaceMuted;
   static Color get border => _tokens.border;
+  static Color get inputBorder => _tokens.inputBorder;
 
   /// The brief's old fixed border. Kept as an alias so screens that asked for a
   /// "neutral" hairline now get the theme's own.

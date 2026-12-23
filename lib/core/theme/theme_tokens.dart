@@ -115,6 +115,14 @@ class ThemeTokens {
       ? Color.lerp(surface, Colors.white, 0.06)!
       : Color.lerp(background, Colors.black, 0.03)!;
 
+  /// The outline of a text field.
+  ///
+  /// [border] is a hairline for card edges and dividers; drawn around an input
+  /// it disappears on a white card, and a field with no outline and a white
+  /// fill does not read as something you can type in. One step toward [muted]
+  /// is enough to see the box without shouting.
+  Color get inputBorder => Color.lerp(border, muted, isDark ? 0.55 : 0.45)!;
+
   /// Chevrons and other "barely there" marks.
   // 0.45 toward the surface put it at 3.2-3.7:1 in dark mode, under the 4.5:1
   // floor for body text. 0.2 keeps the step below muted and clears the floor.

@@ -79,9 +79,13 @@ class AppTextField extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (label != null && label!.trim().isNotEmpty) ...<Widget>[
+            // 13 at 600 in the title colour, not a 12 caption in secondary:
+            // a label that is the same size and almost the same colour as the
+            // hint inside the field does not name the field, it decorates it.
             Text(
               label!,
-              style: AppTextStyles.caption11(AppColors.textSecondary),
+              style: AppTextStyles.body13(AppColors.textPrimary)
+                  .copyWith(fontWeight: FontWeight.w600),
             ),
             AppSpacing.h6,
           ],
@@ -111,8 +115,11 @@ class AppTextField extends StatelessWidget {
               helperText: helperText,
               counterText: '',
               isDense: true,
+              // A grey fill, not the card's own white: on a white sheet a
+              // white field with a hairline border reads as empty space, which
+              // is why the cook could not tell the dish fields were fields.
               filled: true,
-              fillColor: AppColors.surface,
+              fillColor: AppColors.surfaceMuted,
               prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
               suffixIcon: suffix,
               contentPadding: const EdgeInsets.symmetric(
@@ -122,11 +129,11 @@ class AppTextField extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 52),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.inputBorder, width: 1.2),
               ),
               border: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: AppColors.inputBorder, width: 1.2),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
