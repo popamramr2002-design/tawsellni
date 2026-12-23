@@ -55,6 +55,7 @@ ProviderContainer captainDrawerContainer({
   List<Shipment> availableShipments = const <Shipment>[],
   ShipmentRepository? shipmentRepository,
   KitchenRepository? kitchenRepository,
+  AppUser? user,
   Map<CaptainPeriod, CaptainStats>? stats,
 }) {
   final ProviderContainer container = ProviderContainer(
@@ -64,14 +65,15 @@ ProviderContainer captainDrawerContainer({
       // role rows at all - which is correct in production and was silently true
       // in every test that used this container.
       currentUserProvider.overrideWithValue(
-        const AppUser(
-          id: DemoStore.captainId,
-          phone: '201000000011',
-          role: UserRole.captain,
-          roles: <UserRole>[UserRole.rider, UserRole.captain],
-          name: 'كريم',
-          roleSelected: true,
-        ),
+        user ??
+            const AppUser(
+              id: DemoStore.captainId,
+              phone: '201000000011',
+              role: UserRole.captain,
+              roles: <UserRole>[UserRole.rider, UserRole.captain],
+              name: 'كريم',
+              roleSelected: true,
+            ),
       ),
       captainRepositoryProvider.overrideWithValue(demoCaptainRepository()),
       captainProfileProvider.overrideWith(

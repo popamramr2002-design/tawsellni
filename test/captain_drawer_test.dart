@@ -74,6 +74,42 @@ void main() {
     await disposeCaptain(tester);
   });
 
+  testWidgets('a cook can reach other kitchens, a captain who is not one cannot',
+      (WidgetTester tester) async {
+    // His rule: a cook orders from other kitchens. Her own panel is a role row;
+    // the storefront is not a role, so it is the one row the role rule cannot
+    // give her.
+    final ProviderContainer cook = captainDrawerContainer(
+      user: const AppUser(
+        id: 'cook-1',
+        phone: '201000000022',
+        role: UserRole.cook,
+        roles: <UserRole>[UserRole.rider, UserRole.captain, UserRole.cook],
+        name: 'هدى',
+        roleSelected: true,
+      ),
+    );
+    await pumpCaptain(tester, cook);
+    await openCaptainDrawer(tester, 'dashboard');
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-kitchens')),
+      findsOneWidget,
+    );
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('a captain who is not a cook is not offered the storefront',
+      (WidgetTester tester) async {
+    final ProviderContainer container = captainDrawerContainer();
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-kitchens')),
+      findsNothing,
+    );
+    await disposeCaptain(tester);
+  });
+
   testWidgets('lists the seven active destinations under three headings',
       (WidgetTester tester) async {
     final ProviderContainer container = captainDrawerContainer();

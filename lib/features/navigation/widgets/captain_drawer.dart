@@ -245,6 +245,20 @@ class CaptainDrawer extends ConsumerWidget {
                 children: <Widget>[
                   DrawerSectionLabel(l10n.t('captain_drawer_main')),
                   ..._rows(context, l10n, main),
+                  // A cook drives, and she also eats: her rule is that a cook
+                  // orders from other kitchens, and the drawer is the one menu
+                  // that is on every screen she works from. Her own panel is a
+                  // role row below; this is the customer's storefront, and
+                  // without it she has no way to it from here at all.
+                  if (user?.hasRole(UserRole.cook) ?? false)
+                    DrawerNavItem(
+                      id: 'kitchens',
+                      keyPrefix: 'captain-drawer-item',
+                      icon: Icons.restaurant_menu_rounded,
+                      label: l10n.t('kitchenListTitle'),
+                      active: currentScreen == 'kitchens',
+                      onTap: () => _go(context, AppRoutes.kitchens, currentScreen),
+                    ),
                   const Divider(height: 10),
                   DrawerSectionLabel(l10n.t('captain_drawer_trips')),
                   ..._rows(context, l10n, trips),
@@ -358,6 +372,7 @@ void _go(BuildContext context, String location, String currentScreen) {
     AppRoutes.captainTripsHistory => 'trips_history',
     AppRoutes.captainNotifications => 'notifications',
     AppRoutes.captainSettings => 'settings',
+    AppRoutes.kitchens => 'kitchens',
     _ => '',
   };
   Navigator.of(context).pop();
