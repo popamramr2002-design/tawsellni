@@ -125,15 +125,6 @@ class _RoleSwitchSheetState extends ConsumerState<RoleSwitchSheet> {
         key: const ValueKey<String>('role-sheet'),
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const SizedBox(height: 8),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s12, AppSpacing.s8, 0),
             child: Row(
