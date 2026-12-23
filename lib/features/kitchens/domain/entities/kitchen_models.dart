@@ -452,6 +452,7 @@ class KitchenApplicationDraft {
     required this.area,
     required this.cooks,
     this.photoUrls = const <String>[],
+    this.cookPortraitUrl,
     this.city = '',
     this.streetAddress = '',
     this.lat,
@@ -463,6 +464,12 @@ class KitchenApplicationDraft {
   final String area;
   final String cooks;
   final List<String> photoUrls;
+
+  /// The photograph of her, separate from the photos of her food: it is the one
+  /// that ends up where the cover sits on her page. Optional — a woman who does
+  /// not want her face on the internet can send her food and still open a
+  /// kitchen, and the page falls back to the cover.
+  final String? cookPortraitUrl;
   final String city;
 
   /// Her street and her pin. Private: the customer sees the area and never

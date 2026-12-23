@@ -50,5 +50,8 @@ void main() {
     );
     // The promise that makes the form safe to fill in.
     expect(find.byKey(const ValueKey<String>('cook-privacy-note')), findsOneWidget);
+    // Her portrait is offered, and it is optional: the chip exists so the field
+    // can be filled, and nothing refuses to submit when it is left empty.
+    expect(find.byKey(const ValueKey<String>('cook-add-portrait')), findsOneWidget);
   });
 }

@@ -158,6 +158,7 @@ class SupabaseKitchenRepository implements KitchenRepository {
               draft.streetAddress.trim().isEmpty ? null : draft.streetAddress.trim(),
           'p_lat': draft.lat,
           'p_lng': draft.lng,
+          'p_cook_portrait_url': draft.cookPortraitUrl,
         },
       );
       final Map<String, dynamic> row = result is List && result.isNotEmpty

@@ -51,6 +51,11 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   GeoPoint? _pin;
 
   final List<String> _photoUrls = <String>[];
+
+  /// Her own photograph, separate from the food. Optional on purpose: a woman
+  /// who does not want her face on the internet can still open a kitchen, and
+  /// her page falls back to the cover.
+  String? _portraitUrl;
   bool _submitting = false;
 
   /// True when everything the server requires is present, including the pin.
@@ -126,6 +131,44 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     }
   }
 
+  /// The portrait picker: one photo, replacing whatever was there. Same bucket,
+  /// same random name, so her face never carries her name into a URL either.
+  Future<void> _pickPortrait() async {
+    try {
+      final XFile? picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1200,
+      );
+      if (picked == null) return;
+      final Uint8List bytes = await picked.readAsBytes();
+      if (!EnvironmentConfig.useBackend) return;
+      final SupabaseClient? client = ref.read(supabaseClientProvider);
+      if (client == null) return;
+      final String rawExtension = picked.name.contains('.')
+          ? picked.name.split('.').last.toLowerCase()
+          : 'jpg';
+      final String extension = <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension)
+          ? rawExtension
+          : 'jpg';
+      final String contentType = switch (extension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
+      final String path = 'portraits/${const Uuid().v4()}.$extension';
+      await client.storage.from('kitchen-photos').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(upsert: false, contentType: contentType),
+          );
+      final String url = client.storage.from('kitchen-photos').getPublicUrl(path);
+      if (mounted) setState(() => _portraitUrl = url);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'generic');
+    }
+  }
+
   Future<void> _submit() async {
     final KitchenApplicationDraft draft = KitchenApplicationDraft(
       fullName: _name.text,
@@ -136,6 +179,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       lat: _pin?.lat,
       lng: _pin?.lng,
       photoUrls: _photoUrls,
+      cookPortraitUrl: _portraitUrl,
     );
     final String? problem = draft.firstProblem;
     if (problem != null) {
@@ -329,6 +373,37 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                   AppSpacing.h4,
                   Text(
                     context.l10n.t('cookPhotoHint'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                  AppSpacing.h16,
+                  Text(
+                    context.l10n.t('cookPortraitLabel'),
+                    style: AppTextStyles.h4(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h8,
+                  Wrap(
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      if (_portraitUrl != null)
+                        KitchenImage(
+                          url: _portraitUrl,
+                          height: 72,
+                          width: 72,
+                          radius: 36,
+                        ),
+                      ActionChip(
+                        key: const ValueKey<String>('cook-add-portrait'),
+                        avatar: const Icon(Icons.person_outline_rounded, size: 18),
+                        label: Text(context.l10n.t('cookAddPortrait')),
+                        onPressed: _pickPortrait,
+                      ),
+                    ],
+                  ),
+                  AppSpacing.h4,
+                  Text(
+                    context.l10n.t('cookPortraitHint'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
                   if (_error != null && _errorField == null) ...<Widget>[
