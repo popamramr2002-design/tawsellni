@@ -1,30 +1,30 @@
-# The admin panel writes numbers nothing reads
+# Every ride has been charged at 10%, whatever the panel says
 
-A note for the owner, written after a replay of every migration into an empty
-database and a comparison of the result with the database that is serving
-customers. Every claim below was checked against production, not inferred from
-the files.
+A note for the owner, written after replaying every migration into an empty
+database and comparing the result with the database that is serving customers.
+Every claim below was checked against production, not inferred from the files.
 
 ## The headline
 
-**Commission is a flat 10% in production, and the panel's commission field
-writes a number nothing reads.**
+**`company_commission_rate()` returns a flat 10, and it is the number actually
+charged. The admin panel edits `commission_rides`, and nothing reads it.**
 
-`company_commission_rate()` in the live database is `IMMUTABLE` and its entire
-body is `select 10::numeric`. The `app_settings` row `commission_rides` exists
-and the panel edits it. The function never looks at it. The captain screen shows
-the panel's number; the charge uses 10.
+The function in production is `IMMUTABLE` and its whole body is `select
+10::numeric`. The `app_settings` row `commission_rides` exists and the panel
+edits it. Every completed ride has been charged 10% no matter what the panel
+says, and the captain screen has been showing the panel's number while the
+charge used the constant.
 
-This is the same shape as the saved addresses that never followed the account
-and the storefront that was never blank: a control that is connected to nothing,
-showing the owner a system that behaves as if it were.
+That is the same shape as the saved addresses that never followed the account
+and the storefront that was never blank: a control connected to nothing, and a
+system that behaves as if it were connected.
 
 ## Why: one migration never applied, and it is the one named for this principle
 
 `20270124_one_source_of_truth.sql` has never run against production. Its own
 header says what it was for: *"the admin panel owns every value the app shows."*
-Everything in it is therefore missing, and each item was verified in the live
-database today:
+Everything in it is therefore missing. Each line below was verified in the live
+database today.
 
 | What the migration does | Production today |
 | --- | --- |
@@ -37,34 +37,49 @@ database today:
 | dead `min_withdrawal` removed from the `payments` row | the `payments` row still carries it, next to the real `min_withdrawal` row |
 | `pricing_rules` seeded with the peak surcharge | the row does not exist |
 
-So it is not one missing function. It is eight changes, all of the same kind:
-values the panel owns that the database still keeps a second copy of.
+Eight changes, one kind: values the panel owns that the database still keeps a
+second copy of.
 
-## The ten functions where the files and production disagree
+## The one decision
 
-Direction, established by checking which side the app calls and what the live
-database returns: **where they disagree, the database is what runs.** Not one of
-the ten has production behind the file. The decision below is per function,
-because "make the files match production" would freeze some of production's
-accidents, and "make production match the files" would ship intent that never
-ran.
+**Do you want the admin panel to actually control these values?**
 
-| Function | Production | The file | Called from `lib/` | If we choose wrong |
-| --- | --- | --- | --- | --- |
-| `company_commission_rate()` | `IMMUTABLE`, `select 10` | reads `setting_number('commission_rides')` | 5 places | the panel's commission field stays decorative, or a new commission rate starts charging without a decision |
-| `place_grocery_order(...)` | fees hard-coded | fees from settings | 1 place | grocery receipts change price the day it lands |
-| `validate_promo(p_code, p_subtotal)` | two arguments, refuses مشاوير/شحن/مدرسة | three arguments, accepts them | 1 place | promo codes for those services keep failing at checkout |
-| `get_public_settings()` | `TABLE(key, value)` | `SETOF app_settings` | 1 place | none today: the app reads `key`/`value`, which both shapes carry |
-| `advance_trip(p_trip_id, p_status)` | ~280 tokens more than the file | older, shorter body | 6 places | a trip stage guard present in production disappears |
-| `captain_accept_request(...)` | has the female-only window check inside it | reads a settings column | 1 place | a woman-only request could be offered to a man |
-| `cancel_request(...)` | extra guards | older body | 2 places | a cancellation rule production enforces stops being enforced |
-| `rider_confirm_delivery(...)` | extra guards | older body | 1 place | delivery confirmation accepts states production refuses |
-| `rate_trip(...)` | extra validation | older body | 1 place | a rating is accepted in a state production rejects |
-| `captain_collect_cod(...)` | extra payment-state guard | older body | 1 place | cash is collected against an order that is not in the right state |
+- **Yes:** one amended migration wires all eight, and from then on the panel's
+  numbers are the numbers.
+- **No:** the panel's fields for them should be removed or marked as not
+  connected, because a control that does nothing is worse than no control.
 
-Cosmetic and not in the table: ten more functions differ only in
-`SET search_path TO 'public'` versus `= public`, or `integer` versus `int`. No
-decision needed.
+Everything in the table above is evidence for that one question. The work is
+prepared and split in two so a yes does not reprice an order in the same breath
+as a switch:
+
+- `20270143_panel_wiring.sql` — the switches. Cannot change any price.
+- `20270144_panel_prices.sql` — the money. Commission and طازة fees.
+
+Neither is applied. The second waits for its own decision even if the first is
+approved.
+
+The `tier_color_intra` problem is not a question. The file sets those columns to
+null while 0023 made them `not null`, so the amended version makes them nullable
+first. That is a bug in the file being fixed, not a choice for anyone.
+
+## The eight functions where production is ahead of the files
+
+No decision here. Production is what runs, the files are behind it, and the
+reconciliation is mechanical: the files follow production. Listed so the
+divergence is on the record.
+
+`advance_trip`, `cancel_request`, `captain_accept_request`,
+`captain_collect_cod`, `rider_confirm_delivery`, `rate_trip`,
+`captain_accept_shipment`, `captain_deliver_shipment` — each carries validation
+or a guard in production that the file does not. The one worth naming is
+`captain_accept_request`: production checks the woman-only window inside the
+function, and the file reads a settings column instead, so a rebuild from files
+could offer a woman-only request to a man.
+
+Two more differences are cosmetic and need nothing: ten functions spell
+`SET search_path` differently (`TO 'public'` versus `= public`) and two use
+`integer` where the files say `int`.
 
 ## What the record could not produce, now recorded
 
@@ -72,26 +87,21 @@ Twelve functions were live and created by no migration: `notify_user`,
 `attach_trip_proof`, `delivery_code_required`, `mint_delivery_code`,
 `notify_otp_request_push`, `verify_delivery_code`, `trg_offers_notify_rider`,
 `trg_requests_notify_cancel`, `trg_trips_notify_stage`, `get_guest_request`,
-`is_captain_visible`, `is_eligible_captain`. Their bodies are now in
-`20270141` and `20270142`, read from production, so a rebuild from files would
-no longer be missing them.
+`is_captain_visible`, `is_eligible_captain`. Their bodies are now in `20270141`
+and `20270142`, read from production, so a rebuild from files would no longer be
+missing them.
 
-## One file that never applied anywhere
+## Two files that never applied anywhere
 
-`20261223_clean_service_vehicle_scopes.sql` reads `services.variants`, a column
-production does not have. It is recorded as skipped in `replay_order.txt` with
-that reason rather than deleted or guarded.
+- `20261223_clean_service_vehicle_scopes.sql` reads `services.variants`, a
+  column production does not have. Recorded as skipped with that reason.
+- `20270138_dish_sections_and_units.sql` creates two tables production does not
+  have, and nothing in `lib/` names them. The per-unit pricing work stopped at
+  the file. Recorded the same way.
 
-`20270138_dish_sections_and_units.sql` creates two tables production does not
-have and nothing in `lib/` names. The per-unit pricing work stopped at the file.
-Recorded the same way.
+## Still open, and not for this note to settle
 
-## What is still open
-
-- The ten decisions above.
-- Whether `20270124` should be applied as written, amended, or abandoned. It
-  cannot be applied as written: it sets `tier_color_intra = null` on a column
-  that is `not null`.
-- The grant posture: production grants anon and authenticated everything on
-  every table and relies on row-level security. A rebuild from files now
-  reproduces that, but it is worth a decision of its own.
+The grant posture: production grants anon and authenticated everything on every
+table and relies on row-level security to protect the rows. A rebuild from files
+now reproduces that, and it is worth a decision of its own — but it is not
+urgent and it is not what this note is about.
