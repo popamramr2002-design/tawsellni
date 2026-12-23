@@ -261,11 +261,16 @@ class _CartLineTile extends ConsumerWidget {
                         }
                       },
                     ),
-                    Text(
-                      groceryMoney(line.total),
-                      key: ValueKey<String>('cart-line-total-${line.product.id}'),
-                      style: AppTextStyles.h4(AppColors.textPrimary),
-                    ),
+                    // The unit price already sits under the name. At quantity
+                    // one the line total is the same number, so printing it
+                    // twice reads as a bug; from two up it is new information
+                    // and belongs beside the stepper.
+                    if (line.qty > 1)
+                      Text(
+                        groceryMoney(line.total),
+                        key: ValueKey<String>('cart-line-total-${line.product.id}'),
+                        style: AppTextStyles.h4(AppColors.textPrimary),
+                      ),
                   ],
                 ),
               ],
