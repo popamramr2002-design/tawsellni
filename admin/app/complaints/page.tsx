@@ -134,7 +134,7 @@ export default function ComplaintsPage() {
                   <tr key={row.id}>
                     <td>
                       <div>{user?.name ?? '—'}</div>
-                      <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+                      <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)' }}>
                         {user?.role === 'captain' ? 'كابتن' : 'عميل'} •{' '}
                         <span dir="ltr">{user?.phone ?? ''}</span>
                       </div>
@@ -143,7 +143,7 @@ export default function ComplaintsPage() {
                     <td style={{ maxWidth: 340, whiteSpace: 'normal' }}>
                       {row.body}
                       {row.admin_reply ? (
-                        <div style={{ marginTop: 6, fontSize: 12, color: 'var(--primary-dark)' }}>
+                        <div style={{ marginTop: 6, fontSize: 'var(--fs-xs)', color: 'var(--primary-dark)' }}>
                           الرد: {row.admin_reply}
                         </div>
                       ) : null}
@@ -161,7 +161,7 @@ export default function ComplaintsPage() {
                         {STATUS_LABEL[row.status]}
                       </Badge>
                     </td>
-                    <td style={{ fontSize: 12 }}>{date(row.created_at)}</td>
+                    <td style={{ fontSize: 'var(--fs-xs)' }}>{date(row.created_at)}</td>
                     <td>
                       <div className="row">
                         <button className="success small" onClick={() => void update(row, 'resolved')}>

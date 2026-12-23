@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { Panel, Skeleton, ErrorState } from '@/components/kit';
 import { Icon } from '@/components/icons';
@@ -47,7 +48,7 @@ export default function HealthPage() {
     <>
       <div className="section-head">
         <div>
-          <h1 style={{ margin: 0, fontSize: 22 }}>صحة الخادم</h1>
+          <h1 style={{ margin: 0, fontSize: 'var(--fs-xl)' }}>صحة الخادم</h1>
           <p>فحص حيّ لقاعدة البيانات والبث المباشر والتخزين. يُحدَّث كل 30 ثانية.</p>
         </div>
         <button className="btn" onClick={() => void load()} disabled={loading}>
@@ -83,8 +84,8 @@ export default function HealthPage() {
           </div>
         )}
         {report?.timestamp ? (
-          <p style={{ marginTop: 12, fontSize: 12, color: 'var(--muted)' }}>
-            آخر فحص: {new Date(report.timestamp).toLocaleString('ar-IQ')}
+          <p style={{ marginTop: 12, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+            آخر فحص: {dateTime(report.timestamp)}
           </p>
         ) : null}
       </Panel>

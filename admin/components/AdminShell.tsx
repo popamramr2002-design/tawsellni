@@ -327,7 +327,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <div className="brand">
             <span className="logo">🔐</span> التحقق بخطوتين
           </div>
-          <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 12 }}>
+          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: 12 }}>
             أدخل الرمز المكوّن من ٦ أرقام من تطبيق المصادقة، أو أحد رموز الاسترداد.
           </p>
           <div className="field">
@@ -380,7 +380,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <div className="alert error">
               تعذّر قراءة بيانات الحساب من قاعدة البيانات، فلم يتم التحقق من الدور.
               {profileError ? (
-                <div dir="ltr" style={{ marginTop: 6, fontSize: 12, opacity: 0.85 }}>
+                <div dir="ltr" style={{ marginTop: 6, fontSize: 'var(--fs-xs)', opacity: 0.85 }}>
                   {profileError}
                 </div>
               ) : null}

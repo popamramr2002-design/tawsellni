@@ -202,11 +202,11 @@ export default function ServicesPage() {
               {duplicates.map((dup) => (
                 <div
                   key={dup.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2"
                 >
                   <div>
                     <div className="text-sm font-semibold text-ink">{dup.name_ar}</div>
-                    <div className="text-[11px] text-muted">
+                    <div className="text-2xs text-muted">
                       {dup.name_en} · <span className="font-mono">{dup.code}</span> — مكررة لخدمة «
                       {allCards.find((row) => row.code === CARD_ALIASES[dup.code])?.name_ar ?? 'خدمة أخرى'}»
                     </div>
@@ -302,10 +302,10 @@ export default function ServicesPage() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="m-0 text-[15px] font-bold text-ink">{row.name_ar}</h3>
-                        <span className="font-mono text-[10px] text-muted">{row.code}</span>
+                        <h3 className="m-0 text-md font-bold text-ink">{row.name_ar}</h3>
+                        <span className="font-mono text-2xs text-muted">{row.code}</span>
                       </div>
-                      <div className="text-[11px] text-muted">{row.name_en}</div>
+                      <div className="text-2xs text-muted">{row.name_en}</div>
                     </div>
                     <Switch
                       checked={row.active}
@@ -337,12 +337,12 @@ export default function ServicesPage() {
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[12.5px] font-semibold text-ink">{scope.label}</span>
+                              <span className="text-xs font-semibold text-ink">{scope.label}</span>
                               {scope.sharedWith ? (
                                 <span className="svc-shared-tag">مشترك مع {scope.sharedWith}</span>
                               ) : null}
                             </div>
-                            <div className="text-[10.5px] text-muted">
+                            <div className="text-2xs text-muted">
                               {scope.rowName} · {scope.rowActive ? 'النطاق مفعّل' : 'النطاق مخفي'} · من {scope.minFare} ج.م
                             </div>
                           </div>
@@ -395,9 +395,9 @@ function StatTile({
 }) {
   return (
     <div className={cx('svc-stat', `tone-${tone}`)}>
-      <div className="text-[11.5px] font-semibold text-muted">{label}</div>
+      <div className="text-2xs font-semibold text-muted">{label}</div>
       <div className="svc-stat-value">{value}</div>
-      <div className="text-[10.5px] text-muted">{hint}</div>
+      <div className="text-2xs text-muted">{hint}</div>
     </div>
   );
 }

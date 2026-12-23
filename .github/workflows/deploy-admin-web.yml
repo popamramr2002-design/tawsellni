@@ -96,6 +96,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
 
+      - name: Type scale is the only scale in the built CSS
+        run: node scripts/verify-type-scale.mjs --built out
+        working-directory: admin
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:

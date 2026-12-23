@@ -97,7 +97,7 @@ export function ServiceOrderSettings() {
       {message ? (
         <div
           role="status"
-          className={`mb-3 rounded-xl border px-3 py-2 text-xs ${
+          className={`mb-3 rounded-md border px-3 py-2 text-xs ${
             message.tone === 'ok'
               ? 'border-ok/40 bg-ok/10 text-[var(--accent)]'
               : 'border-danger/40 bg-danger/10 text-[var(--danger)]'
@@ -124,15 +124,15 @@ export function ServiceOrderSettings() {
               <li
                 key={row.id}
                 data-testid={`service-order-row-${row.id}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface2/60 px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface2/60 px-3 py-2"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-xs font-bold text-[var(--warning)]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-brand/15 text-xs font-bold text-[var(--warning)]">
                     {index + 1}
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-ink">{row.name_ar}</div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted">
+                    <div className="mt-0.5 flex items-center gap-2 text-2xs text-muted">
                       <span>الترتيب: {index + 1}</span>
                       {!row.active ? <Badge tone="warn">مخفية</Badge> : null}
                     </div>

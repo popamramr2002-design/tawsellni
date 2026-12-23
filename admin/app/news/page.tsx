@@ -143,7 +143,7 @@ export default function NewsPage() {
       ) : null}
 
       <div className="card">
-        <h2 style={{ fontSize: 16, marginTop: 0 }}>منشور جديد</h2>
+        <h2 style={{ fontSize: 'var(--fs-md)', marginTop: 0 }}>منشور جديد</h2>
         <div className="field">
           <label>العنوان</label>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: مكافآت الكباتن هذا الأسبوع" />
@@ -161,7 +161,7 @@ export default function NewsPage() {
           <label>رابط صورة (اختياري)</label>
           <input dir="ltr" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://…" />
         </div>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, marginBottom: 12 }}>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-sm)', marginBottom: 12 }}>
           <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
           تثبيت المنشور في الأعلى
         </label>
@@ -186,13 +186,13 @@ export default function NewsPage() {
                     {post.published ? 'منشور' : 'مسودة'}
                   </Badge>
                   {post.pinned ? <Badge tone="warn">مثبّت</Badge> : null}
-                  <span style={{ marginInlineStart: 'auto', fontSize: 12, color: 'var(--muted)' }}>
+                  <span style={{ marginInlineStart: 'auto', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                     {date(post.created_at)}
                   </span>
                 </div>
-                <p style={{ fontSize: 13, color: 'var(--muted)', whiteSpace: 'pre-wrap' }}>{post.body}</p>
+                <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', whiteSpace: 'pre-wrap' }}>{post.body}</p>
                 {post.image_url ? (
-                  <a href={post.image_url} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>
+                  <a href={post.image_url} target="_blank" rel="noreferrer" style={{ fontSize: 'var(--fs-xs)' }}>
                     صورة المنشور
                   </a>
                 ) : null}
@@ -213,10 +213,10 @@ export default function NewsPage() {
                 {comments[post.id] ? (
                   <div style={{ marginTop: 10, background: 'var(--surface)', borderRadius: 8, padding: 10 }}>
                     {comments[post.id].length === 0 ? (
-                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>لا توجد تعليقات.</div>
+                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>لا توجد تعليقات.</div>
                     ) : (
                       comments[post.id].map((comment) => (
-                        <div key={comment.id} style={{ fontSize: 12, marginBottom: 6 }}>
+                        <div key={comment.id} style={{ fontSize: 'var(--fs-xs)', marginBottom: 6 }}>
                           <strong>{comment.author_name}</strong>{' '}
                           <span style={{ color: 'var(--muted)' }}>
                             ({comment.author_role === 'captain' ? 'كابتن' : 'عميل'})

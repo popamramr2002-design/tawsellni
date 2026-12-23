@@ -61,9 +61,9 @@ export default function PushToggle() {
         <Notice tone="error">{error}</Notice>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[13px] font-semibold text-ink">حالة الجهاز:</span>
+          <span className="text-sm font-semibold text-ink">حالة الجهاز:</span>
           {status === null ? (
-            <span className="text-[12px] text-muted">بنشوف الحالة…</span>
+            <span className="text-xs text-muted">بنشوف الحالة…</span>
           ) : state === 'on' ? (
             <Badge tone="ok">مفعّل على الجهاز ده</Badge>
           ) : state === 'blocked' ? (
@@ -79,7 +79,7 @@ export default function PushToggle() {
       <div className="mt-3 flex flex-col gap-2">
         {state === 'on' ? (
           <>
-            <p className="m-0 text-[11.5px] leading-relaxed text-muted">
+            <p className="m-0 text-2xs leading-relaxed text-muted">
               أي طلب كود جديد هيوصل هنا كإشعار، والضغط عليه بيفتح صفحة «أكواد الدخول» على طول.
             </p>
             <button
@@ -95,12 +95,12 @@ export default function PushToggle() {
 
         {state === 'off' ? (
           <>
-            <p className="m-0 text-[11.5px] leading-relaxed text-muted">
+            <p className="m-0 text-2xs leading-relaxed text-muted">
               دوس الزرار ده، ووافق على الإشعارات لما المتصفح يسألك. مرة واحدة بس لكل جهاز.
             </p>
             <button
               type="button"
-              className={cx(btnCls, 'min-h-[48px] w-full text-[14px]')}
+              className={cx(btnCls, 'min-h-[48px] w-full text-base')}
               disabled={busy}
               onClick={() => void run(enablePush, 'الإشعارات اتفعّلت على الجهاز ده. جرّب طلب كود من التطبيق عشان تتأكد.')}
             >
@@ -110,21 +110,21 @@ export default function PushToggle() {
         ) : null}
 
         {state === 'blocked' ? (
-          <p className="m-0 text-[11.5px] leading-relaxed text-muted">
+          <p className="m-0 text-2xs leading-relaxed text-muted">
             المتصفح رافض الإشعارات للوحة. من Chrome: دوس على القفل جنب عنوان الصفحة ← «الإشعارات» ← «السماح»،
             وبعدين ارجع للصفحة دي وحدّثها.
           </p>
         ) : null}
 
         {state === 'unconfigured' ? (
-          <p className="m-0 text-[11.5px] leading-relaxed text-muted">
+          <p className="m-0 text-2xs leading-relaxed text-muted">
             الإشعارات مش متظبّطة في نسخة اللوحة دي (مفتاح VAPID العام فاضي في الإعداد). راجع
             <span dir="ltr"> docs/PUSH_NOTIFICATIONS.md</span>.
           </p>
         ) : null}
 
         {state === 'unsupported' ? (
-          <p className="m-0 text-[11.5px] leading-relaxed text-muted">
+          <p className="m-0 text-2xs leading-relaxed text-muted">
             المتصفح ده مش بيدعم إشعارات الويب. افتح اللوحة من Chrome على أندرويد، وثبّتها على الشاشة الرئيسية.
           </p>
         ) : null}
@@ -137,7 +137,7 @@ export default function PushToggle() {
       ) : null}
 
       {state === 'off' || state === 'on' ? (
-        <p className="m-0 mt-3 text-[11px] leading-relaxed text-muted">
+        <p className="m-0 mt-3 text-2xs leading-relaxed text-muted">
           أفضل نتيجة: ثبّت اللوحة على الشاشة الرئيسية من Chrome الأول (قائمة Chrome ← «إضافة إلى الشاشة
           الرئيسية»)، وبعدين فعّل الإشعارات من هنا.
         </p>

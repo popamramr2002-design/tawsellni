@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { EmptyState, ErrorState, Metric, PageHeader, SkeletonTable } from '@/components/kit';
+import { dateTime as formatDateTime } from '@/lib/format';
 
 /**
  * The older pages were written against this small set of helpers. They now
@@ -76,5 +77,5 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 export const money = (value: number | null | undefined): string =>
   `${Number(value ?? 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
 
-export const date = (value: string | null | undefined): string =>
-  value ? new Date(value).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+/** One date formatter for the whole panel: lib/format.ts owns the shape. */
+export const date = (value: string | null | undefined): string => formatDateTime(value);

@@ -512,7 +512,7 @@ function ServiceDetailScreen() {
                 </strong>
               </li>
             </ul>
-            <p className="m-0 text-[11px] leading-relaxed">
+            <p className="m-0 text-2xs leading-relaxed">
               تظهر الخدمة عندما تكون بطاقتها مفعّلة، وفيها نطاق مفعّل ومركبة ظاهرة واحدة على الأقل.
               بعد الحفظ حدّث التطبيق من الأعلى للأسفل.
             </p>
@@ -549,9 +549,9 @@ function MiniStat({
 }) {
   return (
     <div className={cx('svc-stat', `tone-${tone}`)}>
-      <div className="text-[11.5px] font-semibold text-muted">{label}</div>
-      <div className="svc-stat-value text-[20px]">{value}</div>
-      <div className="text-[10.5px] text-muted">{hint}</div>
+      <div className="text-2xs font-semibold text-muted">{label}</div>
+      <div className="svc-stat-value text-lg">{value}</div>
+      <div className="text-2xs text-muted">{hint}</div>
     </div>
   );
 }

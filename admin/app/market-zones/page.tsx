@@ -197,7 +197,7 @@ export default function MarketZonesPage() {
             <div key={`${zone.name}-${index}`} className="card">
               <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
                 <div style={{ fontWeight: 700 }}>{zone.name || `منطقة ${index + 1}`}</div>
-                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, marginInlineStart: 'auto' }}>
+                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', marginInlineStart: 'auto' }}>
                   <input
                     type="checkbox"
                     checked={zone.active}

@@ -109,17 +109,17 @@ export function ServiceWorkspace({
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-base font-bold text-ink">{card.name_ar}</span>
             <Badge tone={card.active ? 'ok' : 'warn'}>{card.active ? 'ظاهرة في التطبيق' : 'مخفية من التطبيق'}</Badge>
-            <span className="font-mono text-[10.5px] text-muted">{card.code}</span>
+            <span className="font-mono text-2xs text-muted">{card.code}</span>
           </div>
-          <p className="m-0 mt-1 text-[12px] text-muted">
+          <p className="m-0 mt-1 text-xs text-muted">
             {card.description || 'كل نطاق له سعره ومركباته. أي تغيير هنا يظهر في التطبيق بعد الحفظ.'}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1 text-[11px] text-muted">
+        <div className="flex flex-col items-end gap-1 text-2xs text-muted">
           <span>
             {scopes.length} نطاق · {visibleVehicles} من {totalVehicles} مركبة ظاهرة
           </span>
-          <Link href={`/services/edit?id=${card.id}`} className="text-[11px] font-semibold text-brand hover:underline">
+          <Link href={`/services/edit?id=${card.id}`} className="text-2xs font-semibold text-brand hover:underline">
             تعديل بطاقة الخدمة
           </Link>
         </div>
@@ -177,10 +177,10 @@ export function ServiceWorkspace({
 
       <div className="svc-savebar">
         <div className="min-w-0">
-          <div className="text-[12.5px] font-semibold text-ink">
+          <div className="text-xs font-semibold text-ink">
             {dirty ? 'توجد تغييرات غير محفوظة.' : 'كل التغييرات محفوظة.'}
           </div>
-          <div className="text-[11px] text-muted">
+          <div className="text-2xs text-muted">
             الحفظ يكتب ظهور الخدمة ونطاقاتها ومركباتها وأسعارها في نفس المفاتيح التي يقرأها التطبيق.
           </div>
         </div>
@@ -256,12 +256,12 @@ function ScopePanel({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="m-0 text-[14.5px] font-bold text-ink">{scopeLabel}</h3>
+            <h3 className="m-0 text-base font-bold text-ink">{scopeLabel}</h3>
             <span className="svc-scope-row">{row.name}</span>
-            <span className="font-mono text-[10px] text-muted">{row.code}</span>
+            <span className="font-mono text-2xs text-muted">{row.code}</span>
             <Badge tone={row.active ? 'ok' : 'warn'}>{row.active ? 'النطاق مفعّل' : 'النطاق مخفي'}</Badge>
           </div>
-          <p className="m-0 mt-0.5 text-[11px] text-muted">{scopeHint}</p>
+          <p className="m-0 mt-0.5 text-2xs text-muted">{scopeHint}</p>
         </div>
         <Toggle
           checked={fare.active}
@@ -287,7 +287,7 @@ function ScopePanel({
       <div className="svc-fares">
         {FARE_FIELDS.map((field) => (
           <label key={field.key} className="flex flex-col gap-1">
-            <span className="text-[10.5px] text-muted">{field.label}</span>
+            <span className="text-2xs text-muted">{field.label}</span>
             <input
               className={cx(inputCls, 'w-full text-center')}
               dir="ltr"
@@ -307,7 +307,7 @@ function ScopePanel({
       </div>
 
       <div className="svc-vehicles-head">
-        <span className="text-[12.5px] font-semibold text-ink">
+        <span className="text-xs font-semibold text-ink">
           المركبات داخل «{scopeLabel}» وتسعيرها
         </span>
         <Badge tone="info">
@@ -334,7 +334,7 @@ function ScopePanel({
                     '🚗'
                   )}
                 </span>
-                <span className="text-[13px] font-semibold text-ink">{name}</span>
+                <span className="text-sm font-semibold text-ink">{name}</span>
                 <Badge tone={draft.visible && fare.active ? 'ok' : 'warn'}>
                   {!fare.active
                     ? 'النطاق مخفي'
@@ -364,7 +364,7 @@ function ScopePanel({
                   label={`إظهار ${name} في ${row.name}`}
                 />
                 <label className="flex min-w-[220px] flex-1 flex-col gap-1">
-                  <span className="text-[10.5px] text-muted">وصف المركبة</span>
+                  <span className="text-2xs text-muted">وصف المركبة</span>
                   <input
                     className={cx(inputCls, 'w-full')}
                     aria-label={`وصف ${name} في ${row.name}`}
@@ -376,7 +376,7 @@ function ScopePanel({
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10.5px] text-muted">سعر الساعة (ج.م)</span>
+                  <span className="text-2xs text-muted">سعر الساعة (ج.م)</span>
                   <input
                     className={cx(inputCls, 'w-24 text-center')}
                     type="number"
@@ -390,8 +390,8 @@ function ScopePanel({
                   />
                 </label>
                 <div className="svc-vehicle-estimate">
-                  <span className="text-[10.5px] text-muted">تقديري 10 كم</span>
-                  <strong className="text-[13px] text-ink">{money(estimate)}</strong>
+                  <span className="text-2xs text-muted">تقديري 10 كم</span>
+                  <strong className="text-sm text-ink">{money(estimate)}</strong>
                 </div>
               </div>
             </div>

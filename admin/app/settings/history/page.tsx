@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 
 type HistoryRow = {
@@ -60,10 +61,10 @@ export default function SettingsHistoryPage() {
 
   return (
     <div style={{ padding: 24, direction: 'rtl' }}>
-      <h1 style={{ fontSize: 20, margin: '0 0 16px' }}>سجل التغييرات</h1>
+      <h1 style={{ fontSize: 'var(--fs-lg)', margin: '0 0 16px' }}>سجل التغييرات</h1>
 
       <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-        <select value={filterKey} onChange={(e) => setFilterKey(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}>
+        <select value={filterKey} onChange={(e) => setFilterKey(e.target.value)} style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--fs-sm)' }}>
           <option value="">كل الإعدادات</option>
           {settings.map((s) => <option key={s.key} value={s.key}>{s.label_ar ?? s.key}</option>)}
         </select>
@@ -71,18 +72,18 @@ export default function SettingsHistoryPage() {
           placeholder="المستخدم"
           value={filterUser}
           onChange={(e) => setFilterUser(e.target.value)}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}
+          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--fs-sm)' }}
         />
         <input
           type="date"
           value={filterDate}
           onChange={(e) => setFilterDate(e.target.value)}
-          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 13 }}
+          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--fs-sm)' }}
         />
       </div>
 
       <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, minWidth: 600 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-xs)', minWidth: 600 }}>
         <thead>
           <tr>
             <th style={{ textAlign: 'right', padding: 8 }}>الوقت</th>
@@ -95,7 +96,7 @@ export default function SettingsHistoryPage() {
         <tbody>
           {filtered.map((h) => (
             <tr key={h.id} style={{ borderTop: '1px solid #eee' }}>
-              <td style={{ padding: 8 }}>{new Date(h.changed_at).toLocaleString('ar-EG')}</td>
+              <td style={{ padding: 8 }}>{dateTime(h.changed_at)}</td>
               <td style={{ padding: 8 }}>{labelOf(h.key)}</td>
               <td style={{ padding: 8 }}><code>{JSON.stringify(h.old_value)}</code></td>
               <td style={{ padding: 8 }}><code>{JSON.stringify(h.new_value)}</code></td>

@@ -138,11 +138,11 @@ export default function SecurityPage() {
       {loadError ? <Notice tone="error">{loadError}</Notice> : null}
 
       <div className="card" style={{ marginBottom: 16 }}>
-        <h2 style={{ marginTop: 0, fontSize: 16 }}>الحالة</h2>
+        <h2 style={{ marginTop: 0, fontSize: 'var(--fs-md)' }}>الحالة</h2>
         {status === null ? (
-          <p style={{ color: 'var(--muted)', fontSize: 13 }}>جارٍ القراءة…</p>
+          <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>جارٍ القراءة…</p>
         ) : (
-          <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 13, lineHeight: 2 }}>
+          <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 'var(--fs-sm)', lineHeight: 2 }}>
             <li>مُفعّل: {status.enabled ? 'نعم' : 'لا'}</li>
             <li>المفتاح مؤكَّد: {status.confirmed ? 'نعم' : 'لا'}</li>
             <li>
@@ -161,8 +161,8 @@ export default function SecurityPage() {
 
       {status && !status.confirmed ? (
         <div className="card" style={{ marginBottom: 16 }}>
-          <h2 style={{ marginTop: 0, fontSize: 16 }}>التفعيل</h2>
-          <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+          <h2 style={{ marginTop: 0, fontSize: 'var(--fs-md)' }}>التفعيل</h2>
+          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
             أنشئ مفتاحًا، أضفه إلى Google Authenticator أو أي تطبيق TOTP، ثم أدخل الرمز
             المكوّن من ٦ أرقام. رموز الاسترداد تُعرض مرة واحدة بعد التأكيد.
           </p>
@@ -201,10 +201,10 @@ export default function SecurityPage() {
 
       {status?.confirmed ? (
         <div className="card" style={{ marginBottom: 16 }}>
-          <h2 style={{ marginTop: 0, fontSize: 16 }}>
+          <h2 style={{ marginTop: 0, fontSize: 'var(--fs-md)' }}>
             {status.verified ? 'إيقاف التحقق' : 'تحقق الآن'}
           </h2>
-          <p style={{ fontSize: 13, color: 'var(--muted)' }}>
+          <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
             {status.verified
               ? 'الإيقاف يحتاج رمزًا صالحًا أو رمز استرداد، فلا يستطيع من يملك كلمة المرور فقط تعطيل الحماية.'
               : 'الوصول الإداري موقوف حتى تُدخل رمزًا صالحًا. رمز استرداد واحد يقبل أيضًا.'}
@@ -240,7 +240,7 @@ export default function SecurityPage() {
 
       {codes.length > 0 ? (
         <div className="card">
-          <h2 style={{ marginTop: 0, fontSize: 16 }}>رموز الاسترداد</h2>
+          <h2 style={{ marginTop: 0, fontSize: 'var(--fs-md)' }}>رموز الاسترداد</h2>
           <Notice tone="warn">
             احفظها في مكان آمن الآن. كل رمز يعمل مرة واحدة، ولن تُعرض مرة أخرى.
           </Notice>
@@ -252,7 +252,7 @@ export default function SecurityPage() {
               gap: 8,
               marginTop: 12,
               fontFamily: 'monospace',
-              fontSize: 13,
+              fontSize: 'var(--fs-sm)',
             }}
           >
             {codes.map((item) => (

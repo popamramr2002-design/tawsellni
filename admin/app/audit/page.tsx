@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { Panel, EmptyState, ErrorState, Skeleton, btnCls, ghostCls } from '@/components/kit';
 import { Icon } from '@/components/icons';
@@ -57,7 +58,7 @@ export default function AuditPage() {
     <>
       <div className="section-head">
         <div>
-          <h1 style={{ margin: 0, fontSize: 22 }}>سجل التدقيق</h1>
+          <h1 style={{ margin: 0, fontSize: 'var(--fs-xl)' }}>سجل التدقيق</h1>
           <p>كل تعديل على الإعدادات والبيانات مع من عدّله ووقته.</p>
         </div>
         <button type="button" className={ghostCls} onClick={() => void load()} disabled={loading}>
@@ -108,11 +109,11 @@ export default function AuditPage() {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td>{new Date(row.created_at).toLocaleString('ar-EG')}</td>
-                  <td style={{ fontFamily: 'monospace', fontSize: 11, direction: 'ltr' }}>{row.action}</td>
-                  <td style={{ fontFamily: 'monospace', fontSize: 11, direction: 'ltr' }}>{row.entity_type}</td>
-                  <td style={{ fontFamily: 'monospace', fontSize: 11, direction: 'ltr' }}>{row.entity_id ?? '—'}</td>
-                  <td style={{ direction: 'ltr', fontSize: 11 }}>{row.user_id ? row.user_id.slice(0, 8) : 'system'}</td>
+                  <td>{dateTime(row.created_at)}</td>
+                  <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.action}</td>
+                  <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.entity_type}</td>
+                  <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.entity_id ?? '—'}</td>
+                  <td style={{ direction: 'ltr', fontSize: 'var(--fs-2xs)' }}>{row.user_id ? row.user_id.slice(0, 8) : 'system'}</td>
                 </tr>
               ))}
             </tbody>

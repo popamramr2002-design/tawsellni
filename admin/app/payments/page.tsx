@@ -269,23 +269,23 @@ export default function PaymentsPage() {
                     <div style={{ fontWeight: 700 }}>
                       {row.users?.name ?? 'مستخدم'} — {providerLabel(row.provider)}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)', direction: 'ltr' }}>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', direction: 'ltr' }}>
                       {row.users?.phone ?? row.user_id.slice(0, 8)} • من {row.sender_number}
                     </div>
                     <div style={{ marginTop: 6 }}>
                       <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>{' '}
-                      <span style={{ fontSize: 12, color: 'var(--muted)' }}>{date(row.created_at)}</span>
+                      <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{date(row.created_at)}</span>
                     </div>
                     {row.review_note ? (
-                      <div style={{ fontSize: 12, marginTop: 6 }}>ملاحظة: {row.review_note}</div>
+                      <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6 }}>ملاحظة: {row.review_note}</div>
                     ) : null}
                   </div>
                   <div style={{ textAlign: 'left', minWidth: 130 }}>
-                    <div style={{ fontSize: 22, fontWeight: 700 }}>{money(row.amount)}</div>
+                    <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 700 }}>{money(row.amount)}</div>
                     {row.proof_url ? (
                       <a
                         className="ghost"
-                        style={{ display: 'inline-block', marginTop: 6, fontSize: 12 }}
+                        style={{ display: 'inline-block', marginTop: 6, fontSize: 'var(--fs-xs)' }}
                         href={proofs[row.proof_url] ?? '#'}
                         target="_blank"
                         rel="noreferrer"
@@ -328,18 +328,18 @@ export default function PaymentsPage() {
                   <div style={{ fontWeight: 700 }}>
                     {row.users?.name ?? 'مستخدم'} — {providerLabel(row.provider)}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)', direction: 'ltr' }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', direction: 'ltr' }}>
                     إلى {row.account_number} • {row.users?.phone ?? row.user_id.slice(0, 8)}
                   </div>
                   <div style={{ marginTop: 6 }}>
                     <Badge tone={statusTone(row.status)}>{statusLabel(row.status)}</Badge>{' '}
-                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>{date(row.created_at)}</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{date(row.created_at)}</span>
                   </div>
                   {row.review_note ? (
-                    <div style={{ fontSize: 12, marginTop: 6 }}>ملاحظة: {row.review_note}</div>
+                    <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6 }}>ملاحظة: {row.review_note}</div>
                   ) : null}
                 </div>
-                <div style={{ fontSize: 22, fontWeight: 700 }}>{money(row.amount)}</div>
+                <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 700 }}>{money(row.amount)}</div>
               </div>
               {row.status === 'pending' ? (
                 <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>

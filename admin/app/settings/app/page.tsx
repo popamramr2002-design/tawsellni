@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
 import { Notice } from '@/components/ui';
@@ -564,7 +565,7 @@ export default function AppSettingsPage() {
                             <tbody>
                               {history.map((h) => (
                                 <tr key={h.id}>
-                                  <td data-label="الوقت">{new Date(h.changed_at).toLocaleString('ar-EG')}</td>
+                                  <td data-label="الوقت">{dateTime(h.changed_at)}</td>
                                   <td data-label="قديم">
                                     <code>{fmt(h.old_value, row.value_type)}</code>
                                   </td>

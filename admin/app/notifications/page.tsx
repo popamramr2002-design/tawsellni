@@ -37,7 +37,7 @@ export default function NotificationsPage() {
     <>
       <div className="section-head">
         <div>
-          <h1 style={{ margin: 0, fontSize: 22 }}>الإشعارات</h1>
+          <h1 style={{ margin: 0, fontSize: 'var(--fs-xl)' }}>الإشعارات</h1>
           <p>شكاوى، وثائق، مدفوعات، طوارئ، وتنبيهات احتيال.</p>
         </div>
         <div className="row">
@@ -95,7 +95,7 @@ export default function NotificationsPage() {
                         {item.title} {unread ? <span className="badge-dot">جديد</span> : null}
                       </td>
                       <td style={{ color: 'var(--muted)' }}>{item.body}</td>
-                      <td style={{ fontSize: 12 }}>{date(item.createdAt)}</td>
+                      <td style={{ fontSize: 'var(--fs-xs)' }}>{date(item.createdAt)}</td>
                     </tr>
                   );
                 })}

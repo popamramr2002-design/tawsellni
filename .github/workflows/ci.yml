@@ -62,3 +62,19 @@ jobs:
             grep -E "Some tests failed|tests? failed" test.log | tail -2
           fi
           exit "$status"
+
+  # The panel has one type scale and one radius scale (admin/tailwind.config.ts
+  # reads them from admin/app/globals.css). This job is what stops a page from
+  # writing text-[12.5px] again, which is how the document dialog ended up with
+  # its title smaller than the labels under it.
+  admin-type-scale:
+    name: admin type scale
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: No arbitrary type or radius
+        run: node admin/scripts/verify-type-scale.mjs

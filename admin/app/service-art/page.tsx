@@ -253,7 +253,7 @@ export default function ServiceArtPage() {
         <>
           {grouped.map(([group, groupEntries]) => (
             <section key={group} style={{ marginBottom: 22 }}>
-              <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>{group}</h2>
+              <h2 style={{ fontSize: 'var(--fs-md)', margin: '0 0 10px' }}>{group}</h2>
               <div
                 style={{
                   display: 'grid',
@@ -278,7 +278,7 @@ export default function ServiceArtPage() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontSize: 26,
+                            fontSize: 'var(--fs-base)',
                           }}
                         >
                           {art.image ? (
@@ -294,7 +294,7 @@ export default function ServiceArtPage() {
                         </div>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontWeight: 700 }}>{entry.label}</div>
-                          <div style={{ color: 'var(--muted)', fontSize: 11, direction: 'ltr', textAlign: 'right' }}>
+                          <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-2xs)', direction: 'ltr', textAlign: 'right' }}>
                             {entry.key}
                           </div>
                         </div>
@@ -348,7 +348,7 @@ export default function ServiceArtPage() {
                             </option>
                           ))}
                         </select>
-                        <div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 4 }}>
+                        <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-2xs)', marginTop: 4 }}>
                           الأيقونة تُستخدم فقط عندما لا توجد صورة.
                         </div>
                       </div>

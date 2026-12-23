@@ -135,7 +135,7 @@ export function MapPick({
               position: 'absolute',
               left: pinPx.x - originX - 11,
               top: pinPx.y - originY - 30,
-              fontSize: 26,
+              fontSize: 'var(--fs-base)',
               lineHeight: '30px',
               pointerEvents: 'none',
               filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.35))',
@@ -175,7 +175,7 @@ export function MapPick({
             position: 'absolute',
             right: 6,
             bottom: 4,
-            fontSize: 10,
+            fontSize: 'var(--fs-2xs)',
             color: '#333',
             background: 'rgba(255,255,255,.75)',
             padding: '0 4px',
@@ -188,7 +188,7 @@ export function MapPick({
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
-        <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
           {value
             ? `${value.lat.toFixed(5)} , ${value.lng.toFixed(5)}`
             : 'دوس على الخريطة تحط الدبوس على باب المطبخ.'}
@@ -198,7 +198,7 @@ export function MapPick({
             href={`https://www.openstreetmap.org/?mlat=${value.lat}&mlon=${value.lng}#map=18/${value.lat}/${value.lng}`}
             target="_blank"
             rel="noreferrer"
-            style={{ fontSize: 12 }}
+            style={{ fontSize: 'var(--fs-xs)' }}
           >
             شوفها على الخريطة
           </a>

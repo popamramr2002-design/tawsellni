@@ -236,27 +236,27 @@ export default function SchoolsPage() {
                   <div style={{ fontWeight: 700 }}>
                     {seat.child_name} — {seat.child_grade}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                     {seat.school_name} • {seat.school_area} •{' '}
                     {seat.vehicle === 'van' ? 'فان مدرسي' : 'سيارة ملاكي'} • {seat.distance_km ?? ''} كم
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>
                     {seat.days.map((day) => DAYS[day]).join(' • ')} — {seat.morning_time}
                     {seat.round_trip ? ` / عودة ${seat.return_time ?? '—'}` : ' • ذهاب فقط'}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>
                     ولي الأمر: {seat.guardian_name} •{' '}
                     <span dir="ltr">{seat.guardian_phone}</span> •{' '}
                     {seat.payment_method === 'wallet' ? 'خصم من المحفظة' : 'كاش للكابتن'}
                   </div>
                   <div style={{ marginTop: 6 }}>
                     <Badge tone={statusTone(seat.status)}>{statusLabel(seat.status)}</Badge>{' '}
-                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>{date(seat.created_at)}</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{date(seat.created_at)}</span>
                   </div>
-                  <div style={{ fontSize: 12, marginTop: 6 }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6 }}>
                     الكابتن: {seat.captain_name ?? 'لم يُستلم بعد — يظهر في تطبيق الكباتن'}
                   </div>
-                  <div style={{ fontSize: 12, marginTop: 6 }}>
+                  <div style={{ fontSize: 'var(--fs-xs)', marginTop: 6 }}>
                     <select
                       value={seat.captain_id ?? ''}
                       disabled={busyId === seat.id || seat.status === 'cancelled'}
@@ -288,8 +288,8 @@ export default function SchoolsPage() {
                   </div>
                 </div>
                 <div style={{ textAlign: 'left', minWidth: 150 }}>
-                  <div style={{ fontSize: 22, fontWeight: 700 }}>{money(seat.monthly_price)}</div>
-                  <div style={{ fontSize: 11, color: 'var(--muted)' }}>شهريًا • صافي الكابتن {money(Number(seat.monthly_price) * 0.9)}</div>
+                  <div style={{ fontSize: 'var(--fs-xl)', fontWeight: 700 }}>{money(seat.monthly_price)}</div>
+                  <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)' }}>شهريًا • صافي الكابتن {money(Number(seat.monthly_price) * 0.9)}</div>
                   <div className="row" style={{ gap: 6, marginTop: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {seat.status === 'pending' ? (
                       <button disabled={busyId === seat.id} onClick={() => void update(seat, 'active')}>
@@ -320,8 +320,8 @@ export default function SchoolsPage() {
       )}
 
       <div className="card" style={{ marginTop: 18 }}>
-        <h2 style={{ fontSize: 16, marginTop: 0 }}>المدارس المتعاقدة</h2>
-        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
+        <h2 style={{ fontSize: 'var(--fs-md)', marginTop: 0 }}>المدارس المتعاقدة</h2>
+        <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginTop: 0 }}>
           تظهر هذه القائمة للراكب عند اختيار مدرسة الطفل، ونقطة كل مدرسة هي محطة النزول للخط.
         </p>
         {schools.length === 0 ? (
@@ -331,8 +331,8 @@ export default function SchoolsPage() {
             {schools.map((school) => (
               <div key={school.id} className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ flex: 1, minWidth: 200, fontWeight: 600 }}>{school.name}</div>
-                <div style={{ color: 'var(--muted)', fontSize: 12, minWidth: 120 }}>{school.area}</div>
-                <div style={{ color: 'var(--muted)', fontSize: 12, minWidth: 150 }}>
+                <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', minWidth: 120 }}>{school.area}</div>
+                <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', minWidth: 150 }}>
                   {(school.stages ?? []).join(' / ')}
                 </div>
                 <Badge tone={school.active ? 'ok' : 'warn'}>{school.active ? 'مفعّلة' : 'موقوفة'}</Badge>

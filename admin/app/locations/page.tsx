@@ -359,7 +359,7 @@ export default function LocationsPage() {
       {!loading && neighborhoods.length > 0 ? (
         <div
           className={cx(
-            'mb-4 rounded-xl border px-4 py-3 text-sm',
+            'mb-4 rounded-md border px-4 py-3 text-sm',
             unlinkedCount > 0 ? 'border-warn/40 bg-warn/10 text-[#ffcf7a]' : 'border-ok/40 bg-ok/10 text-[var(--accent)]',
           )}
         >
@@ -402,12 +402,12 @@ export default function LocationsPage() {
           ) : (
             <div className="flex flex-col gap-2">
               {visible.map(({ gov, hoods }) => (
-                <details key={gov.id} className="rounded-xl border border-line bg-surface2/50" open={Boolean(q)}>
+                <details key={gov.id} className="rounded-md border border-line bg-surface2/50" open={Boolean(q)}>
                   <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2.5">
                     <span className="font-semibold text-ink">{gov.name_ar}</span>
-                    <span className="font-mono text-[10px] text-muted">{gov.code}</span>
+                    <span className="font-mono text-2xs text-muted">{gov.code}</span>
                     <Badge tone={gov.active ? 'ok' : 'warn'}>{gov.active ? 'ظاهرة' : 'مخفية'}</Badge>
-                    <span className="text-[11px] text-muted">{hoods.length} منطقة</span>
+                    <span className="text-2xs text-muted">{hoods.length} منطقة</span>
                     <span className="flex-1" />
                     <button
                       type="button"
@@ -455,9 +455,9 @@ export default function LocationsPage() {
                     ) : (
                       <ul className="m-0 flex list-none flex-col divide-y divide-line/40 p-0">
                         {hoods.map((hood) => (
-                          <li key={hood.id} className="flex flex-wrap items-center gap-2 py-1.5 text-[13px]">
+                          <li key={hood.id} className="flex flex-wrap items-center gap-2 py-1.5 text-sm">
                             <span className="text-ink">{hood.name_ar}</span>
-                            <span className="text-[10.5px] text-muted" dir="ltr">
+                            <span className="text-2xs text-muted" dir="ltr">
                               {hood.lat != null && hood.lng != null ? `${hood.lat}, ${hood.lng}` : 'بلا إحداثيات'}
                             </span>
                             {linkedIds.has(hood.id) ? <Badge tone="info">مترابطة</Badge> : <Badge tone="warn">بلا ربط</Badge>}
@@ -525,7 +525,7 @@ export default function LocationsPage() {
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {links.map((link) => (
-                <li key={link.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-line px-2.5 py-2 text-[12.5px]">
+                <li key={link.id} className="flex flex-wrap items-center gap-2 rounded-sm border border-line px-2.5 py-2 text-xs">
                   <span className="text-ink">{hoodById.get(link.area_a)?.name_ar ?? '—'}</span>
                   <span className="text-muted">↔</span>
                   <span className="text-ink">{hoodById.get(link.area_b)?.name_ar ?? '—'}</span>

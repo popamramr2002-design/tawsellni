@@ -226,8 +226,8 @@ export function AdvancedSettings() {
               onChange={(event) => setFontScale(event.target.value)}
             />
           </Field>
-          <div className="rounded-xl border border-line bg-surface2/60 p-3">
-            <div className="text-[11px] text-muted">معاينة</div>
+          <div className="rounded-md border border-line bg-surface2/60 p-3">
+            <div className="text-2xs text-muted">معاينة</div>
             <div
               className="mt-1 text-ink"
               style={{ fontFamily: `'${fontFamily}', 'Segoe UI', sans-serif`, fontSize: `${16 * Number(fontScale || 1)}px` }}
@@ -257,7 +257,7 @@ export function AdvancedSettings() {
               <div className="flex items-center gap-1.5">
                 <input
                   type="color"
-                  className="h-9 w-12 rounded-lg border border-line"
+                  className="h-9 w-12 rounded-sm border border-line"
                   value={tiers[key]}
                   aria-label={label}
                   onChange={(event) => setTiers({ ...tiers, [key]: event.target.value.toUpperCase() })}
@@ -275,7 +275,7 @@ export function AdvancedSettings() {
             <div className="flex items-center gap-1.5">
               <input
                 type="color"
-                className="h-9 w-12 rounded-lg border border-line"
+                className="h-9 w-12 rounded-sm border border-line"
                 value={accent}
                 aria-label="لون الإدارة"
                 onChange={(event) => setAccent(event.target.value.toUpperCase())}
@@ -358,7 +358,7 @@ export function AdvancedSettings() {
             />
           ))}
         </div>
-        <p className="m-0 mt-2 text-[11px] text-muted">
+        <p className="m-0 mt-2 text-2xs text-muted">
           يُحدَّث payment_methods.active وأعمدة payment_* على صف app_settings المفتاح <code>payments</code>، وهي نفس
           الأعمدة التي يقرأها تطبيق المحفظة. ويُحفظ العدد المفعّل في <code>payments.value.enabled</code> أيضًا.
         </p>

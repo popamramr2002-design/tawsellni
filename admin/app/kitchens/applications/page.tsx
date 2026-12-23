@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, SkeletonTable } from '@/components/kit';
+import { dateTime } from '@/lib/format';
 import { useAsync } from '@/lib/use-async';
 import { getSupabase } from '@/lib/supabase';
 
@@ -120,7 +121,7 @@ function ApplicationView() {
 
       {!id ? (
         <Panel title="طلبات المطابخ">
-          <p style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 10 }}>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginBottom: 10 }}>
             اختار طلب تشوف عنوان صاحبة المطبخ ودبوسها على الخريطة.
           </p>
           {list.loading ? <SkeletonTable rows={5} cols={4} /> : null}
@@ -163,7 +164,9 @@ function ApplicationView() {
                             : 'مرفوض'}
                       </Badge>
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{application.created_at}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <time dateTime={application.created_at}>{dateTime(application.created_at)}</time>
+                    </td>
                     <td>
                       <Link
                         className="btn-link"
@@ -193,7 +196,7 @@ function ApplicationView() {
         {state.data ? (
           <div style={{ display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: 18 }}>{state.data.full_name}</strong>
+              <strong style={{ fontSize: 'var(--fs-lg)' }}>{state.data.full_name}</strong>
               <Badge tone={state.data.status === 'pending' ? 'warn' : 'ok'}>
                 {state.data.status === 'pending' ? 'قيد المراجعة' : state.data.status === 'approved' ? 'مقبول' : 'مرفوض'}
               </Badge>
@@ -204,19 +207,19 @@ function ApplicationView() {
 
             <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
               <div>
-                <dt style={{ fontSize: 12, color: 'var(--muted)' }}>واتساب</dt>
+                <dt style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>واتساب</dt>
                 <dd dir="ltr" style={{ margin: 0 }}>{state.data.phone}</dd>
               </div>
               <div>
-                <dt style={{ fontSize: 12, color: 'var(--muted)' }}>المنطقة</dt>
+                <dt style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>المنطقة</dt>
                 <dd style={{ margin: 0 }}>{state.data.area} — {state.data.city}</dd>
               </div>
               <div>
-                <dt style={{ fontSize: 12, color: 'var(--muted)' }}>بتطبخ إيه</dt>
+                <dt style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>بتطبخ إيه</dt>
                 <dd style={{ margin: 0 }}>{state.data.cooks}</dd>
               </div>
               <div>
-                <dt style={{ fontSize: 12, color: 'var(--muted)' }}>العنوان (لك وللكابتن بس)</dt>
+                <dt style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>العنوان (لك وللكابتن بس)</dt>
                 <dd style={{ margin: 0 }}>
                   {missingAddress(state.data) ? (
                     <span style={{ color: 'var(--danger, #b3261e)' }}>مفيش عنوان — الطلب مش هينفع يتقبل</span>
@@ -228,11 +231,11 @@ function ApplicationView() {
             </dl>
 
             <div>
-              <p style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 6 }}>
+              <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginBottom: 6 }}>
                 مكان المطبخ على الخريطة
               </p>
               {missingPoint(state.data) ? (
-                <p style={{ color: 'var(--danger, #b3261e)', fontSize: 13 }}>
+                <p style={{ color: 'var(--danger, #b3261e)', fontSize: 'var(--fs-sm)' }}>
                   مفيش نقطة على الخريطة — الطلب مش هينفع يتقبل.
                 </p>
               ) : (
@@ -244,7 +247,7 @@ function ApplicationView() {
                     height={320}
                     style={{ borderRadius: 12, border: '1px solid var(--border, #ddd)' }}
                   />
-                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6 }}>
+                  <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 6 }}>
                     <span dir="ltr">
                       {state.data.lat!.toFixed(5)} , {state.data.lng!.toFixed(5)}
                     </span>{' '}
@@ -257,15 +260,15 @@ function ApplicationView() {
                       افتح في خريطة كاملة
                     </a>
                   </p>
-                  <p style={{ fontSize: 11, color: 'var(--muted)' }}>© OpenStreetMap contributors</p>
+                  <p style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)' }}>© OpenStreetMap contributors</p>
                 </div>
               )}
             </div>
 
             <div>
-              <p style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 6 }}>صورها</p>
+              <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginBottom: 6 }}>صورها</p>
               {(state.data.photo_urls ?? []).length === 0 ? (
-                <p style={{ color: 'var(--muted)', fontSize: 12 }}>مفيش صور مرفوعة.</p>
+                <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>مفيش صور مرفوعة.</p>
               ) : (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {(state.data.photo_urls ?? []).map((url) => (
@@ -283,7 +286,7 @@ function ApplicationView() {
               )}
             </div>
 
-            <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+            <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
               القبول من صفحة المطابخ: بياخد العنوان والنقطة من الطلب، ومش بيقبل طلب ناقص.
             </p>
           </div>

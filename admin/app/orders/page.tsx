@@ -475,7 +475,7 @@ export default function OrdersPage() {
                       key={`${row.kind}-${row.id}`}
                       className={cx('border-b border-line/60', flash.includes(row.id) && 'row-new')}
                     >
-                      <td className={cx(tdCls, 'font-mono text-[11px] text-muted')}>{row.id.slice(0, 8)}</td>
+                      <td className={cx(tdCls, 'font-mono text-2xs text-muted')}>{row.id.slice(0, 8)}</td>
                       <td className={tdCls}>
                         <Badge tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Badge>
                       </td>
@@ -483,7 +483,7 @@ export default function OrdersPage() {
                       <td className={tdCls}>{row.provider}</td>
                       <td className={tdCls}>{row.status}</td>
                       <td className={cx(tdCls, 'whitespace-nowrap')}>{money(row.total)}</td>
-                      <td className={cx(tdCls, 'whitespace-nowrap text-[11.5px] text-muted')}>
+                      <td className={cx(tdCls, 'whitespace-nowrap text-2xs text-muted')}>
                         {dateTime(row.created_at)}
                       </td>
                       <td className={tdCls}>
@@ -499,13 +499,13 @@ export default function OrdersPage() {
 
             <div className="flex flex-col gap-2 md:hidden">
               {filtered.map((row) => (
-                <article key={`${row.kind}-${row.id}`} className="rounded-xl border border-line bg-surface2/60 p-3">
+                <article key={`${row.kind}-${row.id}`} className="rounded-md border border-line bg-surface2/60 p-3">
                   <div className="flex items-center justify-between">
                     <Badge tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Badge>
-                    <span className="text-[11px] text-muted">{dateTime(row.created_at)}</span>
+                    <span className="text-2xs text-muted">{dateTime(row.created_at)}</span>
                   </div>
                   <div className="mt-1 text-sm text-ink">{row.user}</div>
-                  <div className="text-[11px] text-muted">{row.status} · {money(row.total)}</div>
+                  <div className="text-2xs text-muted">{row.status} · {money(row.total)}</div>
                   <button type="button" className={cx(ghostCls, 'mt-2')} onClick={() => setDetail(row)}>
                     تفاصيل
                   </button>
@@ -524,32 +524,32 @@ export default function OrdersPage() {
       >
         {detail ? (
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-2 text-[13px]">
+            <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
-                <div className="text-[11px] text-muted">المستخدم</div>
+                <div className="text-2xs text-muted">المستخدم</div>
                 <div className="text-ink">{detail.user}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">الحالة</div>
+                <div className="text-2xs text-muted">الحالة</div>
                 <div className="text-ink">{detail.status}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">الإجمالي</div>
+                <div className="text-2xs text-muted">الإجمالي</div>
                 <div className="text-ink">{money(detail.total)}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">وقت الإنشاء</div>
+                <div className="text-2xs text-muted">وقت الإنشاء</div>
                 <div className="text-ink">{dateTime(detail.created_at)}</div>
               </div>
             </div>
 
             {typeof detail.detail.pickup_address === 'string' || typeof detail.detail.drop_address === 'string' ? (
-              <div className="rounded-xl border border-line bg-surface2/60 p-3 text-[12.5px]">
+              <div className="rounded-md border border-line bg-surface2/60 p-3 text-xs">
                 <div className="text-muted">من: <span className="text-ink">{String(detail.detail.pickup_address ?? '—')}</span></div>
                 <div className="text-muted">إلى: <span className="text-ink">{String(detail.detail.drop_address ?? '—')}</span></div>
                 {typeof detail.detail.pickup_lat === 'number' && typeof detail.detail.pickup_lng === 'number' ? (
                   <a
-                    className="mt-1 inline-block text-[11px] text-brand hover:underline"
+                    className="mt-1 inline-block text-2xs text-brand hover:underline"
                     href={`https://maps.google.com/?q=${detail.detail.pickup_lat},${detail.detail.pickup_lng}`}
                     target="_blank"
                     rel="noreferrer"
@@ -562,7 +562,7 @@ export default function OrdersPage() {
 
             <div>
               <h3 className="mb-1.5 text-sm font-bold text-ink">الخط الزمني</h3>
-              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[12.5px]">
+              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
                 {timeline(detail).map((entry) => (
                   <li key={entry.label} className="flex justify-between gap-2 border-b border-line/40 py-1">
                     <span className="text-muted">{entry.label}</span>
@@ -598,7 +598,7 @@ export default function OrdersPage() {
                 onConfirm={() => refund(detail)}
               />
             </div>
-            <p className="m-0 text-[11px] text-muted">
+            <p className="m-0 text-2xs text-muted">
               آخر تحديث للصفحة: {dateTime(new Date().toISOString())} — البث المباشر يعيد التحميل عند أي تغيير على
               requests / shipments / grocery_orders / trips.
             </p>
