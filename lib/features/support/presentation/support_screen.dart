@@ -7,7 +7,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/sign_in_required.dart';
 import '../domain/entities/support_models.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 final FutureProvider<List<Complaint>> complaintsProvider =
     FutureProvider<List<Complaint>>((ref) => ref.watch(supportRepositoryProvider).complaints());
@@ -54,6 +57,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    // «شكاويك السابقة» is behind an account; without one the list request fails
+    // and the page reads as broken.
+    if (ref.watch(signedOutProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('الشكاوي والدعم')),
+        body: SignInRequired(title: context.l10n.t('signInRequiredTitle')),
+      );
+    }
     final AsyncValue<List<Complaint>> complaints = ref.watch(complaintsProvider);
 
     return Scaffold(

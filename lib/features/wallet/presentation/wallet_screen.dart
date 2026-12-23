@@ -10,10 +10,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/action_pill_row.dart';
+import '../../../core/widgets/sign_in_required.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/manual_payment.dart';
 import '../domain/entities/wallet_models.dart';
 import '../../navigation/widgets/service_scaffold.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/format/numbers.dart';
 import '../data/wallet_repository.dart';
@@ -60,6 +62,16 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    // Signed out there is no wallet to read: the screen used to ask anyway and
+    // show two server-error blocks with two retry buttons that could never
+    // succeed.
+    if (ref.watch(signedOutProvider)) {
+      return ServiceScaffold(
+        serviceId: _captain ? 'captain-wallet' : 'wallet',
+        title: context.l10n.t('drawer_wallet'),
+        body: SignInRequired(title: context.l10n.t('signInRequiredTitle')),
+      );
+    }
     final AsyncValue<WalletSummary> summary = ref.watch(walletSummaryForProvider(_captain));
     final AsyncValue<WalletReport> month = ref.watch(walletMonthReportForProvider(_captain));
     final AsyncValue<List<WalletTransaction>> transactions =

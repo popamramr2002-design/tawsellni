@@ -149,6 +149,18 @@ final Provider<AppUser?> currentUserProvider = Provider<AppUser?>((ref) {
   return ref.watch(authControllerProvider).valueOrNull;
 });
 
+/// True only when the auth read has finished and there is nobody signed in.
+///
+/// A screen behind an account reads this before it runs its queries: signed
+/// out, the query is not the thing that failed, and a retry button cannot fix
+/// it. While the first read is still in flight this stays false, so the screen
+/// shows its skeleton rather than a sign-in wall it may have to take back.
+final Provider<bool> signedOutProvider = Provider<bool>((ref) {
+  final AsyncValue<AppUser?> auth = ref.watch(authControllerProvider);
+  if (auth.isLoading && !auth.hasValue) return false;
+  return auth.valueOrNull == null;
+});
+
 final Provider<GenderVerificationRepository> genderVerificationRepositoryProvider =
     Provider<GenderVerificationRepository>((ref) {
   return GenderVerificationRepository(

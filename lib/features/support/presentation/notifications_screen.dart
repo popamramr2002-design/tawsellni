@@ -6,8 +6,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/sign_in_required.dart';
 import '../domain/entities/support_models.dart';
 import '../../navigation/widgets/service_scaffold.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
 
 final FutureProvider<List<AppNotification>> notificationsProvider =
@@ -19,6 +21,13 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    if (ref.watch(signedOutProvider)) {
+      return ServiceScaffold(
+        serviceId: 'notifications',
+        title: context.l10n.t('drawer_notifications'),
+        body: SignInRequired(title: context.l10n.t('signInRequiredTitle')),
+      );
+    }
     final AsyncValue<List<AppNotification>> notifications = ref.watch(notificationsProvider);
 
     return ServiceScaffold(
