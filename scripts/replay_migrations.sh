@@ -48,7 +48,21 @@ total=0
 failed=0
 failed_files=()
 
-for file in $(ls supabase/migrations/*.sql | sort); do
+# The order comes from supabase/replay_order.txt when it exists: the numbers are
+# history, not order, and that file is where the difference is written down.
+if [[ -f supabase/replay_order.txt ]]; then
+  ORDER_FILE=supabase/replay_order.txt
+else
+  ORDER_FILE=<(ls supabase/migrations/*.sql | sort)
+fi
+
+for name in $(grep -v '^#' "$ORDER_FILE" | grep -v '^$'); do
+  file="supabase/migrations/$name"
+  if [[ ! -f "$file" ]]; then
+    printf 'MISSING %s (listed in replay_order.txt, not in supabase/migrations)\n' "$name" >> "$REPORT"
+    failed=$((failed + 1))
+    continue
+  fi
   total=$((total + 1))
   err="$OUT/$(basename "$file").err"
   if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f "$file" >"$OUT/$(basename "$file").log" 2>"$err"; then

@@ -97,6 +97,46 @@ create table if not exists storage.objects (
   created_at timestamptz not null default now()
 );
 
+-- The storage helpers every bucket policy in this repository calls. On the
+-- platform they live in the storage schema; a bare Postgres has no such thing,
+-- and five migrations fail on their absence rather than on anything they do.
+create or replace function storage.foldername(name text)
+returns text[]
+language plpgsql
+immutable
+as $$
+declare
+  parts text[];
+begin
+  parts := string_to_array(name, '/');
+  return parts[1:array_length(parts, 1) - 1];
+end;
+$$;
+
+create or replace function storage.filename(name text)
+returns text
+language sql
+immutable
+as $$
+  select (string_to_array(name, '/'))[array_length(string_to_array(name, '/'), 1)];
+$$;
+
+create or replace function storage.extension(name text)
+returns text
+language sql
+immutable
+as $$
+  select (string_to_array((string_to_array(name, '/'))[array_length(string_to_array(name, '/'), 1)], '.'))[2];
+$$;
+
+-- 0051 adds tables to this publication by name; it exists on the platform.
+do $$
+begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+end $$;
+
 create table if not exists supabase_migrations.schema_migrations (
   version text primary key,
   statements text[],

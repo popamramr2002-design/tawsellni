@@ -111,9 +111,12 @@ with objects as (
          format('%s :: %s :: %s', c.relname, a.grantee, a.privilege_type)
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
-  cross join lateral aclexplode(coalesce(c.relacl, '{}'::aclitem[])) a
+  cross join lateral aclexplode(c.relacl) a
   where n.nspname = 'public'
     and c.relkind in ('r', 'v', 'm')
+    -- An object with no explicit ACL has no row here; coalescing it to an empty
+    -- array is what produced "ACL arrays must be one-dimensional".
+    and c.relacl is not null
 )
 select kind, def from objects
 order by kind, def;
