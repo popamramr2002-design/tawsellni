@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -115,14 +117,14 @@ class _StatsBody extends StatelessWidget {
             children: <Widget>[
               const Text(
                 'صافي الأرباح',
-                style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
+                style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: Colors.white70, fontSize: 12),
               ),
               AppSpacing.h8,
               Text(
                 Money.format(stats.net),
                 key: const ValueKey<String>('stats-net'),
                 style: const TextStyle(
-                  fontFamily: 'Tajawal',
+                  fontFamily: AppTextStyles.fontFamily,
                   color: Colors.white,
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
@@ -131,7 +133,7 @@ class _StatsBody extends StatelessWidget {
               AppSpacing.h8,
               Text(
                 'إجمالي ${Money.format(stats.gross)} • عمولة ${Money.format(stats.commission)}',
-                style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
+                style: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: Colors.white70, fontSize: 12),
               ),
             ],
           ),
@@ -258,7 +260,7 @@ class _StatsBody extends StatelessWidget {
                       child: Text(
                         '${stats.recentRatings[i].stars}',
                         style: TextStyle(
-                          fontFamily: 'Tajawal',
+                          fontFamily: AppTextStyles.fontFamily,
                           color: AppColors.warning,
                           fontWeight: FontWeight.w700,
                         ),

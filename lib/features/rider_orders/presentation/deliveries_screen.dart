@@ -73,7 +73,7 @@ class DeliveriesScreen extends ConsumerWidget {
                           ),
                           indicatorSize: TabBarIndicatorSize.tab,
                           dividerColor: Colors.transparent,
-                          labelStyle: const TextStyle(fontFamily: 'Tajawal', fontSize: 12, fontWeight: FontWeight.w700),
+                          labelStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700),
                           tabs: <Widget>[
                             Tab(text: 'الحالية (${current.length})'),
                             Tab(text: 'المجدولة (${scheduled.length})'),

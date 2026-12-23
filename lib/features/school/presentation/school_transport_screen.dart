@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -273,7 +275,7 @@ class _HeroCard extends StatelessWidget {
                 child: Text(
                   'مدارس عمهم',
                   style: TextStyle(
-                    fontFamily: 'Tajawal',
+                    fontFamily: AppTextStyles.fontFamily,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
@@ -285,7 +287,7 @@ class _HeroCard extends StatelessWidget {
           AppSpacing.h8,
           const Text(
             'مقعد ثابت لطفلك في فان مدرسي أو ملاكي، كابتن معتمد ومواعيد لا تتأخر.',
-            style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 13, height: 1.5),
+            style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: Colors.white70, fontSize: 13, height: 1.5),
           ),
           AppSpacing.h12,
           const Wrap(
@@ -335,7 +337,7 @@ class _HeroChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: Colors.white),
+            style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: Colors.white),
           ),
         ],
       ),

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -137,7 +139,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                             Text(
                               'ماركت طازة — ${zone.name}',
                               style: const TextStyle(
-                                fontFamily: 'Tajawal',
+                                fontFamily: AppTextStyles.fontFamily,
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
@@ -151,7 +153,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                   child: Text(
                                     'توصيل داخل ${zone.name} فقط • ${zone.deliveryFee.fmt(0)} ج.م',
                                     style: const TextStyle(
-                                      fontFamily: 'Tajawal',
+                                      fontFamily: AppTextStyles.fontFamily,
                                       color: Colors.white70,
                                       fontSize: 12,
                                     ),
@@ -188,7 +190,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                 child: Text(
                                   '${cart.count}',
                                   style: const TextStyle(
-                                    fontFamily: 'Tajawal',
+                                    fontFamily: AppTextStyles.fontFamily,
                                     color: Colors.white,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_exception.dart';
@@ -88,13 +90,13 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
                 children: <Widget>[
                   const Text(
                     'دخل شهري ثابت من خطوط المدارس',
-                    style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
+                    style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: Colors.white70, fontSize: 12),
                   ),
                   AppSpacing.h8,
                   Text(
                     Money.label(monthlyIncome),
                     style: const TextStyle(
-                      fontFamily: 'Tajawal',
+                      fontFamily: AppTextStyles.fontFamily,
                       color: Colors.white,
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
@@ -103,7 +105,7 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
                   AppSpacing.h4,
                   Text(
                     'بعد خصم عمولة المنصة ${Numbers.number(commissionPercent.round())}% • ${myRuns.length} خط',
-                    style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
+                    style: const TextStyle(fontFamily: AppTextStyles.fontFamily, color: Colors.white70, fontSize: 12),
                   ),
                 ],
               ),

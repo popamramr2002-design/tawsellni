@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/app_providers.dart';
@@ -214,7 +216,7 @@ class _WalletReportScreenState extends ConsumerState<WalletReportScreen> {
                             child: Text(
                               '${days[i].day.day}',
                               style: TextStyle(
-                                fontFamily: 'Tajawal',
+                                fontFamily: AppTextStyles.fontFamily,
                                 fontSize: 12,
                                 color: AppColors.primaryDark,
                                 fontWeight: FontWeight.w700,
@@ -326,7 +328,7 @@ class _Bars extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         day.gross == 0 ? '' : day.gross.fmt(0),
-                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12),
+                        style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12),
                       ),
                       const SizedBox(height: 2),
                       Container(
@@ -339,7 +341,7 @@ class _Bars extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${day.day.day}',
-                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12),
+                        style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12),
                       ),
                     ],
                   ),

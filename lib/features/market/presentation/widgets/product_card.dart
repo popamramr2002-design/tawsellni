@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_text_styles.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/market_models.dart';
@@ -86,7 +88,7 @@ class ProductCard extends StatelessWidget {
                       child: Text(
                         '-${product.discount.fmt(0)}%',
                         style: const TextStyle(
-                          fontFamily: 'Tajawal',
+                          fontFamily: AppTextStyles.fontFamily,
                           fontSize: 12,
                           color: Colors.white,
                           fontWeight: FontWeight.w700,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'fonts.dart';
 
 /// Typography scale for the whole app.
 ///
@@ -35,7 +36,7 @@ import 'app_colors.dart';
 class AppTextStyles {
   const AppTextStyles._();
 
-  static const String fontFamily = 'Tajawal';
+  static const String fontFamily = AppFonts.defaultFamily;
 
   /// Weights shipped with the app; useful for the admin font preview.
   static const List<FontWeight> weights = <FontWeight>[

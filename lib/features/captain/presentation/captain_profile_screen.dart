@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -563,7 +565,7 @@ class _ProfileHeader extends StatelessWidget {
               child: Text(
                 (profile.name.isEmpty ? 'ك' : profile.name).characters.first,
                 style: const TextStyle(
-                  fontFamily: 'Tajawal',
+                  fontFamily: AppTextStyles.fontFamily,
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -734,7 +736,7 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Icon(icon, color: AppColors.primary, size: 21),
-      title: Text(title, style: const TextStyle(fontFamily: 'Tajawal', fontSize: 13)),
+      title: Text(title, style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 13)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[

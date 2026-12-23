@@ -2,6 +2,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_text_styles.dart';
+
 import '../../features/rider_orders/domain/entities/ride_request.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -156,7 +158,7 @@ class _MapCanvasState extends State<MapCanvas> {
             child: Text(
               '${i + 1}',
               style: const TextStyle(
-                fontFamily: 'Tajawal',
+                fontFamily: AppTextStyles.fontFamily,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,

@@ -21,15 +21,13 @@ class AppFontOption {
 class AppFonts {
   const AppFonts._();
 
-  static const String defaultFamily = 'Tajawal';
+  static const String defaultFamily = 'Cairo';
 
   static const List<AppFontOption> available = <AppFontOption>[
-    AppFontOption('Tajawal', 'Tajawal — الافتراضي'),
-    // The Cairo TTFs that used to ship here were not valid font files, so the
-    // family never loaded and every style that asked for it painted tofu.
-    // The name stays in the list so an admin row that still says Cairo keeps
-    // working; [resolve] maps it to the bundled face instead.
-    AppFontOption('Cairo', 'Cairo — عريض', bundled: false),
+    AppFontOption('Cairo', 'Cairo — الافتراضي'),
+    // Still bundled, and still selectable from the dashboard. The family the app
+    // paints by default moved to Cairo on 2026-12-23; this is the older face.
+    AppFontOption('Tajawal', 'Tajawal — أرفع'),
     // Not in pubspec/assets yet: offered so the dashboard can record the
     // intent, resolved to Tajawal until the files are added.
     AppFontOption('Almarai', 'Almarai (قريبًا)', bundled: false),

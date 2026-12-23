@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_text_styles.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
@@ -30,7 +32,7 @@ class SplashScreen extends StatelessWidget {
               const Text(
                 'عمهم',
                 style: TextStyle(
-                  fontFamily: 'Tajawal',
+                  fontFamily: AppTextStyles.fontFamily,
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
@@ -39,7 +41,7 @@ class SplashScreen extends StatelessWidget {
               AppSpacing.h8,
               const Text(
                 'مشوارك أسهل… في أي وقت',
-                style: TextStyle(fontFamily: 'Tajawal', fontSize: 14, color: Colors.white70),
+                style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 14, color: Colors.white70),
               ),
               AppSpacing.h24,
               const SizedBox(

@@ -35,6 +35,16 @@ Future<void> loadGoldenFonts() async {
   // Only the four weights the app actually styles with; ExtraBold/Black are
   // unused by `AppTextStyles` but cheap to keep for display sizes.
   const Map<String, List<String>> families = <String, List<String>>{
+    // The face the app paints. It is the one that must be loaded or every
+    // golden is boxes: `flutter test` renders with Ahem until a real font is
+    // registered, and a baseline full of tofu still "passes".
+    'Cairo': <String>[
+      'assets/fonts/Cairo-Regular.ttf',
+      'assets/fonts/Cairo-Medium.ttf',
+      'assets/fonts/Cairo-Bold.ttf',
+    ],
+    // The older face, still bundled and still selectable from the dashboard, so
+    // a screen that names it renders as it does on a phone.
     'Tajawal': <String>[
       'assets/fonts/Tajawal-Regular.ttf',
       'assets/fonts/Tajawal-Medium.ttf',

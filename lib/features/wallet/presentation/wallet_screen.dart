@@ -170,7 +170,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(
-                          fontFamily: 'Tajawal',
+                          fontFamily: AppTextStyles.fontFamily,
                           fontSize: 34,
                           fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary,
@@ -573,7 +573,7 @@ class StatusPill extends StatelessWidget {
       ),
       child: Text(
         status.label,
-        style: TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

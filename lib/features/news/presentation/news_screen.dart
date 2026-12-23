@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/app_providers.dart';
@@ -133,7 +135,7 @@ class _PostCard extends ConsumerWidget {
                     ),
                     child: Text(
                       'مثبّت',
-                      style: TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: AppColors.warning),
+                      style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: AppColors.warning),
                     ),
                   ),
               ],

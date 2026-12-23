@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tawsellni/core/theme/app_text_styles.dart';
 import 'package:tawsellni/core/theme/fonts.dart';
 
 /// Guards the two ways the typography broke once already:
@@ -9,17 +10,30 @@ import 'package:tawsellni/core/theme/fonts.dart';
 ///   2. a family was declared in `pubspec.yaml` but the file behind it was not
 ///      a font, so the declaration silently did nothing.
 void main() {
-  test('no style asks for the retired Cairo family', () {
+  test('no style asks for a family this build does not ship', () {
+    // The rule used to be "nothing asks for Cairo", because the Cairo files that
+    // shipped once were not fonts and painted tofu. Cairo is the default face
+    // now, so the rule is the general one: a literal family name must be one the
+    // build actually bundles.
+    final RegExp literal = RegExp(r"fontFamily:\s*'([^']+)'");
     final List<String> offenders = <String>[];
     for (final FileSystemEntity entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      final String source = entity.readAsStringSync();
-      if (source.contains("fontFamily: 'Cairo'") || source.contains('fontFamily: "Cairo"')) {
-        offenders.add(entity.path);
+      for (final RegExpMatch match in literal.allMatches(entity.readAsStringSync())) {
+        final String family = match.group(1)!;
+        if (!AppFonts.isBundled(family)) offenders.add('${entity.path}: $family');
       }
     }
     expect(offenders, isEmpty,
-        reason: 'Cairo is not bundled; use AppFonts.defaultFamily instead: $offenders');
+        reason: 'Only bundled families may be named; the default lives in '
+            'AppFonts.defaultFamily: $offenders');
+  });
+
+  test('the app paints the family the registry names', () {
+    expect(AppTextStyles.fontFamily, AppFonts.defaultFamily);
+    expect(AppFonts.defaultFamily, 'Cairo');
+    expect(AppFonts.isBundled('Cairo'), isTrue);
+    expect(AppFonts.isBundled('Tajawal'), isTrue);
   });
 
   test('every bundled family is declared in pubspec', () {

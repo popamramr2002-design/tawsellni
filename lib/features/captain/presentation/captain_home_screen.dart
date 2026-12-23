@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -251,7 +253,7 @@ class _CaptainHeader extends StatelessWidget {
                   child: Text(
                     name.characters.first,
                     style: const TextStyle(
-                      fontFamily: 'Tajawal',
+                      fontFamily: AppTextStyles.fontFamily,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),

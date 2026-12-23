@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/app_providers.dart';
@@ -131,13 +133,13 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                   children: <Widget>[
                     const Text(
                       'الرصيد المتاح للسحب',
-                      style: TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
+                      style: TextStyle(fontFamily: AppTextStyles.fontFamily, color: Colors.white70, fontSize: 12),
                     ),
                     AppSpacing.h8,
                     Text(
                       Money.format(balance),
                       style: const TextStyle(
-                        fontFamily: 'Tajawal',
+                        fontFamily: AppTextStyles.fontFamily,
                         color: Colors.white,
                         fontSize: 28,
                         fontWeight: FontWeight.w700,

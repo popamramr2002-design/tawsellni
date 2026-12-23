@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -210,7 +212,7 @@ class _GuideHeader extends StatelessWidget {
                 Text(
                   'دليل عمهم',
                   style: TextStyle(
-                    fontFamily: 'Tajawal',
+                    fontFamily: AppTextStyles.fontFamily,
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
                     color: Colors.white,
@@ -219,7 +221,7 @@ class _GuideHeader extends StatelessWidget {
                 SizedBox(height: 4),
                 Text(
                   'كل الخدمات والأسعار والقواعد في مكان واحد',
-                  style: TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: Colors.white70),
                 ),
               ],
             ),
