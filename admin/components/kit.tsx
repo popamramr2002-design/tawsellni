@@ -57,7 +57,10 @@ export function Switch({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={`${label} — ${checked ? 'مفعّلة' : 'مقفولة'}`}
+      // The name stays the label. The state is `aria-checked`, which every
+      // screen reader already announces; folding it into the name made the
+      // switch impossible to find by its own label, and announced it twice.
+      aria-label={label}
       data-testid={testId}
       disabled={disabled}
       onClick={() => onChange(!checked)}

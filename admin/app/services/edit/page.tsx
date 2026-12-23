@@ -69,7 +69,13 @@ const schema = z.object({
   pricing_model: z.string().min(1),
   requires_tracking: z.boolean(),
   requires_approval: z.boolean(),
-  color_theme: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'صيغة HEX مثل var(--brand)'),
+  // The field starts on the brand token (`var(--brand)`) and the colour picker
+  // writes HEX. Both are valid values for the column, so both are valid here —
+  // the old pattern rejected the form's own default and refused to save a new
+  // service without ever saying why.
+  color_theme: z
+    .string()
+    .regex(/^(#[0-9A-Fa-f]{6}|var\(--[a-z-]+\))$/, 'لون بصيغة HEX مثل #1A6B49، أو رمز من اللوحة مثل var(--brand)'),
   sort_order: z.string().regex(/^\d{1,3}$/, 'رقم من ٠ إلى ٩٩٩'),
 });
 
