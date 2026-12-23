@@ -483,17 +483,32 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
             // the word, which is exactly what «تعديل الطبق» looked like. This
             // screen had its own four fields, so the component fix never reached
             // it.
-            AppTextField(
-              fieldKey: const ValueKey<String>('cook-dish-name'),
-              controller: _name,
-              label: context.l10n.t('cookDishName'),
-            ),
-            AppSpacing.h12,
-            AppTextField(
-              fieldKey: const ValueKey<String>('cook-dish-price'),
-              controller: _price,
-              label: context.l10n.t('cookDishPrice'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            // Name and price on one row: they are the two things the cook
+            // changes every day, and stacking them put the price below the fold
+            // of a short sheet. The name takes the wider share; the price only
+            // ever holds a few digits.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  flex: 3,
+                  child: AppTextField(
+                    fieldKey: const ValueKey<String>('cook-dish-name'),
+                    controller: _name,
+                    label: context.l10n.t('cookDishName'),
+                  ),
+                ),
+                AppSpacing.w12,
+                Expanded(
+                  flex: 2,
+                  child: AppTextField(
+                    fieldKey: const ValueKey<String>('cook-dish-price'),
+                    controller: _price,
+                    label: context.l10n.t('cookDishPrice'),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  ),
+                ),
+              ],
             ),
             AppSpacing.h12,
             AppTextField(
@@ -528,22 +543,25 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     );
   }
 
+  /// The photo is the control.
+  ///
+  /// It used to be a 72-point thumbnail beside a full-width «غيّر الصورة»
+  /// button, which makes the small square look like the picture and the wide bar
+  /// the only thing you can press. `KitchenPhotoTile` is that rule in one place:
+  /// the picture box itself opens the gallery, and the label rides on it. The key
+  /// `cook-dish-photo` stays on the tap target, so the tests that press it still
+  /// press the same thing.
   Widget _photo(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        KitchenImage(url: _photoUrl, height: 72, width: 72, radius: 12),
-        AppSpacing.w12,
-        Expanded(
-          child: OutlinedButton.icon(
-            key: const ValueKey<String>('cook-dish-photo'),
-            onPressed: _uploading ? null : _pickPhoto,
-            icon: const Icon(Icons.add_a_photo_rounded, size: 18),
-            label: Text(
-              context.l10n.t(_photoUrl == null ? 'cookDishPhotoAdd' : 'cookDishPhotoChange'),
-            ),
-          ),
-        ),
-      ],
+    final bool hasPhoto = _photoUrl?.trim().isNotEmpty ?? false;
+    return KitchenPhotoTile(
+      tileKey: const ValueKey<String>('cook-dish-photo'),
+      url: _photoUrl,
+      height: 132,
+      width: double.infinity,
+      radius: 16,
+      label: context.l10n.t(hasPhoto ? 'cookDishPhotoChange' : 'cookDishPhotoAdd'),
+      busy: _uploading,
+      onTap: _pickPhoto,
     );
   }
 

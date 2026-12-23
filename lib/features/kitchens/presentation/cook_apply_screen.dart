@@ -79,6 +79,11 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   String? _portraitUrl;
   bool _submitting = false;
 
+  /// A pick or upload is running. The tile shows the spinner and stops taking
+  /// taps, so a slow connection cannot queue the same photo three times.
+  bool _uploadingPhoto = false;
+  bool _uploadingPortrait = false;
+
   /// A pin moved and the geocoder is being asked what is there.
   bool _resolvingAddress = false;
 
@@ -187,6 +192,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   /// URL. A failed upload drops the photo and keeps the form usable — a woman on
   /// a weak connection must still be able to send the rest.
   Future<void> _pickPhoto() async {
+    setState(() => _uploadingPhoto = true);
     try {
       final XFile? picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -223,12 +229,15 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       if (mounted) setState(() => _photoUrls.add(url));
     } catch (_) {
       if (mounted) setState(() => _error = 'generic');
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
     }
   }
 
   /// The portrait picker: one photo, replacing whatever was there. Same bucket,
   /// same random name, so her face never carries her name into a URL either.
   Future<void> _pickPortrait() async {
+    setState(() => _uploadingPortrait = true);
     try {
       final XFile? picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -261,6 +270,8 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       if (mounted) setState(() => _portraitUrl = url);
     } catch (_) {
       if (mounted) setState(() => _error = 'generic');
+    } finally {
+      if (mounted) setState(() => _uploadingPortrait = false);
     }
   }
 
@@ -620,11 +631,12 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     children: <Widget>[
                       for (final String url in _photoUrls)
                         KitchenImage(url: url, height: 72, width: 72, radius: 12),
-                      ActionChip(
-                        key: const ValueKey<String>('cook-add-photo'),
-                        avatar: const Icon(Icons.add_a_photo_outlined, size: 18),
-                        label: Text(context.l10n.t('cookAddPhoto')),
-                        onPressed: _pickPhoto,
+                      // The empty box is the button, not a chip beside it.
+                      KitchenPhotoTile(
+                        tileKey: const ValueKey<String>('cook-add-photo'),
+                        label: context.l10n.t('cookAddPhoto'),
+                        busy: _uploadingPhoto,
+                        onTap: _pickPhoto,
                       ),
                     ],
                   ),
@@ -644,18 +656,20 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     runSpacing: AppSpacing.s8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
-                      if (_portraitUrl != null)
-                        KitchenImage(
-                          url: _portraitUrl,
-                          height: 72,
-                          width: 72,
-                          radius: 36,
-                        ),
-                      ActionChip(
-                        key: const ValueKey<String>('cook-add-portrait'),
-                        avatar: const Icon(Icons.person_outline_rounded, size: 18),
-                        label: Text(context.l10n.t('cookAddPortrait')),
-                        onPressed: _pickPortrait,
+                      // One target: the circle. It holds her photograph when
+                      // there is one and the empty slot when there is not, and
+                      // both open the picker.
+                      KitchenPhotoTile(
+                        tileKey: const ValueKey<String>('cook-add-portrait'),
+                        url: _portraitUrl,
+                        radius: 36,
+                        icon: Icons.person_outline_rounded,
+                        // No words inside a 72 circle: «ضيفي صورتك» wraps to two
+                        // lines and touches both edges. The section heading
+                        // above already says «صورتك».
+                        semanticsLabel: context.l10n.t('cookAddPortrait'),
+                        busy: _uploadingPortrait,
+                        onTap: _pickPortrait,
                       ),
                     ],
                   ),

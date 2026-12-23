@@ -49,6 +49,150 @@ String kitchenReadErrorCode(Object error, {bool oneKitchen = false}) {
 
 /// A kitchen photo with a branded placeholder: the live catalogue may not have
 /// a photograph yet, and a broken URL must never leave an empty grey box.
+/// The picture is the button.
+///
+/// The operator's rule for the whole app: where a picture can be chosen, the
+/// picture box itself opens the picker, and nothing sits beside it to press
+/// instead. A chip or a wide bar next to a thumbnail splits one job into two
+/// targets and makes the small square look like the picture while the bar looks
+/// like the control. Here there is one target and it is the picture.
+///
+/// Empty is still a box, not a hole: the muted fill and the outline are the
+/// same ones `AppTextField` uses, so an empty photo slot reads as something you
+/// fill in, and the label sits on the picture once there is one to sit on.
+class KitchenPhotoTile extends StatelessWidget {
+  const KitchenPhotoTile({
+    super.key,
+    this.url,
+    this.height = 72,
+    this.width = 72,
+    this.radius = 12,
+    this.icon = Icons.add_a_photo_rounded,
+    this.label,
+    this.semanticsLabel,
+    this.onTap,
+    this.busy = false,
+    this.tileKey,
+  });
+
+  final String? url;
+  final double height;
+  final double? width;
+  final double radius;
+  final IconData icon;
+
+  /// Drawn inside the empty box under the icon, and on a scrim over the picture
+  /// once there is one.
+  final String? label;
+
+  /// What a screen reader says. Defaults to [label]. A small circular slot has
+  /// no room for words inside it — the label there would wrap to two lines and
+  /// touch both edges — so the portrait passes this alone and lets the section
+  /// heading say what the circle is.
+  final String? semanticsLabel;
+  final VoidCallback? onTap;
+
+  /// A pick or an upload is running: the tile stops taking taps and shows the
+  /// spinner instead of the picture.
+  final bool busy;
+  final Key? tileKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasPhoto = url?.trim().isNotEmpty ?? false;
+    return Semantics(
+      button: true,
+      label: semanticsLabel ?? label,
+      child: InkWell(
+        key: tileKey,
+        onTap: busy ? null : onTap,
+        borderRadius: BorderRadius.circular(radius),
+        child: SizedBox(
+          height: height,
+          width: width,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              if (hasPhoto)
+                KitchenImage(url: url, height: height, width: width, radius: radius)
+              else
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(radius),
+                    border: Border.all(color: AppColors.inputBorder, width: 1.2),
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(icon, size: height * 0.28, color: AppColors.textSecondary),
+                        if (label != null && label!.trim().isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              label!,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              if (hasPhoto && label != null && label!.trim().isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.bottomStart,
+                  child: Container(
+                    margin: const EdgeInsets.all(AppSpacing.s8),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      // A scrim under the words: a white label on a white dish
+                      // photo is invisible, and this text sits on the picture.
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(Icons.photo_camera_rounded, size: 15, color: Colors.white),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            label!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption11(Colors.white)
+                                .copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (busy)
+                ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  child: const Center(
+                    child: SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class KitchenImage extends StatelessWidget {
   const KitchenImage({
     super.key,
