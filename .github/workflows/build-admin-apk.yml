@@ -5,7 +5,35 @@ on:
   workflow_dispatch:
 
 jobs:
+  gate:
+    name: wait for CI
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Refuse to publish a commit CI has not passed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          echo "waiting for CI on $SHA"
+          for attempt in $(seq 1 60); do
+            state=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/$REPO/actions/runs?head_sha=$SHA&per_page=50" \
+              | jq -r '[.workflow_runs[] | select(.name == "CI")] | sort_by(.created_at) | last | if . == null then "missing missing" else ((.status // "missing") + " " + (.conclusion // "-")) end')
+            echo "attempt $attempt: CI $state"
+            case "$state" in
+              "completed success") echo "CI is green on $SHA"; exit 0 ;;
+              "completed "*) echo "::error::CI finished without success on $SHA ($state); refusing to publish"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "::error::CI did not finish within 20 minutes; refusing to publish"
+          exit 1
   build:
+    needs: gate
     runs-on: ubuntu-latest
     permissions:
       contents: write
