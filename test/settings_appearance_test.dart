@@ -55,10 +55,13 @@ void main() {
     expect(AppearancePreference.themeId, 'olive');
     expect(ThemeRegistry.activeId, 'olive');
 
-    // Back to the owner's default.
-    await tester.tap(find.byKey(const ValueKey<String>('settings-theme-mocha')));
+    // Back to the owner's default — whatever the default is, not the id it
+    // used to be. Tapping a hard-coded id made this test assert the old brief.
+    await tester.tap(
+      find.byKey(ValueKey<String>('settings-theme-${ThemeRegistry.defaultId}')),
+    );
     await tester.pumpAndSettle();
-    expect(container.read(themeIdProvider), 'mocha');
+    expect(container.read(themeIdProvider), ThemeRegistry.defaultId);
     expect(ThemeRegistry.activeId, ThemeRegistry.defaultId);
   });
 
