@@ -44,6 +44,28 @@ final FutureProviderFamily<Kitchen?, String> kitchenProvider =
   (ref, String id) => ref.watch(kitchenRepositoryProvider).kitchenById(id),
 );
 
+/// The first few dishes of every kitchen on the storefront.
+///
+/// The list used to show a kitchen and nothing about its food, so a customer had
+/// to open each one to find out whether there was anything she wanted. This is a
+/// preview, not a menu: three dishes per kitchen, and a kitchen whose menu fails
+/// to load still draws its card.
+final FutureProvider<Map<String, List<KitchenDish>>> kitchenPreviewsProvider =
+    FutureProvider<Map<String, List<KitchenDish>>>((ref) async {
+  final List<Kitchen> kitchens = await ref.watch(kitchensProvider(null).future);
+  final KitchenRepository repo = ref.watch(kitchenRepositoryProvider);
+  final Map<String, List<KitchenDish>> previews = <String, List<KitchenDish>>{};
+  for (final Kitchen kitchen in kitchens.take(10)) {
+    try {
+      final List<KitchenDish> dishes = await repo.dishes(kitchen.id);
+      if (dishes.isNotEmpty) previews[kitchen.id] = dishes.take(3).toList(growable: false);
+    } catch (_) {
+      // A menu that will not load must not take the kitchen off the list.
+    }
+  }
+  return previews;
+});
+
 /// The kitchen's menu.
 final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
     FutureProvider.family<List<KitchenDish>, String>(

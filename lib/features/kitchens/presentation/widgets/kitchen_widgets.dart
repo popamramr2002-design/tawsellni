@@ -82,10 +82,20 @@ class KitchenImage extends StatelessWidget {
 /// One kitchen in the list: photo, name, area, the two facts that decide an
 /// order (minimum and delivery fee) and whether it is open.
 class KitchenCard extends StatelessWidget {
-  const KitchenCard({super.key, required this.kitchen, required this.onTap});
+  const KitchenCard({
+    super.key,
+    required this.kitchen,
+    required this.onTap,
+    this.dishes = const <KitchenDish>[],
+  });
 
   final Kitchen kitchen;
   final VoidCallback onTap;
+
+  /// Up to three dishes, shown inside the card so a customer can see the food
+  /// before tapping. Empty when the menu has not loaded yet, and the card draws
+  /// exactly as it did before.
+  final List<KitchenDish> dishes;
 
   @override
   Widget build(BuildContext context) {
@@ -173,6 +183,34 @@ class KitchenCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                // The food, before anyone taps. Three dishes, name and price,
+                // each one still opening the kitchen: the card is a preview, not
+                // a way to order from the list.
+                if (dishes.isNotEmpty) ...<Widget>[
+                  AppSpacing.h8,
+                  for (final KitchenDish dish in dishes)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              dish.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.body13(AppColors.textPrimary),
+                              key: ValueKey<String>('kitchen-dish-${dish.id}'),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s8),
+                          Text(
+                            kitchenMoney(dish.price),
+                            style: AppTextStyles.body13(AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ],
             ),
           ),

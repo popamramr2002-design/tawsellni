@@ -27,6 +27,9 @@ class KitchensHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<Kitchen>> async = ref.watch(kitchensProvider(null));
+    final Map<String, List<KitchenDish>> previews =
+        ref.watch(kitchenPreviewsProvider).valueOrNull ??
+            const <String, List<KitchenDish>>{};
 
     return ServiceScaffold(
       serviceId: 'kitchens',
@@ -80,6 +83,7 @@ class KitchensHomeScreen extends ConsumerWidget {
                     for (final Kitchen kitchen in kitchens) ...<Widget>[
                       KitchenCard(
                         kitchen: kitchen,
+                        dishes: previews[kitchen.id] ?? const <KitchenDish>[],
                         onTap: () => context.pushKitchen(kitchen.id),
                       ),
                       AppSpacing.h12,
