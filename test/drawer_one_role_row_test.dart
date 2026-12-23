@@ -1,0 +1,144 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
+import 'package:tawsellni/features/captain/presentation/captain_dashboard_screen.dart';
+import 'package:tawsellni/features/home/presentation/home_screen.dart';
+import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
+import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
+
+import 'support/captain_drawer_harness.dart';
+import 'support/navigation_harness.dart';
+
+/// The drawer itself after the role block became one row.
+///
+/// His complaint: «قسم الأدوار شكله وحش وفيه صفوف كتير»، and «إعدادات» appearing
+/// twice. What is asserted here is what he would check by opening the menu: one
+/// role row, her own work where she works, and one settings entry.
+void main() {
+  setUp(() {
+    DemoKitchenRepository.ownerStatus = const KitchenOwnerStatus(state: KitchenOwnerState.none);
+  });
+
+  /// Every row of [prefix] whose label is exactly [label].
+  Finder rowsLabelled(String label) => find.text(label);
+
+  testWidgets('settings appears exactly once in the customer drawer',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(navigationApp(
+      home: const HomeScreen(),
+      user: const AppUser(
+        id: 'rider-test',
+        phone: '201000000000',
+        name: 'راكب',
+        roleSelected: true,
+      ),
+    ));
+    await tester.pump();
+    await openDrawer(tester, 'home');
+
+    expect(rowsLabelled('الإعدادات'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('drawer-item-settings')), findsOneWidget);
+  });
+
+  testWidgets('settings appears exactly once in the captain drawer',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final ProviderContainer container = captainDrawerContainer();
+    await tester.pumpWidget(captainDrawerApp(const CaptainDashboardScreen(), container));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(rowsLabelled('الإعدادات'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-settings')), findsOneWidget);
+  });
+
+  testWidgets('the whole drawer fits at 360x800 without scrolling',
+      (WidgetTester tester) async {
+    // His size. With the role block down to one row the account group has to be
+    // reachable without a scroll: the row under the fold is the row he cannot
+    // see, which is the defect this change is meant to remove.
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final ProviderContainer container = captainDrawerContainer();
+    await tester.pumpWidget(captainDrawerApp(const CaptainDashboardScreen(), container));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await openCaptainDrawer(tester, 'dashboard');
+
+    final double footerTop =
+        tester.getTopLeft(find.byKey(const ValueKey<String>('drawer-item-language'))).dy;
+    for (final String id in <String>[
+      'dashboard',
+      'ride_requests',
+      'ship_requests',
+      'earnings',
+      'trips_history',
+      'notifications',
+      'settings',
+    ]) {
+      final Finder row = find.byKey(ValueKey<String>('captain-drawer-item-$id'));
+      expect(row, findsOneWidget, reason: id);
+      expect(tester.getBottomLeft(row).dy, lessThanOrEqualTo(footerTop), reason: id);
+    }
+  });
+
+  testWidgets('a cook sees her kitchen panel and the storefront; a customer sees ordering only',
+      (WidgetTester tester) async {
+    // A cook's own work and the customer's door, side by side, because a cook
+    // orders from other kitchens.
+    tester.view.physicalSize = const Size(360, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    DemoKitchenRepository.ownerStatus = const KitchenOwnerStatus(
+      state: KitchenOwnerState.approved,
+      kitchenId: 'kitchen-1',
+      kitchenName: 'مطبخ',
+    );
+
+    await tester.pumpWidget(navigationApp(
+      home: const HomeScreen(),
+      user: const AppUser(
+        id: 'cook-test',
+        phone: '201000000022',
+        name: 'هدى',
+        role: UserRole.cook,
+        roles: <UserRole>[UserRole.rider, UserRole.cook],
+        roleSelected: true,
+      ),
+    ));
+    await tester.pump();
+    await openDrawer(tester, 'home');
+    expect(find.byKey(const ValueKey<String>('drawer-item-cook-panel')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('drawer-item-kitchens')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    DemoKitchenRepository.ownerStatus = const KitchenOwnerStatus(state: KitchenOwnerState.none);
+    await tester.pumpWidget(navigationApp(
+      home: const HomeScreen(),
+      user: const AppUser(
+        id: 'rider-test',
+        phone: '201000000000',
+        name: 'راكب',
+        roleSelected: true,
+      ),
+    ));
+    await tester.pump();
+    await openDrawer(tester, 'home');
+    expect(find.byKey(const ValueKey<String>('drawer-item-cook-panel')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('drawer-item-kitchens')), findsOneWidget);
+  });
+}

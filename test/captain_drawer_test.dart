@@ -52,6 +52,15 @@ ProviderContainer captainWithKitchen(KitchenOwnerStatus status) {
   return captainDrawerContainer();
 }
 
+/// Opens the one role row: «تبديل الدور».
+///
+/// Every role fact the drawer used to show as its own row is in this sheet now,
+/// so a test that asks "can she reach her application" asks it here.
+Future<void> openRoleSheet(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-item-switch-role')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUp(() {
     DemoStore.instance.setActive(false);
@@ -232,16 +241,14 @@ void main() {
     await pumpCaptain(tester, container);
     await openCaptainDrawer(tester, 'dashboard');
 
-    // His live complaint: a captain who owns a kitchen could not reach her panel
-    // from the drawer at all.
-    expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')),
-      findsOneWidget,
-    );
-    expect(find.text(testL10n.t('cookPanelEntry')), findsOneWidget);
-    expect(find.text(testL10n.t('becomeCook')), findsNothing);
+    // Her complaint: a captain who owns a kitchen could not reach her panel
+    // from the drawer. The drawer no longer lists roles; her panel is the
+    // cook role she holds, so it is in the sheet as a role she can act as.
+    await openRoleSheet(tester);
+    expect(find.byKey(const ValueKey<String>('role-sheet-switch-cook')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')));
+    await tester.tap(find.byKey(const ValueKey<String>('role-sheet-switch-cook')));
     await tester.pumpAndSettle();
     expect(find.text('marker-cook'), findsOneWidget);
     await disposeCaptain(tester);
@@ -254,13 +261,11 @@ void main() {
     );
     await pumpCaptain(tester, container);
     await openCaptainDrawer(tester, 'dashboard');
+    await openRoleSheet(tester);
 
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
-    expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')));
+    expect(find.byKey(const ValueKey<String>('role-sheet-switch-cook')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')));
     await tester.pumpAndSettle();
     expect(find.text('marker-cook-apply'), findsOneWidget);
     await disposeCaptain(tester);
@@ -269,24 +274,26 @@ void main() {
   testWidgets('a cook waiting for approval keeps a way back to her application',
       (WidgetTester tester) async {
     // A pending application is not work (the panel is not hers yet) and not an
-    // invitation (she has already applied). The row says what is happening and
-    // opens the storefront, which draws her state.
+    // invitation (she has already applied). It says what is happening and opens
+    // the storefront, which draws her state. It is the one row that had to
+    // survive the move into the sheet, so it is proven here.
     final ProviderContainer container = captainWithKitchen(
       const KitchenOwnerStatus(state: KitchenOwnerState.pending),
     );
     await pumpCaptain(tester, container);
     await openCaptainDrawer(tester, 'dashboard');
+    await openRoleSheet(tester);
 
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-switch-cook')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')), findsNothing);
     expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-pending')),
+      find.byKey(const ValueKey<String>('role-sheet-application-cook-application-pending')),
       findsOneWidget,
     );
     expect(find.text(testL10n.t('kitchenOwnerPendingTitle')), findsOneWidget);
 
     await tester.tap(
-      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-pending')),
+      find.byKey(const ValueKey<String>('role-sheet-application-cook-application-pending')),
     );
     await tester.pumpAndSettle();
     expect(find.text('marker-kitchens'), findsOneWidget);
@@ -300,10 +307,11 @@ void main() {
     );
     await pumpCaptain(tester, container);
     await openCaptainDrawer(tester, 'dashboard');
+    await openRoleSheet(tester);
 
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-switch-cook')), findsNothing);
     expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-approved')),
+      find.byKey(const ValueKey<String>('role-sheet-application-cook-application-approved')),
       findsOneWidget,
     );
     expect(find.text(testL10n.t('kitchenApprovedUnlinkedTitle')), findsOneWidget);
@@ -317,11 +325,12 @@ void main() {
     );
     await pumpCaptain(tester, container);
     await openCaptainDrawer(tester, 'dashboard');
+    await openRoleSheet(tester);
 
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-switch-cook')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')), findsNothing);
     expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-rejected')),
+      find.byKey(const ValueKey<String>('role-sheet-application-cook-application-rejected')),
       findsOneWidget,
     );
     expect(find.text(testL10n.t('kitchenOwnerRejectedTitle')), findsOneWidget);
@@ -332,15 +341,16 @@ void main() {
       (WidgetTester tester) async {
     // `unknown` is a read that failed or has not happened. Turning it into
     // "no kitchen" is how a real owner is invited to open the kitchen she has,
-    // so the drawer shows neither row until the answer is known.
+    // so the sheet shows neither row until the answer is known.
     final ProviderContainer container = captainDrawerContainer(
       kitchenRepository: _BrokenKitchens(),
     );
     await pumpCaptain(tester, container);
     await openCaptainDrawer(tester, 'dashboard');
+    await openRoleSheet(tester);
 
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-switch-cook')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')), findsNothing);
     await disposeCaptain(tester);
   });
 
@@ -352,8 +362,10 @@ void main() {
     await pumpCaptain(tester, without);
     await openCaptainDrawer(tester, 'dashboard');
     expect(find.byKey(const ValueKey<String>('captain-drawer-item-school_trips')), findsNothing);
+    // The invitation is in the sheet; the work row above is not.
+    await openRoleSheet(tester);
     expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-become-school-driver')),
+      find.byKey(const ValueKey<String>('role-sheet-add-become-school-driver')),
       findsOneWidget,
     );
     expect(find.text(testL10n.t('becomeSchoolDriver')), findsOneWidget);
@@ -368,9 +380,12 @@ void main() {
     );
     await pumpCaptain(tester, withSchool);
     await openCaptainDrawer(tester, 'dashboard');
+    // His own switch, on his own menu: a captain who drives a line keeps the
+    // row in his trips group instead of an invitation in the sheet.
     expect(find.byKey(const ValueKey<String>('captain-drawer-item-school_trips')), findsOneWidget);
+    await openRoleSheet(tester);
     expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-become-school-driver')),
+      find.byKey(const ValueKey<String>('role-sheet-add-become-school-driver')),
       findsNothing,
     );
     await disposeCaptain(tester);
@@ -388,17 +403,18 @@ void main() {
     expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-captain')), findsNothing);
     expect(find.byKey(const ValueKey<String>('captain-drawer-item-ride_requests')), findsOneWidget);
 
-    // The delivery-agent role is not held, so it is an invitation and not a
-    // work row: one row for the role, never both.
-    expect(find.byKey(const ValueKey<String>('captain-drawer-item-delivery-agent')), findsNothing);
+    // The delivery-agent role is not held, so it is an invitation under
+    // «أضف دور» and not a switch: one row for the role, never both.
+    await openRoleSheet(tester);
+    expect(find.byKey(const ValueKey<String>('role-sheet-switch-deliveryAgent')), findsNothing);
     expect(
-      find.byKey(const ValueKey<String>('captain-drawer-item-become-delivery-agent')),
+      find.byKey(const ValueKey<String>('role-sheet-add-become-delivery-agent')),
       findsOneWidget,
     );
     await disposeCaptain(tester);
   });
 
-  testWidgets('the role rows are whole above the footer at rest at 360x800',
+  testWidgets('the role row is whole above the footer at rest at 360x800',
       (WidgetTester tester) async {
     // The size he holds the phone at. The role rows were the last children of
     // the scrolling list, so at rest the bottom one was cut in half by the
@@ -423,12 +439,10 @@ void main() {
 
     final double footerTop =
         tester.getTopLeft(find.byKey(const ValueKey<String>('drawer-item-language'))).dy;
+    // One row now: the whole role block. Everything it used to list is in the
+    // sheet behind it.
     for (final String id in <String>[
-      'switch-to-rider',
-      'cook-panel',
-      'become-delivery-agent',
-      'become-school-driver',
-      'role-activation',
+      'switch-role',
     ]) {
       final Finder row = find.byKey(ValueKey<String>('captain-drawer-item-$id'));
       expect(row, findsOneWidget, reason: id);

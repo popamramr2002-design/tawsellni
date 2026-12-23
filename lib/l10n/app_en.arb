@@ -1644,5 +1644,37 @@
   "becomeCook": "Become a cook",
   "@becomeCook": {
     "description": "Invitation to open a kitchen. The kitchen copy elsewhere is feminine on purpose; this invitation is neutral so any reader can act on it."
+  },
+  "drawerSwitchRole": "Switch role",
+  "@drawerSwitchRole": {
+    "description": "The one role row in the drawer. Opens the sheet that lists the roles the account holds and the roles it does not."
+  },
+  "drawerCurrentRole": "Current role",
+  "@drawerCurrentRole": {
+    "description": "Heading over the role the app is acting as right now, in the role sheet."
+  },
+  "drawerYourRoles": "Your roles",
+  "@drawerYourRoles": {
+    "description": "Heading over the other roles the account holds, in the role sheet."
+  },
+  "drawerYourRequests": "Your requests",
+  "@drawerYourRequests": {
+    "description": "Heading over a role the user has applied for and does not hold yet (kitchen pending or rejected), in the role sheet."
+  },
+  "drawerAddRole": "Add a role",
+  "@drawerAddRole": {
+    "description": "Heading over the roles the account does not hold, in the role sheet."
+  },
+  "drawerRoleSwitched": "You are now {role}",
+  "@drawerRoleSwitched": {
+    "description": "Snack after a successful role switch. {role} is the role label."
+  },
+  "roleDocumentsSubtitle": "Every role's documents and their state",
+  "@roleDocumentsSubtitle": {
+    "description": "Subtitle of the documents row in the role sheet: every role's documents and where each one stands."
+  },
+  "accountServices": "Account services",
+  "@accountServices": {
+    "description": "Heading over the account shortcuts on the profile page (wallet, addresses, payment methods, support). It used to say «الإعدادات», which named a screen that the drawer already opens; the entry now exists once, in the drawer."
   }
 }
