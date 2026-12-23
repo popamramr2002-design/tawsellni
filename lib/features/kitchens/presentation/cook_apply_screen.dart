@@ -9,12 +9,14 @@ import 'package:uuid/uuid.dart';
 import '../../../core/config/environment.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/network/supabase_providers.dart';
+import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/map_canvas.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
@@ -42,11 +44,34 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _area = TextEditingController();
   final TextEditingController _cooks = TextEditingController();
+  final TextEditingController _street = TextEditingController();
+
+  /// The pin she dropped. Both null until she taps the map; the draft refuses to
+  /// send without them, because a kitchen with no point can never be dispatched.
+  GeoPoint? _pin;
 
   final List<String> _photoUrls = <String>[];
   bool _submitting = false;
+
+  /// True when everything the server requires is present, including the pin.
+  bool get _ready => _draft.firstProblem == null;
+
+  KitchenApplicationDraft get _draft => KitchenApplicationDraft(
+        fullName: _name.text,
+        phone: _phone.text,
+        area: _area.text,
+        cooks: _cooks.text,
+        photoUrls: _photoUrls,
+        streetAddress: _street.text,
+        lat: _pin?.lat,
+        lng: _pin?.lng,
+      );
   bool _sent = false;
   String? _error;
+
+  /// Which field the error belongs to, so the sentence sits under the field she
+  /// has to fix rather than at the bottom of the form.
+  String? _errorField;
 
   @override
   void dispose() {
@@ -54,6 +79,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     _phone.dispose();
     _area.dispose();
     _cooks.dispose();
+    _street.dispose();
     super.dispose();
   }
 
@@ -106,11 +132,17 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       phone: _phone.text,
       area: _area.text,
       cooks: _cooks.text,
+      streetAddress: _street.text,
+      lat: _pin?.lat,
+      lng: _pin?.lng,
       photoUrls: _photoUrls,
     );
     final String? problem = draft.firstProblem;
     if (problem != null) {
-      setState(() => _error = problem);
+      setState(() {
+        _error = problem;
+        _errorField = KitchenApplicationDraft.fieldFor(problem);
+      });
       return;
     }
     setState(() {
@@ -129,6 +161,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
         setState(() {
           _submitting = false;
           _error = error.code;
+          _errorField = KitchenApplicationDraft.fieldFor(error.code);
         });
       }
     } catch (_) {
@@ -207,6 +240,66 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                   ),
                   AppSpacing.h12,
                   AppTextField(
+                    controller: _street,
+                    label: context.l10n.t('cookAddressLabel'),
+                    hint: context.l10n.t('cookAddressHint'),
+                    fieldKey: const ValueKey<String>('cook-street'),
+                    textInputAction: TextInputAction.next,
+                  ),
+                  if (_errorField == 'address') ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      kitchenErrorText(context, _error),
+                      key: const ValueKey<String>('cook-address-error'),
+                      style: AppTextStyles.caption11(AppColors.danger),
+                    ),
+                  ],
+                  AppSpacing.h16,
+                  Text(
+                    context.l10n.t('cookLocationLabel'),
+                    style: AppTextStyles.h4(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h4,
+                  Text(
+                    context.l10n.t('cookLocationHint'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                  AppSpacing.h8,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.s12),
+                    child: MapCanvas(
+                      key: const ValueKey<String>('cook-pin-map'),
+                      pickup: _pin,
+                      height: 200,
+                      zoom: 14,
+                      onTap: (GeoPoint point) => setState(() {
+                        _pin = point;
+                        if (_errorField == 'location') _error = null;
+                      }),
+                    ),
+                  ),
+                  if (_pin != null) ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      context.l10n.t('cookLocationChosen', <String, Object?>{
+                        'lat': _pin!.lat.toStringAsFixed(5),
+                        'lng': _pin!.lng.toStringAsFixed(5),
+                      }),
+                      key: const ValueKey<String>('cook-pin-chosen'),
+                      textDirection: TextDirection.ltr,
+                      style: AppTextStyles.caption11(AppColors.success),
+                    ),
+                  ],
+                  if (_errorField == 'location') ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      kitchenErrorText(context, _error),
+                      key: const ValueKey<String>('cook-location-error'),
+                      style: AppTextStyles.caption11(AppColors.danger),
+                    ),
+                  ],
+                  AppSpacing.h16,
+                  AppTextField(
                     controller: _cooks,
                     label: context.l10n.t('cookCooksLabel'),
                     hint: context.l10n.t('cookCooksHint'),
@@ -238,7 +331,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     context.l10n.t('cookPhotoHint'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
-                  if (_error != null) ...<Widget>[
+                  if (_error != null && _errorField == null) ...<Widget>[
                     AppSpacing.h12,
                     Text(
                       kitchenErrorText(context, _error),
@@ -247,14 +340,26 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     ),
                   ],
                   AppSpacing.h24,
+                  // The server refuses without an address and a pin; the button
+                  // agrees with it instead of letting her fill the form, tap, and
+                  // be told no. `_ready` is the same check the draft runs.
                   PrimaryButton(
                     key: const ValueKey<String>('cook-submit'),
                     label: _submitting
                         ? context.l10n.t('cookSubmitting')
                         : context.l10n.t('cookSubmit'),
                     loading: _submitting,
-                    onPressed: _submitting ? null : _submit,
+                    onPressed: _submitting || !_ready ? null : _submit,
                   ),
+                  if (!_ready) ...<Widget>[
+                    AppSpacing.h8,
+                    Text(
+                      context.l10n.t('cookFormIncomplete'),
+                      key: const ValueKey<String>('cook-form-incomplete'),
+                      style: AppTextStyles.caption11(AppColors.textSecondary),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                   AppSpacing.h32,
                 ],
               ),

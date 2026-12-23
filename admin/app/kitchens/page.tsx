@@ -126,12 +126,22 @@ export default function KitchensPage() {
     // The address and the pin come from the application row, not from here.
     // The override parameters exist for a correction, and an approval is not
     // the place to invent one.
+    if (!approveFor?.street_address || approveFor?.lat == null || approveFor?.lng == null) {
+      setMessage({
+        tone: 'error',
+        text: 'الطلب مش فيه عنوان أو مكان على الخريطة. عدّليه من صفحة الطلب قبل الموافقة.',
+      });
+      return;
+    }
     const { data, error } = await sb.rpc('approve_kitchen_application', {
       p_application_id: approveFor.id,
       p_name: form.name.trim(),
       p_commission_pct: Number(form.commission || 0),
       p_delivery_fee: Number(form.delivery || 15),
+      p_street_address: null,
       p_description: form.description.trim() || null,
+      p_lat: null,
+      p_lng: null,
     });
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر القبول: ${error.message}` });

@@ -1406,5 +1406,45 @@
   "cookChannelPolling": "مش متصل لحظيًا — بنحدّث الطلبات كل ٢٥ ثانية",
   "@cookChannelPolling": {
     "description": "The cook orders screen: whether the list is live or polling."
+  },
+  "cookAddressLabel": "عنوان البيت",
+  "@cookAddressLabel": {
+    "description": "The cook application address and pin."
+  },
+  "cookAddressHint": "الشارع ورقم العمارة — مش هيظهر للعميل، بيوصل الكابتن بس",
+  "@cookAddressHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationLabel": "مكان المطبخ على الخريطة",
+  "@cookLocationLabel": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationHint": "دوسي على الخريطة عند مكانك بالظبط",
+  "@cookLocationHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationChosen": "تم تحديد المكان: {lat} , {lng}",
+  "@cookLocationChosen": {
+    "description": "The cook application address and pin."
+  },
+  "kitchenError_missing_location": "حدّدي مكان المطبخ على الخريطة.",
+  "@kitchenError_missing_location": {
+    "description": "The cook application address and pin."
+  },
+  "kitchenError_invalid_location": "المكان اللي اتحدد مش في مصر. جرّبي تاني.",
+  "@kitchenError_invalid_location": {
+    "description": "The cook application address and pin."
+  },
+  "kitchenAdminMissingPickup": "الطلب مش فيه عنوان أو مكان على الخريطة. عدّليه قبل الموافقة.",
+  "@kitchenAdminMissingPickup": {
+    "description": "The cook application address and pin."
+  },
+  "cookAddressPrivate": "العنوان والمكان بيتشالوا من الشاشة اللي العميل بيشوفها — الكابتن بس هو اللي بيوصله.",
+  "@cookAddressPrivate": {
+    "description": "The cook application address and pin."
+  },
+  "cookFormIncomplete": "كمّلي العنوان والمكان على الخريطة عشان تقدري تبعتي الطلب.",
+  "@cookFormIncomplete": {
+    "description": "Shown under a disabled submit button on the cook form."
   }
 }

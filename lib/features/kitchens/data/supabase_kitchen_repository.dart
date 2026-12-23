@@ -55,6 +55,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
     'not_dispatchable',
     'already_dispatched',
     'missing_pickup_point',
+    'missing_location',
+    'invalid_location',
     'missing_service_type',
   };
 
@@ -152,6 +154,10 @@ class SupabaseKitchenRepository implements KitchenRepository {
           'p_cooks': draft.cooks.trim(),
           'p_photo_urls': draft.photoUrls,
           'p_city': draft.city.trim().isEmpty ? null : draft.city.trim(),
+          'p_street_address':
+              draft.streetAddress.trim().isEmpty ? null : draft.streetAddress.trim(),
+          'p_lat': draft.lat,
+          'p_lng': draft.lng,
         },
       );
       final Map<String, dynamic> row = result is List && result.isNotEmpty

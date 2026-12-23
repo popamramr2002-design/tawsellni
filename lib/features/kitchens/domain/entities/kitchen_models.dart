@@ -431,6 +431,9 @@ class KitchenApplicationDraft {
     required this.cooks,
     this.photoUrls = const <String>[],
     this.city = '',
+    this.streetAddress = '',
+    this.lat,
+    this.lng,
   });
 
   final String fullName;
@@ -440,15 +443,44 @@ class KitchenApplicationDraft {
   final List<String> photoUrls;
   final String city;
 
+  /// Her street and her pin. Private: the customer sees the area and never
+  /// these, and the operator reads them to send a captain to the right door.
+  /// The kitchen cannot be dispatched without them, which is why they are
+  /// required here and again at approval.
+  final String streetAddress;
+  final double? lat;
+  final double? lng;
+
+  bool get hasPin => lat != null && lng != null;
+
   /// The first thing that is missing or wrong, as an error code the screen
   /// turns into a sentence. `null` means the form is ready to send.
+  ///
+  /// Same codes the database returns, so a client-side refusal and a server-side
+  /// one read the same to her.
   String? get firstProblem {
     if (fullName.trim().length < 2) return 'missing_name';
     if (phone.replaceAll(RegExp('[^0-9]'), '').length < 10) return 'invalid_phone';
     if (area.trim().length < 2) return 'missing_area';
+    if (streetAddress.trim().length < 5) return 'missing_address';
+    if ((lat == null) != (lng == null)) return 'missing_location';
+    if (!hasPin) return 'missing_location';
+    if (lat! < 22 || lat! > 32 || lng! < 24 || lng! > 37) return 'invalid_location';
     if (cooks.trim().length < 2) return 'missing_cooks';
     return null;
   }
+
+  /// Which field a code belongs to, so the form can put the sentence next to the
+  /// thing she has to fix instead of at the bottom.
+  static String? fieldFor(String? code) => switch (code) {
+        'missing_name' => 'name',
+        'invalid_phone' => 'phone',
+        'missing_area' => 'area',
+        'missing_address' => 'address',
+        'missing_location' || 'invalid_location' => 'location',
+        'missing_cooks' => 'cooks',
+        _ => null,
+      };
 }
 
 /// One dish as she edits it: the same row a customer reads, plus the id it has

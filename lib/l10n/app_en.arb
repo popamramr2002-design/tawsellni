@@ -1406,5 +1406,45 @@
   "cookChannelPolling": "Not live — orders refresh every 25 seconds",
   "@cookChannelPolling": {
     "description": "The cook orders screen: whether the list is live or polling."
+  },
+  "cookAddressLabel": "Home address",
+  "@cookAddressLabel": {
+    "description": "The cook application address and pin."
+  },
+  "cookAddressHint": "Street and building number — the customer never sees it, the captain does",
+  "@cookAddressHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationLabel": "Your kitchen on the map",
+  "@cookLocationLabel": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationHint": "Tap the map at your exact spot",
+  "@cookLocationHint": {
+    "description": "The cook application address and pin."
+  },
+  "cookLocationChosen": "Location set: {lat} , {lng}",
+  "@cookLocationChosen": {
+    "description": "The cook application address and pin."
+  },
+  "kitchenError_missing_location": "Drop a pin for your kitchen on the map.",
+  "@kitchenError_missing_location": {
+    "description": "The cook application address and pin."
+  },
+  "kitchenError_invalid_location": "That location is not in Egypt. Try again.",
+  "@kitchenError_invalid_location": {
+    "description": "The cook application address and pin."
+  },
+  "kitchenAdminMissingPickup": "This application has no address or no pin. Correct it before approving.",
+  "@kitchenAdminMissingPickup": {
+    "description": "The cook application address and pin."
+  },
+  "cookAddressPrivate": "Your address and pin are never on the customer's screen — only the captain gets them.",
+  "@cookAddressPrivate": {
+    "description": "The cook application address and pin."
+  },
+  "cookFormIncomplete": "Add your address and drop a pin before sending.",
+  "@cookFormIncomplete": {
+    "description": "Shown under a disabled submit button on the cook form."
   }
 }

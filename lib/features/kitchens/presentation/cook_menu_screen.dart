@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,6 +39,23 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.t('cookMenuTitle'))),
+      bottomNavigationBar: NavigationBar(
+        key: const ValueKey<String>('cook-nav-menu'),
+        selectedIndex: 1,
+        onDestinationSelected: (int index) {
+          if (index == 0) context.pop();
+        },
+        destinations: <NavigationDestination>[
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long_rounded),
+            label: context.l10n.t('cookOrdersTitle'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.restaurant_menu_rounded),
+            label: context.l10n.t('cookMenuTitle'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: kitchens.when(
           loading: () => const LoadingSkeleton(itemCount: 4, height: 72),

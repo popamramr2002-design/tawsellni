@@ -61,6 +61,26 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
           ),
         ],
       ),
+      // Her menu is one tap away and visible from the first screen, because she
+      // is the one who decides what she sells. The admin panel is review and
+      // delete; this is where a dish is added.
+      bottomNavigationBar: NavigationBar(
+        key: const ValueKey<String>('cook-nav'),
+        selectedIndex: 0,
+        onDestinationSelected: (int index) {
+          if (index == 1) context.push(AppRoutes.cookMenu);
+        },
+        destinations: <NavigationDestination>[
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long_rounded),
+            label: context.l10n.t('cookOrdersTitle'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.restaurant_menu_rounded),
+            label: context.l10n.t('cookMenuTitle'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: kitchens.when(
           loading: () => const LoadingSkeleton(itemCount: 3, height: 104),
