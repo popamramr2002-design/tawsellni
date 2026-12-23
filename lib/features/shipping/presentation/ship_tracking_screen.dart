@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/image_compressor.dart' as compressor;
 
@@ -229,7 +230,7 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
       context,
       title: 'إلغاء الشحنة',
       message: 'هل تريد إلغاء الشحنة؟ قد تُحتسب رسوم إلغاء بعد استلام الناقل.',
-      confirmLabel: 'نعم، ألغِ',
+      confirmLabel: context.l10n.t('rideCancelYes'),
       destructive: true,
     );
     if (!ok || !mounted) return;

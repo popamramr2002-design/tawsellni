@@ -235,7 +235,7 @@ void main() {
       );
       expect(
         draft(date: today.subtract(const Duration(days: 8))).validate(today),
-        contains('٧ أيام'),
+        contains('7 أيام'),
       );
     });
 

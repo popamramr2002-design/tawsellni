@@ -144,7 +144,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('ship-cancel')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('نعم، ألغِ'));
+    await tester.tap(find.text('نعم، الإلغاء'));
     await tester.pumpAndSettle();
 
     expect(repository.shipmentById(intraShipmentId)?.status, ShipmentStatus.cancelled);

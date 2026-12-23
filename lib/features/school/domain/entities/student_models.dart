@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/format/numbers.dart';
 import '../../../../core/utils/json_utils.dart';
 import 'school_models.dart';
 
@@ -438,12 +439,15 @@ class AbsenceDraft {
   final bool notifySchool;
   final bool notifyMatron;
 
-  /// The app accepts today and the previous seven days, no future dates.
+  /// The window the app accepts: today and the [maxDaysBack] days before it.
+  static const int maxDaysBack = 7;
+
+  /// The app accepts today and the previous [maxDaysBack] days, no future dates.
   String? validate(DateTime today) {
     final DateTime day = dateOnly(date);
     if (day.isAfter(dateOnly(today))) return 'لا يمكن تسجيل غياب بتاريخ قادم.';
-    if (dateOnly(today).difference(day).inDays > 7) {
-      return 'يمكن تسجيل الغياب حتى ٧ أيام للخلف.';
+    if (dateOnly(today).difference(day).inDays > maxDaysBack) {
+      return 'يمكن تسجيل الغياب حتى ${Numbers.number(maxDaysBack)} أيام للخلف.';
     }
     if (reason == AbsenceReason.other && notes.trim().isEmpty) {
       return 'اكتب سبب الغياب.';
