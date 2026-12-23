@@ -15,7 +15,7 @@ class AppCard extends StatelessWidget {
     this.color,
     this.borderColor,
     this.radius = AppRadius.lgAll,
-    this.shadow = AppShadow.md,
+    this.shadow = AppShadow.sm,
     this.semanticLabel,
     this.margin,
   });
