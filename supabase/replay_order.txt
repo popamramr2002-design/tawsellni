@@ -150,6 +150,12 @@
 20270139_kitchen_cook_portrait.sql
 20270140_kitchen_portrait_application.sql
 
+# moved: this file sat at supabase/20270157_kitchen_change_requests.sql, one
+# level up, where this replay cannot see it — so a fresh database came up
+# without kitchen_change_requests and nothing in CI could say so. The file is
+# unedited; the move is the whole change.
+20270157_kitchen_change_requests.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
