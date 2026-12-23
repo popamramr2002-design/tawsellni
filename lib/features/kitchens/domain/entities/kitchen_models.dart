@@ -15,6 +15,7 @@ class Kitchen {
     this.city = '',
     this.description = '',
     this.coverUrl,
+    this.cookPortraitUrl,
     this.photoUrls = const <String>[],
     this.isOpen = true,
     this.minOrder = 0,
@@ -33,6 +34,12 @@ class Kitchen {
   final String city;
   final String description;
   final String? coverUrl;
+
+  /// Her own photograph. The kitchen page shows it where the cover sits: a woman
+  /// cooking for her neighbours is the reason anyone orders, and a dish photo
+  /// cannot carry that. Null means she has not sent one, and the page falls back
+  /// to the cover rather than showing a hole.
+  final String? cookPortraitUrl;
   final List<String> photoUrls;
   final bool isOpen;
   final double minOrder;
@@ -60,6 +67,7 @@ class Kitchen {
         city: city,
         description: description,
         coverUrl: coverUrl,
+        cookPortraitUrl: cookPortraitUrl,
         photoUrls: photoUrls,
         isOpen: isOpen ?? this.isOpen,
         minOrder: minOrder,
@@ -77,6 +85,7 @@ class Kitchen {
         city: Json.str(map['city']),
         description: Json.str(map['description']),
         coverUrl: Json.strOrNull(map['cover_url']),
+        cookPortraitUrl: Json.strOrNull(map['cook_portrait_url']),
         photoUrls: Json.strings(map['photo_urls']),
         isOpen: Json.boolean(map['is_open'], true),
         minOrder: Json.dbl(map['min_order']),

@@ -193,7 +193,13 @@ class _Header extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        KitchenImage(url: kitchen.coverUrl, height: 180),
+        // Her face, not a plate: the portrait takes the cover's place when she
+        // has one, and the cover is the fallback rather than a hole.
+        KitchenImage(
+          url: kitchen.cookPortraitUrl ?? kitchen.coverUrl,
+          height: 180,
+          key: const ValueKey<String>('kitchen-portrait'),
+        ),
         AppSpacing.h12,
         Text(
           kitchen.name,

@@ -22,7 +22,7 @@ class SupabaseKitchenRepository implements KitchenRepository {
   final String? userId;
 
   static const String _cardColumns =
-      'id, name, area, city, description, cover_url, photo_urls, is_open, '
+      'id, name, area, city, description, cover_url, cook_portrait_url, photo_urls, is_open, '
       'min_order, delivery_fee, service_fee, prep_minutes, sort_order, created_at';
   static const String _dishColumns =
       'id, kitchen_id, name, description, section, price, photo_url, available, sort_order';
