@@ -33,6 +33,11 @@ type Application = {
   status: 'pending' | 'approved' | 'rejected';
   admin_note: string | null;
   created_at: string;
+  // Read from the application, not typed in the dialog: the address and the
+  // pin are what she gave us when she applied, and approval copies them.
+  street_address: string | null;
+  lat: number | null;
+  lng: number | null;
 };
 
 type Kitchen = {
@@ -74,7 +79,9 @@ export default function KitchensPage() {
     const [apps, kitchens, pickups] = await Promise.all([
       sb
         .from('kitchen_applications')
-        .select('id, full_name, phone, area, city, cooks, photo_urls, status, admin_note, created_at')
+        .select(
+          'id, full_name, phone, area, city, cooks, photo_urls, status, admin_note, created_at, street_address, lat, lng',
+        )
         .order('created_at', { ascending: false })
         .limit(200),
       sb
@@ -116,23 +123,15 @@ export default function KitchensPage() {
   const approve = async () => {
     const sb = getSupabase();
     if (!sb || !approveFor) return;
-    const point = parseLatLng(form.point);
-    if (form.point.trim() && !point) {
-      setMessage({
-        tone: 'error',
-        text: 'مش قادرين نقرا اللينك. الصق لينك جوجل ماب فيه الأرقام، أو اكتب 31.32,30.12. اللينك المختصر (maps.app.goo.gl) مفيهوش إحداثيات.',
-      });
-      return;
-    }
+    // The address and the pin come from the application row, not from here.
+    // The override parameters exist for a correction, and an approval is not
+    // the place to invent one.
     const { data, error } = await sb.rpc('approve_kitchen_application', {
       p_application_id: approveFor.id,
       p_name: form.name.trim(),
       p_commission_pct: Number(form.commission || 0),
       p_delivery_fee: Number(form.delivery || 15),
-      p_street_address: form.address.trim() || null,
       p_description: form.description.trim() || null,
-      p_lat: point?.lat ?? null,
-      p_lng: point?.lng ?? null,
     });
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر القبول: ${error.message}` });
@@ -140,7 +139,15 @@ export default function KitchensPage() {
     }
     const result = (data ?? {}) as { error?: string; kitchen_id?: string };
     if (result.error) {
-      setMessage({ tone: 'error', text: `تعذّر القبول: ${result.error}` });
+      // This one has a cause the operator can fix, so it gets its own sentence
+      // instead of "approval failed" followed by a code.
+      setMessage({
+        tone: 'error',
+        text:
+          result.error === 'missing_pickup_point'
+            ? 'محتاجة عنوان ودبوس على الخريطة قبل الموافقة — اطلب منها العنوان وحدد النقطة، وبعدها اقبل الطلب.'
+            : `تعذّر القبول: ${result.error}`,
+      });
       return;
     }
     setApproveFor(null);
@@ -507,14 +514,11 @@ export default function KitchensPage() {
             onChange={(e) => setForm({ ...form, delivery: e.target.value })}
           />
         </Field>
-        <Field
-          label="عنوان المطبخ (لك انت والسواق بس)"
-          hint="بيتحفظ في جدول مقفول — العميل مش بيشوفه ولا بيقدر يقراه"
-        >
+        <Field label="عنوان المطبخ (من الطلب)" hint="بيتحفظ في جدول مقفول — العميل مش بيشوفه ولا بيقدر يقراه">
           <input
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-            placeholder="مثال: 12 شارع الملك فيصل، الدور 3"
+            value={approveFor?.street_address ?? 'مفيش عنوان في الطلب'}
+            readOnly
+            style={{ opacity: 0.85 }}
           />
         </Field>
         <Field
@@ -529,23 +533,20 @@ export default function KitchensPage() {
         </Field>
 
         <Field
-          label="نقطة المطبخ (لينك جوجل ماب أو إحداثيات)"
-          hint="من غيرها الكابتن مش هيعرف يوصل، ومش هينفع نبعت طلب توصيل"
-          error={form.point.trim() && !parseLatLng(form.point) ? 'مش قادرين نقرا اللينك' : undefined}
+          label="نقطة المطبخ (من الطلب)"
+          hint="الدبوس اللي حطته وقت التقديم. من غيره الموافقة هتُرفض، لأن الكابتن مش هيعرف يوصل."
         >
           <input
             dir="ltr"
-            value={form.point}
-            placeholder="https://maps.google.com/...@31.3215,30.1234,15z  أو  31.3215,30.1234"
-            onChange={(e) => setForm({ ...form, point: e.target.value })}
+            readOnly
+            style={{ opacity: 0.85 }}
+            value={
+              approveFor?.lat != null && approveFor?.lng != null
+                ? `${approveFor!.lat!.toFixed(5)}, ${approveFor!.lng!.toFixed(5)}`
+                : 'مفيش دبوس في الطلب'
+            }
           />
         </Field>
-        {parseLatLng(form.point) ? (
-          <p style={{ color: 'var(--ok, #1f6b4e)', fontSize: 12 }}>
-            النقطة: {parseLatLng(form.point)!.lat.toFixed(5)} ,{' '}
-            {parseLatLng(form.point)!.lng.toFixed(5)}
-          </p>
-        ) : null}
 
         {approveFor ? (
           <div style={{ marginTop: 4 }}>
