@@ -129,6 +129,26 @@ class DesignRules {
   static const double iconLarge = 24;
   static const double iconHero = 44;
 
+  // ---- the quiet action ----
+
+  /// The quiet inline action: «تعديل», «عرض الكل», «إلغاء».
+  ///
+  /// The app has 85 `TextButton`s and no token behind any of them, which is why
+  /// "quiet" looks different on six screens - one is grey, one is the brand
+  /// colour, one is underlined, one is 40px tall and one is 28. This is the one
+  /// they all migrate to: brand-coloured text, no fill at rest, a soft brand
+  /// wash when pressed, and the same height as a small control so it lines up
+  /// with a chip in the same row.
+  static ButtonStyle get quietAction => TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        disabledForegroundColor: AppColors.textSecondary.withValues(alpha: disabledOpacity),
+        minimumSize: const Size(0, controlHeightSmall),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+        textStyle: AppTextStyles.h4(AppColors.primary),
+        shape: RoundedRectangleBorder(borderRadius: pillRadius),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
+
   // ---- type, by role ----
 
   /// A screen's title, in the page bar.

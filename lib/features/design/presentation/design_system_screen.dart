@@ -224,6 +224,31 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
                 onPressed: () {},
               ),
               AppSpacing.h12,
+              Text('الإجراء الهادئ: 85 TextButton بلا token وراءها، وهذا هو واحدها',
+                  style: DesignRules.captionStyle),
+              AppSpacing.h8,
+              Wrap(
+                spacing: AppSpacing.s8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  TextButton(
+                    style: DesignRules.quietAction,
+                    onPressed: () {},
+                    child: const Text('تعديل'),
+                  ),
+                  TextButton(
+                    style: DesignRules.quietAction,
+                    onPressed: null,
+                    child: const Text('معطّل'),
+                  ),
+                  TextButton(
+                    style: DesignRules.quietAction,
+                    onPressed: () {},
+                    child: const Text('عرض الكل'),
+                  ),
+                ],
+              ),
+              AppSpacing.h12,
               Text('صف إجراءات: يتكدّس بدل أن يقصّ', style: DesignRules.captionStyle),
               AppSpacing.h8,
               ActionPillRow(
