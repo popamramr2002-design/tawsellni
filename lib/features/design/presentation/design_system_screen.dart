@@ -422,6 +422,25 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
             ],
           ),
           _Section(
+            title: 'نهاية القائمة',
+            note: 'زر لا رابط · صف تحميل بشكل الصف الذي يحل مكانه · '
+                'ونص النهاية لا يظهر أثناء التحميل',
+            children: <Widget>[
+              const LoadingSkeleton(itemCount: 1, height: 56),
+              AppSpacing.h12,
+              AppButton(
+                label: 'تحميل المزيد',
+                icon: Icons.expand_more_rounded,
+                tone: AppButtonTone.neutral,
+                onPressed: () {},
+              ),
+              AppSpacing.h12,
+              Center(
+                child: Text('لا يوجد المزيد', style: DesignRules.captionStyle),
+              ),
+            ],
+          ),
+          _Section(
             title: 'نسخة البناء',
             note: 'لم تعد على شاشة العميل: كانت مفيدة وقت مطاردة أي نسخة تعمل، '
                 'وهي الآن مجرد نص في وجهه',

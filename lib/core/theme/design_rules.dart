@@ -166,6 +166,28 @@ class DesignRules {
   /// nearby, and it is the only location fact a card may carry.
   static bool get cardLocationIsAreaOnly => true;
 
+  // ---- the end of a list ----
+
+  /// The load-more control is [AppButton] with the `neutral` tone - a real
+  /// button at the end of the list, not a text link and not a hand-built
+  /// `TextButton`. A link at the end of a list reads as a footnote, and a list
+  /// that ends in a footnote is one people stop scrolling.
+  static bool get loadMoreIsButton => true;
+
+  /// While more is loading, the row that says so is `LoadingSkeleton` with one
+  /// row - never a spinner. A spinner changes height when it resolves, and the
+  /// whole list jumps under the reader's thumb. The placeholder holds the shape
+  /// of the thing that replaces it, which is the same rule as the skeleton
+  /// heights themselves.
+  static int get loadingMoreRows => 1;
+
+  /// The end-of-list line appears only when a page has arrived and nothing is
+  /// still loading. An «لا يوجد المزيد» under a skeleton is a lie, and it is the
+  /// mistake this pattern invites: the empty state and the end state are two
+  /// different things and a loading list is neither.
+  static bool showEndOfList({required bool isLoading, required int itemCount}) =>
+      !isLoading && itemCount > 0;
+
   // ---- the quiet action ----
 
   /// The quiet inline action: «تعديل», «عرض الكل», «إلغاء».
