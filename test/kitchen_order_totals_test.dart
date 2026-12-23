@@ -55,7 +55,9 @@ void main() {
         ),
       ),
     );
-    await tester.pump(const Duration(milliseconds: 300));
+    // The order arrives through a stream, so the first frames are the loading
+    // skeleton. Settle before reading the rows.
+    await tester.pumpAndSettle();
 
     double printed(String key) {
       final Finder finder = find.byKey(ValueKey<String>(key));
