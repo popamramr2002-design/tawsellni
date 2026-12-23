@@ -68,6 +68,15 @@
     }
     @keyframes splash-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 
+    #splash-late { margin-top: 18px; text-align: center; max-width: 260px; }
+    #splash-late[hidden] { display: none; }
+    #splash-late p { margin: 0 0 10px; font-size: 14px; color: #56504A; }
+    #splash-late button {
+      padding: 9px 22px; border: 0; border-radius: 999px;
+      background: #6B4A32; color: #FFFFFF; font-size: 14px; font-family: inherit;
+    }
+    #splash-late button:disabled { opacity: .6; }
+
     #a2hs-hint {
       position: fixed; z-index: 2;
       right: 12px; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px));
@@ -93,6 +102,11 @@
     <img src="icons/Icon-192.png" alt="">
     <div id="splash-name">عمهم</div>
     <div id="splash-bar"><span></span></div>
+    <!-- Revealed only when nothing has painted after eight seconds. -->
+    <div id="splash-late" hidden>
+      <p>التحميل بياخد وقت أطول من المعتاد.</p>
+      <button id="splash-retry" type="button">جرّب تاني</button>
+    </div>
   </div>
 
   <!-- First-visit hint only: hidden when the app is already installed, and
@@ -136,22 +150,47 @@
         }, 400);
       }
 
-      // Flutter fires this once the first frame is on screen. The canvas poll
-      // is a fallback for the case where the event is missed.
+      // Flutter fires this once the first frame is on screen.
       //
-      // There is deliberately no time limit. An earlier version gave up after
-      // fifteen seconds and removed the splash anyway, which turned every slow
-      // boot into a blank cream page: the shell painted, the app had not, and
-      // the only thing on screen was the page background. A splash that waits
-      // too long is a slow app; a splash that leaves early is a broken one.
+      // There is deliberately no time limit on the splash itself. An earlier
+      // version gave up after fifteen seconds and removed the splash anyway,
+      // which turned every slow boot into a blank cream page: the shell
+      // painted, the app had not, and the only thing on screen was the page
+      // background. A splash that waits too long reads as a slow app; a splash
+      // that leaves early reads as a broken one.
+      //
+      // There is also no canvas poll. It was written as a fallback for a missed
+      // event, and on this Flutter version `flutter-view` holds no canvas at
+      // all, so it could never fire. A fallback that cannot fire is worse than
+      // none: the next person reads it as cover.
       window.addEventListener('flutter-first-frame', hideSplash);
-      var timer = setInterval(function () {
-        var canvas = document.querySelector('flutter-view canvas');
-        if (canvas && canvas.width > 0 && canvas.height > 0) {
-          clearInterval(timer);
-          hideSplash();
-        }
-      }, 250);
+
+      // The real net: if nothing has painted after eight seconds, say so and
+      // give a way out. A bundle that 404s, a parse error or a device that
+      // gives up would otherwise leave the splash up forever, with no way to
+      // tell "slow" from "dead" and nothing to tap.
+      var lateTimer = setTimeout(function () {
+        var late = document.getElementById('splash-late');
+        if (late) late.hidden = false;
+      }, 8000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(lateTimer);
+      });
+
+      var retry = document.getElementById('splash-retry');
+      if (retry) {
+        retry.addEventListener('click', function () {
+          retry.disabled = true;
+          // Pull the page and the bundle past the HTTP cache before reloading:
+          // a plain reload can serve the same broken copy from disk.
+          Promise.all([
+            fetch(window.location.href, { cache: 'reload' }).catch(function () {}),
+            fetch('main.dart.js', { cache: 'reload' }).catch(function () {})
+          ]).then(function () {
+            window.location.reload();
+          });
+        });
+      }
 
       // Add-to-home-screen hint: phones only, only when not already installed,
       // and only once per browser.
