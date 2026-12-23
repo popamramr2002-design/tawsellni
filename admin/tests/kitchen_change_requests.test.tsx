@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import KitchenChangeRequestsPage, { diffOf, waitedFor } from '@/app/kitchens/requests/page';
+import KitchenChangeRequestsPage from '@/app/kitchens/requests/page';
+import { diffOf, waitedFor } from '@/lib/kitchen-change';
 import { createSupabaseMock, type QueryRecord } from './mock-supabase';
 import { flush, renderPage, useSupabaseMock } from './harness';
 

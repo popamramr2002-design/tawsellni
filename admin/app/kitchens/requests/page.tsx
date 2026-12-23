@@ -13,6 +13,13 @@ import {
 } from '@/components/kit';
 import { useToast } from '@/components/toast';
 import { dateTime, number } from '@/lib/format';
+import {
+  diffOf,
+  waitedFor,
+  type ChangeRequest,
+  type KitchenRow,
+  type PickupRow,
+} from '@/lib/kitchen-change';
 import { getSupabase } from '@/lib/supabase';
 import { useAsync } from '@/lib/use-async';
 
@@ -28,30 +35,6 @@ import { useAsync } from '@/lib/use-async';
  * how the one real change gets missed.
  */
 
-type ChangeRequest = {
-  id: string;
-  kitchen_id: string;
-  submitted_by: string;
-  payload: Record<string, unknown>;
-  status: string;
-  created_at: string;
-};
-
-type KitchenRow = {
-  id: string;
-  name: string | null;
-  description: string | null;
-  area: string | null;
-  city: string | null;
-  cover_url: string | null;
-  cook_portrait_url: string | null;
-  cook_name: string | null;
-  min_order: number | null;
-  prep_minutes: number | null;
-  photo_urls: string[] | null;
-};
-
-type PickupRow = { kitchen_id: string; street_address: string | null; lat: number | null; lng: number | null };
 type Person = { id: string; name: string | null; phone: string | null };
 
 type QueueItem = {
@@ -62,25 +45,8 @@ type QueueItem = {
   changes: Change[];
 };
 
-type Change = { key: string; label: string; from: unknown; to: unknown };
 
 /** The allow-list, in the order a cook thinks of her store. */
-const FIELD_LABELS: Record<string, string> = {
-  name: 'اسم المطبخ',
-  cook_name: 'اسمك',
-  description: 'الوصف',
-  area: 'المنطقة',
-  city: 'المدينة',
-  min_order: 'أقل طلب',
-  prep_minutes: 'وقت التجهيز',
-  street_address: 'عنوان الاستلام',
-  lat: 'خط العرض',
-  lng: 'خط الطول',
-  cover_url: 'صورة الغلاف',
-  photo_urls: 'صور الأكل',
-  cook_portrait_url: 'صورتك',
-};
-
 const IMAGE_KEYS = new Set(['cover_url', 'cook_portrait_url', 'photo_urls']);
 
 /** Every refusal the functions can return, in the words the operator reads. */
@@ -101,56 +67,6 @@ const rpcMessage = (error: unknown): string => {
   if (code) return `الخادم رفض الطلب (${code}).`;
   return 'تعذّر تنفيذ الطلب. جرّب تاني.';
 };
-
-const same = (left: unknown, right: unknown): boolean => {
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return JSON.stringify(left ?? []) === JSON.stringify(right ?? []);
-  }
-  if (typeof left === 'number' || typeof right === 'number') {
-    return Number(left ?? NaN) === Number(right ?? NaN);
-  }
-  const a = typeof left === 'string' ? left.trim() : left;
-  const b = typeof right === 'string' ? right.trim() : right;
-  return (a ?? null) === (b ?? null);
-};
-
-const currentValue = (key: string, kitchen: KitchenRow | null, pickup: PickupRow | null): unknown => {
-  if (key === 'street_address') return pickup?.street_address ?? null;
-  if (key === 'lat') return pickup?.lat ?? null;
-  if (key === 'lng') return pickup?.lng ?? null;
-  if (!kitchen) return null;
-  return (kitchen as unknown as Record<string, unknown>)[key] ?? null;
-};
-
-/** Only what the request changes, so the one real edit is not lost in noise. */
-export function diffOf(request: ChangeRequest, kitchen: KitchenRow | null, pickup: PickupRow | null): Change[] {
-  return Object.keys(FIELD_LABELS)
-    .filter((key) => Object.prototype.hasOwnProperty.call(request.payload, key))
-    .map((key) => ({
-      key,
-      label: FIELD_LABELS[key],
-      from: currentValue(key, kitchen, pickup),
-      to: request.payload[key],
-    }))
-    .filter((change) => !same(change.from, change.to));
-}
-
-/** «من ٣ دقايق» — how long it has waited, in words rather than a timestamp. */
-export function waitedFor(createdAt: string, now: number = Date.now()): string {
-  const minutes = Math.max(0, Math.floor((now - new Date(createdAt).getTime()) / 60000));
-  if (minutes < 1) return 'حالًا';
-  if (minutes === 1) return 'من دقيقة';
-  if (minutes === 2) return 'من دقيقتين';
-  if (minutes < 60) return `من ${number(minutes)} دقايق`;
-  const hours = Math.floor(minutes / 60);
-  if (hours === 1) return 'من ساعة';
-  if (hours === 2) return 'من ساعتين';
-  if (hours < 24) return `من ${number(hours)} ساعات`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return 'من يوم';
-  if (days === 2) return 'من يومين';
-  return `من ${number(days)} أيام`;
-}
 
 const showValue = (key: string, value: unknown): string => {
   if (value == null || value === '') return '— فاضي —';
