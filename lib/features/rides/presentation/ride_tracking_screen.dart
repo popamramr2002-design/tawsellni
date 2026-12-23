@@ -750,17 +750,31 @@ class _SosButton extends StatelessWidget {
         onLongPressEnd: (_) => onReleased(),
         onLongPressCancel: onReleased,
         child: Container(
-          width: 60,
-          height: 60,
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
             color: sent ? AppColors.success : AppColors.danger,
             shape: BoxShape.circle,
             boxShadow: AppShadow.md,
           ),
-          child: Icon(
-            sent ? Icons.check_rounded : Icons.sos_rounded,
-            color: Colors.white,
-            size: 26,
+          // The Material `sos_rounded` glyph draws the letters small enough
+          // that at shipping size they read as the digits 505. A safety
+          // control has to be unmistakable at a glance, so the letters are
+          // drawn as text at a size a frightened person can read.
+          child: Center(
+            child: sent
+                ? const Icon(Icons.check_rounded, color: Colors.white, size: 30)
+                : Text(
+                    context.l10n.t('rideSosButtonLabel'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                      height: 1,
+                    ),
+                  ),
           ),
         ),
       ),
