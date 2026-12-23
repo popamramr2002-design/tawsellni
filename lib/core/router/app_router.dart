@@ -122,7 +122,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           location == AppRoutes.diagnostics ||
           // The cook's form is the one screen a stranger may open: it is sent
           // on WhatsApp to a woman who is not a rider and has no account.
-          location == AppRoutes.kitchensApply;
+          location == AppRoutes.kitchensApply ||
+          // The storefront is browsable before an account exists. A food
+          // marketplace that shows a login wall before it shows food loses
+          // people at the door, and `kitchen_cards` already answers anon with
+          // the full row. The wall stays where an account actually buys
+          // something: the cart and the checkout below it are not public.
+          location == AppRoutes.kitchens;
 
       // Session restored and signed out: leave the splash for the login screen,
       // unless the rider chose "continue as guest".
@@ -170,7 +176,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // but a signed-in rider tapping «افتحي مطبخك» must stay on it. Sending
       // every public location to the landing screen bounced her back to the
       // home screen with no message, which reads as a dead button.
-      if ((isPublic && location != AppRoutes.kitchensApply) || onSplash) {
+      if ((isPublic &&
+              location != AppRoutes.kitchensApply &&
+              // A signed-in customer who opens the storefront stays on it: the
+              // same dead-button shape the apply screen had.
+              location != AppRoutes.kitchens) ||
+          onSplash) {
         // The `use_new_shells` flag decides whether landing opens the original
         // home or the matching four-tab shell branch.
         return FeatureFlags.landingLocation(captain: user.isCaptain);
