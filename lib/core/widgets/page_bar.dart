@@ -23,7 +23,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showHome;
   final String fallbackLocation;
 
-  void _back(BuildContext context) {
+  Future<void> _back(BuildContext context) async {
     // Same reason as ServiceScaffold: a test can pump this bar with no router
     // above it, and the go_router extensions assert one exists.
     final GoRouter? router = GoRouter.maybeOf(context);
@@ -35,8 +35,9 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
       }
       return;
     }
-    if (!Navigator.of(context).maybePop()) {
-      Navigator.of(context).pop();
+    final NavigatorState navigator = Navigator.of(context);
+    if (!await navigator.maybePop()) {
+      navigator.pop();
     }
   }
 
