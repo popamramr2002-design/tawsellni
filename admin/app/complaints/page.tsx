@@ -164,10 +164,10 @@ export default function ComplaintsPage() {
                     <td data-label="التاريخ" style={{ fontSize: 'var(--fs-xs)' }}>{date(row.created_at)}</td>
                     <td data-label="">
                       <div className="row">
-                        <button className="success small" onClick={() => void update(row, 'resolved')}>
+                        <button className="btn btn-sm" onClick={() => void update(row, 'resolved')}>
                           حل
                         </button>
-                        <button className="danger small" onClick={() => void update(row, 'rejected')}>
+                        <button className="btn btn-sm btn-danger-ghost" onClick={() => void update(row, 'rejected')}>
                           رفض
                         </button>
                       </div>

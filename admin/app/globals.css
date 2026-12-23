@@ -2821,6 +2821,10 @@ summary {
   overflow-y: auto;
 }
 
+.modal-body .card {
+  box-shadow: none;
+}
+
 .modal-foot {
   display: flex;
   flex-wrap: wrap;
@@ -3374,6 +3378,11 @@ summary {
 }
 
 /* A number, a plate, a phone: printed left-to-right inside an RTL line. */
+.doc-row-sep {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
 .doc-row-meta .num,
 .num {
   direction: ltr;
