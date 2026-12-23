@@ -38,6 +38,17 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       title: Text(title),
+      // The same treatment ServiceScaffold draws, so a pushed screen and a
+      // drawer screen share one header instead of two.
+      backgroundColor: AppColors.surface,
+      foregroundColor: AppColors.textPrimary,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(1),
+        child: Divider(height: 1, thickness: 1, color: AppColors.border),
+      ),
       leading: IconButton(
         tooltip: 'رجوع',
         onPressed: () => _back(context),

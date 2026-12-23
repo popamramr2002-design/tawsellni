@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -21,8 +22,6 @@ class ServiceScaffold extends StatelessWidget {
     this.screenKey,
     this.backgroundColor,
     this.showAppBar = true,
-    this.appBarColor,
-    this.appBarForeground,
     this.bottomBar,
     this.bottomSheet,
     this.floatingActionButton,
@@ -40,8 +39,6 @@ class ServiceScaffold extends StatelessWidget {
   final Key? screenKey;
   final Color? backgroundColor;
   final bool showAppBar;
-  final Color? appBarColor;
-  final Color? appBarForeground;
   final Widget? bottomBar;
   final Widget? bottomSheet;
   final Widget? floatingActionButton;
@@ -59,21 +56,43 @@ class ServiceScaffold extends StatelessWidget {
       appBar: showAppBar
           ? AppBar(
               title: Text(title),
-              backgroundColor: appBarColor ?? AppColors.surface,
-              foregroundColor: appBarForeground ?? AppColors.textPrimary,
+              // One header treatment for the whole app: the bar is the raised
+              // surface, the page is the ground, and a hairline separates them.
+              // Screens used to pass their own colours here, which is how the
+              // same app grew a white bar, a cream bar and a dark green one.
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.textPrimary,
               elevation: 0,
+              scrolledUnderElevation: 0,
+              surfaceTintColor: Colors.transparent,
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(height: 1, thickness: 1, color: AppColors.border),
+              ),
               actions: actions,
-              // `Scaffold.of` needs a context below the Scaffold, so the button
-              // is built through a Builder instead of using `context` directly.
+              // A pushed screen gets a way back; a screen the drawer opened is
+              // a root and keeps the drawer button. `Scaffold.of` needs a
+              // context below the Scaffold, so the leading is built through a
+              // Builder instead of using `context` directly.
               leading: Builder(
-                builder: (BuildContext inner) => IconButton(
-                  key: ValueKey<String>(
-                    isCaptain ? 'captain-drawer-btn-$serviceId' : 'drawer-btn-$serviceId',
-                  ),
-                  tooltip: title,
-                  icon: const Icon(Icons.menu_rounded),
-                  onPressed: () => Scaffold.of(inner).openDrawer(),
-                ),
+                builder: (BuildContext inner) {
+                  if (inner.canPop()) {
+                    return IconButton(
+                      key: ValueKey<String>('back-$serviceId'),
+                      tooltip: 'رجوع',
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      onPressed: () => context.pop(),
+                    );
+                  }
+                  return IconButton(
+                    key: ValueKey<String>(
+                      isCaptain ? 'captain-drawer-btn-$serviceId' : 'drawer-btn-$serviceId',
+                    ),
+                    tooltip: title,
+                    icon: const Icon(Icons.menu_rounded),
+                    onPressed: () => Scaffold.of(inner).openDrawer(),
+                  );
+                },
               ),
             )
           : null,

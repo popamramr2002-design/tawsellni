@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/sign_in_required.dart';
 import '../domain/entities/support_models.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
@@ -61,14 +62,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     // and the page reads as broken.
     if (ref.watch(signedOutProvider)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('الشكاوي والدعم')),
+        appBar: const AppPageBar(title: 'الشكاوي والدعم'),
         body: SignInRequired(title: context.l10n.t('signInRequiredTitle')),
       );
     }
     final AsyncValue<List<Complaint>> complaints = ref.watch(complaintsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('الشكاوي والدعم')),
+      appBar: const AppPageBar(title: 'الشكاوي والدعم'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
         children: <Widget>[

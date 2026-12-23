@@ -30,8 +30,6 @@ class DeliveriesScreen extends ConsumerWidget {
     return ServiceScaffold(
       serviceId: 'orders',
       title: context.l10n.t('drawer_orders'),
-      appBarColor: AppColors.primary,
-      appBarForeground: Colors.white,
       body: Column(
         children: <Widget>[
           Expanded(
