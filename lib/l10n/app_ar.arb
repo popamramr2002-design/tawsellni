@@ -611,11 +611,11 @@
   "@captain_earnings_today": {
     "description": "earnings period"
   },
-  "captain_earnings_week": "٧ أيام",
+  "captain_earnings_week": "{n} أيام",
   "@captain_earnings_week": {
     "description": "earnings period"
   },
-  "captain_earnings_month": "٣٠ يوم",
+  "captain_earnings_month": "{n} يوم",
   "@captain_earnings_month": {
     "description": "earnings period"
   },
@@ -736,7 +736,6 @@
   "rideDetails": "تفاصيل الرحلة",
   "picker_title": "اختر الموقع",
   "picker_search_hint": "ابحث عن شارع أو مكان…",
-  "picker_search_help": "اكتب ٣ أحرف على الأقل — ستظهر الاقتراحات تلقائياً",
   "picker_no_results": "لا نتائج — حرّك الخريطة لتحديد المكان بالدبوس",
   "picker_pin_hint": "حرّك الخريطة لوضع الدبوس على موقعك بدقة",
   "picker_pin_ready": "الموقع المحدد",
@@ -1143,7 +1142,7 @@
   "@kitchenRatingEmpty": {
     "description": "Shown when a kitchen has no ratings yet."
   },
-  "kitchenRatingSummary": "{avg} من ٥ · {ratings} تقييم",
+  "kitchenRatingSummary": "{avg} من {scale} · {ratings} تقييم",
   "@kitchenRatingSummary": {
     "description": "The public rating line: average and count.",
     "placeholders": {
@@ -1555,7 +1554,7 @@
   "@cookChannelLive": {
     "description": "The cook orders screen: whether the list is live or polling."
   },
-  "cookChannelPolling": "مش متصل لحظيًا — بنحدّث الطلبات كل ٢٥ ثانية",
+  "cookChannelPolling": "مش متصل لحظيًا — بنحدّث الطلبات كل {n} ثانية",
   "@cookChannelPolling": {
     "description": "The cook orders screen: whether the list is live or polling."
   },
@@ -1579,7 +1578,7 @@
   "@cookLocationSearchLabel": {
     "description": "The cook application address and pin."
   },
-  "cookLocationSearchHint": "اكتبي ٣ حروف على الأقل — الاقتراحات هتظهر لوحدها",
+  "cookLocationSearchHint": "اكتبي {n} حروف على الأقل — الاقتراحات هتظهر لوحدها",
   "@cookLocationSearchHint": {
     "description": "The cook application address and pin."
   },

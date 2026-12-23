@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/format/numbers.dart';
 import '../../../../core/di/app_providers.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/l10n/locale_controller.dart';
@@ -207,11 +208,18 @@ class _CaptainEarningsScreenState extends ConsumerState<CaptainEarningsScreen> {
     );
   }
 
-  String _periodLabel(AppLocalizations l10n, CaptainPeriod period) => switch (period) {
-        CaptainPeriod.today => l10n.t('captain_earnings_today'),
-        CaptainPeriod.week => l10n.t('captain_earnings_week'),
-        CaptainPeriod.month => l10n.t('captain_earnings_month'),
-      };
+  String _periodLabel(AppLocalizations l10n, CaptainPeriod period) {
+    // The count is formatted, not typed into the sentence: a digit in the ARB
+    // never follows the reader's numeral setting.
+    final String count = Numbers.number(period.days);
+    return switch (period) {
+      CaptainPeriod.today => l10n.t('captain_earnings_today'),
+      CaptainPeriod.week =>
+        l10n.t('captain_earnings_week', <String, Object?>{'n': count}),
+      CaptainPeriod.month =>
+        l10n.t('captain_earnings_month', <String, Object?>{'n': count}),
+    };
+  }
 }
 
 class _Metric extends StatelessWidget {

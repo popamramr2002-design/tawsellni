@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/format/numbers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -503,7 +505,8 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                   AppTextField(
                     controller: _search,
                     label: context.l10n.t('cookLocationSearchLabel'),
-                    hint: context.l10n.t('cookLocationSearchHint'),
+                    hint: context.l10n.t('cookLocationSearchHint',
+                        <String, Object?>{'n': Numbers.number(3)}),
                     fieldKey: const ValueKey<String>('cook-location-search'),
                     textInputAction: TextInputAction.search,
                     prefixIcon: Icons.search_rounded,

@@ -411,6 +411,9 @@ class _RatingRow extends ConsumerWidget {
             // grouping and would cast this String and throw.
             'avg': Numbers.number(value.avgStars!, decimals: 1),
             'ratings': Numbers.number(value.count),
+            // The scale is a number too: typed by hand it stayed Latin while
+            // `avg` followed the reader's numeral setting.
+            'scale': Numbers.number(5),
           }),
           style: AppTextStyles.body13(),
         ),

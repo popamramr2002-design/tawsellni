@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/numbers.dart';
+
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -224,7 +226,13 @@ class _ChannelLine extends ConsumerWidget {
           AppSpacing.w4,
           Expanded(
             child: Text(
-              context.l10n.t(live ? 'cookChannelLive' : 'cookChannelPolling'),
+              live
+                  ? context.l10n.t('cookChannelLive')
+                  : context.l10n.t('cookChannelPolling', <String, Object?>{
+                      'n': Numbers.number(
+                        CookOrdersChannelController.pollInterval.inSeconds,
+                      ),
+                    }),
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
           ),

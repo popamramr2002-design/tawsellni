@@ -611,11 +611,11 @@
   "@captain_earnings_today": {
     "description": "earnings period"
   },
-  "captain_earnings_week": "7 days",
+  "captain_earnings_week": "{n} days",
   "@captain_earnings_week": {
     "description": "earnings period"
   },
-  "captain_earnings_month": "30 days",
+  "captain_earnings_month": "{n} days",
   "@captain_earnings_month": {
     "description": "earnings period"
   },
@@ -736,7 +736,6 @@
   "rideDetails": "Ride details",
   "picker_title": "Choose a location",
   "picker_search_hint": "Search a street or place…",
-  "picker_search_help": "Type at least 3 letters — suggestions appear automatically",
   "picker_no_results": "No results — pan the map to place the pin",
   "picker_pin_hint": "Pan the map to place the pin precisely",
   "picker_pin_ready": "Selected location",
@@ -1134,7 +1133,7 @@
   "@kitchenRatingEmpty": {
     "description": "Shown when a kitchen has no ratings yet."
   },
-  "kitchenRatingSummary": "{avg} of 5 · {ratings} ratings",
+  "kitchenRatingSummary": "{avg} of {scale} · {ratings} ratings",
   "@kitchenRatingSummary": {
     "description": "The public rating line: average and count.",
     "placeholders": {
@@ -1546,7 +1545,7 @@
   "@cookChannelLive": {
     "description": "The cook orders screen: whether the list is live or polling."
   },
-  "cookChannelPolling": "Not live — orders refresh every 25 seconds",
+  "cookChannelPolling": "Not live — orders refresh every {n} seconds",
   "@cookChannelPolling": {
     "description": "The cook orders screen: whether the list is live or polling."
   },
@@ -1570,7 +1569,7 @@
   "@cookLocationSearchLabel": {
     "description": "The cook application address and pin."
   },
-  "cookLocationSearchHint": "Three letters is enough — suggestions appear on their own",
+  "cookLocationSearchHint": "{n} letters is enough — suggestions appear on their own",
   "@cookLocationSearchHint": {
     "description": "The cook application address and pin."
   },
