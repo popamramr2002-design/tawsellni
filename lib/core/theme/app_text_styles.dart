@@ -54,6 +54,7 @@ class AppTextStyles {
   static const double sizeH3 = 16;
   static const double sizeH4 = 13;
   static const double sizeBody = 13;
+  static const double sizeLabel = 14;
   static const double sizeCaption = 12;
 
   /// The smallest size the app is allowed to paint. Arabic below this loses its
@@ -155,6 +156,57 @@ class AppTextStyles {
         weight: labelWeight,
         height: 1.35,
         color: color ?? AppColors.textTitle,
+      );
+
+  /// 14 / 500 — a menu row's name: a drawer row, a sheet row.
+  ///
+  /// It was the missing step. Rows were being drawn with Material's
+  /// `labelLarge` plus a `fontWeight:` at the call site, which is the pattern
+  /// `test/typography_gate_test.dart` exists to stop: a screen that needs a
+  /// weight has no name to ask the scale for. 14 is a row's size — bigger than
+  /// body at 13, well under a card title at 16 — so it belongs here.
+  static TextStyle label14([Color? color]) => _base(
+        size: sizeLabel,
+        weight: bodyWeight,
+        // 1.6, not 1.35: at 14 the Arabic ascenders and the descenders of «ي»
+        // and «ر» reach past a 1.35 line box, and a `maxLines: 1` row clips
+        // them flat. He saw it in the drawer: «تبديل الدور» sheared across its
+        // whole width.
+        height: 1.6,
+        color: color ?? AppColors.textBody,
+      );
+
+  /// 14 / 600 — the same row when it is the one in force.
+  ///
+  /// 600 and not 700: a selected row must not outrank the sheet's own title at
+  /// 16 / 700, which is the only thing above it on the screen.
+  static TextStyle label14Strong([Color? color]) => _base(
+        size: sizeLabel,
+        weight: labelWeight,
+        height: 1.6,
+        color: color ?? AppColors.textTitle,
+      );
+
+  /// 12 / 400 / roomy — the second line of a two-line row.
+  ///
+  /// A row's subtitle sits under a 14 name and carries Arabic with descenders
+  /// («كابتن» alone ends in a bowl that a 1.45 line box cuts). The extra air is
+  /// the difference between a caption and a caption that looks broken, and a
+  /// two-line row is the only place it is needed — which is why it is its own
+  /// style instead of a taller `caption11` everywhere.
+  static TextStyle caption11Row([Color? color]) => _base(
+        size: sizeCaption,
+        weight: noteWeight,
+        height: 1.7,
+        color: color ?? AppColors.textSecondary,
+      );
+
+  /// 12 / 600 / roomy — the same line, when it has to hold a heading's weight.
+  static TextStyle caption11RowStrong([Color? color]) => _base(
+        size: sizeCaption,
+        weight: labelWeight,
+        height: 1.7,
+        color: color ?? AppColors.textSecondary,
       );
 
   /// 12 / 600 — a caption that has to hold its own on a picture or a chip.
