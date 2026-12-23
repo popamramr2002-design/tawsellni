@@ -116,7 +116,9 @@ class ThemeTokens {
       : Color.lerp(background, Colors.black, 0.03)!;
 
   /// Chevrons and other "barely there" marks.
-  Color get textTertiary => Color.lerp(muted, surface, 0.45)!;
+  // 0.45 toward the surface put it at 3.2-3.7:1 in dark mode, under the 4.5:1
+  // floor for body text. 0.2 keeps the step below muted and clears the floor.
+  Color get textTertiary => Color.lerp(muted, surface, 0.2)!;
 
   /// The tint the card shadow is painted with. Shadows are invisible on dark
   /// surfaces, so dark themes lean on [border] instead.

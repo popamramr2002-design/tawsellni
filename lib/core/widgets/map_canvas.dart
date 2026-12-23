@@ -263,12 +263,15 @@ class _MapCanvasState extends State<MapCanvas> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.82),
+                  color: AppColors.surface.withValues(alpha: 0.92),
                   borderRadius: AppRadius.pillAll,
                 ),
                 child: Text(
                   '© OpenStreetMap contributors',
-                  style: theme.textTheme.labelSmall?.copyWith(fontSize: 9),
+                  // Attribution is a licence requirement, so it has to be
+                  // readable: light label text on a white pill was 1.15:1.
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(fontSize: 9, color: AppColors.muted),
                 ),
               ),
             ),

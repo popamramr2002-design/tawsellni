@@ -1157,12 +1157,12 @@ class _ModeChip extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 18, color: selected ? Colors.white : AppColors.textSecondary),
+            Icon(icon, size: 18, color: selected ? AppColors.onPrimary : AppColors.textSecondary),
             AppSpacing.w8,
             Text(
               label,
               style: AppTextStyles.body13(
-                selected ? Colors.white : AppColors.textPrimary,
+                selected ? AppColors.onPrimary : AppColors.textPrimary,
               ),
             ),
           ],
@@ -1279,7 +1279,7 @@ class _CompactPaymentRow extends ConsumerWidget {
                   avatar: Icon(
                     option.icon,
                     size: 16,
-                    color: draft.paymentMethod == option.code ? Colors.white : AppColors.primary,
+                    color: draft.paymentMethod == option.code ? AppColors.onPrimary : AppColors.primary,
                   ),
                   label: Text(option.label),
                   selected: draft.paymentMethod == option.code,

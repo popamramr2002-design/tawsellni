@@ -278,6 +278,14 @@ class AppColors {
   static Color get textPrimary => _tokens.text;
   static Color get textSecondary => _tokens.muted;
   static Color get textTertiary => _tokens.textTertiary;
+
+  /// Fill and label for a disabled control.
+  ///
+  /// A disabled primary button used to fill itself with [border] and keep
+  /// [onPrimary] text, which is 1.5:1 in dark mode: the hairline colour is not
+  /// a control fill. These are the two tokens it needs instead.
+  static Color get disabledFill => Color.lerp(_tokens.border, _tokens.surface, 0.6)!;
+  static Color get disabledText => _tokens.muted;
   static Color get textOnPrimary => _tokens.onPrimary;
 
   // ---- Ride tier semantics: داخل الحي / بين الأحياء / بين المحافظات ----

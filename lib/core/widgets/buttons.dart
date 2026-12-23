@@ -64,7 +64,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                         colors: <Color>[AppColors.primary, AppColors.primaryDark],
                       )
                     : null,
-                color: canPress ? null : AppColors.border,
+                color: canPress ? null : AppColors.disabledFill,
                 borderRadius: const BorderRadius.all(Radius.circular(16)),
                 boxShadow: canPress
                     ? <BoxShadow>[
@@ -98,14 +98,16 @@ class _PrimaryButtonState extends State<PrimaryButton> {
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               if (widget.icon != null) ...<Widget>[
-                                Icon(widget.icon, size: 19, color: AppColors.onPrimary),
+                                Icon(widget.icon, size: 19,
+                                    color: canPress ? AppColors.onPrimary : AppColors.disabledText),
                                 const SizedBox(width: 8),
                               ],
                               Flexible(
                                 child: Text(
                                   widget.label,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTextStyles.h4(AppColors.onPrimary),
+                                  style: AppTextStyles.h4(
+                                      canPress ? AppColors.onPrimary : AppColors.disabledText),
                                 ),
                               ),
                             ],

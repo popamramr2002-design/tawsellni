@@ -786,7 +786,7 @@ class _VehicleTile extends StatelessWidget {
             child: Icon(
               vehicle.icon,
               size: 21,
-              color: selected ? Colors.white : AppColors.primary,
+              color: selected ? AppColors.onPrimary : AppColors.primary,
             ),
           ),
           AppSpacing.w12,
@@ -1006,7 +1006,7 @@ class _PaymentSection extends ConsumerWidget {
                 avatar: Icon(
                   option.icon,
                   size: 16,
-                  color: draft.paymentMethod == option.code ? Colors.white : AppColors.primary,
+                  color: draft.paymentMethod == option.code ? AppColors.onPrimary : AppColors.primary,
                 ),
                 label: Text(option.label),
                 selected: draft.paymentMethod == option.code,
