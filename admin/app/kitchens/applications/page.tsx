@@ -69,6 +69,11 @@ function ApplicationView() {
   void setReloadKey;
 
   const load = useCallback(async () => {
+    // No id is a page the sidebar can reach on its own, and it is not an error:
+    // it is the list. Querying with an empty string asked Postgres for
+    // `id = ''` and got «invalid input syntax for type uuid», which the operator
+    // read as a broken panel.
+    if (!id) return null;
     const sb = getSupabase();
     if (!sb) throw new Error('مفيش اتصال بقاعدة البيانات.');
     const { data, error } = await sb
@@ -83,6 +88,20 @@ function ApplicationView() {
   }, [id]);
 
   const state = useAsync(load, [id, reloadKey]);
+
+  const loadList = useCallback(async () => {
+    const sb = getSupabase();
+    if (!sb) throw new Error('مفيش اتصال بقاعدة البيانات.');
+    const { data, error } = await sb
+      .from('kitchen_applications')
+      .select('id, full_name, phone, area, city, cooks, photo_urls, street_address, lat, lng, status, admin_note, created_at')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as Application[];
+  }, []);
+
+  const list = useAsync(loadList, [reloadKey]);
 
   const missingPoint = (a: Application) => a.lat == null || a.lng == null;
   const missingAddress = (a: Application) => !a.street_address?.trim();
@@ -99,6 +118,69 @@ function ApplicationView() {
         }
       />
 
+      {!id ? (
+        <Panel title="طلبات المطابخ">
+          <p style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 10 }}>
+            اختار طلب تشوف عنوان صاحبة المطبخ ودبوسها على الخريطة.
+          </p>
+          {list.loading ? <SkeletonTable rows={5} cols={4} /> : null}
+          {list.error ? <ErrorState message={list.error} onRetry={() => list.reload()} /> : null}
+          {!list.loading && !list.error && (list.data ?? []).length === 0 ? (
+            <EmptyState title="مفيش طلبات" message="أول ما حد يبعت طلب فتح مطبخ، هيظهر هنا." />
+          ) : null}
+          {(list.data ?? []).length > 0 ? (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>الرقم</th>
+                  <th>المنطقة</th>
+                  <th>الحالة</th>
+                  <th>الوقت</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {(list.data ?? []).map((application) => (
+                  <tr key={application.id}>
+                    <td>{application.full_name}</td>
+                    <td>{application.phone}</td>
+                    <td>{application.area}</td>
+                    <td>
+                      <Badge
+                        tone={
+                          application.status === 'pending'
+                            ? 'warn'
+                            : application.status === 'approved'
+                              ? 'ok'
+                              : 'danger'
+                        }
+                      >
+                        {application.status === 'pending'
+                          ? 'قيد المراجعة'
+                          : application.status === 'approved'
+                            ? 'مقبول'
+                            : 'مرفوض'}
+                      </Badge>
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{application.created_at}</td>
+                    <td>
+                      <Link
+                        className="btn-link"
+                        href={`/kitchens/applications?id=${application.id}`}
+                      >
+                        افتح الطلب
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+        </Panel>
+      ) : null}
+
+      {id ? (
       <Panel>
         {state.loading ? <SkeletonTable rows={4} /> : null}
         {state.error ? (
@@ -207,6 +289,7 @@ function ApplicationView() {
           </div>
         ) : null}
       </Panel>
+      ) : null}
     </>
   );
 }
