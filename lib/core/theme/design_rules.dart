@@ -129,6 +129,24 @@ class DesignRules {
   static const double iconLarge = 24;
   static const double iconHero = 44;
 
+  // ---- cards with a picture ----
+
+  /// A card's state line goes **above** its photo, never on top of it.
+  ///
+  /// A badge laid over the picture hides the thing the picture is for, and a
+  /// closed or unavailable card still has to show what it sells. This is a rule
+  /// rather than a preference: every card with a hero image in the app follows
+  /// it, and a card that puts a badge on the image is a defect.
+  static bool get cardStateAboveImage => true;
+
+  /// What a card may say about where the thing is: the area, and only the area.
+  ///
+  /// Never a distance in kilometres on a card that belongs to another person's
+  /// door - a cook's, a captain's, a driver's. It reads as a location oracle for
+  /// whoever is looking. The area is enough to decide whether a choice is
+  /// nearby, and it is the only location fact a card may carry.
+  static bool get cardLocationIsAreaOnly => true;
+
   // ---- the quiet action ----
 
   /// The quiet inline action: «تعديل», «عرض الكل», «إلغاء».
