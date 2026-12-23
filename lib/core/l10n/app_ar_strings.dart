@@ -34,6 +34,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'search': 'بحث',
   'continueLabel': 'متابعة',
   'next': 'التالي',
+  'supportTitle': 'الشكاوي والدعم',
   'back': 'رجوع',
   'yes': 'نعم',
   'no': 'لا',

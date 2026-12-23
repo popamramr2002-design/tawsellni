@@ -175,7 +175,7 @@
   "lib/features/support/domain/entities/support_models.dart": 4,
   "lib/features/support/presentation/notification_center.dart": 1,
   "lib/features/support/presentation/notifications_screen.dart": 2,
-  "lib/features/support/presentation/support_screen.dart": 15,
+  "lib/features/support/presentation/support_screen.dart": 13,
   "lib/features/tracking/presentation/tracking_screen.dart": 26,
   "lib/features/wallet/data/payment_settings_repository.dart": 1,
   "lib/features/wallet/data/wallet_repository.dart": 17,

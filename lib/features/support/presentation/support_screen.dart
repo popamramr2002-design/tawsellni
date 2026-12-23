@@ -62,14 +62,14 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     // and the page reads as broken.
     if (ref.watch(signedOutProvider)) {
       return Scaffold(
-        appBar: const AppPageBar(title: 'الشكاوي والدعم'),
+        appBar: AppPageBar(title: context.l10n.t('supportTitle')),
         body: SignInRequired(title: context.l10n.t('signInRequiredTitle')),
       );
     }
     final AsyncValue<List<Complaint>> complaints = ref.watch(complaintsProvider);
 
     return Scaffold(
-      appBar: const AppPageBar(title: 'الشكاوي والدعم'),
+      appBar: AppPageBar(title: context.l10n.t('supportTitle')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
         children: <Widget>[
