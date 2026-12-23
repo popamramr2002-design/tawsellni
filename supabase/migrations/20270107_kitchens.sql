@@ -553,8 +553,13 @@ end $$;
 -- The tile is a `services` row, so the operator can rename it, reorder it or
 -- hide it from the admin panel without a release.
 
-insert into public.services (code, name_ar, description, icon, sort_order, active)
-select 'kitchens', 'أكل', 'أكل بيتي من مطابخ فيصل يوصل لبابك', 'restaurant', 6, true
+-- name_en is NOT NULL with no default on public.services, so it has to be named
+-- here: without it this statement fails on a fresh database with
+-- 'null value in column "name_en" ... violates not-null constraint', and a
+-- rebuild from these migrations stops at this line. Production never showed it
+-- because the row already existed and the guard below skipped the insert.
+insert into public.services (code, name_ar, name_en, description, icon, sort_order, active)
+select 'kitchens', 'أكل', 'Food', 'أكل بيتي من مطابخ فيصل يوصل لبابك', 'restaurant', 6, true
 where not exists (select 1 from public.services where code = 'kitchens');
 
 -- ── Storage: the cook's photos ─────────────────────────────────────────────
