@@ -17,9 +17,26 @@
 --
 -- Nothing else about the view changes: still active kitchens only, still without
 -- phone, commission, the application link or the pickup table.
+--
+-- ── why drop and create, not create or replace ─────────────────────────────
+-- Two reasons, both measured on this database at 04:19 Cairo:
+--
+--   1. `create or replace view` can only ADD columns at the end. This file puts
+--      service_fee after delivery_fee, and the replace failed with
+--      "cannot change name of view column prep_minutes to service_fee".
+--   2. `create or replace view` does not restate reloptions. kitchen_cards was
+--      flipped to security_invoker by 20270124, and a view created without the
+--      option runs as its owner and ignores RLS on kitchens. Dropping and
+--      creating it here, the option has to be written out, or the flip is lost
+--      and anon reads every kitchen, including ones that are not active.
+--
+-- Nothing depends on this view except its own rewrite rule and row type.
 -- ═══════════════════════════════════════════════════════════════════════════
 
-create or replace view public.kitchen_cards as
+drop view if exists public.kitchen_cards;
+
+create view public.kitchen_cards
+with (security_invoker = true) as
 select
   k.id,
   k.name,
