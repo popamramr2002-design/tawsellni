@@ -198,7 +198,7 @@ class AppPalette {
 class AppColors {
   const AppColors._();
 
-  static ThemeTokens _tokens = ThemeRegistry.mocha.light;
+  static ThemeTokens _tokens = ThemeRegistry.active.light;
 
   /// The palette the current screen paints with.
   static ThemeTokens get tokens => _tokens;
