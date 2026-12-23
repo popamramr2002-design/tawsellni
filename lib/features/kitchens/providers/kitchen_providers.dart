@@ -180,6 +180,16 @@ final FutureProvider<KitchenOwnerStatus> kitchenOwnerStatusProvider =
   }
 });
 
+/// Her store edits: what is waiting for the operator and what came back.
+///
+/// The settings screen draws four states from this — editable, waiting,
+/// rejected with a note, approved — so it is read once and refreshed after a
+/// submit or a withdraw, never derived from what the form last sent.
+final FutureProvider<List<KitchenChangeRequest>> myKitchenChangeRequestsProvider =
+    FutureProvider<List<KitchenChangeRequest>>(
+  (ref) => ref.watch(kitchenRepositoryProvider).myKitchenChangeRequests(),
+);
+
 /// The kitchens the signed-in cook belongs to — her activation gate reads this.
 /// Empty is a real answer: the operator has not linked her yet.
 final FutureProvider<List<CookKitchen>> myKitchensProvider =
