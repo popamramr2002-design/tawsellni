@@ -108,7 +108,7 @@ with objects as (
 
   -- table grants, so a replay cannot quietly hand a customer write access
   select 'grant',
-         format('%s :: %s :: %s', c.relname, a.grantee, a.privilege_type)
+         format('%s :: %s :: %s', c.relname, pg_get_userbyid(a.grantee), a.privilege_type)
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   cross join lateral aclexplode(c.relacl) a
@@ -119,4 +119,7 @@ with objects as (
     and c.relacl is not null
 )
 select kind, def from objects
-order by kind, def;
+-- Sorted by hash, not by the text: two databases with different collations sort
+-- the same strings differently, and a diff of two differently-ordered lists says
+-- everything moved when nothing did.
+order by kind, md5(def);
