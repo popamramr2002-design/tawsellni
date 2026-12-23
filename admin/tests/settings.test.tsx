@@ -104,7 +104,10 @@ describe('إعدادات متقدمة', () => {
       );
       expect(upsert).toBeTruthy();
       const rows = upsert?.payload as { key: string; value: boolean }[];
-      expect(rows.find((row) => row.key === 'ride_booking_enabled')?.value).toBe(true);
+      // شاشة حجز الرحلة is on by default now (defaultOn: true in
+      // lib/constants.ts), so the click turns it off and the saved row must
+      // carry the new value, not the default.
+      expect(rows.find((row) => row.key === 'ride_booking_enabled')?.value).toBe(false);
       expect(rows.find((row) => row.key === 'realtime_enabled')?.value).toBe(true);
       expect(rows).toHaveLength(24);
     });
