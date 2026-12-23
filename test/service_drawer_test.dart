@@ -18,7 +18,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('service-drawer')), findsOneWidget);
   });
 
-  testWidgets('lists only the passenger service in the sidebar',
+  testWidgets('lists the ride service and أكل بيتي in the sidebar',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
@@ -46,6 +46,13 @@ void main() {
           matching: find.text(label),
         );
     expect(inDrawer('توصيل'), findsOneWidget);
+    // «أكل بيتي» is a launched product with a storefront, a cart and a
+    // checkout, and it had no row here at all: a signed-in customer could only
+    // reach the kitchens from a card on Home. It is deliberately outside
+    // kShowAllRiderServices, so the three unlaunched services stay hidden while
+    // this one is a row.
+    expect(find.byKey(const ValueKey<String>('drawer-item-kitchens')), findsOneWidget);
+    expect(inDrawer('أكل بيتي'), findsOneWidget);
     for (final String id in <String>['wallet', 'orders', 'notifications', 'settings']) {
       expect(find.byKey(ValueKey<String>('drawer-item-$id')), findsOneWidget);
     }

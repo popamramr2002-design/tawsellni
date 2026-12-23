@@ -16,6 +16,7 @@ import '../providers/cook_orders_channel.dart';
 import '../providers/kitchen_providers.dart';
 import 'widgets/cook_order_detail.dart';
 import 'widgets/kitchen_widgets.dart';
+import 'widgets/refresh_scope.dart';
 
 /// `/cook` — her kitchen, or the gate until the operator links it.
 ///
@@ -158,9 +159,10 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
   Future<void> _setStatus(CookKitchen kitchen, KitchenOrder order, String status) async {
     if (_busyOrderId != null) return;
     setState(() => _busyOrderId = order.id);
+    final ProviderContainer refresh = refreshScope(context);
     try {
       await ref.read(kitchenRepositoryProvider).setOrderStatus(order.id, status);
-      ref.invalidate(cookOrdersProvider(kitchen.id));
+      refresh.invalidate(cookOrdersProvider(kitchen.id));
     } on KitchenException catch (error) {
       // `mounted` is the guard: the screen may be gone when the answer lands.
       if (mounted) _say(kitchenErrorText(context, error.code));
@@ -174,9 +176,10 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
   Future<void> _dispatch(CookKitchen kitchen, KitchenOrder order) async {
     if (_busyOrderId != null) return;
     setState(() => _busyOrderId = order.id);
+    final ProviderContainer refresh = refreshScope(context);
     try {
       await ref.read(kitchenRepositoryProvider).dispatchOrder(order.id);
-      ref.invalidate(cookOrdersProvider(kitchen.id));
+      refresh.invalidate(cookOrdersProvider(kitchen.id));
     } on KitchenException catch (error) {
       // `mounted` is the guard: the screen may be gone when the answer lands.
       if (mounted) _say(kitchenErrorText(context, error.code));

@@ -256,6 +256,13 @@ class ServiceDrawer extends ConsumerWidget {
     // «توصيل» is the inside-city product everywhere: the same route the home
     // ride row opens. Between-city travel has its own entry on Home.
     DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.rideIntra),
+    // «أكل بيتي» had no row in this drawer at all. It is a launched product with
+    // a storefront, a cart and a checkout, and the only way in was a card on
+    // Home, so a customer who was anywhere else could not reach the kitchens
+    // from the menu they open everywhere. It is deliberately *not* behind
+    // [kShowAllRiderServices]: that flag hides the services that were never
+    // launched, and this one is live.
+    DrawerEntry('kitchens', Icons.restaurant_menu_rounded, 'kitchenListTitle', AppRoutes.kitchens),
     DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
     DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
     DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman),
@@ -266,7 +273,10 @@ class ServiceDrawer extends ConsumerWidget {
   /// by flipping [kShowAllRiderServices].
   static List<DrawerEntry> get services => kShowAllRiderServices
       ? _allRiderServices
-      : <DrawerEntry>[_allRiderServices.first];
+      : <DrawerEntry>[
+          _allRiderServices.first,
+          _allRiderServices.firstWhere((DrawerEntry entry) => entry.id == 'kitchens'),
+        ];
 
   static const List<DrawerEntry> account = <DrawerEntry>[
     DrawerEntry('wallet', Icons.account_balance_wallet_rounded, 'drawer_wallet', AppRoutes.wallet),

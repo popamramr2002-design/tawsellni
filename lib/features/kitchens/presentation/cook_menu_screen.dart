@@ -16,6 +16,7 @@ import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import 'widgets/kitchen_widgets.dart';
+import 'widgets/refresh_scope.dart';
 
 /// `/cook/menu` — her menu, and today's switch.
 ///
@@ -145,9 +146,13 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
   Future<void> _setOpen(CookKitchen kitchen, bool open) async {
     if (_savingKitchen) return;
     setState(() => _savingKitchen = true);
+    // Taken before the await: a refusal can tear this screen down while the
+    // request is open, and then `ref.invalidate` throws and the bar comes back
+    // showing the old state although the write landed.
+    final ProviderContainer refresh = refreshScope(context);
     try {
       await ref.read(kitchenRepositoryProvider).setKitchenOpen(kitchen.id, open);
-      ref.invalidate(myKitchensProvider);
+      refresh.invalidate(myKitchensProvider);
     } on KitchenException catch (error) {
       if (mounted) _say(kitchenErrorText(context, error.code));
     } catch (_) {
@@ -160,9 +165,10 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
   Future<void> _setAvailable(CookKitchen kitchen, KitchenDish dish, bool available) async {
     if (_busyDishId != null) return;
     setState(() => _busyDishId = dish.id);
+    final ProviderContainer refresh = refreshScope(context);
     try {
       await ref.read(kitchenRepositoryProvider).setDishAvailable(dish.id, available);
-      ref.invalidate(cookMenuProvider(kitchen.id));
+      refresh.invalidate(cookMenuProvider(kitchen.id));
     } on KitchenException catch (error) {
       if (mounted) _say(kitchenErrorText(context, error.code));
     } catch (_) {
@@ -192,9 +198,11 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
       ),
     );
     if (confirmed != true) return;
+    if (!mounted) return;
+    final ProviderContainer refresh = refreshScope(context);
     try {
       await ref.read(kitchenRepositoryProvider).deleteDish(dish.id);
-      ref.invalidate(cookMenuProvider(kitchen.id));
+      refresh.invalidate(cookMenuProvider(kitchen.id));
       if (mounted) _say(context.l10n.t('cookDishDeleted'));
     } on KitchenException catch (error) {
       if (mounted) _say(kitchenErrorText(context, error.code));
@@ -214,9 +222,11 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
       ),
     );
     if (draft == null) return;
+    if (!mounted) return;
+    final ProviderContainer refresh = refreshScope(context);
     try {
       await ref.read(kitchenRepositoryProvider).saveDish(draft);
-      ref.invalidate(cookMenuProvider(kitchen.id));
+      refresh.invalidate(cookMenuProvider(kitchen.id));
     } on KitchenException catch (error) {
       if (mounted) _say(kitchenErrorText(context, error.code));
     } catch (_) {
