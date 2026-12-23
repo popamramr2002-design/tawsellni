@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/build_stamp.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../features/auth/domain/entities/app_user.dart';
 import '../../../features/auth/presentation/providers/auth_controller.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -119,6 +121,10 @@ class HomeScreen extends ConsumerWidget {
             AppSpacing.s24,
           ),
           children: <Widget>[
+            // The bundle this screen came from, before anything else on the
+            // page: every capture of the home screen then carries its own
+            // version, and a stale service-worker copy is visible on sight.
+            const _BuildStamp(),
             HomeHeader(
               greeting:
                   l10n.t('homeGreeting', <String, Object?>{'name': name}).trim(),
@@ -188,6 +194,24 @@ class HomeScreen extends ConsumerWidget {
     } else {
       context.push(AppRoutes.platformService(service.code));
     }
+  }
+}
+
+/// The build the screen came from. Short, quiet, and always above the fold.
+class _BuildStamp extends StatelessWidget {
+  const _BuildStamp();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+      child: Text(
+        'build $kBuildStamp',
+        key: const ValueKey<String>('build-stamp'),
+        textAlign: TextAlign.center,
+        style: AppTextStyles.caption11(AppColors.textSecondary),
+      ),
+    );
   }
 }
 

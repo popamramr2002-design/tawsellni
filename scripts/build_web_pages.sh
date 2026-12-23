@@ -36,8 +36,14 @@ flutter pub get
 # build. When the values are absent the app boots in demo mode instead of
 # failing. `web/index.html` also seeds the same values into localStorage before
 # the engine starts, which is what the app prefers when both are present.
+# The stamp the home screen prints. A capture without it cannot be told apart
+# from a stale service-worker copy, and that has cost whole rounds of work.
+BUILD_STAMP="${BUILD_STAMP:-$(git rev-parse --short HEAD 2>/dev/null || echo dev) $(date -u +%Y-%m-%dT%H:%MZ)}"
+echo "Build stamp: $BUILD_STAMP"
+
 flutter build web --release \
   --base-href "$BASE_HREF" \
+  --dart-define=BUILD_STAMP="$BUILD_STAMP" \
   --dart-define=ENV=production \
   --dart-define=DEMO_MODE=false \
   --dart-define=SUPABASE_URL="${SUPABASE_URL:-}" \
