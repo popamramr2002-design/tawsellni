@@ -424,3 +424,37 @@ Map<String, List<KitchenDish>> groupDishes(List<KitchenDish> dishes) {
   }
   return grouped;
 }
+
+/// The state of one order, in her words, with the colour that state deserves.
+///
+/// It lives here rather than inside the order list because the detail sheet
+/// shows the same chip: two copies would drift the moment a state is added.
+class KitchenOrderStatusChip extends StatelessWidget {
+  const KitchenOrderStatusChip({super.key, required this.status});
+
+  final KitchenOrderStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = switch (status) {
+      KitchenOrderStatus.pending => AppColors.warning,
+      KitchenOrderStatus.accepted || KitchenOrderStatus.preparing => AppColors.primary,
+      KitchenOrderStatus.dispatching || KitchenOrderStatus.dispatchStalled => AppColors.info,
+      KitchenOrderStatus.onTheWay => AppColors.success,
+      KitchenOrderStatus.delivered => AppColors.success,
+      KitchenOrderStatus.cancelled || KitchenOrderStatus.rejected => AppColors.danger,
+    };
+    return Container(
+      key: ValueKey<String>('order-status-${status.wire}'),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Text(
+        context.l10n.t(status.labelKey),
+        style: AppTextStyles.caption11(color),
+      ),
+    );
+  }
+}

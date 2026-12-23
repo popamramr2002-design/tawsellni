@@ -1278,6 +1278,30 @@
   "@cookOrderNotes": {
     "description": "The customer's note on her order card."
   },
+  "cookOrderDetailTitle": "Order details",
+  "@cookOrderDetailTitle": {
+    "description": "Header of the sheet that opens when a cook taps an order."
+  },
+  "cookOrderDetailStage": "Stage",
+  "@cookOrderDetailStage": {
+    "description": "Label before the order's current stage chip."
+  },
+  "cookOrderDetailItems": "Items",
+  "@cookOrderDetailItems": {
+    "description": "Section title over the order's lines."
+  },
+  "cookOrderDetailDelivery": "Delivery",
+  "@cookOrderDetailDelivery": {
+    "description": "Section title over the address the customer chose. There is no phone number here on purpose."
+  },
+  "cookOrderDetailNoAddress": "No address on this order.",
+  "@cookOrderDetailNoAddress": {
+    "description": "The order carries no delivery address at all."
+  },
+  "cookOrderDetailPlacedAt": "Order time",
+  "@cookOrderDetailPlacedAt": {
+    "description": "Label before the date and time the order was placed."
+  },
   "cookOrderAccept": "Accept",
   "@cookOrderAccept": {
     "description": "Accepts a new order (pending -> accepted)."

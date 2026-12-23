@@ -14,6 +14,7 @@ import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/cook_orders_channel.dart';
 import '../providers/kitchen_providers.dart';
+import 'widgets/cook_order_detail.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// `/cook` — her kitchen, or the gate until the operator links it.
@@ -145,6 +146,7 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
                 busy: _busyOrderId == order.id,
                 onStatus: (String status) => _setStatus(kitchen, order, status),
                 onDispatch: () => _dispatch(kitchen, order),
+                onOpen: () => showCookOrderDetail(context, order),
               );
             },
           ),
@@ -325,6 +327,7 @@ class _CookOrderCard extends StatelessWidget {
     required this.busy,
     required this.onStatus,
     required this.onDispatch,
+    required this.onOpen,
   });
 
   final KitchenOrder order;
@@ -332,18 +335,26 @@ class _CookOrderCard extends StatelessWidget {
   final ValueChanged<String> onStatus;
   final VoidCallback onDispatch;
 
+  /// Tapping the card opens the order. It did nothing before, which read as a
+  /// card that had more to say and no way to say it.
+  final VoidCallback onOpen;
+
   @override
   Widget build(BuildContext context) {
     final String number = order.id.length > 6 ? order.id.substring(0, 6) : order.id;
     return Container(
       key: ValueKey<String>('cook-order-${order.id}'),
-      padding: const EdgeInsets.all(AppSpacing.s16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadius.lgAll,
         border: Border.all(color: AppColors.border),
       ),
-      child: Column(
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
@@ -354,7 +365,10 @@ class _CookOrderCard extends StatelessWidget {
                   style: AppTextStyles.h4(AppColors.textPrimary),
                 ),
               ),
-              _StatusChip(status: order.status),
+              KitchenOrderStatusChip(status: order.status),
+              // A chevron, because a card that opens something should look like
+              // it does. It points the way the reader's eye travels.
+              Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textSecondary),
             ],
           ),
           if (order.createdAt != null) ...<Widget>[
@@ -412,7 +426,9 @@ class _CookOrderCard extends StatelessWidget {
             ],
           ),
           ..._actions(context),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -483,35 +499,6 @@ class _CookOrderCard extends StatelessWidget {
     final String hour = local.hour.toString().padLeft(2, '0');
     final String minute = local.minute.toString().padLeft(2, '0');
     return '$hour:$minute';
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final KitchenOrderStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = switch (status) {
-      KitchenOrderStatus.pending => AppColors.warning,
-      KitchenOrderStatus.accepted || KitchenOrderStatus.preparing => AppColors.primary,
-      KitchenOrderStatus.dispatching || KitchenOrderStatus.dispatchStalled => AppColors.info,
-      KitchenOrderStatus.onTheWay => AppColors.success,
-      KitchenOrderStatus.delivered => AppColors.success,
-      KitchenOrderStatus.cancelled || KitchenOrderStatus.rejected => AppColors.danger,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: AppRadius.pillAll,
-      ),
-      child: Text(
-        context.l10n.t(status.labelKey),
-        style: AppTextStyles.caption11(color),
-      ),
-    );
   }
 }
 

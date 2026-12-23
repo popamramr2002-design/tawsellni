@@ -1287,6 +1287,30 @@
   "@cookOrderNotes": {
     "description": "The customer's note on her order card."
   },
+  "cookOrderDetailTitle": "تفاصيل الطلب",
+  "@cookOrderDetailTitle": {
+    "description": "Header of the sheet that opens when a cook taps an order."
+  },
+  "cookOrderDetailStage": "المرحلة",
+  "@cookOrderDetailStage": {
+    "description": "Label before the order's current stage chip."
+  },
+  "cookOrderDetailItems": "الأصناف",
+  "@cookOrderDetailItems": {
+    "description": "Section title over the order's lines."
+  },
+  "cookOrderDetailDelivery": "التوصيل",
+  "@cookOrderDetailDelivery": {
+    "description": "Section title over the address the customer chose. There is no phone number here on purpose."
+  },
+  "cookOrderDetailNoAddress": "الطلب ده مفيهوش عنوان.",
+  "@cookOrderDetailNoAddress": {
+    "description": "The order carries no delivery address at all."
+  },
+  "cookOrderDetailPlacedAt": "وقت الطلب",
+  "@cookOrderDetailPlacedAt": {
+    "description": "Label before the date and time the order was placed."
+  },
   "cookOrderAccept": "اقبل الطلب",
   "@cookOrderAccept": {
     "description": "Accepts a new order (pending -> accepted)."
