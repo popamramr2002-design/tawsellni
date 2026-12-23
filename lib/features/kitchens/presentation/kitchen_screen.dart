@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/numbers.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -23,12 +24,33 @@ import 'widgets/kitchen_widgets.dart';
 /// The header is deliberately plain: a photograph, a name, a sentence about the
 /// food. There is no rating, no review count and no "popular" badge, because the
 /// app has no such data and inventing one would be a lie to a neighbour.
-class KitchenScreen extends ConsumerWidget {
+class KitchenScreen extends ConsumerStatefulWidget {
   const KitchenScreen({super.key, required this.kitchenId});
 
   final String kitchenId;
 
   static const String screenKey = 'kitchen-screen';
+
+  @override
+  ConsumerState<KitchenScreen> createState() => _KitchenScreenState();
+}
+
+class _KitchenScreenState extends ConsumerState<KitchenScreen> {
+  /// The section the customer is filtering by, or null for the whole menu.
+  ///
+  /// The sections come from the menu the kitchen actually has, in the order the
+  /// menu lists them: there is no separate taxonomy to drift from the dishes.
+  String? _section;
+
+  String get kitchenId => widget.kitchenId;
+
+  @override
+  void didUpdateWidget(KitchenScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A different kitchen is a different menu; a section from the last one
+    // would filter to nothing and read as an empty kitchen.
+    if (oldWidget.kitchenId != widget.kitchenId) _section = null;
+  }
 
   Future<void> _add(BuildContext context, WidgetRef ref, Kitchen kitchen, KitchenDish dish) async {
     final KitchenCart cart = ref.read(kitchenCartProvider);
@@ -60,7 +82,7 @@ class KitchenScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final AsyncValue<Kitchen?> kitchen = ref.watch(kitchenProvider(kitchenId));
     final AsyncValue<List<KitchenDish>> dishes = ref.watch(kitchenDishesProvider(kitchenId));
 
@@ -150,9 +172,27 @@ class KitchenScreen extends ConsumerWidget {
             ),
           ];
         }
-        final Map<String, List<KitchenDish>> grouped = groupDishes(list);
+        final Map<String, List<KitchenDish>> all = groupDishes(list);
+        final List<String> sections =
+            all.keys.where((String key) => key.isNotEmpty).toList(growable: false);
+        // A section that is no longer on the menu cannot stay selected.
+        final String? selected =
+            _section != null && all.containsKey(_section) ? _section : null;
+        final Map<String, List<KitchenDish>> grouped = selected == null
+            ? all
+            : <String, List<KitchenDish>>{selected: all[selected]!};
         final KitchenCart cart = ref.watch(kitchenCartProvider);
         return <Widget>[
+          // Chips only when there is a choice to make: a filter with one option
+          // is furniture.
+          if (sections.length > 1) ...<Widget>[
+            _SectionChips(
+              sections: sections,
+              selected: selected,
+              onSelect: (String? value) => setState(() => _section = value),
+            ),
+            AppSpacing.h12,
+          ],
           for (final MapEntry<String, List<KitchenDish>> section in grouped.entries) ...<Widget>[
             if (section.key.isNotEmpty) ...<Widget>[
               Text(
@@ -201,10 +241,16 @@ class _Header extends StatelessWidget {
           key: const ValueKey<String>('kitchen-portrait'),
         ),
         AppSpacing.h12,
-        Text(
-          kitchen.name,
-          key: const ValueKey<String>('kitchen-name'),
-          style: AppTextStyles.h1(AppColors.textPrimary),
+        // The name is the app bar's, once. Printing it again 200 pixels lower
+        // read as a template that forgot to delete a heading, and the app bar is
+        // where the back button lives, so the app bar keeps it.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            _StatusChip(open: kitchen.isOpen),
+            AppSpacing.w8,
+            Flexible(child: _RatingRow(kitchenId: kitchen.id)),
+          ],
         ),
         if (kitchen.description.isNotEmpty) ...<Widget>[
           AppSpacing.h4,
@@ -250,14 +296,111 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        if (!kitchen.orderable) ...<Widget>[
-          AppSpacing.h8,
-          Text(
-            context.l10n.t('kitchenClosed'),
-            style: AppTextStyles.caption11(AppColors.danger),
-          ),
-        ],
       ],
+    );
+  }
+}
+
+/// The kitchen's rating, or the fact that there is none.
+///
+/// Three states, and the middle one is the honest one today: no ratings yet is
+/// information and gets a sentence, a read that failed gets nothing at all
+/// (a failure is not a zero), and only a real count prints a number. The table
+/// behind this is not readable from the app; the number comes from
+/// `kitchen_rating(uuid)`, which returns a count and an average and nobody's
+/// identity.
+class _RatingRow extends ConsumerWidget {
+  const _RatingRow({required this.kitchenId});
+
+  final String kitchenId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<KitchenRating> rating = ref.watch(kitchenRatingProvider(kitchenId));
+    final KitchenRating? value = rating.valueOrNull;
+    if (rating.hasError || value == null) return const SizedBox.shrink();
+    if (!value.hasRatings) {
+      return Text(
+        context.l10n.t('kitchenRatingEmpty'),
+        key: const ValueKey<String>('kitchen-rating-empty'),
+        style: AppTextStyles.caption11(AppColors.textSecondary),
+      );
+    }
+    return Row(
+      key: const ValueKey<String>('kitchen-rating'),
+      children: <Widget>[
+        Icon(Icons.star_rounded, size: 16, color: AppColors.warning),
+        const SizedBox(width: 4),
+        Text(
+          context.l10n.t('kitchenRatingSummary', <String, Object?>{
+            // Not `count`: the l10n resolver treats that name as a number for
+            // grouping and would cast this String and throw.
+            'avg': Numbers.number(value.avgStars!, decimals: 1),
+            'ratings': Numbers.number(value.count),
+          }),
+          style: AppTextStyles.body13(AppColors.textPrimary),
+        ),
+      ],
+    );
+  }
+}
+
+/// Open or closed, in one word, on the header where it is looked for.
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.open});
+
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color background = open ? AppColors.successBg : AppColors.dangerBg;
+    final Color foreground = open ? AppColors.success : AppColors.danger;
+    return Container(
+      key: const ValueKey<String>('kitchen-status-chip'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        context.l10n.t(open ? 'kitchenOpenNow' : 'kitchenClosedNow'),
+        style: AppTextStyles.caption11(foreground),
+      ),
+    );
+  }
+}
+
+/// The sections this menu actually has, as chips, scrolling sideways so 320
+/// wide never clips one.
+class _SectionChips extends StatelessWidget {
+  const _SectionChips({
+    required this.sections,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<String> sections;
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: const ValueKey<String>('kitchen-section-chips'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          for (final String? value in <String?>[null, ...sections]) ...<Widget>[
+            ChoiceChip(
+              key: ValueKey<String>('kitchen-section-${value ?? 'all'}'),
+              label: Text(value ?? context.l10n.t('kitchenFilterAll')),
+              selected: selected == value,
+              onSelected: (_) => onSelect(value),
+            ),
+            AppSpacing.w8,
+          ],
+        ],
+      ),
     );
   }
 }

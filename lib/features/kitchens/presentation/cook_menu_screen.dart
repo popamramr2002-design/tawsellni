@@ -13,6 +13,7 @@ import '../../../core/widgets/state_views.dart';
 import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
+import '../../navigation/widgets/service_scaffold.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// `/cook/menu` — her menu, and today's switch.
@@ -37,9 +38,10 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
   Widget build(BuildContext context) {
     final AsyncValue<List<CookKitchen>> kitchens = ref.watch(myKitchensProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.t('cookMenuTitle'))),
-      bottomNavigationBar: NavigationBar(
+    return ServiceScaffold(
+      serviceId: 'kitchens',
+      title: context.l10n.t('cookMenuTitle'),
+      bottomBar: NavigationBar(
         key: const ValueKey<String>('cook-nav-menu'),
         selectedIndex: 1,
         onDestinationSelected: (int index) {

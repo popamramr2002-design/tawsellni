@@ -167,8 +167,9 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       final String? cookRedirect = cookRouteRedirect(
         isCook: user.isCook,
         location: location,
-        isKitchenOwner: onCookRoute &&
-            (ref.read(kitchenOwnerSnapshotProvider)?.hasKitchen ?? false),
+        ownerAnswer: onCookRoute
+            ? ref.read(kitchenOwnerSnapshotProvider)
+            : KitchenOwnerAnswer.unknown,
       );
       if (cookRedirect != null) {
         _refuse(context, 'routeNotAllowed');

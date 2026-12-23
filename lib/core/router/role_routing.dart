@@ -1,3 +1,4 @@
+import '../../features/kitchens/providers/kitchen_providers.dart';
 import 'routes.dart';
 
 /// Where a cook belongs, and where everyone else may not go.
@@ -11,7 +12,7 @@ import 'routes.dart';
 String? cookRouteRedirect({
   required bool isCook,
   required String location,
-  bool isKitchenOwner = false,
+  KitchenOwnerAnswer ownerAnswer = KitchenOwnerAnswer.unknown,
 }) {
   final bool onCookRoute =
       location == AppRoutes.cook || location.startsWith('${AppRoutes.cook}/');
@@ -20,7 +21,12 @@ String? cookRouteRedirect({
   // with `link_kitchen_member` — and the storefront's kitchen page is the
   // customer's view of it, not hers. So the door opens for her too, and only
   // for her: `isKitchenOwner` comes from `my_kitchen_status()` saying approved.
-  if (onCookRoute && !isCook && !isKitchenOwner) return AppRoutes.home;
+  // Refused only when the answer is a known "no". `unknown` is a read that has
+  // not happened or has failed, and turning that into "not an owner" is how a
+  // real owner gets locked out of her own panel during a network outage.
+  if (onCookRoute && !isCook && ownerAnswer == KitchenOwnerAnswer.notOwner) {
+    return AppRoutes.home;
+  }
   if (isCook && !onCookRoute) return AppRoutes.cook;
   return null;
 }

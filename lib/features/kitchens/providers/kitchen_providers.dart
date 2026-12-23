@@ -79,6 +79,13 @@ final FutureProvider<Map<String, List<KitchenDish>>> kitchenPreviewsProvider =
 });
 
 /// The kitchen's menu.
+/// The kitchen's public rating, read separately from the card: a failure here
+/// must not take the page down, and a zero is a real answer.
+final FutureProviderFamily<KitchenRating, String> kitchenRatingProvider =
+    FutureProvider.family<KitchenRating, String>(
+  (ref, String id) => ref.watch(kitchenRepositoryProvider).rating(id),
+);
+
 final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
     FutureProvider.family<List<KitchenDish>, String>(
   (ref, String kitchenId) => boundedRead(
@@ -142,20 +149,35 @@ final FutureProvider<List<KitchenOrder>> kitchenOrdersProvider =
 final Provider<LocationService> kitchenLocationServiceProvider =
     Provider<LocationService>((ref) => const LocationService());
 
-/// The last answer `my_kitchen_status()` gave, where the route guard can read
-/// it synchronously. The guard cannot await an RPC; `null` means "not read yet"
-/// and leaves the guard exactly as strict as it was before.
-final StateProvider<KitchenOwnerStatus?> kitchenOwnerSnapshotProvider =
-    StateProvider<KitchenOwnerStatus?>((ref) => null);
+/// What the route guard knows about her kitchen, in three states and not two.
+///
+/// `unknown` is not `notOwner`. A read that has not happened, or that failed
+/// because the network was down, is a question the guard could not answer, and
+/// answering it "no" locks a real owner out of her own panel. That is exactly
+/// what happened to the owner today while the API hostname was not resolving.
+/// Only a known `notOwner` is refused.
+enum KitchenOwnerAnswer { unknown, owner, notOwner }
+
+/// The last answer `my_kitchen_status()` gave, where the route guard can read it
+/// synchronously: the guard cannot await an RPC.
+final StateProvider<KitchenOwnerAnswer> kitchenOwnerSnapshotProvider =
+    StateProvider<KitchenOwnerAnswer>((ref) => KitchenOwnerAnswer.unknown);
 
 final FutureProvider<KitchenOwnerStatus> kitchenOwnerStatusProvider =
     FutureProvider<KitchenOwnerStatus>((ref) async {
-  final KitchenOwnerStatus status =
-      await ref.watch(kitchenRepositoryProvider).myKitchenStatus();
-  // One read, two readers: the entry draws it, the guard lets her through the
-  // door to her own panel with it.
-  ref.read(kitchenOwnerSnapshotProvider.notifier).state = status;
-  return status;
+  try {
+    final KitchenOwnerStatus status =
+        await ref.watch(kitchenRepositoryProvider).myKitchenStatus();
+    // One read, two readers: the entry draws it, and the guard learns whether
+    // the answer was "she has a kitchen" or "she does not".
+    ref.read(kitchenOwnerSnapshotProvider.notifier).state =
+        status.hasKitchen ? KitchenOwnerAnswer.owner : KitchenOwnerAnswer.notOwner;
+    return status;
+  } catch (_) {
+    // A read that failed answers nothing. Leaving the guard on `unknown` lets
+    // her through to her own panel, which has its own error and is behind RLS.
+    rethrow;
+  }
 });
 
 /// The kitchens the signed-in cook belongs to — her activation gate reads this.

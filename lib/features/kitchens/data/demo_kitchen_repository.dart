@@ -108,6 +108,11 @@ class DemoKitchenRepository implements KitchenRepository {
     return _kitchens.where((Kitchen k) => k.area == area).toList(growable: false);
   }
 
+  /// Demo kitchens have never been ordered from, so their rating is empty — the
+  /// same state production is in until the first delivered order.
+  @override
+  Future<KitchenRating> rating(String kitchenId) async => KitchenRating.empty;
+
   @override
   Future<Kitchen?> kitchenById(String id) async {
     for (final Kitchen kitchen in _kitchens) {

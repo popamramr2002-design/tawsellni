@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../navigation/widgets/service_scaffold.dart';
 import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/cook_orders_channel.dart';
@@ -43,10 +44,13 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
   Widget build(BuildContext context) {
     final AsyncValue<List<CookKitchen>> kitchens = ref.watch(myKitchensProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.t('cookOrdersTitle')),
-        actions: <Widget>[
+    // The cook side gets the same navigation the customer side has: the shared
+    // ServiceScaffold and its drawer. It never had one, which read as a missing
+    // menu rather than a gap we shipped.
+    return ServiceScaffold(
+      serviceId: 'kitchens',
+      title: context.l10n.t('cookOrdersTitle'),
+      actions: <Widget>[
           IconButton(
             key: const ValueKey<String>('cook-open-menu'),
             tooltip: context.l10n.t('cookMenuTitle'),
@@ -60,11 +64,10 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
             onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
           ),
         ],
-      ),
       // Her menu is one tap away and visible from the first screen, because she
       // is the one who decides what she sells. The admin panel is review and
       // delete; this is where a dish is added.
-      bottomNavigationBar: NavigationBar(
+      bottomBar: NavigationBar(
         key: const ValueKey<String>('cook-nav'),
         selectedIndex: 0,
         onDestinationSelected: (int index) {

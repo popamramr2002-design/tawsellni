@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/debug/unknown_values_banner.dart';
 import 'package:tawsellni/core/router/role_routing.dart';
 import 'package:tawsellni/core/router/routes.dart';
+import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 import 'package:tawsellni/core/l10n/app_ar_strings.dart';
 import 'package:tawsellni/core/network/supabase_providers.dart';
 import 'package:tawsellni/core/utils/json_utils.dart';
@@ -125,9 +126,51 @@ void main() {
       expect(cookRouteRedirect(isCook: true, location: AppRoutes.cookMenu), isNull);
     });
 
-    test('nobody else opens them', () {
-      expect(cookRouteRedirect(isCook: false, location: AppRoutes.cook), AppRoutes.home);
-      expect(cookRouteRedirect(isCook: false, location: AppRoutes.cookMenu), AppRoutes.home);
+    test('nobody else opens them, once the answer is a known no', () {
+      // A known non-owner is refused. An unknown answer is not a no: see the
+      // tri-state case below, which is the one that cost the owner his panel.
+      expect(
+        cookRouteRedirect(
+          isCook: false,
+          ownerAnswer: KitchenOwnerAnswer.notOwner,
+          location: AppRoutes.cook,
+        ),
+        AppRoutes.home,
+      );
+      expect(
+        cookRouteRedirect(
+          isCook: false,
+          ownerAnswer: KitchenOwnerAnswer.notOwner,
+          location: AppRoutes.cookMenu,
+        ),
+        AppRoutes.home,
+      );
+    });
+
+    test('a failed or unread answer lets an owner through, a known no does not', () {
+      // The guard cannot tell "she has no kitchen" from "I could not ask" unless
+      // it says so. Unknown must not lock her out of her own panel.
+      expect(
+        cookRouteRedirect(isCook: false, location: AppRoutes.cook),
+        isNull,
+        reason: 'unknown must not be read as notOwner',
+      );
+      expect(
+        cookRouteRedirect(
+          isCook: false,
+          ownerAnswer: KitchenOwnerAnswer.unknown,
+          location: AppRoutes.cookMenu,
+        ),
+        isNull,
+      );
+      expect(
+        cookRouteRedirect(
+          isCook: false,
+          ownerAnswer: KitchenOwnerAnswer.notOwner,
+          location: AppRoutes.cook,
+        ),
+        AppRoutes.home,
+      );
     });
 
     test('an approved owner may open her own panel', () {
@@ -135,16 +178,16 @@ void main() {
       // later. Until then the storefront entry is her only door to her panel,
       // and the storefront's kitchen page is the customer's view, not hers.
       expect(
-        cookRouteRedirect(isCook: false, isKitchenOwner: true, location: AppRoutes.cook),
+        cookRouteRedirect(isCook: false, ownerAnswer: KitchenOwnerAnswer.owner, location: AppRoutes.cook),
         isNull,
       );
       expect(
-        cookRouteRedirect(isCook: false, isKitchenOwner: true, location: AppRoutes.cookMenu),
+        cookRouteRedirect(isCook: false, ownerAnswer: KitchenOwnerAnswer.owner, location: AppRoutes.cookMenu),
         isNull,
       );
       // The owner flag opens the cook screens and nothing else.
       expect(
-        cookRouteRedirect(isCook: false, isKitchenOwner: true, location: AppRoutes.kitchens),
+        cookRouteRedirect(isCook: false, ownerAnswer: KitchenOwnerAnswer.owner, location: AppRoutes.kitchens),
         isNull,
       );
     });

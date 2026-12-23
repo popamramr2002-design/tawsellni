@@ -116,6 +116,22 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<KitchenRating> rating(String kitchenId) async {
+    try {
+      final dynamic result = await client
+          .rpc('kitchen_rating', params: <String, dynamic>{'kitchen_id': kitchenId})
+          .timeout(const Duration(seconds: 6));
+      final Map<String, dynamic> row =
+          result is List && result.isNotEmpty ? Json.map(result.first) : Json.map(result);
+      return KitchenRating.fromMap(row);
+    } catch (_) {
+      // A rating that cannot be read is not a rating of zero. The screen hides
+      // the row rather than printing a number nothing measured.
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
   Future<List<KitchenDish>> dishes(String kitchenId) async {
     try {
       final List<Map<String, dynamic>> rows = await client

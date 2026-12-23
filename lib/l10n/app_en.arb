@@ -1102,6 +1102,25 @@
   "kitchenStoryTitle": "Her story",
   "kitchenDishesEmpty": "This kitchen has no dishes yet.",
   "kitchenDishesError": "Could not load the menu.",
+  "kitchenRatingEmpty": "No ratings yet",
+  "@kitchenRatingEmpty": {
+    "description": "Shown when a kitchen has no ratings yet."
+  },
+  "kitchenRatingSummary": "{avg} of 5 · {ratings} ratings",
+  "@kitchenRatingSummary": {
+    "description": "The public rating line: average and count.",
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "ratings": {
+        "type": "String"
+      }
+    }
+  },
+  "kitchenOpenNow": "Open now",
+  "kitchenClosedNow": "Closed now",
+  "kitchenFilterAll": "All",
   "kitchenClosed": "Closed right now",
   "kitchenMinOrder": "Minimum order",
   "kitchenDeliveryFee": "Delivery",

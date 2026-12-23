@@ -100,6 +100,31 @@ class Kitchen {
 /// One dish on a kitchen's menu. `available` is the operator's switch: an
 /// unavailable dish stays visible and priced but cannot be added, which is what
 /// a customer needs to see at 9pm when the cook has run out.
+/// What the public rating says about a kitchen.
+///
+/// Two numbers and nothing else: `kitchen_rating(uuid)` is a security-definer
+/// function granted to anon, and it deliberately returns no rater, no comment
+/// and no order. The table behind it is not readable from the app at all.
+class KitchenRating {
+  const KitchenRating({required this.count, this.avgStars});
+
+  static const KitchenRating empty = KitchenRating(count: 0);
+
+  final int count;
+
+  /// Null when nothing has been rated. A zero would print «0.0 من ٥», which
+  /// reads as a terrible kitchen rather than an unrated one.
+  final double? avgStars;
+
+  bool get hasRatings => count > 0 && avgStars != null;
+
+  factory KitchenRating.fromMap(Map<String, dynamic> map) {
+    final int count = Json.integer(map['ratings_count']);
+    final double? avg = map['avg_stars'] == null ? null : Json.dbl(map['avg_stars']);
+    return KitchenRating(count: count, avgStars: count > 0 ? avg : null);
+  }
+}
+
 class KitchenDish {
   const KitchenDish({
     required this.id,

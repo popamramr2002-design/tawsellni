@@ -36,6 +36,10 @@ abstract class KitchenRepository {
   /// The kitchen's menu, ordered by section then `sort_order`.
   Future<List<KitchenDish>> dishes(String kitchenId);
 
+  /// The public rating: a count and an average, from `kitchen_rating(uuid)`.
+  /// `KitchenRating.empty` is the honest answer for a kitchen nobody has rated.
+  Future<KitchenRating> rating(String kitchenId);
+
   /// Sends the cook's application. Throws [KitchenException] with the backend's
   /// code when it refuses.
   Future<String> submitApplication(KitchenApplicationDraft draft);
