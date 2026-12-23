@@ -1,4 +1,4 @@
-FAIL COUNT 6
+FAIL COUNT 5
 
 ## [widget_tester.dart] the minimum is read from settings, not hard-coded
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -65,5 +65,3 @@ FAIL COUNT 6
    (elided one frame from package:stack_trace)
 
 ## [i18n_test.dart] placeholders and numbers money is grouped with two decimals
-
-## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
