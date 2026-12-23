@@ -71,14 +71,14 @@ describe('إعدادات متقدمة', () => {
     expect(screen.getByText('عمهم — كل مشوار له عنوان')).toBeInTheDocument();
   });
 
-  it('يعرض كل الرايات الاثنتين والعشرين', async () => {
+  it('يعرض كل الرايات الأربعة والعشرين', async () => {
     useSupabaseMock(makeMock());
     renderPage(<AdvancedSettings />);
     await screen.findByLabelText('نوع الخط');
 
     const switches = screen.getAllByRole('switch');
-    // 22 feature flags + 15 payment methods + 3 notification channels.
-    expect(switches.length).toBe(40);
+    // 24 feature flags + 15 payment methods + 3 notification channels.
+    expect(switches.length).toBe(42);
     expect(screen.getByRole('switch', { name: 'شاشة حجز الرحلة' })).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('switch', { name: 'رمز الرحلة (PIN)' })).toHaveAttribute('aria-checked', 'true'),
