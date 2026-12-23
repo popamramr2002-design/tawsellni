@@ -97,6 +97,9 @@
   "authRoleTerms": "By continuing you confirm your details are correct and that you meet the terms of use.",
   "homeLocationSet": "Location set: {address}",
   "homeMaxStops": "Up to {count} extra stops per trip",
+  "@homeMaxStops": {
+      "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
+    },
   "homeSetStop": "Set stop {ordinal}",
   "homeEditStop": "Edit stop {ordinal}",
   "homePickServiceFirst": "Pick a service and a destination first",

@@ -97,6 +97,9 @@
   "authRoleTerms": "بالاستمرار أنت تؤكد أن بياناتك صحيحة وأنك تحقق شروط الاستخدام.",
   "homeLocationSet": "تم تحديد موقعك: {address}",
   "homeMaxStops": "الحد الأقصى {count} محطات إضافية في الرحلة الواحدة",
+  "@homeMaxStops": {
+      "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
+    },
   "homeSetStop": "حدّد المحطة {ordinal}",
   "homeEditStop": "عدّل المحطة {ordinal}",
   "homePickServiceFirst": "اختر الخدمة والوجهة أولًا",
