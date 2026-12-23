@@ -230,7 +230,7 @@ class KitchenCard extends StatelessWidget {
                                 dish.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.body13(AppColors.textPrimary),
+                                style: AppTextStyles.body13(),
                                 key: ValueKey<String>('kitchen-dish-${dish.id}'),
                               ),
                               Text(
@@ -316,7 +316,7 @@ class DishTile extends StatelessWidget {
                   dish.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
                 if ((dish.description ?? '').isNotEmpty) ...<Widget>[
                   AppSpacing.h2,
@@ -402,7 +402,7 @@ class QuantityStepperCompact extends StatelessWidget {
         Text(
           '$value',
           key: ValueKey<String>('dish-qty-$dishId'),
-          style: AppTextStyles.body13(AppColors.textPrimary),
+          style: AppTextStyles.body13(),
         ),
         IconButton(
           key: ValueKey<String>('dish-plus-$dishId'),

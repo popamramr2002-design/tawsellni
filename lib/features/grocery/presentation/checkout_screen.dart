@@ -326,7 +326,7 @@ class _SlotCard extends StatelessWidget {
                   child: Text(
                     'يوم ${Numbers.number(day.day)}/${Numbers.number(day.month)}',
                     key: const ValueKey<String>('checkout-slot-date'),
-                    style: AppTextStyles.body13(AppColors.textPrimary),
+                    style: AppTextStyles.body13(),
                   ),
                 ),
                 TextButton(

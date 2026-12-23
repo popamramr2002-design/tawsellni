@@ -288,7 +288,7 @@ class _ComboBoxSheetState<T> extends State<_ComboBoxSheet<T>> {
                                 'app-combo-item-${widget.labelOf(item)}'),
                             title: Text(
                               widget.labelOf(item),
-                              style: AppTextStyles.body13(AppColors.textPrimary),
+                              style: AppTextStyles.body13(),
                             ),
                             trailing: selected
                                 ? Icon(Icons.check_rounded,

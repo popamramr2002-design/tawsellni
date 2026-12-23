@@ -327,7 +327,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                         borderColor: AppColors.primarySoft,
                         child: Text(
                           context.l10n.t('rideNoVehicles'),
-                          style: AppTextStyles.body13(AppColors.textPrimary),
+                          style: AppTextStyles.body13(),
                         ),
                       ),
                     if (tier != null && modeVehicles.isNotEmpty)
@@ -687,7 +687,7 @@ class _GuestSection extends StatelessWidget {
               onChanged: onToggle,
               title: Text(
                 context.l10n.t('guestSectionTitle'),
-                style: AppTextStyles.body13(AppColors.textPrimary),
+                style: AppTextStyles.body13(),
               ),
               subtitle: Text(
                 context.l10n.t('guestSectionSubtitle'),
@@ -1363,7 +1363,7 @@ class _PriceCard extends StatelessWidget {
                   : context.l10n.t('ridePriceShort', <String, Object?>{
                       'price': amount.fmt(0),
                     }),
-              style: AppTextStyles.body13(AppColors.textPrimary),
+              style: AppTextStyles.body13(),
             ),
           ],
         ),
@@ -1598,7 +1598,7 @@ class _SummaryCard extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: AppTextStyles.body13(AppColors.textPrimary),
+            style: AppTextStyles.body13(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

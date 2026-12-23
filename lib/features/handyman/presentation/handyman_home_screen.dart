@@ -235,7 +235,7 @@ class _HandymanCard extends StatelessWidget {
                   l10n.t('handymanVisitFrom', <String, Object?>{
                     'price': Money.label(handyman.minPrice),
                   }),
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
               ],
             ),

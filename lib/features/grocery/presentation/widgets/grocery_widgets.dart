@@ -94,7 +94,7 @@ class GroceryProductCard extends StatelessWidget {
             product.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.body13(AppColors.textPrimary),
+            style: AppTextStyles.body13(),
           ),
           const Spacer(),
           Row(

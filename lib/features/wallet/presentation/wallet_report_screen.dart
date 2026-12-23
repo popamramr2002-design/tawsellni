@@ -326,7 +326,7 @@ class _Bars extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         day.gross == 0 ? '' : day.gross.fmt(0),
-                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 8),
+                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12),
                       ),
                       const SizedBox(height: 2),
                       Container(
@@ -339,7 +339,7 @@ class _Bars extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${day.day.day}',
-                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 8),
+                        style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12),
                       ),
                     ],
                   ),

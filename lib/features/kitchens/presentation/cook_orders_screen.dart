@@ -393,7 +393,7 @@ class _CookOrderCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       item.name,
-                      style: AppTextStyles.body13(AppColors.textPrimary),
+                      style: AppTextStyles.body13(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -413,7 +413,7 @@ class _CookOrderCard extends StatelessWidget {
               ),
               child: Text(
                 context.l10n.t('cookOrderNotes', <String, Object?>{'notes': order.notes!.trim()}),
-                style: AppTextStyles.caption11(AppColors.textPrimary),
+                style: AppTextStyles.caption11(),
               ),
             ),
           ],

@@ -234,7 +234,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                                     ? 'نشطة للعمل'
                                     : (vehicle.verified ? 'معتمدة' : 'قيد المراجعة'),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: vehicle.isActive ? AppColors.accent : AppColors.textSecondary,
                                 ),
                               ),
@@ -294,7 +294,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                         Expanded(child: Text(kind.label, style: const TextStyle(fontSize: 13))),
                         Text(
                           docs.statusOf(kind).label,
-                          style: TextStyle(fontSize: 11, color: _statusColor(docs.statusOf(kind))),
+                          style: TextStyle(fontSize: 12, color: _statusColor(docs.statusOf(kind))),
                         ),
                       ],
                     ),
@@ -354,7 +354,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                                 if (item.date != null)
                                   Text(
                                     Dates.dayShort(item.date!),
-                                    style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                   ),
                               ],
                             ),
@@ -466,7 +466,7 @@ class CaptainProfileScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             'يتم الحظر المؤقت عند تكرار الإلغاء أو ثبوت مخالفة اللوائح، ويُرفع تلقائيًا بعد انتهاء المدة.',
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.6),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.6),
           ),
         ],
       ),
@@ -692,7 +692,7 @@ class _VehicleCard extends StatelessWidget {
           child: Column(
             children: <Widget>[
               Text(value, style: theme.textTheme.titleMedium),
-              Text(label, style: theme.textTheme.labelSmall?.copyWith(fontSize: 10)),
+              Text(label, style: theme.textTheme.labelSmall?.copyWith(fontSize: 12)),
             ],
           ),
         ),
@@ -741,10 +741,10 @@ class _MenuRow extends StatelessWidget {
           if (badge > 0)
             Badge(
               backgroundColor: AppColors.danger,
-              label: Text('$badge', style: const TextStyle(fontSize: 9)),
+              label: Text('$badge', style: const TextStyle(fontSize: 12)),
             ),
           if (trailingText != null)
-            Text(trailingText!, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text(trailingText!, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           const Icon(Icons.chevron_left_rounded, size: 18),
         ],
       ),

@@ -11,6 +11,9 @@ class AppTypography {
 
   static const String fontFamily = AppTextStyles.fontFamily;
 
-  static TextTheme textTheme(Color primary, Color secondary) =>
-      AppTextStyles.textTheme(primary, secondary);
+  static TextTheme textTheme(Color primary, Color secondary) => AppTextStyles.textTheme(
+        title: primary,
+        body: secondary,
+        note: secondary,
+      );
 }

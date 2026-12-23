@@ -89,7 +89,7 @@ class DrawerNavItem extends StatelessWidget {
                     backgroundColor: AppColors.danger,
                     label: Text(
                       badge > 99 ? '+99' : '$badge',
-                      style: const TextStyle(fontSize: 9),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
               ],

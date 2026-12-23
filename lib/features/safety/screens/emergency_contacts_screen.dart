@@ -187,7 +187,7 @@ class _Body extends StatelessWidget {
                           Text(
                             contacts[i].phone,
                             textDirection: TextDirection.ltr,
-                            style: AppTextStyles.body13(AppColors.textPrimary),
+                            style: AppTextStyles.body13(),
                           ),
                         ],
                       ),

@@ -249,7 +249,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                         _labelOf(_results[i]),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.body13(AppColors.textPrimary),
+                        style: AppTextStyles.body13(),
                       ),
                     ),
                     const Icon(Icons.chevron_left_rounded, size: 18),
@@ -793,7 +793,7 @@ class _SavedPlacesSheet extends StatelessWidget {
                           color: AppColors.primary),
                       title: Text(
                         address.label,
-                        style: AppTextStyles.body13(AppColors.textPrimary),
+                        style: AppTextStyles.body13(),
                       ),
                       subtitle: Text(
                         address.address,

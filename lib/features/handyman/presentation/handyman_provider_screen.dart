@@ -121,7 +121,7 @@ class _HandymanProviderScreenState extends ConsumerState<HandymanProviderScreen>
                     onChanged: (bool value) => _setAvailable(value),
                     title: Text(
                       l10n.t('handymanProviderAvailability'),
-                      style: AppTextStyles.body13(AppColors.textPrimary),
+                      style: AppTextStyles.body13(),
                     ),
                     subtitle: Text(
                       me.available ? l10n.t('handymanAvailable') : l10n.t('handymanBusy'),
@@ -282,7 +282,7 @@ class _RequestCard extends StatelessWidget {
                   request.description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
               ),
               AppSpacing.w8,

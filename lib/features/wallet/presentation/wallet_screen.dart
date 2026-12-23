@@ -203,12 +203,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           Expanded(
                             child: Text(
                               context.l10n.t('walletAvailable'),
-                              style: AppTextStyles.body13(AppColors.textPrimary),
+                              style: AppTextStyles.body13(),
                             ),
                           ),
                           Text(
                             Money.format(data.available),
-                            style: AppTextStyles.body13(AppColors.textPrimary),
+                            style: AppTextStyles.body13(),
                           ),
                         ],
                       ),
@@ -573,7 +573,7 @@ class StatusPill extends StatelessWidget {
       ),
       child: Text(
         status.label,
-        style: TextStyle(fontFamily: 'Tajawal', fontSize: 9, color: color, fontWeight: FontWeight.w600),
+        style: TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: color, fontWeight: FontWeight.w600),
       ),
     );
   }

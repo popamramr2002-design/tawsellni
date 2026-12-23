@@ -1434,6 +1434,30 @@
   "@cookMenuClosedToday": {
     "description": "The cook's menu screen."
   },
+  "cookDishAvailable": "Available",
+  "@cookDishAvailable": {
+    "description": "On her own menu row: this dish can be ordered right now."
+  },
+  "cookDishNotAvailable": "Not available",
+  "@cookDishNotAvailable": {
+    "description": "On her own menu row: this dish is not orderable right now."
+  },
+  "cookOpenBarOpen": "Your kitchen is open",
+  "@cookOpenBarOpen": {
+    "description": "The open state of the kitchen, as a sentence on the full-width bar."
+  },
+  "cookOpenBarClosed": "Your kitchen is closed",
+  "@cookOpenBarClosed": {
+    "description": "The closed state of the kitchen, as a sentence on the full-width bar."
+  },
+  "cookOpenBarHintOpen": "Customers can see your kitchen and order from it right now.",
+  "@cookOpenBarHintOpen": {
+    "description": "Under the open sentence: what the customer can do right now."
+  },
+  "cookOpenBarHintClosed": "Your kitchen is not taking orders. Orders already placed carry on as normal.",
+  "@cookOpenBarHintClosed": {
+    "description": "Under the closed sentence: what the customer sees, and that live orders are not affected."
+  },
   "cookMenuOpenToday": "Open today — you are taking orders",
   "@cookMenuOpenToday": {
     "description": "The cook's menu screen."

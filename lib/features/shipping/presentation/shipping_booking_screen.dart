@@ -853,7 +853,7 @@ class _AddOnsPicker extends ConsumerWidget {
                       value: selected.contains(addOn.key),
                       onChanged: (_) => ref.read(shipBookingProvider.notifier).toggleAddOn(addOn.key),
                       secondary: Icon(addOn.icon, size: 20, color: AppColors.primary),
-                      title: Text(addOn.label, style: AppTextStyles.body13(AppColors.textPrimary)),
+                      title: Text(addOn.label, style: AppTextStyles.body13()),
                       subtitle: Text(
                         addOn.description,
                         style: AppTextStyles.micro9(AppColors.textSecondary),
@@ -1147,7 +1147,7 @@ class _PriceCard extends StatelessWidget {
             ),
             Text(
               amount == null ? '' : '${amount.fmt(0)} ج',
-              style: AppTextStyles.body13(AppColors.textPrimary),
+              style: AppTextStyles.body13(),
             ),
           ],
         ),

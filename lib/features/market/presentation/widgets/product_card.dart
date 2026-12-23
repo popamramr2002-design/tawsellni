@@ -87,7 +87,7 @@ class ProductCard extends StatelessWidget {
                         '-${product.discount.fmt(0)}%',
                         style: const TextStyle(
                           fontFamily: 'Tajawal',
-                          fontSize: 10,
+                          fontSize: 12,
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                         ),
@@ -128,7 +128,7 @@ class ProductCard extends StatelessWidget {
                     product.description!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 9.5),
+                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
                   ),
                 ],
                 const SizedBox(height: 2),
@@ -144,13 +144,13 @@ class ProductCard extends StatelessWidget {
                         product.price.fmt(0),
                         style: theme.textTheme.labelSmall?.copyWith(
                           decoration: TextDecoration.lineThrough,
-                          fontSize: 9,
+                          fontSize: 12,
                         ),
                       ),
                     ],
                   ],
                 ),
-                Text('/ ${product.unit}', style: theme.textTheme.labelSmall?.copyWith(fontSize: 9.5)),
+                Text('/ ${product.unit}', style: theme.textTheme.labelSmall?.copyWith(fontSize: 12)),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: SizedBox(

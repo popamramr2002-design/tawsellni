@@ -250,7 +250,7 @@ class PaymentMethodSelector extends ConsumerWidget {
                   key: ValueKey<String>('payment-method-${option.code}'),
                   leading: Icon(option.icon, color: AppColors.primary),
                   title: Text(option.label,
-                      style: AppTextStyles.body13(AppColors.textPrimary)),
+                      style: AppTextStyles.body13()),
                   trailing: selected == option.code
                       ? Icon(Icons.check_rounded,
                           color: AppColors.success)

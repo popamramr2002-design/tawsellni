@@ -74,7 +74,7 @@ class HandymanProfileScreen extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             l10n.t('handymanBusyNote'),
-                            style: AppTextStyles.body13(AppColors.textPrimary),
+                            style: AppTextStyles.body13(),
                           ),
                         ),
                       ],
@@ -145,7 +145,7 @@ class _ProfileHeader extends StatelessWidget {
           ),
           if (handyman.bio.trim().isNotEmpty) ...<Widget>[
             AppSpacing.h12,
-            Text(handyman.bio, style: AppTextStyles.body13(AppColors.textPrimary)),
+            Text(handyman.bio, style: AppTextStyles.body13()),
           ],
         ],
       ),

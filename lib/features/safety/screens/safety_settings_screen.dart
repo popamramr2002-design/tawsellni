@@ -245,7 +245,7 @@ class _ContactsCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         '${settings.contacts[i].name} • ${settings.contacts[i].relation}',
-                        style: AppTextStyles.body13(AppColors.textPrimary),
+                        style: AppTextStyles.body13(),
                       ),
                     ),
                     Text(

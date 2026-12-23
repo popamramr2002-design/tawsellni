@@ -134,7 +134,7 @@ class _DueBanner extends StatelessWidget {
           Expanded(
             child: Text(
               'مستحق ${Money.label(due)} — اضغط لعرض الفواتير',
-              style: AppTextStyles.body13(AppColors.textPrimary),
+              style: AppTextStyles.body13(),
             ),
           ),
           const Icon(Icons.chevron_left_rounded, size: 18),
@@ -295,7 +295,7 @@ class _Action extends StatelessWidget {
             label,
             maxLines: 2,
             textAlign: TextAlign.center,
-            style: AppTextStyles.caption11(AppColors.textPrimary),
+            style: AppTextStyles.caption11(),
           ),
         ],
       ),

@@ -144,7 +144,7 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
                 AppSpacing.w12,
                 Text(
                   'موعد الاستلام: ${_dateTime(shipment.scheduledAt)}',
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
               ],
             ),
@@ -395,7 +395,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
                 AppSpacing.w8,
                 Text(
                   'الدفع عند الاستلام: ${shipment.collectOnDelivery.fmt(0)} ج',
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
               ],
             ),
@@ -963,7 +963,7 @@ class _CarrierCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     carrier.vehicleLine,
-                    style: AppTextStyles.caption11(AppColors.textPrimary),
+                    style: AppTextStyles.caption11(),
                   ),
                 ),
               ],

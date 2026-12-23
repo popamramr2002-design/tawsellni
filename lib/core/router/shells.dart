@@ -98,7 +98,7 @@ class AppNavigationBar extends StatelessWidget {
     if (badge <= 0) return painted;
     return Badge(
       backgroundColor: AppColors.danger,
-      label: Text(badge > 99 ? '+99' : '$badge', style: const TextStyle(fontSize: 9)),
+      label: Text(badge > 99 ? '+99' : '$badge', style: const TextStyle(fontSize: 12)),
       child: painted,
     );
   }

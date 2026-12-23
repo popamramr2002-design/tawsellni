@@ -143,7 +143,7 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
                     for (final String tag in RideRatingDraft.allTags)
                       FilterChip(
                         key: ValueKey<String>('rating-tag-$tag'),
-                        label: Text(tag, style: AppTextStyles.caption11(AppColors.textPrimary)),
+                        label: Text(tag, style: AppTextStyles.caption11()),
                         selected: _tags.contains(tag),
                         onSelected: (bool selected) => setState(() {
                           if (selected) {
@@ -166,7 +166,7 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
                         key: ValueKey<String>('rating-tip-${tip.toInt()}'),
                         label: Text(
                           tip == 0 ? 'بدون' : '${tip.toInt()} ج',
-                          style: AppTextStyles.caption11(AppColors.textPrimary),
+                          style: AppTextStyles.caption11(),
                         ),
                         selected: _tip == tip,
                         onSelected: (_) => setState(() => _tip = tip),
@@ -240,7 +240,7 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
             Expanded(
               child: Text(label, style: AppTextStyles.body13(AppColors.textSecondary)),
             ),
-            Text('${amount.fmt(0)} ج', style: AppTextStyles.body13(AppColors.textPrimary)),
+            Text('${amount.fmt(0)} ج', style: AppTextStyles.body13()),
           ],
         ),
       );

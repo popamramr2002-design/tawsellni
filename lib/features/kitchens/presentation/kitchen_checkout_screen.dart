@@ -110,7 +110,7 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                                 children: <Widget>[
                                   Text(
                                     address.label,
-                                    style: AppTextStyles.body13(AppColors.textPrimary),
+                                    style: AppTextStyles.body13(),
                                   ),
                                   AppSpacing.h2,
                                   Text(

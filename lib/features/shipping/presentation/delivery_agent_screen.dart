@@ -364,7 +364,7 @@ class _FeatureCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.caption11(AppColors.textPrimary)
+            style: AppTextStyles.caption11()
                 .copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 2),
@@ -501,7 +501,7 @@ class _StepRow extends StatelessWidget {
         ),
         AppSpacing.w12,
         Expanded(
-          child: Text(text, style: AppTextStyles.body13(AppColors.textPrimary)),
+          child: Text(text, style: AppTextStyles.body13()),
         ),
       ],
     );

@@ -107,7 +107,7 @@ class _CategoryTab extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelMedium?.copyWith(
-                fontSize: 11.5,
+                fontSize: 12,
                 height: 1.2,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 color: selected ? AppColors.primaryDark : theme.colorScheme.onSurface,
@@ -245,7 +245,7 @@ class _ServiceItemCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 10.5,
+                    fontSize: 12,
                     height: 1.2,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     color: selected ? AppColors.primaryDark : theme.colorScheme.onSurface,
@@ -600,7 +600,7 @@ class TripTimeline extends StatelessWidget {
                 _labels[index],
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 9.5,
+                      fontSize: 12,
                       fontWeight: active ? FontWeight.w700 : FontWeight.w400,
                       color: active ? AppColors.primaryDark : null,
                     ),

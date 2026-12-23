@@ -1,9 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_colors.dart';
+
 /// Typography scale for the whole app.
 ///
 /// Tajawal is bundled in `assets/fonts` (400 / 500 / 700 / 800 / 900) so the
 /// app never downloads a font at runtime and works fully offline.
+///
+/// ## The scale
+///
+/// Four steps and a floor, not eight near-identical values:
+///
+/// | step | size | weight | colour role |
+/// |------|------|--------|-------------|
+/// | 24   | 24   | 700    | title       |
+/// | 20   | 20   | 700    | title       |
+/// | 16   | 16   | 700    | title       |
+/// | 13   | 13   | 500    | body        |
+/// | 12   | 12   | 400    | note        |
+///
+/// **Nothing renders below 12.** The app used to set captions at 11 and badges
+/// at 9, and at 11 the dot on a «خ» disappears: «المطبخ» reads as «المطبع» in a
+/// 390-wide capture, which is how the owner read it and how it came back to us.
+/// 12 is the floor for Arabic at phone size, and `test/typography_gate_test.dart`
+/// fails the build on anything smaller.
+///
+/// ## The colours
+///
+/// A style carries its colour role by default, so a screen that says
+/// `body13()` gets body text and one that says `h3()` gets a title, without
+/// anyone passing `AppColors.textPrimary` and flattening the hierarchy back to
+/// one colour. Passing a colour explicitly still wins, for the places where the
+/// text sits on a tinted surface and the role colour would be wrong.
 class AppTextStyles {
   const AppTextStyles._();
 
@@ -17,6 +45,24 @@ class AppTextStyles {
     FontWeight.w800,
     FontWeight.w900,
   ];
+
+  // ---- the scale, in one place ----
+  static const double sizeDisplay = 24;
+  static const double sizeH1 = 24;
+  static const double sizeH2 = 20;
+  static const double sizeH3 = 16;
+  static const double sizeH4 = 13;
+  static const double sizeBody = 13;
+  static const double sizeCaption = 12;
+
+  /// The smallest size the app is allowed to paint. Arabic below this loses its
+  /// dots at phone size; see the note on the class.
+  static const double minSize = 12;
+
+  // ---- the weights, in one place ----
+  static const FontWeight titleWeight = FontWeight.w700;
+  static const FontWeight bodyWeight = FontWeight.w500;
+  static const FontWeight noteWeight = FontWeight.w400;
 
   static TextStyle _base({
     required double size,
@@ -34,51 +80,101 @@ class AppTextStyles {
         letterSpacing: letterSpacing,
       );
 
-  /// 32 / 800 — hero numbers, splash headlines.
-  static TextStyle display32([Color? color]) =>
-      _base(size: 32, weight: FontWeight.w800, height: 1.2, color: color, letterSpacing: -0.4);
+  /// 24 / 700 — hero numbers, splash headlines.
+  static TextStyle display32([Color? color]) => _base(
+        size: sizeDisplay,
+        weight: titleWeight,
+        height: 1.2,
+        color: color ?? AppColors.textTitle,
+        letterSpacing: -0.4,
+      );
 
-  /// 24 / 800 — screen titles.
-  static TextStyle h1([Color? color]) =>
-      _base(size: 24, weight: FontWeight.w800, height: 1.25, color: color, letterSpacing: -0.2);
+  /// 24 / 700 — screen titles.
+  static TextStyle h1([Color? color]) => _base(
+        size: sizeH1,
+        weight: titleWeight,
+        height: 1.25,
+        color: color ?? AppColors.textTitle,
+        letterSpacing: -0.2,
+      );
 
   /// 20 / 700 — section titles.
-  static TextStyle h2([Color? color]) => _base(size: 20, weight: FontWeight.w700, height: 1.3, color: color);
+  static TextStyle h2([Color? color]) => _base(
+        size: sizeH2,
+        weight: titleWeight,
+        height: 1.3,
+        color: color ?? AppColors.textTitle,
+      );
 
   /// 16 / 700 — card titles.
-  static TextStyle h3([Color? color]) => _base(size: 16, weight: FontWeight.w700, height: 1.35, color: color);
+  static TextStyle h3([Color? color]) => _base(
+        size: sizeH3,
+        weight: titleWeight,
+        height: 1.35,
+        color: color ?? AppColors.textTitle,
+      );
 
-  /// 14 / 700 — list titles, labels.
-  static TextStyle h4([Color? color]) => _base(size: 14, weight: FontWeight.w700, height: 1.35, color: color);
+  /// 13 / 700 — list titles and labels that sit inside body-sized rows.
+  static TextStyle h4([Color? color]) => _base(
+        size: sizeH4,
+        weight: titleWeight,
+        height: 1.35,
+        color: color ?? AppColors.textTitle,
+      );
 
-  /// 13 / 400 — body copy.
-  static TextStyle body13([Color? color]) =>
-      _base(size: 13, weight: FontWeight.w400, height: 1.55, color: color);
+  /// 13 / 500 — body copy.
+  static TextStyle body13([Color? color]) => _base(
+        size: sizeBody,
+        weight: bodyWeight,
+        height: 1.55,
+        color: color ?? AppColors.textBody,
+      );
 
-  /// 11 / 500 — captions, helper text.
-  static TextStyle caption11([Color? color]) =>
-      _base(size: 11, weight: FontWeight.w500, height: 1.45, color: color);
+  /// 12 / 400 — captions, helper text, chips.
+  ///
+  /// The name is history: it was 11 when the app was written, and the size is
+  /// now the floor. Renaming it would touch two hundred call sites for nothing.
+  static TextStyle caption11([Color? color]) => _base(
+        size: sizeCaption,
+        weight: noteWeight,
+        height: 1.45,
+        color: color ?? AppColors.textSecondary,
+      );
 
-  /// 9 / 500 — badges and micro labels.
-  static TextStyle micro9([Color? color]) =>
-      _base(size: 9, weight: FontWeight.w500, height: 1.3, color: color, letterSpacing: 0.3);
+  /// 12 / 400 — badges and micro labels: the floor, with a little air.
+  static TextStyle micro9([Color? color]) => _base(
+        size: sizeCaption,
+        weight: bodyWeight,
+        height: 1.3,
+        color: color ?? AppColors.textSecondary,
+        letterSpacing: 0.2,
+      );
 
   /// Maps the scale onto Material's [TextTheme] slots.
-  static TextTheme textTheme(Color primary, Color secondary) => TextTheme(
-        displayLarge: display32(primary),
-        displayMedium: _base(size: 28, weight: FontWeight.w800, height: 1.2, color: primary),
-        displaySmall: display32(primary),
-        headlineLarge: _base(size: 26, weight: FontWeight.w800, height: 1.25, color: primary),
-        headlineMedium: h1(primary),
-        headlineSmall: h2(primary),
-        titleLarge: _base(size: 18, weight: FontWeight.w700, color: primary),
-        titleMedium: h3(primary),
-        titleSmall: h4(primary),
-        bodyLarge: _base(size: 15, weight: FontWeight.w400, height: 1.5, color: primary),
-        bodyMedium: body13(primary),
-        bodySmall: caption11(secondary),
-        labelLarge: _base(size: 15, weight: FontWeight.w700, color: primary),
-        labelMedium: _base(size: 13, weight: FontWeight.w600, color: primary),
-        labelSmall: caption11(secondary),
+  ///
+  /// The colours are passed in rather than read from [AppColors]: this runs
+  /// while a `ThemeData` is being built, which can be for a brightness the app
+  /// is not painting right now.
+  static TextTheme textTheme({
+    required Color title,
+    required Color body,
+    required Color note,
+  }) =>
+      TextTheme(
+        displayLarge: display32(title),
+        displayMedium: h1(title),
+        displaySmall: h1(title),
+        headlineLarge: h1(title),
+        headlineMedium: h1(title),
+        headlineSmall: h2(title),
+        titleLarge: h3(title),
+        titleMedium: h3(title),
+        titleSmall: h4(title),
+        bodyLarge: body13(body),
+        bodyMedium: body13(body),
+        bodySmall: caption11(note),
+        labelLarge: _base(size: sizeH3, weight: titleWeight, color: title),
+        labelMedium: _base(size: sizeCaption, weight: bodyWeight, color: body),
+        labelSmall: caption11(note),
       );
 }

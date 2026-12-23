@@ -75,7 +75,7 @@ class _UnknownValuesBannerState extends State<UnknownValuesBanner> {
                       key: const ValueKey<String>(UnknownValuesBanner.textKey),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.onDanger, fontSize: 11),
+                      style: TextStyle(color: AppColors.onDanger, fontSize: 12),
                     ),
                   ),
                 ],

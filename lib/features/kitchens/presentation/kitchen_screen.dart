@@ -338,7 +338,7 @@ class _RatingRow extends ConsumerWidget {
             'avg': Numbers.number(value.avgStars!, decimals: 1),
             'ratings': Numbers.number(value.count),
           }),
-          style: AppTextStyles.body13(AppColors.textPrimary),
+          style: AppTextStyles.body13(),
         ),
       ],
     );
@@ -422,7 +422,7 @@ class _Row extends StatelessWidget {
         Text(
           value,
           key: ValueKey<String>(valueKey),
-          style: AppTextStyles.body13(AppColors.textPrimary),
+          style: AppTextStyles.body13(),
         ),
       ],
     );

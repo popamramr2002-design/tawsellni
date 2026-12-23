@@ -1210,14 +1210,14 @@ class _DocumentTile extends StatelessWidget {
                   Text(title, style: theme.textTheme.bodyMedium),
                   Text(
                     optional ? 'اختياري' : kind.label,
-                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
                   ),
                   if (rejectReason != null && rejectReason!.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         'سبب الرفض: $rejectReason',
-                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 10, color: AppColors.danger),
+                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 12, color: AppColors.danger),
                       ),
                     ),
                 ],

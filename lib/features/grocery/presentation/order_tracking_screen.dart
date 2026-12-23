@@ -196,7 +196,7 @@ class _Body extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${item.name} × ${item.qty}',
-                          style: AppTextStyles.body13(AppColors.textPrimary),
+                          style: AppTextStyles.body13(),
                         ),
                       ),
                       Text(
@@ -218,7 +218,7 @@ class _Body extends StatelessWidget {
                       textAlign: TextAlign.end,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body13(AppColors.textPrimary),
+                      style: AppTextStyles.body13(),
                     ),
                   ),
                 ],

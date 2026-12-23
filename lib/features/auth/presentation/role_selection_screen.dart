@@ -173,7 +173,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                     Text(
                       context.l10n.t('authRoleTerms'),
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
                     ),
                   ],
                 ),

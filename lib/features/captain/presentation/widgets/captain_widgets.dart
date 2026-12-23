@@ -130,7 +130,7 @@ class CaptainRequestCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: const Text('قدم تسعرتك', style: TextStyle(fontSize: 11)),
+                  child: const Text('قدم تسعرتك', style: TextStyle(fontSize: 12)),
                 ),
               if (onBid != null) AppSpacing.w8,
               if (onAccept != null)

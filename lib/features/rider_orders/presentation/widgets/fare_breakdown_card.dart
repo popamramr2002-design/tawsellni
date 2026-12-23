@@ -143,7 +143,7 @@ class FareBreakdownCard extends StatelessWidget {
         Expanded(
           child: Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
         ),
-        Text(value, style: AppTextStyles.body13(AppColors.textPrimary)),
+        Text(value, style: AppTextStyles.body13()),
       ],
     );
   }

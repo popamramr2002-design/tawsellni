@@ -44,7 +44,7 @@ class AppDropdown<T> extends StatelessWidget {
         validator: validator,
         onChanged: enabled ? onChanged : null,
         icon: const Icon(Icons.expand_more_rounded, size: 22),
-        style: AppTextStyles.body13(AppColors.textPrimary),
+        style: AppTextStyles.body13(),
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: icon == null ? null : Icon(icon, size: 20),
@@ -57,7 +57,7 @@ class AppDropdown<T> extends StatelessWidget {
                 child: Text(
                   labelOf(item),
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
               ),
             )

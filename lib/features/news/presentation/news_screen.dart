@@ -133,7 +133,7 @@ class _PostCard extends ConsumerWidget {
                     ),
                     child: Text(
                       'مثبّت',
-                      style: TextStyle(fontFamily: 'Tajawal', fontSize: 9, color: AppColors.warning),
+                      style: TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: AppColors.warning),
                     ),
                   ),
               ],

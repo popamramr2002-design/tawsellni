@@ -1443,6 +1443,30 @@
   "@cookMenuClosedToday": {
     "description": "The cook's menu screen."
   },
+  "cookDishAvailable": "متاح للطلب",
+  "@cookDishAvailable": {
+    "description": "On her own menu row: this dish can be ordered right now."
+  },
+  "cookDishNotAvailable": "مش متاح دلوقتي",
+  "@cookDishNotAvailable": {
+    "description": "On her own menu row: this dish is not orderable right now."
+  },
+  "cookOpenBarOpen": "المطبخ مفتوح",
+  "@cookOpenBarOpen": {
+    "description": "The open state of the kitchen, as a sentence on the full-width bar."
+  },
+  "cookOpenBarClosed": "المطبخ مقفول",
+  "@cookOpenBarClosed": {
+    "description": "The closed state of the kitchen, as a sentence on the full-width bar."
+  },
+  "cookOpenBarHintOpen": "العميل شايف مطبخك وبينفع يطلب منه دلوقتي.",
+  "@cookOpenBarHintOpen": {
+    "description": "Under the open sentence: what the customer can do right now."
+  },
+  "cookOpenBarHintClosed": "مطبخك مش بيستقبل طلبات دلوقتي. الطلبات اللي جاية بتكمّل عادي.",
+  "@cookOpenBarHintClosed": {
+    "description": "Under the closed sentence: what the customer sees, and that live orders are not affected."
+  },
   "cookMenuOpenToday": "مفتوح النهارده — بتستقبلي طلبات",
   "@cookMenuOpenToday": {
     "description": "The cook's menu screen."

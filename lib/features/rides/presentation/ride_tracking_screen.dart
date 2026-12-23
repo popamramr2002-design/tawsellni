@@ -178,7 +178,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                             child: Text(
                               '${context.l10n.t('rideDistanceLabel')}: ${_totalDistance(ride).fmt(1)} ${context.l10n.t('km')}',
                               key: const ValueKey<String>('tracking-distance-text'),
-                              style: AppTextStyles.body13(AppColors.textPrimary),
+                              style: AppTextStyles.body13(),
                             ),
                           ),
                         ],
@@ -464,7 +464,7 @@ class _EtaCard extends StatelessWidget {
                 Text(
                   message,
                   key: const ValueKey<String>('tracking-eta-text'),
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
               ],
             ),
@@ -571,7 +571,7 @@ class _TripDetailsCard extends StatelessWidget {
                   value,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  style: AppTextStyles.body13(),
                 ),
               ],
             ),
@@ -664,7 +664,7 @@ class _CaptainCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     riderCaptain.vehicleLine,
-                    style: AppTextStyles.caption11(AppColors.textPrimary),
+                    style: AppTextStyles.caption11(),
                   ),
                 ),
               ],

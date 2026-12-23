@@ -101,12 +101,12 @@ class KitchenOrderScreen extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   '${item.name} × ${item.qty}',
-                                  style: AppTextStyles.body13(AppColors.textPrimary),
+                                  style: AppTextStyles.body13(),
                                 ),
                               ),
                               Text(
                                 kitchenMoney(item.total),
-                                style: AppTextStyles.body13(AppColors.textPrimary),
+                                style: AppTextStyles.body13(),
                               ),
                             ],
                           ),

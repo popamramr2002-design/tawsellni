@@ -157,7 +157,7 @@ class _MapCanvasState extends State<MapCanvas> {
               '${i + 1}',
               style: const TextStyle(
                 fontFamily: 'Tajawal',
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
@@ -271,7 +271,7 @@ class _MapCanvasState extends State<MapCanvas> {
                   // Attribution is a licence requirement, so it has to be
                   // readable: light label text on a white pill was 1.15:1.
                   style: theme.textTheme.labelSmall
-                      ?.copyWith(fontSize: 9, color: AppColors.textSecondary),
+                      ?.copyWith(fontSize: 12, color: AppColors.textSecondary),
                 ),
               ),
             ),
@@ -283,10 +283,12 @@ class _MapCanvasState extends State<MapCanvas> {
 
   Marker _marker(GeoPoint point, Widget child) => Marker(
         point: LatLng(point.lat, point.lng),
-        width: 46,
-        // 60, not 48: a marker with a label is a 32px dot plus the pill under
-        // it, which overflowed the old 48px box by 10px in debug builds.
-        height: 60,
+        // Wider and taller than the old 46×60: the label under the dot is Arabic
+        // at the 12px floor now, and at 46 wide it wrapped onto three lines and
+        // pushed the marker out of its own box. One line, ellipsis, and a box
+        // measured for it.
+        width: 120,
+        height: 64,
         alignment: Alignment.topCenter,
         child: child,
       );
@@ -333,8 +335,10 @@ class _MapDot extends StatelessWidget {
             ),
             child: Text(
               label!,
-              style:
-                  Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 8),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 12),
             ),
           ),
       ],

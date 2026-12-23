@@ -120,6 +120,13 @@ class ThemeTokens {
   // floor for body text. 0.2 keeps the step below muted and clears the floor.
   Color get textTertiary => Color.lerp(muted, surface, 0.2)!;
 
+  /// Body text: one deliberate step lighter than [text] and darker than [muted].
+  ///
+  /// Three steps, not two: a title, the copy under it, and a note. Before this
+  /// the app had `text` and `muted`, so a heading and the sentence under it were
+  /// the same colour and the eye had nothing to land on.
+  Color get textBody => Color.lerp(text, muted, 0.45)!;
+
   /// The tint the card shadow is painted with. Shadows are invisible on dark
   /// surfaces, so dark themes lean on [border] instead.
   Color get shadowTint => isDark ? Colors.black : primary;

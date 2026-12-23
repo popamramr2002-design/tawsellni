@@ -283,7 +283,7 @@ class _CaptainHeader extends StatelessWidget {
                   onPressed: () => context.push(AppRoutes.notifications),
                   icon: Badge(
                     backgroundColor: AppColors.danger,
-                    label: const Text('3', style: TextStyle(fontSize: 9)),
+                    label: const Text('3', style: TextStyle(fontSize: 12)),
                     child: const Icon(Icons.notifications_none_rounded, color: Colors.white),
                   ),
                 ),

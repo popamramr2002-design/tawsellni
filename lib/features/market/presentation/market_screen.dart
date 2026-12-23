@@ -153,7 +153,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                     style: const TextStyle(
                                       fontFamily: 'Tajawal',
                                       color: Colors.white70,
-                                      fontSize: 11,
+                                      fontSize: 12,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -190,7 +190,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                   style: const TextStyle(
                                     fontFamily: 'Tajawal',
                                     color: Colors.white,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -368,7 +368,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
           'التوصيل داخل ${zone.name} فقط — مصاريف التوصيل '
           '${zone.deliveryFee.fmt(0)} ج.م تُضاف عند إتمام الطلب، '
           'والحد الأدنى للطلب ${zone.minOrder.fmt(0)} ج.م.',
-          style: theme.textTheme.labelSmall?.copyWith(fontSize: 10.5),
+          style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
         ),
       ),
     );

@@ -244,19 +244,74 @@ class _OpenTodaySwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, 0),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-      decoration: BoxDecoration(
+      child: Material(
         color: kitchen.isOpen ? AppColors.successBg : AppColors.dangerBg,
-        borderRadius: BorderRadius.circular(AppSpacing.s12),
-      ),
-      child: SwitchListTile.adaptive(
-        key: const ValueKey<String>('cook-open-today'),
-        value: kitchen.isOpen,
-        onChanged: busy ? null : onChanged,
-        activeThumbColor: AppColors.success,
-        title: Text(
-          context.l10n.t(kitchen.isOpen ? 'cookMenuOpenToday' : 'cookMenuClosedToday'),
-          style: AppTextStyles.body13(AppColors.textPrimary),
+        borderRadius: AppRadius.mdAll,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          // The whole bar is the control, not only the switch: a 32px thumb is a
+          // small target for the one thing she opens the screen to do.
+          onTap: busy ? null : () => onChanged(!kitchen.isOpen),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.s12,
+              AppSpacing.s12,
+              AppSpacing.s8,
+              AppSpacing.s12,
+            ),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  kitchen.isOpen
+                      ? Icons.storefront_rounded
+                      : Icons.storefront_outlined,
+                  color: kitchen.isOpen ? AppColors.success : AppColors.danger,
+                  size: 22,
+                ),
+                AppSpacing.w12,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // The state as a sentence, in its own colour. The switch
+                      // is the action; the words are the message, and before
+                      // this the words were the switch's grey caption and said
+                      // nothing about what either state means.
+                      Text(
+                        context.l10n.t(
+                          kitchen.isOpen ? 'cookOpenBarOpen' : 'cookOpenBarClosed',
+                        ),
+                        key: const ValueKey<String>('cook-open-sentence'),
+                        style: AppTextStyles.h4(
+                          kitchen.isOpen ? AppColors.success : AppColors.danger,
+                        ),
+                      ),
+                      AppSpacing.h2,
+                      Text(
+                        context.l10n.t(
+                          kitchen.isOpen ? 'cookOpenBarHintOpen' : 'cookOpenBarHintClosed',
+                        ),
+                        style: AppTextStyles.caption11(),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch.adaptive(
+                  key: const ValueKey<String>('cook-open-today'),
+                  value: kitchen.isOpen,
+                  onChanged: busy ? null : onChanged,
+                  // A white thumb on the green track. `activeThumbColor` alone
+                  // painted the thumb in the track's own colour, so the ON state
+                  // was a solid pill with no thumb at all and the two states did
+                  // not look like the same control.
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: AppColors.success,
+                  inactiveThumbColor: Colors.white,
+                  inactiveTrackColor: AppColors.border,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -298,12 +353,25 @@ class _DishRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   dish.name,
-                  style: AppTextStyles.h4(AppColors.textPrimary),
+                  key: ValueKey<String>('cook-dish-name-${dish.id}'),
+                  // Title size, not a 13px label: the name is what she scans for,
+                  // and at 13/700 in Tajawal it still read as body copy.
+                  style: AppTextStyles.h3(AppColors.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                AppSpacing.h4,
+                AppSpacing.h2,
                 Text(kitchenMoney(dish.price), style: AppTextStyles.body13(AppColors.textSecondary)),
+                AppSpacing.h2,
+                // The switch alone said nothing about which state it was in, and
+                // a row of them reads as decoration. The words say it.
+                Text(
+                  context.l10n.t(dish.available ? 'cookDishAvailable' : 'cookDishNotAvailable'),
+                  key: ValueKey<String>('cook-dish-state-${dish.id}'),
+                  style: AppTextStyles.caption11(
+                    dish.available ? AppColors.success : AppColors.danger,
+                  ),
+                ),
               ],
             ),
           ),
@@ -317,8 +385,11 @@ class _DishRow extends StatelessWidget {
             Switch.adaptive(
               key: ValueKey<String>('cook-dish-available-${dish.id}'),
               value: dish.available,
-              activeThumbColor: AppColors.success,
               onChanged: onAvailable,
+              activeThumbColor: Colors.white,
+              activeTrackColor: AppColors.success,
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: AppColors.border,
             ),
             PopupMenuButton<String>(
               key: ValueKey<String>('cook-dish-menu-${dish.id}'),

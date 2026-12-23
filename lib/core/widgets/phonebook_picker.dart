@@ -399,7 +399,7 @@ class _PhonebookSheetState extends State<_PhonebookSheet> {
                               contact.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.body13(AppColors.textPrimary),
+                              style: AppTextStyles.body13(),
                             ),
                             subtitle: Text(
                               contact.phone,

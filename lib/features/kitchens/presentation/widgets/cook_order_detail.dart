@@ -172,7 +172,7 @@ class CookOrderDetailSheet extends StatelessWidget {
           Text(
             _customer!,
             key: const ValueKey<String>('cook-order-detail-customer'),
-            style: AppTextStyles.body13(AppColors.textPrimary),
+            style: AppTextStyles.body13(),
           ),
         ],
       );
@@ -195,7 +195,7 @@ class CookOrderDetailSheet extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         item.name,
-                        style: AppTextStyles.body13(AppColors.textPrimary),
+                        style: AppTextStyles.body13(),
                       ),
                       AppSpacing.h2,
                       Text(
@@ -310,7 +310,7 @@ class CookOrderDetailSheet extends StatelessWidget {
             Text(
               details,
               key: const ValueKey<String>('cook-order-detail-address'),
-              style: AppTextStyles.body13(AppColors.textPrimary),
+              style: AppTextStyles.body13(),
             ),
         ],
       ],
@@ -328,7 +328,7 @@ class CookOrderDetailSheet extends StatelessWidget {
             child: Text(
               order.createdAt == null ? '—' : Dates.full(order.createdAt!),
               key: const ValueKey<String>('cook-order-detail-placed-at'),
-              style: AppTextStyles.body13(AppColors.textPrimary),
+              style: AppTextStyles.body13(),
             ),
           ),
         ],
@@ -344,7 +344,7 @@ class CookOrderDetailSheet extends StatelessWidget {
         child: Text(
           context.l10n.t('cookOrderNotes', <String, Object?>{'notes': order.notes!.trim()}),
           key: const ValueKey<String>('cook-order-detail-note'),
-          style: AppTextStyles.body13(AppColors.textPrimary),
+          style: AppTextStyles.body13(),
         ),
       );
 

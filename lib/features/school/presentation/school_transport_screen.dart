@@ -335,7 +335,7 @@ class _HeroChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: const TextStyle(fontFamily: 'Tajawal', fontSize: 11, color: Colors.white),
+            style: const TextStyle(fontFamily: 'Tajawal', fontSize: 12, color: Colors.white),
           ),
         ],
       ),

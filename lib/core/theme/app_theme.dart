@@ -129,9 +129,15 @@ class AppTheme {
     // `fontFamily` comes from `app_settings.font_family` (bundled families only)
     // and `fontScale` from `app_settings.font_scale`; both are clamped by
     // ThemeController before they reach here.
-    final TextTheme text = AppTextStyles.textTheme(textPrimary, textSecondary).apply(
-      bodyColor: textPrimary,
-      displayColor: textPrimary,
+    // Three text steps, not one: the title colour, body copy one step lighter,
+    // and notes lighter again. `textBody` is derived in `ThemeTokens`, so every
+    // theme and both brightnesses get it without eight more constants.
+    final Color textBody = tokens.textBody;
+    final TextTheme text = AppTextStyles.textTheme(
+      title: textPrimary,
+      body: textBody,
+      note: textSecondary,
+    ).apply(
       fontFamily: fontFamily,
       fontSizeFactor: fontScale,
     );
@@ -197,40 +203,70 @@ class AppTheme {
           borderSide: BorderSide(color: tokens.danger, width: 1.4),
         ),
       ),
+      // ── Buttons ─────────────────────────────────────────────────────────
+      // Three roles, three shapes. The primary is a solid slab of the brand
+      // colour with a shadow, so it reads as the one action on the screen. The
+      // secondary is a pill outline, a different shape rather than the same
+      // button in a paler fill, which is what "secondary" used to mean here.
+      // Destructive lives in `AppButtons.danger` because a theme has no slot
+      // for it and a screen must not invent one.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(54),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s24,
+            vertical: AppSpacing.s16,
+          ),
           backgroundColor: effectivePrimary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: surfaceMuted,
+          foregroundColor: tokens.onPrimary,
+          disabledBackgroundColor: Color.lerp(border, surface, 0.6),
           disabledForegroundColor: textSecondary,
           textStyle: text.labelLarge,
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        ).copyWith(
+          elevation: WidgetStateProperty.resolveWith<double>(
+            (Set<WidgetState> states) => states.contains(WidgetState.pressed) ? 0 : 2,
+          ),
+          shadowColor: WidgetStatePropertyAll<Color>(
+            tokens.shadowTint.withValues(alpha: 0.28),
+          ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(54),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s24,
+            vertical: AppSpacing.s16,
+          ),
           backgroundColor: effectivePrimary,
-          foregroundColor: Colors.white,
-          elevation: 0,
+          foregroundColor: tokens.onPrimary,
+          elevation: 2,
+          shadowColor: tokens.shadowTint.withValues(alpha: 0.28),
           textStyle: text.labelLarge,
           shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          foregroundColor: textPrimary,
-          side: BorderSide(color: border),
+          minimumSize: const Size.fromHeight(54),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s24,
+            vertical: AppSpacing.s16,
+          ),
+          foregroundColor: effectivePrimary,
+          side: BorderSide(color: effectivePrimary.withValues(alpha: 0.45), width: 1.5),
           textStyle: text.labelLarge,
-          shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: effectivePrimary,
+          minimumSize: const Size(48, 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
           textStyle: text.labelLarge,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -272,7 +308,7 @@ class AppTheme {
         indicatorColor: isDark ? surfaceMuted : tokens.tint,
         elevation: 0,
         labelTextStyle: WidgetStatePropertyAll<TextStyle?>(
-          text.labelSmall?.copyWith(color: textSecondary, fontSize: 11),
+          text.labelSmall?.copyWith(color: textSecondary, fontSize: 12),
         ),
       ),
       listTileTheme: ListTileThemeData(

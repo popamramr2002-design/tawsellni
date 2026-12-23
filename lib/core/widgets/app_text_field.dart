@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
 /// Labelled text field with inline Arabic validation, RTL-native and keyboard
@@ -63,39 +64,91 @@ class AppTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String identity = label ?? hint ?? 'field';
+    // The label sits above the field, not on its border.
+    //
+    // `labelText` floats the label onto the top edge, and on every stacked form
+    // in the app the border drew through the middle of the word: «اسم الطبق»
+    // came out as half a line. Moving the label out is the fix by construction,
+    // not a nudge to a floating position that the next theme will undo.
     return Semantics(
       textField: true,
       label: label ?? hint,
       enabled: enabled && !readOnly,
-      child: TextFormField(
-        key: fieldKey ?? ValueKey<String>('app-text-field-$identity'),
-        controller: controller,
-        initialValue: initialValue,
-        validator: validator,
-        keyboardType: keyboardType,
-        textInputAction: textInputAction,
-        maxLines: obscureText ? 1 : maxLines,
-        minLines: minLines,
-        obscureText: obscureText,
-        readOnly: readOnly,
-        enabled: enabled,
-        onChanged: onChanged,
-        onFieldSubmitted: onSubmitted,
-        onTap: onTap,
-        inputFormatters: inputFormatters,
-        textDirection: textDirection,
-        autofocus: autofocus,
-        maxLength: maxLength,
-        focusNode: focusNode,
-        style: AppTextStyles.body13(AppColors.textPrimary),
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          helperText: helperText,
-          counterText: '',
-          prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
-          suffixIcon: suffix,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (label != null && label!.trim().isNotEmpty) ...<Widget>[
+            Text(
+              label!,
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            AppSpacing.h6,
+          ],
+          TextFormField(
+            key: fieldKey ?? ValueKey<String>('app-text-field-$identity'),
+            controller: controller,
+            initialValue: initialValue,
+            validator: validator,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            maxLines: obscureText ? 1 : maxLines,
+            minLines: minLines,
+            obscureText: obscureText,
+            readOnly: readOnly,
+            enabled: enabled,
+            onChanged: onChanged,
+            onFieldSubmitted: onSubmitted,
+            onTap: onTap,
+            inputFormatters: inputFormatters,
+            textDirection: textDirection,
+            autofocus: autofocus,
+            maxLength: maxLength,
+            focusNode: focusNode,
+            style: AppTextStyles.body13(AppColors.textTitle),
+            decoration: InputDecoration(
+              hintText: hint,
+              helperText: helperText,
+              counterText: '',
+              isDense: true,
+              filled: true,
+              fillColor: AppColors.surface,
+              prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
+              suffixIcon: suffix,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s12,
+                vertical: AppSpacing.s16,
+              ),
+              constraints: const BoxConstraints(minHeight: 52),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: AppColors.border),
+              ),
+              border: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: AppColors.primary, width: 2),
+              ),
+              disabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: AppColors.border),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: AppColors.danger),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: AppColors.danger, width: 2),
+              ),
+              hintStyle: AppTextStyles.body13(AppColors.textSecondary),
+              errorStyle: AppTextStyles.caption11(AppColors.danger),
+            ),
+          ),
+        ],
       ),
     );
   }

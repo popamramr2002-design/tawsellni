@@ -276,6 +276,13 @@ class AppColors {
   static Color get lightBorder => _tokens.border;
 
   static Color get textPrimary => _tokens.text;
+
+  /// The three text steps, by role: title, body, note.
+  ///
+  /// `textTitle` is the old `textPrimary` under a name that says what it is for;
+  /// both exist because half the app still asks for the primary colour.
+  static Color get textTitle => _tokens.text;
+  static Color get textBody => _tokens.textBody;
   static Color get textSecondary => _tokens.muted;
   static Color get textTertiary => _tokens.textTertiary;
 

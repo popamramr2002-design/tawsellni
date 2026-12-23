@@ -103,7 +103,7 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
                   AppSpacing.h4,
                   Text(
                     'بعد خصم عمولة المنصة ${Numbers.number(commissionPercent.round())}% • ${myRuns.length} خط',
-                    style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 11),
+                    style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
                   ),
                 ],
               ),

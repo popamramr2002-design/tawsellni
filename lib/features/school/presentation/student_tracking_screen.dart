@@ -231,7 +231,7 @@ class _Row extends StatelessWidget {
               textAlign: TextAlign.end,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.body13(AppColors.textPrimary),
+              style: AppTextStyles.body13(),
             ),
           ),
         ],

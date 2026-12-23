@@ -339,7 +339,7 @@ class MoreScreen extends ConsumerWidget {
           if (badge > 0)
             Badge(
               backgroundColor: AppColors.danger,
-              label: Text('$badge', style: const TextStyle(fontSize: 9)),
+              label: Text('$badge', style: const TextStyle(fontSize: 12)),
             ),
           const Icon(Icons.chevron_left_rounded),
         ],

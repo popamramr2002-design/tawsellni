@@ -167,7 +167,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                         line.dish.name,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.body13(AppColors.textPrimary),
+                                        style: AppTextStyles.body13(),
                                       ),
                                       AppSpacing.h4,
                                       Text(

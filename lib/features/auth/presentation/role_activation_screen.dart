@@ -536,7 +536,7 @@ class _RoleActivationCard extends StatelessWidget {
                     if (!spec.required)
                       Text(
                         'اختياري',
-                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
+                        style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
                       ),
                     if (spec.required && status != DocumentStatus.missing)
                       Padding(
@@ -544,7 +544,7 @@ class _RoleActivationCard extends StatelessWidget {
                         child: Text(
                           status.label,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: color,
                             fontWeight: FontWeight.w600,
                           ),
@@ -554,7 +554,7 @@ class _RoleActivationCard extends StatelessWidget {
                       Text(
                         'مستوفى من دور ${_roleLabel(doc!.fromRole)} — لا يُطلب مرة أخرى',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10,
+                          fontSize: 12,
                           color: AppColors.accent,
                         ),
                       ),
@@ -562,7 +562,7 @@ class _RoleActivationCard extends StatelessWidget {
                       Text(
                         'سبب الرفض: ${doc.rejectReason}',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10,
+                          fontSize: 12,
                           color: AppColors.danger,
                         ),
                       ),

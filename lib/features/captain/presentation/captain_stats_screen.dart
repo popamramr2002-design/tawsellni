@@ -131,7 +131,7 @@ class _StatsBody extends StatelessWidget {
               AppSpacing.h8,
               Text(
                 'إجمالي ${Money.format(stats.gross)} • عمولة ${Money.format(stats.commission)}',
-                style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 11),
+                style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 12),
               ),
             ],
           ),

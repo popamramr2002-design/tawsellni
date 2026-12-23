@@ -513,7 +513,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                   Text(
                     context.l10n.t('terms'),
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+                    style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
                   ),
                 ],
               ),

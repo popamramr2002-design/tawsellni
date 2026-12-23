@@ -139,7 +139,7 @@ class CaptainModeScreen extends ConsumerWidget {
             CircleAvatar(
               radius: 12,
               backgroundColor: AppColors.primary,
-              child: Text(number, style: const TextStyle(color: Colors.white, fontSize: 11)),
+              child: Text(number, style: const TextStyle(color: Colors.white, fontSize: 12)),
             ),
             AppSpacing.w8,
             Expanded(

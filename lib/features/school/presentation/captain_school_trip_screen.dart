@@ -227,7 +227,7 @@ class _StudentRow extends StatelessWidget {
             student: student,
             subtitle: student.pickupAddress.isEmpty ? student.grade : student.pickupAddress,
             radius: 18,
-            titleStyle: AppTextStyles.body13(AppColors.textPrimary),
+            titleStyle: AppTextStyles.body13(),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
@@ -302,7 +302,7 @@ class _MarkButton extends StatelessWidget {
               key: ValueKey<String>(buttonKey),
               onPressed: onTap,
               style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-              child: Text(label, style: AppTextStyles.caption11(AppColors.textPrimary)),
+              child: Text(label, style: AppTextStyles.caption11()),
             ),
     );
   }
