@@ -18,6 +18,16 @@
 # wait for a decision; folding them in would make the fingerprint mean
 # "production versus the record plus two things nobody agreed to".
 #
+# It reads supabase/migrations only — AND, when supabase/replay_order.txt exists,
+# only the files that file names. The directory listing is the fallback for a
+# tree without a replay_order.txt, not the rule. So a migration dropped into
+# supabase/migrations/ that nobody adds to replay_order.txt is never run and is
+# never reported as missing: the run stays green, the file count goes up by
+# nothing, and a fresh database comes up without it. Three migrations were in
+# that state on 2026-12-23 (20270157, 20270158, 20270159) and a green replay had
+# nothing to say about any of them. If you add a migration, name it there in the
+# same commit, and check that the replay's own report prints its filename.
+#
 # It never edits a migration. A file that was applied differently in production
 # than it is written is a fact about production, and rewriting the file would
 # hide the one thing this is meant to find.
