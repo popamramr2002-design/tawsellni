@@ -77,6 +77,7 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
         selectedIndex: 0,
         onDestinationSelected: (int index) {
           if (index == 1) context.push(AppRoutes.cookMenu);
+          if (index == 2) context.push(AppRoutes.cookSettings);
         },
         destinations: <NavigationDestination>[
           NavigationDestination(
@@ -86,6 +87,11 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
           NavigationDestination(
             icon: const Icon(Icons.restaurant_menu_rounded),
             label: context.l10n.t('cookMenuTitle'),
+          ),
+          NavigationDestination(
+            key: const ValueKey<String>('cook-nav-settings'),
+            icon: const Icon(Icons.settings_outlined),
+            label: context.l10n.t('cookSettingsTitle'),
           ),
         ],
       ),

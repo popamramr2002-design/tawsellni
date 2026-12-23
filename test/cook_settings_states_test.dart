@@ -8,7 +8,10 @@ import 'package:tawsellni/core/l10n/app_localizations.dart';
 import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
+import 'package:tawsellni/core/services/location_service.dart';
+import 'package:tawsellni/core/widgets/map_canvas.dart';
 import 'package:tawsellni/features/kitchens/presentation/cook_settings_screen.dart';
+import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart';
 import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 
 /// The four states of her shop settings.
@@ -23,6 +26,16 @@ class _Requests extends DemoKitchenRepository {
 
   @override
   Future<List<KitchenChangeRequest>> myKitchenChangeRequests() async => requests;
+}
+
+/// Answers the lookup without a network: the sandbox has no route to a
+/// geocoder, and the pin is what this test is about.
+class _StubGeocoder extends LocationService {
+  const _StubGeocoder();
+
+  @override
+  Future<String?> reverseGeocodeOrNull(double lat, double lng) async =>
+      'شارع الجيش، كيت كات، الإسكندرية';
 }
 
 void main() {
@@ -185,6 +198,53 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('her door: a pin sets both coordinates and fills the street',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    AppColors.applyTheme(AppColors.tokens);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          kitchenRepositoryProvider.overrideWithValue(_Requests(const <KitchenChangeRequest>[])),
+          kitchenLocationServiceProvider.overrideWithValue(const _StubGeocoder()),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ar', 'EG'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: CookSettingsScreen(),
+        ),
+      ),
+    );
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final MapCanvas map = tester.widget<MapCanvas>(
+      find.byKey(const ValueKey<String>('cook-settings-pin-map')),
+    );
+    expect(map.onTap, isNotNull);
+    map.onTap!(const GeoPoint(lat: 31.2185, lng: 29.9552));
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    // The pin is chosen, and her street carries the geocoder's line.
+    expect(find.byKey(const ValueKey<String>('cook-settings-pin-chosen')), findsOneWidget);
+    final EditableText street = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('cook-settings-street')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(street.controller.text, 'شارع الجيش، كيت كات، الإسكندرية');
+  });
 
   group('which line the banner picks', () {
     test('under a minute is «حالًا», including zero and clock skew', () {

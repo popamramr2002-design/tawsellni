@@ -6,8 +6,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/map_canvas.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../navigation/widgets/service_scaffold.dart';
+import '../../rider_orders/domain/entities/ride_request.dart';
 import '../data/kitchen_photo_upload.dart';
 import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
@@ -76,8 +78,19 @@ class _BodyState extends ConsumerState<_Body> {
   late final TextEditingController _name;
   late final TextEditingController _area;
   late final TextEditingController _description;
+  late final TextEditingController _cookName;
+  late final TextEditingController _minOrder;
+  late final TextEditingController _prep;
+  late final TextEditingController _street;
+  GeoPoint? _pin;
+  bool _resolvingAddress = false;
+  bool _addressLookupFailed = false;
+  bool _locating = false;
+  bool _locationFailed = false;
   String? _photoUrl;
+  String? _portraitUrl;
   bool _uploadingPhoto = false;
+  bool _uploadingPortrait = false;
   bool _busy = false;
   String? _error;
 
@@ -87,11 +100,19 @@ class _BodyState extends ConsumerState<_Body> {
     _name = TextEditingController(text: widget.kitchen.name);
     _area = TextEditingController(text: widget.kitchen.area);
     _description = TextEditingController();
+    _cookName = TextEditingController();
+    _minOrder = TextEditingController();
+    _prep = TextEditingController();
+    _street = TextEditingController();
     // The save button is dead until something changed, so it cannot be pressed
     // into a message about an empty cart on a settings screen.
     _name.addListener(_onFieldChanged);
     _area.addListener(_onFieldChanged);
     _description.addListener(_onFieldChanged);
+    _cookName.addListener(_onFieldChanged);
+    _minOrder.addListener(_onFieldChanged);
+    _prep.addListener(_onFieldChanged);
+    _street.addListener(_onFieldChanged);
   }
 
   void _onFieldChanged() {
@@ -103,6 +124,14 @@ class _BodyState extends ConsumerState<_Body> {
     _name.removeListener(_onFieldChanged);
     _area.removeListener(_onFieldChanged);
     _description.removeListener(_onFieldChanged);
+    _cookName.removeListener(_onFieldChanged);
+    _minOrder.removeListener(_onFieldChanged);
+    _prep.removeListener(_onFieldChanged);
+    _street.removeListener(_onFieldChanged);
+    _cookName.dispose();
+    _minOrder.dispose();
+    _prep.dispose();
+    _street.dispose();
     _name.dispose();
     _area.dispose();
     _description.dispose();
@@ -114,8 +143,18 @@ class _BodyState extends ConsumerState<_Body> {
   KitchenChangeDraft get _draft => KitchenChangeDraft(
         name: _name.text.trim() == widget.kitchen.name ? null : _name.text.trim(),
         area: _area.text.trim() == widget.kitchen.area ? null : _area.text.trim(),
+        cookName: _cookName.text.trim().isEmpty ? null : _cookName.text.trim(),
         description: _description.text.trim().isEmpty ? null : _description.text.trim(),
         coverUrl: _photoUrl,
+        cookPortraitUrl: _portraitUrl,
+        minOrder: double.tryParse(_minOrder.text.trim()),
+        prepMinutes: int.tryParse(_prep.text.trim()),
+        // Her door and her pin travel together: the model refuses a street
+        // without a pin as `missing_location`, because a street nobody can find
+        // on a map is a place nobody can deliver to.
+        streetAddress: _street.text.trim().isEmpty ? null : _street.text.trim(),
+        lat: _pin?.lat,
+        lng: _pin?.lng,
       );
 
   /// Fills the form from a rejected request, so she corrects what she sent
@@ -126,6 +165,8 @@ class _BodyState extends ConsumerState<_Body> {
     if (draft.area != null) _area.text = draft.area!;
     if (draft.description != null) _description.text = draft.description!;
     if (draft.coverUrl != null) _photoUrl = draft.coverUrl;
+    if (draft.cookName != null) _cookName.text = draft.cookName!;
+    if (draft.streetAddress != null) _street.text = draft.streetAddress!;
   }
 
   @override
@@ -185,6 +226,15 @@ class _BodyState extends ConsumerState<_Body> {
         AppTextField(
           fieldKey: const ValueKey<String>('cook-settings-name'),
           controller: _name,
+          // The shop, not the woman: `cook_name` is the field below. Getting
+          // these two the wrong way round renames her kitchen when she meant to
+          // rename herself.
+          label: context.l10n.t('kitchenNameLabel'),
+        ),
+        AppSpacing.h12,
+        AppTextField(
+          fieldKey: const ValueKey<String>('cook-settings-cook-name'),
+          controller: _cookName,
           label: context.l10n.t('cookNameLabel'),
         ),
         AppSpacing.h12,
@@ -193,6 +243,29 @@ class _BodyState extends ConsumerState<_Body> {
           controller: _area,
           label: context.l10n.t('cookAreaLabel'),
           hint: context.l10n.t('cookAreaHint'),
+        ),
+        AppSpacing.h12,
+        AppSpacing.h12,
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: AppTextField(
+                fieldKey: const ValueKey<String>('cook-settings-min-order'),
+                controller: _minOrder,
+                label: context.l10n.t('kitchenMinOrder'),
+                keyboardType: TextInputType.number,
+              ),
+            ),
+            AppSpacing.w12,
+            Expanded(
+              child: AppTextField(
+                fieldKey: const ValueKey<String>('cook-settings-prep'),
+                controller: _prep,
+                label: context.l10n.t('kitchenPrep'),
+                keyboardType: TextInputType.number,
+              ),
+            ),
+          ],
         ),
         AppSpacing.h12,
         AppTextField(
@@ -214,8 +287,104 @@ class _BodyState extends ConsumerState<_Body> {
               busy: _uploadingPhoto,
               onTap: _pickCover,
             ),
+            AppSpacing.w12,
+            KitchenPhotoTile(
+              tileKey: const ValueKey<String>('cook-settings-portrait'),
+              url: _portraitUrl,
+              radius: 36,
+              icon: Icons.person_outline_rounded,
+              semanticsLabel: context.l10n.t('cookAddPortrait'),
+              busy: _uploadingPortrait,
+              onTap: _pickPortrait,
+            ),
           ],
         ),
+        AppSpacing.h16,
+        Text(
+          // The rule, in her words: her door and her pin are the captain's, and
+          // never on a page a customer reads.
+          context.l10n.t('cookAddressPrivate'),
+          style: AppTextStyles.caption11(AppColors.textSecondary),
+        ),
+        AppSpacing.h8,
+        AppTextField(
+          fieldKey: const ValueKey<String>('cook-settings-street'),
+          controller: _street,
+          hint: context.l10n.t('cookAddressHint'),
+          label: context.l10n.t('cookAddressLabel'),
+        ),
+        if (_resolvingAddress) ...<Widget>[
+          AppSpacing.h4,
+          Text(
+            context.l10n.t('cookAddressFetching'),
+            key: const ValueKey<String>('cook-settings-address-fetching'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+        ],
+        if (_addressLookupFailed) ...<Widget>[
+          AppSpacing.h4,
+          Text(
+            context.l10n.t('cookAddressLookupFailed'),
+            key: const ValueKey<String>('cook-settings-address-lookup-failed'),
+            style: AppTextStyles.caption11(AppColors.warning),
+          ),
+        ],
+        AppSpacing.h12,
+        Text(context.l10n.t('cookLocationLabel'), style: AppTextStyles.h4(AppColors.textPrimary)),
+        AppSpacing.h4,
+        Text(
+          context.l10n.t('cookLocationHint'),
+          style: AppTextStyles.caption11(AppColors.textSecondary),
+        ),
+        AppSpacing.h8,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton.icon(
+            key: const ValueKey<String>('cook-settings-use-my-location'),
+            onPressed: _locating ? null : _useMyLocation,
+            icon: const Icon(Icons.my_location_rounded, size: 18),
+            label: Text(
+              _locating
+                  ? context.l10n.t('picker_searching')
+                  : context.l10n.t('picker_my_location'),
+            ),
+          ),
+        ),
+        if (_locationFailed) ...<Widget>[
+          AppSpacing.h4,
+          Text(
+            context.l10n.t('cookLocationFailed'),
+            key: const ValueKey<String>('cook-settings-location-failed'),
+            style: AppTextStyles.caption11(AppColors.danger),
+          ),
+        ],
+        AppSpacing.h8,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppSpacing.s12),
+          child: MapCanvas(
+            key: const ValueKey<String>('cook-settings-pin-map'),
+            pickup: _pin,
+            height: 200,
+            zoom: 14,
+            onTap: _pinMoved,
+          ),
+        ),
+        if (_pin != null) ...<Widget>[
+          AppSpacing.h4,
+          Row(
+            children: <Widget>[
+              Icon(Icons.check_circle_rounded, size: 16, color: AppColors.success),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  context.l10n.t('cookLocationChosen'),
+                  key: const ValueKey<String>('cook-settings-pin-chosen'),
+                  style: AppTextStyles.caption11(AppColors.success),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (_error != null) ...<Widget>[
           AppSpacing.h8,
           Text(_error!, style: AppTextStyles.caption11(AppColors.danger)),
@@ -270,6 +439,61 @@ class _BodyState extends ConsumerState<_Body> {
       if (mounted) setState(() => _error = kitchenErrorText(context, 'upload_failed'));
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
+
+  Future<void> _pickPortrait() async {
+    setState(() => _uploadingPortrait = true);
+    try {
+      final String? url =
+          await pickAndUploadKitchenPhoto(ref, folder: 'changes', maxWidth: 1200);
+      if (url != null && mounted) setState(() => _portraitUrl = url);
+    } catch (_) {
+      if (mounted) setState(() => _error = kitchenErrorText(context, 'upload_failed'));
+    } finally {
+      if (mounted) setState(() => _uploadingPortrait = false);
+    }
+  }
+
+  /// The pin she drops is her door. The street is filled from it only when she
+  /// has not written one, so a geocoder never overwrites her own words.
+  Future<void> _pinMoved(GeoPoint point) async {
+    setState(() {
+      _pin = point;
+      _addressLookupFailed = false;
+      _resolvingAddress = true;
+    });
+    final String? address = await ref
+        .read(kitchenLocationServiceProvider)
+        .reverseGeocodeOrNull(point.lat, point.lng);
+    if (!mounted) return;
+    setState(() {
+      _resolvingAddress = false;
+      if (address == null || address.trim().isEmpty) {
+        _addressLookupFailed = true;
+      } else if (_street.text.trim().isEmpty) {
+        _street.text = address.trim();
+      }
+    });
+  }
+
+  Future<void> _useMyLocation() async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _locationFailed = false;
+    });
+    try {
+      final GeoPoint point = await ref.read(kitchenLocationServiceProvider).currentPosition();
+      if (!mounted) return;
+      setState(() => _locating = false);
+      await _pinMoved(point);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _locationFailed = true;
+      });
     }
   }
 
@@ -356,8 +580,13 @@ class _Waiting extends StatelessWidget {
   /// A key with no label of its own falls back to the area's, which is the only
   /// field this screen can send that has no dedicated words yet.
   String _fieldLabel(BuildContext context, String field) => switch (field) {
-        'name' || 'cook_name' => context.l10n.t('cookNameLabel'),
+        // `name` is the shop and `cook_name` is the woman: the banner names the
+        // field she actually asked about, so the two labels stay apart here too.
+        'name' => context.l10n.t('kitchenNameLabel'),
+        'cook_name' => context.l10n.t('cookNameLabel'),
         'area' || 'city' => context.l10n.t('cookAreaLabel'),
+        'min_order' => context.l10n.t('kitchenMinOrder'),
+        'prep_minutes' => context.l10n.t('kitchenPrep'),
         'description' => context.l10n.t('cookDishDescription'),
         'cover_url' || 'photo_urls' || 'cook_portrait_url' => context.l10n.t('cookPhotosLabel'),
         'street_address' || 'lat' || 'lng' => context.l10n.t('cookAddressLabel'),

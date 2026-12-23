@@ -154,6 +154,9 @@ abstract final class AppRoutes {
   /// branch is the customer's, and a cook is not a customer here.
   static const String cook = '/cook';
   static const String cookMenu = '/cook/menu';
+  /// Her shop settings: what customers see, and the queue every edit goes
+  /// through. Reached from her own panel, never from the customer drawer.
+  static const String cookSettings = '/cook/settings';
   static const String kitchenBase = '/kitchens/k';
   static const String kitchenOrderBase = '/kitchens/order';
 
@@ -352,6 +355,8 @@ extension AppNavigation on BuildContext {
   Future<void> pushKitchens() => _push(AppRoutes.kitchens, null);
 
   Future<void> pushKitchen(String id) => _push(AppRoutes.kitchen(id), null);
+
+  Future<void> pushCookSettings() => _push(AppRoutes.cookSettings, null);
 
   Future<void> pushKitchenCart() => _push(AppRoutes.kitchensCart, null);
 
