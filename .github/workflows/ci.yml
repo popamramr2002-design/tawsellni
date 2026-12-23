@@ -62,3 +62,51 @@ jobs:
             grep -E "Some tests failed|tests? failed" test.log | tail -2
           fi
           exit "$status"
+
+  # The panel has one type scale and one radius scale (admin/tailwind.config.ts
+  # reads them from admin/app/globals.css). This job is what stops a page from
+  # writing text-[12.5px] again, which is how the document dialog ended up with
+  # its title smaller than the labels under it.
+  admin-type-scale:
+    name: admin type scale
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: No arbitrary type or radius
+        run: node admin/scripts/verify-type-scale.mjs
+
+  # The panel is a second app in this repo and had no CI of its own: a type
+  # error or a broken page only surfaced in the deploy workflow, after the
+  # push. This job typechecks it, runs its tests, and builds it the way the
+  # deploy does, so the deploy is not the first place a mistake is seen.
+  admin:
+    name: admin build + tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: admin/package-lock.json
+      - name: Install
+        run: cd admin && npm ci --legacy-peer-deps
+      - name: Typecheck
+        run: cd admin && npm run typecheck
+      - name: Unit tests
+        run: cd admin && npm test
+      - name: Type scale (source)
+        run: cd admin && npm run verify:type-scale
+      - name: Build (static export)
+        run: cd admin && npm run build
+        env:
+          GITHUB_PAGES: 'true'
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      - name: Type scale (built CSS)
+        run: cd admin && npm run verify:type-scale:built
