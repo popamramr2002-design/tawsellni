@@ -60,6 +60,7 @@ import '../../features/wallet/presentation/wallet_screen.dart';
 import '../../features/wallet/presentation/withdraw_screen.dart';
 import '../config/feature_flags.dart';
 import 'role_routing.dart';
+import '../l10n/locale_controller.dart';
 import 'routes.dart';
 import 'shells.dart';
 import 'splash_screen.dart';
@@ -68,6 +69,23 @@ import 'step2_routes.dart';
 // Route constants live in `routes.dart` (typed routes). Re-exported so every
 // existing `import '.../app_router.dart'` keeps seeing `AppRoutes`.
 export 'routes.dart';
+
+/// The messenger the router can reach without a widget context of its own.
+///
+/// A redirect that refuses a route used to move the person to another screen
+/// with no explanation, which reads as a broken button. The redirect does have
+/// a context, but not one under a ScaffoldMessenger, so the message goes
+/// through this key, which `main.dart` hands to `MaterialApp.router`.
+final GlobalKey<ScaffoldMessengerState> rootMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+void _refuse(BuildContext context, String key) {
+  final ScaffoldMessengerState? messenger = rootMessengerKey.currentState;
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(context.l10n.t(key))));
+}
 
 final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
   final ValueNotifier<int> refresh = ValueNotifier<int>(0);
@@ -130,20 +148,29 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // but in both directions, because the rider home is not her home.
       final String? cookRedirect =
           cookRouteRedirect(isCook: user.isCook, location: location);
-      if (cookRedirect != null) return cookRedirect;
+      if (cookRedirect != null) {
+        _refuse(context, 'routeNotAllowed');
+        return cookRedirect;
+      }
 
       // Admin area is admin-only.
       if (location.startsWith('/admin') && !user.isAdmin) {
+        _refuse(context, 'routeNotAllowed');
         return AppRoutes.home;
       }
 
       // Handyman is rider-only while it is under development. A captain who
       // follows an old link (or a bookmark) lands on their dashboard instead.
       if (location == AppRoutes.handyman && user.isCaptain) {
+        _refuse(context, 'routeNotAllowed');
         return AppRoutes.captainDashboard;
       }
 
-      if (isPublic || onSplash) {
+      // `/kitchens/apply` is public in the sense that a stranger may open it,
+      // but a signed-in rider tapping «افتحي مطبخك» must stay on it. Sending
+      // every public location to the landing screen bounced her back to the
+      // home screen with no message, which reads as a dead button.
+      if ((isPublic && location != AppRoutes.kitchensApply) || onSplash) {
         // The `use_new_shells` flag decides whether landing opens the original
         // home or the matching four-tab shell branch.
         return FeatureFlags.landingLocation(captain: user.isCaptain);

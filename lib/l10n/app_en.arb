@@ -1148,6 +1148,7 @@
   "kitchenNotFoundTitle": "That kitchen is not here",
   "walletWithdrawPending": "Withdrawals in review",
   "walletAvailable": "Available",
+  "routeNotAllowed": "That page is not available for your account.",
   "kitchenNotFoundBody": "The link may be old, or the kitchen was removed. Pick another kitchen from the list.",
   "kitchenError_kitchen_closed": "This kitchen is closed right now.",
   "kitchenError_dish_unavailable": "A dish in your cart has sold out. Check the cart.",

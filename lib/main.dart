@@ -200,8 +200,7 @@ class TawsellniApp extends ConsumerWidget {
       if (target != null) router.go(target.route);
     });
 
-    final GlobalKey<ScaffoldMessengerState> messengerKey =
-        GlobalKey<ScaffoldMessengerState>();
+    final GlobalKey<ScaffoldMessengerState> messengerKey = rootMessengerKey;
     return MaterialApp.router(
       // Rebuilt from scratch when a project is linked or unlinked.
       key: ValueKey<String>('${ref.watch(appGenerationProvider)}-$arabicNumerals'),

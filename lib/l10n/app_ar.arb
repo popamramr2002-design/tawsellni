@@ -1148,6 +1148,7 @@
   "kitchenNotFoundTitle": "المطبخ مش موجود",
   "walletWithdrawPending": "سحب قيد المراجعة",
   "walletAvailable": "المتاح",
+  "routeNotAllowed": "الصفحة دي مش متاحة لحسابك.",
   "kitchenNotFoundBody": "يمكن اللينك قديم أو المطبخ اتشال. باقي المطابخ في القائمة.",
   "kitchenError_kitchen_closed": "المطبخ مقفول دلوقتي.",
   "kitchenError_dish_unavailable": "صنف في السلة خلص. راجع السلة.",
