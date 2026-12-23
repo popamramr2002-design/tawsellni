@@ -145,8 +145,8 @@ export function Field({
     <label className={cx('field', className)}>
       <span>{label}</span>
       {children}
-      {error ? <span style={{ color: 'var(--danger)', fontSize: 12 }}>{error}</span> : null}
-      {!error && hint ? <span style={{ color: 'var(--muted)', fontSize: 11.5 }}>{hint}</span> : null}
+      {error ? <span style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)' }}>{error}</span> : null}
+      {!error && hint ? <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-2xs)' }}>{hint}</span> : null}
     </label>
   );
 }
@@ -299,6 +299,7 @@ export function Tabs({
 export function Modal({
   open,
   title,
+  subtitle,
   onClose,
   children,
   footer,
@@ -306,6 +307,8 @@ export function Modal({
 }: {
   open: boolean;
   title: string;
+  /** The line under the title: who the record belongs to, and its state. */
+  subtitle?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -332,7 +335,10 @@ export function Modal({
       <div className="modal-backdrop" aria-hidden onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title} className={cx('modal-card', width)}>
         <div className="modal-head">
-          <h2>{title}</h2>
+          <div>
+            <h2>{title}</h2>
+            {subtitle ? <p className="modal-sub">{subtitle}</p> : null}
+          </div>
           <button type="button" className={quietCls} onClick={onClose} aria-label="إغلاق">
             ✕
           </button>

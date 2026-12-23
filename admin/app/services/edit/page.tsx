@@ -344,7 +344,7 @@ function ServiceEditScreen() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="الأيقونة *" error={errors.icon?.message}>
                 <div className="flex items-center gap-2">
-                  <span className="grid h-10 w-10 flex-none place-items-center rounded-lg border border-line bg-[var(--surface-2)] text-lg">
+                  <span className="grid h-10 w-10 flex-none place-items-center rounded-sm border border-line bg-[var(--surface-2)] text-lg">
                     {values.icon.length <= 2 ? values.icon : '🧩'}
                   </span>
                   <input className={inputCls} dir="ltr" {...register('icon')} />
@@ -355,7 +355,7 @@ function ServiceEditScreen() {
               </Field>
               <Field label="لون الخدمة" error={errors.color_theme?.message}>
                 <div className="flex items-center gap-2">
-                  <input type="color" className="h-10 w-14 rounded-lg border border-line" {...register('color_theme')} />
+                  <input type="color" className="h-10 w-14 rounded-sm border border-line" {...register('color_theme')} />
                   <input className={cx(inputCls, 'font-mono')} dir="ltr" {...register('color_theme')} />
                 </div>
               </Field>
@@ -410,7 +410,7 @@ function ServiceEditScreen() {
                 onConfirm={remove}
               />
               {data?.active ? (
-                <p className="m-0 mt-2 text-[11px] text-muted">أخفِ الخدمة من صفحة الخدمات أولًا لتتمكّن من الحذف.</p>
+                <p className="m-0 mt-2 text-2xs text-muted">أخفِ الخدمة من صفحة الخدمات أولًا لتتمكّن من الحذف.</p>
               ) : null}
             </Panel>
           ) : null}
@@ -419,12 +419,12 @@ function ServiceEditScreen() {
         <aside className="flex flex-col gap-3">
           <Panel title="معاينة في التطبيق" description="شكل البطاقة في الشاشة الرئيسية.">
             <div
-              className="rounded-xl border p-3"
+              className="rounded-md border p-3"
               style={{ borderColor: values.color_theme, backgroundColor: `${values.color_theme}18` }}
             >
               <div className="flex items-center gap-2">
                 <span
-                  className="grid h-10 w-10 place-items-center rounded-lg text-lg"
+                  className="grid h-10 w-10 place-items-center rounded-sm text-lg"
                   style={{ backgroundColor: `${values.color_theme}33`, color: values.color_theme }}
                   aria-hidden
                 >
@@ -432,13 +432,13 @@ function ServiceEditScreen() {
                 </span>
                 <div>
                   <div className="text-sm font-bold text-ink">{values.name_ar || 'اسم الخدمة'}</div>
-                  <div className="text-[11px] text-muted">{values.name_en || 'Service name'}</div>
+                  <div className="text-2xs text-muted">{values.name_en || 'Service name'}</div>
                 </div>
               </div>
-              <p className="m-0 mt-2 text-[11.5px] leading-relaxed text-muted">
+              <p className="m-0 mt-2 text-2xs leading-relaxed text-muted">
                 {values.description || 'وصف مختصر يظهر للراكب تحت الاسم.'}
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[10.5px] text-muted">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-2xs text-muted">
                 <span className="rounded-full bg-black/25 px-2 py-0.5">{labelOf(CATEGORY_OPTIONS, values.category)}</span>
                 <span className="rounded-full bg-black/25 px-2 py-0.5">{labelOf(PRICING_OPTIONS, values.pricing_model)}</span>
                 <span className="rounded-full bg-black/25 px-2 py-0.5">{labelOf(PROVIDER_OPTIONS, values.provider_type)}</span>
@@ -470,7 +470,7 @@ function ServiceEditScreen() {
                 setPickerOpen(false);
               }}
               className={cx(
-                'grid h-10 place-items-center rounded-lg border text-lg transition',
+                'grid h-10 place-items-center rounded-sm border text-lg transition',
                 values.icon === icon.value ? 'border-brand bg-brand/15' : 'border-line hover:border-brand/50',
               )}
             >
@@ -478,7 +478,7 @@ function ServiceEditScreen() {
             </button>
           ))}
         </div>
-        <p className="m-0 mt-3 text-[11px] text-muted">
+        <p className="m-0 mt-3 text-2xs text-muted">
           الأيقونات النصية (Material) هي ما يستخدمه التطبيق حاليًا؛ الإيموجي يعمل أيضًا كأيقونة بديلة.
         </p>
       </Modal>

@@ -584,12 +584,12 @@ export default function KitchensPage() {
 
         {approveFor ? (
           <div style={{ marginTop: 4 }}>
-            <p style={{ fontSize: 12.5, marginBottom: 6 }}>
+            <p style={{ fontSize: 'var(--fs-xs)', marginBottom: 6 }}>
               <strong>صورها</strong> — بص عليها قبل القبول: رقم عمارة أو لافتة شارع في
               الصورة بيبقى علني زي الكلام بالظبط.
             </p>
             {(approveFor.photo_urls ?? []).length === 0 ? (
-              <p style={{ color: 'var(--muted)', fontSize: 12 }}>مفيش صور مرفوعة.</p>
+              <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>مفيش صور مرفوعة.</p>
             ) : (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {(approveFor.photo_urls ?? []).map((url) => (
@@ -610,7 +610,7 @@ export default function KitchensPage() {
                 ))}
               </div>
             )}
-            <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 10 }}>
+            <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginTop: 10 }}>
               المنطقة اللي هتظهر للعميل: {approveFor.area} · الرقم: {approveFor.phone} ·
               العنوان اللي كتبته فوق بيتحفظ لك انت والسواق بس
             </p>
@@ -651,7 +651,7 @@ export default function KitchensPage() {
           <MapPick value={pointPin} onChange={setPointPin} />
         </Field>
 
-        <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
           من غير نقطة، الطلبات بتترفض والكابتن مش هيعرف يوصل — ده اللي كان بيحصل مع
           «مطبخ الوعد».
         </p>

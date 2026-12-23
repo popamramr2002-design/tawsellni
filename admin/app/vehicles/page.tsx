@@ -183,7 +183,7 @@ export default function VehiclesPage() {
                     <tr key={vehicle.key} className="border-b border-line/60">
                       <td className={tdCls}>
                         <div className="flex items-center gap-2">
-                          <span className="grid h-10 w-14 place-items-center overflow-hidden rounded-lg border border-line bg-[var(--surface-2)] text-lg">
+                          <span className="grid h-10 w-14 place-items-center overflow-hidden rounded-sm border border-line bg-[var(--surface-2)] text-lg">
                             {vehicle.image ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={vehicle.image} alt={vehicle.name} className="h-full w-full object-cover" />
@@ -193,7 +193,7 @@ export default function VehiclesPage() {
                           </span>
                           <div>
                             <div className="font-semibold">{vehicle.name}</div>
-                            <div className="max-w-[220px] truncate text-[11px] text-muted">
+                            <div className="max-w-[220px] truncate text-2xs text-muted">
                               {vehicle.description || 'بدون وصف'}
                             </div>
                           </div>
@@ -229,10 +229,10 @@ export default function VehiclesPage() {
 
             <div className="flex flex-col gap-2 md:hidden">
               {visible.map((vehicle) => (
-                <article key={vehicle.key} className="rounded-xl border border-line bg-surface2/60 p-3">
+                <article key={vehicle.key} className="rounded-md border border-line bg-surface2/60 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-ink">{vehicle.name}</span>
-                    <span className="text-[11px] text-muted">
+                    <span className="text-2xs text-muted">
                       {vehicle.seats ?? '—'} مقعد · من {vehicle.minYear ?? '—'}
                     </span>
                   </div>

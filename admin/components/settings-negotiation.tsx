@@ -174,7 +174,7 @@ export function NegotiationSettingsPanel() {
                 dir="ltr"
                 disabled={!enabled}
               />
-              <span className="text-[12px] text-muted">٪</span>
+              <span className="text-xs text-muted">٪</span>
             </div>
           </Field>
 
@@ -195,12 +195,12 @@ export function NegotiationSettingsPanel() {
                 dir="ltr"
                 disabled={!enabled}
               />
-              <span className="text-[12px] text-muted">٪</span>
+              <span className="text-xs text-muted">٪</span>
             </div>
           </Field>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <Badge tone="neutral">معاينة</Badge>
           <span>
             رحلة تسعيرتها ١٠٠ ج.م تبقى قابلة للتفاوض بين {previewLow} ج.م و{previewHigh} ج.م.

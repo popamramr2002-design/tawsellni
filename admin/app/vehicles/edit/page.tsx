@@ -485,15 +485,15 @@ function VehicleEditScreen() {
                   <Link
                     key={scope.code}
                     href={`/services/detail?code=${encodeURIComponent(scope.cardCode)}`}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface2/50 px-3 py-2 text-[13px] hover:border-brand/60"
+                    className="flex items-center justify-between gap-2 rounded-md border border-line bg-surface2/50 px-3 py-2 text-sm hover:border-brand/60"
                   >
                     <span className="font-semibold text-ink">{scope.label}</span>
-                    <span className="text-[11px] text-brand">إدارة الظهور والأسعار ←</span>
+                    <span className="text-2xs text-brand">إدارة الظهور والأسعار ←</span>
                   </Link>
                 ))}
               </div>
             )}
-            <p className="m-0 mt-2 text-[11px] text-muted">
+            <p className="m-0 mt-2 text-2xs text-muted">
               اذهب إلى صفحة الخدمة لإضافة المركبة أو إخفائها أو حذفها من نطاق، وتعديل سعرها بالساعة.
             </p>
           </Panel>
@@ -501,7 +501,7 @@ function VehicleEditScreen() {
 
         <aside className="flex flex-col gap-3">
           <Panel title="معاينة">
-            <div className="overflow-hidden rounded-xl border border-line bg-surface2">
+            <div className="overflow-hidden rounded-md border border-line bg-surface2">
               <div className="grid h-28 place-items-center bg-[var(--surface-2)] text-3xl">
                 {values.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -512,10 +512,10 @@ function VehicleEditScreen() {
               </div>
               <div className="p-3">
                 <div className="text-sm font-bold text-ink">{values.name || 'اسم المركبة'}</div>
-                <p className="m-0 mt-1 text-[11px] leading-relaxed text-muted">
+                <p className="m-0 mt-1 text-2xs leading-relaxed text-muted">
                   {values.description || 'وصف المركبة كما يظهر في شاشة اختيار المركبة.'}
                 </p>
-                <div className="mt-2 flex flex-wrap gap-1 text-[10.5px] text-muted">
+                <div className="mt-2 flex flex-wrap gap-1 text-2xs text-muted">
                   <span className="rounded-full bg-black/30 px-2 py-0.5">{values.seats} مقعد</span>
                   <span className="rounded-full bg-black/30 px-2 py-0.5">
                     {values.min_weight_kg}–{values.max_weight_kg} كجم

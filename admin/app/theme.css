@@ -23,45 +23,48 @@
  *  ١٢  on-danger    the label on a filled danger chip (white is unreadable on
  *                   the dark salmon, so dark mode needs its own value)
  *
- * Default theme: موكا (mocha). The admin's night ramp is موكا's own dark
- * variant, so the panel and the app are the same product in both modes.
- * Set `data-theme-id` on <html> from app_settings and `data-theme` to the
- * resolved brightness (light | dark).
+ * Default theme: أخضر طازج (green) — the same theme the app now opens on, so the
+ * panel and the app read as one product. موكا (mocha) stays in the registry and
+ * is one `data-theme-id` away.
+ *
+ * Set `data-theme-id` on <html> and `data-theme` to the resolved brightness
+ * (light | dark).
  * ===================================================================== */
 
 /* ---------------------------------------------------------------------
- * موكا — ليلي
+ * أخضر طازج — نهاري (الافتراضي)
+ *
+ * Page #F1F4EF, cards true white, brand #1A6B49. No theme block below may
+ * introduce a border colour strong enough to outline a card: the card lifts
+ * with a shadow, and the hairline is only for dividers and input outlines.
  * ------------------------------------------------------------------- */
 :root,
-[data-theme-id='mocha'][data-theme='dark'],
-[data-theme='dark'] {
-  --p-primary: #d8b491;
-  --p-on-primary: #0b0908;
-  --p-surface: #1c1916;
-  --p-background: #0b0908;
-  --p-text: #f3eee8;
-  --p-muted: #b3aaa0;
-  --p-success: #7fd0a8;
-  --p-warning: #e5b568;
-  --p-danger: #f2998f;
-  --p-border: #352f28;
-  --p-tint: #3e352c;
-  --p-on-danger: #0b0908;
+[data-theme-id='green'][data-theme='light'] {
+  --p-primary: #1a6b49;
+  --p-on-primary: #ffffff;
+  --p-surface: #ffffff;
+  --p-background: #f1f4ef;
+  --p-text: #14201a;
+  --p-muted: #55635c;
+  --p-success: #1a6b49;
+  --p-warning: #8a5a0b;
+  --p-danger: #a81e28;
+  --p-border: #e2e8e2;
+  --p-tint: #e8efe9;
+  --p-on-danger: #ffffff;
 
-  /* status chips are filled, so the wash needs its own dark value */
-  --p-success-bg: #303e33;
-  --p-warning-bg: #443826;
-  --p-danger-bg: #43302c;
-  --p-info: #9dbbf7;
-  --p-info-bg: #33363e;
+  /* status chips are filled, so the wash needs its own value */
+  --p-success-bg: #e4ede8;
+  --p-warning-bg: #f3ede2;
+  --p-danger-bg: #f8e9ea;
+  --p-info: #1d4e89;
+  --p-info-bg: #e7edf3;
 }
 
 /* ---------------------------------------------------------------------
  * موكا — نهاري
  * ------------------------------------------------------------------- */
-:root,
-[data-theme-id='mocha'][data-theme='light'],
-[data-theme='light'] {
+[data-theme-id='mocha'][data-theme='light'] {
   --p-primary: #6b4a32;
   --p-on-primary: #ffffff;
   --p-surface: #ffffff;
@@ -75,7 +78,6 @@
   --p-tint: #eae6e2;
   --p-on-danger: #ffffff;
 
-  /* status chips are filled, so the wash needs its own dark value */
   --p-success-bg: #e4ede9;
   --p-warning-bg: #f1ebe2;
   --p-danger-bg: #f6e8ea;
@@ -83,9 +85,38 @@
   --p-info-bg: #e8edf3;
 }
 
-/* The dark block is repeated last so `data-theme="dark"` always wins over the
-   light default above, whatever the registry order. */
-[data-theme='dark'] {
+/* ---------------------------------------------------------------------
+ * أخضر طازج — ليلي
+ *
+ * Written after the light blocks and matched by attribute count, so a plain
+ * `data-theme="dark"` resolves to green and mocha keeps its own dark ramp.
+ * ------------------------------------------------------------------- */
+[data-theme='dark'],
+[data-theme-id='green'][data-theme='dark'] {
+  --p-primary: #57c596;
+  --p-on-primary: #08140e;
+  --p-surface: #121a15;
+  --p-background: #0b110d;
+  --p-text: #eaf1ec;
+  --p-muted: #a9b7ae;
+  --p-success: #57c596;
+  --p-warning: #e5b568;
+  --p-danger: #f2998f;
+  --p-border: #24322a;
+  --p-tint: #1c2a22;
+  --p-on-danger: #08140e;
+
+  --p-success-bg: #1e2e26;
+  --p-warning-bg: #33291c;
+  --p-danger-bg: #332326;
+  --p-info: #9dbbf7;
+  --p-info-bg: #1f2833;
+}
+
+/* ---------------------------------------------------------------------
+ * موكا — ليلي
+ * ------------------------------------------------------------------- */
+[data-theme-id='mocha'][data-theme='dark'] {
   --p-primary: #d8b491;
   --p-on-primary: #0b0908;
   --p-surface: #1c1916;
@@ -98,6 +129,7 @@
   --p-border: #352f28;
   --p-tint: #3e352c;
   --p-on-danger: #0b0908;
+
   --p-success-bg: #303e33;
   --p-warning-bg: #443826;
   --p-danger-bg: #43302c;
@@ -110,21 +142,22 @@
  * name. Computed from the twelve above, so a new theme cannot forget them.
  * ------------------------------------------------------------------- */
 :root {
-  --p-surface-2: color-mix(in srgb, var(--p-surface) 94%, var(--p-text));
-  --p-border-strong: color-mix(in srgb, var(--p-border) 72%, var(--p-text));
-  --p-sidebar: color-mix(in srgb, var(--p-surface) 88%, var(--p-background));
-  --p-brand-soft: color-mix(in srgb, var(--p-primary) 12%, transparent);
-  --p-shadow: color-mix(in srgb, #000000 45%, transparent);
-  --p-scrim: color-mix(in srgb, var(--p-background) 72%, transparent);
-}
-
-[data-theme='light'] {
-  --p-surface-2: color-mix(in srgb, var(--p-surface) 96%, var(--p-text));
-  --p-border-strong: color-mix(in srgb, var(--p-border) 70%, var(--p-text));
+  --p-surface-2: color-mix(in srgb, var(--p-surface) 95%, var(--p-text));
+  --p-border-strong: color-mix(in srgb, var(--p-border) 65%, var(--p-text));
   --p-sidebar: var(--p-surface);
   --p-brand-soft: color-mix(in srgb, var(--p-primary) 10%, transparent);
-  --p-shadow: color-mix(in srgb, var(--p-text) 12%, transparent);
-  --p-scrim: color-mix(in srgb, var(--p-text) 45%, transparent);
+  /* green-cast near-black, never a flat grey: the shadow belongs to the palette */
+  --p-shadow: color-mix(in srgb, #0e1a13 16%, transparent);
+  --p-scrim: color-mix(in srgb, var(--p-text) 42%, transparent);
+}
+
+[data-theme='dark'] {
+  --p-surface-2: color-mix(in srgb, var(--p-surface) 92%, var(--p-text));
+  --p-border-strong: color-mix(in srgb, var(--p-border) 72%, var(--p-text));
+  --p-sidebar: color-mix(in srgb, var(--p-surface) 88%, var(--p-background));
+  --p-brand-soft: color-mix(in srgb, var(--p-primary) 14%, transparent);
+  --p-shadow: color-mix(in srgb, #000000 55%, transparent);
+  --p-scrim: color-mix(in srgb, var(--p-background) 70%, transparent);
 }
 
 /* ---------------------------------------------------------------------

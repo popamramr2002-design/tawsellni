@@ -75,7 +75,7 @@ export function ImageField({
       <div className="flex flex-wrap items-start gap-3">
         <div
           className={cx(
-            'relative overflow-hidden rounded-xl border border-dashed border-line bg-[var(--surface-2)]',
+            'relative overflow-hidden rounded-md border border-dashed border-line bg-[var(--surface-2)]',
             square ? 'h-24 w-24' : 'h-24 w-40',
           )}
         >
@@ -87,7 +87,7 @@ export function ImageField({
             </span>
           )}
           {busy ? (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-[11px] text-white">
+            <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-2xs text-white">
               جارٍ الرفع…
             </span>
           ) : null}
@@ -109,7 +109,7 @@ export function ImageField({
               إزالة
             </button>
           ) : null}
-          <span className="text-[11px] text-muted">PNG أو JPG أو WebP — تُرفع إلى {bucket}</span>
+          <span className="text-2xs text-muted">PNG أو JPG أو WebP — تُرفع إلى {bucket}</span>
         </div>
       </div>
     </Field>

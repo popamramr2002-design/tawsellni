@@ -18,7 +18,7 @@ import {
   inputCls,
 } from '@/components/kit';
 import { useToast } from '@/components/toast';
-import { dateTime, errorText } from '@/lib/format';
+import { dateTime, errorText, dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync, usePolling } from '@/lib/use-async';
 
@@ -219,7 +219,7 @@ export default function EmergencyPage() {
 
   const addNote = async (alert: Alert) => {
     if (!noteDraft.trim()) return;
-    const stamp = new Date().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' });
+    const stamp = dateTime();
     const next = `${alert.note ? `${alert.note}\n` : ''}[${stamp}] ${noteDraft.trim()}`;
     await update(alert, { note: next }, 'أُضيفت ملاحظة الإدارة');
     setNoteDraft('');
@@ -242,11 +242,11 @@ export default function EmergencyPage() {
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-danger/40 bg-danger/10 p-4">
+        <div className="rounded-lg border border-danger/40 bg-danger/10 p-4">
           <div className="text-xs text-[var(--danger)]">بلاغات مفتوحة</div>
           <div className="text-2xl font-bold text-ink">{counts.unresolved}</div>
         </div>
-        <div className="rounded-2xl border border-ok/40 bg-ok/10 p-4">
+        <div className="rounded-lg border border-ok/40 bg-ok/10 p-4">
           <div className="text-xs text-[var(--accent)]">مغلقة</div>
           <div className="text-2xl font-bold text-ink">{counts.resolved}</div>
         </div>
@@ -285,7 +285,7 @@ export default function EmergencyPage() {
               <article
                 key={alert.id}
                 className={cx(
-                  'rounded-xl border p-3',
+                  'rounded-md border p-3',
                   alert.status === 'open' ? 'border-danger/50 bg-danger/10' : 'border-line bg-surface2/60',
                   flash.includes(alert.id) && 'row-new',
                 )}
@@ -295,18 +295,18 @@ export default function EmergencyPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={STATUS_TONE[alert.status]}>{STATUS_LABEL[alert.status]}</Badge>
                       <span className="font-semibold text-ink">{alert.userName}</span>
-                      <span className="text-[11px] text-muted" dir="ltr">
+                      <span className="text-2xs text-muted" dir="ltr">
                         {alert.userPhone}
                       </span>
-                      <span className="text-[11px] text-muted">{alert.kind}</span>
+                      <span className="text-2xs text-muted">{alert.kind}</span>
                     </div>
-                    <div className="mt-1 text-[11.5px] text-muted">
+                    <div className="mt-1 text-2xs text-muted">
                       {dateTime(alert.created_at)} · {alert.lat != null && alert.lng != null ? `${alert.lat}, ${alert.lng}` : 'بلا موقع'}
                       {alert.captainName ? ` · الكابتن: ${alert.captainName}` : ''}
                       {alert.contacts_notified ? ' · أُبلِغت جهات الاتصال' : ''}
                     </div>
                     {alert.note ? (
-                      <p className="m-0 mt-1 whitespace-pre-line text-[11.5px] text-muted">{alert.note}</p>
+                      <p className="m-0 mt-1 whitespace-pre-line text-2xs text-muted">{alert.note}</p>
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -350,32 +350,32 @@ export default function EmergencyPage() {
 
       <Modal open={detail != null} title="تفاصيل البلاغ" onClose={() => setDetail(null)}>
         {detail ? (
-          <div className="flex flex-col gap-3 text-[13px]">
+          <div className="flex flex-col gap-3 text-sm">
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <div className="text-[11px] text-muted">المستخدم</div>
+                <div className="text-2xs text-muted">المستخدم</div>
                 <div className="text-ink">{detail.userName}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">الهاتف</div>
+                <div className="text-2xs text-muted">الهاتف</div>
                 <div className="text-ink" dir="ltr">
                   {detail.userPhone || '—'}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">الكابتن</div>
+                <div className="text-2xs text-muted">الكابتن</div>
                 <div className="text-ink">{detail.captainName || '—'}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">الحالة</div>
+                <div className="text-2xs text-muted">الحالة</div>
                 <div className="text-ink">{STATUS_LABEL[detail.status]}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">الوقت</div>
+                <div className="text-2xs text-muted">الوقت</div>
                 <div className="text-ink">{dateTime(detail.created_at)}</div>
               </div>
               <div>
-                <div className="text-[11px] text-muted">الموقع</div>
+                <div className="text-2xs text-muted">الموقع</div>
                 <div className="text-ink">
                   {detail.lat != null && detail.lng != null ? (
                     <a
@@ -394,9 +394,9 @@ export default function EmergencyPage() {
             </div>
 
             {detail.note ? (
-              <div className="rounded-xl border border-line bg-surface2/60 p-3">
-                <div className="mb-1 text-[11px] text-muted">سجل الملاحظات</div>
-                <p className="m-0 whitespace-pre-line text-[12.5px] text-ink">{detail.note}</p>
+              <div className="rounded-md border border-line bg-surface2/60 p-3">
+                <div className="mb-1 text-2xs text-muted">سجل الملاحظات</div>
+                <p className="m-0 whitespace-pre-line text-xs text-ink">{detail.note}</p>
               </div>
             ) : null}
 

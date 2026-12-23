@@ -239,15 +239,15 @@ export default function CouponsPage() {
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
 
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <div className="text-xs text-muted">استخدامات مسجّلة</div>
           <div className="text-2xl font-bold text-ink">{coupons.reduce((sum, coupon) => sum + coupon.uses, 0)}</div>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <div className="text-xs text-muted">إجمالي الخصم الممنوح</div>
           <div className="text-2xl font-bold text-ink">{money(coupons.reduce((sum, coupon) => sum + coupon.saved, 0))}</div>
         </div>
-        <div className="rounded-2xl border border-line bg-surface p-4">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <div className="text-xs text-muted">كوبونات جاهزة</div>
           <div className="text-2xl font-bold text-ink">{groups.active.length}</div>
         </div>
@@ -307,7 +307,7 @@ export default function CouponsPage() {
                       </td>
                       <td className={cx(tdCls, 'whitespace-nowrap')}>{money(coupon.min_order)}</td>
                       <td className={tdCls}>
-                        {coupon.uses} <span className="text-[11px] text-muted">({money(coupon.saved)})</span>
+                        {coupon.uses} <span className="text-2xs text-muted">({money(coupon.saved)})</span>
                       </td>
                       <td className={tdCls}>{coupon.usage_limit ?? 'بلا حد'}</td>
                       <td className={tdCls}>
@@ -343,7 +343,7 @@ export default function CouponsPage() {
 
             <div className="flex flex-col gap-2 md:hidden">
               {visible.map((coupon) => (
-                <article key={coupon.id} className="rounded-xl border border-line bg-surface2/60 p-3">
+                <article key={coupon.id} className="rounded-md border border-line bg-surface2/60 p-3">
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-semibold text-ink" dir="ltr">
                       {coupon.code}
@@ -352,7 +352,7 @@ export default function CouponsPage() {
                       {!coupon.active ? 'موقوف' : isExpired(coupon) ? 'منتهي' : 'فعّال'}
                     </Badge>
                   </div>
-                  <div className="mt-1 text-[11px] text-muted">
+                  <div className="mt-1 text-2xs text-muted">
                     {coupon.percent_off > 0 ? `${coupon.percent_off}٪` : money(coupon.amount_off)} · أقل طلب{' '}
                     {money(coupon.min_order)} · {coupon.uses} استخدام
                   </div>

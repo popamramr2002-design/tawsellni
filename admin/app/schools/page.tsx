@@ -270,7 +270,7 @@ export default function SchoolsPage() {
                       <tr key={school.id} className="border-b border-line/60">
                         <td className={tdCls}>
                           <div className="flex items-center gap-2">
-                            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-lg border border-line bg-[var(--surface-2)]">
+                            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-sm border border-line bg-[var(--surface-2)]">
                               {school.logo_url ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={school.logo_url} alt={school.name} className="h-full w-full object-cover" />
@@ -280,7 +280,7 @@ export default function SchoolsPage() {
                             </span>
                             <div>
                               <div className="font-semibold">{school.name}</div>
-                              <div className="max-w-[200px] truncate text-[11px] text-muted">{school.address}</div>
+                              <div className="max-w-[200px] truncate text-2xs text-muted">{school.address}</div>
                             </div>
                           </div>
                         </td>
@@ -351,17 +351,17 @@ export default function SchoolsPage() {
 
             <div className="flex flex-col gap-2 md:hidden">
               {visible.map((school) => (
-                <article key={school.id} className="rounded-xl border border-line bg-surface2/60 p-3">
+                <article key={school.id} className="rounded-md border border-line bg-surface2/60 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-semibold text-ink">{school.name}</div>
-                      <div className="text-[11px] text-muted">
+                      <div className="text-2xs text-muted">
                         {school.area} · {school.phone ?? 'بلا هاتف'}
                       </div>
                     </div>
                     <Badge tone={school.active ? 'ok' : 'warn'}>{school.active ? 'ظاهرة' : 'مخفية'}</Badge>
                   </div>
-                  <div className="mt-2 grid grid-cols-3 gap-1 text-[11px] text-muted">
+                  <div className="mt-2 grid grid-cols-3 gap-1 text-2xs text-muted">
                     <span>{countFor(school.id, students)} طالب</span>
                     <span>{countFor(school.id, routes)} خط</span>
                     <span>{pendingFor(school.id).length} فاتورة</span>

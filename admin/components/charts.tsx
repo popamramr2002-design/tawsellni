@@ -151,7 +151,7 @@ export function Donut({ slices, size = 168, ariaLabel }: { slices: Slice[]; size
         {slices.map((slice) => (
           <li key={slice.label} className="flex items-center gap-2">
             <span
-              className="block h-2.5 w-2.5 rounded-sm"
+              className="block h-2.5 w-2.5 rounded-xs"
               aria-hidden
               style={{ backgroundColor: slice.color }}
             />
@@ -187,7 +187,7 @@ export function Heatmap({
           <tr>
             <th className="w-16" />
             {Array.from({ length: 24 }).map((_, hour) => (
-              <th key={hour} className="text-[9px] font-normal text-muted">
+              <th key={hour} className="text-2xs font-normal text-muted">
                 {hour % 3 === 0 ? hour : ''}
               </th>
             ))}
@@ -196,12 +196,12 @@ export function Heatmap({
         <tbody>
           {matrix.map((row, dayIndex) => (
             <tr key={WEEK_DAYS[dayIndex]}>
-              <th className="text-[10px] font-medium text-muted">{WEEK_DAYS[dayIndex]}</th>
+              <th className="text-2xs font-medium text-muted">{WEEK_DAYS[dayIndex]}</th>
               {row.map((value, hour) => (
                 <td key={hour} className="p-0">
                   <div
                     title={`${WEEK_DAYS[dayIndex]} ${hour}:00 — ${value}`}
-                    className="h-4 w-4 rounded-[3px]"
+                    className="h-4 w-4 rounded-xs"
                     style={{
                       backgroundColor: value === 0 ? 'var(--surface)' : color,
                       opacity: value === 0 ? 1 : 0.25 + (value / max) * 0.75,

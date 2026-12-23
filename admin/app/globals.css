@@ -24,32 +24,41 @@
   --sp-7: 32px;
   --sp-8: 40px;
 
-  /* --- radii ---------------------------------------------------------- */
-  --r-xs: 8px;
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 18px;
-  --r-xl: 24px;
+  /* --- radii (the app's scale: 10 / 14 / 20 / 26 / 30) ---------------- */
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 20px;
+  --r-lg: 26px;
+  --r-xl: 30px;
   --r-pill: 999px;
   --radius: var(--r-lg);
 
-  /* --- type ----------------------------------------------------------- */
+  /* --- type -----------------------------------------------------------
+   * One step per job, and nothing between the steps: meta 11, label 12,
+   * table 13, body 14, card title 16, section 18, page title 24, dialog 30.
+   * A component that needs "a bit bigger" moves one step, it does not invent
+   * 12.5px. `npm run verify:type-scale` fails the build on an arbitrary size.
+   */
   --fs-2xs: 11px;
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-base: 14px;
-  --fs-md: 15.5px;
+  --fs-md: 16px;
   --fs-lg: 18px;
-  --fs-xl: 22px;
-  --fs-2xl: 27px;
-  --lh-tight: 1.25;
+  --fs-xl: 24px;
+  --fs-2xl: 30px;
+  --lh-tight: 1.2;
   --lh-snug: 1.45;
-  --lh-base: 1.65;
+  --lh-base: 1.7;
 
-  /* --- elevation ------------------------------------------------------ */
-  --elev-1: 0 1px 2px var(--shadow-color);
-  --elev-2: 0 4px 14px var(--shadow-color);
-  --elev-3: 0 18px 48px var(--shadow-color);
+  /* --- elevation ------------------------------------------------------
+   * Two layers each: a tight contact shadow and a wide ambient one, tinted
+   * from the palette (--shadow-color is green-cast near-black in green).
+   * A card lifts with this instead of being outlined.
+   */
+  --elev-1: 0 1px 2px var(--shadow-color), 0 2px 8px var(--shadow-color);
+  --elev-2: 0 2px 6px var(--shadow-color), 0 12px 28px var(--shadow-color);
+  --elev-3: 0 8px 24px var(--shadow-color), 0 28px 64px var(--shadow-color);
   --shadow: var(--elev-2);
 
   /* --- frame ---------------------------------------------------------- */
@@ -752,7 +761,6 @@ a {
   flex-wrap: wrap;
   margin-bottom: var(--sp-5);
   padding-bottom: var(--sp-4);
-  border-bottom: 1px solid var(--border);
 }
 
 .page-head > div:first-child {
@@ -760,9 +768,11 @@ a {
 }
 
 .page-head h1 {
-  font-size: var(--fs-xl);
+  /* The page title is the largest thing on the screen, at every width. */
+  font-size: clamp(var(--fs-xl), 2.4vw, var(--fs-2xl));
   margin: 0;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .page-head p {
@@ -806,9 +816,9 @@ a {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--r-lg);
-  padding: var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
   box-shadow: var(--elev-1);
 }
 
@@ -829,9 +839,9 @@ a {
   justify-content: space-between;
   gap: var(--sp-3);
   flex-wrap: wrap;
-  margin-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
   padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 
 .card-head h2,
@@ -916,8 +926,8 @@ table {
 th,
 td {
   text-align: start;
-  padding: 11px var(--sp-3);
-  border-bottom: 1px solid var(--border);
+  padding: 12px var(--sp-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   vertical-align: middle;
 }
 
@@ -925,8 +935,11 @@ th {
   color: var(--muted);
   font-weight: 700;
   font-size: var(--fs-2xs);
+  letter-spacing: 0.02em;
   background: var(--surface-2);
   white-space: nowrap;
+  padding-top: 9px;
+  padding-bottom: 9px;
 }
 
 th:first-child {
@@ -2770,25 +2783,36 @@ summary {
   width: 100%;
   margin-bottom: var(--sp-6);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
+  border: 0;
+  border-radius: var(--r-xl);
   box-shadow: var(--elev-3);
-  padding: var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
 }
 
 .modal-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-3);
-  padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--border);
-  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  margin-bottom: var(--sp-4);
 }
 
 .modal-head h2 {
   margin: 0;
-  font-size: var(--fs-md);
+  /* The dialog's title is the largest text in the dialog: the name of the
+     account or the request, above every section label inside it. */
+  font-size: clamp(var(--fs-lg), 4.6vw, var(--fs-xl));
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.modal-sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
 }
 
 .modal-body {
@@ -3260,4 +3284,138 @@ summary {
 .kpi-link:hover {
   border-color: var(--brand);
   transform: translateY(-1px);
+}
+
+/* =====================================================================
+ * 12. Document review — the queue he decides on
+ *
+ * One document is one row: what it is and when it arrived on the start side,
+ * its state and its three actions on the end side. On a phone the actions drop
+ * to their own line instead of squeezing the name. Nothing here is outlined;
+ * the row is a tinted block that lifts when the pointer is on it.
+ * ===================================================================== */
+
+.doc-group {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+
+.doc-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: 2px 2px var(--sp-2);
+}
+
+.doc-group-title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.doc-group-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.doc-group-count {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: 12px var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  transition: box-shadow var(--dur) ease;
+}
+
+.doc-row:hover {
+  box-shadow: var(--elev-1);
+}
+
+.doc-row-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.doc-row-title {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.doc-row-side {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.doc-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+
+/* A number, a plate, a phone: printed left-to-right inside an RTL line. */
+.doc-row-meta .num,
+.num {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.doc-row-reason {
+  color: var(--danger);
+}
+
+.doc-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.doc-row-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+button.btn-danger-ghost {
+  background: var(--surface);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+}
+
+button.btn-danger-ghost:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .doc-row-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .doc-row-buttons {
+    flex: 1;
+    justify-content: flex-end;
+  }
 }

@@ -9,13 +9,56 @@ export const number = (value: number | string | null | undefined, digits = 0): s
     maximumFractionDigits: digits,
   });
 
-export const dateTime = (value: string | null | undefined): string =>
-  value
-    ? new Date(value).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })
-    : '—';
+/**
+ * Dates, printed so they cannot be misread.
+ *
+ * The panel used `dateStyle: 'short'` for both, and in this locale that is
+ * dd/MM/yyyy with Arabic-Indic digits and RTL marks around the slashes. An RTL
+ * paragraph lays those three number runs out right-to-left, so the year lands
+ * at the left and the day at the right — and a single-digit day, padded with
+ * the Arabic-Indic zero (a dot), reads as a tens digit: 4 December printed as
+ * ٠٤/١٢/٢٠٢٦ and read as ٢٠٢٦/١٢/٤٠. The fix is not a different numeric
+ * pattern; it is a month that has a name.
+ */
+const AR = 'ar-EG';
 
-export const dateOnly = (value: string | null | undefined): string =>
-  value ? new Date(value).toLocaleDateString('ar-EG', { dateStyle: 'medium' }) : '—';
+const asDate = (value: string | null | undefined): Date | null => {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** `٤ ديسمبر ٢٠٢٦` — the date everywhere a person reads it. */
+export const dateOnly = (value: string | null | undefined): string => {
+  const d = asDate(value);
+  return d ? d.toLocaleDateString(AR, { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+};
+
+/** `٤ ديسمبر ٢٠٢٦، ١١:٤٠ ص` — a date that carries the time it happened. */
+export const dateTime = (value: string | null | undefined): string => {
+  const d = asDate(value);
+  return d
+    ? d.toLocaleString(AR, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : '—';
+};
+
+/** `٤ ديسمبر` — inside a row that already shows the year elsewhere. */
+export const dayMonth = (value: string | null | undefined): string => {
+  const d = asDate(value);
+  return d ? d.toLocaleDateString(AR, { day: 'numeric', month: 'short' }) : '—';
+};
+
+/** The machine value an `<time dateTime>` needs, so the row stays sortable and parseable. */
+export const isoStamp = (value: string | null | undefined): string | undefined => {
+  const d = asDate(value);
+  return d ? d.toISOString() : undefined;
+};
 
 /** `YYYY-MM-DDTHH:mm` in local time, the value an <input type="datetime-local"> wants. */
 export const toLocalInput = (value: string | null | undefined): string => {

@@ -475,7 +475,7 @@ export default function PricingPage() {
         }
       />
 
-      <div className="mb-4 rounded-xl border border-line bg-surface2/50 px-3 py-2 text-[12px] text-muted">
+      <div className="mb-4 rounded-md border border-line bg-surface2/50 px-3 py-2 text-xs text-muted">
         لتعديل مركبات خدمة واحدة وأسعارها في مكان واحد، افتح <strong className="text-ink">الخدمات ← الخدمة ← المركبات والتسعير</strong>.
         هذا الجدول يبقى للمقارنة بين كل الخدمات دفعة واحدة.
       </div>
@@ -522,10 +522,10 @@ export default function PricingPage() {
                 <option value="travel">سفر ×{ruleDraft.tier_multipliers.travel}</option>
               </select>
             </Field>
-            <div className="rounded-xl border border-brand/40 bg-brand/10 px-3 py-2 text-sm">
+            <div className="rounded-md border border-brand/40 bg-brand/10 px-3 py-2 text-sm">
               <span className="text-muted">تسعيرة {km} كم: </span>
               <span className="font-bold text-ink">{money(previews.find((p) => p.code === 'inside_city')?.price ?? 0)}</span>
-              <span className="text-[11px] text-muted"> (داخل المدينة)</span>
+              <span className="text-2xs text-muted"> (داخل المدينة)</span>
             </div>
           </div>
 
@@ -548,10 +548,10 @@ export default function PricingPage() {
                   <tr key={row.id} className="border-b border-line/60">
                     <td className={cx(tdCls, 'whitespace-nowrap font-semibold')}>
                       {row.name}
-                      <span className="mr-1.5 font-mono text-[10px] text-muted">{row.code}</span>
+                      <span className="mr-1.5 font-mono text-2xs text-muted">{row.code}</span>
                       {!row.active ? <Badge tone="warn">مخفية</Badge> : null}
                       {parentServiceName(row, cards) ? (
-                        <div className="text-[10.5px] font-normal text-muted">
+                        <div className="text-2xs font-normal text-muted">
                           فئة تسعير تابعة لخدمة: {parentServiceName(row, cards)}
                         </div>
                       ) : null}
@@ -579,7 +579,7 @@ export default function PricingPage() {
                     <td className={tdCls}>
                       <Link
                         href={`/services/detail?code=${encodeURIComponent(serviceCodeFor(row, cards))}`}
-                        className="text-[11.5px] font-semibold text-brand hover:underline"
+                        className="text-2xs font-semibold text-brand hover:underline"
                       >
                         فتح الخدمة
                       </Link>
@@ -843,7 +843,7 @@ export default function PricingPage() {
             </div>
           </div>
 
-          <div className="mb-3 rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
+          <div className="mb-3 rounded-sm border border-line bg-canvas px-3 py-2 text-xs text-ink-muted">
             المعدّل الأساسي هو صف <code>commission_rides</code> نفسه: الدالة{' '}
             <code>company_commission_rate()</code> تقرأه، وشاشة الكابتن في التطبيق تقرأه. تعديله هنا
             يعدّل ما يُخصم فعلًا — لا نسخة ثانية في أي مكان.

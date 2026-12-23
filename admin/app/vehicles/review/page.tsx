@@ -188,11 +188,11 @@ export default function VehicleReviewPage() {
                     <div style={{ fontWeight: 700 }}>
                       {vehicle.captain?.name ?? 'كابتن'} — {TYPE_LABELS[vehicle.type ?? ''] ?? vehicle.type ?? 'مركبة'}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>
                       {vehicle.brand ?? ''} {vehicle.model ?? ''} • {vehicle.plate ?? 'بدون لوحة'} •{' '}
                       {vehicle.color ?? 'بدون لون'} • {vehicle.year ?? '—'}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                       <span dir="ltr">{vehicle.captain?.phone ?? ''}</span> • أُرسلت {date(vehicle.created_at)}
                     </div>
                     <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -202,7 +202,7 @@ export default function VehicleReviewPage() {
                       {vehicle.is_active ? <Badge tone="ok">نشطة للعمل</Badge> : null}
                     </div>
                     {vehicle.reject_reason ? (
-                      <div style={{ fontSize: 12, color: 'var(--danger, var(--danger))', marginTop: 6 }}>
+                      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger, var(--danger))', marginTop: 6 }}>
                         سبب الرفض: {vehicle.reject_reason}
                       </div>
                     ) : null}
@@ -218,7 +218,7 @@ export default function VehicleReviewPage() {
                             />
                           </a>
                         ) : (
-                          <span key={label} style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          <span key={label} style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)' }}>
                             صورة {label}: غير مرفوعة
                           </span>
                         ),

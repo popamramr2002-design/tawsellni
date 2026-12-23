@@ -125,7 +125,7 @@ export default function FinancePage() {
                 <tr key={captainId}>
                   <td>
                     {captains[captainId]?.name ?? '—'}
-                    <div style={{ fontSize: 11, color: 'var(--muted)', direction: 'ltr' }}>
+                    <div style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)', direction: 'ltr' }}>
                       {captains[captainId]?.phone ?? captainId.slice(0, 8)}
                     </div>
                   </td>
@@ -161,14 +161,14 @@ export default function FinancePage() {
             <tbody>
               {trips.map((trip) => (
                 <tr key={trip.id}>
-                  <td style={{ direction: 'ltr', fontFamily: 'monospace', fontSize: 11 }}>
+                  <td style={{ direction: 'ltr', fontFamily: 'monospace', fontSize: 'var(--fs-2xs)' }}>
                     {trip.id.slice(0, 8)}
                   </td>
                   <td>{captains[trip.captain_id]?.name ?? trip.captain_id.slice(0, 8)}</td>
                   <td>{money(Number(trip.final_price ?? 0))}</td>
                   <td>{Number(trip.commission_rate)}%</td>
                   <td>{money(Number(trip.commission_amount ?? 0))}</td>
-                  <td style={{ fontSize: 12 }}>{trip.completed_at ? date(trip.completed_at) : 'لم تكتمل'}</td>
+                  <td style={{ fontSize: 'var(--fs-xs)' }}>{trip.completed_at ? date(trip.completed_at) : 'لم تكتمل'}</td>
                 </tr>
               ))}
             </tbody>

@@ -409,7 +409,7 @@ export default function OverviewPage() {
                 <tbody>
                   {(data?.trips ?? []).map((trip) => (
                     <tr key={trip.id}>
-                      <td data-label="الرحلة" className="mono" style={{ direction: 'ltr', fontSize: 11 }}>
+                      <td data-label="الرحلة" className="mono" style={{ direction: 'ltr', fontSize: 'var(--fs-2xs)' }}>
                         {trip.id.slice(0, 8)}
                       </td>
                       <td data-label="السعر">{money(Number(trip.final_price ?? 0))}</td>

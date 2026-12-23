@@ -21,7 +21,7 @@ import {
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
-import { dateOnly, dateTime, downloadCsv } from '@/lib/format';
+import { dateOnly, dateTime, downloadCsv, isoStamp } from '@/lib/format';
 import { buildRoleDocumentGroups } from '@/lib/user-documents';
 import { requireClient } from '@/lib/settings';
 import { useAsync, useDebounced } from '@/lib/use-async';
@@ -283,7 +283,7 @@ const attachRoles = async (
 
 const RoleBadges = ({ roles }: { roles: RoleAssignment[] }) => (
   <div className="flex flex-wrap gap-1">
-    {roles.length === 0 ? <span className="text-[11px] text-muted">—</span> : null}
+    {roles.length === 0 ? <span className="text-2xs text-muted">—</span> : null}
     {roles.map((assignment) => (
       <Badge
         key={assignment.role}
@@ -1122,23 +1122,23 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
 
       <Panel title="إشعارات جديدة" description="عناصر قيد المراجعة — اتخذ قرارًا دون تحميل كل المستخدمين.">
         {pendingItemsLoading ? (
-          <div className="text-[12px] text-muted">جارٍ تحميل عناصر المراجعة…</div>
+          <div className="text-xs text-muted">جارٍ تحميل عناصر المراجعة…</div>
         ) : !pendingItems ||
           pendingItems.docs.length === 0 &&
             pendingItems.genders.length === 0 &&
             pendingItems.vehicles.length === 0 &&
             pendingItems.roles.length === 0 ? (
-          <div className="text-[12px] text-muted">لا توجد عناصر قيد المراجعة.</div>
+          <div className="text-xs text-muted">لا توجد عناصر قيد المراجعة.</div>
         ) : (
           <div className="flex flex-col gap-2">
             {pendingItems.docs.map(({ user_id, person, docs }) => (
-              <div key={`docs-${user_id}`} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface2/60 p-2.5">
-                <div className="text-[12.5px] font-semibold text-ink">
+              <div key={`docs-${user_id}`} className="flex flex-col gap-1.5 rounded-md border border-line bg-surface2/60 p-2.5">
+                <div className="text-xs font-semibold text-ink">
                   {person?.name ?? user_id}
                 </div>
                 {docs.map((doc) => (
                   <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[12.5px]">
+                    <span className="text-xs">
                       وثيقة {TYPE_LABELS[doc.type] ?? doc.type}
                       {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
                     </span>
@@ -1155,8 +1155,8 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               </div>
             ))}
             {pendingItems.genders.map(({ verification, person }) => (
-              <div key={`gender-${verification.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
-                <div className="text-[12.5px]">
+              <div key={`gender-${verification.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5">
+                <div className="text-xs">
                   <span className="font-semibold text-ink">توثيق جنس</span>
                   <span className="text-muted"> — {person?.name ?? verification.user_id} ({verification.declared_gender})</span>
                 </div>
@@ -1171,8 +1171,8 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               </div>
             ))}
             {pendingItems.vehicles.map(({ vehicle, captain }) => (
-              <div key={`vehicle-${vehicle.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
-                <div className="text-[12.5px]">
+              <div key={`vehicle-${vehicle.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5">
+                <div className="text-xs">
                   <span className="font-semibold text-ink">مركبة {vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}</span>
                   <span className="text-muted"> — {captain?.name ?? vehicle.captain_id}</span>
                 </div>
@@ -1187,8 +1187,8 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               </div>
             ))}
             {pendingItems.roles.map(({ request, user }) => (
-              <div key={`role-${request.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
-                <div className="text-[12.5px]">
+              <div key={`role-${request.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5">
+                <div className="text-xs">
                   <span className="font-semibold text-ink">دور {ROLE_LABELS[request.role] ?? request.role}</span>
                   <span className="text-muted"> — {user?.name ?? request.user_id}</span>
                 </div>
@@ -1309,7 +1309,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                           </button>
                           {user.attention ? (
                             <span
-                              className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-600"
+                              className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-2xs font-bold text-red-600"
                               title="مستندات قيد المراجعة"
                             >
                               <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
@@ -1393,19 +1393,19 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
 
             <div className="flex flex-col gap-2 md:hidden">
               {rows.map((user) => (
-                <article key={user.id} className="rounded-xl border border-line bg-surface2/60 p-3">
+                <article key={user.id} className="rounded-md border border-line bg-surface2/60 p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
                         <div className="font-semibold text-ink">{user.name}</div>
                         {user.attention ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-600">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-1.5 py-0.5 text-2xs font-bold text-red-600">
                             <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
                             مراجعة
                           </span>
                         ) : null}
                       </div>
-                      <div className="text-[11px] text-muted" dir="ltr">
+                      <div className="text-2xs text-muted" dir="ltr">
                         {user.phone}
                       </div>
                     </div>
@@ -1471,60 +1471,60 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
         ) : detail ? (
           <div className="flex flex-col gap-4">
             {detail.documents.some((d) => d.status === 'pending') || detail.genderVerifications.some((v) => v.status === 'pending') ? (
-              <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-[12.5px] font-semibold text-red-600">
+              <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600">
                 ⚠ توجد مستندات أو طلبات توثيق قيد المراجعة لهذا المستخدم.
               </div>
             ) : null}
             {/* Basic info */}
             <Panel title="البيانات الأساسية" description="كل التفاصيل المحفوظة عن الحساب.">
-              <dl className="grid grid-cols-2 gap-2 text-[13px]">
+              <dl className="grid grid-cols-2 gap-2 text-sm">
                 <div>
-                  <dt className="text-[11px] text-muted">الاسم</dt>
+                  <dt className="text-2xs text-muted">الاسم</dt>
                   <dd className="m-0 text-ink">{detail.user.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">الهاتف</dt>
+                  <dt className="text-2xs text-muted">الهاتف</dt>
                   <dd className="m-0 text-ink" dir="ltr">{detail.user.phone}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">الدور النشط</dt>
+                  <dt className="text-2xs text-muted">الدور النشط</dt>
                   <dd className="m-0 text-ink">{ROLE_LABELS[detail.user.role] ?? detail.user.role}</dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-[11px] text-muted">كل الأدوار</dt>
+                  <dt className="text-2xs text-muted">كل الأدوار</dt>
                   <dd className="m-0 mt-1">
                     <RoleBadges roles={detail.roles} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">الحالة</dt>
+                  <dt className="text-2xs text-muted">الحالة</dt>
                   <dd className="m-0 text-ink">{detail.user.status}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">التقييم</dt>
+                  <dt className="text-2xs text-muted">التقييم</dt>
                   <dd className="m-0 text-ink">{Number(detail.user.rating).toFixed(1)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">تاريخ الانضمام</dt>
+                  <dt className="text-2xs text-muted">تاريخ الانضمام</dt>
                   <dd className="m-0 text-ink">{dateOnly(detail.user.created_at)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">الجنس</dt>
+                  <dt className="text-2xs text-muted">الجنس</dt>
                   <dd className="m-0 text-ink">{detail.user.gender ?? '—'}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">توثيق الجنس</dt>
+                  <dt className="text-2xs text-muted">توثيق الجنس</dt>
                   <dd className="m-0 text-ink">{detail.user.gender_verified ? 'موثّق' : 'غير موثّق'}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] text-muted">KYC</dt>
+                  <dt className="text-2xs text-muted">KYC</dt>
                   <dd className="m-0 text-ink">
                     {detail.user.gender_verified && detail.captain?.docs_verified ? 'مكتمل' : 'ناقص'}
                   </dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-[11px] text-muted">المعرّف</dt>
-                  <dd className="m-0 font-mono text-[11px] text-muted" dir="ltr">{detail.user.id}</dd>
+                  <dt className="text-2xs text-muted">المعرّف</dt>
+                  <dd className="m-0 font-mono text-2xs text-muted" dir="ltr">{detail.user.id}</dd>
                 </div>
               </dl>
             </Panel>
@@ -1535,10 +1535,10 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                 {detail.roles.map((assignment) => (
                   <div
                     key={assignment.role}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[13px] font-semibold text-ink">
+                      <span className="text-sm font-semibold text-ink">
                         {ROLE_LABELS[assignment.role] ?? assignment.role}
                       </span>
                       <Badge tone={assignment.status === 'approved' ? 'ok' : assignment.status === 'rejected' ? 'danger' : assignment.status === 'suspended' ? 'danger' : 'warn'}>
@@ -1546,7 +1546,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                       </Badge>
                       {assignment.status === 'approved' && assignment.active ? <Badge tone="info">نشط الآن</Badge> : null}
                       {assignment.status === 'suspended' && (assignment as { blocked_until?: string | null }).blocked_until ? (
-                        <span className="text-[11px] text-muted">
+                        <span className="text-2xs text-muted">
                           حتى {dateOnly((assignment as { blocked_until?: string | null }).blocked_until!)}
                         </span>
                       ) : null}
@@ -1591,9 +1591,9 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   </div>
                 ))}
                 {detail.roleRequests.length > 0 ? (
-                  <div className="rounded-xl border border-line bg-surface2/40 p-2.5">
-                    <div className="mb-1.5 text-[12px] font-bold text-ink">طلبات تفعيل الأدوار</div>
-                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[12px]">
+                  <div className="rounded-md border border-line bg-surface2/40 p-2.5">
+                    <div className="mb-1.5 text-xs font-bold text-ink">طلبات تفعيل الأدوار</div>
+                    <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
                       {detail.roleRequests.map((request) => (
                         <li key={request.id} className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-ink">
@@ -1606,7 +1606,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                                   ? 'ملغي'
                                   : 'قيد المراجعة'}
                           </span>
-                          <span className="text-[11px] text-muted">{dateOnly(request.created_at)}</span>
+                          <span className="text-2xs text-muted">{dateOnly(request.created_at)}</span>
                         </li>
                       ))}
                     </ul>
@@ -1641,29 +1641,29 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             {/* Captain profile */}
             {detail.captain ? (
               <Panel title="ملف الكابتن" description="بيانات captain_profiles والمركبات.">
-                <dl className="grid grid-cols-2 gap-2 text-[13px]">
+                <dl className="grid grid-cols-2 gap-2 text-sm">
                   <div>
-                    <dt className="text-[11px] text-muted">الرحلات</dt>
+                    <dt className="text-2xs text-muted">الرحلات</dt>
                     <dd className="m-0 text-ink">{detail.captain.trips_count}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted">الشكاوى</dt>
+                    <dt className="text-2xs text-muted">الشكاوى</dt>
                     <dd className="m-0 text-ink">{detail.captain.complaints_count}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted">سنوات الخبرة</dt>
+                    <dt className="text-2xs text-muted">سنوات الخبرة</dt>
                     <dd className="m-0 text-ink">{detail.captain.experience_years}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted">الوثائق</dt>
+                    <dt className="text-2xs text-muted">الوثائق</dt>
                     <dd className="m-0 text-ink">{detail.captain.docs_verified ? 'متحققة' : 'ناقصة'}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted">توثيق السائقة</dt>
+                    <dt className="text-2xs text-muted">توثيق السائقة</dt>
                     <dd className="m-0 text-ink">{detail.captain.is_female_verified ? 'موثّقة' : '—'}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-muted">الحالة</dt>
+                    <dt className="text-2xs text-muted">الحالة</dt>
                     <dd className="m-0 text-ink">{detail.captain.active ? 'نشط' : 'غير نشط'}</dd>
                   </div>
                 </dl>
@@ -1672,17 +1672,17 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                     <h3 className="mb-2 text-sm font-bold text-ink">مراجعة المركبات</h3>
                     <div className="flex flex-col gap-2">
                       {detail.vehicles.map((vehicle) => (
-                        <div key={vehicle.id} className="rounded-xl border border-line bg-surface2/60 p-2.5">
+                        <div key={vehicle.id} className="rounded-md border border-line bg-surface2/60 p-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <div className="text-[13px] font-semibold text-ink">
+                              <div className="text-sm font-semibold text-ink">
                                 {vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}
                               </div>
-                              <div className="text-[11px] text-muted">
+                              <div className="text-2xs text-muted">
                                 {vehicle.plate ?? '—'} · {vehicle.color ?? '—'} · {vehicle.year ?? '—'}
                               </div>
                               {vehicle.reject_reason ? (
-                                <div className="text-[11px] text-red-600">سبب الرفض: {vehicle.reject_reason}</div>
+                                <div className="text-2xs text-red-600">سبب الرفض: {vehicle.reject_reason}</div>
                               ) : null}
                               <div className="mt-1 flex gap-1.5">
                                 {vehicle.photo_front_url ? (
@@ -1743,86 +1743,126 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                     requiredDocuments: detail.requiredDocuments,
                     roles: detail.roles,
                   }).map(({ role, status: roleStatus, roleDocs, sharedSatisfied, missing }) => (
-                    <div key={role} className="rounded-xl border border-line bg-surface2/40 p-2.5">
-                      <div className="mb-2 flex items-center justify-between">
-                        <span className="text-[13px] font-bold text-ink">
+                    <div key={role} className="doc-group">
+                      <div className="doc-group-head">
+                        <span className="doc-group-title">
                           {ROLE_LABELS[role] ?? role} — الوثائق
                         </span>
-                        <Badge tone={roleStatus === 'approved' ? 'ok' : 'warn'}>
-                          {ROLE_STATUS_LABELS[roleStatus] ?? roleStatus}
-                        </Badge>
+                        <div className="doc-group-meta">
+                          <span className="doc-group-count">
+                            {roleDocs.filter((d) => d.status === 'approved').length} من {roleDocs.length} معتمدة
+                          </span>
+                          <Badge tone={roleStatus === 'approved' ? 'ok' : 'warn'}>
+                            {ROLE_STATUS_LABELS[roleStatus] ?? roleStatus}
+                          </Badge>
+                        </div>
                       </div>
                             {roleDocs.length === 0 && missing.length === 0 && sharedSatisfied.length === 0 ? (
-                              <p className="m-0 text-[12px] text-muted">لا توجد متطلبات وثائق لهذا الدور.</p>
+                              <p className="m-0 text-xs text-muted">لا توجد متطلبات وثائق لهذا الدور.</p>
                             ) : null}
                             <div className="flex flex-col gap-2">
                               {roleDocs.map((doc) => (
-                                <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
-                                  <div>
-                                    <div className="text-[13px] font-semibold text-ink">
+                                <div key={doc.id} className="doc-row">
+                                  <div className="doc-row-main">
+                                    <span className="doc-row-title">
                                       {TYPE_LABELS[doc.type] ?? doc.type}
-                                      {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
-                                    </div>
-                                    <div className="text-[11px] text-muted">
-                                      {doc.fromGender ? 'من طلب توثيق الجنس' : (doc.number ?? '—')} · {dateOnly(doc.created_at)}
-                                      {doc.reject_reason ? ` · ${doc.reject_reason}` : ''}
-                                    </div>
+                                      {doc.side !== 'single' ? (
+                                        <span className="doc-row-side">
+                                          {' '}— {doc.side === 'front' ? 'أمامي' : 'خلفي'}
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                    <span className="doc-row-meta">
+                                      <time dateTime={isoStamp(doc.created_at)}>{dateOnly(doc.created_at)}</time>
+                                      {doc.fromGender ? (
+                                        <span>· من طلب توثيق الجنس</span>
+                                      ) : doc.number ? (
+                                        <span className="num">· {doc.number}</span>
+                                      ) : null}
+                                      {doc.reject_reason ? (
+                                        <span className="doc-row-reason">· {doc.reject_reason}</span>
+                                      ) : null}
+                                    </span>
                                   </div>
-                                  <div className="flex items-center gap-2">
+                                  <div className="doc-row-actions">
                                     <Badge
                                       tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}
                                     >
                                       {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
                                     </Badge>
-                                    {doc.file_url ? (
-                                      <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
-                                        معاينة
-                                      </button>
-                                    ) : null}
-                                    {doc.fromGender ? null : (
-                                      <>
-                                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'approved')}>
-                                          اعتماد
+                                    <div className="doc-row-buttons">
+                                      {doc.file_url ? (
+                                        <button
+                                          type="button"
+                                          className={cx(ghostCls, 'btn-sm')}
+                                          onClick={() => void previewFile(doc.file_url)}
+                                        >
+                                          معاينة
                                         </button>
-                                        <button type="button" className={ghostCls} onClick={() => void reviewDocument(doc, 'rejected')}>
-                                          رفض
-                                        </button>
-                                      </>
-                                    )}
+                                      ) : null}
+                                      {doc.fromGender ? null : (
+                                        <>
+                                          <button
+                                            type="button"
+                                            className="btn btn-sm"
+                                            onClick={() => void reviewDocument(doc, 'approved')}
+                                          >
+                                            اعتماد
+                                          </button>
+                                          <button
+                                            type="button"
+                                            className="btn btn-sm btn-danger-ghost"
+                                            onClick={() => void reviewDocument(doc, 'rejected')}
+                                          >
+                                            رفض
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
                               ))}
                               {sharedSatisfied.map(({ req, doc }) => (
-                                <div key={`shared-${req.role}-${req.doc_kind}-${req.side}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/30 p-2.5">
-                                  <div>
-                                    <div className="text-[13px] font-semibold text-ink">
+                                <div key={`shared-${req.role}-${req.doc_kind}-${req.side}`} className="doc-row">
+                                  <div className="doc-row-main">
+                                    <span className="doc-row-title">
                                       {TYPE_LABELS[req.doc_kind] ?? req.doc_kind}
-                                      {req.side !== 'single' ? ` — ${req.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
-                                    </div>
-                                    <div className="text-[11px] text-muted">
+                                      {req.side !== 'single' ? (
+                                        <span className="doc-row-side">
+                                          {' '}— {req.side === 'front' ? 'أمامي' : 'خلفي'}
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                    <span className="doc-row-meta">
                                       مستوفى من دور {ROLE_LABELS[doc.role ?? 'captain'] ?? doc.role} — لا يُطلب مرة أخرى
-                                    </div>
+                                    </span>
                                   </div>
-                                  <div className="flex items-center gap-2">
+                                  <div className="doc-row-actions">
                                     <Badge tone={doc.status === 'approved' ? 'ok' : 'warn'}>
                                       {doc.status === 'approved' ? 'معتمدة' : 'قيد المراجعة'}
                                     </Badge>
                                     {doc.file_url ? (
-                                      <button type="button" className={ghostCls} onClick={() => void previewFile(doc.file_url)}>
-                                        معاينة
-                                      </button>
+                                      <div className="doc-row-buttons">
+                                        <button
+                                          type="button"
+                                          className={cx(ghostCls, 'btn-sm')}
+                                          onClick={() => void previewFile(doc.file_url)}
+                                        >
+                                          معاينة
+                                        </button>
+                                      </div>
                                     ) : null}
                                   </div>
                                 </div>
                               ))}
                               {missing.map((req) => (
-                                <div key={`${req.role}-${req.doc_kind}-${req.side}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-red-500/40 bg-red-500/5 p-2.5">
+                                <div key={`${req.role}-${req.doc_kind}-${req.side}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-red-500/40 bg-red-500/5 p-2.5">
                                   <div>
-                                    <div className="text-[13px] font-semibold text-red-600">
+                                    <div className="text-sm font-semibold text-red-600">
                                       {TYPE_LABELS[req.doc_kind] ?? req.doc_kind}
                                       {req.side !== 'single' ? ` — ${req.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
                                     </div>
-                                    <div className="text-[11px] text-muted">مطلوب وغير موجود</div>
+                                    <div className="text-2xs text-muted">مطلوب وغير موجود</div>
                                   </div>
                                   <Badge tone="danger">مطلوب وغير موجود</Badge>
                                 </div>
@@ -1831,14 +1871,14 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                           </div>
                   ))}
                   {detail.documents.filter((d) => !detail.roles.some((r) => r.role === (d.role ?? 'captain'))).length > 0 ? (
-                    <div className="rounded-xl border border-line bg-surface2/40 p-2.5">
-                      <div className="mb-2 text-[13px] font-bold text-ink">مستندات أخرى</div>
+                    <div className="rounded-md border border-line bg-surface2/40 p-2.5">
+                      <div className="mb-2 text-sm font-bold text-ink">مستندات أخرى</div>
                       <div className="flex flex-col gap-2">
                         {detail.documents
                           .filter((d) => !detail.roles.some((r) => r.role === (d.role ?? 'captain')))
                           .map((doc) => (
-                            <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
-                              <div className="text-[13px] font-semibold text-ink">{TYPE_LABELS[doc.type] ?? doc.type}</div>
+                            <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5">
+                              <div className="text-sm font-semibold text-ink">{TYPE_LABELS[doc.type] ?? doc.type}</div>
                               <Badge tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}>
                                 {doc.status === 'approved' ? 'معتمدة' : doc.status === 'rejected' ? 'مرفوضة' : doc.status === 'pending' ? 'قيد المراجعة' : 'غير مرفوعة'}
                               </Badge>
@@ -1858,12 +1898,12 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               ) : (
                 <div className="flex flex-col gap-2">
                   {detail.genderVerifications.map((verification) => (
-                    <div key={verification.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5">
+                    <div key={verification.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5">
                       <div>
-                        <div className="text-[13px] font-semibold text-ink">
+                        <div className="text-sm font-semibold text-ink">
                           {verification.declared_gender === 'female' ? 'أنثى' : verification.declared_gender === 'male' ? 'ذكر' : verification.declared_gender}
                         </div>
-                        <div className="text-[11px] text-muted">
+                        <div className="text-2xs text-muted">
                           {dateOnly(verification.created_at)}
                           {verification.reject_reason ? ` · ${verification.reject_reason}` : ''}
                         </div>
@@ -1911,10 +1951,10 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               ) : (
                 <div className="flex flex-col gap-1.5">
                   {detail.trips.slice(0, 20).map((trip) => (
-                    <div key={trip.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                    <div key={trip.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5 text-xs">
                       <div>
                         <div className="font-semibold text-ink">{trip.id.slice(0, 8)}</div>
-                        <div className="text-[11px] text-muted">
+                        <div className="text-2xs text-muted">
                           {trip.pickup_address ?? '—'} → {trip.drop_address ?? '—'}
                         </div>
                       </div>
@@ -1922,7 +1962,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                         <Badge tone={trip.status === 'completed' ? 'ok' : trip.status === 'cancelled' ? 'danger' : 'warn'}>
                           {trip.status}
                         </Badge>
-                        <span className="text-[11px] text-muted">{dateOnly(trip.created_at)}</span>
+                        <span className="text-2xs text-muted">{dateOnly(trip.created_at)}</span>
                       </div>
                     </div>
                   ))}
@@ -1940,10 +1980,10 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   ) : (
                     <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
                       {detail.ratingsReceived.slice(0, 10).map((rating) => (
-                        <li key={rating.id} className="rounded-xl border border-line bg-surface2/60 p-2">
+                        <li key={rating.id} className="rounded-md border border-line bg-surface2/60 p-2">
                           <div className="font-semibold text-ink">{'★'.repeat(rating.stars)} ({rating.stars})</div>
                           {rating.comment ? <div className="text-muted">{rating.comment}</div> : null}
-                          <div className="text-[10px] text-muted">{dateOnly(rating.created_at)}</div>
+                          <div className="text-2xs text-muted">{dateOnly(rating.created_at)}</div>
                         </li>
                       ))}
                     </ul>
@@ -1956,10 +1996,10 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   ) : (
                     <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
                       {detail.ratingsGiven.slice(0, 10).map((rating) => (
-                        <li key={rating.id} className="rounded-xl border border-line bg-surface2/60 p-2">
+                        <li key={rating.id} className="rounded-md border border-line bg-surface2/60 p-2">
                           <div className="font-semibold text-ink">{'★'.repeat(rating.stars)} ({rating.stars})</div>
                           {rating.comment ? <div className="text-muted">{rating.comment}</div> : null}
-                          <div className="text-[10px] text-muted">{dateOnly(rating.created_at)}</div>
+                          <div className="text-2xs text-muted">{dateOnly(rating.created_at)}</div>
                         </li>
                       ))}
                     </ul>
@@ -1975,7 +2015,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               ) : (
                 <div className="flex flex-col gap-2">
                   {detail.complaints.map((complaint) => (
-                    <div key={complaint.id} className="rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                    <div key={complaint.id} className="rounded-md border border-line bg-surface2/60 p-2.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-semibold text-ink">{complaint.subject}</div>
                         <Badge
@@ -1986,9 +2026,9 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                       </div>
                       <div className="mt-1 text-muted">{complaint.body}</div>
                       {complaint.admin_reply ? (
-                        <div className="mt-1 text-[11px] text-ink">رد الدعم: {complaint.admin_reply}</div>
+                        <div className="mt-1 text-2xs text-ink">رد الدعم: {complaint.admin_reply}</div>
                       ) : null}
-                      <div className="mt-1 text-[10px] text-muted">{dateOnly(complaint.created_at)}</div>
+                      <div className="mt-1 text-2xs text-muted">{dateOnly(complaint.created_at)}</div>
                     </div>
                   ))}
                 </div>
@@ -2000,10 +2040,10 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               <Panel title="المخالفات" description="المخالفات المسجّلة بحق الكابتن.">
                 <div className="flex flex-col gap-1.5">
                   {detail.violations.map((violation) => (
-                    <div key={violation.id} className="rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                    <div key={violation.id} className="rounded-md border border-line bg-surface2/60 p-2.5 text-xs">
                       <div className="font-semibold text-ink">{violation.type}</div>
                       {violation.note ? <div className="text-muted">{violation.note}</div> : null}
-                      <div className="text-[10px] text-muted">
+                      <div className="text-2xs text-muted">
                         {dateOnly(violation.created_at)} · حظر {violation.block_days} يوم · {violation.penalty_amount}
                       </div>
                     </div>
@@ -2030,9 +2070,9 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               ) : (
                 <div className="flex flex-col gap-1.5">
                   {detail.notes.map((note) => (
-                    <div key={note.id} className="rounded-xl border border-line bg-surface2/60 p-2.5 text-[12.5px]">
+                    <div key={note.id} className="rounded-md border border-line bg-surface2/60 p-2.5 text-xs">
                       <div className="text-ink">{note.note}</div>
-                      <div className="text-[10px] text-muted">{dateOnly(note.created_at)}</div>
+                      <div className="text-2xs text-muted">{dateOnly(note.created_at)}</div>
                     </div>
                   ))}
                 </div>
@@ -2097,7 +2137,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
         }
       >
         <div className="flex flex-col gap-3">
-          <p className="m-0 rounded-xl border border-line bg-surface2/50 px-3 py-2 text-[11.5px] leading-relaxed text-muted">
+          <p className="m-0 rounded-md border border-line bg-surface2/50 px-3 py-2 text-2xs leading-relaxed text-muted">
             يُنشئ الحساب بحالة نشطة ويضيفه إلى قائمة المستخدمين. المستخدم المسجّل بالهاتف يدخل للتطبيق بكود
             التحقق المعتاد، وحساب البريد يدخل بكلمة المرور التي تحددها.
           </p>
@@ -2222,13 +2262,13 @@ function DocsSection({
                   <tr key={doc.id} className="border-b border-line/60">
                     <td className={tdCls}>
                       <div className="font-semibold text-ink">{person?.name ?? 'كابتن'}</div>
-                      <div className="text-[11px] text-muted" dir="ltr">{person?.phone ?? doc.user_id.slice(0, 8)}</div>
+                      <div className="text-2xs text-muted" dir="ltr">{person?.phone ?? doc.user_id.slice(0, 8)}</div>
                     </td>
                     <td className={tdCls}>
                       {TYPE_LABELS[doc.type] ?? doc.type}
                       {doc.side !== 'single' ? ` — ${doc.side === 'front' ? 'أمامي' : 'خلفي'}` : ''}
-                      {doc.number ? <div className="text-[11px] text-muted">{doc.number}</div> : null}
-                      {doc.reject_reason ? <div className="text-[11px] text-danger">{doc.reject_reason}</div> : null}
+                      {doc.number ? <div className="text-2xs text-muted">{doc.number}</div> : null}
+                      {doc.reject_reason ? <div className="text-2xs text-danger">{doc.reject_reason}</div> : null}
                     </td>
                     <td className={tdCls}>
                       <Badge tone={doc.status === 'approved' ? 'ok' : doc.status === 'rejected' ? 'danger' : 'warn'}>
@@ -2325,7 +2365,7 @@ function GenderSection({
                   <tr key={row.id} className="border-b border-line/60">
                     <td className={tdCls}>
                       <div className="font-semibold text-ink">{person?.name ?? 'مستخدم'}</div>
-                      <div className="text-[11px] text-muted" dir="ltr">{person?.phone ?? row.user_id.slice(0, 8)}</div>
+                      <div className="text-2xs text-muted" dir="ltr">{person?.phone ?? row.user_id.slice(0, 8)}</div>
                     </td>
                     <td className={tdCls}>
                       <Badge tone={row.role === 'captain' ? 'ok' : 'warn'}>
@@ -2358,7 +2398,7 @@ function GenderSection({
                       <Badge tone={row.status === 'approved' ? 'ok' : row.status === 'rejected' ? 'danger' : 'warn'}>
                         {row.status === 'approved' ? 'موثّق' : row.status === 'rejected' ? 'مرفوض' : 'قيد المراجعة'}
                       </Badge>
-                      {row.reject_reason ? <div className="text-[11px] text-danger">{row.reject_reason}</div> : null}
+                      {row.reject_reason ? <div className="text-2xs text-danger">{row.reject_reason}</div> : null}
                     </td>
                     <td className={tdCls}>
                       <div className="flex flex-wrap gap-1.5">

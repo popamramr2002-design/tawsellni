@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { writeSetting } from '@/lib/settings';
 import { RIDE_VEHICLE_KEYS, RIDE_VEHICLE_LABELS } from '@/lib/catalogue';
@@ -271,7 +272,7 @@ export default function ControlPage() {
     <>
       <div className="section-head">
         <div>
-          <h1 style={{ margin: 0, fontSize: 22 }}>مركز التحكم</h1>
+          <h1 style={{ margin: 0, fontSize: 'var(--fs-xl)' }}>مركز التحكم</h1>
           <p>الإطلاق التدريجي والمزايا وحالة النظام — كل تعديل يُحفظ في app_settings ويُقرأ من التطبيق.</p>
         </div>
         <div className="row">
@@ -295,7 +296,7 @@ export default function ControlPage() {
       {serviceTab === 'ride' ? (
         <>
           <Panel title="إظهار الخدمات والمركبات" description="تُدار من صفحة الخدمة فقط، حتى يكون القرار من مكان واحد.">
-            <p style={{ fontSize: 12, color: 'var(--muted)', margin: 0 }}>
+            <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>
               افتح "/services" لتفعيل أو إخفاء خدمة أو نطاق أو مركبة. مركز التحكم لا يكرّر هذا القرار.
             </p>
             <div style={{ marginTop: 10 }}>
@@ -328,8 +329,8 @@ export default function ControlPage() {
               >
                 <Icon name={option.icon} size={18} />
                 <span style={{ display: 'grid', gap: 2 }}>
-                  <strong style={{ fontSize: 13.5 }}>{option.title}</strong>
-                  <span style={{ fontSize: 11.5, color: 'var(--muted)', fontWeight: 500 }}>{option.hint}</span>
+                  <strong style={{ fontSize: 'var(--fs-base)' }}>{option.title}</strong>
+                  <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)', fontWeight: 500 }}>{option.hint}</span>
                 </span>
                 {phase === option.id ? <Badge tone="ok">الحالية</Badge> : null}
               </button>
@@ -342,7 +343,7 @@ export default function ControlPage() {
             <div className="preview-title">الخدمات في تطبيق الراكب</div>
             <div className="preview-grid">
               {services.length === 0 ? (
-                <span style={{ fontSize: 12, color: 'var(--muted)' }}>لا توجد خدمات.</span>
+                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>لا توجد خدمات.</span>
               ) : (
                 services.map((service) => (
                   <div key={service.id} className={cx('preview-tile', !service.active && 'soon')}>
@@ -353,7 +354,7 @@ export default function ControlPage() {
                 ))
               )}
             </div>
-            <div style={{ marginTop: 10, fontSize: 11, color: 'var(--muted)' }}>
+            <div style={{ marginTop: 10, fontSize: 'var(--fs-2xs)', color: 'var(--muted)' }}>
               {activeServices.length} خدمة ظاهرة · {services.length - activeServices.length} معطّلة
             </div>
           </div>
@@ -379,7 +380,7 @@ export default function ControlPage() {
             <>
               {groups.map(([group, list]) => (
                 <div key={group} style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', marginBottom: 6 }}>{group}</div>
+                  <div style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--muted)', marginBottom: 6 }}>{group}</div>
                   <div className="split-2">
                     {list.map((flag) => (
                       <Toggle
@@ -398,7 +399,7 @@ export default function ControlPage() {
                 <button type="button" onClick={() => void saveFlags()} disabled={busy || loading}>
                   {busy ? 'جارٍ الحفظ…' : 'حفظ المزايا'}
                 </button>
-                <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
+                <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)' }}>
                   كل مفتاح يُحفظ في <code>app_settings</code> باسمه، ويقرأه التطبيق عند بدء التشغيل.
                 </span>
               </div>
@@ -409,7 +410,7 @@ export default function ControlPage() {
             <>
               <div className="split-2">
                 <label className="field" style={{ margin: 0 }}>
-                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>حالة التطبيق</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>حالة التطبيق</span>
                   <select
                     value={systemState}
                     onChange={(e) => setSystemState(e.target.value === 'maintenance' ? 'maintenance' : 'online')}
@@ -419,7 +420,7 @@ export default function ControlPage() {
                   </select>
                 </label>
                 <label className="field" style={{ margin: 0 }}>
-                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>العملة الافتراضية</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>العملة الافتراضية</span>
                   <input
                     value={general.currency}
                     dir="ltr"
@@ -427,7 +428,7 @@ export default function ControlPage() {
                   />
                 </label>
                 <label className="field" style={{ margin: 0 }}>
-                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>اللغة الافتراضية</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>اللغة الافتراضية</span>
                   <select
                     value={general.language}
                     onChange={(e) =>
@@ -439,7 +440,7 @@ export default function ControlPage() {
                   </select>
                 </label>
                 <label className="field" style={{ margin: 0 }}>
-                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>الحد الأدنى لقيمة الطلب</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>الحد الأدنى لقيمة الطلب</span>
                   <input
                     type="number"
                     min={0}
@@ -449,7 +450,7 @@ export default function ControlPage() {
                 </label>
               </div>
               <label className="field" style={{ marginTop: 10 }}>
-                <span style={{ fontSize: 12, color: 'var(--muted)' }}>رسالة وضع الصيانة</span>
+                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>رسالة وضع الصيانة</span>
                 <textarea
                   rows={2}
                   value={general.maintenance_message}
@@ -482,10 +483,10 @@ export default function ControlPage() {
                 <tbody>
                   {audit.map((row) => (
                     <tr key={row.id}>
-                      <td>{new Date(row.created_at).toLocaleString('ar-EG')}</td>
-                      <td style={{ fontFamily: 'monospace', fontSize: 11, direction: 'ltr' }}>{row.action}</td>
-                      <td style={{ fontFamily: 'monospace', fontSize: 11, direction: 'ltr' }}>{row.entity_type}</td>
-                      <td style={{ direction: 'ltr', fontSize: 11 }}>{row.user_id ? row.user_id.slice(0, 8) : 'system'}</td>
+                      <td>{dateTime(row.created_at)}</td>
+                      <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.action}</td>
+                      <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.entity_type}</td>
+                      <td style={{ direction: 'ltr', fontSize: 'var(--fs-2xs)' }}>{row.user_id ? row.user_id.slice(0, 8) : 'system'}</td>
                     </tr>
                   ))}
                 </tbody>

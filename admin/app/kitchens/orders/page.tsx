@@ -162,7 +162,7 @@ export default function KitchenOrdersPage() {
             style={{
               color: checkIsStale ? 'var(--danger)' : 'var(--muted)',
               fontWeight: checkIsStale ? 700 : 400,
-              fontSize: 12.5,
+              fontSize: 'var(--fs-xs)',
             }}
           >
             {lastCheck === null
@@ -212,7 +212,7 @@ export default function KitchenOrdersPage() {
                   const canDispatch = DISPATCHABLE.includes(order.status) && !order.request_id;
                   return (
                     <tr key={order.id}>
-                      <td dir="ltr" style={{ fontSize: 12 }}>
+                      <td dir="ltr" style={{ fontSize: 'var(--fs-xs)' }}>
                         {order.id.slice(0, 8)}
                       </td>
                       <td>{kitchenName(order.kitchen_id)}</td>
@@ -237,11 +237,11 @@ export default function KitchenOrdersPage() {
                             {busy === order.id ? '…' : 'إنشاء طلب توصيل'}
                           </button>
                         ) : order.status === 'dispatching' ? (
-                          <span style={{ color: 'var(--muted)', fontSize: 12 }}>
+                          <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
                             قدام الكباتن{dispatched !== null ? ` من ${dispatched} دقيقة` : ''}
                           </span>
                         ) : order.status === 'dispatch_stalled' ? (
-                          <span style={{ color: 'var(--danger)', fontSize: 12 }}>
+                          <span style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)' }}>
                             الإدارة اتنبّهت
                             {order.escalated_at ? ` قبل ${minutesSince(order.escalated_at)} دقيقة` : ''}
                           </span>
@@ -259,7 +259,7 @@ export default function KitchenOrdersPage() {
       ) : null}
 
       <Panel title="إزاي بيشتغل">
-        <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 13, lineHeight: 1.9 }}>
+        <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 'var(--fs-sm)', lineHeight: 1.9 }}>
           <li>المطبخ يجهّز، وبعدها انت بتدوس «إنشاء طلب توصيل» — مش العميل.</li>
           <li>الطلب بيدخل مزاد الكباتن اللي الرحلات شغالة عليه، ورسوم التوصيل بتتحسب للكابتن.</li>
           <li>

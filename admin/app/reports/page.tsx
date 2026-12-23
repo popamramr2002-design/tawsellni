@@ -278,7 +278,7 @@ export default function ReportsPage() {
           >
             ٧ أيام
           </button>
-          <span className={cx('text-[11px] text-muted')}>
+          <span className={cx('text-2xs text-muted')}>
             من {dateOnly(fromIso)} إلى {dateOnly(toIso)}
           </span>
         </div>
