@@ -237,7 +237,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                           Text('JPG أو PNG — تُضغط تلقائيًا قبل الرفع', style: theme.textTheme.labelSmall),
                         ],
                       )
-                    : Column(
+                    : Stack(
                         children: <Widget>[
                           ClipRRect(
                             borderRadius: AppRadius.mdAll,
@@ -248,23 +248,37 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
                               fit: BoxFit.cover,
                             ),
                           ),
-                          AppSpacing.h8,
-                          Row(
-                            children: <Widget>[
-                              Icon(Icons.check_circle_rounded, color: AppColors.accent, size: 18),
-                              AppSpacing.w8,
-                              Expanded(
-                                child: Text(
-                                  _proof?.name ?? 'صورة مرفقة',
-                                  style: theme.textTheme.labelSmall,
-                                  overflow: TextOverflow.ellipsis,
+                          // The picture is the button, and it says so inside
+                          // itself: a «تغيير» button beside it was a second
+                          // target for what the box already does, and a filename
+                          // underneath said what the file is called instead of
+                          // what tapping it does.
+                          PositionedDirectional(
+                            start: AppSpacing.s8,
+                            bottom: AppSpacing.s8,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                borderRadius: AppRadius.pillAll,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.s10, vertical: AppSpacing.s4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    const Icon(Icons.touch_app_rounded,
+                                        size: 14, color: Colors.white),
+                                    AppSpacing.w4,
+                                    Text(
+                                      'اضغط لتغيير الصورة',
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: Colors.white),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              TextButton(
-                                onPressed: _submitting ? null : _pickProof,
-                                child: const Text('تغيير'),
-                              ),
-                            ],
+                            ),
                           ),
                         ],
                       ),
