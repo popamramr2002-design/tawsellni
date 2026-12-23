@@ -79,8 +79,17 @@ where d.unit is not null and btrim(d.unit) <> ''
 on conflict (name) do nothing;
 
 insert into public.dish_sections (name, sort_order)
-values ('اكل بيتى', 1), ('محاشي', 2), ('طيور', 3), ('مشويات', 4), ('كاتشنج', 5), ('حلويات', 6)
+values ('أكل بيتي', 1), ('محاشي', 2), ('طيور', 3), ('مشويات', 4), ('كاتشنج', 5), ('حلويات', 6)
 on conflict (name) do nothing;
+
+-- The one live dish carries «اكل بيتى» — two ى, no hamza, one space — which is not
+-- the same string as «أكل بيتي». Seeding that spelling as well would put two
+-- sections on screen that look identical and never merge, so the dish is moved to
+-- the canonical row instead. The old spelling is recorded here and nowhere else:
+--   section was 'اكل بيتى' (ملوخية, 50.00) before this file.
+update public.kitchen_dishes
+   set section = 'أكل بيتي'
+ where btrim(section) = 'اكل بيتى';
 
 -- Every section already in use becomes an option, so no dish is left pointing at
 -- a name the list does not contain.
@@ -100,7 +109,7 @@ comment on column public.kitchen_dishes.unit is
 -- A dish with no section gets the default one, so the foreign key below cannot
 -- fail on an empty string.
 update public.kitchen_dishes
-   set section = 'اكل بيتى'
+   set section = 'أكل بيتي'
  where section is null or btrim(section) = '';
 
 alter table public.kitchen_dishes
