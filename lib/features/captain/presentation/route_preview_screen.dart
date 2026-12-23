@@ -21,6 +21,7 @@ import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// Full-screen route preview before accepting or bidding, matching the reference.
 class RoutePreviewScreen extends ConsumerStatefulWidget {
@@ -191,8 +192,8 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
                           children: <Widget>[
-                            _chip(theme, Icons.near_me_rounded, 'يبعد عنك ${r.distanceKm.toStringAsFixed(1)} كم'),
-                            _chip(theme, Icons.route_rounded, 'طول الرحلة ${r.distanceKm.toStringAsFixed(1)} كم'),
+                            _chip(theme, Icons.near_me_rounded, 'يبعد عنك ${r.distanceKm.fmt(1)} كم'),
+                            _chip(theme, Icons.route_rounded, 'طول الرحلة ${r.distanceKm.fmt(1)} كم'),
                             _chip(theme, Icons.schedule_rounded, Dates.relative(r.createdAt)),
                           ],
                         ),
@@ -266,7 +267,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            '${r.offeredPrice.toStringAsFixed(0)} ج.م',
+                            '${r.offeredPrice.fmt(0)} ج.م',
                             style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.primaryDark),
                           ),
                           Text('سعر الراكب', style: theme.textTheme.labelSmall),
@@ -383,7 +384,7 @@ class _BidSheetState extends State<_BidSheet> {
                     .map(
                       (double delta) => ActionChip(
                         label: Text(
-                          delta == 0 ? 'نفس السعر' : '${delta > 0 ? '+' : ''}${delta.toStringAsFixed(0)} ج.م',
+                          delta == 0 ? 'نفس السعر' : '${delta > 0 ? '+' : ''}${delta.fmt(0)} ج.م',
                         ),
                         onPressed: () => _set(widget.riderPrice + delta),
                       ),
@@ -441,15 +442,15 @@ class _OfferBreakdown extends ConsumerWidget {
         children: <Widget>[
           Text('تفاصيل العرض', style: theme.textTheme.titleSmall),
           AppSpacing.h8,
-          _row(theme, 'الإجمالي', '${total.toStringAsFixed(0)} ج.م'),
-          _row(theme, 'نسبة العمولة', '${rate.toStringAsFixed(1)} %'),
-          _row(theme, 'مبلغ العمولة', '${commission.toStringAsFixed(0)} ج.م'),
-          _row(theme, 'صافي السائق', '${net.toStringAsFixed(0)} ج.م'),
-          _row(theme, 'سعر الكيلو', '${pricePerKm.toStringAsFixed(0)} ج.م/كم'),
+          _row(theme, 'الإجمالي', '${total.fmt(0)} ج.م'),
+          _row(theme, 'نسبة العمولة', '${rate.fmt(1)} %'),
+          _row(theme, 'مبلغ العمولة', '${commission.fmt(0)} ج.م'),
+          _row(theme, 'صافي السائق', '${net.fmt(0)} ج.م'),
+          _row(theme, 'سعر الكيلو', '${pricePerKm.fmt(0)} ج.م/كم'),
           _row(theme, 'مسافة الوصول للاستلام',
-              distanceToPickup == null ? '—' : '${distanceToPickup.toStringAsFixed(1)} كم'),
-          _row(theme, 'مسافة الرحلة', '${request.distanceKm.toStringAsFixed(1)} كم'),
-          _row(theme, 'تقييم العميل', '${request.riderRating.toStringAsFixed(1)} ★'),
+              distanceToPickup == null ? '—' : '${distanceToPickup.fmt(1)} كم'),
+          _row(theme, 'مسافة الرحلة', '${request.distanceKm.fmt(1)} كم'),
+          _row(theme, 'تقييم العميل', '${request.riderRating.fmt(1)} ★'),
           _row(theme, 'طريقة الدفع', payment),
           _row(theme, 'انتهاء العرض', '${expiry.hour.toString().padLeft(2, '0')}:${expiry.minute.toString().padLeft(2, '0')}'),
         ],

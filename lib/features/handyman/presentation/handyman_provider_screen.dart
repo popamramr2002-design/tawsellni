@@ -17,6 +17,7 @@ import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/handyman_models.dart';
 import '../providers/handyman_providers.dart';
 import 'widgets/handyman_widgets.dart';
+import '../../../core/format/numbers.dart';
 
 /// `/handyman/provider` — the handyman's own profile.
 ///
@@ -99,8 +100,8 @@ class _HandymanProviderScreenState extends ConsumerState<HandymanProviderScreen>
               );
             }
             if (_filledFor != me.id) {
-              _min.text = me.minPrice.toStringAsFixed(0);
-              _max.text = me.maxPrice.toStringAsFixed(0);
+              _min.text = me.minPrice.fmt(0);
+              _max.text = me.maxPrice.fmt(0);
               _filledFor = me.id;
             }
             return ServicePageBody(

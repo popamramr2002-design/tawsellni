@@ -28,6 +28,7 @@ import '../../safety/data/female_only_store.dart';
 import '../../safety/data/female_only_window.dart';
 import '../../safety/providers/safety_providers.dart';
 import 'widgets/ride_map.dart';
+import '../../../core/format/numbers.dart';
 
 double _totalDistance(Ride ride) {
   final List<RidePlace> points = <RidePlace>[ride.from, ...ride.stops, ride.to];
@@ -131,7 +132,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                           ),
                           Text(
                             context.l10n.t('ridePriceShort', <String, Object?>{
-                              'price': ride.price.toStringAsFixed(0),
+                              'price': ride.price.fmt(0),
                             }),
                             style: AppTextStyles.h4(AppColors.primaryDeep),
                           ),
@@ -174,7 +175,7 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                           AppSpacing.w12,
                           Expanded(
                             child: Text(
-                              '${context.l10n.t('rideDistanceLabel')}: ${_totalDistance(ride).toStringAsFixed(1)} ${context.l10n.t('km')}',
+                              '${context.l10n.t('rideDistanceLabel')}: ${_totalDistance(ride).fmt(1)} ${context.l10n.t('km')}',
                               key: const ValueKey<String>('tracking-distance-text'),
                               style: AppTextStyles.body13(AppColors.textPrimary),
                             ),
@@ -393,7 +394,7 @@ class _EtaCard extends StatelessWidget {
               'minutes': minutes,
             })
           : context.l10n.t('rideEtaToPickup', <String, Object?>{
-              'km': km.toStringAsFixed(1),
+              'km': km.fmt(1),
               'minutes': minutes,
             });
       icon = Icons.timer_outlined;
@@ -605,7 +606,7 @@ class _CaptainCard extends StatelessWidget {
                         RatingStars(rating: riderCaptain.rating, size: 14),
                         AppSpacing.w4,
                         Text(
-                          riderCaptain.rating.toStringAsFixed(1),
+                          riderCaptain.rating.fmt(1),
                           style: AppTextStyles.caption11(AppColors.textSecondary),
                         ),
                         AppSpacing.w8,

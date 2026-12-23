@@ -3,17 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/arabic_digits.dart';
+import '../../../../core/format/numbers.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/product_model.dart';
+import '../../../../core/format/numbers.dart';
 
 /// `42 ج.م` — whole pounds keep no decimals; anything with piastres keeps two.
-String groceryMoney(double value) {
-  final String digits = value == value.roundToDouble()
-      ? value.toStringAsFixed(0)
-      : value.toStringAsFixed(2);
-  return '${ArabicDigits.toArabic(digits)} ج.م';
-}
+String groceryMoney(double value) =>
+    Numbers.money(value, compact: value == value.roundToDouble());
 
 /// Maps the admin-editable icon name to a Material icon with a safe fallback.
 IconData groceryIcon(String name) => switch (name) {

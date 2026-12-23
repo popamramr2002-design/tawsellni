@@ -12,6 +12,7 @@ import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/entities/grocery_order_model.dart';
 import '../providers/grocery_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// `/grocery/order/:id` — the missing half of the grocery checkout (DEBT-015):
 /// status timeline, estimated arrival, the receipt lines and a support entry.
@@ -107,7 +108,7 @@ class _Body extends StatelessWidget {
                 ),
               ),
               Text(
-                '${order.total.toStringAsFixed(0)} ج.م',
+                '${order.total.fmt(0)} ج.م',
                 key: const ValueKey<String>('grocery-tracking-total'),
                 style: AppTextStyles.h2(AppColors.primary),
               ),
@@ -199,7 +200,7 @@ class _Body extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${item.total.toStringAsFixed(0)} ج.م',
+                        '${item.total.fmt(0)} ج.م',
                         style: AppTextStyles.body13(AppColors.textSecondary),
                       ),
                     ],

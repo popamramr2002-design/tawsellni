@@ -15,6 +15,7 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
 import '../../captain/presentation/widgets/active_vehicle_gate.dart';
 import 'service_drawer.dart';
+import '../../../core/format/numbers.dart';
 
 /// Avatar, name, vehicle and the availability switch.
 ///
@@ -106,7 +107,7 @@ class _CaptainDrawerHeaderState extends ConsumerState<CaptainDrawerHeader> {
                           const Icon(Icons.star_rounded, size: 14, color: Colors.white),
                           const SizedBox(width: 3),
                           Text(
-                            (user?.rating ?? 5).toStringAsFixed(1),
+                            (user?.rating ?? 5).fmt(1),
                             style: const TextStyle(color: Colors.white, fontSize: 12),
                           ),
                         ],

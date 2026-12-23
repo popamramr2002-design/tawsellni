@@ -9,6 +9,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../domain/commission.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// Levels screen matching the reference: current tier, discount, monthly
 /// progress, "if the month ended today" projection, and the city tier ladder.
@@ -48,7 +49,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
           final int index = sorted.indexWhere((CaptainLevel l) => l.id == current?.id);
           final CaptainLevel? next = index >= 0 && index < sorted.length - 1 ? sorted[index + 1] : null;
           final double discountPoints = current?.commissionDiscount ?? 0;
-          final String month = DateFormat('MMMM yyyy', 'ar_EG').format(DateTime.now());
+          final String month = DateFormat('MMMM yyyy', Numbers.locale).format(DateTime.now());
           final int daysLeft = calculator.daysUntilRenewal(DateTime.now());
           final int trips = profile?.tripsCount ?? 0;
           final int needed = next == null ? 0 : (next.minTrips - trips).clamp(0, next.minTrips);
@@ -87,7 +88,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                               Text(
                                 discountPoints == 0
                                     ? 'بدون خصم على عمولة الشركة'
-                                    : 'خصم ${discountPoints.toStringAsFixed(0)}% على عمولة الشركة',
+                                    : 'خصم ${discountPoints.fmt(0)}% على عمولة الشركة',
                                 style: theme.textTheme.labelSmall,
                               ),
                             ],
@@ -120,7 +121,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                     Row(
                       children: <Widget>[
                         Text(
-                          DateFormat('EEEE d MMMM yyyy', 'ar_EG').format(DateTime.now()),
+                          DateFormat('EEEE d MMMM yyyy', Numbers.locale).format(DateTime.now()),
                           style: theme.textTheme.titleSmall,
                         ),
                         const Spacer(),
@@ -137,7 +138,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              'عشان توصل لـ ${next.name} (خصم ${next.commissionDiscount.toStringAsFixed(0)}%)',
+                              'عشان توصل لـ ${next.name} (خصم ${next.commissionDiscount.fmt(0)}%)',
                               style: theme.textTheme.labelSmall,
                             ),
                           ),
@@ -198,7 +199,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                     Expanded(
                       child: Text(
                         'لو الشهر خلص النهارده: هتكون ${current?.name ?? 'مبتدئ'} '
-                        '(${discountPoints.toStringAsFixed(0)}% خصم) وهتتجدد أول الشهر الجاي.',
+                        '(${discountPoints.fmt(0)}% خصم) وهتتجدد أول الشهر الجاي.',
                         style: theme.textTheme.labelSmall,
                       ),
                     ),
@@ -227,7 +228,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
               AppSpacing.h16,
               Text(
                 'المستوى بيتحدث أول كل شهر حسب رحلاتك المكتملة وشكاويك في مدينتك في الشهر اللي فات. '
-                'عمولة المنصة الأساسية ${calculator.baseRate.toStringAsFixed(0)}%.',
+                'عمولة المنصة الأساسية ${calculator.baseRate.fmt(0)}%.',
                 style: theme.textTheme.labelSmall,
                 textAlign: TextAlign.center,
               ),
@@ -285,7 +286,7 @@ class _TierRow extends StatelessWidget {
           Text(
             level.commissionDiscount == 0
                 ? 'خصم 0%'
-                : 'خصم ${level.commissionDiscount.toStringAsFixed(0)}%',
+                : 'خصم ${level.commissionDiscount.fmt(0)}%',
             style: theme.textTheme.labelMedium?.copyWith(
               color: level.commissionDiscount == 0 ? AppColors.textSecondary : AppColors.accent,
               fontWeight: FontWeight.w700,
@@ -331,13 +332,13 @@ class _ProfitCalculatorState extends State<_ProfitCalculator> {
             onChanged: (double value) => setState(() => _price = value.roundToDouble()),
           ),
           InfoRow(
-            label: 'عمولة المنصة (${breakdown.ratePercent.toStringAsFixed(0)}%)',
+            label: 'عمولة المنصة (${breakdown.ratePercent.fmt(0)}%)',
             value: '- ${Money.format(breakdown.commission)}',
             valueColor: AppColors.danger,
           ),
           InfoRow(
             label: 'خصم مستواك',
-            value: '${breakdown.discountPoints.toStringAsFixed(0)} نقطة',
+            value: '${breakdown.discountPoints.fmt(0)} نقطة',
           ),
           InfoRow(
             label: 'صافي أرباحك',

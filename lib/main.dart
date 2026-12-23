@@ -46,6 +46,7 @@ import 'features/rider_orders/data/vehicle_options.dart';
 import 'features/rider_orders/domain/entities/service_art_catalog.dart';
 import 'features/shipping/data/shipment_addons_settings.dart';
 import 'features/support/presentation/notification_center.dart';
+import 'core/format/numbers.dart';
 
 Future<void> main() async {
   // `--dart-define=ENV=staging|production`; demo is the default.
@@ -118,6 +119,9 @@ Future<void> main() async {
     await AppearancePreference.adoptRemoteTheme(ThemeSettings.themeId!);
   }
   await ThemeSettings.applyRemoteFonts();
+  // The numeral system the admin published: one reader for every number the
+  // app prints, before the first screen is built.
+  await Numbers.applyRemote();
   await TierColorSettings.applyRemote();
   await ServiceArtSettings.applyRemote();
   await VehicleOptionsSettings.applyRemote();

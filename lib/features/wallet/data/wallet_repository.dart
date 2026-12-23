@@ -10,6 +10,7 @@ import '../../../core/utils/json_utils.dart';
 import '../../../core/settings/app_settings.dart';
 import '../domain/entities/manual_payment.dart';
 import '../domain/entities/wallet_models.dart';
+import '../../../core/format/numbers.dart';
 
 /// Wallet, manual cash-wallet payments (deposit / withdraw) and reports.
 ///
@@ -40,6 +41,11 @@ class WalletRepository {
 
   String get _uid => _userId ?? '';
 
+  /// How many transactions the wallet screen loads and how many its heading
+  /// says it shows. One value: the sentence reads the same number the query
+  /// uses, so the two cannot drift apart.
+  static const int transactionLimit = 200;
+
   Future<WalletSummary> summary() async {
     if (_demo) {
       final DateTime now = DateTime.now();
@@ -68,8 +74,18 @@ class WalletRepository {
       ) as List<dynamic>;
       final Map<String, dynamic> first =
           report.isEmpty ? const <String, dynamic>{} : Json.map(report.first);
+      final List<dynamic> pending = await client
+          .from('withdrawal_requests')
+          .select('amount')
+          .eq('user_id', _uid)
+          .eq('status', 'pending');
+      double pendingTotal = 0;
+      for (final dynamic row in pending) {
+        pendingTotal += Json.dbl(Json.map(row)['amount']);
+      }
       return WalletSummary(
         balance: Json.dbl(wallet?['balance']),
+        pendingWithdrawals: pendingTotal,
         monthEarnings: Json.dbl(first['gross']),
         monthCommission: Json.dbl(first['commission']),
         monthTrips: Json.integer(first['trips']),
@@ -91,7 +107,7 @@ class WalletRepository {
           .select(_transactionColumns)
           .eq('user_id', _uid)
           .order('created_at', ascending: false)
-          .limit(200);
+          .limit(transactionLimit);
       return rows.map((dynamic row) => WalletTransaction.fromMap(Json.map(row))).toList();
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل الحركات المالية.');
@@ -204,7 +220,7 @@ class WalletRepository {
       );
     }
     if (amount < settings.minTopUp) {
-      throw AppException('الحد الأدنى للإيداع ${settings.minTopUp.toStringAsFixed(0)} ج.م.');
+      throw AppException('الحد الأدنى للإيداع ${settings.minTopUp.fmt(0)} ج.م.');
     }
     final String? numberError = PayoutDetails.validate(provider, senderNumber);
     if (numberError != null) throw AppException(numberError);
@@ -255,7 +271,7 @@ class WalletRepository {
       throw AppException('${provider.label} غير مفعّل حاليًا.');
     }
     if (amount < settings.minWithdrawal) {
-      throw AppException('الحد الأدنى للسحب ${settings.minWithdrawal.toStringAsFixed(0)} ج.م.');
+      throw AppException('الحد الأدنى للسحب ${settings.minWithdrawal.fmt(0)} ج.م.');
     }
     final String? numberError = PayoutDetails.validate(provider, accountNumber);
     if (numberError != null) throw AppException(numberError);

@@ -15,6 +15,7 @@ import '../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../../rider_orders/presentation/widgets/order_widgets.dart';
+import '../../../core/format/numbers.dart';
 
 /// Live tracking: route, status timeline, captain card, call/chat and receipt confirmation.
 class TrackingScreen extends ConsumerWidget {
@@ -227,7 +228,7 @@ class _TrackingBody extends ConsumerWidget {
                               Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
                               const SizedBox(width: 3),
                               Text(
-                                '${current.captain.rating.toStringAsFixed(1)} • ${current.captain.trips} رحلة',
+                                '${current.captain.rating.fmt(1)} • ${current.captain.trips} رحلة',
                                 style: theme.textTheme.labelSmall,
                               ),
                             ],
@@ -272,7 +273,7 @@ class _TrackingBody extends ConsumerWidget {
               ),
               InfoRow(
                 label: 'المسافة',
-                value: '${current.distanceKm.toStringAsFixed(1)} كم',
+                value: '${current.distanceKm.fmt(1)} كم',
                 icon: Icons.route_rounded,
               ),
               InfoRow(

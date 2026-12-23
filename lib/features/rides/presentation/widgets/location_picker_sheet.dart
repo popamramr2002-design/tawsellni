@@ -23,6 +23,7 @@ import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../data/ride_zone_settings.dart';
 import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
+import '../../../../core/format/numbers.dart';
 
 /// What the picker may offer.
 ///
@@ -285,7 +286,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
           Expanded(
             child: Text(
               context.l10n.t('rideDistanceKm', <String, Object?>{
-                'km': km.toStringAsFixed(1),
+                'km': km.fmt(1),
               }),
               style: AppTextStyles.caption11(AppColors.primaryDeep),
             ),

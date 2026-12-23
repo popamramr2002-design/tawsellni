@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/market_models.dart';
+import '../../../../core/format/numbers.dart';
 
 /// Product tile: generated gradient artwork (no third-party imagery), price per unit,
 /// discount badge and a single-tap add button.
@@ -83,7 +84,7 @@ class ProductCard extends StatelessWidget {
                         borderRadius: AppRadius.pillAll,
                       ),
                       child: Text(
-                        '-${product.discount.toStringAsFixed(0)}%',
+                        '-${product.discount.fmt(0)}%',
                         style: const TextStyle(
                           fontFamily: 'Tajawal',
                           fontSize: 10,
@@ -134,13 +135,13 @@ class ProductCard extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Text(
-                      '${product.finalPrice.toStringAsFixed(0)} ج.م',
+                      '${product.finalPrice.fmt(0)} ج.م',
                       style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primaryDark),
                     ),
                     if (product.discount > 0) ...<Widget>[
                       const SizedBox(width: 4),
                       Text(
-                        product.price.toStringAsFixed(0),
+                        product.price.fmt(0),
                         style: theme.textTheme.labelSmall?.copyWith(
                           decoration: TextDecoration.lineThrough,
                           fontSize: 9,

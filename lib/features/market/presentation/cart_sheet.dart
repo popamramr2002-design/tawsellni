@@ -15,6 +15,7 @@ import '../../rider_orders/presentation/widgets/order_widgets.dart';
 import '../data/market_zones.dart';
 import '../domain/entities/market_models.dart';
 import 'providers/market_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// Cart: quantity controls, promo code, delivery fee and checkout → delivery request.
 class CartSheet extends ConsumerStatefulWidget {
@@ -92,7 +93,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
           .read(marketRepositoryProvider)
           .validatePromo(_promo.text, subtotal);
       setState(() => _discount = discount);
-      if (mounted) showAppSnack(context, 'تم تطبيق خصم ${discount.toStringAsFixed(0)} ج.م');
+      if (mounted) showAppSnack(context, 'تم تطبيق خصم ${discount.fmt(0)} ج.م');
     } catch (error) {
       setState(() {
         _discount = 0;
@@ -112,7 +113,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
     if (cart.subtotal < widget.zone.minOrder) {
       showAppSnack(
         context,
-        'الحد الأدنى للطلب ${widget.zone.minOrder.toStringAsFixed(0)} ج.م في ${widget.zone.name}',
+        'الحد الأدنى للطلب ${widget.zone.minOrder.fmt(0)} ج.م في ${widget.zone.name}',
         error: true,
       );
       return;
@@ -196,15 +197,15 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                         ),
                       ),
                       Divider(height: 20, color: theme.dividerColor),
-                      InfoRow(label: 'الإجمالي الفرعي', value: '${subtotal.toStringAsFixed(2)} ج.م'),
+                      InfoRow(label: 'الإجمالي الفرعي', value: '${subtotal.fmt(2)} ج.م'),
                       InfoRow(
                         label: 'مصاريف التوصيل (${widget.zone.name})',
-                        value: '${widget.zone.deliveryFee.toStringAsFixed(0)} ج.م',
+                        value: '${widget.zone.deliveryFee.fmt(0)} ج.م',
                       ),
                       if (_discount > 0)
                         InfoRow(
                           label: 'خصم',
-                          value: '- ${_discount.toStringAsFixed(2)} ج.م',
+                          value: '- ${_discount.fmt(2)} ج.م',
                           valueColor: AppColors.accent,
                         ),
                       Divider(height: 20, color: theme.dividerColor),
@@ -213,7 +214,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                           Text('الإجمالي', style: theme.textTheme.titleSmall),
                           const Spacer(),
                           Text(
-                            '${total.toStringAsFixed(2)} ج.م',
+                            '${total.fmt(2)} ج.م',
                             style: theme.textTheme.titleLarge?.copyWith(color: AppColors.primaryDark),
                           ),
                         ],
@@ -293,8 +294,8 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                       if (!meetsMinimum) ...<Widget>[
                         AppSpacing.h8,
                         Text(
-                          'الحد الأدنى للطلب ${widget.zone.minOrder.toStringAsFixed(0)} ج.م — '
-                          'أضف ${(widget.zone.minOrder - subtotal).toStringAsFixed(0)} ج.م',
+                          'الحد الأدنى للطلب ${widget.zone.minOrder.fmt(0)} ج.م — '
+                          'أضف ${(widget.zone.minOrder - subtotal).fmt(0)} ج.م',
                           style: theme.textTheme.labelSmall?.copyWith(color: AppColors.danger),
                         ),
                       ],

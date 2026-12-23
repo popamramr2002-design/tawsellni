@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
-import '../utils/arabic_digits.dart';
+import '../format/numbers.dart';
 import 'app_card.dart';
 
 /// Captain details shown once a trip is accepted: photo, rating, vehicle, plate
@@ -76,7 +76,7 @@ class CaptainDriverCard extends StatelessWidget {
                     Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
                     const SizedBox(width: 3),
                     Text(
-                      ArabicDigits.format(rating),
+                      Numbers.number(rating),
                       style: AppTextStyles.caption11(AppColors.textSecondary)
                           .copyWith(fontWeight: FontWeight.w700),
                     ),

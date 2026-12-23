@@ -11,6 +11,7 @@ import '../../domain/entities/offer_and_trip.dart';
 import '../../domain/entities/ride_request.dart';
 import '../../domain/entities/service_category.dart';
 import 'service_art.dart';
+import '../../../../core/format/numbers.dart';
 
 /// The four primary tabs — داخل المدينة • خارج المدينة • الشحن والنقل • طازة —
 /// as one horizontal row of expressive illustrated icons. The vehicles that
@@ -430,7 +431,7 @@ class PriceEditor extends StatelessWidget {
     );
   }
 
-  static String _fmt(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  static String _fmt(double v) => v == v.roundToDouble() ? v.fmt(0) : v.fmt(2);
 }
 
 class OfferCard extends StatelessWidget {
@@ -475,7 +476,7 @@ class OfferCard extends StatelessWidget {
                         Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
                         const SizedBox(width: 2),
                         Text(
-                          '${offer.captainRating.toStringAsFixed(1)} • ${offer.captainTrips} رحلة',
+                          '${offer.captainRating.fmt(1)} • ${offer.captainTrips} رحلة',
                           style: theme.textTheme.labelSmall,
                         ),
                       ],
@@ -487,7 +488,7 @@ class OfferCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
                   Text(
-                    '${offer.price.toStringAsFixed(0)} ج.م',
+                    '${offer.price.fmt(0)} ج.م',
                     style: theme.textTheme.titleLarge?.copyWith(color: AppColors.primaryDark),
                   ),
                   Text('وصول ${offer.etaMinutes} د', style: theme.textTheme.labelSmall),
@@ -509,7 +510,7 @@ class OfferCard extends StatelessWidget {
                   ),
                 ),
                 if (offer.distanceKm > 0)
-                  Text('${offer.distanceKm.toStringAsFixed(1)} كم', style: theme.textTheme.labelSmall),
+                  Text('${offer.distanceKm.fmt(1)} كم', style: theme.textTheme.labelSmall),
               ],
             ),
           ],
@@ -639,7 +640,7 @@ class MarketItemsSummary extends StatelessWidget {
           Text(summary!, style: Theme.of(context).textTheme.bodySmall),
           if (deliveryFee != null) ...<Widget>[
             AppSpacing.h8,
-            InfoRow(label: 'مصاريف التوصيل', value: '${deliveryFee!.toStringAsFixed(0)} ج.م'),
+            InfoRow(label: 'مصاريف التوصيل', value: '${deliveryFee!.fmt(0)} ج.م'),
           ],
         ],
       ),
@@ -691,12 +692,12 @@ class RequestSummaryCard extends StatelessWidget {
             children: <Widget>[
               Icon(Icons.route_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
-              Text('${request.distanceKm.toStringAsFixed(1)} كم', style: theme.textTheme.labelSmall),
+              Text('${request.distanceKm.fmt(1)} كم', style: theme.textTheme.labelSmall),
               AppSpacing.w12,
               Icon(Icons.payments_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
               Text(
-                '${request.offeredPrice.toStringAsFixed(0)} ج.م',
+                '${request.offeredPrice.fmt(0)} ج.م',
                 style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const Spacer(),
@@ -761,7 +762,7 @@ class CartLineTile extends StatelessWidget {
               children: <Widget>[
                 Text(line.product.name, style: theme.textTheme.bodyMedium),
                 Text(
-                  '${line.product.finalPrice.toStringAsFixed(0)} ج.م / ${line.product.unit}',
+                  '${line.product.finalPrice.fmt(0)} ج.م / ${line.product.unit}',
                   style: theme.textTheme.labelSmall,
                 ),
               ],
@@ -778,7 +779,7 @@ class CartLineTile extends StatelessWidget {
           ),
           _StepButton(icon: Icons.add_rounded, onTap: onIncrement),
           AppSpacing.w12,
-          Text('${line.total.toStringAsFixed(0)} ج.م', style: theme.textTheme.titleSmall),
+          Text('${line.total.fmt(0)} ج.م', style: theme.textTheme.titleSmall),
         ],
       ),
     );

@@ -12,6 +12,7 @@ import '../../../navigation/widgets/service_scaffold.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../providers/captain_providers.dart';
+import '../../../../core/format/numbers.dart';
 
 /// The three states a captain cares about, not the eight the enum has.
 enum RideRequestFilter { pending, assigned, inProgress }
@@ -188,7 +189,7 @@ class _CaptainRideRequestsScreenState extends ConsumerState<CaptainRideRequestsS
                 style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primaryDark),
               ),
               AppSpacing.w8,
-              Text('${request.distanceKm.toStringAsFixed(1)} km', style: theme.textTheme.labelSmall),
+              Text('${request.distanceKm.fmt(1)} km', style: theme.textTheme.labelSmall),
               const Spacer(),
               OutlinedButton(
                 key: ValueKey<String>('captain-ride-reject-${request.id}'),
@@ -224,7 +225,7 @@ class _CaptainRideRequestsScreenState extends ConsumerState<CaptainRideRequestsS
               Text(trip.dropAddress ?? '', style: theme.textTheme.titleSmall),
               AppSpacing.h4,
               Text(
-                '${trip.status.name} • ${trip.distanceKm.toStringAsFixed(1)} km',
+                '${trip.status.name} • ${trip.distanceKm.fmt(1)} km',
                 style: theme.textTheme.labelSmall,
               ),
               AppSpacing.h8,

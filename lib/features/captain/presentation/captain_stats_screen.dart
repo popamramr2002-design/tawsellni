@@ -7,6 +7,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/captain_stats.dart';
 import 'providers/captain_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// The captain's own numbers: earnings, trips, acceptance, peak hours, rating.
 ///
@@ -151,7 +152,7 @@ class _StatsBody extends StatelessWidget {
               child: _MetricTile(
                 keyName: 'stats-acceptance',
                 label: 'معدل القبول',
-                value: '${stats.acceptancePercent.toStringAsFixed(0)}%',
+                value: '${stats.acceptancePercent.fmt(0)}%',
                 icon: Icons.thumb_up_alt_rounded,
               ),
             ),
@@ -164,7 +165,7 @@ class _StatsBody extends StatelessWidget {
               child: _MetricTile(
                 keyName: 'stats-distance',
                 label: 'كيلومترات',
-                value: stats.distanceKm.toStringAsFixed(1),
+                value: stats.distanceKm.fmt(1),
                 icon: Icons.speed_rounded,
               ),
             ),
@@ -173,7 +174,7 @@ class _StatsBody extends StatelessWidget {
               child: _MetricTile(
                 keyName: 'stats-rating',
                 label: 'متوسط التقييم',
-                value: stats.ratingCount == 0 ? '—' : stats.averageRating.toStringAsFixed(1),
+                value: stats.ratingCount == 0 ? '—' : stats.averageRating.fmt(1),
                 icon: Icons.star_rounded,
               ),
             ),

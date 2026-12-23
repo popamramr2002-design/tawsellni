@@ -38,6 +38,7 @@ import 'widgets/ride_map.dart';
 import '../../../core/services/location_service.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider, guestInfoProvider, GuestInfo;
+import '../../../core/format/numbers.dart';
 
 /// `/ride` — the booking screen.
 class RideBookingScreen extends ConsumerStatefulWidget {
@@ -847,8 +848,8 @@ class _RouteCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       context.l10n.t('rideDistanceEta', <String, Object?>{
-                        'km': distanceKm.toStringAsFixed(1),
-                        'minutes': GeoMath.estimateMinutes(distanceKm).toStringAsFixed(0),
+                        'km': distanceKm.fmt(1),
+                        'minutes': GeoMath.estimateMinutes(distanceKm).fmt(0),
                       }),
                       key: const ValueKey<String>('ride-distance'),
                       style: AppTextStyles.caption11(AppColors.primaryDeep),
@@ -1229,7 +1230,7 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
                   ),
                   SizedBox(height: AppSpacing.s4),
                   Text(
-                    '${price.toStringAsFixed(0)} ${context.l10n.t('egp')}',
+                    '${price.fmt(0)} ${context.l10n.t('egp')}',
                     style: AppTextStyles.h4(isSelected ? AppColors.primary : AppColors.textSecondary).copyWith(fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -1309,7 +1310,7 @@ class _PriceCard extends StatelessWidget {
           _line(
             context,
             context.l10n.t('rideBaseFare', <String, Object?>{
-              'km': quote.distanceKm.toStringAsFixed(1),
+              'km': quote.distanceKm.fmt(1),
             }),
             quote.base,
           ),
@@ -1317,7 +1318,7 @@ class _PriceCard extends StatelessWidget {
           _line(
             context,
             context.l10n.t('rideTierMultiplier', <String, Object?>{
-              'multiplier': quote.tierMultiplier.toStringAsFixed(1),
+              'multiplier': quote.tierMultiplier.fmt(1),
             }),
             null,
           ),
@@ -1325,7 +1326,7 @@ class _PriceCard extends StatelessWidget {
           _line(
             context,
             context.l10n.t('rideTripDuration', <String, Object?>{
-              'minutes': GeoMath.estimateMinutes(quote.distanceKm).toStringAsFixed(0),
+              'minutes': GeoMath.estimateMinutes(quote.distanceKm).fmt(0),
             }),
             null,
           ),
@@ -1337,7 +1338,7 @@ class _PriceCard extends StatelessWidget {
               ),
               Text(
                 context.l10n.t('ridePriceShort', <String, Object?>{
-                  'price': quote.total.toStringAsFixed(0),
+                  'price': quote.total.fmt(0),
                 }),
                 key: const ValueKey<String>('ride-total'),
                 style: AppTextStyles.h2(AppColors.primaryDeep),
@@ -1360,7 +1361,7 @@ class _PriceCard extends StatelessWidget {
               amount == null
                   ? ''
                   : context.l10n.t('ridePriceShort', <String, Object?>{
-                      'price': amount.toStringAsFixed(0),
+                      'price': amount.fmt(0),
                     }),
               style: AppTextStyles.body13(AppColors.textPrimary),
             ),
@@ -1401,7 +1402,7 @@ class _StickyCta extends StatelessWidget {
     final String labelText = label ??
         (current == null
             ? (hintText ?? actionLabel)
-            : '$actionLabel · ${current.total.toStringAsFixed(0)} ${context.l10n.t('egp')}');
+            : '$actionLabel · ${current.total.fmt(0)} ${context.l10n.t('egp')}');
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(
@@ -1572,7 +1573,7 @@ class _SummaryCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${currentQuote.total.toStringAsFixed(0)} ${context.l10n.t('egp')}',
+                  '${currentQuote.total.fmt(0)} ${context.l10n.t('egp')}',
                   key: const ValueKey<String>('ride-summary-total'),
                   style: AppTextStyles.h4(AppColors.primaryDeep),
                 ),

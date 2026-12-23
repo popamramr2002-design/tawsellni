@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/handyman_models.dart';
+import '../../../../core/format/numbers.dart';
 
 /// Trade token to icon. The token is what the backend stores, so a new trade
 /// added from the admin panel falls back to the generic handyman glyph instead
@@ -101,7 +102,7 @@ class HandymanStars extends StatelessWidget {
           ),
         AppSpacing.w4,
         Text(
-          '${rating.toStringAsFixed(1)}$count',
+          '${rating.fmt(1)}$count',
           style: AppTextStyles.caption11(AppColors.textSecondary),
         ),
       ],

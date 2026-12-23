@@ -47,7 +47,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('run-student-$saraId')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('run-count'))).data,
-      '١ من ٢',
+      '1 من 2',
     );
   });
 
@@ -69,7 +69,7 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('run-count'))).data,
-      '٢ من ٢',
+      '2 من 2',
     );
     finish =
         tester.widget<FilledButton>(find.byKey(const ValueKey<String>('run-finish')));
@@ -92,7 +92,7 @@ void main() {
     expect(captain.marks.single.status, SchoolAttendanceStatus.absent);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('run-count'))).data,
-      '٢ من ٢',
+      '2 من 2',
     );
   });
 

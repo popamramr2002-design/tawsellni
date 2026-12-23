@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
-import '../utils/arabic_digits.dart';
+import '../format/numbers.dart';
 
 /// Star rating. Read-only by default; pass [onChanged] to make it interactive.
 class RatingStars extends StatelessWidget {
@@ -30,7 +30,7 @@ class RatingStars extends StatelessWidget {
     final bool interactive = onChanged != null;
     final Color starColor = color ?? AppColors.warning;
     return Semantics(
-      label: 'التقييم ${ArabicDigits.format(rating)} من ${ArabicDigits.format(count)}',
+      label: 'التقييم ${Numbers.number(rating)} من ${Numbers.number(count)}',
       slider: interactive,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -53,7 +53,7 @@ class RatingStars extends StatelessWidget {
               if (!interactive) return Padding(padding: const EdgeInsets.symmetric(horizontal: 1), child: star);
               return Semantics(
                 button: true,
-                label: '${labels[index]} — ${ArabicDigits.format(index + 1)} نجوم',
+                label: '${labels[index]} — ${Numbers.number(index + 1)} نجوم',
                 child: InkResponse(
                   key: ValueKey<String>('rating-star-${index + 1}'),
                   onTap: () => onChanged?.call(index + 1),

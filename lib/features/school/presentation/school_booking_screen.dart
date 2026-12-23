@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/utils/arabic_digits.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../auth/domain/entities/app_user.dart';
@@ -14,6 +14,7 @@ import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/widgets/address_picker_sheet.dart';
 import '../domain/entities/school_models.dart';
 import 'providers/school_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// Books a monthly school seat: child, school, home point, van or private car,
 /// weekly days and times, then shows the exact monthly price before sending.
@@ -348,7 +349,7 @@ class _SchoolBookingScreenState extends ConsumerState<SchoolBookingScreen> {
                       Text(
                         km == null
                             ? 'نحتاج النقطة لحساب المسافة حتى المدرسة'
-                            : 'المسافة حتى المدرسة ${km.toStringAsFixed(1)} كم',
+                            : 'المسافة حتى المدرسة ${km.fmt(1)} كم',
                         style: theme.textTheme.labelSmall,
                       ),
                     ],
@@ -487,7 +488,7 @@ class _SchoolBookingScreenState extends ConsumerState<SchoolBookingScreen> {
                   if (quote.siblingDiscountPercent > 0) ...<Widget>[
                     AppSpacing.h4,
                     Text(
-                      'الأخ الثاني في نفس الخط يدفع ${Money.label(quote.siblingMonthly)} (خصم ${ArabicDigits.format(quote.siblingDiscountPercent.round())}٪).',
+                      'الأخ الثاني في نفس الخط يدفع ${Money.label(quote.siblingMonthly)} (خصم ${Numbers.number(quote.siblingDiscountPercent.round())}٪).',
                       style: theme.textTheme.labelSmall,
                     ),
                   ],

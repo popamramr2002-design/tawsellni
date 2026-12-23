@@ -5,6 +5,7 @@ import '../domain/entities/coupon_model.dart';
 import '../domain/entities/grocery_order_model.dart';
 import '../domain/entities/product_model.dart';
 import 'grocery_repository.dart';
+import '../../../core/format/numbers.dart';
 
 /// In-memory grocery backend used when the app has no Supabase project (and by
 /// every widget test). Seeded with the six aisles and twenty products from
@@ -145,7 +146,7 @@ class DemoGroceryRepository implements GroceryRepository {
     if (match == null) throw const GroceryException('الكود غير صحيح');
     if (subtotal < match.minSubtotal) {
       throw GroceryException(
-        'الحد الأدنى للطلب ${match.minSubtotal.toStringAsFixed(0)} جنيه',
+        'الحد الأدنى للطلب ${match.minSubtotal.fmt(0)} جنيه',
       );
     }
     final double percent = subtotal * match.percentOff / 100;

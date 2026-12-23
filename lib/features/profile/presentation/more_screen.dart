@@ -15,6 +15,7 @@ import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
 import '../../docs/domain/entities/captain_document.dart';
+import '../../../core/format/numbers.dart';
 
 /// "المزيد" tab: everything that does not fit in the four primary tabs.
 class MoreScreen extends ConsumerWidget {
@@ -65,7 +66,7 @@ class MoreScreen extends ConsumerWidget {
                           Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
                           const SizedBox(width: 3),
                           Text(
-                            '${(user?.rating ?? 5).toStringAsFixed(1)} • ${user?.ratingsCount ?? 0} تقييم',
+                            '${(user?.rating ?? 5).fmt(1)} • ${user?.ratingsCount ?? 0} تقييم',
                             style: theme.textTheme.labelSmall,
                           ),
                         ],

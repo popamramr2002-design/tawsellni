@@ -72,6 +72,7 @@ class WalletSummary {
     this.monthEarnings = 0,
     this.monthCommission = 0,
     this.monthTrips = 0,
+    this.pendingWithdrawals = 0,
   });
 
   final double balance;
@@ -79,6 +80,18 @@ class WalletSummary {
   final double monthEarnings;
   final double monthCommission;
   final int monthTrips;
+
+  /// Money the user has already asked to withdraw and an admin has not approved
+  /// yet. The balance is debited only on approval, so without this the screen
+  /// called the gross figure "available" and a second request could be made
+  /// against money already requested.
+  final double pendingWithdrawals;
+
+  /// What the user can actually ask for right now.
+  double get available {
+    final double left = balance - pendingWithdrawals;
+    return left > 0 ? left : 0;
+  }
 
   double get monthNet => monthEarnings - monthCommission;
 

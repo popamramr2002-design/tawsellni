@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
+import '../../../core/format/numbers.dart';
 
 /// One row of the drawer. Every row carries `drawer-item-<id>` so tests and the
 /// admin preview address it without depending on a language.
@@ -199,7 +200,7 @@ class UserDrawerHeader extends StatelessWidget {
                       const Icon(Icons.star_rounded, size: 14, color: Colors.white),
                       const SizedBox(width: 3),
                       Text(
-                        rating.toStringAsFixed(1),
+                        rating.fmt(1),
                         style: const TextStyle(color: Colors.white, fontSize: 12),
                       ),
                     ],

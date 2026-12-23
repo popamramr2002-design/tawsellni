@@ -17,6 +17,7 @@ import 'widgets/product_card.dart';
 import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/format/numbers.dart';
 
 /// ماركت طازة: category chips, instant search, horizontal strips per category,
 /// persistent cart bar and a cart sheet that turns into a delivery request.
@@ -148,7 +149,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
-                                    'توصيل داخل ${zone.name} فقط • ${zone.deliveryFee.toStringAsFixed(0)} ج.م',
+                                    'توصيل داخل ${zone.name} فقط • ${zone.deliveryFee.fmt(0)} ج.م',
                                     style: const TextStyle(
                                       fontFamily: 'Tajawal',
                                       color: Colors.white70,
@@ -365,8 +366,8 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Text(
           'التوصيل داخل ${zone.name} فقط — مصاريف التوصيل '
-          '${zone.deliveryFee.toStringAsFixed(0)} ج.م تُضاف عند إتمام الطلب، '
-          'والحد الأدنى للطلب ${zone.minOrder.toStringAsFixed(0)} ج.م.',
+          '${zone.deliveryFee.fmt(0)} ج.م تُضاف عند إتمام الطلب، '
+          'والحد الأدنى للطلب ${zone.minOrder.fmt(0)} ج.م.',
           style: theme.textTheme.labelSmall?.copyWith(fontSize: 10.5),
         ),
       ),
@@ -467,7 +468,7 @@ class _CartBar extends StatelessWidget {
                 children: <Widget>[
                   Text('${cart.count} صنف في السلة', style: theme.textTheme.titleSmall),
                   Text(
-                    'الإجمالي ${cart.subtotal.toStringAsFixed(0)} ج.م + توصيل',
+                    'الإجمالي ${cart.subtotal.fmt(0)} ج.م + توصيل',
                     style: theme.textTheme.labelSmall,
                   ),
                 ],

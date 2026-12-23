@@ -21,6 +21,13 @@ const THEMES: ThemeChoice[] = [
 // ThemeRegistry.defaultId in the app.
 const THEME_DEFAULT = 'mocha';
 
+/// The numeral system the whole app prints in. One value, one reader
+/// (`Numbers` in the Flutter app); this card is the only place it is set.
+const NUMBER_SYSTEMS = [
+  { id: 'latin', nameAr: '12345', hint: 'أرقام إنجليزية — الفاصلة العشرية نقطة' },
+  { id: 'arabic', nameAr: '١٢٣٤٥', hint: 'أرقام عربية — الفاصلة العشرية ٫' },
+] as const;
+
 const themeById = (id: string): ThemeChoice => THEMES.find((t) => t.id === id) ?? THEMES[0];
 
 type Rules = {
@@ -105,6 +112,7 @@ const scalar = (value: unknown, fallback: string): string => {
 export default function SettingsPage() {
   const [themeId, setThemeId] = useState<string>(THEME_DEFAULT);
   const [themeValue, setThemeValue] = useState<Record<string, unknown>>({});
+  const [numberSystem, setNumberSystem] = useState<string>('latin');
   const [rules, setRules] = useState<Rules>(RULES_DEFAULTS);
   const [payments, setPayments] = useState<Payments>(PAYMENTS_DEFAULTS);
   const [shipment, setShipment] = useState<ShipmentSettings>(SHIPMENT_DEFAULTS);
@@ -135,6 +143,20 @@ export default function SettingsPage() {
       .select('value')
       .eq('key', 'ride_zones')
       .maybeSingle();
+    const numberRow = await sb
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'number_system')
+      .maybeSingle();
+    const storedSystem = (numberRow.data?.value ?? null) as unknown;
+    const systemValue =
+      typeof storedSystem === 'string'
+        ? storedSystem
+        : storedSystem && typeof storedSystem === 'object'
+          ? String((storedSystem as Record<string, unknown>).system ?? '')
+          : '';
+    setNumberSystem(systemValue === 'arabic' ? 'arabic' : 'latin');
+
     if (themeRow.error) {
       setMessage({
         tone: 'error',
@@ -227,6 +249,28 @@ export default function SettingsPage() {
     setMessage({
       tone: 'ok',
       text: `تم حفظ السمة: ${themeById(themeId).nameAr}. تظهر في التطبيق عند التشغيل التالي.`,
+    });
+  };
+
+  const saveNumberSystem = async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    setBusy(true);
+    const { data: auth } = await sb.auth.getUser();
+    const { error } = await sb.from('app_settings').upsert({
+      key: 'number_system',
+      value: numberSystem,
+      updated_at: new Date().toISOString(),
+      updated_by: auth.user?.id ?? null,
+    });
+    setBusy(false);
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    setMessage({
+      tone: 'ok',
+      text: `تم حفظ نظام الأرقام: ${numberSystem === 'arabic' ? '١٢٣٤٥' : '12345'}. يظهر في التطبيق عند التشغيل التالي.`,
     });
   };
 
@@ -541,6 +585,51 @@ export default function SettingsPage() {
       </div>
 
       <ServiceOrderSettings />
+
+      <div className="card" style={{ marginBottom: 16 }} data-testid="number-system-card">
+        <h2 style={{ fontSize: 16, marginTop: 0 }}>نظام الأرقام</h2>
+        <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 0 }}>
+          الأرقام في التطبيق كله — المبالغ، المسافات، النسب، العدادات والتواريخ — تُكتب بنظام واحد.
+          يحفظ الزر صف <code> number_system </code> في <code>app_settings</code>، وهو المفتاح الوحيد
+          الذي يقرأه التطبيق. أرقام الهاتف وأكواد التحقق وأرقام الطلبات تبقى كما هي دائمًا.
+        </p>
+        {loading ? (
+          <p>جارٍ تحميل النظام…</p>
+        ) : (
+          <div style={{ display: 'grid', gap: 10 }}>
+            {NUMBER_SYSTEMS.map((system) => (
+              <label
+                key={system.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  cursor: 'pointer',
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border:
+                    numberSystem === system.id ? '1px solid var(--brand)' : '1px solid var(--border)',
+                }}
+              >
+                <input
+                  type="radio"
+                  name="number_system"
+                  value={system.id}
+                  checked={numberSystem === system.id}
+                  onChange={() => setNumberSystem(system.id)}
+                />
+                <strong style={{ fontSize: 18 }}>{system.nameAr}</strong>
+                <span style={{ color: 'var(--muted)', fontSize: 12 }}>{system.hint}</span>
+              </label>
+            ))}
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 8, marginTop: 18, flexWrap: 'wrap' }}>
+          <button onClick={() => void saveNumberSystem()} disabled={busy || loading}>
+            {busy ? 'جارٍ الحفظ…' : 'حفظ نظام الأرقام'}
+          </button>
+        </div>
+      </div>
 
       <div className="card" style={{ marginTop: 16 }} data-testid="ride-zones-card">
         <h2 style={{ fontSize: 16, marginTop: 0 }}>نطاق الرحلات والجدولة</h2>

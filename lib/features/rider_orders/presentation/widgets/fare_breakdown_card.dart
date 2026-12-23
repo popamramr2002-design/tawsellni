@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/pricing_engine.dart';
+import '../../../../core/format/numbers.dart';
 
 /// What the rider is paying for, line by line, instead of one unexplained number.
 ///
@@ -59,14 +60,14 @@ class FareBreakdownCard extends StatelessWidget {
             context,
             Icons.route_rounded,
             context.l10n.t('fareDistance'),
-            '${fare.distanceKm.toStringAsFixed(1)} ${context.l10n.t('km')}',
+            '${fare.distanceKm.fmt(1)} ${context.l10n.t('km')}',
           ),
           AppSpacing.h8,
           _line(
             context,
             Icons.timer_outlined,
             context.l10n.t('fareDuration'),
-            '${fare.durationMin.toStringAsFixed(0)} ${context.l10n.t('minutes')}',
+            '${fare.durationMin.fmt(0)} ${context.l10n.t('minutes')}',
           ),
           if (hourly) ...<Widget>[
             AppSpacing.h8,
@@ -74,7 +75,7 @@ class FareBreakdownCard extends StatelessWidget {
               context,
               Icons.schedule_rounded,
               context.l10n.t('farePerHour'),
-              '${fare.hourlyRate.toStringAsFixed(0)} × ${fare.billableHours.toStringAsFixed(0)}',
+              '${fare.hourlyRate.fmt(0)} × ${fare.billableHours.fmt(0)}',
             ),
           ],
           AppSpacing.h8,
@@ -93,7 +94,7 @@ class FareBreakdownCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     context.l10n.t('fareMinFareNote', <String, Object?>{
-                      'min': fare.minFare.toStringAsFixed(0),
+                      'min': fare.minFare.fmt(0),
                     }),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),

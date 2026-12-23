@@ -15,6 +15,9 @@ import '../domain/entities/manual_payment.dart';
 import '../domain/entities/wallet_models.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/format/numbers.dart';
+import '../data/wallet_repository.dart';
+import '../../../core/theme/app_text_styles.dart';
 
 /// Wallet, manual deposits/withdrawals and daily/monthly reports.
 class WalletScreen extends ConsumerStatefulWidget {
@@ -174,6 +177,42 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         ),
                       ),
                     ),
+                    if (data.pendingWithdrawals > 0) ...<Widget>[
+                      AppSpacing.h8,
+                      // The money is not gone, it is committed: the balance
+                      // stays whole and the pending amount gets its own line,
+                      // so nothing disappears from his view without an
+                      // explanation.
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'سحب قيد المراجعة',
+                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                            ),
+                          ),
+                          Text(
+                            Money.format(data.pendingWithdrawals),
+                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                      AppSpacing.h4,
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'المتاح',
+                              style: AppTextStyles.body13(AppColors.textPrimary),
+                            ),
+                          ),
+                          Text(
+                            Money.format(data.available),
+                            style: AppTextStyles.body13(AppColors.textPrimary),
+                          ),
+                        ],
+                      ),
+                    ],
                     AppSpacing.h16,
                     Divider(height: 1, color: AppColors.border),
                     AppSpacing.h12,
@@ -195,7 +234,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       children: <Widget>[
                         _Metric(
                           label: 'كيلومترات الشهر',
-                          value: '${(month.valueOrNull?.distanceKm ?? 0).toStringAsFixed(1)} كم',
+                          value: '${(month.valueOrNull?.distanceKm ?? 0).fmt(1)} كم',
                         ),
                         _Metric(
                           label: 'متوسط سعر الكيلومتر',
@@ -252,9 +291,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               ),
             ],
             AppSpacing.h16,
-            const SectionHeader(
+            SectionHeader(
               title: 'الحركات المالية',
-              subtitle: 'آخر 200 حركة — إيداع، سحب، أرباح وعمولات',
+              subtitle:
+                  'آخر ${Numbers.number(WalletRepository.transactionLimit)} حركة — إيداع، سحب، أرباح وعمولات',
             ),
             // Wrapped, not scrolled: at the largest system font size a
             // horizontal strip hides the last chip off-screen, which reads as a

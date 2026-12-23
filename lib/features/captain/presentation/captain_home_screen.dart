@@ -13,6 +13,7 @@ import '../../rider_orders/domain/entities/ride_request.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
 import 'widgets/captain_widgets.dart';
+import '../../../core/format/numbers.dart';
 
 /// Captain home matching the reference: profile header, availability switch,
 /// "الكل" filter with a live promo strip, and order cards with accept/bid.
@@ -294,7 +295,7 @@ class _CaptainHeader extends StatelessWidget {
                 Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
                 const SizedBox(width: 3),
                 Text(
-                  (profile?.rating ?? 5).toStringAsFixed(1),
+                  (profile?.rating ?? 5).fmt(1),
                   style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
                 ),
                 const SizedBox(width: 12),

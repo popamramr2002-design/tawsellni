@@ -13,6 +13,7 @@ import '../../../core/widgets/page_bar.dart';
 import '../domain/entities/offer_and_trip.dart';
 import '../domain/entities/ride_request.dart';
 import 'providers/order_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// Incoming captain bids, presented as the reference bottom sheet over a blue header.
 class OffersScreen extends ConsumerStatefulWidget {
@@ -208,7 +209,7 @@ class _RequestBanner extends StatelessWidget {
               StatusBadge(label: request.serviceName.isEmpty ? 'توصيل' : request.serviceName),
               const Spacer(),
               Text(
-                '${request.offeredPrice.toStringAsFixed(0)} ج.م',
+                '${request.offeredPrice.fmt(0)} ج.م',
                 style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
               ),
             ],
@@ -282,7 +283,7 @@ class _OfferTile extends StatelessWidget {
                         Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
                         const SizedBox(width: 2),
                         Text(
-                          offer.captainRating.toStringAsFixed(1),
+                          offer.captainRating.fmt(1),
                           style: theme.textTheme.labelSmall,
                         ),
                         const SizedBox(width: 8),
@@ -325,7 +326,7 @@ class _OfferTile extends StatelessWidget {
                   borderRadius: AppRadius.smAll,
                 ),
                 child: Text(
-                  '${offer.price.toStringAsFixed(0)} ج.م',
+                  '${offer.price.fmt(0)} ج.م',
                   style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
                 ),
               ),

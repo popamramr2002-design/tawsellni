@@ -7,7 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/utils/arabic_digits.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -17,6 +17,7 @@ import '../domain/entities/cart_model.dart';
 import '../domain/entities/grocery_order_model.dart';
 import '../providers/grocery_providers.dart';
 import 'widgets/grocery_widgets.dart';
+import '../../../core/format/numbers.dart';
 
 /// Methods offered when `payment_selector_enabled` is off: the four the Step 8
 /// checkout can accept without reading the admin's payment settings.
@@ -33,7 +34,14 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
-  static const List<String> _slots = <String>['٩ ص — ١٢ م', '١٢ م — ٤ م', '٤ م — ٨ م'];
+  /// Delivery windows. The hours come from [Numbers] like every other digit in
+  /// the app — the strings used to carry ٩/١٢/٤/٨ as literals, so they could not
+  /// follow the numeral system the admin published.
+  static List<String> get _slots => <String>[
+        '${Numbers.number(9)} ص — ${Numbers.number(12)} م',
+        '${Numbers.number(12)} م — ${Numbers.number(4)} م',
+        '${Numbers.number(4)} م — ${Numbers.number(8)} م',
+      ];
 
   final TextEditingController _notes = TextEditingController();
 
@@ -316,7 +324,7 @@ class _SlotCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    'يوم ${ArabicDigits.toArabic('${day.day}/${day.month}')}',
+                    'يوم ${Numbers.number(day.day)}/${Numbers.number(day.month)}',
                     key: const ValueKey<String>('checkout-slot-date'),
                     style: AppTextStyles.body13(AppColors.textPrimary),
                   ),

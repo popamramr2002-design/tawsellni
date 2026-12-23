@@ -6,7 +6,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/utils/arabic_digits.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/state_views.dart';
@@ -44,7 +44,7 @@ class CaptainSchoolTripScreen extends ConsumerWidget {
       builder: (BuildContext dialogContext) => AlertDialog(
         title: const Text('إنهاء الرحلة؟'),
         content: Text(
-          'سجّلت ${ArabicDigits.format(run.handled)} من ${ArabicDigits.format(run.total)} طفلًا. '
+          'سجّلت ${Numbers.number(run.handled)} من ${Numbers.number(run.total)} طفلًا. '
           'بعد الإنهاء لا يمكن تعديل حضور اليوم.',
         ),
         actions: <Widget>[
@@ -141,7 +141,7 @@ class CaptainSchoolTripScreen extends ConsumerWidget {
                       label: Text(
                         run.complete
                             ? 'إنهاء الرحلة'
-                            : 'باقٍ ${ArabicDigits.format(run.total - run.handled)} طفلًا',
+                            : 'باقٍ ${Numbers.number(run.total - run.handled)} طفلًا',
                       ),
                     ),
                   ),
@@ -195,7 +195,7 @@ class _Header extends StatelessWidget {
           ),
           AppSpacing.h8,
           Text(
-            '${ArabicDigits.format(run.handled)} من ${ArabicDigits.format(run.total)}',
+            '${Numbers.number(run.handled)} من ${Numbers.number(run.total)}',
             key: const ValueKey<String>('run-count'),
             style: AppTextStyles.caption11(AppColors.textSecondary),
           ),

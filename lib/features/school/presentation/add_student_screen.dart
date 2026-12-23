@@ -7,7 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/utils/arabic_digits.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -430,7 +430,7 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                   Text(
                     monthly == null
                         ? 'السعر يُثبَّت بعد اعتماد الخط من الإدارة.'
-                        : '${Money.label(monthly)} شهريًا • ${ArabicDigits.format(_plan.months)} أشهر = '
+                        : '${Money.label(monthly)} شهريًا • ${Numbers.number(_plan.months)} أشهر = '
                             '${Money.label(monthly * _plan.months)}',
                     key: const ValueKey<String>('student-plan-total'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),

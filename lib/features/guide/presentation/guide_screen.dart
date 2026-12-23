@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../rider_orders/domain/entities/service_type.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// "الدليل" tab: the service catalogue with live fares, plus the quick rules and links.
 class GuideScreen extends ConsumerWidget {
@@ -57,7 +58,7 @@ class GuideScreen extends ConsumerWidget {
                           ),
                           title: Text(list[i].name, style: theme.textTheme.titleSmall),
                           subtitle: Text(
-                            'يبدأ من ${list[i].minFare.toStringAsFixed(0)} ج.م • ${list[i].perKm.toStringAsFixed(1)} ج.م/كم'
+                            'يبدأ من ${list[i].minFare.fmt(0)} ج.م • ${list[i].perKm.fmt(1)} ج.م/كم'
                             '${list[i].variants.isEmpty ? '' : ' • ${list[i].variants.join(' / ')}'}',
                             style: theme.textTheme.labelSmall,
                           ),

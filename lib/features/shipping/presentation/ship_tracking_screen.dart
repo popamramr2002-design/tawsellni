@@ -29,6 +29,7 @@ import '../../../core/services/captain_action_queue.dart';
 import '../providers/shipment_providers.dart';
 import 'widgets/ship_map.dart';
 import 'widgets/ship_status_badge.dart';
+import '../../../core/format/numbers.dart';
 
 /// `/ship/tracking/:id` — live shipment, checkpoints, carrier and proof.
 ///
@@ -112,7 +113,7 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
                     if (shipment.declaredValue > 0) ...<Widget>[
                       const SizedBox(height: 2),
                       Text(
-                        'قيمة الشحنة: ${shipment.declaredValue.toStringAsFixed(0)} ج',
+                        'قيمة الشحنة: ${shipment.declaredValue.fmt(0)} ج',
                         style: AppTextStyles.caption11(AppColors.textSecondary),
                       ),
                     ],
@@ -125,7 +126,7 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
                 ),
               ),
               Text(
-                '${shipment.price.toStringAsFixed(0)} ج',
+                '${shipment.price.fmt(0)} ج',
                 key: const ValueKey<String>('ship-price'),
                 style: AppTextStyles.h2(AppColors.primaryDeep),
               ),
@@ -393,7 +394,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
                 Icon(Icons.payments_rounded, size: 18, color: AppColors.success),
                 AppSpacing.w8,
                 Text(
-                  'الدفع عند الاستلام: ${shipment.collectOnDelivery.toStringAsFixed(0)} ج',
+                  'الدفع عند الاستلام: ${shipment.collectOnDelivery.fmt(0)} ج',
                   style: AppTextStyles.body13(AppColors.textPrimary),
                 ),
               ],
@@ -402,14 +403,14 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
             Text(
               _isCaptain
                   ? 'استلم المبلغ من المستلم ثم اضغط «تم التسليم واستلمت».'
-                  : 'سيدفع المستلم ${shipment.collectOnDelivery.toStringAsFixed(0)} ج للمندوب عند التسليم.',
+                  : 'سيدفع المستلم ${shipment.collectOnDelivery.fmt(0)} ج للمندوب عند التسليم.',
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
             if (_isCaptain && shipment.status != ShipmentStatus.pending) ...<Widget>[
               AppSpacing.h12,
               PrimaryButton(
                 key: const ValueKey<String>('ship-cod-collect'),
-                label: 'تم التسليم واستلمت ${shipment.collectOnDelivery.toStringAsFixed(0)} ج',
+                label: 'تم التسليم واستلمت ${shipment.collectOnDelivery.fmt(0)} ج',
                 onPressed: _busy ? null : () => _collect(shipment),
               ),
             ],
@@ -456,7 +457,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
             ),
             AppSpacing.h8,
             Text(
-              'رصيد محفظتك لا يكفي. ادفع ${shipment.price.toStringAsFixed(0)} ج قبل انتهاء المهلة، وإلا عادت الشحنة إلى المزاد.',
+              'رصيد محفظتك لا يكفي. ادفع ${shipment.price.fmt(0)} ج قبل انتهاء المهلة، وإلا عادت الشحنة إلى المزاد.',
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
             AppSpacing.h12,
@@ -484,7 +485,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
                 Expanded(
                   child: Text(
                     status == ShipmentPaymentStatus.codCollected
-                        ? 'تم تحصيل ${shipment.collectOnDelivery.toStringAsFixed(0)} ج نقدًا وعمولة المنصة ${(shipment.platformFee ?? 0).toStringAsFixed(0)} ج.'
+                        ? 'تم تحصيل ${shipment.collectOnDelivery.fmt(0)} ج نقدًا وعمولة المنصة ${(shipment.platformFee ?? 0).fmt(0)} ج.'
                         : 'قيمة الشحنة مدفوعة للمنصة.',
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
@@ -934,7 +935,7 @@ class _CarrierCard extends StatelessWidget {
                         RatingStars(rating: carrier.rating, size: 14),
                         AppSpacing.w4,
                         Text(
-                          carrier.rating.toStringAsFixed(1),
+                          carrier.rating.fmt(1),
                           style: AppTextStyles.caption11(AppColors.textSecondary),
                         ),
                         AppSpacing.w8,

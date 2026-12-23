@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import 'app_ar_strings.dart';
+import '../format/numbers.dart';
 
 /// Codegen-free localisation (F11.2, completed in Part H).
 ///
@@ -73,15 +74,10 @@ class AppLocalizations {
   }
 
   /// `1,500.50 ج.م` in Arabic, `EGP 1,500.50` in English — never `1500.5`.
-  String money(num amount) {
-    final String grouped = NumberFormat('#,##0.00', isArabic ? 'ar_EG' : 'en_US')
-        .format(amount);
-    return isArabic ? '$grouped ج.م' : 'EGP $grouped';
-  }
+  String money(num amount) => Numbers.money(amount);
 
   /// Whole numbers with grouping (`1,500`), digits per [arabicNumerals].
-  String number(num value) =>
-      NumberFormat.decimalPattern(isArabic ? 'ar_EG' : 'en_US').format(value);
+  String number(num value) => Numbers.number(value);
 
   /// A phone number stays in Latin digits: `٠١٠…` cannot be dialled or copied
   /// into most keyboards, and the backend stores Latin digits.
@@ -132,7 +128,7 @@ class AppLocalizations {
             parsed[category] ?? parsed['other'] ?? parsed.values.first;
         final String withCount = branch.replaceAll(
           '#',
-          NumberFormat.decimalPattern(isArabic ? 'ar_EG' : 'en_US').format(count),
+          Numbers.number(count),
         );
         final String head = raw.substring(0, at);
         final String tail = raw.substring(close + 1);
@@ -143,9 +139,7 @@ class AppLocalizations {
     String out = raw;
     for (final MapEntry<String, Object?> e in args.entries) {
       if (e.key == 'count') {
-        final String shown = NumberFormat.decimalPattern(
-          isArabic ? 'ar_EG' : 'en_US',
-        ).format(e.value ?? 0);
+        final String shown = Numbers.number((e.value as num?) ?? 0);
         out = out.replaceAll('{count}', shown);
       } else {
         out = out.replaceAll('{${e.key}}', '${e.value}');

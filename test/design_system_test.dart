@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/core/logic/tier_detector.dart';
 import 'package:tawsellni/core/theme/app_colors.dart';
-import 'package:tawsellni/core/utils/arabic_digits.dart';
+import 'package:tawsellni/core/format/numbers.dart';
 import 'package:tawsellni/core/widgets/app_bottom_sheet.dart';
 import 'package:tawsellni/core/widgets/app_card.dart';
 import 'package:tawsellni/core/widgets/app_dropdown.dart';
@@ -22,19 +22,34 @@ import 'package:tawsellni/core/widgets/trip_timeline.dart';
 
 /// Step 1 follow-up: unit/widget coverage for the new design-system pieces.
 void main() {
-  group('ArabicDigits', () {
-    test('format(1234) يعطي ١٬٢٣٤ بفاصل الآلاف العربي', () {
-      expect(ArabicDigits.format(1234), '١٬٢٣٤');
-      expect(ArabicDigits.format(1234, useArabic: false), '1,234');
-      expect(ArabicDigits.format(1234, grouping: false), '١٢٣٤');
-      expect(ArabicDigits.format(1234567), '١٬٢٣٤٬٥٦٧');
+  group('Numbers', () {
+    tearDown(() => Numbers.setSystem(NumeralSystem.latin));
+
+    test('latin is the default and the app prints 1,234.50', () {
+      Numbers.setSystem(NumeralSystem.latin);
+      expect(Numbers.number(1234), '1,234');
+      expect(Numbers.number(1234567), '1,234,567');
+      expect(Numbers.number(12.5, decimals: 1), '12.5');
+      expect(Numbers.money(1500.5), '1,500.50 ج.م');
     });
 
-    test('toArabic/toWestern و normalisePhone', () {
-      expect(ArabicDigits.toArabic('123'), '١٢٣');
-      expect(ArabicDigits.toWestern('١٢٣'), '123');
-      expect(ArabicDigits.normalisePhone('٠١٠١٢٣٤٥٦٧٨'), '01012345678');
-      expect(ArabicDigits.mask('01012345678', visible: 2), '${'•' * 9}٧٨');
+    test('the same values in Arabic-Indic when the panel says arabic', () {
+      Numbers.setSystem(NumeralSystem.arabic);
+      expect(Numbers.number(1234), '١,٢٣٤');
+      expect(Numbers.number(12.5, decimals: 1), '١٢.٥');
+    });
+
+    test('a published value can be switched back and forth', () {
+      Numbers.setSystem(NumeralSystem.arabic);
+      expect(Numbers.number(7), '٧');
+      Numbers.setSystem(NumeralSystem.latin);
+      expect(Numbers.number(7), '7');
+    });
+
+    test('input normalisation stays Latin whatever the display system is', () {
+      Numbers.setSystem(NumeralSystem.arabic);
+      expect(Numbers.western('١٢٣'), '123');
+      expect(Numbers.normalisePhone('٠١٠١٢٣٤٥٦٧٨'), '01012345678');
     });
   });
 

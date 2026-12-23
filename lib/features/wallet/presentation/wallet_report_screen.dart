@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/wallet_models.dart';
+import '../../../core/format/numbers.dart';
 
 /// Daily and monthly wallet reports: trips, kilometres, average price per km and
 /// every deposit/withdrawal in the selected period.
@@ -149,7 +150,7 @@ class _WalletReportScreenState extends ConsumerState<WalletReportScreen> {
                         _Kpi(label: 'عدد الرحلات', value: '${report.trips}', icon: Icons.local_taxi_rounded),
                         _Kpi(
                           label: 'إجمالي الكيلومترات',
-                          value: '${report.distanceKm.toStringAsFixed(1)} كم',
+                          value: '${report.distanceKm.fmt(1)} كم',
                           icon: Icons.route_rounded,
                         ),
                         _Kpi(
@@ -222,7 +223,7 @@ class _WalletReportScreenState extends ConsumerState<WalletReportScreen> {
                           ),
                           title: Text(Dates.day(days[i].day), style: theme.textTheme.bodyMedium),
                           subtitle: Text(
-                            '${days[i].trips} رحلة • ${days[i].distanceKm.toStringAsFixed(1)} كم • متوسط ${Money.format(days[i].avgPerKm)}/كم',
+                            '${days[i].trips} رحلة • ${days[i].distanceKm.fmt(1)} كم • متوسط ${Money.format(days[i].avgPerKm)}/كم',
                             style: theme.textTheme.labelSmall,
                           ),
                           trailing: Text(
@@ -324,7 +325,7 @@ class _Bars extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: <Widget>[
                       Text(
-                        day.gross == 0 ? '' : day.gross.toStringAsFixed(0),
+                        day.gross == 0 ? '' : day.gross.fmt(0),
                         style: const TextStyle(fontFamily: 'Tajawal', fontSize: 8),
                       ),
                       const SizedBox(height: 2),

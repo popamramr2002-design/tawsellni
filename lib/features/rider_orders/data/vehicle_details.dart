@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/observability/app_logger.dart';
+import '../../../core/format/numbers.dart';
 
 /// What a rider sees after tapping a vehicle card: a short description of the
 /// vehicle, the load it can carry and how many people fit beside the driver.
@@ -81,7 +82,7 @@ class VehicleDetail {
   }
 
   static String _kg(double value) =>
-      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
+      value == value.roundToDouble() ? value.fmt(0) : value.fmt(1);
 }
 
 class VehicleDetailsSettings {

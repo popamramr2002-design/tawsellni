@@ -17,6 +17,7 @@ import '../domain/entities/ride_request.dart';
 import 'providers/order_providers.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/format/numbers.dart';
 
 /// "توصيلاتي": current and scheduled deliveries with track/cancel actions.
 class DeliveriesScreen extends ConsumerWidget {
@@ -257,12 +258,12 @@ class _DeliveryCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Text(
-                '${request.offeredPrice.toStringAsFixed(0)} ج.م',
+                '${request.offeredPrice.fmt(0)} ج.م',
                 style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
               ),
               AppSpacing.w12,
               Text(
-                '${request.distanceKm.toStringAsFixed(1)} كم',
+                '${request.distanceKm.fmt(1)} كم',
                 style: theme.textTheme.labelSmall,
               ),
             ],
@@ -376,7 +377,7 @@ class _GroceryOrdersList extends ConsumerWidget {
                       ),
                       AppSpacing.h8,
                       Text(
-                        '${order.items.length} منتجات · ${order.total.toStringAsFixed(0)} ج.م',
+                        '${order.items.length} منتجات · ${order.total.fmt(0)} ج.م',
                         style: AppTextStyles.body13(AppColors.textSecondary),
                       ),
                       if (order.createdAt != null) ...<Widget>[

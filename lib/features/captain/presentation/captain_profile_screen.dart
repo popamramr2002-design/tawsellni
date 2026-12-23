@@ -15,6 +15,7 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// Captain profile, laid out as the reference menu: identity card, level and
 /// vehicle, then the ten menu rows (documents, archive, levels, rules, …).
@@ -599,7 +600,7 @@ class _ProfileHeader extends StatelessWidget {
                 Icon(Icons.star_rounded, size: 16, color: AppColors.warning),
                 const SizedBox(width: 3),
                 Text(
-                  profile.rating.toStringAsFixed(1),
+                  profile.rating.fmt(1),
                   style: theme.textTheme.titleSmall?.copyWith(color: Colors.white),
                 ),
                 Text(
@@ -634,7 +635,7 @@ class _VehicleCard extends StatelessWidget {
               const SizedBox(width: 8),
               _stat(theme, '${profile.experienceYears}', 'سنوات خبرة'),
               const SizedBox(width: 8),
-              _stat(theme, profile.rating.toStringAsFixed(1), 'تقييم'),
+              _stat(theme, profile.rating.fmt(1), 'تقييم'),
             ],
           ),
           const Divider(height: 18),

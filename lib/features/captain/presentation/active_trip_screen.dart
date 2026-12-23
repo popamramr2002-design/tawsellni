@@ -29,6 +29,7 @@ import '../domain/entities/captain_models.dart';
 import 'pin_entry_screen.dart';
 import 'providers/captain_providers.dart';
 import 'widgets/captain_widgets.dart';
+import '../../../core/format/numbers.dart';
 
 /// «الحجز لشخص آخر» — the traveller the rider booked for, or `null`.
 ///
@@ -547,7 +548,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                                   Icon(Icons.route_rounded, size: 15, color: AppColors.textSecondary),
                                   AppSpacing.w8,
                                   Text(
-                                    '${trip.distanceKm.toStringAsFixed(1)} كم • ${trip.durationMin.toStringAsFixed(0)} دقيقة',
+                                    '${trip.distanceKm.fmt(1)} كم • ${trip.durationMin.fmt(0)} دقيقة',
                                     style: theme.textTheme.labelSmall,
                                   ),
                                 ],

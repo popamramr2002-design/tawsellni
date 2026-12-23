@@ -29,6 +29,7 @@ import '../domain/ship_pricing.dart';
 import '../providers/shipment_providers.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/format/numbers.dart';
 
 /// `/ship` — the freight booking form.
 ///
@@ -812,7 +813,7 @@ class _VehicleTile extends StatelessWidget {
           ),
           AppSpacing.w12,
           Text(
-            '${price.toStringAsFixed(0)} ج',
+            '${price.fmt(0)} ج',
             style: AppTextStyles.h4(AppColors.primaryDeep),
           ),
         ],
@@ -1086,7 +1087,7 @@ class _SettlementSection extends ConsumerWidget {
           if (cod && quote != null) ...<Widget>[
             AppSpacing.h8,
             Text(
-              'سيدفع المستلم ${quote.total.toStringAsFixed(0)} ج للمندوب عند التسليم',
+              'سيدفع المستلم ${quote.total.fmt(0)} ج للمندوب عند التسليم',
               key: const ValueKey<String>('ship-settlement-note'),
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
@@ -1114,10 +1115,10 @@ class _PriceCard extends StatelessWidget {
           if (declaredValue > 0) _line('قيمة الشحنة (للتأمين)', declaredValue),
           _line('حجم الشحنة', quote.sizeFee),
           _line(
-            'المسافة (${quote.distanceKm.toStringAsFixed(1)} كم)${vehicle == null ? '' : ' — ${vehicle!.label}'}',
+            'المسافة (${quote.distanceKm.fmt(1)} كم)${vehicle == null ? '' : ' — ${vehicle!.label}'}',
             quote.distanceFee,
           ),
-          _line('معامل الفئة ×${quote.tierMultiplier.toStringAsFixed(1)}', null),
+          _line('معامل الفئة ×${quote.tierMultiplier.fmt(1)}', null),
           if (quote.hasAddOns) _line('خدمات إضافية', quote.addOnsFee),
           if (quote.codFee > 0) _line('رسوم التحصيل (1%)', quote.codFee),
           _line('رسوم الخدمة', quote.serviceFee),
@@ -1126,7 +1127,7 @@ class _PriceCard extends StatelessWidget {
             children: <Widget>[
               Expanded(child: Text('الإجمالي', style: AppTextStyles.h3(AppColors.textPrimary))),
               Text(
-                '${quote.total.toStringAsFixed(0)} ج',
+                '${quote.total.fmt(0)} ج',
                 key: const ValueKey<String>('ship-total'),
                 style: AppTextStyles.h2(AppColors.primaryDeep),
               ),
@@ -1145,7 +1146,7 @@ class _PriceCard extends StatelessWidget {
               child: Text(label, style: AppTextStyles.body13(AppColors.textSecondary)),
             ),
             Text(
-              amount == null ? '' : '${amount.toStringAsFixed(0)} ج',
+              amount == null ? '' : '${amount.fmt(0)} ج',
               style: AppTextStyles.body13(AppColors.textPrimary),
             ),
           ],
@@ -1172,7 +1173,7 @@ class _StickyCta extends StatelessWidget {
   Widget build(BuildContext context) {
     final String label = quote == null
         ? 'اطلب الشحن'
-        : 'اطلب الشحن ${quote!.total.toStringAsFixed(0)} ج';
+        : 'اطلب الشحن ${quote!.total.fmt(0)} ج';
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(
@@ -1221,7 +1222,7 @@ class _DeclaredValueSectionState extends ConsumerState<_DeclaredValueSection> {
     super.initState();
     final double v = ref.read(shipBookingProvider).declaredValue;
     _controller = TextEditingController(
-      text: v > 0 ? v.toStringAsFixed(0) : '',
+      text: v > 0 ? v.fmt(0) : '',
     );
   }
 

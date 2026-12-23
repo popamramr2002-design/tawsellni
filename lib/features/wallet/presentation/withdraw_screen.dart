@@ -105,7 +105,9 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
           onRetry: () => ref.invalidate(paymentSettingsForProvider(widget.captain)),
         ),
         data: (PaymentSettings settings) {
-          final double balance = summaryAsync.valueOrNull?.balance ?? 0;
+          // Available, not gross: money already requested is not available a
+          // second time. The balance itself is debited on admin approval.
+          final double balance = summaryAsync.valueOrNull?.available ?? 0;
           final List<CashProvider> providers = settings.activeProviders;
           if (providers.isEmpty) {
             return StateViews.empty(

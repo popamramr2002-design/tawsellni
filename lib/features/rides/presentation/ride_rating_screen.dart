@@ -13,6 +13,7 @@ import '../../../core/widgets/rating_stars.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/entities/ride_models.dart';
 import '../providers/ride_providers.dart';
+import '../../../core/format/numbers.dart';
 
 /// `/ride/rating/:id` — stars, tags, tip and the receipt of a finished ride.
 class RideRatingScreen extends ConsumerStatefulWidget {
@@ -113,7 +114,7 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
                                 style: AppTextStyles.caption11(AppColors.textSecondary),
                               ),
                             Text(
-                              '${fare.toStringAsFixed(0)} ج',
+                              '${fare.fmt(0)} ج',
                               style: AppTextStyles.caption11(AppColors.textSecondary),
                             ),
                           ],
@@ -197,7 +198,7 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
                             child: Text('الإجمالي', style: AppTextStyles.h3(AppColors.textPrimary)),
                           ),
                           Text(
-                            '${total.toStringAsFixed(0)} ج',
+                            '${total.fmt(0)} ج',
                             key: const ValueKey<String>('rating-total'),
                             style: AppTextStyles.h2(AppColors.primaryDeep),
                           ),
@@ -239,7 +240,7 @@ class _RideRatingScreenState extends ConsumerState<RideRatingScreen> {
             Expanded(
               child: Text(label, style: AppTextStyles.body13(AppColors.textSecondary)),
             ),
-            Text('${amount.toStringAsFixed(0)} ج', style: AppTextStyles.body13(AppColors.textPrimary)),
+            Text('${amount.fmt(0)} ج', style: AppTextStyles.body13(AppColors.textPrimary)),
           ],
         ),
       );

@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../../navigation/widgets/service_scaffold.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../providers/captain_providers.dart';
+import '../../../../core/format/numbers.dart';
 
 /// The window the history is cut to.
 enum TripsHistoryWindow { day, week, month }
@@ -155,7 +156,7 @@ class _CaptainTripsHistoryScreenState extends ConsumerState<CaptainTripsHistoryS
               ),
               const Spacer(),
               Text(
-                '${trip.distanceKm.toStringAsFixed(1)} km',
+                '${trip.distanceKm.fmt(1)} km',
                 style: theme.textTheme.labelSmall,
               ),
             ],

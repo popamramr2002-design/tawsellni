@@ -1,12 +1,12 @@
 {
-  "id": "/tawsellni/admin/",
+  "id": "/",
   "name": "عمهم إدارة",
   "short_name": "عمهم إدارة",
   "description": "لوحة إدارة عمهم: الخدمات، التسعير، المركبات، المناطق، المدارس، المستخدمون والطلبات",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/tawsellni/admin/",
-  "scope": "/tawsellni/admin/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FFF8F6",
   "theme_color": "#C2410C",
@@ -17,25 +17,25 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/tawsellni/admin/icons/icon-192.png",
+      "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/tawsellni/admin/icons/icon-512.png",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/tawsellni/admin/icons/icon-maskable-192.png",
+      "src": "/icons/icon-maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/tawsellni/admin/icons/icon-maskable-512.png",
+      "src": "/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

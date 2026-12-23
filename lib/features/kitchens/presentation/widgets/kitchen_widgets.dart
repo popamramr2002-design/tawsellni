@@ -5,9 +5,10 @@ import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/arabic_digits.dart';
+import '../../../../core/format/numbers.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/kitchen_models.dart';
+import '../../../../core/format/numbers.dart';
 
 /// `42 ج.م` — whole pounds keep no decimals, anything with piastres keeps two.
 ///
@@ -19,7 +20,7 @@ String kitchenMoney(double value) {
   final num amount = value == value.roundToDouble()
       ? value.round()
       : double.parse(value.toStringAsFixed(2));
-  return '${ArabicDigits.format(amount, useArabic: false)} ${AppConfig.currencySymbol}';
+  return Numbers.money(amount);
 }
 
 /// Turns a [KitchenException] code into the sentence the screen shows.

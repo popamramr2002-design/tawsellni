@@ -41,11 +41,11 @@ void main() {
     // 18.5 × 2 + 10 = 47; + 15 delivery + 0 service (طازة's fee).
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('cart-subtotal'))).data,
-      '٤٧ ج.م',
+      '47 ج.م',
     );
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('cart-total'))).data,
-      '٦٢ ج.م',
+      '62 ج.م',
     );
   });
 
@@ -67,7 +67,7 @@ void main() {
     // 18.5 × 2 = 37, plus 15 delivery and 0 service.
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('cart-total'))).data,
-      '٥٢ ج.م',
+      '52 ج.م',
     );
   });
 
@@ -97,7 +97,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('cart-coupon-chip')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('cart-discount'))).data,
-      '- ١١.١٠ ج.م',
+      '- 11.10 ج.م',
     );
   });
 

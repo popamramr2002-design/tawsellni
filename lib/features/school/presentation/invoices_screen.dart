@@ -7,7 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/utils/arabic_digits.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -274,7 +274,7 @@ class _InvoiceCard extends StatelessWidget {
           if (status == InvoiceStatus.overdue) ...<Widget>[
             AppSpacing.h4,
             Text(
-              'متأخرة ${ArabicDigits.format(invoice.daysLate(now))} يومًا',
+              'متأخرة ${Numbers.number(invoice.daysLate(now))} يومًا',
               style: AppTextStyles.caption11(AppColors.danger),
             ),
           ],

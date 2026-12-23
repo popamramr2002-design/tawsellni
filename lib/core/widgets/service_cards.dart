@@ -5,6 +5,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'app_card.dart';
 import 'buttons.dart';
+import '../format/numbers.dart';
 
 /// Tappable service entry: icon tile + title + subtitle + optional badge.
 class ServiceCard extends StatelessWidget {
@@ -158,7 +159,7 @@ class PriceCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
-                    '${originalAmount!.toStringAsFixed(0)} $currency',
+                    '${originalAmount!.fmt(0)} $currency',
                     style: AppTextStyles.caption11(
                       highlighted ? Colors.white60 : AppColors.textTertiary,
                     ).copyWith(decoration: TextDecoration.lineThrough),

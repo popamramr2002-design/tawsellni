@@ -44,7 +44,7 @@ void main() {
     // 37 + 15 + 0 = 52 (طازة's service fee is 0).
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-total'))).data,
-      '٥٢ ج.م',
+      '52 ج.م',
     );
     expect(payButton(tester).enabled, isTrue);
   });
@@ -57,7 +57,7 @@ void main() {
     // Nothing to deliver, so no delivery/service fee and no total.
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-total'))).data,
-      '٠ ج.م',
+      '0 ج.م',
     );
   });
 
@@ -108,7 +108,7 @@ void main() {
     await tester.pump();
 
     expect(payButton(tester).enabled, isTrue);
-    expect(container.read(checkoutProvider).slotLabel, '١٢ م — ٤ م');
+    expect(container.read(checkoutProvider).slotLabel, '12 م — 4 م');
   });
 
   testWidgets('picking another payment method updates the draft',

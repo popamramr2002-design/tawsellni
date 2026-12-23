@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
-import '../utils/arabic_digits.dart';
+import '../format/numbers.dart';
 
 /// −/+ stepper used by grocery, school seats and add-ons.
 class QuantityStepper extends StatelessWidget {
@@ -28,7 +28,7 @@ class QuantityStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final double side = compact ? 30 : 36;
     return Semantics(
-      label: unit == null ? 'الكمية ${ArabicDigits.format(value)}' : 'الكمية ${ArabicDigits.format(value)} $unit',
+      label: unit == null ? 'الكمية ${Numbers.number(value)}' : 'الكمية ${Numbers.number(value)} $unit',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -46,8 +46,8 @@ class QuantityStepper extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
               unit == null
-                  ? ArabicDigits.format(value)
-                  : '${ArabicDigits.format(value)} $unit',
+                  ? Numbers.number(value)
+                  : '${Numbers.number(value)} $unit',
               style: AppTextStyles.h4(AppColors.textPrimary),
             ),
           ),

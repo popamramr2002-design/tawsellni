@@ -3,20 +3,20 @@ import 'dart:math' as math;
 import 'package:intl/intl.dart';
 
 import '../config/app_config.dart';
+import '../format/numbers.dart';
 
-/// Egyptian pound formatting and Arabic date helpers.
+/// Money, in the numeral system the admin published.
+///
+/// Kept as the name every screen already calls, but it no longer formats
+/// anything: it delegates to [Numbers], so there is one implementation of
+/// "what does money look like" in the app rather than two that can drift.
 class Money {
   const Money._();
 
-  static final NumberFormat _plain = NumberFormat('#,##0.00', 'ar_EG');
-  static final NumberFormat _compact = NumberFormat('#,##0', 'ar_EG');
+  static String format(num value, {bool withCurrency = true, bool compact = false}) =>
+      Numbers.money(value, withCurrency: withCurrency, compact: compact);
 
-  static String format(num value, {bool withCurrency = true, bool compact = false}) {
-    final String text = (compact ? _compact : _plain).format(value);
-    return withCurrency ? '$text ${AppConfig.currencySymbol}' : text;
-  }
-
-  static String label(num value) => '${_compact.format(value)} ${AppConfig.currencySymbol}';
+  static String label(num value) => Numbers.money(value, compact: true);
 
   static num round(num value) => (value * 100).round() / 100;
 }
@@ -24,10 +24,12 @@ class Money {
 class Dates {
   const Dates._();
 
-  static final DateFormat _time = DateFormat('h:mm a', 'ar_EG');
-  static final DateFormat _day = DateFormat('EEEE d MMMM', 'ar_EG');
-  static final DateFormat _dayShort = DateFormat('d MMM', 'ar_EG');
-  static final DateFormat _full = DateFormat('d MMM yyyy - h:mm a', 'ar_EG');
+  // Dates carry digits, so their locale comes from the same place the numbers
+  // do — otherwise a Latin-digit app prints Arabic-Indic dates.
+  static DateFormat get _time => DateFormat('h:mm a', Numbers.locale);
+  static DateFormat get _day => DateFormat('EEEE d MMMM', Numbers.locale);
+  static DateFormat get _dayShort => DateFormat('d MMM', Numbers.locale);
+  static DateFormat get _full => DateFormat('d MMM yyyy - h:mm a', Numbers.locale);
 
   static String time(DateTime value) => _time.format(value.toLocal());
 
@@ -44,19 +46,21 @@ class Dates {
   static String relative(DateTime value) {
     final Duration diff = DateTime.now().difference(value);
     if (diff.inSeconds < 60) return 'الآن';
-    if (diff.inMinutes < 60) return 'منذ ${diff.inMinutes} دقيقة';
-    if (diff.inHours < 24) return 'منذ ${diff.inHours} ساعة';
+    if (diff.inMinutes < 60) return 'منذ ${Numbers.number(diff.inMinutes)} دقيقة';
+    if (diff.inHours < 24) return 'منذ ${Numbers.number(diff.inHours)} ساعة';
     if (diff.inDays == 1) return 'أمس';
-    if (diff.inDays < 7) return 'منذ ${diff.inDays} يوم';
+    if (diff.inDays < 7) return 'منذ ${Numbers.number(diff.inDays)} يوم';
     return dayShort(value);
   }
 
   static String eta(int minutes) {
     if (minutes < 1) return 'أقل من دقيقة';
-    if (minutes < 60) return '$minutes دقيقة';
+    if (minutes < 60) return '${Numbers.number(minutes)} دقيقة';
     final int hours = minutes ~/ 60;
     final int rest = minutes % 60;
-    return rest == 0 ? '$hours ساعة' : '$hours ساعة و$rest دقيقة';
+    return rest == 0
+        ? '${Numbers.number(hours)} ساعة'
+        : '${Numbers.number(hours)} ساعة و${Numbers.number(rest)} دقيقة';
   }
 }
 

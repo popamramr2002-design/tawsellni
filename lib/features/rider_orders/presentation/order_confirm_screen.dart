@@ -24,6 +24,7 @@ import '../domain/pricing_engine.dart';
 import 'providers/order_providers.dart';
 import 'widgets/fare_breakdown_card.dart';
 import 'widgets/order_widgets.dart';
+import '../../../core/format/numbers.dart';
 
 /// Order confirmation: route map, distance/time, editable fare and scheduling.
 class OrderConfirmScreen extends ConsumerStatefulWidget {
@@ -220,7 +221,7 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
                       StatusBadge(label: draft.mode.label, color: AppColors.accent),
                     ],
                     const Spacer(),
-                    Text('${fare.suggested.toStringAsFixed(0)} ج.م', style: theme.textTheme.titleMedium),
+                    Text('${fare.suggested.fmt(0)} ج.م', style: theme.textTheme.titleMedium),
                   ],
                 ),
                 Divider(height: 20, color: theme.dividerColor),
@@ -240,16 +241,16 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
                 Divider(height: 20, color: theme.dividerColor),
                 Row(
                   children: <Widget>[
-                    _Metric(icon: Icons.route_rounded, label: 'المسافة', value: '${distanceKm.toStringAsFixed(1)} كم'),
+                    _Metric(icon: Icons.route_rounded, label: 'المسافة', value: '${distanceKm.fmt(1)} كم'),
                     _Metric(
                       icon: Icons.timer_outlined,
                       label: 'الزمن',
-                      value: '${durationMin.toStringAsFixed(0)} د',
+                      value: '${durationMin.fmt(0)} د',
                     ),
                     _Metric(
                       icon: Icons.speed_rounded,
                       label: 'الحد الأدنى',
-                      value: '${service.minFare.toStringAsFixed(0)} ج.م',
+                      value: '${service.minFare.fmt(0)} ج.م',
                     ),
                   ],
                 ),
@@ -304,8 +305,8 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
                   Expanded(
                     child: Text(
                       'أكثر من وجهة — الأجرة بالساعة: '
-                      '${fare.hourlyRate.toStringAsFixed(0)} ج.م/ساعة × '
-                      '${fare.billableHours.toStringAsFixed(0)} ساعة',
+                      '${fare.hourlyRate.fmt(0)} ج.م/ساعة × '
+                      '${fare.billableHours.fmt(0)} ساعة',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: AppColors.primaryDark,
                       ),
@@ -355,7 +356,7 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
           if (price < service.minFare) ...<Widget>[
             AppSpacing.h8,
             Text(
-              'السعر أقل من الحد الأدنى لهذه الخدمة (${service.minFare.toStringAsFixed(0)} ج.م)',
+              'السعر أقل من الحد الأدنى لهذه الخدمة (${service.minFare.fmt(0)} ج.م)',
               style: theme.textTheme.labelSmall?.copyWith(color: AppColors.danger),
             ),
           ],
@@ -439,8 +440,8 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
                         ? 'ادفع نقدًا للكابتن، والعمولة تُخصم من محفظته تلقائيًا.'
                         : method == PaymentMethod.wallet
                             ? walletBalance >= price
-                                ? 'يُخصم المبلغ من رصيد محفظتك (${walletBalance.toStringAsFixed(2)} ج.م) بعد تأكيد التسليم.'
-                                : 'رصيد محفظتك ${walletBalance.toStringAsFixed(2)} ج.م لا يكفي — اشحن المحفظة أو ادفع كاش.'
+                                ? 'يُخصم المبلغ من رصيد محفظتك (${walletBalance.fmt(2)} ج.م) بعد تأكيد التسليم.'
+                                : 'رصيد محفظتك ${walletBalance.fmt(2)} ج.م لا يكفي — اشحن المحفظة أو ادفع كاش.'
                             : 'الدفع بالبطاقة يحتاج بوابة مفعّلة؛ استخدم كاش أو المحفظة.',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: method == PaymentMethod.wallet && walletBalance < price

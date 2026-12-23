@@ -17,6 +17,7 @@ import '../../../shipping/data/shipment_repository.dart';
 import '../../../shipping/domain/entities/shipment_models.dart';
 import '../../../shipping/providers/shipment_providers.dart';
 import 'captain_ride_requests_screen.dart';
+import '../../../../core/format/numbers.dart';
 
 /// `/captain/ship-requests` — the shipment auction (migration 0054).
 ///
@@ -123,13 +124,13 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
 
   Future<void> _accept(Shipment shipment) async {
     final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
-    final String price = shipment.price.toStringAsFixed(0);
+    final String price = shipment.price.fmt(0);
 
     String balanceLine = '';
     if (!cod) {
       try {
         final double balance = (await ref.read(walletRepositoryProvider).summary()).balance;
-        balanceLine = ' رصيدك: ${balance.toStringAsFixed(0)} ج.';
+        balanceLine = ' رصيدك: ${balance.fmt(0)} ج.';
       } catch (_) {
         balanceLine = '';
       }
@@ -266,7 +267,7 @@ class _ShipmentOfferCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '${shipment.price.toStringAsFixed(0)} ج',
+                '${shipment.price.fmt(0)} ج',
                 style: AppTextStyles.h3(AppColors.primaryDeep),
               ),
             ],

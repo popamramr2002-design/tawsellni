@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/commission.dart';
+import '../../../../core/format/numbers.dart';
 
 /// Captain-facing request card: service chip, distance/age line, route with an
 /// area tag, price, accept and "قدّم تسعرتك" actions.
@@ -64,7 +65,7 @@ class CaptainRequestCard extends StatelessWidget {
             children: <Widget>[
               Icon(Icons.near_me_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
-              Text('يبعد: ${km.toStringAsFixed(1)} كم', style: theme.textTheme.labelSmall),
+              Text('يبعد: ${km.fmt(1)} كم', style: theme.textTheme.labelSmall),
               AppSpacing.w8,
               Icon(Icons.schedule_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
@@ -117,7 +118,7 @@ class CaptainRequestCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Text(
-                '${request.offeredPrice.toStringAsFixed(0)} ج.م',
+                '${request.offeredPrice.fmt(0)} ج.م',
                 style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
               ),
               const Spacer(),
@@ -187,14 +188,14 @@ class CommissionCard extends StatelessWidget {
           AppSpacing.h8,
           InfoRow(label: 'سعر الرحلة', value: Money.format(breakdown.finalPrice)),
           InfoRow(
-            label: 'عمولة المنصة (${breakdown.ratePercent.toStringAsFixed(0)}%)',
+            label: 'عمولة المنصة (${breakdown.ratePercent.fmt(0)}%)',
             value: '- ${Money.format(breakdown.commission)}',
             valueColor: AppColors.danger,
           ),
           if (breakdown.discountPoints > 0)
             InfoRow(
               label: 'خصم مستواك',
-              value: '${breakdown.discountPoints.toStringAsFixed(0)} نقطة',
+              value: '${breakdown.discountPoints.fmt(0)} نقطة',
               valueColor: AppColors.accent,
             ),
           Divider(height: 18, color: theme.dividerColor),

@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/arabic_digits.dart';
+import '../../../../core/format/numbers.dart';
 import '../../domain/entities/student_models.dart';
+import '../../../../core/format/numbers.dart';
 
 /// Colour of one phase; the same mapping is used by every Step 9 screen.
 Color schoolPhaseColor(StudentPhase phase) => switch (phase) {
@@ -16,11 +17,11 @@ Color schoolPhaseColor(StudentPhase phase) => switch (phase) {
     };
 
 /// `٢٢/١١` — day and month in Arabic-Indic digits.
-String schoolDay(DateTime value) => ArabicDigits.toArabic('${value.day}/${value.month}');
+String schoolDay(DateTime value) => '${Numbers.number(value.day)}/${Numbers.number(value.month)}';
 
 /// `٢٢/١١/٢٠٢٦`.
 String schoolDate(DateTime value) =>
-    ArabicDigits.toArabic('${value.day}/${value.month}/${value.year}');
+    '${Numbers.number(value.day)}/${Numbers.number(value.month)}/${Numbers.number(value.year)}';
 
 /// What the guardian still owes: pending or overdue bills only, so a cancelled
 /// or refunded invoice never lands in the total.

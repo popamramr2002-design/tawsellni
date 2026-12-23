@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/utils/arabic_digits.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -102,7 +102,7 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
                   ),
                   AppSpacing.h4,
                   Text(
-                    'بعد خصم عمولة المنصة ${ArabicDigits.format(commissionPercent.round())}% • ${myRuns.length} خط',
+                    'بعد خصم عمولة المنصة ${Numbers.number(commissionPercent.round())}% • ${myRuns.length} خط',
                     style: const TextStyle(fontFamily: 'Tajawal', color: Colors.white70, fontSize: 11),
                   ),
                 ],
