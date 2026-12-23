@@ -19,6 +19,7 @@ class Kitchen {
     this.isOpen = true,
     this.minOrder = 0,
     this.deliveryFee = 0,
+    this.serviceFee = 0,
     this.prepMinutes = 0,
     this.sortOrder = 0,
     this.createdAt,
@@ -36,6 +37,11 @@ class Kitchen {
   final bool isOpen;
   final double minOrder;
   final double deliveryFee;
+
+  /// The platform's cut, a column on the kitchen row that
+  /// `place_kitchen_order` adds to every order. It was missing from this entity,
+  /// so the client could not print it and the total looked 3 ج.م too high.
+  final double serviceFee;
   final int prepMinutes;
   final int sortOrder;
   final DateTime? createdAt;
@@ -58,6 +64,7 @@ class Kitchen {
         isOpen: isOpen ?? this.isOpen,
         minOrder: minOrder,
         deliveryFee: deliveryFee,
+        serviceFee: serviceFee,
         prepMinutes: prepMinutes,
         sortOrder: sortOrder,
         createdAt: createdAt,
@@ -74,6 +81,7 @@ class Kitchen {
         isOpen: Json.boolean(map['is_open'], true),
         minOrder: Json.dbl(map['min_order']),
         deliveryFee: Json.dbl(map['delivery_fee']),
+        serviceFee: Json.dbl(map['service_fee']),
         prepMinutes: Json.integer(map['prep_minutes']),
         sortOrder: Json.integer(map['sort_order']),
         createdAt: Json.dateOrNull(map['created_at']),
