@@ -18,7 +18,7 @@ import {
   inputCls,
 } from '@/components/kit';
 import { useToast } from '@/components/toast';
-import { dateTime, errorText, dateTime } from '@/lib/format';
+import { dateTime, errorText } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync, usePolling } from '@/lib/use-async';
 
@@ -219,7 +219,7 @@ export default function EmergencyPage() {
 
   const addNote = async (alert: Alert) => {
     if (!noteDraft.trim()) return;
-    const stamp = dateTime();
+    const stamp = dateTime(new Date().toISOString());
     const next = `${alert.note ? `${alert.note}\n` : ''}[${stamp}] ${noteDraft.trim()}`;
     await update(alert, { note: next }, 'أُضيفت ملاحظة الإدارة');
     setNoteDraft('');
