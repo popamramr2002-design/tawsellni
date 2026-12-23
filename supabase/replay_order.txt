@@ -5,11 +5,6 @@
 # Every file that moved says what it depends on and why its number lies.
 # Filenames never change: a renumbered file would make the record and
 # production diverge permanently.
-# moved to the front: production already had notify_user and
-# attach_trip_proof before any file used them, which is why 20270112 and
-# 20270117 could revoke execute on both. The record only learns they exist
-# in 20270141, so it has to run first.
-20270141_record_drifted_functions.sql
 0001_schema.sql
 0002_rls.sql
 0003_business_logic.sql
@@ -122,6 +117,11 @@
 20270109_kitchen_cook_role.sql
 20270110_kitchen_cook_scoping.sql
 20270111_kitchen_cook_photos.sql
+# moved here: records notify_user and attach_trip_proof as production has
+# them. It cannot run earlier — attach_trip_proof names public.trips in its
+# signature — and it must run before 20270112 and 20270117, which revoke
+# execute on both.
+20270141_record_drifted_functions.sql
 20270112_security_fixes.sql
 20270113_admin_role_guard.sql
 20270114_kitchen_menu_view.sql
