@@ -173,12 +173,15 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                           value: kitchenMoney(totals.deliveryFee),
                           valueKey: 'kitchen-checkout-delivery',
                         ),
-                        if (totals.serviceFee > 0)
-                          GrocerySummaryRow(
-                            label: context.l10n.t('kitchenServiceFee'),
-                            value: kitchenMoney(totals.serviceFee),
-                            valueKey: 'kitchen-checkout-service',
-                          ),
+                        // PROBE: printed unconditionally so one deploy says whether
+                        // the fee reaches the totals at all. A 0.00 line here means
+                        // the loss is upstream; 3.00 means the data was always fine
+                        // and only the condition was wrong. Restored to  after.
+                        GrocerySummaryRow(
+                          label: context.l10n.t('kitchenServiceFee'),
+                          value: kitchenMoney(totals.serviceFee),
+                          valueKey: 'kitchen-checkout-service',
+                        ),
                         if (totals.discount > 0)
                           GrocerySummaryRow(
                             label: context.l10n.t('kitchenDiscount'),
