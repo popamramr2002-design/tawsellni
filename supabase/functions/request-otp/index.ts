@@ -1,12 +1,19 @@
 // Supabase Edge Function: request-otp
-// Sends a 4-digit OTP to an Egyptian number over WhatsApp (Meta Cloud API) with an SMS fallback.
-// The code is stored hashed; the plain code never leaves this function.
+// Sends a 6-digit OTP to an Egyptian number over WhatsApp (Meta Cloud API) with an
+// SMS fallback. The code is stored hashed; the plain code never leaves this
+// function.
 //
 // Manual mode: when `app_settings.manual_otp_enabled` is true this function calls
 // no provider at all. It stores the pending request with its code and answers
 // `status: 'request_received'`, and the owner reads the code in the dashboard and
 // sends it over WhatsApp himself (migration 20270104). With the switch off — the
 // default — nothing below the switch is reached and the Meta path is untouched.
+//
+// The code path itself can be switched off from the dashboard
+// (`app_settings.otp_login_enabled`, migration 20270149). Off, this function
+// answers 403 `otp_disabled` and no code is issued: the switch is not decoration
+// on the login screen, it is the server refusing to send. Password sign-in is
+// unaffected, and `login-with-password` is the way in.
 //
 // Deploy:  supabase functions deploy request-otp
 // Secrets: WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_TEMPLATE,
@@ -17,7 +24,9 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-import { guard, RATE_POLICIES } from '../_shared/rate_guard.ts';
+import { generateOtpCode, hashOtpCode } from '../_shared/otp_code.ts';
+import { normalisePhone } from '../_shared/phone.ts';
+import { guard, guardSubject, RATE_POLICIES } from '../_shared/rate_guard.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -30,20 +39,6 @@ function json(body: unknown, status = 200): Response {
     status,
     headers: { ...cors, 'Content-Type': 'application/json' },
   });
-}
-
-function normalisePhone(raw: string): string | null {
-  const digits = raw.replace(/[^\d]/g, '');
-  if (digits.startsWith('20') && digits.length === 12) return digits;
-  if (digits.startsWith('0') && digits.length === 11) return `20${digits.slice(1)}`;
-  if (digits.length === 10) return `20${digits}`;
-  return null;
-}
-
-async function sha256(value: string): Promise<string> {
-  const data = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** Manual codes live ten minutes, not the automatic five. */
@@ -64,6 +59,31 @@ async function manualModeOn(admin: any): Promise<boolean> {
 }
 
 /**
+ * Is the code path offered at all? Read from `app_settings.otp_login_enabled`.
+ *
+ * Unlike the manual switch this one defaults to *on* when the row or the read is
+ * missing: the code is how everybody signs in today, and a database hiccup must
+ * not silently turn sign-in off. Turning it off is a deliberate admin action, and
+ * the row exists from migration 20270149 onwards.
+ */
+async function otpLoginOn(admin: any): Promise<boolean> {
+  const { data, error } = await admin
+    .from('app_settings')
+    .select('value')
+    .eq('key', 'otp_login_enabled')
+    .maybeSingle();
+  if (error) {
+    console.error('otp_login_enabled read failed', error.message);
+    return true;
+  }
+  if (!data) return true;
+  const value = data.value;
+  if (typeof value === 'boolean') return value;
+  if (value && typeof value === 'object' && typeof value.enabled === 'boolean') return value.enabled;
+  return true;
+}
+
+/**
  * Stores a pending request for the owner to send by hand. No provider is called.
  *
  * The plain code is written to `manual_code` because the owner has to read it in
@@ -71,9 +91,9 @@ async function manualModeOn(admin: any): Promise<boolean> {
  * path stays exactly the one the automatic flow uses.
  */
 async function storeManualRequest(admin: any, phone: string): Promise<Response> {
-  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const code = generateOtpCode();
   const pepper = Deno.env.get('OTP_PEPPER') ?? '';
-  const codeHash = await sha256(`${phone}:${code}:${pepper}`);
+  const codeHash = await hashOtpCode(phone, code, pepper);
   const expiresAt = new Date(Date.now() + MANUAL_TTL_SECONDS * 1000).toISOString();
 
   // One live code per number: a resend replaces the pending request, so the code
@@ -112,8 +132,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
-  // F5: one OTP request every 45 seconds per IP. The per-phone rule already
-  // exists below; this one protects the function from a rotating-phone flood.
+  // F5: one OTP request every 45 seconds per IP. The per-phone rules below are
+  // the other half: 45 seconds between asks, five asks an hour.
   const blocked = await guard(req, RATE_POLICIES['request-otp']);
   if (blocked) return blocked;
 
@@ -128,10 +148,19 @@ Deno.serve(async (req: Request) => {
   const channel = payload.channel === 'sms' ? 'sms' : 'whatsapp';
   if (!phone) return json({ error: 'invalid_phone' }, 422);
 
+  const phoneBlocked = await guardSubject(phone, RATE_POLICIES['request-otp-phone']);
+  if (phoneBlocked) return phoneBlocked;
+
   const admin = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
+
+  // The switch first: with the code path off there is nothing to throttle, and
+  // the answer must not depend on whether a code was issued before.
+  if (!(await otpLoginOn(admin))) {
+    return json({ error: 'otp_disabled' }, 403);
+  }
 
   // throttle: one code per 45 seconds per number
   const { data: recent } = await admin
@@ -151,9 +180,9 @@ Deno.serve(async (req: Request) => {
     return await storeManualRequest(admin, phone);
   }
 
-  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const code = generateOtpCode();
   const pepper = Deno.env.get('OTP_PEPPER') ?? '';
-  const codeHash = await sha256(`${phone}:${code}:${pepper}`);
+  const codeHash = await hashOtpCode(phone, code, pepper);
   const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();
 
   const { error: insertError } = await admin.from('otp_requests').insert({
