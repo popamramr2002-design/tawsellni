@@ -25,6 +25,16 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: ARB fallback is up to date
+        shell: bash
+        run: |
+          dart run scripts/gen_l10n_fallback.dart
+          if ! git diff --quiet -- lib/core/l10n/app_ar_strings.dart; then
+            echo "::error title=ARB fallback out of date::lib/core/l10n/app_ar_strings.dart does not match lib/l10n/app_ar.arb - run: dart run scripts/gen_l10n_fallback.dart and commit the result"
+            git diff -- lib/core/l10n/app_ar_strings.dart | head -60
+            exit 1
+          fi
+
       - name: Analyze
         shell: bash
         run: |
