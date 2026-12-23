@@ -331,6 +331,40 @@ class DemoKitchenRepository implements KitchenRepository {
     _kitchens[index] = _kitchens[index].copyWith(isOpen: open);
   }
 
+  static final List<KitchenChangeRequest> _changeRequests = <KitchenChangeRequest>[];
+
+  @override
+  Future<List<KitchenChangeRequest>> myKitchenChangeRequests() async =>
+      List<KitchenChangeRequest>.unmodifiable(_changeRequests.reversed);
+
+  @override
+  Future<KitchenChangeRequest> submitKitchenChange(
+    String kitchenId,
+    KitchenChangeDraft draft,
+  ) async {
+    final String? problem = draft.firstProblem;
+    if (problem != null) throw KitchenException(problem);
+    if (_changeRequests.any((KitchenChangeRequest r) => r.isPending)) {
+      throw const KitchenException('already_pending');
+    }
+    final KitchenChangeRequest request = KitchenChangeRequest(
+      id: 'change-${_changeRequests.length + 1}',
+      kitchenId: kitchenId,
+      status: KitchenChangeStatus.pending,
+      payload: draft.toPayload(),
+      submittedAt: DateTime.now(),
+    );
+    _changeRequests.add(request);
+    return request;
+  }
+
+  @override
+  Future<void> withdrawKitchenChange(String requestId) async {
+    final int index = _changeRequests.indexWhere((KitchenChangeRequest r) => r.id == requestId);
+    if (index < 0) throw const KitchenException('not_found');
+    _changeRequests.removeAt(index);
+  }
+
   @override
   Future<String> uploadKitchenPhoto(
     String kitchenId,

@@ -638,6 +638,181 @@ class KitchenDishDraft {
       );
 }
 
+/// What became of an edit she asked for.
+enum KitchenChangeStatus { pending, approved, rejected }
+
+/// One store edit, waiting for the operator or answered by them.
+///
+/// Every change to a live shop goes through the operator — that is his rule — so
+/// the shop keeps serving the values it has until a request is approved. This is
+/// the object the settings screen reads to decide which of its four states to
+/// draw: editable, waiting, rejected with a note, or approved.
+class KitchenChangeRequest {
+  const KitchenChangeRequest({
+    required this.id,
+    required this.kitchenId,
+    required this.status,
+    this.payload = const <String, dynamic>{},
+    this.adminNote,
+    this.submittedAt,
+    this.reviewedAt,
+  });
+
+  final String id;
+  final String kitchenId;
+  final KitchenChangeStatus status;
+
+  /// Only the keys that were allowed at submit. Read it through
+  /// [KitchenChangeDraft.fromPayload] when the screen needs to prefill a form.
+  final Map<String, dynamic> payload;
+
+  /// The operator's words on a rejection, shown to her as they wrote them.
+  final String? adminNote;
+  final DateTime? submittedAt;
+  final DateTime? reviewedAt;
+
+  bool get isPending => status == KitchenChangeStatus.pending;
+  bool get isRejected => status == KitchenChangeStatus.rejected;
+
+  factory KitchenChangeRequest.fromMap(Map<String, dynamic> map) {
+    final String raw = Json.str(map['status'], 'pending');
+    return KitchenChangeRequest(
+      id: Json.str(map['id']),
+      kitchenId: Json.str(map['kitchen_id']),
+      status: switch (raw) {
+        'approved' => KitchenChangeStatus.approved,
+        'rejected' => KitchenChangeStatus.rejected,
+        _ => KitchenChangeStatus.pending,
+      },
+      payload: map['payload'] is Map ? Json.map(map['payload']) : const <String, dynamic>{},
+      adminNote: Json.strOrNull(map['admin_note']),
+      submittedAt: Json.dateOrNull(map['submitted_at'] ?? map['created_at']),
+      reviewedAt: Json.dateOrNull(map['reviewed_at']),
+    );
+  }
+}
+
+/// The fields she is allowed to ask for, and nothing else.
+///
+/// The list lives here as well as in the database on purpose: the server is the
+/// authority — it rejects an unknown key at submit — and this copy is what stops
+/// the client ever sending one. A field that is not named here cannot reach the
+/// payload, which is a stronger guarantee than remembering not to add it.
+const List<String> kKitchenChangeFields = <String>[
+  'name',
+  'description',
+  'area',
+  'city',
+  'cover_url',
+  'photo_urls',
+  'cook_portrait_url',
+  'cook_name',
+  'min_order',
+  'prep_minutes',
+  // The address group. It is written into `kitchen_pickup` on approval and never
+  // into `kitchens`, and no customer path renders any of it: she types her own
+  // door, the platform never shows it.
+  'street_address',
+  'lat',
+  'lng',
+];
+
+/// What she is asking to change. A null field means "leave this as it is".
+///
+/// Not a free map: every value is named, so the payload can only ever contain
+/// [kKitchenChangeFields], and the address travels as one group because a street
+/// without a pin is a place nobody can deliver to.
+class KitchenChangeDraft {
+  const KitchenChangeDraft({
+    this.name,
+    this.description,
+    this.area,
+    this.city,
+    this.coverUrl,
+    this.photoUrls,
+    this.cookPortraitUrl,
+    this.cookName,
+    this.minOrder,
+    this.prepMinutes,
+    this.streetAddress,
+    this.lat,
+    this.lng,
+  });
+
+  final String? name;
+  final String? description;
+  final String? area;
+  final String? city;
+  final String? coverUrl;
+  final List<String>? photoUrls;
+  final String? cookPortraitUrl;
+  final String? cookName;
+  final double? minOrder;
+  final int? prepMinutes;
+  final String? streetAddress;
+  final double? lat;
+  final double? lng;
+
+  bool get _hasAddress => streetAddress != null || lat != null || lng != null;
+
+  /// The first thing wrong with it, or null. The same rules the function applies,
+  /// said early so she is not told «رفض» for something we could see here.
+  String? get firstProblem {
+    if (name != null && name!.trim().length < 2) return 'missing_name';
+    if (area != null && area!.trim().length < 2) return 'missing_area';
+    if (streetAddress != null && streetAddress!.trim().length < 5) return 'missing_address';
+    if (_hasAddress && (streetAddress == null || lat == null || lng == null)) {
+      return 'missing_location';
+    }
+    if (minOrder != null && minOrder! < 0) return 'invalid_price';
+    if (prepMinutes != null && prepMinutes! < 0) return 'invalid_qty';
+    if (toPayload().isEmpty) return 'empty_cart';
+    return null;
+  }
+
+  Map<String, dynamic> toPayload() {
+    final Map<String, dynamic> payload = <String, dynamic>{
+      if (name != null) 'name': name!.trim(),
+      if (description != null) 'description': description!.trim(),
+      if (area != null) 'area': area!.trim(),
+      if (city != null) 'city': city!.trim(),
+      if (coverUrl != null) 'cover_url': coverUrl,
+      if (photoUrls != null) 'photo_urls': photoUrls,
+      if (cookPortraitUrl != null) 'cook_portrait_url': cookPortraitUrl,
+      if (cookName != null) 'cook_name': cookName!.trim(),
+      if (minOrder != null) 'min_order': minOrder,
+      if (prepMinutes != null) 'prep_minutes': prepMinutes,
+      if (streetAddress != null) 'street_address': streetAddress!.trim(),
+      if (lat != null) 'lat': lat,
+      if (lng != null) 'lng': lng,
+    };
+    return <String, dynamic>{
+      for (final MapEntry<String, dynamic> e in payload.entries)
+        if (kKitchenChangeFields.contains(e.key)) e.key: e.value,
+    };
+  }
+
+  /// Rebuilds a draft from a request's payload, so a rejected request can be
+  /// corrected rather than retyped.
+  factory KitchenChangeDraft.fromPayload(Map<String, dynamic> payload) => KitchenChangeDraft(
+        name: Json.strOrNull(payload['name']),
+        description: Json.strOrNull(payload['description']),
+        area: Json.strOrNull(payload['area']),
+        city: Json.strOrNull(payload['city']),
+        coverUrl: Json.strOrNull(payload['cover_url']),
+        photoUrls: payload['photo_urls'] is List
+            ? (payload['photo_urls'] as List<dynamic>).map((dynamic v) => '$v').toList()
+            : null,
+        cookPortraitUrl: Json.strOrNull(payload['cook_portrait_url']),
+        cookName: Json.strOrNull(payload['cook_name']),
+        minOrder: payload['min_order'] == null ? null : Json.dbl(payload['min_order']),
+        prepMinutes: payload['prep_minutes'] == null ? null : Json.integer(payload['prep_minutes']),
+        streetAddress: Json.strOrNull(payload['street_address']),
+        lat: payload['lat'] == null ? null : Json.dbl(payload['lat']),
+        lng: payload['lng'] == null ? null : Json.dbl(payload['lng']),
+      );
+}
+
 /// Where a signed-in customer stands with her own kitchen.
 ///
 /// One answer, read once, from the same tables the storefront and the panel use —

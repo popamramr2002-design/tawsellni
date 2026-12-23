@@ -67,6 +67,25 @@ abstract class KitchenRepository {
   /// so a kitchen id she is not part of returns nothing rather than an error.
   Future<List<KitchenOrder>> kitchenOrdersFor(String kitchenId);
 
+  /// Her store edits, newest first: what is waiting and what came back.
+  ///
+  /// Every change to a live shop goes to the operator, so this is how the
+  /// settings screen knows which state to draw — and how a rejection's note
+  /// reaches her.
+  Future<List<KitchenChangeRequest>> myKitchenChangeRequests();
+
+  /// Asks for a change. Returns the stored request.
+  ///
+  /// The server validates the payload's keys against its own allow-list and
+  /// refuses a second request while one is pending (`already_pending`); this
+  /// side only ever sends [kKitchenChangeFields], so an unknown key is not
+  /// something the screen can produce.
+  Future<KitchenChangeRequest> submitKitchenChange(String kitchenId, KitchenChangeDraft draft);
+
+  /// Takes a pending request back, so a mistyped price does not wait for an
+  /// operator.
+  Future<void> withdrawKitchenChange(String requestId);
+
   /// Moves an order through the transition table in `set_kitchen_order_status`
   /// and returns the state it landed on. Throws [KitchenException] with the
   /// backend's code (`invalid_transition`, `unauthorized`, …) when refused.

@@ -652,6 +652,76 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<List<KitchenChangeRequest>> myKitchenChangeRequests() async {
+    try {
+      final dynamic result = await client.rpc('my_kitchen_change_requests');
+      final List<dynamic> rows = result is List<dynamic> ? result : const <dynamic>[];
+      return rows
+          .map((dynamic row) => KitchenChangeRequest.fromMap(Json.map(row)))
+          .toList(growable: false);
+    } on PostgrestException catch (error) {
+      developer.log('kitchen change requests refused or failed', name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+    } catch (error, stack) {
+      developer.log('kitchen change requests failed', name: 'kitchens', error: error, stackTrace: stack);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
+  Future<KitchenChangeRequest> submitKitchenChange(
+      String kitchenId,
+      KitchenChangeDraft draft,
+    ) async {
+    final String? problem = draft.firstProblem;
+    if (problem != null) throw KitchenException(problem);
+    try {
+      final dynamic result = await client.rpc(
+        'submit_kitchen_change',
+        params: <String, dynamic>{
+          'p_kitchen_id': kitchenId,
+          'p_payload': draft.toPayload(),
+        },
+      );
+      // Only the error shape is shared with the rest of the kitchen functions.
+      final String? error = kitchenSwitchError(result);
+      if (error != null) throw KitchenException(error);
+      final Map<String, dynamic> row = result is List && result.isNotEmpty
+          ? Json.map(result.first)
+          : Json.map(result);
+      return KitchenChangeRequest.fromMap(row);
+    } on KitchenException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      developer.log('submit_kitchen_change refused or failed', name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+    } catch (error, stack) {
+      developer.log('submit_kitchen_change failed', name: 'kitchens', error: error, stackTrace: stack);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
+  Future<void> withdrawKitchenChange(String requestId) async {
+    try {
+      final dynamic result = await client.rpc(
+        'withdraw_kitchen_change',
+        params: <String, dynamic>{'p_request_id': requestId},
+      );
+      final String? error = kitchenSwitchError(result);
+      if (error != null) throw KitchenException(error);
+    } on KitchenException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      developer.log('withdraw_kitchen_change refused or failed', name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+    } catch (error, stack) {
+      developer.log('withdraw_kitchen_change failed', name: 'kitchens', error: error, stackTrace: stack);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
   Future<String> uploadKitchenPhoto(
     String kitchenId,
     Uint8List bytes,
