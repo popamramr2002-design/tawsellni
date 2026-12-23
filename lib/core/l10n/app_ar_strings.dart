@@ -893,4 +893,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'authSignInFailed': 'تعذّر إكمال تسجيل الدخول',
   'commissionUnavailable': 'تعذّر تحميل نسبة العمولة',
   'incomeUnavailable': 'تعذّر حساب الدخل الشهري',
+  'fieldError_outOfRange': 'الرقم بره المدى المسموح',
 };

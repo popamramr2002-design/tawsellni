@@ -1631,5 +1631,6 @@
   "cookSettingsTitle": "Kitchen settings",
   "authSignInFailed": "Couldn't complete sign-in",
   "commissionUnavailable": "Couldn't load the commission rate",
-  "incomeUnavailable": "Couldn't work out the monthly income"
+  "incomeUnavailable": "Couldn't work out the monthly income",
+  "fieldError_outOfRange": "That number is outside the allowed range"
 }

@@ -34,6 +34,9 @@ enum FieldError {
 
   /// A price or a count with a fraction where a whole number belongs.
   notAWholeNumber,
+
+  /// A number the field accepts, outside the range it accepts.
+  outOfRange,
 }
 
 /// The rules, in one place, so two forms cannot disagree about what a phone
@@ -90,6 +93,25 @@ class FieldValidators {
     if (text.startsWith('-')) return FieldError.negative;
     if (wholeOnly && text.contains('.')) return FieldError.notAWholeNumber;
     if (!RegExp(r'^\d+(\.\d+)?$').hasMatch(text)) return FieldError.notANumber;
+    return null;
+  }
+
+  /// A model year: four digits, and between [from] and [to].
+  ///
+  /// The range is the rule, so it is here rather than in a snackbar on the save
+  /// button: a year of 1840 is wrong while it is being typed, not when the form
+  /// is submitted.
+  static FieldError? year(
+    String? value, {
+    int from = 1980,
+    int to = 2100,
+    bool required = true,
+  }) {
+    final FieldError? digitsError =
+        digits(value, minLength: 4, maxLength: 4, required: required);
+    if (digitsError != null) return digitsError;
+    final int parsed = int.parse(Numbers.western(value!).trim());
+    if (parsed < from || parsed > to) return FieldError.outOfRange;
     return null;
   }
 

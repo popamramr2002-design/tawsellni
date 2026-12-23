@@ -218,6 +218,12 @@ class _AppTextFieldState extends State<AppTextField> {
                 vertical: AppSpacing.s16,
               ),
               constraints: const BoxConstraints(minHeight: 52),
+              // Every border slot carries the state's colour, so the field
+              // cannot paint green while it is saying what is wrong. Flutter
+              // picks a different slot for focused, enabled and error, and a
+              // field that is focused *and* wrong used to lose its red to the
+              // focus colour. One colour, one weight, whichever slot wins;
+              // focus adds weight and nothing else.
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
                 borderSide: BorderSide(
@@ -232,9 +238,12 @@ class _AppTextFieldState extends State<AppTextField> {
                   width: _fieldBorderWidth,
                 ),
               ),
-              focusedBorder: OutlineInputBorder(
+              errorBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.primary, width: 2),
+                borderSide: BorderSide(
+                  color: restingBorder,
+                  width: _fieldBorderWidth,
+                ),
               ),
               disabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
@@ -243,17 +252,13 @@ class _AppTextFieldState extends State<AppTextField> {
                   width: _fieldBorderWidth,
                 ),
               ),
-              // The same weight as every other state: only the colour changes.
-              errorBorder: OutlineInputBorder(
+              focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(
-                  color: AppColors.danger,
-                  width: _fieldBorderWidth,
-                ),
+                borderSide: BorderSide(color: restingBorder, width: 2),
               ),
               focusedErrorBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.danger, width: 2),
+                borderSide: BorderSide(color: restingBorder, width: 2),
               ),
               hintStyle: AppTextStyles.body13(AppColors.textSecondary),
               errorStyle: AppTextStyles.caption11(AppColors.danger),
