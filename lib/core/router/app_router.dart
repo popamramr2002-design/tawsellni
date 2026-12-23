@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/design/presentation/design_system_screen.dart';
 import '../../features/auth/domain/entities/app_user.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/otp_screen.dart';
@@ -122,7 +123,8 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // `roleActivation` is deliberately NOT public: after choosing roles the
       // user must stay on the activation gate instead of being sent to the
       // landing screen, and a signed-out visitor goes to login.
-      final bool isPublic = location == AppRoutes.login ||
+      final bool isPublic = location == AppRoutes.designSystem ||
+          location == AppRoutes.login ||
           location == AppRoutes.otp ||
           location == AppRoutes.role ||
           location == AppRoutes.connect ||
@@ -218,6 +220,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // every public location to the landing screen bounced her back to the
       // home screen with no message, which reads as a dead button.
       if ((isPublic &&
+              location != AppRoutes.designSystem &&
               location != AppRoutes.kitchensApply &&
               // A signed-in customer who opens the storefront stays on it: the
               // same dead-button shape the apply screen had.
@@ -323,6 +326,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
             WalletReportScreen(captain: state.uri.queryParameters['captain'] == '1'),
       ),
       GoRoute(path: AppRoutes.market, builder: (_, __) => const MarketScreen()),
+      // No entry point anywhere in the app: this is for judging the system, not
+      // for customers.
+      GoRoute(
+        path: AppRoutes.designSystem,
+        builder: (_, __) => const DesignSystemScreen(),
+      ),
       GoRoute(path: AppRoutes.handyman, builder: (_, __) => const HandymanHomeScreen()),
       GoRoute(path: AppRoutes.orders, builder: (_, __) => const DeliveriesScreen()),
       GoRoute(path: AppRoutes.settings, builder: (_, __) => const SettingsScreen()),

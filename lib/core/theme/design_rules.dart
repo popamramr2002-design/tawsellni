@@ -1,0 +1,147 @@
+import 'package:flutter/widgets.dart';
+
+import 'app_colors.dart';
+import 'app_radius.dart';
+import 'app_shadows.dart';
+import 'app_spacing.dart';
+import 'app_text_styles.dart';
+
+/// The decisions the app had not written down.
+///
+/// Spacing, radii, shadows, type and colour already had tokens. What was missing
+/// was which token belongs to which situation, so two screens could each be
+/// internally consistent and still not match each other. This file states those
+/// choices once, and the design system page renders them.
+///
+/// Everything here is a getter, never a `const`: the colours come from the
+/// active palette, so a const widget cannot hold them. That is the same rule the
+/// header hairline learned the hard way.
+class DesignRules {
+  const DesignRules._();
+
+  // ---- layout ----
+
+  /// The gutter every scrolling page uses, by width.
+  ///
+  /// 320 is the width that keeps turning up truncation, so it gets the smaller
+  /// gutter and the difference is deliberate: a 320 screen has 288 usable pixels
+  /// and needs them for text, while a 390 screen can afford the full 16 on each
+  /// side. Below 320 the gutter does not shrink further - the content does.
+  static double gutterFor(double width) {
+    if (width < 340) return AppSpacing.s12;
+    if (width < 380) return AppSpacing.s16;
+    return AppSpacing.s20;
+  }
+
+  /// The gutter at the reference phone width (390).
+  static double get pageGutter => AppSpacing.s16;
+
+  /// Between a page's sections. Inside a section, one step down: [gapInline].
+  static double get gapSection => AppSpacing.s24;
+
+  /// Between two things in the same group: a label and its field, two chips.
+  static double get gapInline => AppSpacing.s12;
+
+  /// Between a title and what it introduces.
+  static double get gapTitle => AppSpacing.s8;
+
+  /// Padding inside a card, a sheet or a dialog.
+  static EdgeInsets get cardPadding => const EdgeInsets.all(AppSpacing.s16);
+
+  /// A list row: 16 across, 12 down. Taller than a card's padding would make it,
+  /// because a row is touched rather than read.
+  static EdgeInsets get rowPadding =>
+      const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12);
+
+  // ---- shape, by surface ----
+
+  /// Cards and anything that behaves like one: the default corner.
+  static BorderRadius get cardRadius => AppRadius.mdAll;
+
+  /// Fields, chips-in-a-box, small controls.
+  static BorderRadius get controlRadius => AppRadius.mdAll;
+
+  /// Pills: filter chips, status badges, the «تغيير» style actions.
+  static BorderRadius get pillRadius => AppRadius.pillAll;
+
+  /// Dialogs sit above the page but are not a sheet.
+  static BorderRadius get dialogRadius => AppRadius.xlAll;
+
+  /// Bottom sheets and any panel attached to the bottom edge.
+  static BorderRadius get sheetRadius => AppRadius.sheetTop;
+
+  // ---- elevation, by surface ----
+
+  /// A card resting on the page.
+  static List<BoxShadow> get cardShadow => AppShadow.sm;
+
+  /// Something the user can grab: a floating action, a pinned CTA.
+  static List<BoxShadow> get floatingShadow => AppShadow.md;
+
+  /// A sheet or a dialog, which covers content rather than sitting on it.
+  static List<BoxShadow> get overlayShadow => AppShadow.overlay;
+
+  /// A bar attached to the bottom edge, lit from below.
+  static List<BoxShadow> get bottomBarShadow => AppShadow.bottomBar;
+
+  // ---- state colours ----
+
+  /// A disabled control is not a faded control: it keeps its shape and loses its
+  /// claim on attention. One alpha for every disabled thing in the app.
+  static const double disabledOpacity = 0.38;
+
+  /// The wash behind a selected row or chip that is not the primary colour.
+  static Color get selectedFill => AppColors.primarySoft;
+
+  /// The border of anything focused. One colour, so a focused field and a
+  /// focused chip cannot disagree.
+  static Color get focusBorder => AppColors.primary;
+
+  /// The border of anything in error, and the text beside it.
+  static Color get errorBorder => AppColors.danger;
+
+  /// The fill of a field at rest: lighter than the card it sits on, which is the
+  /// one place the app goes *down* in contrast on purpose.
+  static Color get fieldFill => AppColors.surfaceMuted;
+
+  /// A hairline: dividers, the line under a header, the edge of a card.
+  static Color get hairline => AppColors.border;
+
+  // ---- sizes ----
+
+  /// The primary action on a screen or at the bottom of a sheet.
+  static const double controlHeightLarge = 54;
+
+  /// A secondary action inside content.
+  static const double controlHeightMedium = 46;
+
+  /// A chip, a badge, a small inline action.
+  static const double controlHeightSmall = 34;
+
+  /// A text field.
+  static const double fieldHeight = 52;
+
+  /// Icons, in the four sizes the app actually uses.
+  static const double iconInline = 16;
+  static const double iconSmall = 18;
+  static const double iconMedium = 20;
+  static const double iconLarge = 24;
+  static const double iconHero = 44;
+
+  // ---- type, by role ----
+
+  /// A screen's title, in the page bar.
+  static TextStyle get titleStyle => AppTextStyles.h2(AppColors.textPrimary);
+
+  /// The heading of a section inside a page.
+  static TextStyle get sectionStyle => AppTextStyles.h3(AppColors.textPrimary);
+
+  /// Body copy.
+  static TextStyle get bodyStyle => AppTextStyles.body13(AppColors.textPrimary);
+
+  /// The line under a title, and any secondary information.
+  static TextStyle get captionStyle => AppTextStyles.caption11(AppColors.textSecondary);
+
+  /// A number the screen is about: a price, a balance, a countdown.
+  static TextStyle get numberStyle => AppTextStyles.h1(AppColors.textTitle);
+}

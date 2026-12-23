@@ -30,6 +30,9 @@ abstract final class AppRoutes {
   /// Raw-HTTP probe of `request-otp` / `verify-otp` (status + body).
   static const String diagnostics = '/diagnostics';
 
+  /// The design system page. Deliberately unlinked: reachable by URL only.
+  static const String designSystem = '/design-system';
+
   // ---- Existing rider destinations ----
   static const String home = '/home';
   static const String createOrder = '/order/create';
