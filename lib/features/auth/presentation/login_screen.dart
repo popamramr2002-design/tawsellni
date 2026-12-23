@@ -492,7 +492,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.xl,
+                AppSpacing.lg,
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),
@@ -523,7 +523,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                     style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     textAlign: TextAlign.center,
                   ),
-                  AppSpacing.h24,
+                  AppSpacing.h16,
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.s4),
                     decoration: BoxDecoration(
@@ -555,7 +555,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                       dividerColor: Colors.transparent,
                     ),
                   ),
-                  AppSpacing.h20,
+                  AppSpacing.h12,
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 180),
                     child: _tabController.index == 0

@@ -116,6 +116,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await _fill(tester, phone: '01012345678', password: '48271930');
+    // Scroll to the button the way a person would: on a short viewport the
+    // primary action can sit below the fold, and tap() does not scroll.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('login-submit')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('login-submit')));
     await tester.pump();
     await tester.pump();
