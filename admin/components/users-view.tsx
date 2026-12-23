@@ -1775,12 +1775,21 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                                     <span className="doc-row-meta">
                                       <time dateTime={isoStamp(doc.created_at)}>{dateOnly(doc.created_at)}</time>
                                       {doc.fromGender ? (
-                                        <span>· من طلب توثيق الجنس</span>
+                                        <>
+                                          <span className="doc-row-sep">·</span>
+                                          <span>من طلب توثيق الجنس</span>
+                                        </>
                                       ) : doc.number ? (
-                                        <span className="num">· {doc.number}</span>
+                                        <>
+                                          <span className="doc-row-sep">·</span>
+                                          <span className="num">{doc.number}</span>
+                                        </>
                                       ) : null}
                                       {doc.reject_reason ? (
-                                        <span className="doc-row-reason">· {doc.reject_reason}</span>
+                                        <>
+                                          <span className="doc-row-sep">·</span>
+                                          <span className="doc-row-reason">{doc.reject_reason}</span>
+                                        </>
                                       ) : null}
                                     </span>
                                   </div>
