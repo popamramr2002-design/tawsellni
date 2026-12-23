@@ -16,7 +16,7 @@
   "lib/core/theme/app_colors.dart": 8,
   "lib/core/theme/fonts.dart": 3,
   "lib/core/theme/theme_providers.dart": 12,
-  "lib/core/theme/theme_tokens.dart": 4,
+  "lib/core/theme/theme_tokens.dart": 5,
   "lib/core/utils/arabic_digits.dart": 10,
   "lib/core/utils/formatters.dart": 9,
   "lib/core/widgets/app_dropdown.dart": 1,
