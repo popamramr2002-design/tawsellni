@@ -35,6 +35,7 @@ class AppDropdown<T> extends StatefulWidget {
     this.showSuccessState = false,
     this.reserveMessageSpace = false,
     this.menuThreshold = 6,
+    this.disabledOf,
   });
 
   final List<T> items;
@@ -65,6 +66,13 @@ class AppDropdown<T> extends StatefulWidget {
   /// At or below this many items the list opens as a menu; above it, as a
   /// searchable sheet.
   final int menuThreshold;
+
+  /// An item the list shows but refuses. A vehicle type the app does not offer
+  /// yet belongs in the list with «(قريباً)» beside it: hiding it hides a
+  /// service that is coming, and letting it be chosen lets a captain register
+  /// a vehicle the app cannot serve. Disabled is the third state, and the only
+  /// honest one.
+  final bool Function(T item)? disabledOf;
 
   @override
   State<AppDropdown<T>> createState() => _AppDropdownState<T>();
@@ -105,17 +113,19 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
     final T? chosen = await showMenu<T>(
       context: context,
       position: position,
-      items: widget.items
-          .map(
-            (T item) => PopupMenuItem<T>(
-              value: item,
-              child: Text(
-                widget.labelOf(item),
-                style: AppTextStyles.body13(AppColors.textTitle),
-              ),
+      items: widget.items.map((T item) {
+        final bool off = widget.disabledOf?.call(item) ?? false;
+        return PopupMenuItem<T>(
+          value: item,
+          enabled: !off,
+          child: Text(
+            widget.labelOf(item),
+            style: AppTextStyles.body13(
+              off ? AppColors.textSecondary : AppColors.textTitle,
             ),
-          )
-          .toList(),
+          ),
+        );
+      }).toList(),
     );
     if (chosen != null) widget.onChanged(chosen);
   }
@@ -157,15 +167,19 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                       itemCount: visible.length,
                       itemBuilder: (BuildContext context, int index) {
                         final T item = visible[index];
+                        final bool off = widget.disabledOf?.call(item) ?? false;
                         return ListTile(
+                          enabled: !off,
                           title: Text(
                             widget.labelOf(item),
-                            style: AppTextStyles.body13(AppColors.textTitle),
+                            style: AppTextStyles.body13(
+                              off ? AppColors.textSecondary : AppColors.textTitle,
+                            ),
                           ),
                           trailing: item == widget.value
                               ? const Icon(Icons.check_rounded, size: 20)
                               : null,
-                          onTap: () => Navigator.of(sheetContext).pop(item),
+                          onTap: off ? null : () => Navigator.of(sheetContext).pop(item),
                         );
                       },
                     ),
