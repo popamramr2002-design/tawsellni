@@ -10,9 +10,15 @@ vi.mock('@/lib/supabase', () => ({
   isConfigured: () => true,
 }));
 
+// The page asks the database for a window (a week by default), so fixture rows
+// dated last month are filtered out and every chart renders empty. Dates are
+// computed from today for that reason, not written down.
+const daysAgo = (n: number): string => new Date(Date.now() - n * 86400000).toISOString();
+const dayAgo = (n: number): string => daysAgo(n).slice(0, 10);
+
 const days = [
   {
-    day: '2026-11-20',
+    day: dayAgo(2),
     trips: 12,
     distance_km: 84.5,
     gross: 940,
@@ -23,7 +29,7 @@ const days = [
     withdrawals: 200,
   },
   {
-    day: '2026-11-21',
+    day: dayAgo(1),
     trips: 18,
     distance_km: 121,
     gross: 1380,
@@ -36,9 +42,9 @@ const days = [
 ];
 
 const trips = [
-  { id: 't1', captain_id: 'c1', final_price: 120, accepted_at: '2026-11-20T08:00:00Z', distance_km: 10 },
-  { id: 't2', captain_id: 'c1', final_price: 80, accepted_at: '2026-11-21T17:00:00Z', distance_km: 8 },
-  { id: 't3', captain_id: 'c2', final_price: 60, accepted_at: '2026-11-21T09:00:00Z', distance_km: 6 },
+  { id: 't1', captain_id: 'c1', final_price: 120, accepted_at: daysAgo(2), distance_km: 10 },
+  { id: 't2', captain_id: 'c1', final_price: 80, accepted_at: daysAgo(1), distance_km: 8 },
+  { id: 't3', captain_id: 'c2', final_price: 60, accepted_at: daysAgo(1), distance_km: 6 },
 ];
 
 const makeMock = () =>
