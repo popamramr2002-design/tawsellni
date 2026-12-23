@@ -20,8 +20,15 @@ class ArabicLiteralScanner {
   static bool _isComment(String trimmed) =>
       trimmed.startsWith('//') || trimmed.startsWith('*');
 
+  /// Arabic **letters**, not the whole block.
+  ///
+  /// The block also holds punctuation — «،» U+060C, «؛» U+061B, «؟» U+061F — and
+  /// Arabic-Indic digits. A literal made only of those is not copy: `'، '` is a
+  /// separator in a date pattern and a join, and counting it as untranslated
+  /// text is how a formatter that correctly keeps punctuation out of the ARB
+  /// gets flagged as hard-coded Arabic.
   static bool _hasArabic(String text) =>
-      RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+      RegExp(r'[\u0621-\u064A]').hasMatch(text);
 
   /// Path → number of Arabic literals in that file.
   static Map<String, int> scan({String root = 'lib'}) {

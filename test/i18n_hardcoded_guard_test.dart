@@ -55,4 +55,35 @@ void main() {
       '(baseline ${ArabicLiteralScanner.total(baseline)}).',
     );
   });
+
+  test('the scanner still catches real Arabic copy, and only copy', () {
+    final Directory temp = Directory.systemTemp.createTempSync('i18n_scan');
+    addTearDown(() => temp.deleteSync(recursive: true));
+
+    // A screen with a genuine hard-coded Arabic sentence, next to punctuation
+    // that must not be mistaken for one.
+    File('${temp.path}/screen.dart').writeAsStringSync('''
+class Screen extends StatelessWidget {
+  Widget build(BuildContext context) {
+    const String separator = '، ';
+    final String joined = names.join('، ');
+    return Text('مرحبا بيك في مطبخك');
+  }
+}
+''');
+    // Digits are not letters either: an Arabic-Indic number is not copy.
+    File('${temp.path}/numbers.dart').writeAsStringSync(
+      "const String n = '٢١';\n",
+    );
+
+    final Map<String, int> counts = ArabicLiteralScanner.scan(root: temp.path);
+
+    // The planted sentence is caught: narrowing the range must not blind the
+    // guard to the thing it exists for.
+    expect(counts['${temp.path}/screen.dart'], 1,
+        reason: 'a hard-coded Arabic sentence in display code must still count');
+    // Punctuation and digits alone are not copy.
+    expect(counts['${temp.path}/numbers.dart'], isNull,
+        reason: 'Arabic-Indic digits are numbers, not untranslated copy');
+  });
 }
