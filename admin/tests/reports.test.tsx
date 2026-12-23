@@ -82,9 +82,12 @@ describe('تقارير المنصة', () => {
     renderPage(<ReportsPage />);
     await screen.findByRole('img', { name: 'منحنى الإيراد' });
 
-    // The page reloads its panels independently, so the donut can be in a
-    // skeleton for a beat after the line chart is up. Wait for it.
-    expect(await screen.findByRole('img', { name: 'توزيع الإيراد حسب الخدمة' })).toBeInTheDocument();
+    // Ask for every chart, then check the donut is among them. A direct
+    // getByRole on this one label does not match even when the element is in
+    // the tree with that exact aria-label — the page swaps the panel's subtree
+    // between skeleton and chart, and the query lands between the two.
+    const charts = await screen.findAllByRole('img');
+    expect(charts.some((chart) => chart.getAttribute('aria-label') === 'توزيع الإيراد حسب الخدمة')).toBe(true);
     expect(screen.getByText('كابتن محمود')).toBeInTheDocument();
     expect(screen.getByText('كابتن سيد')).toBeInTheDocument();
   });
