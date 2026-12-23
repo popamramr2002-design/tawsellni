@@ -51,6 +51,44 @@ import 'features/support/presentation/notification_center.dart';
 import 'core/debug/unknown_values_banner.dart';
 import 'core/format/numbers.dart';
 
+
+/// One boot step with a floor under it.
+///
+/// Nothing paints until every await in [main] returns, so a step that never
+/// answers leaves the user looking at the shell's "taking longer" notice and a
+/// reload button - a blank app. Each step gets its own limit and says which one
+/// it was, because "the app was slow" is not actionable and "theme settings did
+/// not answer in 4s" is.
+///
+/// A step that answers in time takes exactly the path it took before: same
+/// value, same order, same side effects. Only a step that never answers at all
+/// changes what happens, and then it changes it to the value the app already
+/// ships with. A step that throws is not caught here: that was a real error
+/// before this existed and it stays one.
+Future<T?> _bootStep<T>(
+  String name,
+  Future<T> Function() run, {
+  Duration limit = const Duration(seconds: 6),
+}) async {
+  final Stopwatch watch = Stopwatch()..start();
+  try {
+    final T value = await run().timeout(limit);
+    if (watch.elapsedMilliseconds >= limit.inMilliseconds ~/ 2) {
+      AppLogger.instance.warning(
+        'boot_step_slow',
+        data: <String, Object?>{'step': name, 'ms': watch.elapsedMilliseconds},
+      );
+    }
+    return value;
+  } on TimeoutException {
+    AppLogger.instance.warning(
+      'boot_step_timeout',
+      data: <String, Object?>{'step': name, 'limit_ms': limit.inMilliseconds},
+    );
+    return null;
+  }
+}
+
 Future<void> main() async {
   // `--dart-define=ENV=staging|production`; demo is the default.
   await runZonedGuarded(() async {
@@ -59,7 +97,11 @@ Future<void> main() async {
   // A build crash shows an Arabic fallback instead of the grey/blank box, and
   // the error is logged with PII scrubbed. No DSN yet, so the transport is a
   // no-op (DEBT-037).
-  final SentryTransport transport = await initSentry();
+  // Falls back to the no-op transport, which is what a build without a DSN
+  // already gets.
+  final SentryTransport transport =
+      await _bootStep('sentry', initSentry, limit: const Duration(seconds: 4)) ??
+          const NoopSentryTransport();
   AppErrorBoundary.install(transport: transport);
   AppLogger.instance.info(
     'app_boot',
@@ -74,20 +116,28 @@ Future<void> main() async {
   }
   // Language, appearance and the preferred payment method are device-local and
   // default to Arabic / light / cash.
-  await LocalePreference.load();
-  await GuestPreference.load();
-  await AppearancePreference.load();
-  await PaymentPreference.load();
+  // Device-local; a timeout leaves the in-memory defaults (Arabic, light,
+  // cash) that these classes already start from.
+  await _bootStep('locale_preference', LocalePreference.load, limit: const Duration(seconds: 3));
+  await _bootStep('guest_preference', GuestPreference.load, limit: const Duration(seconds: 3));
+  await _bootStep('appearance_preference', AppearancePreference.load, limit: const Duration(seconds: 3));
+  await _bootStep('payment_preference', PaymentPreference.load, limit: const Duration(seconds: 3));
 
   // A project linked from the in-app `/connect` screen wins over --dart-define.
-  final ProjectConfig? stored = await const ProjectConfigStore().read();
+  // A timeout means no stored project, so the build's own --dart-define config
+  // is used - the same answer as a device that never linked one.
+  final ProjectConfig? stored = await _bootStep(
+    'project_config',
+    () => const ProjectConfigStore().read(),
+    limit: const Duration(seconds: 4),
+  );
   if (stored != null) {
     AppConfig.applyRuntime(url: stored.url, anonKey: stored.anonKey);
   }
 
   if (AppConfig.hasSupabase) {
     try {
-      await Supabase.initialize(
+      await _bootStep('supabase_init', () => Supabase.initialize(
         url: AppConfig.supabaseUrl,
         publishableKey: AppConfig.supabaseAnonKey,
         // On the web the app shares an origin with the admin panel, and both
@@ -102,7 +152,7 @@ Future<void> main() async {
                 ),
               )
             : const FlutterAuthClientOptions(),
-      );
+      ), limit: const Duration(seconds: 12));
     } catch (error) {
       // A stored project that no longer answers must not brick the boot: fall
       // back to demo mode and let the user re-link from `/connect`.
@@ -114,35 +164,44 @@ Future<void> main() async {
   // The tab/vehicle hierarchy comes from the file the admin dashboard imports,
   // so both sides use the same keys; missing artwork falls back to the built-in
   // palette and vector illustrations.
-  await ServiceArtCatalog.load();
+  await _bootStep('service_art', ServiceArtCatalog.load);
   // Remote switches (e.g. `use_new_shells`); defaults keep the current UI.
-  await FeatureFlags.applyRemote();
+  // Every flag keeps the local default it ships with, so a timeout leaves the
+  // UI on the values the build was tested with.
+  await _bootStep('feature_flags', FeatureFlags.applyRemote);
   // The published theme wins over the device default: adopt it before the
   // providers are created, or the device value overwrites it on the first build.
-  if (await ThemeSettings.applyRemote() && ThemeSettings.themeId != null) {
+  final bool themeApplied =
+      (await _bootStep('theme_settings', ThemeSettings.applyRemote)) ?? false;
+  if (themeApplied && ThemeSettings.themeId != null) {
     await AppearancePreference.adoptRemoteTheme(ThemeSettings.themeId!);
   }
-  await ThemeSettings.applyRemoteFonts();
+  await _bootStep('theme_fonts', ThemeSettings.applyRemoteFonts);
   // The numeral system the admin published: one reader for every number the
   // app prints, before the first screen is built.
-  await Numbers.applyRemote();
+  // Falls back to the numeral system the device already holds (Latin).
+  await _bootStep('numeral_system', Numbers.applyRemote);
   // `intl`'s date symbols, before any screen asks for a month name. Without
   // this the data arrives only when the localization delegate finishes loading,
   // and a date that renders a frame earlier throws instead of printing.
-  await initializeDateFormatting('ar', null);
-  await initializeDateFormatting('en_US', null);
-  await TierColorSettings.applyRemote();
-  await ServiceArtSettings.applyRemote();
-  await VehicleOptionsSettings.applyRemote();
-  await NegotiationSettings.applyRemote();
-  await PlatformServicesCatalog.applyRemote();
-  await VehicleDetailsSettings.applyRemote();
-  await ServiceFees.applyRemote();
-  await ServiceFares.applyRemote();
-  await ShipmentAddOns.applyRemote();
-  await BookingRules.applyRemote();
-  await RideZoneSettings.applyRemote();
-  await MarketZones.applyRemote();
+  // Falls back to `intl`'s own default symbols rather than to nothing.
+  await _bootStep('date_formatting_ar', () => initializeDateFormatting('ar', null),
+      limit: const Duration(seconds: 4));
+  await _bootStep('date_formatting_en', () => initializeDateFormatting('en_US', null),
+      limit: const Duration(seconds: 4));
+  // Each of these keeps its shipped defaults when it does not answer.
+  await _bootStep('tier_colors', TierColorSettings.applyRemote);
+  await _bootStep('service_art_settings', ServiceArtSettings.applyRemote);
+  await _bootStep('vehicle_options', VehicleOptionsSettings.applyRemote);
+  await _bootStep('negotiation_settings', NegotiationSettings.applyRemote);
+  await _bootStep('platform_services', PlatformServicesCatalog.applyRemote);
+  await _bootStep('vehicle_details', VehicleDetailsSettings.applyRemote);
+  await _bootStep('service_fees', ServiceFees.applyRemote);
+  await _bootStep('service_fares', ServiceFares.applyRemote);
+  await _bootStep('shipment_addons', ShipmentAddOns.applyRemote);
+  await _bootStep('booking_rules', BookingRules.applyRemote);
+  await _bootStep('ride_zones', RideZoneSettings.applyRemote);
+  await _bootStep('market_zones', MarketZones.applyRemote);
 
   // Notifications are best-effort: a missing Firebase config must never block
   // startup.
