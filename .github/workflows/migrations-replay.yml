@@ -19,6 +19,8 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - 'supabase/replay_order.txt'
+      - 'supabase/schema_fingerprint.expected.txt'
+      - 'supabase/schema_fingerprint.baseline.txt'
       - 'scripts/replay_migrations.sh'
       - 'scripts/schema_fingerprint.sql'
       - '.github/workflows/migrations-replay.yml'
