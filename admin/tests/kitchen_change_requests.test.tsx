@@ -75,7 +75,9 @@ describe('تعديلات المطابخ', () => {
     useSupabaseMock(makeMock());
     renderPage(<KitchenChangeRequestsPage />);
 
-    expect(await screen.findByText('مطبخ الوعد')).toBeInTheDocument();
+    // findByText throws when the text is on the page twice, and it is: the card
+    // title and the struck-through current value of the name.
+    expect((await screen.findAllByText('مطبخ الوعد')).length).toBeGreaterThan(0);
     // The name is on the card and again as the struck-through current value.
     expect(screen.getAllByText('مطبخ الوعد').length).toBeGreaterThan(0);
     expect(screen.getByText('نور')).toBeInTheDocument();
