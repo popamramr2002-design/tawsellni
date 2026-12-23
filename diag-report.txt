@@ -1,1 +1,17 @@
-FAIL COUNT 0
+FAIL COUNT 1
+
+## [widget_tester.dart] tapping أكل بيتي from home draws the kitchen card at 390 wide
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: exactly one matching candidate
+   Actual: _KeyWidgetFinder:<Found 0 widgets with key [<'home-card-kitchens'>]: []>
+   Which: means none were found but one was expected
+   home no longer offers أكل بيتي
+   When the exception was thrown, this was the stack:
+   #4 main.<anonymous closure> (file:///home/runner/work/tawsellni/tawsellni/test/kitchens_tap_from_home_test.dart:87:5)
+   <asynchronous suspension>
+   #5 testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+   <asynchronous suspension>
+   #6 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
+   <asynchronous suspension>
+   <asynchronous suspension>
