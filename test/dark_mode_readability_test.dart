@@ -38,7 +38,7 @@ Color? _surfaceBehind(Element element) {
         painted = decoration.color;
       }
     } else if (widget is Material) {
-      painted = widget.color ?? widget.backgroundColor;
+      painted = widget.color;
     } else if (widget is Card) {
       painted = widget.color;
     } else if (widget is Scaffold) {
