@@ -1628,5 +1628,8 @@
   "kitchenChangeInvalidMinOrder": "The minimum order is not right",
   "kitchenChangeInvalidPrep": "The prep time is not right",
   "kitchenNameLabel": "Kitchen name",
-  "cookSettingsTitle": "Kitchen settings"
+  "cookSettingsTitle": "Kitchen settings",
+  "authSignInFailed": "Couldn't complete sign-in",
+  "commissionUnavailable": "Couldn't load the commission rate",
+  "incomeUnavailable": "Couldn't work out the monthly income"
 }

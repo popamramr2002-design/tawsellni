@@ -1637,5 +1637,8 @@
   "kitchenChangeInvalidMinOrder": "الحد الأدنى للطلب مش مظبوط",
   "kitchenChangeInvalidPrep": "وقت التحضير مش مظبوط",
   "kitchenNameLabel": "اسم المطبخ",
-  "cookSettingsTitle": "إعدادات المطبخ"
+  "cookSettingsTitle": "إعدادات المطبخ",
+  "authSignInFailed": "تعذّر إكمال تسجيل الدخول",
+  "commissionUnavailable": "تعذّر تحميل نسبة العمولة",
+  "incomeUnavailable": "تعذّر حساب الدخل الشهري"
 }
