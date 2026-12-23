@@ -85,14 +85,55 @@ class SupabaseRideRepository implements RideRepository {
   }
 
   @override
-  Stream<Ride?> watchRide(String rideId) => client
-      .from('requests')
-      .stream(primaryKey: <String>['id'])
-      .eq('id', rideId)
-      .asyncMap((List<Map<String, dynamic>> rows) async {
-        if (rows.isEmpty) return null;
-        return _toRide(rows.first);
-      });
+  Stream<Ride?> watchRide(String rideId) {
+    // A signed-out rider has no SELECT on `requests` (20270146 dropped the
+    // guest policy and revoked the grant), so realtime is not available to it.
+    // The tracking screen polls the security-definer read instead.
+    if (userId == null) return _watchGuestRide(rideId);
+    return client
+        .from('requests')
+        .stream(primaryKey: <String>['id'])
+        .eq('id', rideId)
+        .asyncMap((List<Map<String, dynamic>> rows) async {
+          if (rows.isEmpty) return null;
+          return _toRide(rows.first);
+        });
+  }
+
+  /// Guest tracking: `get_guest_request` returns the tracking columns only, so
+  /// the ride is polled rather than streamed. The loop ends when the ride
+  /// reaches a final status, which is also when the screen stops caring.
+  Stream<Ride?> _watchGuestRide(String rideId) async* {
+    while (true) {
+      Map<String, dynamic>? row = await _guestRequestRow(rideId);
+      for (int attempt = 0; row == null && attempt < 2; attempt++) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        row = await _guestRequestRow(rideId);
+      }
+      if (row == null) {
+        yield null;
+        return;
+      }
+      yield await _toRide(row);
+      if (!_isLive(row['status'])) return;
+      await Future<void>.delayed(const Duration(seconds: 5));
+    }
+  }
+
+  Future<Map<String, dynamic>?> _guestRequestRow(String rideId) async {
+    try {
+      final dynamic rows = await client.rpc(
+        'get_guest_request',
+        params: <String, dynamic>{'p_id': rideId},
+      );
+      if (rows is List && rows.isNotEmpty && rows.first is Map) {
+        return Map<String, dynamic>.from(rows.first as Map);
+      }
+    } catch (_) {
+      // Treated as "not there yet"; the caller retries before giving up.
+    }
+    return null;
+  }
 
   @override
   Stream<Ride?> watchCurrentRide() {
@@ -186,6 +227,19 @@ class SupabaseRideRepository implements RideRepository {
             'scheduled_at': draft.scheduledAt!.toUtc().toIso8601String(),
     };
     try {
+      if (userId == null) {
+        // Guests cannot read `requests`, so the insert cannot hand the row
+        // back: `create_guest_request` is the security-definer booking path
+        // the record keeps for the signed-out app (20270117, 20270146).
+        final dynamic created = await client.rpc(
+          'create_guest_request',
+          params: <String, dynamic>{'p_payload': payload},
+        );
+        if (created is! List || created.isEmpty || created.first is! Map) {
+          throw StateError('لم يتم إنشاء الرحلة');
+        }
+        return await _toRide(Map<String, dynamic>.from(created.first as Map));
+      }
       final Map<String, dynamic> row =
           await client.from('requests').insert(payload).select(_requestColumns).single();
       return await _toRide(Map<String, dynamic>.from(row));
