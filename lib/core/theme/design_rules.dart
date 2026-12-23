@@ -181,12 +181,20 @@ class DesignRules {
   /// heights themselves.
   static int get loadingMoreRows => 1;
 
-  /// The end-of-list line appears only when a page has arrived and nothing is
-  /// still loading. An «لا يوجد المزيد» under a skeleton is a lie, and it is the
-  /// mistake this pattern invites: the empty state and the end state are two
-  /// different things and a loading list is neither.
-  static bool showEndOfList({required bool isLoading, required int itemCount}) =>
-      !isLoading && itemCount > 0;
+  /// The end-of-list line appears only when a page has arrived, nothing is
+  /// still loading, and nothing failed.
+  ///
+  /// All three conditions are the same defect in different clothes: an
+  /// «لا يوجد المزيد» under a skeleton is a lie, and under an error it is a
+  /// worse one - it tells the reader the list is finished when the truth is that
+  /// the list never arrived. A loading list is neither empty nor finished, and a
+  /// failed one is not finished either.
+  static bool showEndOfList({
+    required bool isLoading,
+    required bool hasError,
+    required int itemCount,
+  }) =>
+      !isLoading && !hasError && itemCount > 0;
 
   // ---- the quiet action ----
 
