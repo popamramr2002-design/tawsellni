@@ -499,7 +499,7 @@ export default function OrdersPage() {
 
             <div className="flex flex-col gap-2 md:hidden">
               {filtered.map((row) => (
-                <article key={`${row.kind}-${row.id}`} className="rounded-md border border-line bg-surface2/60 p-3">
+                <article key={`${row.kind}-${row.id}`} className="list-card">
                   <div className="flex items-center justify-between">
                     <Badge tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Badge>
                     <span className="text-2xs text-muted">{dateTime(row.created_at)}</span>
