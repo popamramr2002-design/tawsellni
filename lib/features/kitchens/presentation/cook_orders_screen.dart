@@ -15,6 +15,7 @@ import '../domain/entities/kitchen_models.dart';
 import '../providers/cook_orders_channel.dart';
 import '../providers/kitchen_providers.dart';
 import 'widgets/cook_order_detail.dart';
+import 'widgets/stable_order_list.dart';
 import 'widgets/kitchen_widgets.dart';
 import 'widgets/refresh_scope.dart';
 
@@ -130,26 +131,19 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
         }
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(cookOrdersProvider(kitchen.id)),
-          child: ListView.separated(
-            key: const ValueKey<String>('cook-orders-list'),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.s16,
-              AppSpacing.s12,
-              AppSpacing.s16,
-              AppSpacing.s24,
+          // The rows she can see keep their place when the poll brings a new
+          // order: a list that re-orders itself under her finger opens the wrong
+          // order. See [StableOrderList].
+          child: StableOrderList(
+            kitchenId: kitchen.id,
+            orders: list,
+            itemBuilder: (BuildContext context, KitchenOrder order) => _CookOrderCard(
+              order: order,
+              busy: _busyOrderId == order.id,
+              onStatus: (String status) => _setStatus(kitchen, order, status),
+              onDispatch: () => _dispatch(kitchen, order),
+              onOpen: () => showCookOrderDetail(context, order),
             ),
-            itemCount: list.length,
-            separatorBuilder: (_, __) => AppSpacing.h12,
-            itemBuilder: (BuildContext context, int index) {
-              final KitchenOrder order = list[index];
-              return _CookOrderCard(
-                order: order,
-                busy: _busyOrderId == order.id,
-                onStatus: (String status) => _setStatus(kitchen, order, status),
-                onDispatch: () => _dispatch(kitchen, order),
-                onOpen: () => showCookOrderDetail(context, order),
-              );
-            },
           ),
         );
       },
