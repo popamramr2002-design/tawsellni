@@ -1,1 +1,3 @@
-FAIL COUNT 0
+FAIL COUNT 1
+
+## [i18n_hardcoded_guard_test.dart] no file gains new hard-coded Arabic strings
