@@ -11,6 +11,7 @@ import '../../../core/theme/design_rules.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/action_pill_row.dart';
+import '../../../core/widgets/money_breakdown.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/rating_stars.dart';
 import '../../../core/widgets/sign_in_required.dart';
@@ -419,6 +420,33 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
                 ),
                 AppSpacing.h16,
               ],
+            ],
+          ),
+          _Section(
+            title: 'كتلة المبلغ',
+            note: 'صفوف بفواصل تبان · عمود المبالغ بنفس العرض وعلامة الفاصلة تحت بعض · '
+                'وصف الإجمالي على درجة لون مختلفة وفوقه خط أتقل',
+            children: <Widget>[
+              MoneyBreakdown(
+                lines: const <MoneyLine>[
+                  MoneyLine('إجمالي الأكل', 150),
+                  MoneyLine('التوصيل', 15),
+                  MoneyLine('رسوم الخدمة', 3, note: 'ثابتة على كل طلب'),
+                ],
+                total: 168,
+                totalLabel: 'الإجمالي',
+                footnote: 'يُدفع كاش عند التسليم.',
+              ),
+              AppSpacing.h16,
+              MoneyBreakdown(
+                compact: true,
+                lines: const <MoneyLine>[
+                  MoneyLine('إجمالي الأكل', 1500),
+                  MoneyLine('التوصيل', 15),
+                ],
+                total: 1515,
+                totalLabel: 'الإجمالي',
+              ),
             ],
           ),
           _Section(
