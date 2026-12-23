@@ -1,13 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../format/field_validators.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
+/// The weight of the field's outline.
+///
+/// It is the 1.2 the `inputBorder` token is drawn at, and every state uses it:
+/// invalid and valid change the colour of the outline and nothing else. A border
+/// that thickens when a field is wrong moves every pixel beside it, which is the
+/// same defect as a form that jumps under the reader's hands.
+const double _fieldBorderWidth = 1.2;
+
 /// Labelled text field with inline Arabic validation, RTL-native and keyboard
 /// aware. `fieldKey` gives tests a stable handle independent of the label.
-class AppTextField extends StatelessWidget {
+class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
     this.controller,
@@ -34,6 +43,9 @@ class AppTextField extends StatelessWidget {
     this.helperText,
     this.maxLength,
     this.focusNode,
+    this.error,
+    this.showSuccessState = false,
+    this.reserveMessageSpace = false,
   });
 
   final TextEditingController? controller;
@@ -61,57 +73,119 @@ class AppTextField extends StatelessWidget {
   final int? maxLength;
   final FocusNode? focusNode;
 
+  /// A validation code, so the field can say what is wrong rather than that
+  /// something is. Screens pass this instead of writing prose.
+  final FieldError? error;
+
+  /// Green outline once the reader has entered something that passes. Off by
+  /// default: a form of green outlines on open is noise, and it makes the red
+  /// invisible when it matters.
+  final bool showSuccessState;
+
+  /// Keeps the line the message sits on, so a field that grows one does not push
+  /// everything below it while the reader types.
+  final bool reserveMessageSpace;
+
+  @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  /// The reader has done something to this field: typed in it, or tapped it.
+  ///
+  /// Deliberately not set by a value that arrived from the server. An edit form
+  /// opens with every field filled, and if arriving filled counted as touched
+  /// the reader would meet a wall of green on a form they have not touched yet,
+  /// which is noise, and noise is what hides the red when it matters.
+  bool _touched = false;
+
+  bool _hasText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final String seeded = widget.controller?.text ?? widget.initialValue ?? '';
+    _hasText = seeded.trim().isNotEmpty;
+  }
+
+  void _markTouched() {
+    if (!_touched) setState(() => _touched = true);
+  }
+
+  void _onChanged(String value) {
+    final bool has = value.trim().isNotEmpty;
+    if (!_touched || has != _hasText) {
+      setState(() {
+        _touched = true;
+        _hasText = has;
+      });
+    }
+    widget.onChanged?.call(value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final String identity = label ?? hint ?? 'field';
     // The label sits above the field, not on its border.
     //
     // `labelText` floats the label onto the top edge, and on every stacked form
     // in the app the border drew through the middle of the word: «اسم الطبق»
     // came out as half a line. Moving the label out is the fix by construction,
     // not a nudge to a floating position that the next theme will undo.
+    final String identity = widget.label ?? widget.hint ?? 'field';
+    final FieldError? failure = widget.error;
+    final bool success =
+        widget.showSuccessState && _touched && failure == null && _hasText;
+    final Color restingBorder = failure != null
+        ? AppColors.danger
+        : success
+            ? AppColors.accent
+            : AppColors.inputBorder;
+    final String? message =
+        failure == null ? null : FieldValidators.message(context, failure);
     return Semantics(
       textField: true,
-      label: label ?? hint,
-      enabled: enabled && !readOnly,
+      label: widget.label ?? widget.hint,
+      enabled: widget.enabled && !widget.readOnly,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (label != null && label!.trim().isNotEmpty) ...<Widget>[
-            // 13 at 600 in the title colour, not a 12 caption in secondary:
-            // a label that is the same size and almost the same colour as the
-            // hint inside the field does not name the field, it decorates it.
+          if (widget.label != null && widget.label!.trim().isNotEmpty) ...<Widget>[
             Text(
-              label!,
+              widget.label!,
               style: AppTextStyles.body13Strong(AppColors.textPrimary),
             ),
             AppSpacing.h6,
           ],
           TextFormField(
-            key: fieldKey ?? ValueKey<String>('app-text-field-$identity'),
-            controller: controller,
-            initialValue: initialValue,
-            validator: validator,
-            keyboardType: keyboardType,
-            textInputAction: textInputAction,
-            maxLines: obscureText ? 1 : maxLines,
-            minLines: minLines,
-            obscureText: obscureText,
-            readOnly: readOnly,
-            enabled: enabled,
-            onChanged: onChanged,
-            onFieldSubmitted: onSubmitted,
-            onTap: onTap,
-            inputFormatters: inputFormatters,
-            textDirection: textDirection,
-            autofocus: autofocus,
-            maxLength: maxLength,
-            focusNode: focusNode,
+            key: widget.fieldKey ?? ValueKey<String>('app-text-field-$identity'),
+            controller: widget.controller,
+            initialValue: widget.initialValue,
+            validator: widget.validator,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            maxLines: widget.obscureText ? 1 : widget.maxLines,
+            minLines: widget.minLines,
+            obscureText: widget.obscureText,
+            readOnly: widget.readOnly,
+            enabled: widget.enabled,
+            onChanged: _onChanged,
+            onFieldSubmitted: widget.onSubmitted,
+            onTap: () {
+              _markTouched();
+              widget.onTap?.call();
+            },
+            inputFormatters: widget.inputFormatters,
+            textDirection: widget.textDirection,
+            autofocus: widget.autofocus,
+            maxLength: widget.maxLength,
+            focusNode: widget.focusNode,
             style: AppTextStyles.body13(AppColors.textTitle),
             decoration: InputDecoration(
-              hintText: hint,
-              helperText: helperText,
+              hintText: widget.hint,
+              helperText:
+                  widget.helperText ?? (widget.reserveMessageSpace ? ' ' : null),
+              errorText: message,
               counterText: '',
               isDense: true,
               // A grey fill, not the card's own white: on a white sheet a
@@ -119,8 +193,10 @@ class AppTextField extends StatelessWidget {
               // is why the cook could not tell the dish fields were fields.
               filled: true,
               fillColor: AppColors.surfaceMuted,
-              prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
-              suffixIcon: suffix,
+              prefixIcon: widget.prefixIcon == null
+                  ? null
+                  : Icon(widget.prefixIcon, size: 20),
+              suffixIcon: widget.suffix,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s12,
                 vertical: AppSpacing.s16,
@@ -128,11 +204,17 @@ class AppTextField extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 52),
               enabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.inputBorder, width: 1.2),
+                borderSide: BorderSide(
+                  color: restingBorder,
+                  width: _fieldBorderWidth,
+                ),
               ),
               border: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.inputBorder, width: 1.2),
+                borderSide: BorderSide(
+                  color: restingBorder,
+                  width: _fieldBorderWidth,
+                ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
@@ -140,11 +222,18 @@ class AppTextField extends StatelessWidget {
               ),
               disabledBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.border),
+                borderSide: BorderSide(
+                  color: AppColors.inputBorder,
+                  width: _fieldBorderWidth,
+                ),
               ),
+              // The same weight as every other state: only the colour changes.
               errorBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,
-                borderSide: BorderSide(color: AppColors.danger),
+                borderSide: BorderSide(
+                  color: AppColors.danger,
+                  width: _fieldBorderWidth,
+                ),
               ),
               focusedErrorBorder: OutlineInputBorder(
                 borderRadius: AppRadius.mdAll,

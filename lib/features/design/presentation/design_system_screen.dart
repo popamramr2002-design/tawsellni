@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/build_stamp.dart';
+import '../../../core/format/field_validators.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_shadows.dart';
@@ -48,6 +49,10 @@ const List<KitchenDish> _specimenDishes = <KitchenDish>[
     available: false,
   ),
 ];
+
+/// The specimen's own field name, used by every phone state below so the
+/// gallery does not grow a new literal for each one.
+const String _phoneLabel = 'رقم الموبايل';
 
 /// Every component the app has, in every state it can be in, on one page.
 ///
@@ -295,7 +300,7 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
           ),
           _Section(
             title: 'الحقول',
-            note: 'فارغ · مملوء · خطأ حقيقي من validator · معطّل',
+            note: 'فارغ · مملوء · خطأ حقيقي من validator · خطأ من الحقل · صحيح بعد أول كتابة · معطّل',
             children: <Widget>[
               AppTextField(
                 label: 'الاسم',
@@ -304,7 +309,7 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
               ),
               AppSpacing.h12,
               AppTextField(
-                label: 'رقم الموبايل',
+                label: _phoneLabel,
                 controller: _filled,
                 prefixIcon: Icons.phone_iphone_rounded,
                 helperText: '11 رقمًا تبدأ بـ 01',
@@ -317,6 +322,26 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
                   hint: 'مطلوب',
                   validator: (String? v) => (v == null || v.isEmpty) ? 'المدينة مطلوبة' : null,
                 ),
+              ),
+              AppSpacing.h12,
+              // The two states a reader can put a field into, and the sentence
+              // that names the rule it broke.
+              AppTextField(
+                label: _phoneLabel,
+                initialValue: '010ab',
+                keyboardType: TextInputType.phone,
+                error: FieldValidators.phone('010ab'),
+                reserveMessageSpace: true,
+                showSuccessState: true,
+              ),
+              AppSpacing.h12,
+              AppTextField(
+                label: _phoneLabel,
+                initialValue: '01012345678',
+                keyboardType: TextInputType.phone,
+                error: FieldValidators.phone('01012345678'),
+                reserveMessageSpace: true,
+                showSuccessState: true,
               ),
               AppSpacing.h12,
               const AppTextField(
