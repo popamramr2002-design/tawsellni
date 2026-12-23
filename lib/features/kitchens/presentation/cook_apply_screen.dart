@@ -410,7 +410,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     hint: context.l10n.t('cookLocationSearchHint'),
                     fieldKey: const ValueKey<String>('cook-location-search'),
                     textInputAction: TextInputAction.search,
-                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    prefixIcon: Icons.search_rounded,
                     onChanged: _onSearchChanged,
                   ),
                   if (_searching) ...<Widget>[
