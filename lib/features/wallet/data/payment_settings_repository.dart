@@ -181,6 +181,16 @@ class PaymentSettingsRepository {
         .toSet();
   }
 
+  /// True when the error is "that column (or table) is not there", which is a
+  /// database that has not run the migration, not a failure.
+  static bool _missingColumn(Object error) {
+    final String text = error.toString();
+    return text.contains('42703') ||
+        text.contains('42P01') ||
+        text.contains('PGRST204') ||
+        text.contains('does not exist');
+  }
+
   /// `null` means "the columns are not there", so the caller falls back.
   Future<Set<String>?> _readColumns() async {
     try {
@@ -195,8 +205,12 @@ class PaymentSettingsRepository {
             .maybeSingle(),
       );
       return parseColumnsRow(row);
-    } catch (_) {
-      return null;
+    } catch (error, stack) {
+      // "That column is not there" is a migration state the caller falls back
+      // from. Anything else is a failure, and answering `null` made "we could
+      // not read" indistinguishable from "the row is missing".
+      if (_missingColumn(error)) return null;
+      throw AppException.from(error, stack: stack, operation: 'قراءة طرق الدفع');
     }
   }
 
@@ -207,8 +221,9 @@ class PaymentSettingsRepository {
         await _client!.from('app_settings').select('value').eq('key', 'payments').maybeSingle(),
       );
       return parseJsonRow(row);
-    } catch (_) {
-      return null;
+    } catch (error, stack) {
+      if (_missingColumn(error)) return null;
+      throw AppException.from(error, stack: stack, operation: 'قراءة طرق الدفع');
     }
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../observability/app_logger.dart';
 import 'phonebook_types.dart';
 
 /// Native (Android / iOS): the whole phonebook is read behind READ_CONTACTS.
@@ -11,15 +12,22 @@ bool phonebookListsAll() => true;
 Future<bool> requestPhonebookPermission() async {
   try {
     return await FlutterContacts.requestPermission(readonly: true);
-  } catch (_) {
-    return false;
+  } catch (error, stack) {
+    // The plugin answered with an error, not with a refusal. Answering `false`
+    // here is what made the picker tell the rider she refused contacts and send
+    // her to Settings for a permission she may already have granted.
+    AppLogger.instance.error('phonebook_permission_failed', error: error, stack: stack);
+    throw const PhonebookUnavailable();
   }
 }
 
 Future<bool> openPhonebookSettings() async {
   try {
     return await Geolocator.openAppSettings();
-  } catch (_) {
+  } catch (error, stack) {
+    // `false` means "there was no settings screen to open", which the picker
+    // handles by re-checking instead of waiting. Worth a line in the log.
+    AppLogger.instance.error('phonebook_settings_failed', error: error, stack: stack);
     return false;
   }
 }

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../observability/app_logger.dart';
+
 /// A place the rider reuses: «المنزل»، «العمل» or anything they add.
 class SavedPlace {
   const SavedPlace({
@@ -154,7 +156,12 @@ class SavedPlacesService {
           .map(SavedPlace.fromJson)
           .whereType<SavedPlace>()
           .toList(growable: false);
-    } catch (_) {
+    } catch (error, stack) {
+      // A local read that failed is not "she has no saved places": the places
+      // are still in storage and only the decode failed. The empty list stays
+      // because this read has no screen to speak on, but the cause is logged so
+      // a report can tell the two apart.
+      AppLogger.instance.error('saved_places_read_failed', error: error, stack: stack);
       return const <SavedPlace>[];
     }
   }

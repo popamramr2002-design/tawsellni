@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/demo/demo_store.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../../core/services/image_compressor.dart' as compressor;
 import '../../../core/utils/json_utils.dart';
 import '../../auth/domain/entities/app_user.dart';
@@ -257,7 +258,11 @@ class DocumentsRepository {
     if (_demo || path.startsWith('demo/')) return null;
     try {
       return await _db.storage.from('documents').createSignedUrl(path, 3600);
-    } catch (_) {
+    } catch (error, stack) {
+      // `null` means "no link" to the caller, which renders the document as
+      // missing and asks her to upload it again. A signing failure is not a
+      // missing document, so it is logged with its cause.
+      AppLogger.instance.error('document_signed_url_failed', error: error, stack: stack);
       return null;
     }
   }

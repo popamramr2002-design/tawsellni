@@ -73,7 +73,11 @@ class NotificationService {
     try {
       if (Firebase.apps.isEmpty) return null;
       return await FirebaseMessaging.instance.getToken();
-    } catch (_) {
+    } catch (error, stack) {
+      // No token means push is off for this device, which the app survives; it
+      // is still worth a line, because "no push since yesterday" is otherwise
+      // undiagnosable.
+      AppLogger.instance.error('push_token_failed', error: error, stack: stack);
       return null;
     }
   }

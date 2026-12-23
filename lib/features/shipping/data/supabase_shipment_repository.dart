@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/logic/tier_detector.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../domain/entities/shipment_models.dart';
 import '../domain/ship_pricing.dart';
@@ -317,7 +318,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       );
       _carrierCache[id] = carrier;
       return carrier;
-    } catch (_) {
+    } catch (error, stack) {
+      AppLogger.instance.error('shipment_carrier_read_failed', error: error, stack: stack);
       return null;
     }
   }

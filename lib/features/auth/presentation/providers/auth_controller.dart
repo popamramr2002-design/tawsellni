@@ -4,6 +4,7 @@ import 'dart:async' show unawaited;
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/supabase_providers.dart';
+import '../../../../core/observability/app_logger.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../data/auth_repository.dart';
 import '../../data/guest_preference.dart';
@@ -25,7 +26,12 @@ class AuthController extends AsyncNotifier<AppUser?> {
       final AppUser? user = await ref.read(authRepositoryProvider).restoreSession();
       if (user != null) unawaited(_persistPushToken());
       return user;
-    } catch (_) {
+    } catch (error, stack) {
+      // A failed restore is not "signed out": the stored session may be fine and
+      // the network down. The signed-out state is still what the app shows,
+      // because the redirect that decides it lives in the router and is not this
+      // change's to make; the cause is logged so the two cases can be told apart.
+      AppLogger.instance.error('session_restore_failed', error: error, stack: stack);
       return null;
     }
   }

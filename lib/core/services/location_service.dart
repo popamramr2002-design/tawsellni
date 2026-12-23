@@ -31,32 +31,42 @@ class LocationService {
   }
 
   /// The permission alone, without ever showing the system prompt.
+  ///
+  /// Throws when the permission cannot be read at all. It used to answer
+  /// `false`, which every caller reads as "she refused", and that is a claim
+  /// about the person that the app has no basis for: it sends someone hunting
+  /// through their phone settings for a permission they already granted.
   Future<bool> isGranted() async {
     try {
       final LocationPermission permission = await Geolocator.checkPermission();
       return permission == LocationPermission.always ||
           permission == LocationPermission.whileInUse;
-    } catch (_) {
-      return false;
+    } catch (error, stack) {
+      throw AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع');
     }
   }
 
   /// The raw permission state, without ever showing the system prompt.
+  ///
+  /// Throws rather than answering `denied` when the read fails; see [isGranted].
   Future<LocationPermission> permission() async {
     try {
       return await Geolocator.checkPermission();
-    } catch (_) {
-      return LocationPermission.denied;
+    } catch (error, stack) {
+      throw AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع');
     }
   }
 
   /// Whether the phone's location switch (GPS) is on. A granted permission is
   /// useless while this is off, and it lives on a different settings screen.
+  ///
+  /// Throws rather than answering `false` when the read fails: "switch your GPS
+  /// on" is wrong advice for a switch that may already be on.
   Future<bool> isServiceEnabled() async {
     try {
       return await Geolocator.isLocationServiceEnabled();
-    } catch (_) {
-      return false;
+    } catch (error, stack) {
+      throw AppException.from(error, stack: stack, operation: 'قراءة مفتاح الموقع');
     }
   }
 

@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../errors/app_exception.dart';
 import '../lifecycle/resume_listener.dart';
 import '../l10n/ux_strings.dart';
+import '../observability/app_logger.dart';
 import '../services/phonebook_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -64,7 +66,27 @@ Future<PhonebookContact?> showPhonebookPicker(
     }
   }
 
-  bool granted = await _isGranted(service);
+  bool granted;
+  try {
+    granted = await _isGranted(service);
+  } on PhonebookUnavailable {
+    if (context.mounted) return _showManualEntry(context);
+    return null;
+  } catch (error, stack) {
+    // The permission could not be read, so "refused" would be a guess. The
+    // cause is logged by the mapper; the rider gets the honest phonebook error
+    // and the manual fields instead of a trip to Settings.
+    AppException.from(error, stack: stack, operation: 'طلب إذن جهات الاتصال');
+    if (context.mounted) {
+      await _showMessage(
+        context,
+        dialogKey: 'phonebook-error-dialog',
+        titleKey: 'phonebook_error_title',
+        messageKey: 'phonebook_error_message',
+      );
+    }
+    return null;
+  }
   if (!context.mounted) return null;
 
   if (!granted) {
@@ -232,8 +254,12 @@ Future<void> _showMessage(
 Future<bool> _isGranted(PhonebookService service) async {
   try {
     return await service.requestPermission();
-  } catch (_) {
-    return false;
+  } on PhonebookUnavailable {
+    rethrow;
+  } catch (error, stack) {
+    // A failed call is not a refusal. Reporting it as one sends the rider to
+    // Settings for a permission she already granted.
+    throw AppException.from(error, stack: stack, operation: 'طلب إذن جهات الاتصال');
   }
 }
 
@@ -259,7 +285,10 @@ Future<bool> _openSettingsAndWait(PhonebookService service) async {
       const Duration(minutes: 3),
       onTimeout: () => false,
     );
-  } catch (_) {
+  } catch (error, stack) {
+    // "We could not confirm the permission after Settings" is not a refusal; it
+    // only means no second dialog this session.
+    AppLogger.instance.error('phonebook_settings_wait_failed', error: error, stack: stack);
     return false;
   } finally {
     listener.detach();

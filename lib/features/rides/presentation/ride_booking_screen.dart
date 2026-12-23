@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/feature_flags.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/router/routes.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/location_permission_dialog.dart';
 import '../../../core/widgets/phonebook_picker.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/tier_badge.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../safety/data/safety_settings.dart';
@@ -135,6 +137,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     }
     final RideTier? tier = ref.watch(bookingModeTierProvider(_mode));
     final RideQuote? quote = ref.watch(bookingModeQuoteProvider(_mode));
+    final Object? pricingError = ref.watch(pricingRulesProvider).error;
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
     final List<RideVehicle> modeVehicles = ref.watch(bookingModeVehiclesProvider(_mode));
     // «خارج المدينة» appears only when its fleet exists, so a switch that
@@ -337,6 +340,16 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     if (quote != null) ...<Widget>[
                       AppSpacing.h16,
                       _PriceCard(quote: quote, vehicle: vehicle),
+                    ] else if (pricingError != null) ...<Widget>[
+                      AppSpacing.h16,
+                      // A fare is a number about money. When the panel's rules
+                      // did not load there is no price to show, and a built-in
+                      // one would be a promise the app cannot keep, so the card
+                      // names the failure and offers the retry.
+                      ErrorState(
+                        message: AppErrors.message(pricingError, context.l10n),
+                        onRetry: () => ref.invalidate(pricingRulesProvider),
+                      ),
                     ],
                   ],
                   if (_step == 2) ...<Widget>[
@@ -584,7 +597,15 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final RideBookingState draft = ref.read(rideBookingProvider);
     final RideQuote? quote = ref.read(bookingModeQuoteProvider(_mode));
     final RideVehicle? vehicle = ref.read(bookingModeVehicleProvider(_mode));
-    if (quote == null || vehicle == null || !draft.hasRoute) return;
+    if (quote == null || vehicle == null || !draft.hasRoute) {
+      // Without a quote the tap used to do nothing at all. When the reason is a
+      // pricing read that failed, the rider is told which failure it was.
+      final Object? pricingError = ref.read(pricingRulesProvider).error;
+      if (pricingError != null) {
+        showAppSnack(context, AppErrors.message(pricingError, context.l10n), error: true);
+      }
+      return;
+    }
 
     final bool isGuest = ref.read(guestModeProvider);
     final GuestInfo? guestInfo = ref.read(guestInfoProvider);
@@ -1187,6 +1208,9 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
     final RidePricingCalculator calculator = ref.watch(ridePricingCalculatorProvider);
     final double km = ref.watch(bookingDistanceProvider);
     final double surge = ref.watch(surgeRateProvider);
+    // A price per vehicle is still a fare. Until the panel's rules are in hand
+    // the chips show the vehicle and no number, instead of a default one.
+    final bool pricingReady = ref.watch(pricingRulesProvider).hasValue;
 
     return SizedBox(
       height: 130,
@@ -1198,7 +1222,7 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
         itemBuilder: (context, index) {
           final RideVehicle v = vehicles[index];
           final bool isSelected = selected?.key == v.key;
-          final double price = tier == null
+          final double price = tier == null || !pricingReady
               ? 0
               : calculator.quote(vehicle: v, distanceKm: km, tier: tier, surgeRate: surge).total;
           return GestureDetector(
@@ -1228,11 +1252,13 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  SizedBox(height: AppSpacing.s4),
-                  Text(
-                    '${price.fmt(0)} ${context.l10n.t('egp')}',
-                    style: AppTextStyles.h4(isSelected ? AppColors.primary : AppColors.textSecondary).copyWith(fontWeight: FontWeight.w800),
-                  ),
+                  if (pricingReady) ...<Widget>[
+                    SizedBox(height: AppSpacing.s4),
+                    Text(
+                      '${price.fmt(0)} ${context.l10n.t('egp')}',
+                      style: AppTextStyles.h4(isSelected ? AppColors.primary : AppColors.textSecondary).copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ],
                 ],
               ),
             ),

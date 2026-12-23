@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/lifecycle/resume_listener.dart';
 import '../../../../core/logic/tier_detector.dart';
@@ -374,12 +375,18 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
           _error = 'لا نتائج لهذا البحث — حرّك الخريطة واضغط على المكان.';
         }
       });
-    } catch (_) {
+    } catch (error, stack) {
       if (!mounted) return;
+      final AppException failure =
+          AppException.from(error, stack: stack, operation: 'البحث عن عنوان');
       setState(() {
         _searching = false;
         _results = const <SearchResult>[];
-        _error = 'تعذّر البحث الآن — حرّك الخريطة واضغط على المكان.';
+        // Name the cause when there is one; keep the instruction when the
+        // failure is one we cannot classify.
+        _error = failure.code == 'unknown'
+            ? 'تعذّر البحث الآن — حرّك الخريطة واضغط على المكان.'
+            : AppErrors.message(failure, context.l10n);
       });
     }
   }
@@ -485,12 +492,15 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         _approximate = false;
         _search.text = label;
       });
-    } catch (_) {
+    } catch (error, stack) {
       if (!mounted) return;
+      final AppException failure =
+          AppException.from(error, stack: stack, operation: 'تحميل عنوان محفوظ');
       setState(() {
         _searching = false;
-        _error =
-            'تعذّر تحميل «${address.label}» الآن — حرّك الدبوس على الخريطة.';
+        _error = failure.code == 'unknown'
+            ? 'تعذّر تحميل «${address.label}» الآن — حرّك الدبوس على الخريطة.'
+            : AppErrors.message(failure, context.l10n);
       });
     }
   }
@@ -544,8 +554,19 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     try {
       allowed =
           recheck ? await service.isReady() : await service.hasPermission();
-    } catch (_) {
-      allowed = false;
+    } catch (error, stack) {
+      // The permission could not be read at all. Guessing "not allowed" and then
+      // explaining a refusal is how a rider ends up in Settings for a permission
+      // she already gave, so the cause is what she gets.
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _error = AppErrors.message(
+          AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع'),
+          context.l10n,
+        );
+      });
+      return;
     }
     if (!mounted) return;
 
@@ -574,11 +595,15 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
             GeoPoint(lat: position.lat, lng: position.lng, address: address);
         _pinnedAddress = address;
       });
-    } catch (_) {
+    } catch (error, stack) {
       if (!mounted) return;
+      final AppException failure =
+          AppException.from(error, stack: stack, operation: 'تحديد موقعك');
       setState(() {
         _locating = false;
-        _error = 'تعذّر تحديد موقعك الآن. ابحث عن المكان أو حرّك الخريطة.';
+        _error = failure.code == 'unknown'
+            ? 'تعذّر تحديد موقعك الآن. ابحث عن المكان أو حرّك الخريطة.'
+            : AppErrors.message(failure, context.l10n);
       });
     }
   }
@@ -590,8 +615,24 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   ///    next tap. Opening Settings here is what produced the request → Settings
   ///    → request loop.
   Future<void> _explainRefusal(LocationService service) async {
-    final bool serviceOn = await service.isServiceEnabled();
-    final LocationPermission permission = await service.permission();
+    final bool serviceOn;
+    final LocationPermission permission;
+    try {
+      serviceOn = await service.isServiceEnabled();
+      permission = await service.permission();
+    } catch (error, stack) {
+      // Neither "the GPS switch is off" nor "the permission is refused" can be
+      // claimed without these two answers, and both are wrong advice.
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _error = AppErrors.message(
+          AppException.from(error, stack: stack, operation: 'قراءة حالة الموقع'),
+          context.l10n,
+        );
+      });
+      return;
+    }
     if (!mounted) return;
 
     if (!serviceOn) {
@@ -685,18 +726,22 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   Future<void> _resumeAfterSettings() async {
     final LocationService service = ref.read(locationServiceProvider);
     bool ready = false;
+    Object? readFailure;
+    StackTrace? readStack;
     try {
       ready = await service.isReady();
-    } catch (_) {
-      ready = false;
+    } catch (error, stack) {
+      readFailure = error;
+      readStack = stack;
     }
     if (!mounted) return;
-    if (!ready) {
+    if (!ready && readFailure == null) {
       // One silent re-check: the GPS switch may have been the only problem.
       try {
         ready = await service.hasPermission();
-      } catch (_) {
-        ready = false;
+      } catch (error, stack) {
+        readFailure = error;
+        readStack = stack;
       }
       if (!mounted) return;
     }
@@ -704,10 +749,16 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       await _locate(recheck: true);
       return;
     }
+    // "الموقع لم يتفعّل بعد" is only true when we actually read the state.
+    final Object? failure = readFailure;
     setState(() {
       _locating = false;
-      _error =
-          'لم يتم تفعيل الموقع بعد. اضغط «استخدام موقعي الحالي» للمحاولة مجددًا.';
+      _error = failure == null
+          ? 'لم يتم تفعيل الموقع بعد. اضغط «استخدام موقعي الحالي» للمحاولة مجددًا.'
+          : AppErrors.message(
+              AppException.from(failure, stack: readStack, operation: 'قراءة حالة الموقع'),
+              context.l10n,
+            );
     });
   }
 

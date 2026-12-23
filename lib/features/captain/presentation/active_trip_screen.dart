@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/di/app_providers.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/network/supabase_providers.dart';
@@ -66,7 +67,11 @@ final AutoDisposeFutureProviderFamily<GuestRider?, String> guestRiderProvider =
         (snapshot['hide_phone_number'] == true);
     if (name.isEmpty && phone.isEmpty) return null;
     return GuestRider(name: name, phone: phone, hidePhone: hidePhone);
-  } catch (_) {
+  } catch (error, stack) {
+    // The captain sees no guest name or number on a live trip when this is null.
+    // "The guest left no name" and "we could not read it" are different, so the
+    // cause is kept.
+    AppLogger.instance.error('guest_rider_read_failed', error: error, stack: stack);
     return null;
   }
 });

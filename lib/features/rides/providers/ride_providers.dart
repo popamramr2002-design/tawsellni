@@ -6,8 +6,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/environment.dart';
 import '../../../core/config/feature_flags.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/network/supabase_providers.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/location_service.dart';
@@ -155,7 +157,15 @@ final FutureProvider<AppSettings> appSettingsProvider =
     FutureProvider<AppSettings>((ref) async {
   try {
     return await ref.watch(appSettingsRepositoryProvider).load();
-  } catch (_) {
+  } catch (error, stack) {
+    // These are the panel's public settings, commissions and cancellation
+    // numbers among them, and they still fall back to the shipped defaults so no
+    // screen loses its layout. That is the same substitution this change removed
+    // from the fare, and it is not fixed here: the three readers
+    // (`captain_providers`, `route_preview_screen`, `captain_school_screen`) ask
+    // for `.valueOrNull ?? AppSettings.defaults` themselves, so they have to
+    // change together. What this line does is stop the failure being invisible.
+    AppLogger.instance.error('app_settings_fallback', error: error, stack: stack);
     return AppSettings.defaults;
   }
 });
@@ -170,16 +180,22 @@ final Provider<PricingRepository?> pricingRepositoryProvider =
   return PricingRepository(client: client);
 });
 
-/// Always resolves: a missing row, a failed read or demo mode all return
-/// [PricingRules.defaults], so the booking screen never loses its price card.
+/// The panel's rules, a failure, or the shipped defaults when there is no panel.
+///
+/// A missing row and demo mode keep [PricingRules.defaults]: that is a
+/// configuration state, not a failure. A failed read throws instead. A fare is a
+/// number about money, and a built-in number standing in for the panel's rules
+/// is a promise the app cannot keep, because the server charges from the real
+/// rules. The booking screen says the price could not be loaded and offers a
+/// retry; booking waits.
 final FutureProvider<PricingRules> pricingRulesProvider =
     FutureProvider<PricingRules>((ref) async {
   final PricingRepository? repository = ref.watch(pricingRepositoryProvider);
   if (repository == null) return PricingRules.defaults;
   try {
     return await repository.loadRules() ?? PricingRules.defaults;
-  } catch (_) {
-    return PricingRules.defaults;
+  } catch (error, stack) {
+    throw AppException.from(error, stack: stack, operation: 'قراءة قواعد التسعير');
   }
 });
 
@@ -457,6 +473,10 @@ final ProviderFamily<RideQuote?, RideMode> bookingModeQuoteProvider =
   final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(mode));
   final RideTier? tier = ref.watch(bookingModeTierProvider(mode));
   if (vehicle == null || tier == null) return null;
+  // No quote until the rules are actually in hand. The calculator below can
+  // always compute *a* number, and without this line that number is the built-in
+  // default: a fare the server will not honour.
+  if (!ref.watch(pricingRulesProvider).hasValue) return null;
   return ref.watch(pricingProvider).quote(
         vehicle: vehicle,
         distanceKm: ref.watch(bookingDistanceProvider),

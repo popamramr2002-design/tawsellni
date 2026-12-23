@@ -1,7 +1,10 @@
 import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
 
+import '../errors/app_exception.dart';
+import '../l10n/locale_controller.dart';
 import '../services/location_service.dart';
+import 'app_widgets.dart';
 
 /// Makes sure the app may read the device location, and sends the rider to the
 /// screen that can actually fix a refusal.
@@ -11,6 +14,25 @@ import '../services/location_service.dart';
 /// * permanently denied → offers the app's own settings page;
 /// * merely denied → returns `false`; the next tap shows the system prompt.
 Future<bool> ensureLocationAccess(
+  BuildContext context,
+  LocationService service,
+) async {
+  try {
+    return await _ensureLocationAccess(context, service);
+  } catch (error, stack) {
+    // The permission could not be read. Saying "refused" would send the rider to
+    // a settings screen for a permission they may already have granted, so the
+    // cause is what the rider gets.
+    final AppException failure =
+        AppException.from(error, stack: stack, operation: 'قراءة إذن الموقع');
+    if (context.mounted) {
+      showAppSnack(context, AppErrors.message(failure, context.l10n), error: true);
+    }
+    return false;
+  }
+}
+
+Future<bool> _ensureLocationAccess(
   BuildContext context,
   LocationService service,
 ) async {

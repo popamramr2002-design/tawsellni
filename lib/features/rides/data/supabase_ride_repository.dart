@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/cache/app_cache.dart';
 import '../../../core/logic/tier_detector.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../../core/resilience/idempotency_key.dart';
 import '../../safety/data/safety_settings.dart';
 import '../../safety/domain/sos_alert_policy.dart';
@@ -432,7 +433,10 @@ class SupabaseRideRepository implements RideRepository {
           trip is Map ? Map<String, dynamic>.from(trip) : null;
       _tripCache[rideId] = map;
       return map;
-    } catch (_) {
+    } catch (error, stack) {
+      // The trip card renders nothing when this is null. "We could not read it"
+      // and "there is no trip" look the same on screen, so the cause is logged.
+      AppLogger.instance.error('trip_row_read_failed', error: error, stack: stack);
       return null;
     }
   }
@@ -470,7 +474,8 @@ class SupabaseRideRepository implements RideRepository {
       );
       _captainCache[rideId] = captain;
       return captain;
-    } catch (_) {
+    } catch (error, stack) {
+      AppLogger.instance.error('ride_captain_read_failed', error: error, stack: stack);
       return null;
     }
   }
