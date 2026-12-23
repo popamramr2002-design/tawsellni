@@ -169,8 +169,7 @@ class KitchenPhotoTile extends StatelessWidget {
                             label!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.caption11(Colors.white)
-                                .copyWith(fontWeight: FontWeight.w600),
+                            style: AppTextStyles.caption11Strong(Colors.white),
                           ),
                         ),
                       ],

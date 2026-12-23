@@ -84,8 +84,7 @@ class AppTextField extends StatelessWidget {
             // hint inside the field does not name the field, it decorates it.
             Text(
               label!,
-              style: AppTextStyles.body13(AppColors.textPrimary)
-                  .copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.body13Strong(AppColors.textPrimary),
             ),
             AppSpacing.h6,
           ],

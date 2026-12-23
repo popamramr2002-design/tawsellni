@@ -109,8 +109,7 @@ class _StableOrderListState extends State<StableOrderList> {
                       Text(
                         '$waiting',
                         key: const ValueKey<String>('cook-orders-new-count'),
-                        style: AppTextStyles.caption11(AppColors.primaryDark)
-                            .copyWith(fontWeight: FontWeight.w700),
+                        style: AppTextStyles.caption11Bold(AppColors.primaryDark),
                       ),
                       AppSpacing.w4,
                       // The word comes from the existing «جديد» key: a new ARB
@@ -118,8 +117,7 @@ class _StableOrderListState extends State<StableOrderList> {
                       // strings, and this bar should not wait for it.
                       Text(
                         context.l10n.t('homeNew'),
-                        style: AppTextStyles.caption11(AppColors.primaryDark)
-                            .copyWith(fontWeight: FontWeight.w700),
+                        style: AppTextStyles.caption11Bold(AppColors.primaryDark),
                       ),
                     ],
                   ),

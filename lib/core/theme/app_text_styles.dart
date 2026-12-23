@@ -65,6 +65,10 @@ class AppTextStyles {
   static const FontWeight bodyWeight = FontWeight.w500;
   static const FontWeight noteWeight = FontWeight.w400;
 
+  /// Between body and title: a label that has to name something at body size
+  /// without turning into a heading.
+  static const FontWeight labelWeight = FontWeight.w600;
+
   static TextStyle _base({
     required double size,
     required FontWeight weight,
@@ -139,6 +143,33 @@ class AppTextStyles {
         size: sizeCaption,
         weight: noteWeight,
         height: 1.45,
+        color: color ?? AppColors.textSecondary,
+      );
+
+  /// 13 / 600 — a label that names the field under it.
+  ///
+  /// At 500 it was the same weight as the text inside the field and read as
+  /// decoration; at 700 it competed with the section heading above it.
+  static TextStyle body13Strong([Color? color]) => _base(
+        size: sizeBody,
+        weight: labelWeight,
+        height: 1.35,
+        color: color ?? AppColors.textTitle,
+      );
+
+  /// 12 / 600 — a caption that has to hold its own on a picture or a chip.
+  static TextStyle caption11Strong([Color? color]) => _base(
+        size: sizeCaption,
+        weight: labelWeight,
+        height: 1.3,
+        color: color ?? AppColors.textSecondary,
+      );
+
+  /// 12 / 700 — the count that leads a bar, where the number is the message.
+  static TextStyle caption11Bold([Color? color]) => _base(
+        size: sizeCaption,
+        weight: titleWeight,
+        height: 1.3,
         color: color ?? AppColors.textSecondary,
       );
 
