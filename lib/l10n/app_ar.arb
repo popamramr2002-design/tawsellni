@@ -1068,7 +1068,35 @@
   "kitchenListEmpty": "مفيش مطابخ متاحة دلوقتي.",
   "kitchenListEmptyHint": "بنضيف مطابخ جديدة كل أسبوع.",
   "kitchenListError": "تعذّر تحميل المطابخ.",
-  "kitchenOpenKitchen": "ابدئي من هنا",
+  "cookAddressFetching": "بنجيب العنوان…",
+  "@cookAddressFetching": {"description": "Shown under the address field while the pin's address is being looked up."},
+  "cookAddressLookupFailed": "مش قادرين نجيب عنوان المكان ده. العنوان بيتكتب بإيدك.",
+  "@cookAddressLookupFailed": {"description": "Shown under the address field when the reverse geocode fails or returns nothing."},
+  "cookFormMissing": "لسه ناقص: {fields}.",
+  "@cookFormMissing": {"description": "Under the disabled submit button: the fields still missing, in form order.", "placeholders": {"fields": {"type": "String"}}},
+  "cookFieldCooks": "الأكلات",
+  "@cookFieldCooks": {"description": "Short label for the dishes field, used inside a sentence."},
+  "kitchenOwnerPendingTitle": "طلبك تحت المراجعة",
+  "@kitchenOwnerPendingTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerPendingBody": "اتقدم في {date}. هنكلمك على واتساب أول ما نخلص.",
+  "@kitchenOwnerPendingBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerApproved": "مطبخك",
+  "@kitchenOwnerApproved": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenApprovedUnlinkedTitle": "مطبخك اتقبل",
+  "@kitchenApprovedUnlinkedTitle": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "kitchenApprovedUnlinkedBody": "كلمينا على واتساب عشان نربط المطبخ بحسابك، وبعدها تديري طلباتك من هنا.",
+  "@kitchenApprovedUnlinkedBody": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "kitchenOwnerRejectedTitle": "طلبك اترفض",
+  "@kitchenOwnerRejectedTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerRejectedBody": "{note}",
+  "@kitchenOwnerRejectedBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerResubmit": "عدّلي وابعتيه تاني",
+  "@kitchenOwnerResubmit": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerUnavailable": "مش قادرين نعرف حالة مطبخك دلوقتي.",
+  "@kitchenOwnerUnavailable": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerRetry": "إعادة المحاولة",
+  "@kitchenOwnerRetry": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOpenKitchen": "مطبخك على أكل بيتي",
   "kitchenInviteTitle": "مطبخك يستاهل يوصل",
   "@kitchenInviteTitle": {
     "description": "عنوان بطاقة الدعوة لأي حد عنده مطبخ، بتظهر تحت المطابخ في صفحة أكل بيتي."
@@ -1136,22 +1164,22 @@
   "kitchenOrderStatus_rejected": "المطبخ اعتذر",
   "kitchenOrderNotFound": "مش لاقيين الطلب.",
   "kitchenBackToKitchens": "رجوع للمطابخ",
-  "cookApplyTitle": "افتحي مطبخك",
-  "cookApplyIntro": "لو بتطبخي حلو، أكلك يقدر يوصل لناس بره عمارتك. انتي بتطبخي، واحنا بنوصّل.",
+  "cookApplyTitle": "مطبخك على أكل بيتي",
+  "cookApplyIntro": "الطبخ عندك، والتوصيل عندنا. أكلك يقدر يوصل لناس بره عمارتك.",
   "cookApplyPrivacy": "عنوانك مش هيظهر للعميل — المنطقة بس.",
   "cookNameLabel": "اسمك",
   "cookPhoneLabel": "رقم الواتساب",
   "cookAreaLabel": "المنطقة",
   "cookAreaHint": "مثال: فيصل — الطالبية",
-  "cookCooksLabel": "بتطبخي إيه؟",
-  "cookCooksHint": "اكتبي الأكلات اللي بتعمليها",
+  "cookCooksLabel": "إيه الأكلات اللي في المطبخ؟",
+  "cookCooksHint": "محشي، ملوخية، كشري…",
   "cookPhotosLabel": "صور من أكلك",
-  "cookAddPhoto": "ضيفي صورة",
+  "cookAddPhoto": "إضافة صورة",
   "cookPortraitLabel": "صورتك",
   "cookAddPortrait": "ضيفي صورتك",
   "cookPortraitHint": "صورتك هي اللي بتظهر مكان صورة الأكل في صفحة مطبخك. لو مش عايزة، سيبيها فاضية — صور الأكل كفاية.",
   "cookPhotoHint": "صورة واحدة تكفي للبداية",
-  "cookSubmit": "ابعتي الطلب",
+  "cookSubmit": "إرسال الطلب",
   "cookSubmitting": "بنبعت…",
   "cookSubmittedTitle": "وصلنا طلبك",
   "cookSubmittedBody": "هنكلمك على الواتساب في أقرب وقت.",
@@ -1440,7 +1468,7 @@
   "@cookLocationLabel": {
     "description": "The cook application address and pin."
   },
-  "cookLocationHint": "دوسي على الخريطة عند مكانك، أو استخدمي موقعك الحالي، أو ابحثي عن عنوانك",
+  "cookLocationHint": "الضغط على الخريطة بيحدد مكانك بالظبط.",
   "@cookLocationHint": {
     "description": "The cook application address and pin."
   },
@@ -1456,10 +1484,7 @@
   "@cookLocationFailed": {
     "description": "The cook application address and pin."
   },
-  "cookLocationChosen": "تم تحديد المكان: {lat} , {lng}",
-  "@cookLocationChosen": {
-    "description": "The cook application address and pin."
-  },
+  "cookLocationChosen": "تم تحديد المكان على الخريطة",
   "kitchenError_missing_location": "حدّدي مكان المطبخ على الخريطة.",
   "@kitchenError_missing_location": {
     "description": "The cook application address and pin."
@@ -1476,7 +1501,7 @@
   "@cookAddressPrivate": {
     "description": "The cook application address and pin."
   },
-  "cookFormIncomplete": "كمّلي العنوان والمكان على الخريطة عشان تقدري تبعتي الطلب.",
+  "cookFormIncomplete": "العنوان والمكان على الخريطة مطلوبين قبل إرسال الطلب.",
   "@cookFormIncomplete": {
     "description": "Shown under a disabled submit button on the cook form."
   },

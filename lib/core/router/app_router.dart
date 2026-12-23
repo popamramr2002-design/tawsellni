@@ -29,6 +29,7 @@ import '../../features/docs/presentation/onboarding_flow_screen.dart';
 import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/kitchens/presentation/cook_menu_screen.dart';
+import '../../features/kitchens/providers/kitchen_providers.dart';
 import '../../features/kitchens/presentation/cook_orders_screen.dart';
 import '../../features/kitchens/presentation/kitchens_home_screen.dart';
 import '../../features/guide/presentation/guide_screen.dart';
@@ -158,8 +159,17 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // A cook lives on her own screens. Anywhere else sends her back, and
       // nobody else may open them — the same shape as the admin guard below,
       // but in both directions, because the rider home is not her home.
-      final String? cookRedirect =
-          cookRouteRedirect(isCook: user.isCook, location: location);
+      // Read the owner answer only where it matters, and only when the entry
+      // has already fetched it: the guard cannot await an RPC, and an unknown
+      // answer must leave the guard exactly as strict as it was.
+      final bool onCookRoute = location == AppRoutes.cook ||
+          location.startsWith('${AppRoutes.cook}/');
+      final String? cookRedirect = cookRouteRedirect(
+        isCook: user.isCook,
+        location: location,
+        isKitchenOwner: onCookRoute &&
+            (ref.read(kitchenOwnerSnapshotProvider)?.hasKitchen ?? false),
+      );
       if (cookRedirect != null) {
         _refuse(context, 'routeNotAllowed');
         return cookRedirect;

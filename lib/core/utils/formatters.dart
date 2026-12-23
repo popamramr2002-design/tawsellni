@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../config/app_config.dart';
 import '../format/numbers.dart';
+import '../l10n/locale_controller.dart';
 
 /// Money, in the numeral system the admin published.
 ///
@@ -24,24 +25,62 @@ class Money {
 class Dates {
   const Dates._();
 
-  // Dates carry digits, so their locale comes from the same place the numbers
-  // do — otherwise a Latin-digit app prints Arabic-Indic dates.
-  static DateFormat get _time => DateFormat('h:mm a', Numbers.locale);
-  static DateFormat get _day => DateFormat('EEEE d MMMM', Numbers.locale);
-  static DateFormat get _dayShort => DateFormat('d MMM', Numbers.locale);
-  static DateFormat get _full => DateFormat('d MMM yyyy - h:mm a', Numbers.locale);
+  // Two decisions, from two owners, in one place: the language decides the
+  // words (month names, weekday names), [Numbers] decides the digits.
+  //
+  // The digits are mapped explicitly rather than requested through the locale.
+  // `ar_EG-u-nu-latn` looks like the clean way to say "Arabic words, Latin
+  // digits", and it does work — sometimes. `intl` ships no numbering-system
+  // data, so that tag resolves by fallback to whichever Arabic locale happened
+  // to be loaded first: it printed 21 in one test file and ٢١ in another, from
+  // the same code. A formatter that changes its answer with load order is worse
+  // than either answer, so the words come from a locale that exists and the
+  // digits are converted here, once, deterministically.
+  static String get _wordsLocale =>
+      LocalePreference.current.languageCode == 'en' ? 'en_US' : 'ar';
 
-  static String time(DateTime value) => _time.format(value.toLocal());
+  static String _localized(String pattern, DateTime value) =>
+      _inDigits(DateFormat(pattern, _wordsLocale).format(value.toLocal()));
 
-  static String day(DateTime value) => _day.format(value.toLocal());
+  static String _inDigits(String text) {
+    if (Numbers.system == NumeralSystem.arabic) {
+      return text.replaceAllMapped(
+        RegExp('[0-9]'),
+        (Match m) => String.fromCharCode(m.group(0)!.codeUnitAt(0) - 0x30 + 0x0660),
+      );
+    }
+    return text.replaceAllMapped(
+      RegExp('[\u0660-\u0669]'),
+      (Match m) => String.fromCharCode(m.group(0)!.codeUnitAt(0) - 0x0660 + 0x30),
+    );
+  }
 
-  static String dayShort(DateTime value) => _dayShort.format(value.toLocal());
+  /// «3:30 م» / «3:30 PM», in the published digits.
+  static String time(DateTime value) => _localized('h:mm a', value);
 
-  static String full(DateTime value) => _full.format(value.toLocal());
+  /// «الاثنين 21 ديسمبر»
+  static String day(DateTime value) => _localized('EEEE d MMMM', value);
+
+  /// «21 ديسمبر»
+  static String dayShort(DateTime value) => _localized('d MMM', value);
+
+  /// «21 ديسمبر 2026 - 3:30 م»
+  static String full(DateTime value) => _localized('d MMM yyyy، h:mm a', value);
+
+  /// «21 ديسمبر 2026»
+  static String dayYear(DateTime value) => _localized('d MMMM yyyy', value);
+
+  /// «ديسمبر 2026»
+  static String monthYear(DateTime value) => _localized('MMMM yyyy', value);
+
+  /// «الاثنين 21 ديسمبر 2026»
+  static String dayFull(DateTime value) => _localized('EEEE d MMMM yyyy', value);
 
   /// Short scheduled label used by the home sheet and offer cards.
+  /// «4 ديسمبر 2026، 11:40 ص» — a comma, not the locale's «في», which reads
+  /// like prose and is three characters wider than a table column wants.
   static String dayTime(DateTime value) =>
-      '${_day.format(value.toLocal())} ${_time.format(value.toLocal())}';
+      '${_localized('EEEE d MMMM', value)}، ${_localized('h:mm a', value)}';
 
   static String relative(DateTime value) {
     final Duration diff = DateTime.now().difference(value);

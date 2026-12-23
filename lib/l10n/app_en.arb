@@ -1068,7 +1068,35 @@
   "kitchenListEmpty": "No kitchens are open right now.",
   "kitchenListEmptyHint": "New kitchens are added every week.",
   "kitchenListError": "Could not load the kitchens.",
-  "kitchenOpenKitchen": "Start here",
+  "cookAddressFetching": "Looking up the address…",
+  "@cookAddressFetching": {"description": "Shown under the address field while the pin's address is being looked up."},
+  "cookAddressLookupFailed": "We could not find an address for that spot. Type it yourself.",
+  "@cookAddressLookupFailed": {"description": "Shown under the address field when the reverse geocode fails or returns nothing."},
+  "cookFormMissing": "Still missing: {fields}.",
+  "@cookFormMissing": {"description": "Under the disabled submit button: the fields still missing, in form order.", "placeholders": {"fields": {"type": "String"}}},
+  "cookFieldCooks": "Dishes",
+  "@cookFieldCooks": {"description": "Short label for the dishes field, used inside a sentence."},
+  "kitchenOwnerPendingTitle": "Your application is under review",
+  "@kitchenOwnerPendingTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerPendingBody": "Submitted on {date}. We will call you on WhatsApp when we are done.",
+  "@kitchenOwnerPendingBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerApproved": "Your kitchen",
+  "@kitchenOwnerApproved": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenApprovedUnlinkedTitle": "Your kitchen was approved",
+  "@kitchenApprovedUnlinkedTitle": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "kitchenApprovedUnlinkedBody": "Message us on WhatsApp so we can link the kitchen to your account. After that you can run your orders from here.",
+  "@kitchenApprovedUnlinkedBody": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "kitchenOwnerRejectedTitle": "Your application was rejected",
+  "@kitchenOwnerRejectedTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerRejectedBody": "{note}",
+  "@kitchenOwnerRejectedBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerResubmit": "Fix it and send it again",
+  "@kitchenOwnerResubmit": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerUnavailable": "We could not read your kitchen's status.",
+  "@kitchenOwnerUnavailable": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOwnerRetry": "Try again",
+  "@kitchenOwnerRetry": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "kitchenOpenKitchen": "Open your kitchen",
   "kitchenInviteTitle": "Your kitchen deserves to be found",
   "kitchenInviteBody": "The homes around you are looking for home cooking. Your dishes, your price, and we carry it to the customer's door.",
   "kitchenStoryTitle": "Her story",
@@ -1127,15 +1155,15 @@
   "kitchenOrderStatus_rejected": "Declined by the kitchen",
   "kitchenOrderNotFound": "We cannot find that order.",
   "kitchenBackToKitchens": "Back to the kitchens",
-  "cookApplyTitle": "Open your kitchen",
-  "cookApplyIntro": "If you cook well, your food can reach people beyond your building. You cook, we deliver.",
+  "cookApplyTitle": "Your kitchen, home cooking",
+  "cookApplyIntro": "You cook, we deliver. Your food can reach people beyond your building.",
   "cookApplyPrivacy": "Your address is never shown to the customer — the area only.",
   "cookNameLabel": "Your name",
   "cookPhoneLabel": "WhatsApp number",
   "cookAreaLabel": "Area",
   "cookAreaHint": "e.g. Faisal — El Talbia",
-  "cookCooksLabel": "What do you cook?",
-  "cookCooksHint": "The dishes you make",
+  "cookCooksLabel": "What is cooked here?",
+  "cookCooksHint": "Mahshi, molokhia, koshari…",
   "cookPhotosLabel": "Photos of your food",
   "cookAddPhoto": "Add a photo",
   "cookPortraitLabel": "Your photo",
@@ -1431,7 +1459,7 @@
   "@cookLocationLabel": {
     "description": "The cook application address and pin."
   },
-  "cookLocationHint": "Tap the map at your spot, use your current location, or search for your address",
+  "cookLocationHint": "Tap the map at your exact spot.",
   "@cookLocationHint": {
     "description": "The cook application address and pin."
   },
@@ -1447,10 +1475,7 @@
   "@cookLocationFailed": {
     "description": "The cook application address and pin."
   },
-  "cookLocationChosen": "Location set: {lat} , {lng}",
-  "@cookLocationChosen": {
-    "description": "The cook application address and pin."
-  },
+  "cookLocationChosen": "Pinned on the map",
   "kitchenError_missing_location": "Drop a pin for your kitchen on the map.",
   "@kitchenError_missing_location": {
     "description": "The cook application address and pin."
@@ -1467,7 +1492,7 @@
   "@cookAddressPrivate": {
     "description": "The cook application address and pin."
   },
-  "cookFormIncomplete": "Add your address and drop a pin before sending.",
+  "cookFormIncomplete": "The address and a pin on the map are required before sending.",
   "@cookFormIncomplete": {
     "description": "Shown under a disabled submit button on the cook form."
   },

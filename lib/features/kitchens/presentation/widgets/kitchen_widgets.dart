@@ -21,7 +21,7 @@ String kitchenMoney(double value) {
   // formatter takes a number, and grouping stays on so 1250 reads as 1,250.
   final num amount = value == value.roundToDouble()
       ? value.round()
-      : double.parse(value.toStringAsFixed(2));
+      : double.parse(value.toStringAsFixed(2)); // format-ok: rounds a price before storing it, printing goes through Numbers
   return Numbers.money(amount);
 }
 

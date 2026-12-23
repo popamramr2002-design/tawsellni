@@ -211,7 +211,7 @@ class _SchoolBookingScreenState extends ConsumerState<SchoolBookingScreen> {
         pickupAddress: pickup.address,
         pickupLat: pickup.lat,
         pickupLng: pickup.lng,
-        distanceKm: double.parse((quote?.distanceKm ?? 0).toStringAsFixed(1)),
+        distanceKm: double.parse((quote?.distanceKm ?? 0).toStringAsFixed(1)), // format-ok: rounds the stored distance, the screen prints it through Numbers
         vehicle: _vehicle,
         days: schoolWeekdays.where(_days.contains).toList(),
         morningTime: _formatTime(_morning),

@@ -1,3 +1,5 @@
+import '../../../../core/format/numbers.dart';
+
 /// A promo code as the client is allowed to see it.
 ///
 /// The real project decides everything about a code in `validate_promo`
@@ -48,7 +50,7 @@ class Coupon {
   String? rejection(double subtotal) {
     if (!active) return 'هذا الكود غير مفعّل';
     if (subtotal < minSubtotal) {
-      return 'الكود يعمل للطلبات من ${minSubtotal.toStringAsFixed(0)} ج.م';
+      return 'الكود يعمل للطلبات من ${Numbers.money(minSubtotal, compact: true)}';
     }
     return null;
   }

@@ -140,7 +140,7 @@ class PriceCard extends StatelessWidget {
             children: <Widget>[
               Flexible(
                 child: Text(
-                  amount.toStringAsFixed(amount % 1 == 0 ? 0 : 2),
+                  Numbers.number(amount, decimals: amount % 1 == 0 ? 0 : 2),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.display32(highlighted ? Colors.white : AppColors.textPrimary),

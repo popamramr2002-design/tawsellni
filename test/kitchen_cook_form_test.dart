@@ -48,6 +48,11 @@ void main() {
       findsOneWidget,
       reason: 'the dish field is not built — the test surface is too short',
     );
+    // The street and the pin came after this test was written; the tall surface
+    // above is what keeps them built. If the surface stops being tall enough,
+    // the assertion below fails rather than reading as a missing field.
+    expect(find.byKey(const ValueKey<String>('cook-street')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('cook-pin-map')), findsOneWidget);
     // The promise that makes the form safe to fill in.
     expect(find.byKey(const ValueKey<String>('cook-privacy-note')), findsOneWidget);
     // Her portrait is offered, and it is optional: the chip exists so the field

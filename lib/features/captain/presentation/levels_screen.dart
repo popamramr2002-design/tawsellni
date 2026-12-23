@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -49,7 +48,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
           final int index = sorted.indexWhere((CaptainLevel l) => l.id == current?.id);
           final CaptainLevel? next = index >= 0 && index < sorted.length - 1 ? sorted[index + 1] : null;
           final double discountPoints = current?.commissionDiscount ?? 0;
-          final String month = DateFormat('MMMM yyyy', Numbers.locale).format(DateTime.now());
+          final String month = Dates.monthYear(DateTime.now());
           final int daysLeft = calculator.daysUntilRenewal(DateTime.now());
           final int trips = profile?.tripsCount ?? 0;
           final int needed = next == null ? 0 : (next.minTrips - trips).clamp(0, next.minTrips);
@@ -121,12 +120,12 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                     Row(
                       children: <Widget>[
                         Text(
-                          DateFormat('EEEE d MMMM yyyy', Numbers.locale).format(DateTime.now()),
+                          Dates.dayFull(DateTime.now()),
                           style: theme.textTheme.titleSmall,
                         ),
                         const Spacer(),
                         StatusBadge(
-                          label: 'باقي $daysLeft يوم',
+                          label: 'باقي ${daysLeft.fmt()} يوم',
                           color: AppColors.warning,
                           icon: Icons.timer_outlined,
                         ),

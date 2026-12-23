@@ -262,6 +262,12 @@ class DemoKitchenRepository implements KitchenRepository {
     return 'demo-request';
   }
 
+  /// Demo starts with no kitchen; a preview can set it to show the other states.
+  static KitchenOwnerStatus ownerStatus = const KitchenOwnerStatus(state: KitchenOwnerState.none);
+
+  @override
+  Future<KitchenOwnerStatus> myKitchenStatus() async => ownerStatus;
+
   @override
   Future<List<KitchenDish>> cookMenu(String kitchenId) async => dishes(kitchenId);
 

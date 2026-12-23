@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -352,6 +353,33 @@ class SupabaseKitchenRepository implements KitchenRepository {
     final String status = Json.str(row['status']);
     if (status.isEmpty) throw const KitchenException('generic');
     return status;
+  }
+
+  @override
+  Future<KitchenOwnerStatus> myKitchenStatus() async {
+    final String? uid = userId;
+    if (uid == null || uid.isEmpty) return const KitchenOwnerStatus(state: KitchenOwnerState.none);
+    try {
+      final dynamic result = await client
+          .rpc('my_kitchen_status')
+          // A read that never answers is worse than one that fails: the entry
+          // would sit in limbo. Six seconds, then it is an error with a retry.
+          .timeout(const Duration(seconds: 6));
+      // The function returns exactly one row, always. No row is not «none» —
+      // it is a read that told us nothing, and «none» would put the start
+      // button back in front of a woman who has a kitchen.
+      if (result is List && result.isEmpty) {
+        throw const KitchenException('offline');
+      }
+      final Map<String, dynamic> row = result is List ? Json.map(result.first) : Json.map(result);
+      return KitchenOwnerStatus.fromMap(row);
+    } on TimeoutException {
+      throw const KitchenException('offline');
+    } catch (_) {
+      // Includes the function not existing yet: that is a failure to read her
+      // state, never a reason to show her the start button.
+      throw const KitchenException('offline');
+    }
   }
 
   @override

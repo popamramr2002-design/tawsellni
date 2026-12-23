@@ -101,7 +101,7 @@ class OrderDraft {
       total += GeoMath.roadKm(previous.lat, previous.lng, stop.lat, stop.lng);
       previous = stop;
     }
-    return double.parse(total.toStringAsFixed(2));
+    return double.parse(total.toStringAsFixed(2)); // format-ok: rounds the stored total, the screen prints it through Numbers
   }
 
   double get durationMin {

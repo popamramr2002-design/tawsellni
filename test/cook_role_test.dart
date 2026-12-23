@@ -130,6 +130,25 @@ void main() {
       expect(cookRouteRedirect(isCook: false, location: AppRoutes.cookMenu), AppRoutes.home);
     });
 
+    test('an approved owner may open her own panel', () {
+      // Approval does not make her a `cook` account; the operator links her
+      // later. Until then the storefront entry is her only door to her panel,
+      // and the storefront's kitchen page is the customer's view, not hers.
+      expect(
+        cookRouteRedirect(isCook: false, isKitchenOwner: true, location: AppRoutes.cook),
+        isNull,
+      );
+      expect(
+        cookRouteRedirect(isCook: false, isKitchenOwner: true, location: AppRoutes.cookMenu),
+        isNull,
+      );
+      // The owner flag opens the cook screens and nothing else.
+      expect(
+        cookRouteRedirect(isCook: false, isKitchenOwner: true, location: AppRoutes.kitchens),
+        isNull,
+      );
+    });
+
     test('and everyone else is left alone', () {
       expect(cookRouteRedirect(isCook: false, location: AppRoutes.kitchens), isNull);
       expect(cookRouteRedirect(isCook: false, location: AppRoutes.home), isNull);

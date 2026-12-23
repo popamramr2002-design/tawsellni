@@ -72,6 +72,11 @@ abstract class KitchenRepository {
   /// button calls — and returns the delivery request id.
   Future<String> dispatchOrder(String orderId);
 
+  /// Where this signed-in user stands with her own kitchen: none, under review,
+  /// approved, or rejected with the operator's note. One call, one answer — the
+  /// entry point on the storefront renders off this and nothing else.
+  Future<KitchenOwnerStatus> myKitchenStatus();
+
   /// Her menu, including the dishes a customer cannot see yet.
   Future<List<KitchenDish>> cookMenu(String kitchenId);
 

@@ -114,24 +114,38 @@ class LocationService {
     }
   }
 
-  Future<String> reverseGeocode(double lat, double lng) async {
+  Future<String> reverseGeocode(double lat, double lng) async =>
+      await reverseGeocodeOrNull(lat, lng) ?? 'موقع على الخريطة';
+
+  /// The address for a point, or null when there is none to be had.
+  ///
+  /// [reverseGeocode] answers «موقع على الخريطة» when the lookup fails, which is
+  /// fine for a chip on a ride screen and a lie on a form: an address field
+  /// filled with a sentence that is not an address looks like an answer. This
+  /// variant says nothing rather than something wrong, so the caller can tell
+  /// her and let her type it.
+  Future<String?> reverseGeocodeOrNull(double lat, double lng) async {
     try {
       final List<geo.Placemark> placemarks =
           await _geocoder.placemarkFromCoordinates(lat, lng);
-      if (placemarks.isEmpty) return 'موقع على الخريطة';
+      if (placemarks.isEmpty) return null;
       final geo.Placemark place = placemarks.first;
       final List<String?> parts = <String?>[
         place.street,
+        place.subLocality,
         place.locality ?? place.subAdministrativeArea,
         place.administrativeArea,
       ];
-      final String text = parts
-          .whereType<String>()
-          .where((String s) => s.isNotEmpty)
-          .join('، ');
-      return text.isEmpty ? 'موقع على الخريطة' : text;
+      // The same name twice in a row («الطالبية، الطالبية») reads as a mistake.
+      final List<String> kept = <String>[];
+      for (final String? part in parts) {
+        final String value = (part ?? '').trim();
+        if (value.isEmpty || kept.contains(value)) continue;
+        kept.add(value);
+      }
+      return kept.isEmpty ? null : kept.join('، ');
     } catch (_) {
-      return 'موقع على الخريطة';
+      return null;
     }
   }
 

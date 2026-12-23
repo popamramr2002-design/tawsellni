@@ -10,9 +10,9 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
-import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
+import 'widgets/kitchen_owner_entry.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// `/kitchens` — the home-food entry: every kitchen the operator published.
@@ -72,9 +72,12 @@ class KitchensHomeScreen extends ConsumerWidget {
                         title: context.l10n.t('kitchenListEmpty'),
                         message: context.l10n.t('kitchenListEmptyHint'),
                         icon: Icons.restaurant_menu_rounded,
-                        actionLabel: context.l10n.t('kitchenOpenKitchen'),
-                        onAction: () => context.pushCookApply(),
+                        // The empty state used to promise «افتحي مطبخك» to
+                        // everyone. The entry below it decides from her state.
+                        actionLabel: null,
                       ),
+                      AppSpacing.h8,
+                      const KitchenOwnerEntry(),
                     ],
                   );
                 }
@@ -91,31 +94,16 @@ class KitchensHomeScreen extends ConsumerWidget {
                     ],
                     AppSpacing.h8,
                     // The way in for the other side of the marketplace: a cook
-                    // who opens the app as a customer must still find this. It
-                    // is an invitation, not a grey button: the card says what
-                    // she gets and the button is the door.
-                    AppCard(
-                      key: const ValueKey<String>('kitchens-invite'),
+                    // who opens the app as a customer must still find this. The
+                    // invitation stays for the woman who has not started; the
+                    // button under it is whatever her state actually is —
+                    // start, under review, her kitchen, or the rejection and
+                    // how to fix it.
+                    const AppCard(
+                      key: ValueKey<String>('kitchens-invite'),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            context.l10n.t('kitchenInviteTitle'),
-                            style: AppTextStyles.h3(AppColors.textPrimary),
-                          ),
-                          AppSpacing.h4,
-                          Text(
-                            context.l10n.t('kitchenInviteBody'),
-                            style: AppTextStyles.body13(AppColors.textSecondary),
-                          ),
-                          AppSpacing.h12,
-                          FilledButton.icon(
-                            key: const ValueKey<String>('kitchens-open-kitchen'),
-                            onPressed: () => context.pushCookApply(),
-                            icon: const Icon(Icons.soup_kitchen_rounded, size: 18),
-                            label: Text(context.l10n.t('kitchenOpenKitchen')),
-                          ),
-                        ],
+                        children: <Widget>[KitchenOwnerEntry(compact: true)],
                       ),
                     ),
                     AppSpacing.h24,

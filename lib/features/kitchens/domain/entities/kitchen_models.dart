@@ -482,22 +482,33 @@ class KitchenApplicationDraft {
 
   bool get hasPin => lat != null && lng != null;
 
+  /// Everything that is missing or wrong, in the order the form asks for it.
+  ///
+  /// A list, not just the first: the sentence under a disabled button has to
+  /// name what is actually missing. Naming one thing while two others are also
+  /// empty sends her to fix the wrong field, and naming a field she has already
+  /// filled is worse than saying nothing.
+  List<String> get problems {
+    final List<String> out = <String>[];
+    if (fullName.trim().length < 2) out.add('missing_name');
+    if (phone.replaceAll(RegExp('[^0-9]'), '').length < 10) out.add('invalid_phone');
+    if (area.trim().length < 2) out.add('missing_area');
+    if (streetAddress.trim().length < 5) out.add('missing_address');
+    if ((lat == null) != (lng == null) || !hasPin) {
+      out.add('missing_location');
+    } else if (lat! < 22 || lat! > 32 || lng! < 24 || lng! > 37) {
+      out.add('invalid_location');
+    }
+    if (cooks.trim().length < 2) out.add('missing_cooks');
+    return out;
+  }
+
   /// The first thing that is missing or wrong, as an error code the screen
   /// turns into a sentence. `null` means the form is ready to send.
   ///
   /// Same codes the database returns, so a client-side refusal and a server-side
   /// one read the same to her.
-  String? get firstProblem {
-    if (fullName.trim().length < 2) return 'missing_name';
-    if (phone.replaceAll(RegExp('[^0-9]'), '').length < 10) return 'invalid_phone';
-    if (area.trim().length < 2) return 'missing_area';
-    if (streetAddress.trim().length < 5) return 'missing_address';
-    if ((lat == null) != (lng == null)) return 'missing_location';
-    if (!hasPin) return 'missing_location';
-    if (lat! < 22 || lat! > 32 || lng! < 24 || lng! > 37) return 'invalid_location';
-    if (cooks.trim().length < 2) return 'missing_cooks';
-    return null;
-  }
+  String? get firstProblem => problems.isEmpty ? null : problems.first;
 
   /// Which field a code belongs to, so the form can put the sentence next to the
   /// thing she has to fix instead of at the bottom.
@@ -589,4 +600,48 @@ class KitchenDishDraft {
         available: dish.available,
         sortOrder: dish.sortOrder,
       );
+}
+
+/// Where a signed-in customer stands with her own kitchen.
+///
+/// One answer, read once, from the same tables the storefront and the panel use —
+/// there is no second flag. `none` is the only state that shows «افتحي مطبخك»,
+/// because for everyone else that button is a lie about her own account.
+enum KitchenOwnerState { none, pending, approved, rejected }
+
+class KitchenOwnerStatus {
+  const KitchenOwnerStatus({
+    required this.state,
+    this.submittedAt,
+    this.note,
+    this.kitchenId,
+    this.kitchenName,
+  });
+
+  final KitchenOwnerState state;
+  final DateTime? submittedAt;
+
+  /// The operator's words on a rejection, shown to her as-is.
+  final String? note;
+  final String? kitchenId;
+  final String? kitchenName;
+
+  bool get hasKitchen => state == KitchenOwnerState.approved && (kitchenId ?? '').isNotEmpty;
+
+  factory KitchenOwnerStatus.fromMap(Map<String, dynamic> map) {
+    final String raw = Json.str(map['state'], 'none');
+    final KitchenOwnerState state = switch (raw) {
+      'pending' => KitchenOwnerState.pending,
+      'approved' => KitchenOwnerState.approved,
+      'rejected' => KitchenOwnerState.rejected,
+      _ => KitchenOwnerState.none,
+    };
+    return KitchenOwnerStatus(
+      state: state,
+      submittedAt: Json.dateOrNull(map['submitted_at']),
+      note: Json.strOrNull(map['note']),
+      kitchenId: Json.strOrNull(map['kitchen_id']),
+      kitchenName: Json.strOrNull(map['kitchen_name']),
+    );
+  }
 }

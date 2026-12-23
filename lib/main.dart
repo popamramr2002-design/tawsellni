@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -125,6 +126,11 @@ Future<void> main() async {
   // The numeral system the admin published: one reader for every number the
   // app prints, before the first screen is built.
   await Numbers.applyRemote();
+  // `intl`'s date symbols, before any screen asks for a month name. Without
+  // this the data arrives only when the localization delegate finishes loading,
+  // and a date that renders a frame earlier throws instead of printing.
+  await initializeDateFormatting('ar', null);
+  await initializeDateFormatting('en_US', null);
   await TierColorSettings.applyRemote();
   await ServiceArtSettings.applyRemote();
   await VehicleOptionsSettings.applyRemote();

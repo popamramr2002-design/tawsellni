@@ -361,7 +361,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
         widget.dish == null ? null : KitchenDishDraft.fromDish(widget.dish!);
     _name = TextEditingController(text: draft?.name ?? '');
     _price = TextEditingController(
-      text: draft == null ? '' : draft.price.toStringAsFixed(draft.price == draft.price.roundToDouble() ? 0 : 2),
+      text: draft == null ? '' : draft.price.toStringAsFixed(draft.price == draft.price.roundToDouble() ? 0 : 2), // format-ok: an editable price field, which has to stay parseable
     );
     _section = TextEditingController(text: draft?.section ?? '');
     _description = TextEditingController(text: draft?.description ?? '');

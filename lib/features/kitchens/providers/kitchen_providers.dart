@@ -8,6 +8,7 @@ import '../../../core/config/environment.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/network/bounded_read.dart';
 import '../../../core/network/supabase_providers.dart';
+import '../../../core/services/location_service.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../grocery/data/cart_storage.dart';
@@ -131,6 +132,31 @@ Stream<KitchenOrder?> _pollKitchenOrder(KitchenRepository repository, String id)
 /// The customer's kitchen orders, newest first.
 final FutureProvider<List<KitchenOrder>> kitchenOrdersProvider =
     FutureProvider<List<KitchenOrder>>((ref) => ref.watch(kitchenRepositoryProvider).orders());
+
+/// Where the signed-in user stands with her own kitchen. The storefront's entry
+/// point reads this and nothing else; it is deliberately not cached across
+/// sessions, so a kitchen approved five minutes ago is a kitchen.
+/// The geocoder the apply form asks for an address. Its own provider so a test
+/// can answer without a device: the form's job is to show what it is told, and
+/// that is what the test checks.
+final Provider<LocationService> kitchenLocationServiceProvider =
+    Provider<LocationService>((ref) => const LocationService());
+
+/// The last answer `my_kitchen_status()` gave, where the route guard can read
+/// it synchronously. The guard cannot await an RPC; `null` means "not read yet"
+/// and leaves the guard exactly as strict as it was before.
+final StateProvider<KitchenOwnerStatus?> kitchenOwnerSnapshotProvider =
+    StateProvider<KitchenOwnerStatus?>((ref) => null);
+
+final FutureProvider<KitchenOwnerStatus> kitchenOwnerStatusProvider =
+    FutureProvider<KitchenOwnerStatus>((ref) async {
+  final KitchenOwnerStatus status =
+      await ref.watch(kitchenRepositoryProvider).myKitchenStatus();
+  // One read, two readers: the entry draws it, the guard lets her through the
+  // door to her own panel with it.
+  ref.read(kitchenOwnerSnapshotProvider.notifier).state = status;
+  return status;
+});
 
 /// The kitchens the signed-in cook belongs to — her activation gate reads this.
 /// Empty is a real answer: the operator has not linked her yet.

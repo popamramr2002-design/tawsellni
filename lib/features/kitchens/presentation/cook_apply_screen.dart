@@ -31,8 +31,9 @@ import 'widgets/kitchen_widgets.dart';
 /// It is the one public screen in the app: the link can be sent on WhatsApp and
 /// opened without an account, because the woman this is for is not a rider and
 /// asking her to register first would lose her. It asks for five things and no
-/// more, it addresses her in the feminine, and it says the one thing she needs
-/// to hear before she types her area: her address is never shown.
+/// more, it addresses nobody in particular — the form is public, and the person
+/// filling it may be a man or a woman — and it says the one thing anyone needs
+/// to hear before typing an area: the address is never shown to a customer.
 class CookApplyScreen extends ConsumerStatefulWidget {
   const CookApplyScreen({super.key});
 
@@ -78,6 +79,13 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   String? _portraitUrl;
   bool _submitting = false;
 
+  /// A pin moved and the geocoder is being asked what is there.
+  bool _resolvingAddress = false;
+
+  /// The geocoder had nothing for the last pin. The field is empty and says so,
+  /// because a stale address next to a new pin is two places at once.
+  bool _addressLookupFailed = false;
+
   /// True when everything the server requires is present, including the pin.
   bool get _ready => _draft.firstProblem == null;
 
@@ -94,9 +102,73 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   bool _sent = false;
   String? _error;
 
+  /// Rebuilds the button and the «still missing» line as she types. Without it
+  /// the line keeps naming whatever was empty on the first frame.
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// Which field the error belongs to, so the sentence sits under the field she
   /// has to fix rather than at the bottom of the form.
   String? _errorField;
+
+  /// Every pin move rewrites «عنوان البيت».
+  ///
+  /// A pin and an address describing two different places is the worst state
+  /// this form can be in: the captain drives to the pin, the operator reads the
+  /// address, and neither is wrong on its own. So the field is emptied the
+  /// moment the pin moves — a stale address is worse than an empty one, because
+  /// it looks like an answer — then filled with what the geocoder says, or left
+  /// empty with a sentence when the geocoder has nothing.
+  Future<void> _pinMoved(GeoPoint point) async {
+    setState(() {
+      _pin = point;
+      _street.clear();
+      _addressLookupFailed = false;
+      _resolvingAddress = true;
+      if (_errorField == 'location') {
+        _error = null;
+        _errorField = null;
+      }
+    });
+    final String? address = await ref
+        .read(kitchenLocationServiceProvider)
+        .reverseGeocodeOrNull(point.lat, point.lng);
+    if (!mounted) return;
+    setState(() {
+      _resolvingAddress = false;
+      if (address == null || address.trim().isEmpty) {
+        _addressLookupFailed = true;
+      } else {
+        _street.text = address.trim();
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    for (final TextEditingController controller in <TextEditingController>[
+      _name,
+      _phone,
+      _area,
+      _street,
+      _cooks,
+    ]) {
+      controller.addListener(_onFieldChanged);
+    }
+  }
+
+  /// The label for one missing code, short enough to sit in a sentence.
+  String _missingLabel(BuildContext context, String code) => switch (code) {
+        'missing_name' => context.l10n.t('cookNameLabel'),
+        'invalid_phone' => context.l10n.t('cookPhoneLabel'),
+        'missing_area' => context.l10n.t('cookAreaLabel'),
+        'missing_address' => context.l10n.t('cookAddressLabel'),
+        'missing_location' || 'invalid_location' => context.l10n.t('cookLocationLabel'),
+        'missing_cooks' => context.l10n.t('cookFieldCooks'),
+        _ => '',
+      };
 
   @override
   void dispose() {
@@ -361,7 +433,6 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     fieldKey: const ValueKey<String>('cook-name'),
                     textInputAction: TextInputAction.next,
                   ),
-                  AppSpacing.h12,
                   AppTextField(
                     controller: _phone,
                     label: context.l10n.t('cookPhoneLabel'),
@@ -369,7 +440,6 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
                   ),
-                  AppSpacing.h12,
                   AppTextField(
                     controller: _area,
                     label: context.l10n.t('cookAreaLabel'),
@@ -377,7 +447,6 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     fieldKey: const ValueKey<String>('cook-area'),
                     textInputAction: TextInputAction.next,
                   ),
-                  AppSpacing.h12,
                   AppTextField(
                     controller: _street,
                     label: context.l10n.t('cookAddressLabel'),
@@ -385,6 +454,22 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     fieldKey: const ValueKey<String>('cook-street'),
                     textInputAction: TextInputAction.next,
                   ),
+                  if (_resolvingAddress) ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      context.l10n.t('cookAddressFetching'),
+                      key: const ValueKey<String>('cook-address-fetching'),
+                      style: AppTextStyles.caption11(AppColors.textSecondary),
+                    ),
+                  ],
+                  if (_addressLookupFailed) ...<Widget>[
+                    AppSpacing.h4,
+                    Text(
+                      context.l10n.t('cookAddressLookupFailed'),
+                      key: const ValueKey<String>('cook-address-lookup-failed'),
+                      style: AppTextStyles.caption11(AppColors.warning),
+                    ),
+                  ],
                   if (_errorField == 'address') ...<Widget>[
                     AppSpacing.h4,
                     Text(
@@ -486,22 +571,25 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                       pickup: _pin,
                       height: 200,
                       zoom: 14,
-                      onTap: (GeoPoint point) => setState(() {
-                        _pin = point;
-                        if (_errorField == 'location') _error = null;
-                      }),
+                      onTap: _pinMoved,
                     ),
                   ),
                   if (_pin != null) ...<Widget>[
                     AppSpacing.h4,
-                    Text(
-                      context.l10n.t('cookLocationChosen', <String, Object?>{
-                        'lat': _pin!.lat.toStringAsFixed(5),
-                        'lng': _pin!.lng.toStringAsFixed(5),
-                      }),
-                      key: const ValueKey<String>('cook-pin-chosen'),
-                      textDirection: TextDirection.ltr,
-                      style: AppTextStyles.caption11(AppColors.success),
+                    Row(
+                      children: <Widget>[
+                        Icon(Icons.check_circle_rounded, size: 16, color: AppColors.success),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            // No coordinates: they were a debug line in front of
+                            // a cook. The address she can check is above.
+                            context.l10n.t('cookLocationChosen'),
+                            key: const ValueKey<String>('cook-pin-chosen'),
+                            style: AppTextStyles.caption11(AppColors.success),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                   if (_errorField == 'location') ...<Widget>[
@@ -596,10 +684,18 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     loading: _submitting,
                     onPressed: _submitting || !_ready ? null : _submit,
                   ),
+                  // What is actually missing, in the order she fills it. A
+                  // disabled button with a wrong reason is the worst version of
+                  // this: she fixes what it names, taps, and nothing happens.
                   if (!_ready) ...<Widget>[
                     AppSpacing.h8,
                     Text(
-                      context.l10n.t('cookFormIncomplete'),
+                      context.l10n.t('cookFormMissing', <String, Object?>{
+                        'fields': _draft.problems
+                            .map((String code) => _missingLabel(context, code))
+                            .where((String label) => label.isNotEmpty)
+                            .join('، '),
+                      }),
                       key: const ValueKey<String>('cook-form-incomplete'),
                       style: AppTextStyles.caption11(AppColors.textSecondary),
                       textAlign: TextAlign.center,

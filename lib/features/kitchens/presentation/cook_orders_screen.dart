@@ -281,10 +281,21 @@ class _ActivationGate extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            // «حسابك لسه مش متفعّل» is the truth for an applicant still
+            // waiting. For a woman whose kitchen was approved but whose
+            // account the operator has not linked yet, it is the wrong
+            // sentence — her kitchen exists, so say that instead.
             EmptyState(
               key: const ValueKey<String>('cook-activation-gate'),
-              title: context.l10n.t('cookPendingTitle'),
-              message: context.l10n.t('cookPendingBody'),
+              title: context.l10n.t(ref.watch(kitchenOwnerStatusProvider).valueOrNull?.state ==
+                      KitchenOwnerState.approved
+                  ? 'kitchenApprovedUnlinkedTitle'
+                  : 'cookPendingTitle'),
+              message: context.l10n.t(
+                  ref.watch(kitchenOwnerStatusProvider).valueOrNull?.state ==
+                          KitchenOwnerState.approved
+                      ? 'kitchenApprovedUnlinkedBody'
+                      : 'cookPendingBody'),
               icon: Icons.hourglass_top_rounded,
             ),
             TextButton(

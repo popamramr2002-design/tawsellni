@@ -376,7 +376,7 @@ class _BidSheetState extends State<_BidSheet> {
                   divisions: 20,
                   label: Money.format(_price, withCurrency: false),
                   onChanged: (double value) =>
-                      _set(double.parse(value.toStringAsFixed(0))),
+                      _set(double.parse(value.toStringAsFixed(0))), // format-ok: rounding a slider value, not printing it
                 ),
               Wrap(
                 spacing: AppSpacing.xs,
@@ -395,7 +395,7 @@ class _BidSheetState extends State<_BidSheet> {
               AppButton(
                 label: 'إرسال العرض',
                 icon: Icons.send_rounded,
-                onPressed: () => Navigator.of(context).pop(double.parse(_price.toStringAsFixed(2))),
+                onPressed: () => Navigator.of(context).pop(double.parse(_price.toStringAsFixed(2))), // format-ok: rounding the returned value, not printing it
               ),
             ],
           ),
