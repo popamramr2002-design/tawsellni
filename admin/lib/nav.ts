@@ -138,6 +138,11 @@ export const NAV: NavGroup[] = [
         children: [
           { href: '/kitchens/orders', label: 'طلبات المطابخ', keywords: 'kitchen orders طلبات توصيل كابتن' },
           { href: '/kitchens/menu', label: 'أكل المطابخ', keywords: 'kitchen menu أكل أسعار' },
+          {
+            href: '/kitchens/requests',
+            label: 'تعديلات المطابخ',
+            keywords: 'kitchen change requests تعديلات مطابخ موافقة رفض',
+          },
         ],
       },
       {

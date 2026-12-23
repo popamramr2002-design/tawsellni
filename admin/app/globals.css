@@ -3525,3 +3525,64 @@ button.btn-danger-ghost:hover {
   border-radius: var(--r-md);
   box-shadow: var(--elev-1);
 }
+
+/* Her store edits: the fields the request touches, current beside proposed.
+   Stacked on a phone so nothing needs a sideways scroll, and the arrow turns
+   to point down when the row becomes a column. */
+.change-list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.change-row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 1.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  font-size: var(--fs-sm);
+}
+.change-row:first-child {
+  border-top: 0;
+}
+.change-label {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.change-from {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent);
+  overflow-wrap: anywhere;
+}
+.change-to {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.change-arrow {
+  color: var(--muted);
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .change-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .change-arrow {
+    transform: rotate(-90deg);
+    text-align: start;
+  }
+  .change-from,
+  .change-to {
+    min-height: 1.5rem;
+  }
+}
+.thumb {
+  border-radius: var(--r-sm);
+  object-fit: cover;
+  border: 1px solid var(--border);
+  margin-inline-end: 4px;
+}
