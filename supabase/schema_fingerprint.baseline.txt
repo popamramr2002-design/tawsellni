@@ -220,3 +220,41 @@ trigger | requests.trg_requests_notify_cancel  ## trigger exists on one side onl
 trigger | trips.trg_trips_notify_stage  ## trigger exists on one side only
 view | kitchen_cards  ## view definition differs
 view | shipments_v  ## view definition differs
+
+# Added 2026-12-23, after the expected fingerprint was regenerated from production (4,765 lines)
+# for the first time since 20270157, 20270158 and 20270159 were applied. These four gaps were
+# invisible while the expected file was stale. Each line says what closing it means, because a
+# gap with no next step is a note and a gap with one is work.
+
+## kitchen_ratings exists in production and nowhere in the record: it was created outside the migrations. Closing it means a migration that creates the table, its two policies, its three indexes and kitchen_rating(uuid) — or dropping the table in production if it was a draft.
+column | kitchen_ratings..id
+column | kitchen_ratings..kitchen_id
+column | kitchen_ratings..order_id
+column | kitchen_ratings..user_id
+column | kitchen_ratings..stars
+column | kitchen_ratings..comment
+column | kitchen_ratings..created_at
+constraint | kitchen_ratings.kitchen_ratings_pkey
+constraint | kitchen_ratings.kitchen_ratings_kitchen_id_fkey
+constraint | kitchen_ratings.kitchen_ratings_order_id_fkey
+constraint | kitchen_ratings.kitchen_ratings_user_id_fkey
+constraint | kitchen_ratings.kitchen_ratings_order_id_user_id_key
+constraint | kitchen_ratings.kitchen_ratings_stars_check
+index | kitchen_ratings.kitchen_ratings_pkey
+index | kitchen_ratings.kitchen_ratings_kitchen_idx
+index | kitchen_ratings.kitchen_ratings_order_id_user_id_key
+policy | kitchen_ratings.a customer rates her own delivered order
+policy | kitchen_ratings.a customer reads her own kitchen rating
+rls | kitchen_ratings
+function | kitchen_rating(p_kitchen_id uuid)
+grant | kitchen_ratings
+## kitchen_orders.customer_name is a column production has and the record does not, added outside the migrations. Closing it means a migration that adds it.
+column | kitchen_orders..customer_name
+## production is ahead of the record: the body in production differs from the one this replay builds. Closing it means deciding which is right — a migration that records production's body, or a redeploy of production from the record.
+function | cancel_guest_request(p_request_id uuid, p_reason text)
+function | create_guest_request(p_payload jsonb)
+function | get_guest_request(p_id uuid)
+function | my_kitchen_status()
+function | place_kitchen_order(p_kitchen_id uuid, p_items jsonb, p_address jsonb, p_payment_method text, p_delivery_slot text, p_coupon_code text, p_idempotency_key text, p_scheduled_at timestamp with time zone, p_notes text)
+## production grants MAINTAIN (PostgreSQL 17) and the replay's Postgres has no such privilege, so these lines cannot match until the replay runs on the same major version.
+grant | kitchen_change_requests
