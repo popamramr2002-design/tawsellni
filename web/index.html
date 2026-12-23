@@ -137,13 +137,17 @@
       }
 
       // Flutter fires this once the first frame is on screen. The canvas poll
-      // is a fallback for the case where the event is missed; if neither fires
-      // the splash stays, which reads as loading rather than as a blank page.
+      // is a fallback for the case where the event is missed.
+      //
+      // There is deliberately no time limit. An earlier version gave up after
+      // fifteen seconds and removed the splash anyway, which turned every slow
+      // boot into a blank cream page: the shell painted, the app had not, and
+      // the only thing on screen was the page background. A splash that waits
+      // too long is a slow app; a splash that leaves early is a broken one.
       window.addEventListener('flutter-first-frame', hideSplash);
-      var polls = 0;
       var timer = setInterval(function () {
-        polls += 1;
-        if (document.querySelector('flutter-view canvas') || polls > 60) {
+        var canvas = document.querySelector('flutter-view canvas');
+        if (canvas && canvas.width > 0 && canvas.height > 0) {
           clearInterval(timer);
           hideSplash();
         }
