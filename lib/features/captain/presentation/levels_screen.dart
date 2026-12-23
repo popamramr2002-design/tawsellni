@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
@@ -160,7 +161,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                       Text(
                         needed == 0
                             ? 'أكملت شرط الرحلات — باقي الالتزام بعدد الشكاوى.'
-                            : 'ناقصك $needed رحلة للوصول للمستوى التالي.',
+                            : context.l10n.plural('captainLevelRidesLeft', needed),
                         style: theme.textTheme.labelSmall,
                       ),
                     ] else

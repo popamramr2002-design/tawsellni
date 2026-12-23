@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -422,7 +423,7 @@ class _PromoStrip extends StatelessWidget {
           AppSpacing.w8,
           Expanded(
             child: Text(
-              '$count طلب متاح الآن في منطقتك — أول من يقبل يكسب المشوار',
+              context.l10n.plural('captainAvailableOrders', count),
               style: theme.textTheme.labelSmall,
             ),
           ),

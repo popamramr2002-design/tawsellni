@@ -277,7 +277,9 @@ class _CartButton extends ConsumerWidget {
     final int count = ref.watch(groceryCartProvider).itemCount;
     return Semantics(
       button: true,
-      label: count == 0 ? 'السلة فارغة' : 'السلة، $count منتج',
+      label: count == 0
+          ? 'السلة فارغة'
+          : context.l10n.plural('cartItemsCount', count),
       child: IconButton(
         key: const ValueKey<String>('grocery-cart-button'),
         onPressed: () => context.pushCart(),
