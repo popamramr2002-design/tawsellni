@@ -14,6 +14,10 @@
 # files after it still run, because a later failure is often a consequence worth
 # seeing.
 #
+# It reads supabase/migrations only. supabase/prepared/ holds migrations that
+# wait for a decision; folding them in would make the fingerprint mean
+# "production versus the record plus two things nobody agreed to".
+#
 # It never edits a migration. A file that was applied differently in production
 # than it is written is a fact about production, and rewriting the file would
 # hide the one thing this is meant to find.
