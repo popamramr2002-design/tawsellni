@@ -34,7 +34,12 @@ jobs:
 
     services:
       postgres:
-        image: postgis/postgis:15-3.3
+        # Production is PostgreSQL 17. On 15 the replay's grants differ by the
+        # MAINTAIN privilege, which 17 grants by default and 15 does not, so
+        # every table produced one permanent difference that had to be
+        # baselined. Pin the database to the version that serves customers.
+        # (PostGIS 3.3 has no 17 build; 3.5 is the pairing published for 17.)
+        image: postgis/postgis:17-3.5
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: replay
