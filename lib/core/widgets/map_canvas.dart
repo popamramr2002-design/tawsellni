@@ -271,7 +271,7 @@ class _MapCanvasState extends State<MapCanvas> {
                   // Attribution is a licence requirement, so it has to be
                   // readable: light label text on a white pill was 1.15:1.
                   style: theme.textTheme.labelSmall
-                      ?.copyWith(fontSize: 9, color: AppColors.muted),
+                      ?.copyWith(fontSize: 9, color: AppColors.textSecondary),
                 ),
               ),
             ),
