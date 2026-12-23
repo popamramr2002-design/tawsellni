@@ -5,14 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
+import '../role_navigation.dart';
 import '../../../core/format/numbers.dart';
 
 /// One row of the drawer. Every row carries `drawer-item-<id>` so tests and the
@@ -293,7 +297,16 @@ class ServiceDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
-    final user = ref.watch(currentUserProvider);
+    final AppUser? user = ref.watch(currentUserProvider);
+    // The role rule, from the one place that states it. The rider role is not
+    // in this list: this drawer *is* the customer's work, so a rider row here
+    // would be the drawer naming itself.
+    final RoleFacts facts = RoleFacts.watch(ref, user: user);
+    final List<RoleRow> roleRowsForUser = roleRows(
+      user: user,
+      facts: facts,
+      servedRole: UserRole.rider,
+    );
     final int unread = ref
             .watch(notificationsProvider)
             .valueOrNull
@@ -327,16 +340,6 @@ class ServiceDrawer extends ConsumerWidget {
                       active: currentService == entry.id,
                       onTap: () => _go(context, entry.location, currentService),
                     ),
-                  DrawerNavItem(
-                    id: 'delivery-agent',
-                    icon: Icons.delivery_dining_rounded,
-                    label: l10n.t('deliveryAgentTitle'),
-                    active: currentService == 'delivery-agent',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      unawaited(GoRouter.of(context).push<void>(AppRoutes.deliveryAgent));
-                    },
-                  ),
                   const Divider(height: 18),
                   DrawerSectionLabel(l10n.t('drawer_account')),
                   for (final DrawerEntry entry in account)
@@ -351,31 +354,33 @@ class ServiceDrawer extends ConsumerWidget {
                       badge: entry.id == 'notifications' ? unread : 0,
                       onTap: () => _go(context, entry.location, currentService),
                     ),
-                  // Unified activation gate for every role (status + upload).
-                  DrawerNavItem(
-                    id: 'role-activation',
-                    icon: Icons.verified_user_rounded,
-                    label: 'تفعيل الأدوار',
-                    active: false,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.push(AppRoutes.roleActivation);
-                    },
-                  ),
-                  // Switch to captain (for riders who want to become captains)
-                  if (user != null && !user.isCaptain)
-                    DrawerNavItem(
-                      id: 'switch-to-captain',
-                      icon: Icons.local_taxi_rounded,
-                      label: 'التبديل إلى كابتن',
-                      subtitle: 'رفع المستندات للتحقق',
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        context.push(AppRoutes.onboarding);
-                      },
-                    ),
                 ],
               ),
+            ),
+            // The role rows are pinned above the footer instead of scrolling
+            // with the list: a row at the bottom of a scrollable list is cut in
+            // half at rest, and the row this drawer owes the user — the way
+            // into a role he holds, or the invitation to one he does not — is
+            // not a row he should have to hunt for.
+            //
+            // The old «مندوب توصيل» row lived in the services group and opened
+            // the delivery-agent tab for everybody, and «التبديل إلى كابتن»
+            // appeared whenever the account was not currently a captain. Both
+            // are role rows now, so `roleRows` decides them: the work for a
+            // role he holds, an invitation for one he does not.
+            const Divider(height: 1),
+            // The heading only when there is a role row to head: a signed-out
+            // menu has none, and a label over a single activation row is noise.
+            if (roleRowsForUser.isNotEmpty) DrawerSectionLabel(l10n.t('drawerRoles')),
+            ..._roleRows(context, ref, l10n, roleRowsForUser),
+            DrawerNavItem(
+              id: 'role-activation',
+              icon: Icons.verified_user_rounded,
+              label: l10n.t('drawerRoleActivation'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push(AppRoutes.roleActivation);
+              },
             ),
             const Divider(height: 1),
             const LanguageDrawerItem(),
@@ -385,6 +390,46 @@ class ServiceDrawer extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// The role rows: work for a role he holds, an invitation for one he does not.
+  List<Widget> _roleRows(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+    List<RoleRow> rows,
+  ) {
+    return <Widget>[
+      for (final RoleRow row in rows)
+        DrawerNavItem(
+          id: row.id,
+          icon: row.icon,
+          label: l10n.t(row.labelKey),
+          active: currentService == row.id,
+          onTap: () => _openRole(context, ref, row),
+        ),
+    ];
+  }
+
+  /// Opens a role row. A row for a role he holds but is not acting in makes
+  /// that role active first: the destination is then his to open rather than a
+  /// screen the router has to turn him away from.
+  Future<void> _openRole(BuildContext context, WidgetRef ref, RoleRow row) async {
+    final NavigatorState navigator = Navigator.of(context);
+    final UserRole? activates = row.activates;
+    if (activates == null) {
+      navigator.pop();
+      if (context.mounted) unawaited(GoRouter.of(context).push<void>(row.location));
+      return;
+    }
+    try {
+      await ref.read(authControllerProvider.notifier).switchActiveRole(activates);
+    } catch (error) {
+      if (context.mounted) showAppSnack(context, AppErrors.message(error), error: true);
+      return;
+    }
+    navigator.pop();
+    if (context.mounted) unawaited(GoRouter.of(context).push<void>(row.location));
   }
 }
 

@@ -1632,5 +1632,17 @@
   "authSignInFailed": "Couldn't complete sign-in",
   "commissionUnavailable": "Couldn't load the commission rate",
   "incomeUnavailable": "Couldn't work out the monthly income",
-  "fieldError_outOfRange": "That number is outside the allowed range"
+  "fieldError_outOfRange": "That number is outside the allowed range",
+  "drawerRoles": "Roles",
+  "@drawerRoles": {
+    "description": "Side-menu section heading: every role you hold shows its work, every role you do not shows an invitation. The rule lives in lib/features/navigation/role_navigation.dart."
+  },
+  "drawerRoleActivation": "Activate roles",
+  "becomeCaptain": "Become a captain",
+  "becomeDeliveryAgent": "Become a delivery agent",
+  "becomeSchoolDriver": "Become a school driver",
+  "becomeCook": "Become a cook",
+  "@becomeCook": {
+    "description": "Invitation to open a kitchen. The kitchen copy elsewhere is feminine on purpose; this invitation is neutral so any reader can act on it."
+  }
 }

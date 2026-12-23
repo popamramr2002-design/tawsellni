@@ -11,6 +11,8 @@ import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/captain/domain/entities/captain_models.dart';
 import 'package:tawsellni/features/captain/domain/entities/captain_stats.dart';
 import 'package:tawsellni/features/captain/presentation/providers/captain_providers.dart';
+import 'package:tawsellni/features/kitchens/data/kitchen_repository.dart';
+import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 import 'package:tawsellni/features/rider_orders/data/orders_repository.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/offer_and_trip.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart';
@@ -50,6 +52,7 @@ ProviderContainer captainDrawerContainer({
   List<WalletTransaction> transactions = const <WalletTransaction>[],
   List<Shipment> availableShipments = const <Shipment>[],
   ShipmentRepository? shipmentRepository,
+  KitchenRepository? kitchenRepository,
   Map<CaptainPeriod, CaptainStats>? stats,
 }) {
   final ProviderContainer container = ProviderContainer(
@@ -70,6 +73,10 @@ ProviderContainer captainDrawerContainer({
       shipmentRepositoryProvider.overrideWithValue(
         shipmentRepository ?? DemoShipmentRepository(),
       ),
+      // The kitchen row reads the owner answer; a test that cares about it
+      // overrides the repository instead of leaning on demo state.
+      if (kitchenRepository != null)
+        kitchenRepositoryProvider.overrideWithValue(kitchenRepository),
       availableShipmentsProvider.overrideWith(
         (Ref ref) => Stream<List<Shipment>>.value(availableShipments),
       ),
@@ -174,6 +181,15 @@ Widget captainDrawerApp(Widget child, ProviderContainer container) {
       GoRoute(path: '/captain/settings', builder: (_, __) => const Scaffold(body: Text('marker-settings'))),
       GoRoute(path: '/captain/wallet', builder: (_, __) => const Scaffold(body: Text('marker-wallet'))),
       GoRoute(path: '/captain/withdraw', builder: (_, __) => const Scaffold(body: Text('marker-withdraw'))),
+      // The role rows: the work a held role opens, and the flow each invitation
+      // hands over to.
+      GoRoute(path: '/cook', builder: (_, __) => const Scaffold(body: Text('marker-cook'))),
+      GoRoute(path: '/role-activation', builder: (_, __) => const Scaffold(body: Text('marker-role-activation'))),
+      GoRoute(path: '/role', builder: (_, __) => const Scaffold(body: Text('marker-role'))),
+      GoRoute(path: '/onboarding', builder: (_, __) => const Scaffold(body: Text('marker-onboarding'))),
+      GoRoute(path: '/kitchens', builder: (_, __) => const Scaffold(body: Text('marker-kitchens'))),
+      GoRoute(path: '/kitchens/apply', builder: (_, __) => const Scaffold(body: Text('marker-cook-apply'))),
+      GoRoute(path: '/rider/home', builder: (_, __) => const Scaffold(body: Text('marker-rider-home'))),
     ],
   );
   return UncontrolledProviderScope(

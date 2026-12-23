@@ -1,0 +1,326 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/config/feature_flags.dart';
+import '../../core/router/routes.dart';
+import '../auth/domain/entities/app_user.dart';
+import '../captain/presentation/providers/captain_providers.dart';
+import '../kitchens/domain/entities/kitchen_models.dart';
+import '../kitchens/providers/kitchen_providers.dart';
+
+/// The rule both side menus follow, in one place.
+///
+/// The user asked for it in his own words: «القائمة الجانبية المفروض تظهر بناءا
+/// على ادوار المستخدم يعنى هناك المستخدم مش مندوب توصيل يبقى تبويب مندوب توصيل
+/// مش يظهرله ويظهر له تحت كن كابتن او مندوب».
+///
+/// Stated once, here:
+///
+///   1. **A role the user holds shows its work.** The row opens the screen that
+///      role works on. If the role is not the one they are acting in, the row
+///      makes it active first, so the destination is really theirs to open.
+///   2. **A role the user does not hold shows an invitation** — «كن كابتن»,
+///      «كن مندوب توصيل», «كن سائق مدرسة», «كن طبّاخ».
+///   3. **Exactly one of the two per role.** Never both, never neither. A
+///      drawer's own groups are the work of the role it belongs to, so that role
+///      is left out here: its work is already on screen above this list.
+///
+/// `CaptainDrawer` and `ServiceDrawer` both call [roleRows] and render what it
+/// returns; neither decides for itself whether a row is work or an invitation.
+enum RoleRowKind {
+  work,
+  invitation,
+
+  /// A kitchen she has applied for and does not have yet. It is not work — the
+  /// panel is not hers until the operator links the kitchen — and it is not an
+  /// invitation, because she has already applied. It is the way back to her own
+  /// application, which she must never lose.
+  application,
+}
+
+/// One row a side menu shows for a role: the work it opens, or the invitation
+/// to take it.
+@immutable
+class RoleRow {
+  const RoleRow({
+    required this.id,
+    required this.kind,
+    required this.role,
+    required this.icon,
+    required this.labelKey,
+    required this.location,
+    this.activates,
+  });
+
+  /// Stable row id: `switch-to-rider`, `school_trips`, `become-captain`, …
+  final String id;
+  final RoleRowKind kind;
+
+  /// The role this row is about. `UserRole.captain` also covers the school
+  /// service, which is a captain's service and not an account of its own.
+  final UserRole role;
+  final IconData icon;
+
+  /// ARB key, never a literal: the drawer is on every screen of the app.
+  final String labelKey;
+  final String location;
+
+  /// The role to make active before opening [location]; null when the
+  /// destination is open to the user as they stand.
+  final UserRole? activates;
+
+  bool get isWork => kind == RoleRowKind.work;
+}
+
+/// The facts the rule needs that are not on [AppUser].
+///
+/// A kitchen is a row in the database and the school service is a switch on a
+/// captain's profile, so neither is part of the account. Reading them here
+/// rather than in each drawer is what keeps the two drawers from disagreeing.
+@immutable
+class RoleFacts {
+  const RoleFacts({
+    this.kitchenState,
+    this.kitchenLinked = false,
+    this.schoolServiceOn = false,
+    this.schoolServiceExists = true,
+  });
+
+  /// Her kitchen's state, or null when the read has not happened or failed.
+  ///
+  /// Three states, not two, and the third one matters: `unknown` is not "no".
+  /// Turning a failed read into "no kitchen" is how a real owner is shown an
+  /// invitation to the kitchen she already has.
+  final KitchenOwnerState? kitchenState;
+
+  /// True only when the answer is `approved` *and* a kitchen is attached to it.
+  /// `hasKitchen` is what the route guard reads, so this is the only case in
+  /// which the panel's door actually opens for her.
+  final bool kitchenLinked;
+
+  /// The captain's school-transport switch (`captain_profiles`).
+  final bool schoolServiceOn;
+
+  /// Whether the app offers school transport at all. While it is off the app
+  /// does not invite anybody to drive a school line.
+  final bool schoolServiceExists;
+
+  /// Reads the facts from the providers, once, for both drawers.
+  factory RoleFacts.watch(WidgetRef ref, {required AppUser? user}) {
+    final bool captain = user?.hasRole(UserRole.captain) ?? false;
+    final AsyncValue<KitchenOwnerStatus> kitchen = ref.watch(kitchenOwnerStatusProvider);
+    final KitchenOwnerStatus? status = kitchen.valueOrNull;
+    return RoleFacts(
+      kitchenState: status?.state,
+      kitchenLinked: status?.hasKitchen ?? false,
+      // A captain's profile is only read for someone who holds the role: a
+      // rider opening the menu should not fire a captain query to learn that
+      // they are not a captain.
+      schoolServiceOn: captain
+          ? (ref.watch(captainProfileProvider).valueOrNull?.schoolServiceEnabled ?? false)
+          : false,
+      schoolServiceExists: FeatureFlags.schoolCaptainEnabled,
+    );
+  }
+}
+
+/// Every role row the drawer for [servedRole] must show, work first and
+/// invitations last, so the invitations sit together at the bottom of the menu
+/// the way the user described them.
+///
+/// A signed-out user holds nothing and there is nobody to invite, so the list
+/// is empty and the drawer looks exactly as it did.
+List<RoleRow> roleRows({
+  required AppUser? user,
+  required RoleFacts facts,
+  required UserRole servedRole,
+}) {
+  if (user == null) return const <RoleRow>[];
+  final List<RoleRow> work = <RoleRow>[];
+  final List<RoleRow> applications = <RoleRow>[];
+  final List<RoleRow> invitations = <RoleRow>[];
+
+  // rider — the base account. It has work (book a ride) and no invitation:
+  // there is no "become a rider", everybody already is one.
+  if (servedRole != UserRole.rider && user.hasRole(UserRole.rider)) {
+    work.add(
+      const RoleRow(
+        id: 'switch-to-rider',
+        kind: RoleRowKind.work,
+        role: UserRole.rider,
+        icon: Icons.person_rounded,
+        labelKey: 'switchToRider',
+        location: AppRoutes.riderShellHome,
+        activates: UserRole.rider,
+      ),
+    );
+  }
+
+  // captain — the two request boards the user named as a captain's work.
+  if (servedRole != UserRole.captain) {
+    if (user.hasRole(UserRole.captain)) {
+      work.addAll(const <RoleRow>[
+        RoleRow(
+          id: 'ride-requests',
+          kind: RoleRowKind.work,
+          role: UserRole.captain,
+          icon: Icons.local_taxi_rounded,
+          labelKey: 'captain_drawer_ride_requests',
+          location: AppRoutes.captainRideRequests,
+          activates: UserRole.captain,
+        ),
+        RoleRow(
+          id: 'ship-requests',
+          kind: RoleRowKind.work,
+          role: UserRole.captain,
+          icon: Icons.local_shipping_rounded,
+          labelKey: 'captain_drawer_ship_requests',
+          location: AppRoutes.captainShipRequests,
+          activates: UserRole.captain,
+        ),
+      ]);
+    } else {
+      invitations.add(
+        const RoleRow(
+          id: 'become-captain',
+          kind: RoleRowKind.invitation,
+          role: UserRole.captain,
+          icon: Icons.local_taxi_rounded,
+          labelKey: 'becomeCaptain',
+          // The captain's documents and vehicle: the flow that actually makes
+          // the role usable, not a dead end.
+          location: AppRoutes.onboarding,
+        ),
+      );
+    }
+  }
+
+  // delivery agent — a role of its own. Its work screen is the delivery-agent
+  // tab the app already opens for the role.
+  if (user.hasRole(UserRole.deliveryAgent)) {
+    work.add(
+      const RoleRow(
+        id: 'delivery-agent',
+        kind: RoleRowKind.work,
+        role: UserRole.deliveryAgent,
+        icon: Icons.delivery_dining_rounded,
+        labelKey: 'deliveryAgentTitle',
+        location: AppRoutes.deliveryAgent,
+      ),
+    );
+  } else {
+    invitations.add(
+      const RoleRow(
+        id: 'become-delivery-agent',
+        kind: RoleRowKind.invitation,
+        role: UserRole.deliveryAgent,
+        icon: Icons.delivery_dining_rounded,
+        labelKey: 'becomeDeliveryAgent',
+        // The account-type picker, which hands over to the activation gate for
+        // the documents the role needs.
+        location: AppRoutes.role,
+      ),
+    );
+  }
+
+  // school driver — a captain's service, not an account. Only a captain can
+  // hold it, so only a captain is shown it either way.
+  if (user.hasRole(UserRole.captain) && facts.schoolServiceExists) {
+    if (facts.schoolServiceOn) {
+      work.add(
+        RoleRow(
+          id: 'school_trips',
+          kind: RoleRowKind.work,
+          role: UserRole.captain,
+          icon: Icons.directions_bus_rounded,
+          labelKey: 'captain_drawer_school_trips',
+          location: AppRoutes.captainSchoolTrips,
+          activates: servedRole == UserRole.captain ? null : UserRole.captain,
+        ),
+      );
+    } else {
+      invitations.add(
+        const RoleRow(
+          id: 'become-school-driver',
+          kind: RoleRowKind.invitation,
+          role: UserRole.captain,
+          icon: Icons.directions_bus_rounded,
+          labelKey: 'becomeSchoolDriver',
+          // The school switch lives on the captain's profile, so that is where
+          // the invitation goes rather than to a screen that would be empty.
+          location: AppRoutes.captainProfile,
+        ),
+      );
+    }
+  }
+
+  // cook — a kitchen is a row in the database, so holding the role and owning
+  // the kitchen are both "she has one". Everything between "she has applied"
+  // and "she has one" gets a row back to her application: a woman waiting for
+  // approval must never be shown the invitation to apply again, and must never
+  // be left with no way back to what she sent.
+  final KitchenOwnerState? kitchen = facts.kitchenState;
+  final bool hasKitchen = user.hasRole(UserRole.cook) ||
+      (kitchen == KitchenOwnerState.approved && facts.kitchenLinked);
+  if (hasKitchen) {
+    work.add(
+      const RoleRow(
+        id: 'cook-panel',
+        kind: RoleRowKind.work,
+        role: UserRole.cook,
+        icon: Icons.soup_kitchen_rounded,
+        labelKey: 'cookPanelEntry',
+        location: AppRoutes.cook,
+      ),
+    );
+  } else if (kitchen == KitchenOwnerState.pending) {
+    applications.add(
+      const RoleRow(
+        id: 'cook-application-pending',
+        kind: RoleRowKind.application,
+        role: UserRole.cook,
+        icon: Icons.hourglass_top_rounded,
+        labelKey: 'kitchenOwnerPendingTitle',
+        location: AppRoutes.kitchens,
+      ),
+    );
+  } else if (kitchen == KitchenOwnerState.approved) {
+    // Approved, but the operator has not linked the kitchen to her yet, so the
+    // panel's door is still shut (`hasKitchen` is false). The storefront draws
+    // exactly this state, so that is where the row goes.
+    applications.add(
+      const RoleRow(
+        id: 'cook-application-approved',
+        kind: RoleRowKind.application,
+        role: UserRole.cook,
+        icon: Icons.hourglass_top_rounded,
+        labelKey: 'kitchenApprovedUnlinkedTitle',
+        location: AppRoutes.kitchens,
+      ),
+    );
+  } else if (kitchen == KitchenOwnerState.rejected) {
+    applications.add(
+      const RoleRow(
+        id: 'cook-application-rejected',
+        kind: RoleRowKind.application,
+        role: UserRole.cook,
+        icon: Icons.report_gmailerrorred_rounded,
+        labelKey: 'kitchenOwnerRejectedTitle',
+        location: AppRoutes.kitchens,
+      ),
+    );
+  } else if (kitchen == KitchenOwnerState.none) {
+    invitations.add(
+      const RoleRow(
+        id: 'become-cook',
+        kind: RoleRowKind.invitation,
+        role: UserRole.cook,
+        icon: Icons.soup_kitchen_rounded,
+        labelKey: 'becomeCook',
+        location: AppRoutes.kitchensApply,
+      ),
+    );
+  }
+
+  return <RoleRow>[...work, ...applications, ...invitations];
+}

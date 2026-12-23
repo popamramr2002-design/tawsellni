@@ -2,8 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/demo/demo_store.dart';
+import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/captain/domain/entities/captain_models.dart';
 import 'package:tawsellni/features/captain/presentation/captain_dashboard_screen.dart';
+import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
+import 'package:tawsellni/features/kitchens/data/kitchen_repository.dart';
+import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
+import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 import 'package:tawsellni/features/navigation/widgets/captain_drawer.dart';
 
 import 'support/captain_drawer_harness.dart';
@@ -23,8 +28,39 @@ Future<void> disposeCaptain(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// A signed-in account, because the drawer's role rows are about the roles the
+/// account holds: with nobody signed in there are no roles to show or invite.
+AppUser signIn({
+  UserRole role = UserRole.captain,
+  List<UserRole> roles = const <UserRole>[UserRole.rider, UserRole.captain],
+}) {
+  const AppUser base = AppUser(
+    id: 'captain-test',
+    phone: '201000000000',
+    name: 'عمرو',
+    roleSelected: true,
+  );
+  final AppUser user = base.copyWith(role: role, roles: roles);
+  DemoStore.instance.sessionUser = user;
+  return user;
+}
+
+/// A container whose kitchen answer is known, so a kitchen row does not depend
+/// on whatever the demo repository last answered in another test.
+ProviderContainer captainWithKitchen(KitchenOwnerStatus status) {
+  DemoKitchenRepository.ownerStatus = status;
+  return captainDrawerContainer();
+}
+
 void main() {
-  setUp(() => DemoStore.instance.setActive(false));
+  setUp(() {
+    DemoStore.instance.setActive(false);
+    DemoKitchenRepository.ownerStatus =
+        const KitchenOwnerStatus(state: KitchenOwnerState.none);
+    signIn();
+  });
+
+  tearDown(() => DemoStore.instance.sessionUser = null);
 
   testWidgets('opens from a captain screen app bar', (WidgetTester tester) async {
     final ProviderContainer container = captainDrawerContainer();
@@ -141,4 +177,238 @@ void main() {
     expect(find.byType(CaptainDrawer), findsNothing);
     await disposeCaptain(tester);
   });
+
+  // ---- The role rule (lib/features/navigation/role_navigation.dart) ----
+  //
+  // «القائمة الجانبية المفروض تظهر بناءا على ادوار المستخدم» — a role he holds is
+  // the work it opens, a role he does not hold is the invitation to take it, and
+  // no role is both.
+
+  testWidgets('a captain who owns a kitchen gets the kitchen panel, not an invitation',
+      (WidgetTester tester) async {
+    final ProviderContainer container = captainWithKitchen(
+      const KitchenOwnerStatus(
+        state: KitchenOwnerState.approved,
+        kitchenId: 'kitchen-umm-salma',
+        kitchenName: 'أم سلمة',
+      ),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    // His live complaint: a captain who owns a kitchen could not reach her panel
+    // from the drawer at all.
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')),
+      findsOneWidget,
+    );
+    expect(find.text(testL10n.t('cookPanelEntry')), findsOneWidget);
+    expect(find.text(testL10n.t('becomeCook')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')));
+    await tester.pumpAndSettle();
+    expect(find.text('marker-cook'), findsOneWidget);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('a captain with no kitchen is invited to open one',
+      (WidgetTester tester) async {
+    final ProviderContainer container = captainWithKitchen(
+      const KitchenOwnerStatus(state: KitchenOwnerState.none),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')));
+    await tester.pumpAndSettle();
+    expect(find.text('marker-cook-apply'), findsOneWidget);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('a cook waiting for approval keeps a way back to her application',
+      (WidgetTester tester) async {
+    // A pending application is not work (the panel is not hers yet) and not an
+    // invitation (she has already applied). The row says what is happening and
+    // opens the storefront, which draws her state.
+    final ProviderContainer container = captainWithKitchen(
+      const KitchenOwnerStatus(state: KitchenOwnerState.pending),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-pending')),
+      findsOneWidget,
+    );
+    expect(find.text(testL10n.t('kitchenOwnerPendingTitle')), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-pending')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('marker-kitchens'), findsOneWidget);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('an approved kitchen the operator has not linked yet is a state, not a panel',
+      (WidgetTester tester) async {
+    final ProviderContainer container = captainWithKitchen(
+      const KitchenOwnerStatus(state: KitchenOwnerState.approved),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-approved')),
+      findsOneWidget,
+    );
+    expect(find.text(testL10n.t('kitchenApprovedUnlinkedTitle')), findsOneWidget);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('a rejected application says so and opens the storefront',
+      (WidgetTester tester) async {
+    final ProviderContainer container = captainWithKitchen(
+      const KitchenOwnerStatus(state: KitchenOwnerState.rejected),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-cook-application-rejected')),
+      findsOneWidget,
+    );
+    expect(find.text(testL10n.t('kitchenOwnerRejectedTitle')), findsOneWidget);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('a kitchen read that has not answered is not a «no»',
+      (WidgetTester tester) async {
+    // `unknown` is a read that failed or has not happened. Turning it into
+    // "no kitchen" is how a real owner is invited to open the kitchen she has,
+    // so the drawer shows neither row until the answer is known.
+    final ProviderContainer container = captainDrawerContainer(
+      kitchenRepository: _BrokenKitchens(),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-cook-panel')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-cook')), findsNothing);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('a school driver sees the school line; anyone else is invited to become one',
+      (WidgetTester tester) async {
+    final ProviderContainer without = captainDrawerContainer(
+      captainProfile: const CaptainProfile(userId: 'captain-test', name: 'كابتن'),
+    );
+    await pumpCaptain(tester, without);
+    await openCaptainDrawer(tester, 'dashboard');
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-school_trips')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-become-school-driver')),
+      findsOneWidget,
+    );
+    expect(find.text(testL10n.t('becomeSchoolDriver')), findsOneWidget);
+    await disposeCaptain(tester);
+
+    final ProviderContainer withSchool = captainDrawerContainer(
+      captainProfile: const CaptainProfile(
+        userId: 'captain-test',
+        name: 'كابتن',
+        schoolServiceEnabled: true,
+      ),
+    );
+    await pumpCaptain(tester, withSchool);
+    await openCaptainDrawer(tester, 'dashboard');
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-school_trips')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-become-school-driver')),
+      findsNothing,
+    );
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('a role he holds is work and never also an invitation',
+      (WidgetTester tester) async {
+    // A captain holds the captain role: no «كن كابتن», and no captain work row
+    // either, because this drawer is already the captain's work.
+    final ProviderContainer container = captainDrawerContainer();
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+
+    expect(find.text(testL10n.t('becomeCaptain')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-become-captain')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-ride_requests')), findsOneWidget);
+
+    // The delivery-agent role is not held, so it is an invitation and not a
+    // work row: one row for the role, never both.
+    expect(find.byKey(const ValueKey<String>('captain-drawer-item-delivery-agent')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('captain-drawer-item-become-delivery-agent')),
+      findsOneWidget,
+    );
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('the role rows are whole above the footer at rest at 360x800',
+      (WidgetTester tester) async {
+    // The size he holds the phone at. The role rows were the last children of
+    // the scrolling list, so at rest the bottom one was cut in half by the
+    // footer — the row that leaves this drawer was the row he could not see.
+    // They are pinned above the footer now, and this is the assertion that says
+    // so: every role row ends at or above the language row.
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final ProviderContainer container = captainWithKitchen(
+      const KitchenOwnerStatus(
+        state: KitchenOwnerState.approved,
+        kitchenId: 'kitchen-umm-salma',
+        kitchenName: 'أم سلمة',
+      ),
+    );
+    await tester.pumpWidget(captainDrawerApp(const CaptainDashboardScreen(), container));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await openCaptainDrawer(tester, 'dashboard');
+
+    final double footerTop =
+        tester.getTopLeft(find.byKey(const ValueKey<String>('drawer-item-language'))).dy;
+    for (final String id in <String>[
+      'switch-to-rider',
+      'cook-panel',
+      'become-delivery-agent',
+      'become-school-driver',
+      'role-activation',
+    ]) {
+      final Finder row = find.byKey(ValueKey<String>('captain-drawer-item-$id'));
+      expect(row, findsOneWidget, reason: id);
+      expect(
+        tester.getBottomLeft(row).dy,
+        lessThanOrEqualTo(footerTop),
+        reason: '$id is cut by the footer at rest',
+      );
+    }
+    await disposeCaptain(tester);
+  });
+}
+
+/// A kitchen repository whose owner read fails, for the `unknown` state.
+class _BrokenKitchens extends DemoKitchenRepository {
+  @override
+  Future<KitchenOwnerStatus> myKitchenStatus() async =>
+      throw const KitchenException('offline');
 }

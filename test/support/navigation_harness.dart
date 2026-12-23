@@ -17,6 +17,7 @@ Widget navigationApp({
   required Widget home,
   String initial = '/home',
   GoRouter? router,
+  AppUser? user,
 }) {
   final GoRouter appRouter = router ??
       GoRouter(
@@ -70,13 +71,14 @@ Widget navigationApp({
       // A rider session, so the drawer header and the role-gated screens do not
       // initialise the auth backend just to answer who is signed in.
       currentUserProvider.overrideWithValue(
-        const AppUser(
-          id: 'rider-test',
-          phone: '201000000000',
-          role: UserRole.rider,
-          name: 'راكب',
-          roleSelected: true,
-        ),
+        user ??
+            const AppUser(
+              id: 'rider-test',
+              phone: '201000000000',
+              role: UserRole.rider,
+              name: 'راكب',
+              roleSelected: true,
+            ),
       ),
       // The drawer asks for the unread badge; no test needs the support backend.
       notificationsProvider.overrideWith((Ref ref) async => const <AppNotification>[]),

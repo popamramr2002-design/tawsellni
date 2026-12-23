@@ -894,4 +894,10 @@ const Map<String, String> kArabicStrings = <String, String>{
   'commissionUnavailable': 'تعذّر تحميل نسبة العمولة',
   'incomeUnavailable': 'تعذّر حساب الدخل الشهري',
   'fieldError_outOfRange': 'الرقم بره المدى المسموح',
+  'drawerRoles': 'الأدوار',
+  'drawerRoleActivation': 'تفعيل الأدوار',
+  'becomeCaptain': 'كن كابتن',
+  'becomeDeliveryAgent': 'كن مندوب توصيل',
+  'becomeSchoolDriver': 'كن سائق مدرسة',
+  'becomeCook': 'كن طبّاخ',
 };

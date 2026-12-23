@@ -1641,5 +1641,17 @@
   "authSignInFailed": "تعذّر إكمال تسجيل الدخول",
   "commissionUnavailable": "تعذّر تحميل نسبة العمولة",
   "incomeUnavailable": "تعذّر حساب الدخل الشهري",
-  "fieldError_outOfRange": "الرقم بره المدى المسموح"
+  "fieldError_outOfRange": "الرقم بره المدى المسموح",
+  "drawerRoles": "الأدوار",
+  "@drawerRoles": {
+    "description": "عنوان قسم في القائمة الجانبية: كل دور عندك يظهر كشغله، وكل دور مش عندك يظهر كدعوة. القاعدة في lib/features/navigation/role_navigation.dart."
+  },
+  "drawerRoleActivation": "تفعيل الأدوار",
+  "becomeCaptain": "كن كابتن",
+  "becomeDeliveryAgent": "كن مندوب توصيل",
+  "becomeSchoolDriver": "كن سائق مدرسة",
+  "becomeCook": "كن طبّاخ",
+  "@becomeCook": {
+    "description": "دعوة لفتح مطبخ. المؤنث في نصوص المطبخ عمدًا («افتحي مطبخك») لأن الجمهور المستهدف ستات بيطبخوا في البيت؛ دي دعوة محايدة تقدر تقرأها أي حد."
+  }
 }
