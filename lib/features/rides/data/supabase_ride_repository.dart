@@ -277,15 +277,19 @@ class SupabaseRideRepository implements RideRepository {
   @override
   Future<void> cancelRide(String rideId, {String? reason}) async {
     if (userId == null) {
-      // Guest ride: the rider has no session, so use the security-definer RPC
-      // (granted to anon) which accepts a null rider.
-      try {
-        await client.rpc('cancel_request', params: <String, dynamic>{
+      // Guest ride: `cancel_request` is not granted to anon (20270117), so the
+      // guest-only door does the work and says whether it happened (20270147).
+      // A failure is reported, never swallowed: the screen has to tell the
+      // rider that the ride is still live.
+      final dynamic cancelled = await client.rpc(
+        'cancel_guest_request',
+        params: <String, dynamic>{
           'p_request_id': rideId,
           'p_reason': reason ?? '',
-        });
-      } catch (_) {
-        // Best-effort; the captain/admin side can still close the trip.
+        },
+      );
+      if (cancelled != true) {
+        throw StateError('cancel_guest_request returned false');
       }
       return;
     }

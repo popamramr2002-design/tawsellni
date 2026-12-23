@@ -347,7 +347,20 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
           );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.t('rideCancelled'))),
+        SnackBar(
+          key: const ValueKey<String>('tracking-cancel-done'),
+          content: Text(context.l10n.t('rideCancelled')),
+        ),
+      );
+    } catch (_) {
+      // A cancel that did not happen has to say so: the ride is still live and
+      // the rider would otherwise be waiting for a captain who is still coming.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('tracking-cancel-failed'),
+          content: Text(context.l10n.t('rideCancelFailed')),
+        ),
       );
     } finally {
       if (mounted) setState(() => _busy = false);

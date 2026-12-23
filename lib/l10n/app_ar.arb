@@ -151,6 +151,7 @@
   "rideCancelYes": "نعم، ألغِ",
   "rideCancelledByRider": "ألغى العميل",
   "rideCancelled": "تم إلغاء الرحلة",
+  "rideCancelFailed": "تعذّر إلغاء الرحلة. لسه شغّالة، جرّب تاني.",
   "rideCaptainData": "بيانات الكابتن {name}",
   "rideCaptainExperience": "خبرة {years} سنوات",
   "rideCall": "اتصال",

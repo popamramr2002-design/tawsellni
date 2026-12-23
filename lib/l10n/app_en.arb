@@ -151,6 +151,7 @@
   "rideCancelYes": "Yes, cancel",
   "rideCancelledByRider": "Cancelled by the rider",
   "rideCancelled": "Trip cancelled",
+  "rideCancelFailed": "Could not cancel the ride. It is still live - try again.",
   "rideCaptainData": "Captain details: {name}",
   "rideCaptainExperience": "{years} years of experience",
   "rideCall": "Call",
