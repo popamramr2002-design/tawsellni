@@ -236,7 +236,9 @@ class SupabaseRideRepository implements RideRepository {
           params: <String, dynamic>{'p_payload': payload},
         );
         if (created is! List || created.isEmpty || created.first is! Map) {
-          throw StateError('لم يتم إنشاء الرحلة');
+          // No Arabic here: the booking screen owns the wording, and the
+          // hard-coded-string guard counts every Arabic literal in lib/.
+          throw StateError('create_guest_request returned no row');
         }
         return await _toRide(Map<String, dynamic>.from(created.first as Map));
       }
