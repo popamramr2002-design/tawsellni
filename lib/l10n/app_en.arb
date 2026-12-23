@@ -61,7 +61,7 @@
   "authLoginTitle": "Sign in with your mobile number — we'll send a code by WhatsApp or SMS.",
   "authInvalidPhone": "Enter a valid Egyptian mobile number (11 digits starting with 01)",
   "authDigitCounter": "{counter} digits",
-  "authPrivacyNote": "Your data is protected. The code is valid for 5 minutes — never share it.",
+  "authPrivacyNote": "Your data is protected. The code is valid for {n} minutes — never share it.",
   "authChangeProject": "Change Supabase project",
   "authConnectProject": "Connect a Supabase project",
   "authChannelIntro": "The code arrives in seconds. Pick whichever channel is easier for you.",
@@ -71,13 +71,13 @@
   "authOtpSentNew": "A new code was sent via {channel}",
   "authOtpSentVia": "The code was sent via {channel}",
   "authOtpTitle": "Enter the verification code",
-  "authOtpSubtitle": "We sent a 4-digit code via {channel} to {phone}",
+  "authOtpSubtitle": "We sent a {n}-digit code via {channel} to {phone}",
   "authOtpDevCode": "Development code: {code}",
   "authOtpNoCode": "Didn't get the code?",
   "authOtpResendIn": "You can resend in {seconds} seconds",
   "authOtpResend": "Resend the code",
   "authOtpChangeChannel": "Change the delivery channel",
-  "authOtpSecurityNote": "For your security: after 5 wrong attempts you must request a new code. Never share it.",
+  "authOtpSecurityNote": "For your security: after {n} wrong attempts you must request a new code. Never share it.",
   "authOtpManualNotice": "Your request arrived. The code will reach you on WhatsApp in a few minutes.",
   "authOtpManualSubtitle": "Enter the code you received on WhatsApp for {phone}",
   "authOtpManualResent": "Your request was received again. The code will reach you on WhatsApp.",
@@ -185,7 +185,7 @@
   "rideSchedulePick": "Pick time",
   "rideScheduleLabel": "Ride time: {when}",
   "rideScheduleHint": "Pick a ride time",
-  "rideScheduleInvalid": "Pick a time at least 10 minutes from now",
+  "rideScheduleInvalid": "Pick a time at least {n} minutes from now",
   "rideScheduleCta": "Schedule ride",
   "rideTripDuration": "Estimated trip time: ~{minutes} min",
   "rideEtaTitle": "Expected arrival",
@@ -702,7 +702,7 @@
   "@notesForCaptain": {
     "description": "notes for captain label"
   },
-  "notesHint": "Optional note (up to 200 characters)",
+  "notesHint": "Optional note (up to {n} characters)",
   "@notesHint": {
     "description": "notes hint"
   },
@@ -887,7 +887,7 @@
   "@authEmailInvalid": {
     "description": "authEmailInvalid"
   },
-  "authPasswordShort": "Password must be at least 6 characters.",
+  "authPasswordShort": "Password must be at least {n} characters.",
   "@authPasswordShort": {
     "description": "authPasswordShort"
   },

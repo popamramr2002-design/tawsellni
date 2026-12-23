@@ -63,6 +63,9 @@ class RideBookingScreen extends ConsumerStatefulWidget {
 }
 
 class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
+  /// The note field's limit, quoted in its hint as well as enforced here.
+  static const int _notesMaxLength = 200;
+
   bool _submitting = false;
 
   /// The booking is three steps instead of one long scroll: the trip, the
@@ -282,11 +285,12 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     TextField(
                       controller: _notesController,
                       maxLines: 2,
-                      maxLength: 200,
+                      maxLength: _notesMaxLength,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         labelText: context.l10n.t('notesForCaptain'),
-                        hintText: context.l10n.t('notesHint'),
+                        hintText: context.l10n.t('notesHint',
+                            <String, Object?>{'n': Numbers.number(_notesMaxLength)}),
                         prefixIcon: const Icon(Icons.note_outlined),
                         suffixIcon: _notesController.text.trim().isEmpty
                             ? null
@@ -469,7 +473,10 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const ValueKey<String>('ride-schedule-error'),
-          content: Text(context.l10n.t('rideScheduleInvalid')),
+          content: Text(context.l10n.t('rideScheduleInvalid',
+                  <String, Object?>{
+                    'n': Numbers.number(RideZoneSettings.minScheduleMinutes),
+                  })),
         ),
       );
       return;

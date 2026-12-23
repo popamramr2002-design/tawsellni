@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/format/numbers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,7 +80,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   }
 
   bool get _emailValid => _email.text.trim().contains('@') && _email.text.trim().contains('.');
-  bool get _passwordValid => _password.text.length >= 6;
+  /// The shortest password accepted, and the number the sentence quotes.
+  static const int _minPasswordLength = 6;
+
+  bool get _passwordValid =>
+      _password.text.length >= _minPasswordLength;
   bool get _confirmValid => _confirmPassword.text == _password.text;
 
   Future<void> _openChannelSheet() async {
@@ -132,7 +138,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
       return;
     }
     if (!_passwordValid) {
-      setState(() => _emailError = context.l10n.t('authPasswordShort'));
+      setState(() => _emailError = context.l10n.t('authPasswordShort',
+          <String, Object?>{'n': Numbers.number(_minPasswordLength)}));
       return;
     }
     setState(() {
@@ -160,7 +167,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
       return;
     }
     if (!_passwordValid) {
-      setState(() => _emailError = context.l10n.t('authPasswordShort'));
+      setState(() => _emailError = context.l10n.t('authPasswordShort',
+          <String, Object?>{'n': Numbers.number(_minPasswordLength)}));
       return;
     }
     if (!_confirmValid) {
@@ -483,7 +491,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                         AppSpacing.w8,
                         Expanded(
                           child: Text(
-                            context.l10n.t('authPrivacyNote'),
+                            context.l10n.t('authPrivacyNote',
+                                <String, Object?>{
+                                  'n': Numbers.number(
+                                      AppConfig.codeValidityMinutes),
+                                }),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.primaryDark,
                             ),

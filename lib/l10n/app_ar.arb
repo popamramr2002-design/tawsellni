@@ -61,7 +61,7 @@
   "authLoginTitle": "سجّل دخولك برقم موبايلك، وهنبعتلك كود تحقق على واتساب أو رسالة قصيرة.",
   "authInvalidPhone": "أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)",
   "authDigitCounter": "{counter} رقم",
-  "authPrivacyNote": "بياناتك محمية. الكود صالح 5 دقائق ولا تشاركه مع أي شخص.",
+  "authPrivacyNote": "بياناتك محمية. الكود صالح {n} دقائق ولا تشاركه مع أي شخص.",
   "authChangeProject": "تغيير مشروع Supabase",
   "authConnectProject": "ربط مشروع Supabase",
   "authChannelIntro": "الكود بيوصل خلال ثوانٍ. لو محتاج تجرب تاني اختار الوسيلة الأسهل لك.",
@@ -71,13 +71,13 @@
   "authOtpSentNew": "تم إرسال كود جديد عبر {channel}",
   "authOtpSentVia": "تم إرسال الكود عبر {channel}",
   "authOtpTitle": "أدخل كود التحقق",
-  "authOtpSubtitle": "بعتنا كود 4 أرقام عبر {channel} إلى {phone}",
+  "authOtpSubtitle": "بعتنا كود {n} أرقام عبر {channel} إلى {phone}",
   "authOtpDevCode": "كود التطوير: {code}",
   "authOtpNoCode": "لم تستلم الكود؟",
   "authOtpResendIn": "يمكنك إعادة الإرسال بعد {seconds} ثانية",
   "authOtpResend": "إعادة إرسال الكود",
   "authOtpChangeChannel": "تغيير طريقة الإرسال",
-  "authOtpSecurityNote": "لأمان حسابك: بعد 5 محاولات خاطئة يجب طلب كود جديد. لا تشارك الكود مع أي شخص.",
+  "authOtpSecurityNote": "لأمان حسابك: بعد {n} محاولات خاطئة يجب طلب كود جديد. لا تشارك الكود مع أي شخص.",
   "authOtpManualNotice": "تم استلام طلبك. الكود هيوصلك على واتساب خلال دقائق قليلة.",
   "authOtpManualSubtitle": "اكتب الكود اللي وصلك على واتساب للرقم {phone}",
   "authOtpManualResent": "تم استلام طلبك من جديد. الكود هيوصلك على واتساب.",
@@ -185,7 +185,7 @@
   "rideSchedulePick": "اختر الموعد",
   "rideScheduleLabel": "موعد الرحلة: {when}",
   "rideScheduleHint": "اختر موعد الرحلة",
-  "rideScheduleInvalid": "اختر موعدًا بعد 10 دقائق على الأقل",
+  "rideScheduleInvalid": "اختر موعدًا بعد {n} دقائق على الأقل",
   "rideScheduleCta": "جدولة الرحلة",
   "rideTripDuration": "مدة الرحلة التقريبية: ~{minutes} دقيقة",
   "rideEtaTitle": "الوصول المتوقع",
@@ -702,7 +702,7 @@
   "@notesForCaptain": {
     "description": "notes for captain label"
   },
-  "notesHint": "ملاحظة اختيارية (حتى 200 حرف)",
+  "notesHint": "ملاحظة اختيارية (حتى {n} حرف)",
   "@notesHint": {
     "description": "notes hint"
   },
@@ -887,7 +887,7 @@
   "@authEmailInvalid": {
     "description": "authEmailInvalid"
   },
-  "authPasswordShort": "كلمة المرور يجب أن تكون 6 أحرف على الأقل.",
+  "authPasswordShort": "كلمة المرور يجب أن تكون {n} أحرف على الأقل.",
   "@authPasswordShort": {
     "description": "authPasswordShort"
   },

@@ -59,6 +59,8 @@ class AppConfig {
   static const int phoneDigits = 11;
 
   static const int otpLength = 4;
+  /// How long a login code stays valid, said out loud on the login screen.
+  static const int codeValidityMinutes = 5;
   static const int otpResendSeconds = 45;
   static const Duration captainLocationInterval = Duration(seconds: 7);
 

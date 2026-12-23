@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/format/numbers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -38,6 +40,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   bool _loading = false;
   bool _hasError = false;
   String? _error;
+  /// Wrong codes before a fresh one is required. The sentence on this
+  /// screen says this number, so it reads the constant instead of repeating it.
+  static const int _maxAttempts = 5;
+
   int _attempts = 0;
 
   @override
@@ -99,7 +105,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         _error = AppErrors.message(error, context.l10n);
       });
       _inputKey.currentState?.clear();
-      if (_attempts >= 5) _startTimer();
+      if (_attempts >= _maxAttempts) _startTimer();
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -242,6 +248,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                                 ? context.l10n.t('channelWhatsapp')
                                 : _channelName(pending.channel),
                             'phone': ltrIsolate(PhoneUtils.pretty(pending?.phone ?? '')),
+                            'n': Numbers.number(AppConfig.otpLength),
                           }),
                     style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     textAlign: TextAlign.center,
@@ -360,7 +367,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         AppSpacing.w8,
                         Expanded(
                           child: Text(
-                            context.l10n.t('authOtpSecurityNote'),
+                            context.l10n.t('authOtpSecurityNote',
+                                <String, Object?>{'n': Numbers.number(_maxAttempts)}),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.primaryDark,
                             ),
