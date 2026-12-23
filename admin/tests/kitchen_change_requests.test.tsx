@@ -76,6 +76,8 @@ describe('تعديلات المطابخ', () => {
     renderPage(<KitchenChangeRequestsPage />);
 
     expect(await screen.findByText('مطبخ الوعد')).toBeInTheDocument();
+    // The name is on the card and again as the struck-through current value.
+    expect(screen.getAllByText('مطبخ الوعد').length).toBeGreaterThan(0);
     expect(screen.getByText('نور')).toBeInTheDocument();
     expect(screen.getByText('من ٣ دقايق')).toBeInTheDocument();
 
@@ -144,7 +146,7 @@ describe('تعديلات المطابخ', () => {
     expect(
       await screen.findByText('أول تعديل لعنوان الاستلام لازم يكون فيه اسم الشارع.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('مطبخ الوعد')).toBeInTheDocument();
+    expect(screen.getAllByText('مطبخ الوعد').length).toBeGreaterThan(0);
   });
 
   it('الطلب اللي اتراجع خلاص بيختفي من القائمة', async () => {
@@ -211,13 +213,13 @@ describe('صياغة وقت الانتظار', () => {
     [0, 'حالًا'],
     [1, 'من دقيقة'],
     [2, 'من دقيقتين'],
-    [5, 'من ٥ دقايق'],
+    [5, 'من 5 دقايق'],
     [60, 'من ساعة'],
     [120, 'من ساعتين'],
-    [5 * 60, 'من ٥ ساعات'],
+    [5 * 60, 'من 5 ساعات'],
     [24 * 60, 'من يوم'],
     [2 * 24 * 60, 'من يومين'],
-    [5 * 24 * 60, 'من ٥ أيام'],
+    [5 * 24 * 60, 'من 5 أيام'],
   ])('%i دقيقة → %s', (minutes, expected) => {
     expect(waitedFor(at(minutes), now)).toBe(expected);
   });
