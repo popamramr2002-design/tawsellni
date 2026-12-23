@@ -85,27 +85,25 @@ class CaptainRepository {
     }
     // Distribution gate: a captain who is offline or not approved must never
     // receive requests, even if a stale feed tick is still in flight.
+    //
+    // Location is NOT part of it any more. This function never filtered by
+    // distance — it reads `requests` by status and filters by vehicle type on the
+    // client — so requiring coordinates did no work and blocked everything: a
+    // captain who had not granted geolocation, or who had sat still for a minute,
+    // got an empty board that read «لا توجد طلبات الآن». A gate that filters
+    // nothing but hides all the work is a bug, not a safety rule. Coordinates are
+    // used where they can honestly help: the distance shown on a card, and the
+    // ordering when one is known.
     if (!_demo) {
       try {
         final Map<String, dynamic>? prof = await _db
             .from('captain_profiles')
-            .select('active, docs_verified, current_lat, current_lng, location_updated_at')
+            .select('active, docs_verified')
             .eq('user_id', _uid)
             .maybeSingle();
         if (prof == null ||
             prof['active'] != true ||
             prof['docs_verified'] != true) {
-          return <RideRequest>[];
-        }
-        // Location freshness: no coordinates or update older than 60s → no offers.
-        if (prof['current_lat'] == null || prof['current_lng'] == null) {
-          return <RideRequest>[];
-        }
-        final dynamic raw = prof['location_updated_at'];
-        DateTime? updated;
-        if (raw is String) updated = DateTime.tryParse(raw);
-        if (updated == null ||
-            DateTime.now().difference(updated.toLocal()).inSeconds > 60) {
           return <RideRequest>[];
         }
       } catch (_) {
