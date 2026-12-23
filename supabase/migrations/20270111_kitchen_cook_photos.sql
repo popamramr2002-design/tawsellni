@@ -10,12 +10,12 @@
 --   20270110  (creates kitchen_members)   →   20270111  (this file)
 --
 -- Applying this file first does not fail silently and does not half-apply: the
--- `create function public.is_kitchen_member(text)` below is a SQL function, so
--- PostgreSQL resolves its body when the function is created and the whole
--- transaction aborts on `relation "public.kitchen_members" does not exist`
--- before any policy is touched. That is deliberate — it is the guard that makes
--- the order impossible to get wrong. Do not "fix" it by making the function
--- plpgsql, which would move the failure to the first cook who tries to upload.
+-- first `create policy` below references `public.is_kitchen_member(uuid)`, which
+-- 20270110 creates, and PostgreSQL resolves a policy expression when the policy
+-- is created. Without 20270110 the statement stops on
+-- `function public.is_kitchen_member(uuid) does not exist` and nothing is
+-- written. That is the guard, and it is the reason this file does not define
+-- the function itself.
 --
 -- Nothing in the rider app, the captain app or the admin panel depends on this
 -- file: a cook has no screen of her own yet, and the operator uploads kitchen
@@ -53,34 +53,17 @@
 -- `is_kitchen_member(user_id, kitchen_id)` would be a hole, because the caller
 -- supplies user_id and the definer would believe it.
 --
--- It takes the id as TEXT and compares `m.kitchen_id::text`, never casting the
--- caller's string to uuid. `is_kitchen_member(((foldername(name))[2])::uuid)`
--- raises `invalid input syntax for type uuid` — a failed request, not a denial —
--- the moment anyone writes an object under `kitchens/not-a-uuid/…`. A policy
--- should answer no, not throw. Comparing text makes a malformed segment simply
--- false, and PostgreSQL renders a uuid in exactly the lowercase canonical form
--- the path carries.
-
-create or replace function public.is_kitchen_member(p_kitchen_id text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-  select exists (
-    select 1
-      from public.kitchen_members m
-     where m.user_id = auth.uid()
-       and m.kitchen_id::text = lower(btrim(p_kitchen_id))
-  );
-$$;
-
-comment on function public.is_kitchen_member(text) is
-  'True when the caller is a member of this kitchen. SECURITY DEFINER so a storage policy can ask the question without depending on kitchen_members'' RLS policy; takes only the kitchen id and reads the caller from auth.uid(), never from an argument. Takes text and compares m.kitchen_id::text so a malformed path segment is false instead of an error.';
-
-revoke all on function public.is_kitchen_member(text) from public, anon;
-grant execute on function public.is_kitchen_member(text) to authenticated;
+-- It lives in 20270110, next to the table it reads, and is defined exactly once.
+-- This file used to carry its own copy; two copies of one predicate is the same
+-- failure this migration chain has already produced twice, so the copy is gone
+-- and 20270111 is policies only.
+--
+-- One known cost of the uuid signature: a hand-written object path under
+-- `kitchens/not-a-uuid/…` raises `invalid input syntax for type uuid` instead of
+-- being denied, because the policy casts the segment before the function runs.
+-- That is a failed request for the caller who sent it, not a leak and not
+-- something another person can trigger; the app only ever writes a real kitchen
+-- id. Recorded here so nobody rediscovers it as a mystery 400.
 
 drop policy if exists "a cook uploads her own kitchen photos" on storage.objects;
 create policy "a cook uploads her own kitchen photos" on storage.objects for insert
@@ -88,7 +71,7 @@ to authenticated
 with check (
   bucket_id = 'kitchen-photos'
   and (storage.foldername(name))[1] = 'kitchens'
-  and public.is_kitchen_member((storage.foldername(name))[2])
+  and public.is_kitchen_member(((storage.foldername(name))[2])::uuid)
 );
 
 -- Replacing a photo means removing the old object, so delete is the same rule.
@@ -98,5 +81,5 @@ to authenticated
 using (
   bucket_id = 'kitchen-photos'
   and (storage.foldername(name))[1] = 'kitchens'
-  and public.is_kitchen_member((storage.foldername(name))[2])
+  and public.is_kitchen_member(((storage.foldername(name))[2])::uuid)
 );

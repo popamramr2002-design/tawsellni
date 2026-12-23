@@ -26,6 +26,43 @@
 --     an order cannot jump from pending to delivered.
 -- ═══════════════════════════════════════════════════════════════════════════
 
+-- ── 1. Refuse to run out of order ─────────────────────────────────────────
+-- Everything below is plpgsql, and plpgsql does not resolve a body until the
+-- function is called. So a file that is missing its dependencies does not fail
+-- here — it creates functions that look fine and break the first time a cook
+-- presses a button, hours later, with a real order in front of her. Two of this
+-- file's dependencies are that kind:
+--
+--   20270108 adds kitchen_orders.request_id / dispatched_at / escalated_at and
+--            kitchen_dispatch_timeout_minutes(); dispatch_kitchen_order reads
+--            all four.
+--   20270109 adds 'cook' to the user_role enum; link_kitchen_member writes it,
+--            and an enum value added in the same transaction cannot be used.
+--
+-- Checking them here turns a silent runtime break into a stopped migration,
+-- which is the only failure shape worth having at this hour.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'kitchen_orders'
+       and column_name = 'request_id'
+  ) then
+    raise exception using
+      errcode = 'P0001',
+      message = '20270110 requires 20270108_kitchen_dispatch (kitchen_orders.request_id is missing). Apply 20270108 first.';
+  end if;
+
+  if not exists (
+    select 1 from pg_enum e join pg_type t on t.oid = e.enumtypid
+     where t.typname = 'user_role' and e.enumlabel = 'cook'
+  ) then
+    raise exception using
+      errcode = 'P0001',
+      message = '20270110 requires 20270109_kitchen_cook_role (the user_role enum has no value ''cook''). Apply 20270109 first, in its own transaction.';
+  end if;
+end $$;
+
 -- ── 2. Who belongs to which kitchen ────────────────────────────────────────
 
 create table if not exists public.kitchen_members (
@@ -55,7 +92,7 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select exists (
     select 1 from public.kitchen_members
@@ -78,7 +115,7 @@ create or replace function public.link_kitchen_member(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_phone text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
@@ -140,7 +177,7 @@ create or replace function public.set_kitchen_open(p_kitchen_id uuid, p_open boo
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if not (is_admin() or is_kitchen_member(p_kitchen_id)) then
@@ -160,7 +197,7 @@ create or replace function public.set_kitchen_order_status(p_order_id uuid, p_st
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_order public.kitchen_orders%rowtype;
@@ -204,7 +241,7 @@ create or replace function public.dispatch_kitchen_order(p_order_id uuid)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_order public.kitchen_orders%rowtype;
@@ -273,7 +310,7 @@ returns table (kitchen_id uuid, name text, area text, is_open boolean, member_ro
 language sql
 stable
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
   select k.id, k.name, k.area, k.is_open, m.role
   from public.kitchen_members m

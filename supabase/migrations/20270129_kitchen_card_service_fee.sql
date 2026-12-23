@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- 20270128_kitchen_card_service_fee.sql — the customer can see the fee charged
+-- 20270129_kitchen_card_service_fee.sql — the customer can see the fee charged
 -- ═══════════════════════════════════════════════════════════════════════════
 -- `place_kitchen_order` has always charged `kitchens.service_fee`:
 --

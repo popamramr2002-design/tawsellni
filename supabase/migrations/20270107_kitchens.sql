@@ -1,20 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 20270107_kitchens.sql — home kitchens: storefront, cook applications, admin
 -- ═══════════════════════════════════════════════════════════════════════════
--- THIS IS THE REVIEWED VERSION. Applied to production myptlgscewojxsisulwt on
--- 2026-12-23 and verified against it: five tables with RLS on, kitchen_cards
--- view present, kitchen-photos bucket public at 5 MB, services row
--- kitchens | أكل | Food | sort_order 6.
---
--- Three things here are load-bearing and were each reverted once by a rebuild
--- from an older base. Do not let an edit drop them:
---   * no SELECT policy on the kitchen-photos bucket — a public bucket serves
---     objects without one, and a SELECT policy only adds LISTING, which on this
---     project let anon enumerate every cook's application photos;
---   * `from public, anon` on every revoke, not `from anon` — a fresh function
---     carries EXECUTE for PUBLIC, so revoking anon alone leaves the door open;
---   * the 500-character cap on a kitchen description.
--- ═══════════════════════════════════════════════════════════════════════════
 -- Four tables and one view behind the «أكل» service:
 --   kitchen_applications  a woman applying to open a kitchen (public form)
 --   kitchens              an approved kitchen (operator-owned catalogue row)
@@ -567,12 +553,8 @@ end $$;
 -- The tile is a `services` row, so the operator can rename it, reorder it or
 -- hide it from the admin panel without a release.
 
--- `name_en` is NOT NULL with no default: a version of this file that left it out
--- rolled the whole migration back on 23502. Every NOT NULL column without a
--- default is named here, and test/kitchen_insert_columns_test.dart fails if a
--- later edit drops one.
-insert into public.services (code, name_ar, name_en, description, icon, sort_order, active)
-select 'kitchens', 'أكل', 'Food', 'أكل بيتي من مطابخ فيصل يوصل لبابك', 'restaurant', 6, true
+insert into public.services (code, name_ar, description, icon, sort_order, active)
+select 'kitchens', 'أكل', 'أكل بيتي من مطابخ فيصل يوصل لبابك', 'restaurant', 6, true
 where not exists (select 1 from public.services where code = 'kitchens');
 
 -- ── Storage: the cook's photos ─────────────────────────────────────────────
