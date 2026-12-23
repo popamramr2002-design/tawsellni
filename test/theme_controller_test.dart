@@ -25,26 +25,44 @@ void main() {
   });
 
   group('ThemeController', () {
-    test('starts on Tajawal at 100%', () {
+    test('starts on the brand face at 100%', () {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
       final ThemePreferences prefs = container.read(themePreferencesProvider);
-      expect(prefs.fontFamily, 'Tajawal');
+      // Cairo is the face the app paints; Tajawal is still bundled and still
+      // selectable, so the default is worth pinning rather than deriving.
+      expect(prefs.fontFamily, 'Cairo');
+      expect(prefs.fontFamily, AppFonts.defaultFamily);
       expect(prefs.fontScale, 1);
       expect(prefs.isDefault, isTrue);
     });
 
     test('reads the remote row when it exists', () {
-      // A row saved while Cairo still shipped: the family is no longer bundled,
-      // so the row is honoured but renders in the brand face.
-      ThemeSettings.fontFamily = 'Cairo';
+      // A row naming a family this build still ships is honoured as written.
+      ThemeSettings.fontFamily = 'Tajawal';
       ThemeSettings.fontScale = 1.15;
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
       final ThemePreferences prefs = container.read(themePreferencesProvider);
       expect(prefs.fontFamily, 'Tajawal');
+      expect(prefs.fontScale, 1.15);
+      expect(prefs.isDefault, isFalse);
+    });
+
+    test('a remote row naming a family this build does not ship keeps the scale', () {
+      // Almarai is offered by the dashboard and not bundled. The row is honoured
+      // in every part the build can honour — the scale — and the family falls
+      // back to the brand face instead of rendering a system font.
+      ThemeSettings.fontFamily = 'Almarai';
+      ThemeSettings.fontScale = 1.15;
+      final ProviderContainer container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final ThemePreferences prefs = container.read(themePreferencesProvider);
+      expect(AppFonts.isBundled('Almarai'), isFalse);
+      expect(prefs.fontFamily, AppFonts.defaultFamily);
       expect(prefs.fontScale, 1.15);
       expect(prefs.isDefault, isFalse);
     });
@@ -57,13 +75,13 @@ void main() {
       expect(container.read(themePreferencesProvider).fontFamily, 'Tajawal');
     });
 
-    test('a family this build does not ship falls back to Tajawal', () {
+    test('a family this build does not ship falls back to the brand face', () {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
       container.read(themePreferencesProvider.notifier).setFontFamily('Almarai');
       expect(AppFonts.isBundled('Almarai'), isFalse);
-      expect(container.read(themePreferencesProvider).fontFamily, 'Tajawal');
+      expect(container.read(themePreferencesProvider).fontFamily, AppFonts.defaultFamily);
     });
 
     test('setFontScale clamps to 85% … 135%', () {
@@ -86,18 +104,26 @@ void main() {
       addTearDown(container.dispose);
       final ThemeController controller = container.read(themePreferencesProvider.notifier);
 
-      controller.setFontFamily('Cairo');
+      // Tajawal, not the default: setting the default and then resetting would
+      // pass even if reset did nothing.
+      controller.setFontFamily('Tajawal');
       controller.setFontScale(1.3);
       controller.reset();
 
-      expect(container.read(themePreferencesProvider).isDefault, isTrue);
+      final ThemePreferences prefs = container.read(themePreferencesProvider);
+      expect(prefs.isDefault, isTrue);
+      expect(prefs.fontFamily, AppFonts.defaultFamily);
     });
 
-    test('the offered list is Tajawal / Cairo / Almarai', () {
-      expect(AppFonts.families, <String>['Tajawal', 'Cairo', 'Almarai']);
-      expect(AppFonts.defaultFamily, 'Tajawal');
-      expect(AppFonts.resolve(null), 'Tajawal');
-      expect(AppFonts.resolve('Cairo'), 'Tajawal');
+    test('the offered list is Cairo / Tajawal / Almarai', () {
+      expect(AppFonts.families, <String>['Cairo', 'Tajawal', 'Almarai']);
+      expect(AppFonts.defaultFamily, 'Cairo');
+      expect(AppFonts.resolve(null), 'Cairo');
+      expect(AppFonts.resolve('Cairo'), 'Cairo');
+      expect(AppFonts.resolve('Tajawal'), 'Tajawal');
+      // Not bundled: resolves to the brand face rather than painting a system
+      // font on a phone that has never seen Almarai.
+      expect(AppFonts.resolve('Almarai'), 'Cairo');
     });
   });
 
@@ -122,8 +148,8 @@ void main() {
       expect(AppTheme.adminDark(fontScale: 1.1).textTheme.bodyMedium!.fontSize, greaterThan(0));
     });
 
-    test('the default still uses Tajawal', () {
-      expect(AppTheme.light().textTheme.bodyMedium!.fontFamily, 'Tajawal');
+    test('the default paints the brand face', () {
+      expect(AppTheme.light().textTheme.bodyMedium!.fontFamily, 'Cairo');
     });
   });
 
