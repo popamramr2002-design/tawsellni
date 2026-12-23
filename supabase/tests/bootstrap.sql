@@ -144,3 +144,21 @@ create table if not exists supabase_migrations.schema_migrations (
 );
 
 grant usage on schema auth, storage, supabase_migrations to anon, authenticated, service_role;
+
+-- ── the platform's default privileges ──────────────────────────────────────
+-- On Supabase every table created in `public` comes out of the migration with
+-- `arwdDxtm` for anon, authenticated and service_role, and every function with
+-- EXECUTE for the same three. RLS is what actually protects the rows; the grants
+-- are the platform's blanket default. Without them the replay produced a
+-- database whose grant posture was far narrower than production's, and the
+-- 2,340-line grant difference buried everything else in the comparison.
+--
+-- These are `alter default privileges`, so they apply to the objects the
+-- migrations create below, not to anything already here.
+alter default privileges in schema public
+  grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public
+  grant all on functions to anon, authenticated, service_role;
+
