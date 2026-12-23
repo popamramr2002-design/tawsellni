@@ -178,7 +178,16 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
             : KitchenOwnerAnswer.unknown,
       );
       if (cookRedirect != null) {
-        _refuse(context, 'routeNotAllowed');
+        // Two different things come back from the same function. A cook who
+        // opens anything but her own screens is simply sent to them, and that
+        // is not a refusal: showing «الصفحة دي مش متاحة لحسابك» for it told a
+        // working account that it had been turned away, every time she tapped a
+        // service in the drawer. Only a route she may not open at all is
+        // refused out loud.
+        final bool refused = onCookRoute &&
+            !user.isCook &&
+            ref.read(kitchenOwnerSnapshotProvider) == KitchenOwnerAnswer.notOwner;
+        if (refused) _refuse(context, 'routeNotAllowed');
         return cookRedirect;
       }
 
