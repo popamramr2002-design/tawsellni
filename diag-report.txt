@@ -1,4 +1,4 @@
-FAIL COUNT 5
+FAIL COUNT 2
 
 ## [widget_tester.dart] the printed lines add up to the printed total
    ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
@@ -16,10 +16,4 @@ FAIL COUNT 5
    #7 TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1968:5)
    <asynchronous suspension>
 
-## [kitchen_insert_columns_test.dart] services every insert names every required column
-
-## [kitchen_rls_test.dart] a cook may upload her own dish photos and nobody else's the path carries the kitchen, and the policy reads it
-
 ## [kitchen_rls_test.dart] a cook may upload her own dish photos and nobody else's membership is the check, not the role
-
-## [kitchen_rls_test.dart] a cook may upload her own dish photos and nobody else's it does not open the applications folder or the whole bucket
