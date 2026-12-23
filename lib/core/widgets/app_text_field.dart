@@ -44,6 +44,7 @@ class AppTextField extends StatefulWidget {
     this.maxLength,
     this.focusNode,
     this.error,
+    this.fieldValidator,
     this.showSuccessState = false,
     this.reserveMessageSpace = false,
   });
@@ -77,6 +78,12 @@ class AppTextField extends StatefulWidget {
   /// something is. Screens pass this instead of writing prose.
   final FieldError? error;
 
+  /// A rule that runs on what the reader has typed so far, so the field answers
+  /// as they type instead of waiting for a submit. [error] wins when both are
+  /// given: a screen that already knows the answer should not be overruled by a
+  /// stale keystroke.
+  final FieldError? Function(String?)? fieldValidator;
+
   /// Green outline once the reader has entered something that passes. Off by
   /// default: a form of green outlines on open is noise, and it makes the red
   /// invisible when it matters.
@@ -101,11 +108,18 @@ class _AppTextFieldState extends State<AppTextField> {
 
   bool _hasText = false;
 
+  /// What the field's own rule says about the current value.
+  FieldError? _live;
+
   @override
   void initState() {
     super.initState();
     final String seeded = widget.controller?.text ?? widget.initialValue ?? '';
     _hasText = seeded.trim().isNotEmpty;
+    // The rule runs on the value the field arrived with. A field that arrives
+    // already filled and already wrong says so at once: that is a state the
+    // reader can act on, unlike a green field they have not touched yet.
+    _live = widget.fieldValidator?.call(seeded);
   }
 
   void _markTouched() {
@@ -114,10 +128,12 @@ class _AppTextFieldState extends State<AppTextField> {
 
   void _onChanged(String value) {
     final bool has = value.trim().isNotEmpty;
-    if (!_touched || has != _hasText) {
+    final FieldError? next = widget.fieldValidator?.call(value);
+    if (!_touched || has != _hasText || next != _live) {
       setState(() {
         _touched = true;
         _hasText = has;
+        _live = next;
       });
     }
     widget.onChanged?.call(value);
@@ -132,7 +148,7 @@ class _AppTextFieldState extends State<AppTextField> {
     // came out as half a line. Moving the label out is the fix by construction,
     // not a nudge to a floating position that the next theme will undo.
     final String identity = widget.label ?? widget.hint ?? 'field';
-    final FieldError? failure = widget.error;
+    final FieldError? failure = widget.error ?? _live;
     final bool success =
         widget.showSuccessState && _touched && failure == null && _hasText;
     final Color restingBorder = failure != null

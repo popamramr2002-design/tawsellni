@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/field_validators.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -391,6 +392,11 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                             hint: '01xxxxxxxxx',
                             fieldKey: ValueKey<String>('contact-phone-$i'),
                             keyboardType: TextInputType.phone,
+                            // Says which rule it broke as the reader types, and
+                            // turns green once the number is one.
+                            fieldValidator: FieldValidators.phone,
+                            showSuccessState: true,
+                            reserveMessageSpace: true,
                             inputFormatters: <TextInputFormatter>[
                               FilteringTextInputFormatter.digitsOnly,
                               LengthLimitingTextInputFormatter(11),
