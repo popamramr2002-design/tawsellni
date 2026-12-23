@@ -84,93 +84,18 @@ function | rider_confirm_delivery(p_trip_id uuid)  ## function body differs betw
 function | service_fee_for(p_service text, p_fallback numeric)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
 function | setting_number(p_key text, p_fallback numeric)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
 function | validate_promo(p_code text, p_subtotal numeric, p_service text)  ## function body differs between the record and production; 20270141/20270142 record the ones found so far
-grant | absence_reports  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | admin_notes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | admin_push_secrets  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | admin_push_subscriptions  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | admin_roles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | app_settings  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | app_settings_history  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | artisan_profiles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | audit_logs  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | captain_profiles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | cities  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | complaints  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | delivery_agent_profiles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | delivery_codes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | dish_sections  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | dish_units  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | documents  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | emergency_alerts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | fraud_alerts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | gender_verifications  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | geography_columns  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | geometry_columns  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | governorates  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | grocery_categories  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | grocery_orders  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | grocery_products  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | idempotency_keys  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_applications  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_cards  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_dishes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_dispatch_alerts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_dispatch_checks  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | kitchen_links  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_members  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | kitchen_menu  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_orders  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_pending_members  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchen_pickup  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | kitchens  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | levels  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | linked_areas  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | market_categories  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | market_order_items  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | market_orders  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | market_products  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | messages  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | neighborhoods  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | notifications  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | offers  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | otp_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | parent_messages  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | payment_methods  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | post_comments  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | post_likes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | posts  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | promo_codes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | ratings  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | request_status_history  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | role_activation_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | role_required_documents  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | saved_places  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | school_attendance  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | school_invoices  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | school_routes  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | school_subscriptions  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | schools  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | service_types  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | services  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | shipment_checkpoints  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | shipments  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | shipments_v  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | spatial_ref_sys  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | students  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | topup_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | transactions  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | trip_locations  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | trips  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 grant | user_notification_prefs  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | user_roles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | user_safety_settings  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | user_two_factor  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | users  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | vehicles  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | violations  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | wallets  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
-grant | withdrawal_requests  ## grant list differs; production carries grants the record does not (or the other way round), tracked for 20270145
 index | admin_roles.admin_roles_pkey  ## constraint or index exists on one side only
 index | delivery_codes.delivery_codes_pkey  ## constraint or index exists on one side only
 index | dish_sections.dish_sections_name_key  ## constraint or index exists on one side only
@@ -193,7 +118,6 @@ policy | requests.requests_insert_guest  ## policy or RLS state differs; product
 policy | requests.requests_insert_own  ## policy or RLS state differs; production is the one that runs
 policy | requests.requests_select_admin  ## policy or RLS state differs; production is the one that runs
 policy | requests.requests_select_assigned_captain  ## policy or RLS state differs; production is the one that runs
-policy | requests.requests_select_guest_row  ## policy or RLS state differs; production is the one that runs
 policy | requests.requests_select_open_for_captains  ## policy or RLS state differs; production is the one that runs
 policy | requests.requests_select_own  ## policy or RLS state differs; production is the one that runs
 policy | requests.requests_update_admin  ## policy or RLS state differs; production is the one that runs
@@ -218,8 +142,6 @@ trigger | otp_requests.otp_requests_push  ## trigger exists on one side only
 trigger | requests.trg_requests_delivery_code  ## trigger exists on one side only
 trigger | requests.trg_requests_notify_cancel  ## trigger exists on one side only
 trigger | trips.trg_trips_notify_stage  ## trigger exists on one side only
-view | kitchen_cards  ## view definition differs
-view | shipments_v  ## view definition differs
 
 # Added 2026-12-23, after the expected fingerprint was regenerated from production (4,765 lines)
 # for the first time since 20270157, 20270158 and 20270159 were applied. These four gaps were
@@ -253,8 +175,6 @@ column | kitchen_orders..customer_name
 ## production is ahead of the record: the body in production differs from the one this replay builds. Closing it means deciding which is right — a migration that records production's body, or a redeploy of production from the record.
 function | cancel_guest_request(p_request_id uuid, p_reason text)
 function | create_guest_request(p_payload jsonb)
-function | get_guest_request(p_id uuid)
 function | my_kitchen_status()
 function | place_kitchen_order(p_kitchen_id uuid, p_items jsonb, p_address jsonb, p_payment_method text, p_delivery_slot text, p_coupon_code text, p_idempotency_key text, p_scheduled_at timestamp with time zone, p_notes text)
 ## production grants MAINTAIN (PostgreSQL 17) and the replay's Postgres has no such privilege, so these lines cannot match until the replay runs on the same major version.
-grant | kitchen_change_requests
