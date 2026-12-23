@@ -1,1 +1,33 @@
-FAIL COUNT 0
+FAIL COUNT 2
+
+## [widget_tester.dart] ride booking screen stays readable in dark mode
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: empty
+   Actual: [
+   '"داخل المدينة" is 1.93:1 (#ffffff on #d8b491), needs 4.5:1 at 13.0pt',
+   '"العربية" is 3.66:1 (#6f6962 on #0b0908), needs 4.5:1 at 9.0pt',
+   '"التأكيد" is 3.66:1 (#6f6962 on #0b0908), needs 4.5:1 at 9.0pt',
+   '"حدّد نقطة الانطلاق" is 3.22:1 (#6f6962 on #1c1916), needs 4.5:1 at 13.0pt',
+   '"حدّد الوجهة" is 3.22:1 (#6f6962 on #1c1916), needs 4.5:1 at 13.0pt',
+   '"التالي" is 1.50:1 (#0b0908 on #352f28), needs 3.0:1 at 14.0pt',
+   '"اختر الوجهة أولًا" is 3.22:1 (#6f6962 on #1c1916), needs 4.5:1 at 9.0pt'
+   ]
+   "داخل المدينة" is 1.93:1 (#ffffff on #d8b491), needs 4.5:1 at 13.0pt
+   "العربية" is 3.66:1 (#6f6962 on #0b0908), needs 4.5:1 at 9.0pt
+
+## [widget_tester.dart] shipping booking screen stays readable in dark mode
+   [1m[flutter_map][0m
+   We want to help keep OpenStreetMap available for everyone. Our examples
+   and demo app use the public tile servers, but they are NOT free to use by
+   everyone! Please review whether the OpenStreetMap tile servers are suitable
+   for your project.
+   See:
+   * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+   * https://docs.fleaflet.dev/osm-warn for more information about this warning
+   ══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+   The following TestFailure was thrown running a test:
+   Expected: empty
+   Actual: [
+   '"حدّد نقطة الاستلام" is 3.22:1 (#6f6962 on #1c1916), needs 4.5:1 at 13.0pt',
+   '"حدّد وجهة الشحنة" is 3.22:1 (#6f6962 on #1c1916), needs 4.5:1 at 13.0pt',
