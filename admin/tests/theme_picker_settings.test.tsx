@@ -35,11 +35,12 @@ const themeUpsert = (calls: ReturnType<typeof useSupabaseMock>['calls']) =>
   );
 
 describe('اختيار سمة التطبيق في لوحة الإدارة', () => {
-  it('يعرض السمات الأربع ويعلّم السمة المحفوظة', async () => {
+  it('يعرض السمات الخمس ويعلّم السمة المحفوظة', async () => {
     useSupabaseMock(themeRow({ theme_id: 'olive' }));
     renderPage(<SettingsPage />);
 
     await waitFor(() => expect(screen.getByRole('radio', { name: /زيتون هادئ/ })).toBeChecked());
+    expect(screen.getByRole('radio', { name: /أخضر طازج/ })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /موكا دافئة/ })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /ليل أرجواني/ })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: /حجر بارد/ })).not.toBeChecked();
@@ -64,7 +65,9 @@ describe('اختيار سمة التطبيق في لوحة الإدارة', () =
     useSupabaseMock(themeRow({ primary: '#123456' }));
     renderPage(<SettingsPage />);
 
-    await waitFor(() => expect(screen.getByRole('radio', { name: /موكا دافئة/ })).toBeChecked());
+    // The app's default is أخضر طازج, so a row written before theme_id existed
+    // lands on green — not on mocha, which is now one option among five.
+    await waitFor(() => expect(screen.getByRole('radio', { name: /أخضر طازج/ })).toBeChecked());
   });
 
   it('لا يبقى أي محرر للألوان الثمانية', async () => {
@@ -77,7 +80,7 @@ describe('اختيار سمة التطبيق في لوحة الإدارة', () =
     expect(card.queryByRole('button', { name: 'حفظ الألوان' })).toBeNull();
     // The tier colours in «إعدادات متقدمة» are real and keep their inputs; the
     // theme card must not offer a second, unread colour editor.
-    expect(card.queryAllByRole('radio')).toHaveLength(4);
+    expect(card.queryAllByRole('radio')).toHaveLength(5);
     expect(card.queryAllByRole('textbox')).toHaveLength(0);
     expect(card.queryAllByRole('button').map((b) => b.textContent)).toEqual(['حفظ السمة']);
   });

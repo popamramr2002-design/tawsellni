@@ -103,7 +103,12 @@ describe('تقارير المنصة', () => {
 
     await user.click(screen.getByRole('button', { name: 'أسبوعي' }));
 
-    expect(screen.getByRole('button', { name: 'أسبوعي' }).className).toContain('bg-brand');
+    // The active grain is the filled button, not a utility class: the panel
+    // paints its own `.btn` and `.btn-ghost`, so asserting `bg-brand` was
+    // asserting a class that no longer exists anywhere.
+    const weekly = screen.getByRole('button', { name: 'أسبوعي' });
+    expect(weekly.className).toContain('btn');
+    expect(weekly.className).not.toContain('btn-ghost');
   });
 
   it('يصدّر تقرير CSV', async () => {
