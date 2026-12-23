@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../router/app_router.dart';
+import '../l10n/locale_controller.dart';
 import '../theme/app_colors.dart';
 
 /// Standard header for pushed screens: a back arrow plus a direct way home.
@@ -60,7 +61,7 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
         child: Divider(height: 1, thickness: 1, color: AppColors.border),
       ),
       leading: IconButton(
-        tooltip: 'رجوع',
+        tooltip: context.l10n.t('back'),
         onPressed: () => _back(context),
         icon: const Icon(Icons.arrow_forward_rounded),
       ),

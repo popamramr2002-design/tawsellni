@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import 'captain_drawer.dart';
@@ -86,7 +87,7 @@ class ServiceScaffold extends StatelessWidget {
                   if (canPop) {
                     return IconButton(
                       key: ValueKey<String>('back-$serviceId'),
-                      tooltip: 'رجوع',
+                      tooltip: context.l10n.t('back'),
                       icon: const Icon(Icons.arrow_forward_rounded),
                       onPressed: () {
                         if (router != null) {
