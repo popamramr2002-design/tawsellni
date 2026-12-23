@@ -21,6 +21,11 @@ const application = {
   status: 'pending',
   admin_note: null,
   created_at: '2026-12-22T20:00:00Z',
+  // The approval refuses without her street and her pin — that guard is the
+  // whole point of the review page, so the fixture has to carry both.
+  street_address: '12 شارع الملك فيصل',
+  lat: 30.0067,
+  lng: 31.1845,
 };
 
 const kitchen = {
