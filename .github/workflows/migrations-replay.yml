@@ -1,0 +1,84 @@
+name: Migrations replay
+
+# Does this repository actually describe production?
+#
+# The app is tested against a database that was built by hand over months. This
+# workflow asks the other question: start from an empty Postgres, add only the
+# Supabase shim the migrations assume, and apply every migration in order. If a
+# file fails, its error is the deliverable — a list of where the record and the
+# database disagree, not a green check.
+#
+# It is deliberately NOT part of the deploy gate: it reports, and the deploy
+# keeps publishing the app that CI has proven. Making it blocking is the step
+# after the list is empty.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - 'scripts/replay_migrations.sh'
+      - 'scripts/schema_fingerprint.sql'
+      - '.github/workflows/migrations-replay.yml'
+  workflow_dispatch:
+
+jobs:
+  replay:
+    name: replay every migration into an empty database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: replay
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/replay
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Postgres client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Replay the migrations
+        run: bash scripts/replay_migrations.sh "$RUNNER_TEMP/migrations-replay"
+
+      - name: Compare with the database that serves customers
+        if: always()
+        run: |
+          set -uo pipefail
+          fresh="$RUNNER_TEMP/migrations-replay/schema_fingerprint.txt"
+          if [[ ! -f supabase/schema_fingerprint.expected.txt ]]; then
+            echo "::notice::no supabase/schema_fingerprint.expected.txt yet — nothing to compare"
+            exit 0
+          fi
+          if diff -u supabase/schema_fingerprint.expected.txt "$fresh" > "$RUNNER_TEMP/schema-diff.txt"; then
+            echo "the replay matches production exactly"
+          else
+            echo "::error::the replay differs from production — see schema-diff.txt in the artifacts"
+            head -200 "$RUNNER_TEMP/schema-diff.txt"
+            exit 1
+          fi
+
+      - name: Upload the report and the diff
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migrations-replay
+          path: |
+            ${{ runner.temp }}/migrations-replay/replay-report.txt
+            ${{ runner.temp }}/migrations-replay/schema_fingerprint.txt
+            ${{ runner.temp }}/schema-diff.txt
+          if-no-files-found: warn

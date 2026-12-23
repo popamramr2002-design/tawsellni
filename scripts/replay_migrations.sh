@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# ═══════════════════════════════════════════════════════════════════════════
+# scripts/replay_migrations.sh — replay the whole history into a fresh database
+# ═══════════════════════════════════════════════════════════════════════════
+# The question this answers is not "does the app work" — CI already answers that
+# against a schema that was applied by hand over months. The question is whether
+# this repository is a true record of production: could a new environment be
+# built from these files alone?
+#
+# It applies `supabase/migrations/*.sql` in filename order to a database that
+# starts empty except for the Supabase shim in `supabase/tests/bootstrap.sql`,
+# and it keeps going after a failure so one run produces the whole list of what
+# breaks and in what order. A file that fails is reported with its error; the
+# files after it still run, because a later failure is often a consequence worth
+# seeing.
+#
+# It never edits a migration. A file that was applied differently in production
+# than it is written is a fact about production, and rewriting the file would
+# hide the one thing this is meant to find.
+#
+# Usage:
+#   DATABASE_URL=postgres://... bash scripts/replay_migrations.sh [outdir]
+# ═══════════════════════════════════════════════════════════════════════════
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+OUT="${1:-/tmp/migrations-replay}"
+mkdir -p "$OUT"
+REPORT="$OUT/replay-report.txt"
+: > "$REPORT"
+
+if [[ -z "${DATABASE_URL:-}" ]]; then
+  echo "DATABASE_URL is not set" >&2
+  exit 2
+fi
+
+psql_q() { psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -A -t "$@"; }
+
+echo "bootstrap: $(date -u +%FT%TZ)" | tee -a "$REPORT"
+if ! psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f supabase/tests/bootstrap.sql >>"$REPORT" 2>&1; then
+  echo "BOOTSTRAP FAILED — the shim itself did not apply; nothing below is meaningful" | tee -a "$REPORT"
+  exit 1
+fi
+
+total=0
+failed=0
+failed_files=()
+
+for file in $(ls supabase/migrations/*.sql | sort); do
+  total=$((total + 1))
+  err="$OUT/$(basename "$file").err"
+  if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X -f "$file" >"$OUT/$(basename "$file").log" 2>"$err"; then
+    printf 'ok      %s\n' "$file" >> "$REPORT"
+  else
+    failed=$((failed + 1))
+    failed_files+=("$file")
+    {
+      printf 'FAILED  %s\n' "$file"
+      sed -e 's/^/          /' "$err" | head -8
+    } >> "$REPORT"
+  fi
+done
+
+echo "" | tee -a "$REPORT"
+echo "replayed $total files, $failed failed" | tee -a "$REPORT"
+
+if (( failed > 0 )); then
+  echo "" | tee -a "$REPORT"
+  echo "files that did not replay:" | tee -a "$REPORT"
+  printf '  %s\n' "${failed_files[@]}" | tee -a "$REPORT"
+fi
+
+# The fingerprint of what the replay produced. Comparing it with the database
+# that serves customers is the second half of the job, and it only means
+# anything when the replay itself is clean.
+psql "$DATABASE_URL" -X -A -F ' | ' -f scripts/schema_fingerprint.sql > "$OUT/schema_fingerprint.txt" 2>>"$REPORT"
+echo "fingerprint: $(wc -l < "$OUT/schema_fingerprint.txt") lines in $OUT/schema_fingerprint.txt" | tee -a "$REPORT"
+
+exit $(( failed > 0 ? 1 : 0 ))
