@@ -257,7 +257,7 @@ class AppTextStyles {
         bodyLarge: body13(body),
         bodyMedium: body13(body),
         bodySmall: caption11(note),
-        labelLarge: _base(size: sizeH3, weight: titleWeight, color: title),
+        labelLarge: _base(size: sizeLabel, weight: titleWeight, color: title),
         labelMedium: _base(size: sizeCaption, weight: bodyWeight, color: body),
         labelSmall: caption11(note),
       );
