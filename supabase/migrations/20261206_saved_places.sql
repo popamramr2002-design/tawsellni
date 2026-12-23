@@ -25,3 +25,11 @@ create policy "saved_places owner write" on public.saved_places
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 create index if not exists saved_places_user_idx on public.saved_places (user_id);
+
+-- The platform's default privileges hand a new table in `public` full grants for
+-- `anon` as well, and this table holds one rider's home and work addresses. A
+-- guest has no auth.uid(), so every row would be invisible to RLS anyway — but a
+-- grant nobody needs is a hole waiting for the day the policy changes. Anon gets
+-- nothing; authenticated gets exactly the four verbs the service uses.
+revoke all on public.saved_places from anon;
+grant select, insert, update, delete on public.saved_places to authenticated;

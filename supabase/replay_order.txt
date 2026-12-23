@@ -154,3 +154,11 @@
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
 skip 20261223_clean_service_vehicle_scopes.sql
+
+# skip: creates dish_sections and dish_units, and production has neither. The app
+# side of per-unit pricing was never built — nothing in lib/ names either table —
+# so the migration is a record of work that stopped at the file. Skipped so the
+# replay matches production; whoever picks the work up will find this line where
+# they look for it.
+skip 20270138_dish_sections_and_units.sql
+
