@@ -22,6 +22,7 @@ import '../../../core/widgets/rating_stars.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/widgets/trip_timeline.dart';
+import '../data/ride_repository.dart';
 import '../domain/entities/ride_models.dart';
 import '../providers/ride_providers.dart';
 import '../../safety/data/female_only_store.dart';
@@ -334,7 +335,14 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
     final bool ok = await ConfirmationDialog.show(
       context,
       title: context.l10n.t('rideCancelConfirmTitle'),
-      message: context.l10n.t('rideCancelConfirmBody'),
+      // The fee line only makes sense once a captain has the ride: before that
+      // there is nothing to charge for, and a warning about a fee that cannot
+      // apply reads as a threat.
+      message: context.l10n.t(
+        ride.status == RideStatus.accepted
+            ? 'rideCancelConfirmBody'
+            : 'rideCancelConfirmBodyNoFee',
+      ),
       confirmLabel: context.l10n.t('rideCancelYes'),
       destructive: true,
     );
@@ -352,9 +360,20 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
           content: Text(context.l10n.t('rideCancelled')),
         ),
       );
+    } on RideCancelRefused {
+      // The backend answered and said no: the ride is past the point where a
+      // rider may cancel it. Retrying will not help, so say what the state is
+      // and who to call instead of asking the rider to try again.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('tracking-cancel-blocked'),
+          content: Text(context.l10n.t('rideCancelBlocked')),
+        ),
+      );
     } catch (_) {
-      // A cancel that did not happen has to say so: the ride is still live and
-      // the rider would otherwise be waiting for a captain who is still coming.
+      // A cancel that did not go through at all: the ride is still live and the
+      // rider would otherwise be waiting for a captain who is still coming.
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

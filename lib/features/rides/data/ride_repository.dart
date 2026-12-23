@@ -35,6 +35,21 @@ class RideBookingDraft {
   final DateTime? scheduledAt;
 }
 
+/// Thrown when the backend refuses a cancellation because the ride is no longer
+/// in a state a rider may cancel from: the trip has started, or it already
+/// finished. Retrying changes nothing, so a screen must not answer this with
+/// «جرّب تاني» — it has to name the state and point the rider at the captain or
+/// support instead.
+class RideCancelRefused implements Exception {
+  const RideCancelRefused([this.status]);
+
+  /// The backend status that made the refusal, when the caller knows it.
+  final String? status;
+
+  @override
+  String toString() => 'RideCancelRefused(${status ?? 'unknown'})';
+}
+
 /// Storage boundary of the four Step 6 screens.
 ///
 /// Two implementations exist: [DemoRideRepository] (in memory, used when the
@@ -56,6 +71,8 @@ abstract class RideRepository {
   /// Creates the request and returns the row the app then tracks.
   Future<Ride> requestRide(RideBookingDraft draft);
 
+  /// Cancels the ride, or throws [RideCancelRefused] when the ride has already
+  /// moved past the point where a rider may cancel it.
   Future<void> cancelRide(String rideId, {String? reason});
 
   /// Raises the SOS flag on the ride.

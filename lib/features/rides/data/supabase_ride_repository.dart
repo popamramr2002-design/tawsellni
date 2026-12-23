@@ -289,7 +289,10 @@ class SupabaseRideRepository implements RideRepository {
         },
       );
       if (cancelled != true) {
-        throw StateError('cancel_guest_request returned false');
+        // A refusal is not a failure: the function answered, and the answer was
+        // that this ride cannot be cancelled any more. The screen shows a
+        // different message for it than for a call that did not go through.
+        throw const RideCancelRefused();
       }
       return;
     }
