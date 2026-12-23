@@ -103,6 +103,30 @@ void main() {
       expect(RegExp(r"if\s+p_payment_method\s*=\s*'wallet'").hasMatch(body), isTrue);
     });
 
+    test('the balance is locked before the order row exists', () {
+      final String body = latestPlaceOrder();
+      // The guarantee is "a refused order leaves nothing behind", and it holds
+      // only while the check sits above the insert. The refusal code appearing
+      // earlier is not enough: someone tidying up could move the whole wallet
+      // block down beside the debit and every other assertion here would still
+      // pass. This one would not.
+      final int lock = body.indexOf('for update');
+      final int insert = body.indexOf('insert into public.kitchen_orders');
+      expect(lock, greaterThan(0));
+      expect(insert, greaterThan(lock));
+    });
+
+    test('the idempotency lookup runs before the balance is even read', () {
+      final String body = latestPlaceOrder();
+      // Order matters between these two: the lookup first means a double tap is
+      // free, not merely harmless. The other way round, the second tap locks the
+      // wallet and checks a balance that the first tap has already spent.
+      final int lookup = body.indexOf('select response into v_existing');
+      final int lock = body.indexOf('for update');
+      expect(lookup, greaterThan(0));
+      expect(lock, greaterThan(lookup));
+    });
+
     test('a retry with the same idempotency key does not debit twice', () {
       final String body = latestPlaceOrder();
       expect(body, contains('p_idempotency_key'));
