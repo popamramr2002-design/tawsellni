@@ -103,7 +103,7 @@ void main() {
     await _holdSos(tester);
     expect(find.text('تأكيد نداء الطوارئ'), findsOneWidget);
 
-    await tester.tap(find.text('أرسل التنبيه'));
+    await tester.tap(find.text('إرسال التنبيه'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('tracking-sos-sent')), findsOneWidget);
@@ -138,7 +138,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('tracking-cancel')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('نعم، ألغِ'));
+    await tester.tap(find.text('نعم، الإلغاء'));
     await tester.pumpAndSettle();
 
     expect(find.text('ملغية'), findsOneWidget);
