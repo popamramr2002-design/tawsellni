@@ -144,8 +144,26 @@ void main() {
         phone: '01012345678',
         area: 'فيصل',
         cooks: 'محشي وملوخية',
+        streetAddress: '١٢ شارع البلف، فيصل',
+        lat: 30.0177,
+        lng: 31.1906,
       );
       expect(ready.firstProblem, isNull);
+    });
+
+    test('a draft with no address is missing the address, before anything else', () {
+      // The rule the application form now enforces: her street is not optional,
+      // because a kitchen without one cannot be dispatched to. It gets its own
+      // assertion rather than riding on the fixture above.
+      const KitchenApplicationDraft noAddress = KitchenApplicationDraft(
+        fullName: 'أم سلمى',
+        phone: '01012345678',
+        area: 'فيصل',
+        cooks: 'محشي وملوخية',
+        lat: 30.0177,
+        lng: 31.1906,
+      );
+      expect(noAddress.firstProblem, 'missing_address');
     });
   });
 

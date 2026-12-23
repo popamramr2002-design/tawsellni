@@ -12,6 +12,14 @@ import 'package:tawsellni/features/kitchens/presentation/cook_apply_screen.dart'
 void main() {
   testWidgets('the cook form builds, shows its fields and says the address rule',
       (WidgetTester tester) async {
+    // The form carries an address and a map above the dish field now, so on the
+    // default test surface the dish field is below the fold and never built —
+    // which read as "the field is gone". A tall surface builds the whole form so
+    // the assertions below stay exactly as they were written.
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(
@@ -33,7 +41,13 @@ void main() {
     expect(find.byKey(const ValueKey<String>('cook-name')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('cook-phone')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('cook-area')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('cook-cooks')), findsOneWidget);
+    // If the surface ever stops being tall enough, fail loudly here rather than
+    // letting the assertion below read as a missing field.
+    expect(
+      find.byKey(const ValueKey<String>('cook-cooks')),
+      findsOneWidget,
+      reason: 'the dish field is not built — the test surface is too short',
+    );
     // The promise that makes the form safe to fill in.
     expect(find.byKey(const ValueKey<String>('cook-privacy-note')), findsOneWidget);
   });
