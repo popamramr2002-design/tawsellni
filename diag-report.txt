@@ -1,1 +1,15 @@
-FAIL COUNT 0
+FAIL COUNT 7
+
+## [kitchen_wallet_debit_test.dart] a wallet order moves money the wallet is debited, not just labelled
+
+## [kitchen_wallet_debit_test.dart] a wallet order moves money a missing wallet is refused, not created silently
+
+## [kitchen_wallet_debit_test.dart] a wallet order moves money a short balance is refused with a code the screen can read
+
+## [kitchen_wallet_debit_test.dart] a wallet order moves money the exact amount is debited, and it is the server total
+
+## [kitchen_wallet_debit_test.dart] a wallet order moves money the debit is written to the ledger, with the order as its reference
+
+## [kitchen_wallet_debit_test.dart] a wallet order moves money cash orders are untouched
+
+## [kitchen_wallet_debit_test.dart] a wallet order moves money a retry with the same idempotency key does not debit twice
