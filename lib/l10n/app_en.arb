@@ -181,6 +181,7 @@
   "rideVehicleLabel": "Vehicle",
   "rideDistanceLabel": "Distance",
   "rideSosLongPress": "Emergency call — press and hold for two seconds",
+  "rideSosButtonLabel": "SOS",
   "ridesCount": "{count, plural, one{# ride} other{# rides}}",
   "stopsCount": "{count, plural, one{# stop} other{# stops}}",
   "minutesCount": "{count, plural, one{# minute} other{# minutes}}",
