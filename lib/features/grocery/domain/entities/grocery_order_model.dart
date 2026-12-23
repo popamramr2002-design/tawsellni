@@ -1,25 +1,54 @@
 import '../../../../core/utils/json_utils.dart';
 
-/// Delivery address chosen at checkout. The demo keeps three of them; the
-/// backend stores the chosen one as JSONB inside `grocery_orders.address`.
+/// Delivery address chosen at checkout, built from the rider's address book.
+/// The backend stores the chosen one as JSONB inside `grocery_orders.address`,
+/// so the driver's copy carries the written address and the pin.
 class GroceryAddress {
   const GroceryAddress({
     required this.id,
     required this.label,
     required this.details,
     this.isDefault = false,
+    this.phone = '',
+    this.lat,
+    this.lng,
   });
 
   final String id;
+
+  /// «البيت»، «العمل»، or the name the rider typed.
   final String label;
+
+  /// The written address — never coordinates.
   final String details;
   final bool isDefault;
+
+  /// The number the driver calls for this order.
+  final String phone;
+
+  /// The map pin, when the rider dropped one.
+  final double? lat;
+  final double? lng;
+
+  GroceryAddress copyWith({String? label, String? details, String? phone}) =>
+      GroceryAddress(
+        id: id,
+        label: label ?? this.label,
+        details: details ?? this.details,
+        isDefault: isDefault,
+        phone: phone ?? this.phone,
+        lat: lat,
+        lng: lng,
+      );
 
   factory GroceryAddress.fromMap(Map<String, dynamic> map) => GroceryAddress(
         id: Json.str(map['id']),
         label: Json.str(map['label']),
         details: Json.str(map['details']),
         isDefault: Json.boolean(map['is_default']),
+        phone: Json.str(map['phone']),
+        lat: map['lat'] is num ? (map['lat'] as num).toDouble() : null,
+        lng: map['lng'] is num ? (map['lng'] as num).toDouble() : null,
       );
 
   Map<String, dynamic> toMap() => <String, dynamic>{
@@ -27,10 +56,20 @@ class GroceryAddress {
         'label': label,
         'details': details,
         'is_default': isDefault,
+        'phone': phone,
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
       };
 }
 
-enum GroceryOrderStatus { pending, confirmed, preparing, onTheWay, delivered, cancelled }
+enum GroceryOrderStatus {
+  pending,
+  confirmed,
+  preparing,
+  onTheWay,
+  delivered,
+  cancelled
+}
 
 extension GroceryOrderStatusX on GroceryOrderStatus {
   String get label => switch (this) {
@@ -73,7 +112,8 @@ class GroceryOrderItem {
 
   double get total => unitPrice * qty;
 
-  factory GroceryOrderItem.fromMap(Map<String, dynamic> map) => GroceryOrderItem(
+  factory GroceryOrderItem.fromMap(Map<String, dynamic> map) =>
+      GroceryOrderItem(
         productId: Json.str(map['product_id']),
         name: Json.str(map['name']),
         qty: Json.integer(map['qty'], 1),

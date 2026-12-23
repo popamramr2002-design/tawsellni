@@ -1,8 +1,6 @@
 import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
-
 import '../../../core/config/environment.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/network/supabase_providers.dart';
@@ -10,7 +8,9 @@ import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/settings/service_fees.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../market/data/market_zones.dart';
-
+import '../../profile/data/address_book_store.dart';
+import '../../profile/data/contact_phones_store.dart';
+import '../../profile/domain/entities/delivery_address.dart';
 import '../data/cart_storage.dart';
 import '../data/demo_grocery_repository.dart';
 import '../data/grocery_repository.dart';
@@ -19,9 +19,15 @@ import '../domain/entities/cart_model.dart';
 import '../domain/entities/coupon_model.dart';
 import '../domain/entities/grocery_order_model.dart';
 import '../domain/entities/product_model.dart';
+import '../../../core/l10n/app_ar_strings.dart';
+
+/// Arabic copy for the address book, read from the generated string map so no
+/// new literal enters the i18n baseline.
+String _copy(String key) => kArabicStrings[key] ?? key;
 
 /// Demo when there is no project (or `DEMO_MODE`), Supabase otherwise.
-final Provider<GroceryRepository> groceryRepositoryProvider = Provider<GroceryRepository>((ref) {
+final Provider<GroceryRepository> groceryRepositoryProvider =
+    Provider<GroceryRepository>((ref) {
   final client = ref.watch(supabaseClientProvider);
   if (!EnvironmentConfig.useBackend ||
       client == null ||
@@ -42,7 +48,8 @@ final FutureProvider<List<GroceryCategory>> groceryCategoriesProvider =
 /// Products of one aisle (`null` = every aisle).
 final FutureProviderFamily<List<GroceryProduct>, String?> productsProvider =
     FutureProvider.family<List<GroceryProduct>, String?>(
-  (ref, String? categoryId) => ref.watch(groceryRepositoryProvider).products(categoryId: categoryId),
+  (ref, String? categoryId) =>
+      ref.watch(groceryRepositoryProvider).products(categoryId: categoryId),
 );
 
 /// One live order for `/grocery/order/:id` (DEBT-015): the realtime stream when
@@ -52,7 +59,8 @@ final FutureProviderFamily<List<GroceryProduct>, String?> productsProvider =
 /// `autoDispose` on purpose: the poll is a `Timer.periodic`, so a kept-alive
 /// family entry would keep polling one order every 3 seconds after the screen
 /// was popped. With no listener the subscription (and its timer) is cancelled.
-final AutoDisposeStreamProviderFamily<GroceryOrder?, String> groceryOrderProvider =
+final AutoDisposeStreamProviderFamily<GroceryOrder?, String>
+    groceryOrderProvider =
     StreamProvider.autoDispose.family<GroceryOrder?, String>((ref, String id) {
   final GroceryRepository repository = ref.watch(groceryRepositoryProvider);
   if (!FeatureFlags.realtimeEnabled) return _pollGroceryOrder(repository, id);
@@ -68,7 +76,8 @@ final AutoDisposeStreamProviderFamily<GroceryOrder?, String> groceryOrderProvide
 /// `await`, so its `Timer.periodic` keeps ticking after the screen is popped.
 /// The controller below cancels the timer in `onCancel`, which is why
 /// [groceryOrderProvider] is `autoDispose`.
-Stream<GroceryOrder?> _pollGroceryOrder(GroceryRepository repository, String id) {
+Stream<GroceryOrder?> _pollGroceryOrder(
+    GroceryRepository repository, String id) {
   final StreamController<GroceryOrder?> controller =
       StreamController<GroceryOrder?>();
   Timer? timer;
@@ -99,7 +108,8 @@ Stream<GroceryOrder?> _pollGroceryOrder(GroceryRepository repository, String id)
 
 /// The signed-in user's orders, for the «البقالة» tab of `/deliveries`.
 final FutureProvider<List<GroceryOrder>> groceryOrdersProvider =
-    FutureProvider<List<GroceryOrder>>((ref) => ref.watch(groceryRepositoryProvider).orders());
+    FutureProvider<List<GroceryOrder>>(
+        (ref) => ref.watch(groceryRepositoryProvider).orders());
 
 final FutureProviderFamily<GroceryProduct?, String> productByIdProvider =
     FutureProvider.family<GroceryProduct?, String>(
@@ -115,8 +125,8 @@ final Provider<Duration> groceryDebounceProvider = Provider<Duration>(
 
 /// Search for one query string. Debouncing happens in the screen (`_search`
 /// timer), so only the settled query ever reaches the repository.
-final productSearchProvider =
-    FutureProvider.autoDispose.family<List<GroceryProduct>, String>((ref, String query) async {
+final productSearchProvider = FutureProvider.autoDispose
+    .family<List<GroceryProduct>, String>((ref, String query) async {
   final String needle = query.trim();
   if (needle.isEmpty) return const <GroceryProduct>[];
   return ref.read(groceryRepositoryProvider).search(needle);
@@ -127,7 +137,8 @@ final StateProvider<String?> selectedGroceryCategoryProvider =
     StateProvider<String?>((ref) => null);
 
 /// Raw text in the search field. The debounce lives in [productSearchProvider].
-final StateProvider<String> groceryQueryProvider = StateProvider<String>((ref) => '');
+final StateProvider<String> groceryQueryProvider =
+    StateProvider<String>((ref) => '');
 
 final Provider<CartStorage> cartStorageProvider = Provider<CartStorage>(
   (ref) => SharedPrefsCartStorage(),
@@ -136,7 +147,8 @@ final Provider<CartStorage> cartStorageProvider = Provider<CartStorage>(
 /// The cart, hydrated from [CartStorage] on first read and written back after
 /// every mutation.
 final NotifierProvider<GroceryCartController, GroceryCart> groceryCartProvider =
-    NotifierProvider<GroceryCartController, GroceryCart>(GroceryCartController.new);
+    NotifierProvider<GroceryCartController, GroceryCart>(
+        GroceryCartController.new);
 
 class GroceryCartController extends Notifier<GroceryCart> {
   @override
@@ -181,12 +193,14 @@ class GroceryCartController extends Notifier<GroceryCart> {
     unawaited(ref.read(cartStorageProvider).clear());
   }
 
-  void _persist() => unawaited(ref.read(cartStorageProvider).write(state.encode()));
+  void _persist() =>
+      unawaited(ref.read(cartStorageProvider).write(state.encode()));
 }
 
 /// The promo code currently applied at `/cart`.
 final NotifierProvider<AppliedCouponController, Coupon?> appliedCouponProvider =
-    NotifierProvider<AppliedCouponController, Coupon?>(AppliedCouponController.new);
+    NotifierProvider<AppliedCouponController, Coupon?>(
+        AppliedCouponController.new);
 
 class AppliedCouponController extends Notifier<Coupon?> {
   @override
@@ -199,7 +213,8 @@ class AppliedCouponController extends Notifier<Coupon?> {
 
 /// Money block for `/cart` and `/checkout`; recomputed whenever the cart or the
 /// coupon changes so both screens always show the same numbers.
-final Provider<GroceryTotals> cartTotalsProvider = Provider<GroceryTotals>((ref) {
+final Provider<GroceryTotals> cartTotalsProvider =
+    Provider<GroceryTotals>((ref) {
   final GroceryCart cart = ref.watch(groceryCartProvider);
   final Coupon? coupon = ref.watch(appliedCouponProvider);
   final double discount = coupon?.discountFor(cart.subtotal) ?? 0;
@@ -209,7 +224,8 @@ final Provider<GroceryTotals> cartTotalsProvider = Provider<GroceryTotals>((ref)
   // when neither has been saved, and `place_grocery_order` applies the same
   // rule on the server so the cart and the receipt agree.
   final List<MarketZone> zones = MarketZones.activeZones;
-  final double deliveryFee = zones.isEmpty ? groceryDeliveryFee : zones.first.deliveryFee;
+  final double deliveryFee =
+      zones.isEmpty ? groceryDeliveryFee : zones.first.deliveryFee;
   return GroceryTotals.of(
     cart,
     discount: discount,
@@ -218,11 +234,28 @@ final Provider<GroceryTotals> cartTotalsProvider = Provider<GroceryTotals>((ref)
   );
 });
 
-/// Saved addresses available at checkout. Demo data for now: the app has no
-/// address book table yet (recorded under DEBT-015).
-final Provider<List<GroceryAddress>> groceryAddressesProvider = Provider<List<GroceryAddress>>(
-  (ref) => DemoGroceryRepository.demoAddresses,
-);
+/// Saved addresses available at checkout, adapted from the rider's address book
+/// (`addressBookProvider`). The three invented rows the demo repository shipped
+/// are no longer offered: a checkout that offers an address the rider never
+/// saved is a checkout that sends an order somewhere he does not live.
+final Provider<List<GroceryAddress>> groceryAddressesProvider =
+    Provider<List<GroceryAddress>>((ref) {
+  final List<DeliveryAddress> book = ref.watch(addressBookProvider);
+  return <GroceryAddress>[
+    for (final DeliveryAddress address in book) groceryAddressOf(address),
+  ];
+});
+
+/// One saved address in the shape the grocery order stores.
+GroceryAddress groceryAddressOf(DeliveryAddress address) => GroceryAddress(
+      id: address.id,
+      label: address.label,
+      details: address.oneLine,
+      isDefault: address.isDefault,
+      phone: address.phone,
+      lat: address.lat,
+      lng: address.lng,
+    );
 
 enum GrocerySlotMode { now, scheduled }
 
@@ -237,6 +270,7 @@ extension GrocerySlotModeX on GrocerySlotMode {
 class CheckoutState {
   const CheckoutState({
     this.address,
+    this.contactPhone = '',
     this.slotMode = GrocerySlotMode.now,
     this.scheduledAt,
     this.slotLabel,
@@ -248,6 +282,10 @@ class CheckoutState {
   });
 
   final GroceryAddress? address;
+
+  /// The number the driver calls for this order, chosen from the account's
+  /// numbers. Carried on the order with the address.
+  final String contactPhone;
   final GrocerySlotMode slotMode;
   final DateTime? scheduledAt;
   final String? slotLabel;
@@ -262,10 +300,12 @@ class CheckoutState {
 
   bool get ready =>
       address != null &&
-      (slotMode == GrocerySlotMode.now || (scheduledAt != null && slotLabel != null));
+      (slotMode == GrocerySlotMode.now ||
+          (scheduledAt != null && slotLabel != null));
 
   CheckoutState copyWith({
     GroceryAddress? address,
+    String? contactPhone,
     GrocerySlotMode? slotMode,
     DateTime? scheduledAt,
     String? slotLabel,
@@ -280,9 +320,12 @@ class CheckoutState {
   }) =>
       CheckoutState(
         address: address ?? this.address,
+        contactPhone: contactPhone ?? this.contactPhone,
         slotMode: slotMode ?? this.slotMode,
         scheduledAt: clearSchedule ? null : (scheduledAt ?? this.scheduledAt),
-        slotLabel: clearSchedule || clearSlotLabel ? null : (slotLabel ?? this.slotLabel),
+        slotLabel: clearSchedule || clearSlotLabel
+            ? null
+            : (slotLabel ?? this.slotLabel),
         notes: notes ?? this.notes,
         paymentMethod: paymentMethod ?? this.paymentMethod,
         submitting: submitting ?? this.submitting,
@@ -305,16 +348,33 @@ class CheckoutController extends Notifier<CheckoutState> {
     final List<GroceryAddress> addresses = ref.watch(groceryAddressesProvider);
     final GroceryAddress? preferred = addresses.isEmpty
         ? null
-        : addresses.firstWhere((GroceryAddress a) => a.isDefault, orElse: () => addresses.first);
-    return CheckoutState(address: preferred);
+        : addresses.firstWhere((GroceryAddress a) => a.isDefault,
+            orElse: () => addresses.first);
+    // Watch the list so a number added on another screen reaches the draft.
+    ref.watch(contactPhonesProvider);
+    final String phone = preferred != null && preferred.phone.isNotEmpty
+        ? preferred.phone
+        : (ref.read(contactPhonesProvider.notifier).preferred?.number ?? '');
+    return CheckoutState(address: preferred, contactPhone: phone);
   }
 
+  /// Picks a saved address. Its own contact number wins; an address saved
+  /// without one keeps the number already chosen.
   void selectAddress(GroceryAddress address) {
-    state = state.copyWith(address: address);
+    state = state.copyWith(
+      address: address,
+      contactPhone: address.phone.isEmpty ? state.contactPhone : address.phone,
+      clearError: true,
+    );
   }
+
+  /// Picks which of the account's numbers the driver calls.
+  void selectContactPhone(String number) =>
+      state = state.copyWith(contactPhone: number, clearError: true);
 
   void useNow() {
-    state = state.copyWith(slotMode: GrocerySlotMode.now, clearSchedule: true, clearError: true);
+    state = state.copyWith(
+        slotMode: GrocerySlotMode.now, clearSchedule: true, clearError: true);
   }
 
   /// Picks the day only; the time window is a second, explicit choice so the
@@ -344,7 +404,8 @@ class CheckoutController extends Notifier<CheckoutState> {
 
   void setNotes(String value) => state = state.copyWith(notes: value);
 
-  void selectPayment(String code) => state = state.copyWith(paymentMethod: code);
+  void selectPayment(String code) =>
+      state = state.copyWith(paymentMethod: code);
 
   /// Returns the created order, or `null` when validation/creation failed (the
   /// error is in [CheckoutState.error] for the screen to show).
@@ -356,8 +417,20 @@ class CheckoutController extends Notifier<CheckoutState> {
       state = state.copyWith(error: 'السلة فارغة، أضف منتجًا أولًا.');
       return null;
     }
+    if (ref.read(currentUserProvider) == null) {
+      state = state.copyWith(
+        error: _copy('checkoutSignInRequired'),
+      );
+      return null;
+    }
     if (state.address == null) {
-      state = state.copyWith(error: 'اختر عنوان التوصيل.');
+      state = state.copyWith(
+        error: _copy('checkoutAddressRequired'),
+      );
+      return null;
+    }
+    if (state.contactPhone.isEmpty) {
+      state = state.copyWith(error: _copy('checkoutPhoneRequired'));
       return null;
     }
     if (state.slotMode == GrocerySlotMode.scheduled &&
@@ -383,7 +456,7 @@ class CheckoutController extends Notifier<CheckoutState> {
       serviceFee: totals.serviceFee,
       discount: totals.discount,
       total: totals.total,
-      address: state.address!,
+      address: state.address!.copyWith(phone: state.contactPhone),
       paymentMethod: state.paymentMethod,
       couponCode: totals.discount > 0 ? coupon?.code : null,
       idempotencyKey: _submitKey ??= const Uuid().v4(),
@@ -393,15 +466,18 @@ class CheckoutController extends Notifier<CheckoutState> {
     );
 
     try {
-      final GroceryOrder order = await ref.read(groceryRepositoryProvider).placeOrder(draft);
+      final GroceryOrder order =
+          await ref.read(groceryRepositoryProvider).placeOrder(draft);
       _submitKey = null;
       ref.read(groceryCartProvider.notifier).clear();
       ref.read(appliedCouponProvider.notifier).clear();
-      state = state.copyWith(submitting: false, lastOrderId: order.id, clearError: true);
+      state = state.copyWith(
+          submitting: false, lastOrderId: order.id, clearError: true);
       return order;
     } catch (error) {
-      final String message =
-          error is GroceryException ? error.message : 'تعذّر إتمام الطلب. حاول مرة أخرى.';
+      final String message = error is GroceryException
+          ? error.message
+          : 'تعذّر إتمام الطلب. حاول مرة أخرى.';
       state = state.copyWith(submitting: false, error: message);
       return null;
     }

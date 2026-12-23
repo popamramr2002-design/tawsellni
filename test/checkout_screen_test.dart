@@ -12,13 +12,14 @@ import 'package:tawsellni/features/grocery/providers/grocery_providers.dart';
 import 'support/grocery_harness.dart';
 import 'support/payment_picker.dart';
 
-GroceryProduct demo(String id) =>
-    DemoGroceryRepository.demoProducts.firstWhere((GroceryProduct p) => p.id == id);
+GroceryProduct demo(String id) => DemoGroceryRepository.demoProducts
+    .firstWhere((GroceryProduct p) => p.id == id);
 
-PrimaryButton payButton(WidgetTester tester) =>
-    tester.widget<PrimaryButton>(find.byKey(const ValueKey<String>('checkout-pay-cta')));
+PrimaryButton payButton(WidgetTester tester) => tester.widget<PrimaryButton>(
+    find.byKey(const ValueKey<String>('checkout-pay-cta')));
 
-Future<void> pumpCheckout(WidgetTester tester, ProviderContainer container) async {
+Future<void> pumpCheckout(
+    WidgetTester tester, ProviderContainer container) async {
   useTallScreen(tester, height: 2000);
   await tester.pumpWidget(groceryRouterApp(const CheckoutScreen(), container));
   await tester.pump();
@@ -31,32 +32,42 @@ void main() {
     container.read(groceryCartProvider.notifier).add(demo(tomatoId), qty: 2);
     await pumpCheckout(tester, container);
 
-    expect(find.byKey(const ValueKey<String>('checkout-address-card')), findsOneWidget);
-    expect(find.text('المنزل'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('checkout-address-card')),
+        findsOneWidget);
+    expect(find.text('البيت'), findsOneWidget);
     // One combo field now opens the methods instead of painting them all.
-    expect(find.byKey(const ValueKey<String>('payment-method-field')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('payment-method-field')));
+    expect(find.byKey(const ValueKey<String>('payment-method-field')),
+        findsOneWidget);
+    await tester
+        .tap(find.byKey(const ValueKey<String>('payment-method-field')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('payment-method-cash')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('payment-method-wallet')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('payment-method-cash')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('payment-method-wallet')),
+        findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('payment-method-cash')));
     await tester.pumpAndSettle();
     // 37 + 15 + 0 = 52 (طازة's service fee is 0).
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-total'))).data,
+      tester
+          .widget<Text>(find.byKey(const ValueKey<String>('checkout-total')))
+          .data,
       '52 ج.م',
     );
     expect(payButton(tester).enabled, isTrue);
   });
 
-  testWidgets('an empty cart keeps the CTA disabled', (WidgetTester tester) async {
+  testWidgets('an empty cart keeps the CTA disabled',
+      (WidgetTester tester) async {
     final ProviderContainer container = groceryContainer();
     await pumpCheckout(tester, container);
 
     expect(payButton(tester).enabled, isFalse);
     // Nothing to deliver, so no delivery/service fee and no total.
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-total'))).data,
+      tester
+          .widget<Text>(find.byKey(const ValueKey<String>('checkout-total')))
+          .data,
       '0 ج.م',
     );
   });
@@ -67,19 +78,25 @@ void main() {
     container.read(groceryCartProvider.notifier).add(demo(tomatoId));
     await pumpCheckout(tester, container);
 
-    await tester.tap(find.byKey(const ValueKey<String>('checkout-change-address')));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('checkout-change-address')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('checkout-address-addr-work')));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('address-choice-a-work')));
     await tester.pumpAndSettle();
 
-    expect(container.read(checkoutProvider).address?.id, 'addr-work');
+    expect(container.read(checkoutProvider).address?.id, 'a-work');
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey<String>('checkout-address-details'))).data,
+      tester
+          .widget<Text>(
+              find.byKey(const ValueKey<String>('checkout-address-details')))
+          .data,
       contains('مدينة نصر'),
     );
   });
 
-  testWidgets('choosing "مجدول" opens the date picker', (WidgetTester tester) async {
+  testWidgets('choosing "مجدول" opens the date picker',
+      (WidgetTester tester) async {
     final ProviderContainer container = groceryContainer();
     container.read(groceryCartProvider.notifier).add(demo(tomatoId));
     await pumpCheckout(tester, container);
@@ -98,10 +115,13 @@ void main() {
     container.read(groceryCartProvider.notifier).add(demo(tomatoId));
     await pumpCheckout(tester, container);
 
-    container.read(checkoutProvider.notifier).scheduleDate(DateTime(2026, 12, 1));
+    container
+        .read(checkoutProvider.notifier)
+        .scheduleDate(DateTime(2026, 12, 1));
     await tester.pump();
 
-    expect(find.byKey(const ValueKey<String>('checkout-slot-1')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('checkout-slot-1')), findsOneWidget);
     expect(payButton(tester).enabled, isFalse);
 
     await tester.tap(find.byKey(const ValueKey<String>('checkout-slot-2')));
@@ -122,10 +142,12 @@ void main() {
     expect(container.read(checkoutProvider).paymentMethod, 'wallet');
   });
 
-  testWidgets('placing the order sends the draft, clears the cart and navigates',
+  testWidgets(
+      'placing the order sends the draft, clears the cart and navigates',
       (WidgetTester tester) async {
     final RecordingGroceryRepository repository = RecordingGroceryRepository();
-    final ProviderContainer container = groceryContainer(repository: repository);
+    final ProviderContainer container =
+        groceryContainer(repository: repository);
     // 37 ج.م is below every code's minimum, so nothing can be applied: the
     // coupon now comes from `validate_promo`, not from a local list.
     container.read(groceryCartProvider.notifier).add(demo(tomatoId), qty: 2);
@@ -146,7 +168,8 @@ void main() {
     expect(draft.items.single.qty, 2);
     expect(draft.paymentMethod, 'cash');
     expect(draft.notes, 'اتصل عند الوصول');
-    expect(draft.couponCode, isNull, reason: 'below the coupon minimum, so no discount');
+    expect(draft.couponCode, isNull,
+        reason: 'below the coupon minimum, so no discount');
     expect(container.read(groceryCartProvider).isEmpty, isTrue);
     // Tracking is shipped, so the rider lands on the order rather than back on
     // the storefront.
@@ -166,7 +189,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.byKey(const ValueKey<String>('checkout-error')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('checkout-error')), findsOneWidget);
     // Inline error plus the toast carry the same message.
     expect(find.text('تعذّر إنشاء الطلب.'), findsWidgets);
     expect(container.read(groceryCartProvider).isNotEmpty, isTrue);
@@ -175,8 +199,11 @@ void main() {
   testWidgets('the discount reaches the draft when the coupon qualifies',
       (WidgetTester tester) async {
     final RecordingGroceryRepository repository = RecordingGroceryRepository();
-    final ProviderContainer container = groceryContainer(repository: repository);
-    container.read(groceryCartProvider.notifier).add(demo(tomatoId), qty: 6); // 111
+    final ProviderContainer container =
+        groceryContainer(repository: repository);
+    container
+        .read(groceryCartProvider.notifier)
+        .add(demo(tomatoId), qty: 6); // 111
     container.read(appliedCouponProvider.notifier).apply(
           await _quote(container, 111),
         );
@@ -195,5 +222,6 @@ void main() {
 }
 
 /// The quote the repository returns for `TAWSEL10` at [subtotal].
-Future<Coupon> _quote(ProviderContainer container, double subtotal) =>
-    container.read(groceryRepositoryProvider).validateCoupon('TAWSEL10', subtotal: subtotal);
+Future<Coupon> _quote(ProviderContainer container, double subtotal) => container
+    .read(groceryRepositoryProvider)
+    .validateCoupon('TAWSEL10', subtotal: subtotal);

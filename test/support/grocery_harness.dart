@@ -9,7 +9,50 @@ import 'package:tawsellni/features/grocery/data/grocery_repository.dart';
 import 'package:tawsellni/features/grocery/domain/entities/coupon_model.dart';
 import 'package:tawsellni/features/grocery/domain/entities/grocery_order_model.dart';
 import 'package:tawsellni/features/grocery/domain/entities/product_model.dart';
+import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
+import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart'
+    show currentUserProvider;
 import 'package:tawsellni/features/grocery/providers/grocery_providers.dart';
+import 'package:tawsellni/features/profile/data/address_book_store.dart';
+import 'package:tawsellni/features/profile/domain/entities/delivery_address.dart';
+
+/// The signed-in rider every checkout test runs as. The login number is what
+/// the phone picker offers first, exactly as in the app.
+const AppUser testRider = AppUser(id: 'test-rider', phone: '01012345678');
+
+/// An address book the tests can seed without touching preferences.
+class SeededAddressBook extends AddressBookController {
+  SeededAddressBook(List<DeliveryAddress> seed) : super(userId: testRider.id) {
+    state = seed;
+  }
+}
+
+/// Two addresses, one of them the default, in the Egyptian shape the form
+/// writes: building, floor, apartment and a landmark.
+const List<DeliveryAddress> testAddresses = <DeliveryAddress>[
+  DeliveryAddress(
+    id: 'a-home',
+    label: 'البيت',
+    area: 'المعادي',
+    street: 'شارع 9',
+    building: '12',
+    floor: '3',
+    apartment: '5',
+    landmark: 'جنب الصيدلية',
+    phone: '01012345678',
+    isDefault: true,
+  ),
+  DeliveryAddress(
+    id: 'a-work',
+    label: 'العمل',
+    area: 'مدينة نصر',
+    street: 'عباس العقاد',
+    building: '5',
+    floor: 'أرضي',
+    apartment: '1',
+    phone: '01012345678',
+  ),
+];
 
 /// Ids of two seeded demo products.
 const String tomatoId = 'gp-tomato';
@@ -57,7 +100,8 @@ class FixedGroceryRepository extends DemoGroceryRepository {
   final List<GroceryProduct> catalogue;
 
   @override
-  Future<List<GroceryProduct>> products({String? categoryId}) async => catalogue;
+  Future<List<GroceryProduct>> products({String? categoryId}) async =>
+      catalogue;
 
   @override
   Future<List<GroceryProduct>> search(String query) async => catalogue;
@@ -89,12 +133,18 @@ ProviderContainer groceryContainer({
   GroceryRepository? repository,
   CartStorage? storage,
   Duration debounce = Duration.zero,
+  AppUser? user = testRider,
+  List<DeliveryAddress> addresses = testAddresses,
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
-      groceryRepositoryProvider.overrideWithValue(repository ?? DemoGroceryRepository()),
+      groceryRepositoryProvider
+          .overrideWithValue(repository ?? DemoGroceryRepository()),
       cartStorageProvider.overrideWithValue(storage ?? MemoryCartStorage()),
       groceryDebounceProvider.overrideWithValue(debounce),
+      currentUserProvider.overrideWithValue(user),
+      addressBookProvider
+          .overrideWith((Ref ref) => SeededAddressBook(addresses)),
     ],
   );
   addTearDown(container.dispose);
@@ -112,7 +162,8 @@ void useTallScreen(WidgetTester tester, {double height = 1600}) {
   });
 }
 
-Widget groceryApp(Widget child, ProviderContainer container) => UncontrolledProviderScope(
+Widget groceryApp(Widget child, ProviderContainer container) =>
+    UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
         theme: AppTheme.light(),
@@ -132,8 +183,8 @@ Widget groceryRouterApp(Widget child, ProviderContainer container) {
       ),
       GoRoute(
         path: '/grocery/product/:id',
-        builder: (_, GoRouterState state) =>
-            Scaffold(body: Text('product-marker-${state.pathParameters['id']}')),
+        builder: (_, GoRouterState state) => Scaffold(
+            body: Text('product-marker-${state.pathParameters['id']}')),
       ),
       GoRoute(
         path: '/cart',
@@ -169,4 +220,5 @@ Widget groceryRouterApp(Widget child, ProviderContainer container) {
 }
 
 /// A coupon that mirrors the seeded `TAWSEL10`.
-const Coupon tawselCoupon = Coupon(code: 'TAWSEL10', percentOff: 10, minSubtotal: 100);
+const Coupon tawselCoupon =
+    Coupon(code: 'TAWSEL10', percentOff: 10, minSubtotal: 100);

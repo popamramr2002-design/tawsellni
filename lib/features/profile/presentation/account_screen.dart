@@ -15,6 +15,9 @@ import '../../../core/utils/formatters.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../../core/format/numbers.dart';
+import '../../../core/l10n/app_ar_strings.dart';
+
+String _copy(String key) => kArabicStrings[key] ?? key;
 
 /// Rider account: profile, addresses, wallet, payment methods, support, preferences.
 class AccountScreen extends ConsumerWidget {
@@ -136,6 +139,13 @@ class AccountScreen extends ConsumerWidget {
                   title: 'العناوين المحفوظة',
                   subtitle: 'بيت، عمل، وأماكن متكررة',
                   onTap: () => context.push(AppRoutes.addresses),
+                ),
+                const Divider(height: 1),
+                _Tile(
+                  icon: Icons.phone_rounded,
+                  title: _copy('myNumbersTitle'),
+                  subtitle: _copy('myNumbersSubtitle'),
+                  onTap: () => context.push(AppRoutes.myNumbers),
                 ),
                 const Divider(height: 1),
                 _Tile(

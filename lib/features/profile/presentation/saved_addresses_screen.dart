@@ -1,205 +1,187 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/app_ar_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../rides/domain/entities/ride_models.dart';
-import '../../rides/presentation/widgets/location_picker_sheet.dart';
-import '../../auth/presentation/providers/auth_controller.dart' show currentUserProvider;
-import '../data/saved_addresses_store.dart';
+import '../../../core/widgets/page_bar.dart';
+import '../data/address_book_store.dart';
+import '../domain/entities/delivery_address.dart';
+import 'widgets/address_form_sheet.dart';
 
-// Kept for code that still imports the model and the provider from this file.
-export '../data/saved_addresses_store.dart' show SavedAddress, savedAddressesProvider;
+// Kept for code that still imports the ride picker's model from this file.
+export '../data/saved_addresses_store.dart'
+    show SavedAddress, savedAddressesProvider;
 
+/// Arabic copy, read from the generated string map (no new i18n literals).
+String _copy(String key) => kArabicStrings[key] ?? key;
+
+/// The address book: up to three addresses, each with the label the checkout
+/// list shows first and the written address under it.
+///
+/// Every row can be edited, made the default, or deleted. Deleting the last one
+/// is allowed — an empty book is a state the checkout explains, not a crash —
+/// and the default always lands on one remaining address when there is one.
 class SavedAddressesScreen extends ConsumerWidget {
   const SavedAddressesScreen({super.key});
 
-  /// Pick the place on the map first, then name it. The map gives the
-  /// coordinates that prefill a booking later.
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final RidePlace? place = await showRideLocationPicker(
-      context,
-      title: 'اختر موقع العنوان',
-      mode: LocationPickerMode.any,
-    );
-    if (place == null || !context.mounted) return;
+  Future<void> _add(BuildContext context) async {
+    await showAddressFormSheet(context);
+  }
 
-    final ({String label, String notes})? details = await showDialog<({String label, String notes})>(
-      context: context,
-      builder: (BuildContext dialogContext) => const _LabelDialog(),
-    );
-    if (details == null || !context.mounted) return;
-
-    final String? userId = ref.read(currentUserProvider)?.id;
-    await ref.read(savedAddressesProvider(userId).notifier).add(
-          SavedAddress(
-            label: details.label,
-            address: place.label,
-            lat: place.lat,
-            lng: place.lng,
-            notes: details.notes.trim().isEmpty ? null : details.notes.trim(),
-          ),
-        );
-    if (context.mounted) showAppSnack(context, 'تم حفظ العنوان');
+  Future<void> _edit(BuildContext context, DeliveryAddress address) async {
+    await showAddressFormSheet(context, existing: address);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final String? userId = ref.watch(currentUserProvider)?.id;
-    final List<SavedAddress> addresses = ref.watch(savedAddressesProvider(userId));
+    final List<DeliveryAddress> addresses = ref.watch(addressBookProvider);
     final ThemeData theme = Theme.of(context);
+    final bool atLimit = addresses.length >= DeliveryAddress.maxAddresses;
 
     return Scaffold(
-      appBar: const AppPageBar(title: 'العناوين المحفوظة'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _add(context, ref),
-        icon: const Icon(Icons.add_location_alt_rounded),
-        label: const Text('إضافة'),
-      ),
+      appBar: AppPageBar(title: _copy('addressBookTitle')),
+      // With an empty book the empty state carries the action, so the same
+      // button is not offered twice on one screen.
+      floatingActionButton: atLimit || addresses.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              key: const ValueKey<String>('address-book-add'),
+              onPressed: () => _add(context),
+              icon: const Icon(Icons.add_location_alt_rounded),
+              label: Text(_copy('addressBookAdd')),
+            ),
       body: addresses.isEmpty
           ? StateViews.empty(
-              title: 'لا توجد عناوين محفوظة',
-              message: 'احفظ بيتك ومكان عملك لتسريع طلبك في المرات القادمة.',
+              title: _copy('addressBookEmptyTitle'),
+              message: _copy('addressBookEmptyBody'),
               icon: Icons.bookmark_border_rounded,
-              actionLabel: 'إضافة عنوان',
-              onAction: () => _add(context, ref),
+              actionLabel: _copy('addressBookAdd'),
+              onAction: () => _add(context),
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 96),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                96,
+              ),
               itemCount: addresses.length,
               separatorBuilder: (_, __) => AppSpacing.h8,
-              itemBuilder: (BuildContext context, int index) => AppCard(
-                key: ValueKey<String>('saved-address-$index'),
-                child: Row(
-                  children: <Widget>[
-                    Icon(Icons.location_on_rounded, color: AppColors.primary),
-                    AppSpacing.w12,
-                    Expanded(
-                      child: Column(
+              itemBuilder: (BuildContext context, int index) {
+                final DeliveryAddress address = addresses[index];
+                return AppCard(
+                  key: ValueKey<String>('saved-address-${address.id}'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(addresses[index].label, style: theme.textTheme.titleSmall),
-                          Text(addresses[index].address, style: theme.textTheme.bodySmall),
-                          if ((addresses[index].notes ?? '').isNotEmpty)
-                            Text(
-                              addresses[index].notes!,
-                              style: theme.textTheme.labelSmall,
+                          Icon(Icons.location_on_rounded,
+                              color: AppColors.primary),
+                          AppSpacing.w12,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Row(
+                                  children: <Widget>[
+                                    Flexible(
+                                      child: Text(
+                                        address.label,
+                                        style: theme.textTheme.titleSmall,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (address.isDefault) ...<Widget>[
+                                      AppSpacing.w8,
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.s6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.tint,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          _copy('addressDefaultBadge'),
+                                          style: AppTextStyles.micro9(
+                                              AppColors.primaryDark),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                AppSpacing.h4,
+                                Text(address.oneLine,
+                                    style: theme.textTheme.bodySmall),
+                                if (address.phone.isNotEmpty) ...<Widget>[
+                                  AppSpacing.h4,
+                                  Text(
+                                    '${_copy('addressCallPrefix')}${address.phone}',
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ],
+                              ],
                             ),
+                          ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      key: ValueKey<String>('saved-address-delete-$index'),
-                      onPressed: () {
-                        final String? userId = ref.read(currentUserProvider)?.id;
-                        ref.read(savedAddressesProvider(userId).notifier).remove(index);
-                      },
-                      icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-                    ),
-                  ],
-                ),
-              ),
+                      AppSpacing.h8,
+                      Wrap(
+                        spacing: AppSpacing.s8,
+                        runSpacing: AppSpacing.s8,
+                        children: <Widget>[
+                          if (!address.isDefault)
+                            TextButton.icon(
+                              key: ValueKey<String>(
+                                  'saved-address-default-${address.id}'),
+                              onPressed: () => ref
+                                  .read(addressBookProvider.notifier)
+                                  .makeDefault(address.id),
+                              icon: const Icon(Icons.star_border_rounded,
+                                  size: 18),
+                              label: Text(_copy('addressBookMakeDefault')),
+                            ),
+                          TextButton.icon(
+                            key: ValueKey<String>(
+                                'saved-address-edit-${address.id}'),
+                            onPressed: () => _edit(context, address),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: Text(_copy('addressFormTitleEdit')),
+                          ),
+                          TextButton.icon(
+                            key: ValueKey<String>(
+                                'saved-address-delete-${address.id}'),
+                            onPressed: () async {
+                              await ref
+                                  .read(addressBookProvider.notifier)
+                                  .remove(address.id);
+                              if (context.mounted) {
+                                showAppSnack(
+                                    context, _copy('addressBookDeleted'));
+                              }
+                            },
+                            icon: Icon(Icons.delete_outline_rounded,
+                                color: AppColors.danger),
+                            label: Text(
+                              _copy('addressBookDelete'),
+                              style: AppTextStyles.caption11(AppColors.danger),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-    );
-  }
-}
-
-/// Asks for the card name: the two labels riders use most, plus a free field.
-class _LabelDialog extends StatefulWidget {
-  const _LabelDialog();
-
-  @override
-  State<_LabelDialog> createState() => _LabelDialogState();
-}
-
-class _LabelDialogState extends State<_LabelDialog> {
-  final TextEditingController _label = TextEditingController();
-  final TextEditingController _notes = TextEditingController();
-  String? _error;
-
-  @override
-  void dispose() {
-    _label.dispose();
-    _notes.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final String name = _label.text.trim();
-    if (name.isEmpty) {
-      setState(() => _error = 'أدخل اسم العنوان');
-      return;
-    }
-    Navigator.of(context).pop((label: name, notes: _notes.text));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('اسم العنوان'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Wrap(
-            spacing: AppSpacing.s8,
-            children: <Widget>[
-                              ActionChip(
-                key: const ValueKey<String>('saved-address-label-home'),
-                label: const Text('المنزل'),
-                onPressed: () => Navigator.of(context).pop((label: 'المنزل', notes: '')),
-              ),
-              ActionChip(
-                key: const ValueKey<String>('saved-address-label-work'),
-                label: const Text('العمل'),
-                onPressed: () => Navigator.of(context).pop((label: 'العمل', notes: '')),
-              ),
-            ],
-          ),
-          AppSpacing.h12,
-          TextField(
-            key: const ValueKey<String>('saved-address-label-field'),
-            controller: _label,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-            decoration: const InputDecoration(labelText: 'اسم مخصص (بيت، عمل...)'),
-          ),
-          AppSpacing.h8,
-          TextField(
-            key: const ValueKey<String>('saved-address-notes-field'),
-            controller: _notes,
-            textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(labelText: 'ملاحظات (اختياري)'),
-          ),
-          if (_error != null) ...<Widget>[
-            AppSpacing.h8,
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                _error!,
-                key: const ValueKey<String>('saved-address-label-error'),
-                style: AppTextStyles.caption11(AppColors.danger),
-              ),
-            ),
-          ],
-        ],
-      ),
-      actions: <Widget>[
-        TextButton(
-          key: const ValueKey<String>('saved-address-cancel'),
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          key: const ValueKey<String>('saved-address-save'),
-          onPressed: _save,
-          child: const Text('حفظ'),
-        ),
-      ],
     );
   }
 }

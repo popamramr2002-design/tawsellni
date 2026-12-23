@@ -17,6 +17,9 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../../../core/format/numbers.dart';
+import '../../../core/l10n/app_ar_strings.dart';
+
+String _copy(String key) => kArabicStrings[key] ?? key;
 
 /// "المزيد" tab: everything that does not fit in the four primary tabs.
 class MoreScreen extends ConsumerWidget {
@@ -125,6 +128,14 @@ class MoreScreen extends ConsumerWidget {
                   'العناوين المحفوظة',
                   'بيت، عمل، وأماكن متكررة',
                   () => context.push(AppRoutes.addresses),
+                ),
+                const Divider(height: 1),
+                _tile(
+                  theme,
+                  Icons.phone_rounded,
+                  _copy('myNumbersTitle'),
+                  _copy('myNumbersSubtitle'),
+                  () => context.push(AppRoutes.myNumbers),
                 ),
                 const Divider(height: 1),
                 _tile(

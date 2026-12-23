@@ -68,6 +68,7 @@ abstract final class AppRoutes {
   static const String support = '/support';
   static const String notifications = '/notifications';
   static const String addresses = '/addresses';
+  static const String myNumbers = '/my-numbers';
   static const String paymentMethods = '/payment-methods';
   static const String editProfile = '/profile/edit';
 

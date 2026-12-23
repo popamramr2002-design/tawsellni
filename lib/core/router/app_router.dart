@@ -42,6 +42,7 @@ import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/more_screen.dart';
 import '../../features/profile/presentation/payment_methods_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
+import '../../features/profile/presentation/my_numbers_screen.dart';
 import '../../features/profile/presentation/saved_addresses_screen.dart';
 import '../../features/rider_orders/presentation/deliveries_screen.dart';
 import '../../features/rider_orders/presentation/order_confirm_screen.dart';
@@ -377,6 +378,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.support, builder: (_, __) => const SupportScreen()),
       GoRoute(path: AppRoutes.notifications, builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: AppRoutes.addresses, builder: (_, __) => const SavedAddressesScreen()),
+      GoRoute(path: AppRoutes.myNumbers, builder: (_, __) => const MyNumbersScreen()),
       GoRoute(path: AppRoutes.paymentMethods, builder: (_, __) => const PaymentMethodsScreen()),
       GoRoute(path: AppRoutes.editProfile, builder: (_, __) => const EditProfileScreen()),
       GoRoute(

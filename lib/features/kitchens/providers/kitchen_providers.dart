@@ -15,6 +15,7 @@ import '../../grocery/data/cart_storage.dart';
 import '../../grocery/domain/entities/coupon_model.dart';
 import '../../grocery/domain/entities/grocery_order_model.dart';
 import '../../grocery/providers/grocery_providers.dart';
+import '../../profile/data/contact_phones_store.dart';
 import '../data/demo_kitchen_repository.dart';
 import '../data/kitchen_repository.dart';
 import '../data/supabase_kitchen_repository.dart';
@@ -23,9 +24,12 @@ import '../domain/entities/kitchen_models.dart';
 
 /// Demo when there is no project (or `DEMO_MODE`), Supabase otherwise — the same
 /// switch the grocery flow makes, so one environment never runs half a backend.
-final Provider<KitchenRepository> kitchenRepositoryProvider = Provider<KitchenRepository>((ref) {
+final Provider<KitchenRepository> kitchenRepositoryProvider =
+    Provider<KitchenRepository>((ref) {
   final client = ref.watch(supabaseClientProvider);
-  if (!EnvironmentConfig.useBackend || client == null || ref.watch(demoModeProvider)) {
+  if (!EnvironmentConfig.useBackend ||
+      client == null ||
+      ref.watch(demoModeProvider)) {
     return DemoKitchenRepository();
   }
   return SupabaseKitchenRepository(
@@ -70,7 +74,8 @@ final FutureProvider<Map<String, List<KitchenDish>>> kitchenPreviewsProvider =
   for (final Kitchen kitchen in kitchens.take(10)) {
     try {
       final List<KitchenDish> dishes = await repo.dishes(kitchen.id);
-      if (dishes.isNotEmpty) previews[kitchen.id] = dishes.take(8).toList(growable: false);
+      if (dishes.isNotEmpty)
+        previews[kitchen.id] = dishes.take(8).toList(growable: false);
     } catch (_) {
       // A menu that will not load must not take the kitchen off the list.
     }
@@ -97,7 +102,8 @@ final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
 /// One live order: the realtime stream when `realtime_enabled` is on, the
 /// 3-second poll otherwise — the same shape as the grocery and ride screens.
 /// `autoDispose` because the poll is a `Timer.periodic`.
-final AutoDisposeStreamProviderFamily<KitchenOrder?, String> kitchenOrderProvider =
+final AutoDisposeStreamProviderFamily<KitchenOrder?, String>
+    kitchenOrderProvider =
     StreamProvider.autoDispose.family<KitchenOrder?, String>((ref, String id) {
   final KitchenRepository repository = ref.watch(kitchenRepositoryProvider);
   if (!FeatureFlags.realtimeEnabled) return _pollKitchenOrder(repository, id);
@@ -110,8 +116,10 @@ final AutoDisposeStreamProviderFamily<KitchenOrder?, String> kitchenOrderProvide
 /// A 3-second snapshot poll that really stops when its listener goes away: an
 /// `async*` generator cannot be cancelled while suspended on an `await`, so the
 /// timer is cancelled in `onCancel` instead.
-Stream<KitchenOrder?> _pollKitchenOrder(KitchenRepository repository, String id) {
-  final StreamController<KitchenOrder?> controller = StreamController<KitchenOrder?>();
+Stream<KitchenOrder?> _pollKitchenOrder(
+    KitchenRepository repository, String id) {
+  final StreamController<KitchenOrder?> controller =
+      StreamController<KitchenOrder?>();
   Timer? timer;
   bool cancelled = false;
 
@@ -126,7 +134,8 @@ Stream<KitchenOrder?> _pollKitchenOrder(KitchenRepository repository, String id)
 
   controller.onListen = () {
     unawaited(emit());
-    timer = Timer.periodic(const Duration(seconds: 3), (Timer _) => unawaited(emit()));
+    timer = Timer.periodic(
+        const Duration(seconds: 3), (Timer _) => unawaited(emit()));
   };
   controller.onCancel = () {
     cancelled = true;
@@ -138,7 +147,8 @@ Stream<KitchenOrder?> _pollKitchenOrder(KitchenRepository repository, String id)
 
 /// The customer's kitchen orders, newest first.
 final FutureProvider<List<KitchenOrder>> kitchenOrdersProvider =
-    FutureProvider<List<KitchenOrder>>((ref) => ref.watch(kitchenRepositoryProvider).orders());
+    FutureProvider<List<KitchenOrder>>(
+        (ref) => ref.watch(kitchenRepositoryProvider).orders());
 
 /// Where the signed-in user stands with her own kitchen. The storefront's entry
 /// point reads this and nothing else; it is deliberately not cached across
@@ -170,8 +180,9 @@ final FutureProvider<KitchenOwnerStatus> kitchenOwnerStatusProvider =
         await ref.watch(kitchenRepositoryProvider).myKitchenStatus();
     // One read, two readers: the entry draws it, and the guard learns whether
     // the answer was "she has a kitchen" or "she does not".
-    ref.read(kitchenOwnerSnapshotProvider.notifier).state =
-        status.hasKitchen ? KitchenOwnerAnswer.owner : KitchenOwnerAnswer.notOwner;
+    ref.read(kitchenOwnerSnapshotProvider.notifier).state = status.hasKitchen
+        ? KitchenOwnerAnswer.owner
+        : KitchenOwnerAnswer.notOwner;
     return status;
   } catch (_) {
     // A read that failed answers nothing. Leaving the guard on `unknown` lets
@@ -185,7 +196,8 @@ final FutureProvider<KitchenOwnerStatus> kitchenOwnerStatusProvider =
 /// The settings screen draws four states from this — editable, waiting,
 /// rejected with a note, approved — so it is read once and refreshed after a
 /// submit or a withdraw, never derived from what the form last sent.
-final FutureProvider<List<KitchenChangeRequest>> myKitchenChangeRequestsProvider =
+final FutureProvider<List<KitchenChangeRequest>>
+    myKitchenChangeRequestsProvider =
     FutureProvider<List<KitchenChangeRequest>>(
   (ref) => ref.watch(kitchenRepositoryProvider).myKitchenChangeRequests(),
 );
@@ -193,19 +205,22 @@ final FutureProvider<List<KitchenChangeRequest>> myKitchenChangeRequestsProvider
 /// The kitchens the signed-in cook belongs to — her activation gate reads this.
 /// Empty is a real answer: the operator has not linked her yet.
 final FutureProvider<List<CookKitchen>> myKitchensProvider =
-    FutureProvider<List<CookKitchen>>((ref) => ref.watch(kitchenRepositoryProvider).myKitchens());
+    FutureProvider<List<CookKitchen>>(
+        (ref) => ref.watch(kitchenRepositoryProvider).myKitchens());
 
 /// Her menu, including dishes customers cannot see yet.
 final FutureProviderFamily<List<KitchenDish>, String> cookMenuProvider =
     FutureProvider.family<List<KitchenDish>, String>(
-  (ref, String kitchenId) => ref.watch(kitchenRepositoryProvider).cookMenu(kitchenId),
+  (ref, String kitchenId) =>
+      ref.watch(kitchenRepositoryProvider).cookMenu(kitchenId),
 );
 
 /// One kitchen's orders, for her screen. Invalidated after every action, so the
 /// list on screen is what the database answered, not what the button hoped.
 final FutureProviderFamily<List<KitchenOrder>, String> cookOrdersProvider =
     FutureProvider.family<List<KitchenOrder>, String>(
-  (ref, String kitchenId) => ref.watch(kitchenRepositoryProvider).kitchenOrdersFor(kitchenId),
+  (ref, String kitchenId) =>
+      ref.watch(kitchenRepositoryProvider).kitchenOrdersFor(kitchenId),
 );
 
 /// The kitchen cart lives under its own preferences key: a grocery basket and a
@@ -249,7 +264,8 @@ final Provider<CartStorage> kitchenCartStorageProvider = Provider<CartStorage>(
 );
 
 final NotifierProvider<KitchenCartController, KitchenCart> kitchenCartProvider =
-    NotifierProvider<KitchenCartController, KitchenCart>(KitchenCartController.new);
+    NotifierProvider<KitchenCartController, KitchenCart>(
+        KitchenCartController.new);
 
 class KitchenCartController extends Notifier<KitchenCart> {
   @override
@@ -301,12 +317,14 @@ class KitchenCartController extends Notifier<KitchenCart> {
     unawaited(ref.read(kitchenCartStorageProvider).clear());
   }
 
-  void _persist() => unawaited(ref.read(kitchenCartStorageProvider).write(state.encode()));
+  void _persist() =>
+      unawaited(ref.read(kitchenCartStorageProvider).write(state.encode()));
 }
 
 /// The saved addresses offered at kitchen checkout. It reads the app's one
-/// address source (`groceryAddressesProvider`) and adapts it, so a rider who
-/// saves a new address finds it in both checkouts.
+/// address source — the rider's address book, through `groceryAddressesProvider`
+/// — and adapts it, so a rider who saves a new address finds it in both
+/// checkouts, and the invented demo rows never appear in either.
 final Provider<List<KitchenAddress>> kitchenAddressesProvider =
     Provider<List<KitchenAddress>>((ref) {
   final List<GroceryAddress> source = ref.watch(groceryAddressesProvider);
@@ -317,6 +335,9 @@ final Provider<List<KitchenAddress>> kitchenAddressesProvider =
         label: address.label,
         details: address.details,
         isDefault: address.isDefault,
+        phone: address.phone,
+        lat: address.lat,
+        lng: address.lng,
       ),
   ];
 });
@@ -324,7 +345,8 @@ final Provider<List<KitchenAddress>> kitchenAddressesProvider =
 /// The promo code applied at the kitchen checkout. Validated by the same
 /// `validate_promo` function the grocery cart uses.
 final NotifierProvider<KitchenCouponController, String?> kitchenCouponProvider =
-    NotifierProvider<KitchenCouponController, String?>(KitchenCouponController.new);
+    NotifierProvider<KitchenCouponController, String?>(
+        KitchenCouponController.new);
 
 /// The validated coupon itself, so the cart can show the amount it took off
 /// without asking the backend a second time.
@@ -347,6 +369,7 @@ class KitchenCouponController extends Notifier<String?> {
 class KitchenCheckoutState {
   const KitchenCheckoutState({
     this.address,
+    this.contactPhone = '',
     this.notes = '',
     this.paymentMethod = 'cash',
     this.submitting = false,
@@ -355,6 +378,10 @@ class KitchenCheckoutState {
   });
 
   final KitchenAddress? address;
+
+  /// The number the driver calls for this order, chosen from the account's
+  /// numbers. Written onto the order's address, not onto the account.
+  final String contactPhone;
   final String notes;
   final String paymentMethod;
   final bool submitting;
@@ -367,6 +394,7 @@ class KitchenCheckoutState {
 
   KitchenCheckoutState copyWith({
     KitchenAddress? address,
+    String? contactPhone,
     String? notes,
     String? paymentMethod,
     bool? submitting,
@@ -376,6 +404,7 @@ class KitchenCheckoutState {
   }) =>
       KitchenCheckoutState(
         address: address ?? this.address,
+        contactPhone: contactPhone ?? this.contactPhone,
         notes: notes ?? this.notes,
         paymentMethod: paymentMethod ?? this.paymentMethod,
         submitting: submitting ?? this.submitting,
@@ -384,7 +413,8 @@ class KitchenCheckoutState {
       );
 }
 
-final NotifierProvider<KitchenCheckoutController, KitchenCheckoutState> kitchenCheckoutProvider =
+final NotifierProvider<KitchenCheckoutController, KitchenCheckoutState>
+    kitchenCheckoutProvider =
     NotifierProvider<KitchenCheckoutController, KitchenCheckoutState>(
   KitchenCheckoutController.new,
 );
@@ -399,16 +429,32 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
     final List<KitchenAddress> addresses = ref.watch(kitchenAddressesProvider);
     final KitchenAddress? preferred = addresses.isEmpty
         ? null
-        : addresses.firstWhere((KitchenAddress a) => a.isDefault, orElse: () => addresses.first);
-    return KitchenCheckoutState(address: preferred);
+        : addresses.firstWhere((KitchenAddress a) => a.isDefault,
+            orElse: () => addresses.first);
+    // The number on the address wins; without one the account's own number is
+    // the default, exactly as the grocery checkout does it.
+    ref.watch(contactPhonesProvider);
+    final String phone = preferred != null && preferred.phone.isNotEmpty
+        ? preferred.phone
+        : (ref.read(contactPhonesProvider.notifier).preferred?.number ?? '');
+    return KitchenCheckoutState(address: preferred, contactPhone: phone);
   }
 
-  void selectAddress(KitchenAddress address) =>
-      state = state.copyWith(address: address, clearError: true);
+  void selectAddress(KitchenAddress address) => state = state.copyWith(
+        address: address,
+        contactPhone:
+            address.phone.isEmpty ? state.contactPhone : address.phone,
+        clearError: true,
+      );
+
+  /// Picks which of the account's numbers the driver calls for this order.
+  void selectContactPhone(String number) =>
+      state = state.copyWith(contactPhone: number, clearError: true);
 
   void setNotes(String value) => state = state.copyWith(notes: value);
 
-  void selectPayment(String code) => state = state.copyWith(paymentMethod: code, clearError: true);
+  void selectPayment(String code) =>
+      state = state.copyWith(paymentMethod: code, clearError: true);
 
   /// Returns the created order, or `null` when validation or creation failed
   /// (the code is in [KitchenCheckoutState.error] for the screen to show).
@@ -424,6 +470,10 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
       state = state.copyWith(error: 'missing_address');
       return null;
     }
+    if (state.contactPhone.isEmpty) {
+      state = state.copyWith(error: 'missing_phone');
+      return null;
+    }
 
     state = state.copyWith(submitting: true, clearError: true);
     final KitchenOrderDraft draft = KitchenOrderDraft(
@@ -437,7 +487,7 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
             unitPrice: line.dish.price,
           ),
       ],
-      address: state.address!,
+      address: state.address!.copyWith(phone: state.contactPhone),
       paymentMethod: state.paymentMethod,
       couponCode: ref.read(kitchenCouponProvider),
       idempotencyKey: _submitKey ??= const Uuid().v4(),
@@ -446,11 +496,13 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
     );
 
     try {
-      final KitchenOrder order = await ref.read(kitchenRepositoryProvider).placeOrder(draft);
+      final KitchenOrder order =
+          await ref.read(kitchenRepositoryProvider).placeOrder(draft);
       _submitKey = null;
       ref.read(kitchenCartProvider.notifier).clear();
       ref.read(kitchenCouponProvider.notifier).clear();
-      state = state.copyWith(submitting: false, lastOrderId: order.id, clearError: true);
+      state = state.copyWith(
+          submitting: false, lastOrderId: order.id, clearError: true);
       return order;
     } on KitchenException catch (error) {
       state = state.copyWith(submitting: false, error: error.code);

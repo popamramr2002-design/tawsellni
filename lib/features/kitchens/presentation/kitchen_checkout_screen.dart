@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/l10n/app_ar_strings.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -11,11 +13,18 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../grocery/domain/entities/coupon_model.dart';
+import '../../auth/presentation/providers/auth_controller.dart'
+    show currentUserProvider;
 import '../../grocery/presentation/widgets/grocery_widgets.dart';
+import '../../profile/presentation/widgets/address_choice_sheet.dart';
+import '../../profile/presentation/widgets/contact_phone_picker.dart';
 import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
 import 'widgets/kitchen_widgets.dart';
+
+/// Arabic copy from the generated map, so no new i18n literal is added.
+String _copy(String key) => kArabicStrings[key] ?? key;
 
 /// `/kitchens/checkout` — address, payment, a note for the cook, and the total.
 ///
@@ -28,7 +37,8 @@ class KitchenCheckoutScreen extends ConsumerStatefulWidget {
   static const String screenKey = 'kitchen-checkout-screen';
 
   @override
-  ConsumerState<KitchenCheckoutScreen> createState() => _KitchenCheckoutScreenState();
+  ConsumerState<KitchenCheckoutScreen> createState() =>
+      _KitchenCheckoutScreenState();
 }
 
 class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
@@ -41,7 +51,8 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
   }
 
   Future<void> _submit() async {
-    final KitchenOrder? order = await ref.read(kitchenCheckoutProvider.notifier).placeOrder();
+    final KitchenOrder? order =
+        await ref.read(kitchenCheckoutProvider.notifier).placeOrder();
     if (!mounted || order == null) return;
     await context.pushKitchenOrder(order.id);
   }
@@ -51,12 +62,15 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
     final KitchenCart cart = ref.watch(kitchenCartProvider);
     final KitchenCheckoutState checkout = ref.watch(kitchenCheckoutProvider);
     final List<KitchenAddress> addresses = ref.watch(kitchenAddressesProvider);
+    final bool signedIn = ref.watch(currentUserProvider) != null;
     final Coupon? coupon = ref.watch(kitchenCouponDiscountProvider);
-    final Kitchen? kitchen =
-        cart.kitchenId == null ? null : ref.watch(kitchenProvider(cart.kitchenId!)).valueOrNull;
+    final Kitchen? kitchen = cart.kitchenId == null
+        ? null
+        : ref.watch(kitchenProvider(cart.kitchenId!)).valueOrNull;
     final KitchenTotals totals = kitchen == null
         ? KitchenTotals(subtotal: cart.subtotal)
-        : KitchenTotals.of(kitchen, cart.subtotal, discount: coupon?.discountFor(cart.subtotal) ?? 0);
+        : KitchenTotals.of(kitchen, cart.subtotal,
+            discount: coupon?.discountFor(cart.subtotal) ?? 0);
 
     return Scaffold(
       key: const ValueKey<String>(KitchenCheckoutScreen.screenKey),
@@ -74,6 +88,29 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
               child: ListView(
                 padding: AppSpacing.page,
                 children: <Widget>[
+                  if (!signedIn) ...<Widget>[
+                    AppCard(
+                      key: const ValueKey<String>('kitchen-sign-in-card'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            context.l10n.t('kitchenSignInNeeded'),
+                            style: AppTextStyles.caption11(
+                                AppColors.textSecondary),
+                          ),
+                          AppSpacing.h8,
+                          OutlinedButton.icon(
+                            key: const ValueKey<String>('kitchen-sign-in'),
+                            onPressed: () => context.push(AppRoutes.login),
+                            icon: const Icon(Icons.login_rounded, size: 18),
+                            label: Text(context.l10n.t('authSignIn')),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AppSpacing.h12,
+                  ],
                   Text(
                     context.l10n.t('kitchenAddressLabel'),
                     style: AppTextStyles.h4(AppColors.textPrimary),
@@ -93,7 +130,9 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                         onTap: () => ref
                             .read(kitchenCheckoutProvider.notifier)
                             .selectAddress(address),
-                        borderColor: checkout.address?.id == address.id ? AppColors.primary : null,
+                        borderColor: checkout.address?.id == address.id
+                            ? AppColors.primary
+                            : null,
                         child: Row(
                           children: <Widget>[
                             Icon(
@@ -117,8 +156,17 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                                     address.details,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                                    style: AppTextStyles.caption11(
+                                        AppColors.textSecondary),
                                   ),
+                                  if (address.phone.isNotEmpty) ...<Widget>[
+                                    AppSpacing.h2,
+                                    Text(
+                                      '${_copy('addressCallPrefix')}${address.phone}',
+                                      style: AppTextStyles.micro9(
+                                          AppColors.textSecondary),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -127,6 +175,24 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                       ),
                       AppSpacing.h8,
                     ],
+                  if (signedIn)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        key: const ValueKey<String>('kitchen-add-address'),
+                        onPressed: () => showAddressChoiceSheet(context),
+                        icon: const Icon(Icons.add_location_alt_outlined,
+                            size: 18),
+                        label: Text(_copy('addressAdd')),
+                      ),
+                    ),
+                  AppSpacing.h12,
+                  ContactPhonePicker(
+                    selected: checkout.contactPhone,
+                    onSelected: ref
+                        .read(kitchenCheckoutProvider.notifier)
+                        .selectContactPhone,
+                  ),
                   AppSpacing.h12,
                   Text(
                     context.l10n.t('kitchenPaymentLabel'),
@@ -137,16 +203,19 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     spacing: AppSpacing.s8,
                     runSpacing: AppSpacing.s8,
                     children: <Widget>[
-                      for (final MapEntry<String, String> method in <String, String>{
+                      for (final MapEntry<String, String> method
+                          in <String, String>{
                         'cash': context.l10n.t('kitchenPaymentCash'),
                         'wallet': context.l10n.t('kitchenPaymentWallet'),
                       }.entries)
                         ChoiceChip(
-                          key: ValueKey<String>('kitchen-payment-${method.key}'),
+                          key:
+                              ValueKey<String>('kitchen-payment-${method.key}'),
                           label: Text(method.value),
                           selected: checkout.paymentMethod == method.key,
-                          onSelected: (_) =>
-                              ref.read(kitchenCheckoutProvider.notifier).selectPayment(method.key),
+                          onSelected: (_) => ref
+                              .read(kitchenCheckoutProvider.notifier)
+                              .selectPayment(method.key),
                         ),
                     ],
                   ),
@@ -157,7 +226,8 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     label: context.l10n.t('kitchenNotesLabel'),
                     fieldKey: const ValueKey<String>('kitchen-notes'),
                     maxLines: 2,
-                    onChanged: ref.read(kitchenCheckoutProvider.notifier).setNotes,
+                    onChanged:
+                        ref.read(kitchenCheckoutProvider.notifier).setNotes,
                   ),
                   AppSpacing.h12,
                   AppCard(
@@ -198,7 +268,8 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                   ),
                   if (checkout.error != null) ...<Widget>[
                     AppSpacing.h12,
-                    ErrorState(message: kitchenErrorText(context, checkout.error)),
+                    ErrorState(
+                        message: kitchenErrorText(context, checkout.error)),
                   ],
                   if (cart.isEmpty) ...<Widget>[
                     AppSpacing.h12,
@@ -228,7 +299,8 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                 // A finished order clears the cart, and going back lands here
                 // with a total of 0.00. Nothing at 0.00 is sendable: the guard is
                 // the total, not only the cart, because the two can disagree.
-                onPressed: checkout.ready &&
+                onPressed: signedIn &&
+                        checkout.ready &&
                         cart.isNotEmpty &&
                         totals.total > 0 &&
                         !checkout.submitting

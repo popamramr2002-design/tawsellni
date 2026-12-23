@@ -120,7 +120,8 @@ class KitchenRating {
 
   factory KitchenRating.fromMap(Map<String, dynamic> map) {
     final int count = Json.integer(map['ratings_count']);
-    final double? avg = map['avg_stars'] == null ? null : Json.dbl(map['avg_stars']);
+    final double? avg =
+        map['avg_stars'] == null ? null : Json.dbl(map['avg_stars']);
     return KitchenRating(count: count, avgStars: count > 0 ? avg : null);
   }
 }
@@ -211,7 +212,8 @@ KitchenOrderStatus kitchenOrderStatusFrom(String raw) {
   // A status the app does not know is a real state in the database, so falling
   // back to `pending` would show a delivered order as if it still needed
   // accepting. Debug builds say so out loud instead of guessing silently.
-  recordUnknownValue('KitchenOrderStatus', raw, KitchenOrderStatus.pending.name);
+  recordUnknownValue(
+      'KitchenOrderStatus', raw, KitchenOrderStatus.pending.name);
   return KitchenOrderStatus.pending;
 }
 
@@ -269,7 +271,8 @@ class KitchenOrderItem {
 
   double get total => unitPrice * qty;
 
-  factory KitchenOrderItem.fromMap(Map<String, dynamic> map) => KitchenOrderItem(
+  factory KitchenOrderItem.fromMap(Map<String, dynamic> map) =>
+      KitchenOrderItem(
         dishId: Json.str(map['dish_id']),
         name: Json.str(map['name']),
         qty: Json.integer(map['qty'], 1),
@@ -292,18 +295,45 @@ class KitchenAddress {
     required this.label,
     required this.details,
     this.isDefault = false,
+    this.phone = '',
+    this.lat,
+    this.lng,
   });
 
   final String id;
   final String label;
+
+  /// The written address — building, floor, apartment and the landmark, never a
+  /// coordinate. A home kitchen is found by the landmark, not by a postcode.
   final String details;
   final bool isDefault;
+
+  /// The number the driver calls for this order.
+  final String phone;
+
+  /// The map pin, when the rider dropped one on the address.
+  final double? lat;
+  final double? lng;
+
+  KitchenAddress copyWith({String? label, String? details, String? phone}) =>
+      KitchenAddress(
+        id: id,
+        label: label ?? this.label,
+        details: details ?? this.details,
+        isDefault: isDefault,
+        phone: phone ?? this.phone,
+        lat: lat,
+        lng: lng,
+      );
 
   factory KitchenAddress.fromMap(Map<String, dynamic> map) => KitchenAddress(
         id: Json.str(map['id']),
         label: Json.str(map['label']),
         details: Json.str(map['details']),
         isDefault: Json.boolean(map['is_default']),
+        phone: Json.str(map['phone']),
+        lat: map['lat'] is num ? (map['lat'] as num).toDouble() : null,
+        lng: map['lng'] is num ? (map['lng'] as num).toDouble() : null,
       );
 
   Map<String, dynamic> toMap() => <String, dynamic>{
@@ -311,6 +341,9 @@ class KitchenAddress {
         'label': label,
         'details': details,
         'is_default': isDefault,
+        'phone': phone,
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
       };
 }
 
@@ -336,8 +369,8 @@ class KitchenOrderDraft {
   final String? slotLabel;
   final String? notes;
 
-  double get subtotal =>
-      items.fold<double>(0, (double sum, KitchenOrderItem item) => sum + item.total);
+  double get subtotal => items.fold<double>(
+      0, (double sum, KitchenOrderItem item) => sum + item.total);
 
   List<Map<String, dynamic>> get itemParams =>
       items.map((KitchenOrderItem item) => item.toMap()).toList();
@@ -453,7 +486,8 @@ class KitchenTotals {
 
   bool get isEmpty => subtotal <= 0;
 
-  double get payableSubtotal => (subtotal - discount).clamp(0, subtotal).toDouble();
+  double get payableSubtotal =>
+      (subtotal - discount).clamp(0, subtotal).toDouble();
 
   /// An empty cart pays nothing: no delivery and no service fee until there is
   /// something to deliver.
@@ -468,7 +502,8 @@ class KitchenTotals {
   /// without the service fee is 3 ج.م lighter than the order it becomes — which
   /// is exactly the defect a cook saw at checkout: lines of 50 and 15 under a
   /// total of 68.
-  factory KitchenTotals.of(Kitchen kitchen, double subtotal, {double discount = 0}) =>
+  factory KitchenTotals.of(Kitchen kitchen, double subtotal,
+          {double discount = 0}) =>
       KitchenTotals(
         subtotal: subtotal,
         deliveryFee: kitchen.deliveryFee,
@@ -527,7 +562,8 @@ class KitchenApplicationDraft {
   List<String> get problems {
     final List<String> out = <String>[];
     if (fullName.trim().length < 2) out.add('missing_name');
-    if (phone.replaceAll(RegExp('[^0-9]'), '').length < 10) out.add('invalid_phone');
+    if (phone.replaceAll(RegExp('[^0-9]'), '').length < 10)
+      out.add('invalid_phone');
     if (area.trim().length < 2) out.add('missing_area');
     if (streetAddress.trim().length < 5) out.add('missing_address');
     if ((lat == null) != (lng == null) || !hasPin) {
@@ -684,7 +720,9 @@ class KitchenChangeRequest {
         'rejected' => KitchenChangeStatus.rejected,
         _ => KitchenChangeStatus.pending,
       },
-      payload: map['payload'] is Map ? Json.map(map['payload']) : const <String, dynamic>{},
+      payload: map['payload'] is Map
+          ? Json.map(map['payload'])
+          : const <String, dynamic>{},
       adminNote: Json.strOrNull(map['admin_note']),
       submittedAt: Json.dateOrNull(map['submitted_at'] ?? map['created_at']),
       reviewedAt: Json.dateOrNull(map['reviewed_at']),
@@ -760,7 +798,8 @@ class KitchenChangeDraft {
   String? get firstProblem {
     if (name != null && name!.trim().length < 2) return 'missing_name';
     if (area != null && area!.trim().length < 2) return 'missing_area';
-    if (streetAddress != null && streetAddress!.trim().length < 5) return 'missing_address';
+    if (streetAddress != null && streetAddress!.trim().length < 5)
+      return 'missing_address';
     if (_hasAddress && (streetAddress == null || lat == null || lng == null)) {
       return 'missing_location';
     }
@@ -794,19 +833,26 @@ class KitchenChangeDraft {
 
   /// Rebuilds a draft from a request's payload, so a rejected request can be
   /// corrected rather than retyped.
-  factory KitchenChangeDraft.fromPayload(Map<String, dynamic> payload) => KitchenChangeDraft(
+  factory KitchenChangeDraft.fromPayload(Map<String, dynamic> payload) =>
+      KitchenChangeDraft(
         name: Json.strOrNull(payload['name']),
         description: Json.strOrNull(payload['description']),
         area: Json.strOrNull(payload['area']),
         city: Json.strOrNull(payload['city']),
         coverUrl: Json.strOrNull(payload['cover_url']),
         photoUrls: payload['photo_urls'] is List
-            ? (payload['photo_urls'] as List<dynamic>).map((dynamic v) => '$v').toList()
+            ? (payload['photo_urls'] as List<dynamic>)
+                .map((dynamic v) => '$v')
+                .toList()
             : null,
         cookPortraitUrl: Json.strOrNull(payload['cook_portrait_url']),
         cookName: Json.strOrNull(payload['cook_name']),
-        minOrder: payload['min_order'] == null ? null : Json.dbl(payload['min_order']),
-        prepMinutes: payload['prep_minutes'] == null ? null : Json.integer(payload['prep_minutes']),
+        minOrder: payload['min_order'] == null
+            ? null
+            : Json.dbl(payload['min_order']),
+        prepMinutes: payload['prep_minutes'] == null
+            ? null
+            : Json.integer(payload['prep_minutes']),
         streetAddress: Json.strOrNull(payload['street_address']),
         lat: payload['lat'] == null ? null : Json.dbl(payload['lat']),
         lng: payload['lng'] == null ? null : Json.dbl(payload['lng']),
@@ -837,7 +883,8 @@ class KitchenOwnerStatus {
   final String? kitchenId;
   final String? kitchenName;
 
-  bool get hasKitchen => state == KitchenOwnerState.approved && (kitchenId ?? '').isNotEmpty;
+  bool get hasKitchen =>
+      state == KitchenOwnerState.approved && (kitchenId ?? '').isNotEmpty;
 
   factory KitchenOwnerStatus.fromMap(Map<String, dynamic> map) {
     final String raw = Json.str(map['state'], 'none');
