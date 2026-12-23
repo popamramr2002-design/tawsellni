@@ -76,12 +76,25 @@ class ServiceScaffold extends StatelessWidget {
               // Builder instead of using `context` directly.
               leading: Builder(
                 builder: (BuildContext inner) {
-                  if (inner.canPop()) {
+                  // `maybeOf`, not `of`: a widget test that pumps a screen on its
+                  // own has no router above it, and the extension asserts one
+                  // exists. Inside the app this returns the router and nothing
+                  // changes; without one it degrades to the Navigator instead of
+                  // throwing while the bar builds.
+                  final GoRouter? router = GoRouter.maybeOf(inner);
+                  final bool canPop = router?.canPop() ?? Navigator.of(inner).canPop();
+                  if (canPop) {
                     return IconButton(
                       key: ValueKey<String>('back-$serviceId'),
                       tooltip: 'رجوع',
                       icon: const Icon(Icons.arrow_forward_rounded),
-                      onPressed: () => context.pop(),
+                      onPressed: () {
+                        if (router != null) {
+                          router.pop();
+                        } else {
+                          Navigator.of(inner).maybePop();
+                        }
+                      },
                     );
                   }
                   return IconButton(
