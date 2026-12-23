@@ -187,7 +187,7 @@ a {
   color: var(--on-primary);
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: var(--fs-lg);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 28%, transparent);
 }
 
@@ -341,7 +341,7 @@ a {
   inset-inline-end: 2px;
   min-width: 16px;
   height: 16px;
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
 }
 
 /* The one page he opens many times a day, pinned above the groups. */
@@ -508,7 +508,7 @@ a {
   border-radius: var(--r-pill);
   background: var(--danger);
   color: var(--on-danger);
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   display: grid;
   place-items: center;
@@ -1219,7 +1219,7 @@ input[type='color'] {
   place-items: center;
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 22px;
+  font-size: var(--fs-xl);
 }
 
 .state-title {
@@ -1491,7 +1491,7 @@ input[type='color'] {
 
 .preview-tile .soon-tag {
   margin-inline-start: auto;
-  font-size: 9.5px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   color: var(--warning);
 }
@@ -1537,7 +1537,7 @@ input[type='color'] {
   color: var(--on-primary);
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: var(--fs-lg);
 }
 
 .mono,
@@ -1611,13 +1611,13 @@ code {
   display: grid;
   place-items: center;
   border-radius: 13px;
-  font-size: 19px;
+  font-size: var(--fs-lg);
   border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
 
 .svc-card-desc {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.7;
   color: var(--muted);
   min-height: 34px;
@@ -1647,14 +1647,14 @@ code {
   place-items: center;
   border-radius: 9px;
   background: var(--surface);
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 
 .svc-card-empty {
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px dashed var(--border);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-align: center;
 }
@@ -1663,7 +1663,7 @@ code {
   flex: none;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   font-weight: 700;
   background: color-mix(in srgb, var(--brand) 12%, transparent);
   color: var(--brand);
@@ -1673,7 +1673,7 @@ code {
 .svc-shared-tag {
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   background: color-mix(in srgb, var(--warning) 16%, transparent);
   color: var(--warning);
@@ -1753,7 +1753,7 @@ code {
 
 .svc-stat-value {
   margin: 2px 0;
-  font-size: 24px;
+  font-size: var(--fs-xl);
   font-weight: 800;
   line-height: 1.2;
   color: var(--text);
@@ -1803,7 +1803,7 @@ code {
   display: grid;
   place-items: center;
   border-radius: 11px;
-  font-size: 17px;
+  font-size: var(--fs-lg);
   background: color-mix(in srgb, var(--brand) 12%, transparent);
 }
 
@@ -1812,7 +1812,7 @@ code {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface-2);
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--muted);
 }
 
@@ -1822,7 +1822,7 @@ code {
   border-radius: 11px;
   border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
   background: color-mix(in srgb, var(--warning) 10%, transparent);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   line-height: 1.65;
   color: var(--warning);
 }
@@ -1863,7 +1863,7 @@ code {
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 14px;
+  font-size: var(--fs-base);
 }
 
 .svc-remove {
@@ -1873,7 +1873,7 @@ code {
   border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   background: transparent;
   color: var(--danger);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -1898,7 +1898,7 @@ code {
   padding: 10px;
   border-radius: 11px;
   border: 1px dashed var(--border);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
   text-align: center;
 }
@@ -1925,7 +1925,7 @@ code {
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
 }
 
@@ -2019,12 +2019,12 @@ code {
 }
 
 .ws-tab-text strong {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
 .ws-tab-text small {
-  font-size: 10.5px;
+  font-size: var(--fs-2xs);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -2040,18 +2040,18 @@ code {
   border-radius: 12px;
   border: 1px dashed color-mix(in srgb, var(--brand) 35%, var(--border));
   background: color-mix(in srgb, var(--brand) 6%, transparent);
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .svc-fare-preview strong {
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
 
 .svc-fare-preview small {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
   opacity: 0.8;
   margin-inline-start: auto;
 }
@@ -2076,7 +2076,7 @@ code {
   padding: 4px 10px;
   border-radius: 9px;
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--muted);
 }
@@ -2123,13 +2123,13 @@ code {
   border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
 .svc-side-card h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--text);
 }
 
@@ -2681,7 +2681,7 @@ summary {
   display: grid;
   place-items: center;
   border-radius: var(--r-pill);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   line-height: 1;
   transition: inset-inline-start var(--dur) ease, background var(--dur) ease, color var(--dur) ease;
@@ -2721,7 +2721,7 @@ summary {
 .switch.is-sm .switch-knob {
   width: 18px;
   height: 18px;
-  font-size: 10px;
+  font-size: var(--fs-2xs);
 }
 
 .switch.is-sm.is-on .switch-knob {
@@ -3230,7 +3230,7 @@ summary {
 
 .otp-code b {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 26px;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   letter-spacing: 0.34em;
   color: var(--text);
