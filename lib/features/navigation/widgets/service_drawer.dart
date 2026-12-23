@@ -135,7 +135,9 @@ class UserDrawerHeader extends StatelessWidget {
 
   final String name;
   final String phone;
-  final double rating;
+  /// Null until somebody rates the account. There is no default: a new
+  /// account has no rating, and printing 5.0 for it invents one.
+  final double? rating;
   final VoidCallback onTap;
 
   @override
@@ -194,17 +196,19 @@ class UserDrawerHeader extends StatelessWidget {
                         style: const TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: <Widget>[
-                      const Icon(Icons.star_rounded, size: 14, color: Colors.white),
-                      const SizedBox(width: 3),
-                      Text(
-                        rating.fmt(1),
-                        style: const TextStyle(color: Colors.white, fontSize: 12),
-                      ),
-                    ],
-                  ),
+                  if (rating != null) ...<Widget>[
+                    const SizedBox(height: 4),
+                    Row(
+                      children: <Widget>[
+                        const Icon(Icons.star_rounded, size: 14, color: Colors.white),
+                        const SizedBox(width: 3),
+                        Text(
+                          rating!.fmt(1),
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -297,7 +301,7 @@ class ServiceDrawer extends ConsumerWidget {
             UserDrawerHeader(
               name: user?.name ?? '',
               phone: user?.phone ?? '',
-              rating: user?.rating ?? 5,
+              rating: (user?.ratingsCount ?? 0) > 0 ? user?.rating : null,
               onTap: () => _go(context, AppRoutes.account, currentService),
             ),
             Expanded(

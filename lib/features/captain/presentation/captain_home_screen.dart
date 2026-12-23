@@ -294,13 +294,15 @@ class _CaptainHeader extends StatelessWidget {
             AppSpacing.h12,
             Row(
               children: <Widget>[
-                Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
-                const SizedBox(width: 3),
-                Text(
-                  (profile?.rating ?? 5).fmt(1),
-                  style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(width: 12),
+                if ((profile?.rating ?? 0) > 0) ...<Widget>[
+                  Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
+                  const SizedBox(width: 3),
+                  Text(
+                    (profile?.rating ?? 0).fmt(1),
+                    style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                ],
                 const Icon(Icons.route_rounded, size: 15, color: Colors.white70),
                 const SizedBox(width: 4),
                 Text(

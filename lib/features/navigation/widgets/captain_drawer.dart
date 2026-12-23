@@ -101,17 +101,19 @@ class _CaptainDrawerHeaderState extends ConsumerState<CaptainDrawerHeader> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: <Widget>[
-                          const Icon(Icons.star_rounded, size: 14, color: Colors.white),
-                          const SizedBox(width: 3),
-                          Text(
-                            (user?.rating ?? 5).fmt(1),
-                            style: const TextStyle(color: Colors.white, fontSize: 12),
-                          ),
-                        ],
-                      ),
+                      if ((user?.ratingsCount ?? 0) > 0) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Row(
+                          children: <Widget>[
+                            const Icon(Icons.star_rounded, size: 14, color: Colors.white),
+                            const SizedBox(width: 3),
+                            Text(
+                              (user?.rating ?? 0).fmt(1),
+                              style: const TextStyle(color: Colors.white, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

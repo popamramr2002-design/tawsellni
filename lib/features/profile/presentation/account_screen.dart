@@ -60,16 +60,22 @@ class AccountScreen extends ConsumerWidget {
                           // and the ambient direction here is Arabic.
                           textDirection: TextDirection.ltr,
                         ),
-                      Row(
-                        children: <Widget>[
-                          Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
-                          const SizedBox(width: 3),
-                          Text(
-                            '${(user?.rating ?? 5).fmt(1)} • ${user?.ratingsCount ?? 0} تقييم',
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ],
-                      ),
+                      if ((user?.ratingsCount ?? 0) > 0)
+                        Row(
+                          children: <Widget>[
+                            Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
+                            const SizedBox(width: 3),
+                            Text(
+                              '${(user?.rating ?? 0).fmt(1)} • ${user?.ratingsCount ?? 0} تقييم',
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ],
+                        )
+                      else
+                        Text(
+                          context.l10n.t('noRatingsYet'),
+                          style: theme.textTheme.labelSmall,
+                        ),
                     ],
                   ),
                 ),

@@ -15,6 +15,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'errorGeneric': 'حدث خطأ غير متوقع',
   'notFoundTitle': 'الصفحة مش موجودة',
   'notFoundBody': 'الرابط اللي فتحته مش موجود في التطبيق. لو جاي من لينك قديم، ارجع للرئيسية وابدأ من هناك.',
+  'noRatingsYet': 'لسه مفيش تقييمات',
   'notFoundHome': 'رجّعني للرئيسية',
   'sosSent': 'تم إرسال التنبيه',
   'sosFailed': 'تعذّر إرسال التنبيه — اتصل بالطوارئ 122',

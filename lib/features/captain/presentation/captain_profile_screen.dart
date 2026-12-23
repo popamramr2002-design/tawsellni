@@ -602,7 +602,7 @@ class _ProfileHeader extends StatelessWidget {
                 Icon(Icons.star_rounded, size: 16, color: AppColors.warning),
                 const SizedBox(width: 3),
                 Text(
-                  profile.rating.fmt(1),
+                  profile.rating > 0 ? profile.rating.fmt(1) : '—',
                   style: theme.textTheme.titleSmall?.copyWith(color: Colors.white),
                 ),
                 Text(
@@ -637,7 +637,7 @@ class _VehicleCard extends StatelessWidget {
               const SizedBox(width: 8),
               _stat(theme, '${profile.experienceYears}', 'سنوات خبرة'),
               const SizedBox(width: 8),
-              _stat(theme, profile.rating.fmt(1), 'تقييم'),
+              _stat(theme, profile.rating > 0 ? profile.rating.fmt(1) : '—', 'تقييم'),
             ],
           ),
           const Divider(height: 18),
