@@ -7,6 +7,13 @@
 //   dart run scripts/gen_l10n_fallback.dart
 //
 // `test/i18n_test.dart` fails when the two drift apart.
+//
+// What "regenerated before cutting" looks like from the outside: run this, then
+// `git status`. An empty status is the proof that the copy of
+// `lib/core/l10n/app_ar_strings.dart` inside a patch was current when the patch
+// was cut. A patch that carries that file is stale by construction unless its
+// author did exactly this, and a stale copy is what makes a patch conflict for a
+// reason that looks like a damaged file.
 import 'dart:convert';
 import 'dart:io';
 
