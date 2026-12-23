@@ -127,7 +127,7 @@ Future<void> main() async {
   // A project linked from the in-app `/connect` screen wins over --dart-define.
   // A timeout means no stored project, so the build's own --dart-define config
   // is used - the same answer as a device that never linked one.
-  final ProjectConfig? stored = await _bootStep(
+  final ProjectConfig? stored = await _bootStep<ProjectConfig?>(
     'project_config',
     () => const ProjectConfigStore().read(),
     limit: const Duration(seconds: 4),

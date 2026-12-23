@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_text_field.dart';
@@ -232,7 +233,7 @@ class _CategoryChips extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.danger),
+                Icon(Icons.error_outline_rounded, size: 18, color: AppColors.danger),
                 AppSpacing.w8,
                 const Text('تعذّر تحميل الأقسام'),
                 TextButton(
