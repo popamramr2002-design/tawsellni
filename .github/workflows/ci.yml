@@ -108,22 +108,22 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
       - name: Type scale (built CSS)
         run: cd admin && npm run verify:type-scale:built
-      # Report-only, and it has to stay that way until the last two are fixed:
-      # a red CI does not just fail this job, it stops the Pages deploy for both
-      # apps (deploy-admin-web.yml gates on CI success).
+      # Gates. The suite was red before this work — branch admin-ci-baseline
+      # (0767cf3) is the commit before the redesign plus only this workflow, and
+      # it failed the same way — and it is green now, 19 of 19 files.
       #
-      # Fixed so far, all of which predated the redesign: the switch named its
-      # state inside aria-label, the theme picker knew four themes while the app
-      # shipped five, settings expected 22 flags instead of 24, the reports
-      # toggle asserted a bg-brand class the panel no longer has, the service
-      # form's colour field rejected its own default, the kitchen fixture had no
-      # street or pin for the approval guard, and the service switch is named
-      # for the service. 17 failures down to 2.
+      # What was wrong, all of it older than the redesign: the switch named its
+      # state inside aria-label so it could not be found by its own label, the
+      # theme picker knew four themes while the app shipped five, settings
+      # expected 22 feature flags instead of 24, the reports toggle asserted a
+      # bg-brand class the panel no longer carries, the service form's colour
+      # field rejected its own default (var(--brand)), the kitchen fixture had no
+      # street or pin for the approval guard, the service switch was named for an
+      # action instead of the service, the booking flag is on by default so the
+      # test's click turns it off, and the reports fixture was dated a month
+      # outside the week the page queries.
       #
-      # Still failing: reports (the service donut is in the DOM with the right
-      # accessible name and getByRole still will not match it) and settings
-      # (saving the flags). Both need the rendered tree read properly, not
-      # another guess. Remove continue-on-error only when both are green.
-      - name: Unit tests (report-only, see comment)
-        continue-on-error: true
+      # Do not put continue-on-error back to make a red run green: it also hides
+      # the failure from this job's own conclusion.
+      - name: Unit tests
         run: cd admin && npm test
