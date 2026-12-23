@@ -14,6 +14,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../docs/domain/role_document_specs.dart';
 import '../role_navigation.dart';
 
 /// What the sheet was used for, so the drawer that opened it knows whether the
@@ -125,6 +126,15 @@ class _RoleSwitchSheetState extends ConsumerState<RoleSwitchSheet> {
         key: const ValueKey<String>('role-sheet'),
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          const SizedBox(height: 8),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: AppColors.border,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s12, AppSpacing.s8, 0),
             child: Row(
@@ -192,7 +202,7 @@ class _RoleSwitchSheetState extends ConsumerState<RoleSwitchSheet> {
                       id: 'role-sheet-add-${row.id}',
                       icon: row.icon,
                       label: l10n.t(row.labelKey),
-                      onTap: () => _open(row.location),
+                      onTap: () => _open(_addRoleLocation(switcher, row)),
                     ),
                 ],
                 const Padding(
@@ -205,7 +215,7 @@ class _RoleSwitchSheetState extends ConsumerState<RoleSwitchSheet> {
                 _Row(
                   id: 'role-sheet-activation',
                   icon: Icons.verified_user_rounded,
-                  label: l10n.t('drawerRoleActivation'),
+                  label: l10n.t('myDocuments'),
                   subtitle: l10n.t('roleDocumentsSubtitle'),
                   onTap: () => _open(AppRoutes.roleActivation),
                 ),
@@ -325,4 +335,29 @@ void applyRoleSheetOutcome(BuildContext context, RoleSheetOutcome outcome) {
   } else {
     unawaited(router.push<void>(outcome.location!));
   }
+}
+
+/// Where «أضف دور» goes for one invitation.
+///
+/// Two cases, and the difference is whether the role has anything to declare:
+///
+///   * the role declares documents — it goes to the documents screen with that
+///     role as its subject, so «فعّل دور جديد» shows only what the role still
+///     needs. The invitation's own destination travels with it as `next`, so
+///     «كمّل تسجيل الدور» continues into exactly the flow the row used to open;
+///     nothing is rerouted, one screen is put in front of it.
+///   * the role declares no documents (a kitchen: the application asks for
+///     none) — the row opens its own flow directly. Putting an empty documents
+///     screen in front of «كن طبّاخ» would be a step that asks nothing and
+///     delays the one thing she came to do.
+///   * the invitation is for a service the account's role already covers (the
+///     school line, for a captain) — its own screen, because there is no new
+///     role to activate.
+String _addRoleLocation(RoleSwitcher switcher, RoleRow row) {
+  final bool alreadyCovered =
+      switcher.held.any((RoleSwitchEntry entry) => entry.role == row.role);
+  if (alreadyCovered) return row.location;
+  if (roleDocumentSpecs(row.role).isEmpty) return row.location;
+  return '${AppRoutes.roleActivation}?role=${row.role.apiValue}'
+      '&next=${Uri.encodeQueryComponent(row.location)}';
 }

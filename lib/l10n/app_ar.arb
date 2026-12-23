@@ -1685,5 +1685,113 @@
   "accountServices": "خدمات الحساب",
   "@accountServices": {
     "description": "Heading over the account shortcuts on the profile page (wallet, addresses, payment methods, support). It used to say «الإعدادات», which named a screen that the drawer already opens; the entry now exists once, in the drawer."
+  },
+  "myDocuments": "مستنداتي",
+  "@myDocuments": {
+    "description": "The one documents entry: every document the account has, for one role at a time."
+  },
+  "documentsSharedNote": "الصورة الشخصية وبطاقة الرقم القومي تُحتسب مرة واحدة لكل الأدوار — مش هتتطلب منك تاني.",
+  "@documentsSharedNote": {
+    "description": "The line at the top of the documents screen that makes one documents tab better than one per role."
+  },
+  "documentsProgress": "{approved} من {total} معتمدة",
+  "@documentsProgress": {
+    "description": "How many of a role's required documents are approved."
+  },
+  "documentsRequiredSection": "المستندات المطلوبة",
+  "@documentsRequiredSection": {
+    "description": "Heading over the documents a role cannot be activated without."
+  },
+  "documentsRequiredDone": "كل المطلوب معتمد",
+  "@documentsRequiredDone": {
+    "description": "Shown instead of the required list when every required document of the role is approved."
+  },
+  "documentsOptionalSection": "مستندات اختيارية",
+  "@documentsOptionalSection": {
+    "description": "Heading over the documents that can be uploaded but do not block activation."
+  },
+  "documentMandatory": "إلزامي",
+  "@documentMandatory": {
+    "description": "Tag on a document the role cannot be activated without."
+  },
+  "documentsCountedFrom": "محسوب من دور {role} — مش مطلوب تاني",
+  "@documentsCountedFrom": {
+    "description": "Under a shared document approved under another role: it counts here and is not requested again."
+  },
+  "documentsRejectReason": "سبب الرفض: {reason}",
+  "@documentsRejectReason": {
+    "description": "Why a document was rejected."
+  },
+  "documentsUpload": "رفع",
+  "@documentsUpload": {
+    "description": "Upload a document."
+  },
+  "documentsReupload": "إعادة رفع",
+  "@documentsReupload": {
+    "description": "Upload a rejected document again."
+  },
+  "documentsOpenRole": "فتح شاشة {role}",
+  "@documentsOpenRole": {
+    "description": "Open the screen of an approved role."
+  },
+  "documentsUnderReview": "مستندات الدور ده قيد المراجعة. مش هينفع تترفع تاني لحد ما المراجعة تخلص، والدور هيتفتح لوحده بعد الاعتماد.",
+  "@documentsUnderReview": {
+    "description": "Shown for a role whose documents are with the reviewer."
+  },
+  "documentsRecheck": "إعادة التحقق",
+  "@documentsRecheck": {
+    "description": "Re-read the documents state."
+  },
+  "documentsStageApproved": "معتمد",
+  "@documentsStageApproved": {
+    "description": "A role whose documents are approved."
+  },
+  "documentsStageUnderReview": "قيد المراجعة",
+  "@documentsStageUnderReview": {
+    "description": "A role whose documents are with the reviewer."
+  },
+  "documentsStageRejected": "فيه مستند مرفوض",
+  "@documentsStageRejected": {
+    "description": "A role with at least one rejected document."
+  },
+  "documentsStageNeedsUpload": "ناقص مستندات",
+  "@documentsStageNeedsUpload": {
+    "description": "A role that still needs documents."
+  },
+  "documentsStageSuspended": "محظور",
+  "@documentsStageSuspended": {
+    "description": "A role suspended by the operator."
+  },
+  "documentsSuspended": "الدور ده موقوف من الإدارة. تواصل مع الدعم عشان تعرف السبب.",
+  "@documentsSuspended": {
+    "description": "Explains a suspended role."
+  },
+  "documentsRejected": "مستندات مرفوضة: {docs}. أعد رفعها.",
+  "@documentsRejected": {
+    "description": "Lists the rejected documents of a role."
+  },
+  "activateNewRole": "فعّل دور جديد",
+  "@activateNewRole": {
+    "description": "Opens the list of roles the account does not hold."
+  },
+  "activateNewRoleNone": "مفيش دور جديد تقدر تضيفه من هنا.",
+  "@activateNewRoleNone": {
+    "description": "Shown when every role the app offers is already held."
+  },
+  "documentsSignIn": "سجّل الدخول عشان تشوف مستنداتك.",
+  "@documentsSignIn": {
+    "description": "The documents screen with nobody signed in."
+  },
+  "documentsContinueRegistration": "كمّل تسجيل الدور",
+  "@documentsContinueRegistration": {
+    "description": "Goes on to the registration flow of a role the account does not hold."
+  },
+  "documentUploaded": "تم رفع {title} — قيد المراجعة",
+  "@documentUploaded": {
+    "description": "Snack after a document is uploaded."
+  },
+  "documentsAlreadyCounted": "محسوب لك بالفعل",
+  "@documentsAlreadyCounted": {
+    "description": "Heading over the documents a role needs that are already approved, shown read-only while activating that role so the counted-once promise is visible."
   }
 }

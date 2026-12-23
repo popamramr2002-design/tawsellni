@@ -454,6 +454,42 @@ void main() {
     }
     await disposeCaptain(tester);
   });
+
+
+  testWidgets('«أضف دور» opens the documents screen for a role that declares documents',
+      (WidgetTester tester) async {
+    // The seam between the two pieces: a role with documents to show opens
+    // «مستنداتي» with that role as its subject, not the bare registration flow.
+    // The flow itself is not lost — it travels as the screen's `next`.
+    final ProviderContainer container = captainDrawerContainer();
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+    await openRoleSheet(tester);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('role-sheet-add-become-delivery-agent')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('marker-role-activation'), findsOneWidget);
+    await disposeCaptain(tester);
+  });
+
+  testWidgets('«أضف دور» for a role with no documents keeps its own one-tap flow',
+      (WidgetTester tester) async {
+    // A kitchen application asks for no documents, so putting the documents
+    // screen in front of «كن طبّاخ» would be a step that asks nothing.
+    final ProviderContainer container = captainWithKitchen(
+      const KitchenOwnerStatus(state: KitchenOwnerState.none),
+    );
+    await pumpCaptain(tester, container);
+    await openCaptainDrawer(tester, 'dashboard');
+    await openRoleSheet(tester);
+
+    await tester.tap(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')));
+    await tester.pumpAndSettle();
+    expect(find.text('marker-cook-apply'), findsOneWidget);
+    await disposeCaptain(tester);
+  });
 }
 
 /// A kitchen repository whose owner read fails, for the `unknown` state.
