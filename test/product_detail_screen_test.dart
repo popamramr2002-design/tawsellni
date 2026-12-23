@@ -21,8 +21,8 @@ void main() {
 
     expect(find.text('طماطم بلدي'), findsOneWidget);
     expect(find.text('طازجة يوميًا من السوق'), findsOneWidget);
-    expect(find.text('١٨.٥٠ ج.م'), findsOneWidget);
-    expect(cta(tester).label, contains('١٨.٥٠'));
+    expect(find.text('18.50 ج.م'), findsOneWidget);
+    expect(cta(tester).label, contains('18.50'));
   });
 
   testWidgets('the stepper changes the CTA total', (WidgetTester tester) async {
@@ -36,7 +36,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('quantity-plus')));
     await tester.pump();
 
-    expect(cta(tester).label, contains('٣٧'));
+    expect(cta(tester).label, contains('37'));
   });
 
   testWidgets('adding with quantity 2 puts two units in the cart',

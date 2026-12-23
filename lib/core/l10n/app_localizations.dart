@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import 'app_ar_strings.dart';
 import '../format/numbers.dart';
+import '../config/app_config.dart';
 
 /// Codegen-free localisation (F11.2, completed in Part H).
 ///
@@ -74,7 +75,8 @@ class AppLocalizations {
   }
 
   /// `1,500.50 ج.م` in Arabic, `EGP 1,500.50` in English — never `1500.5`.
-  String money(num amount) => Numbers.money(amount);
+  String money(num amount) =>
+      Numbers.money(amount, symbol: AppConfig.currencySymbolFor(isArabic: isArabic));
 
   /// Whole numbers with grouping (`1,500`), digits per [arabicNumerals].
   String number(num value) => Numbers.number(value);

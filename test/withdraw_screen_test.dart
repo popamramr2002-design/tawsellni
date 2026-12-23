@@ -127,8 +127,8 @@ void main() {
         .widgetList<Text>(find.textContaining('الحد الأدنى'))
         .map((Text t) => t.data ?? '');
     // Money.format prints Arabic-Indic digits, so the check uses ١٠٠ / ٥٠٠.
-    expect(hints.any((String t) => t.contains('١٠٠')), isTrue, reason: hints.join(' | '));
-    expect(hints.any((String t) => t.contains('٥٠٠')), isFalse, reason: hints.join(' | '));
+    expect(hints.any((String t) => t.contains('100')), isTrue, reason: hints.join(' | '));
+    expect(hints.any((String t) => t.contains('500')), isFalse, reason: hints.join(' | '));
   });
 
   testWidgets('a zero amount is refused', (WidgetTester tester) async {

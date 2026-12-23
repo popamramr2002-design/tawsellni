@@ -44,7 +44,17 @@ class AppConfig {
   }
 
   static const String currency = 'EGP';
-  static const String currencySymbol = 'ج.م';
+  /// The currency mark, in the two forms the app can print. One entry, two
+  /// representations: the Arabic UI shows [currencySymbolAr], the English UI
+  /// shows [currencySymbolEn], and nothing else decides. [currencySymbol] stays
+  /// as the Arabic form so existing call sites keep their meaning.
+  static const String currencySymbolAr = 'ج.م';
+  static const String currencySymbolEn = 'EGP';
+  static const String currencySymbol = currencySymbolAr;
+
+  /// The mark for a UI language.
+  static String currencySymbolFor({required bool isArabic}) =>
+      isArabic ? currencySymbolAr : currencySymbolEn;
   static const String countryDialCode = '+20';
   static const int phoneDigits = 11;
 

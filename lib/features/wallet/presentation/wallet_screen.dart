@@ -226,7 +226,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           label: 'عمولة الشهر',
                           value: Money.format(data.monthCommission, compact: true),
                         ),
-                        _Metric(label: 'رحلات', value: '${data.monthTrips}'),
+                        _Metric(label: 'رحلات', value: Numbers.number(data.monthTrips)),
                       ],
                     ),
                     AppSpacing.h12,

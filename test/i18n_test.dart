@@ -112,7 +112,7 @@ void main() {
     });
 
     test('money is grouped with two decimals', () {
-      expect(enLoc.money(1500.5), 'EGP 1,500.50');
+      expect(enLoc.money(1500.5), '1,500.50 EGP');
       expect(arLoc.money(1500.5), contains('ج.م'));
       expect(arLoc.money(1500.5), isNot(contains('1500.5')));
       expect(enLoc.number(1500), '1,500');

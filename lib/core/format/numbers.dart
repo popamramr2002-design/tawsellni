@@ -77,8 +77,8 @@ class Numbers {
     final String l = locale;
     _money = NumberFormat('#,##0.00', l);
     _whole = NumberFormat('#,##0', l);
-    _oneDecimal = NumberFormat('#,##0.#', l);
-    _twoDecimals = NumberFormat('#,##0.##', l);
+    _oneDecimal = NumberFormat('#,##0.0', l);
+    _twoDecimals = NumberFormat('#,##0.00', l);
   }
 
   /// Switches the system for every screen. Called at startup, and by the
@@ -92,10 +92,14 @@ class Numbers {
   /// `1,500.50 ج.م` (Latin) or `١٬٥٠٠٫٥٠ ج.م` (Arabic), never `1500.5`.
   ///
   /// [compact] drops the decimals: `1,500 ج.م`.
-  static String money(num value, {bool withCurrency = true, bool compact = false}) {
+  static String money(num value, {
+    bool withCurrency = true,
+    bool compact = false,
+    String? symbol,
+  }) {
     if (_money == null) _rebuild();
     final String text = _render(compact ? _whole! : _money!, value);
-    return withCurrency ? '$text ${AppConfig.currencySymbol}' : text;
+    return withCurrency ? '$text ${symbol ?? AppConfig.currencySymbol}' : text;
   }
 
   /// A plain number with grouping. [decimals] fixes the fraction digits;
@@ -104,8 +108,12 @@ class Numbers {
     if (_money == null) _rebuild();
     if (decimals == null) return _render(_whole!, value);
     if (decimals <= 0) return _render(_whole!, value);
+    // Fixed fraction digits: a distance of zero is `0.0 كم`, not `0 كم`, and a
+    // price with two decimals keeps both. `#` drops trailing zeros and silently
+    // changes what a screen says.
     if (decimals == 1) return _render(_oneDecimal!, value);
-    return _render(NumberFormat('#,##0.${'#' * decimals}', locale), value);
+    if (decimals == 2) return _render(_twoDecimals!, value);
+    return _render(NumberFormat('#,##0.${'0' * decimals}', locale), value);
   }
 
   /// `12.4 كم` / `١٢٫٤ كم`. The unit is the caller's: it comes from the ARB

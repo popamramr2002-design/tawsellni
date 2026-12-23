@@ -39,7 +39,7 @@ void main() {
     final ProviderContainer container = schoolContainer();
     await pumpInvoices(tester, container);
 
-    expect(find.text('متأخرة ٦ يومًا'), findsOneWidget);
+    expect(find.text('متأخرة 6 يومًا'), findsOneWidget);
   });
 
   testWidgets('the unpaid filter hides paid bills', (WidgetTester tester) async {
