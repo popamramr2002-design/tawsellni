@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'dart:developer' as developer;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
@@ -153,9 +155,11 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
     try {
       await ref.read(kitchenRepositoryProvider).setKitchenOpen(kitchen.id, open);
       refresh.invalidate(myKitchensProvider);
-    } on KitchenException catch (error) {
+    } on KitchenException catch (error, stack) {
+      developer.log('set_kitchen_open failed: ${error.code}', name: 'kitchens', error: error, stackTrace: stack);
       if (mounted) _say(kitchenErrorText(context, error.code));
-    } catch (_) {
+    } catch (error, stack) {
+      developer.log('set_kitchen_open threw', name: 'kitchens', error: error, stackTrace: stack);
       if (mounted) _say(kitchenErrorText(context, 'offline'));
     } finally {
       if (mounted) setState(() => _savingKitchen = false);

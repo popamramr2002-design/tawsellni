@@ -20,9 +20,9 @@ import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 /// tests pin the two ways that can happen, because both are about *when* the
 /// list is re-read, not about the switch drawing the wrong thing.
 class _CountingKitchens extends DemoKitchenRepository {
-  _CountingKitchens({this.open = false});
+  _CountingKitchens();
 
-  bool open;
+  bool open = false;
 
   /// Every `my_kitchens()` the screen makes. The count is the point: a write
   /// that lands while the bar is being rebuilt must still be followed by a read.

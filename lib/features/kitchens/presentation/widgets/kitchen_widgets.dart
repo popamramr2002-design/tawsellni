@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/config/app_config.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/network/bounded_read.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -10,7 +9,6 @@ import '../../../../core/format/numbers.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../data/kitchen_repository.dart';
 import '../../domain/entities/kitchen_models.dart';
-import '../../../../core/format/numbers.dart';
 
 /// `42 ج.م` — whole pounds keep no decimals, anything with piastres keeps two.
 ///
@@ -33,7 +31,12 @@ String kitchenMoney(double value) {
 String kitchenErrorText(BuildContext context, String? code) {
   final String key = 'kitchenError_${code ?? 'generic'}';
   final String text = context.l10n.t(key);
-  return text == key ? context.l10n.t('kitchenError_generic') : text;
+  if (text != key) return text;
+  // The server answered and failed. That is not the same as no connection, and
+  // the app already has words for it; falling through to «حصلت مشكلة» is how a
+  // cook ended up with a message she could do nothing with.
+  if (code == 'server_error') return context.l10n.t('errorServer');
+  return context.l10n.t('kitchenError_generic');
 }
 
 /// The code a kitchen screen shows for a failed read.

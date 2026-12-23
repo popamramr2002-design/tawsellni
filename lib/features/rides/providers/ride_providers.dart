@@ -19,7 +19,6 @@ import '../../../core/settings/app_settings_repository.dart';
 import '../../../core/services/payment_preference.dart';
 import '../../../core/services/saved_places_service.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
-import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider;
 import '../../rider_orders/data/service_fares.dart';
 import '../../rider_orders/data/vehicle_options.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart'
