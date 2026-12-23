@@ -40,7 +40,7 @@ class LockoutNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Icon(Icons.timer_outlined, size: 18, color: AppColors.danger),
+          Icon(Icons.timer_outlined, size: 18, color: AppColors.danger),
           AppSpacing.w8,
           Expanded(
             child: Text(
