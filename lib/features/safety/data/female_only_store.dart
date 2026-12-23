@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/network/supabase_providers.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import 'female_only_window.dart';
 
@@ -11,8 +13,9 @@ import 'female_only_window.dart';
 /// window columns and `requests.female_only_relaxed` arrive with 0076, and adding
 /// them to the shared safety column list would break every safety read on a
 /// database where 0076 has not run yet (the same reason the delivery-code switch
-/// reads its column separately). Every read here fails soft to `null`, which the
-/// UI treats as "no window" — i.e. the plain switch it already understands.
+/// reads its column separately). A missing column is a state, not a failure: it
+/// still reads as `null`, i.e. the plain switch the UI already understands. A
+/// read that *failed* is not that state, and no longer pretends to be.
 class FemaleOnlyStore {
   const FemaleOnlyStore(this._client, this._userId);
 
@@ -32,9 +35,24 @@ class FemaleOnlyStore {
           .maybeSingle();
       if (row == null) return FemaleOnlyWindow.off;
       return FemaleOnlyWindow.fromRow(Map<String, dynamic>.from(row));
-    } catch (_) {
-      return null;
+    } catch (error, stack) {
+      // `null` used to mean two different things at once: "0076 is not applied
+      // on this database" and "the read failed". The card treated both as "no
+      // window", so her women-only window vanished from the screen while the
+      // server kept enforcing it, and she could not tell the difference. The
+      // missing-column case still returns `null`; a failed read now says so.
+      if (missingColumn(error)) return null;
+      throw AppException.from(error, stack: stack, operation: 'قراءة نافذة السائقات فقط');
     }
+  }
+
+  /// True when [error] is "that column is not there", i.e. migration 0076 has
+  /// not run on this database. Not a failure: the plain toggle is the feature.
+  static bool missingColumn(Object error) {
+    final String text = error.toString();
+    return text.contains('42703') ||
+        text.contains('PGRST204') ||
+        text.contains('does not exist');
   }
 
   /// Writes the boolean and the window together so the two cannot disagree.
@@ -61,12 +79,16 @@ class FemaleOnlyStore {
 
   /// The server's own answer to "is her window open right now". Used for the
   /// words on the screen only; enforcement lives in SQL.
-  Future<bool> isActiveNow() async {
+  Future<bool?> isActiveNow() async {
     try {
       final Object? answer = await _client.rpc<dynamic>('female_only_now');
       return answer == true;
-    } catch (_) {
-      return false;
+    } catch (error, stack) {
+      // `false` used to stand in for a call that failed, which reads as "your
+      // window is closed right now" — a claim this app has no basis for.
+      // `null` is "the server did not answer", and the words say that instead.
+      AppLogger.instance.error('female_only_now_failed', error: error, stack: stack);
+      return null;
     }
   }
 }

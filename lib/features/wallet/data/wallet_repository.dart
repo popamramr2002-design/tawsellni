@@ -117,6 +117,9 @@ class WalletRepository {
   /// The transfer numbers from the `payments` row and the withdrawal minimum
   /// from `app_settings.min_withdrawal` — the two rows the panel owns. The
   /// payments row no longer carries a `min_withdrawal` of its own.
+  ///
+  /// Throws instead of returning a substitute: the panel's enabled methods, its
+  /// minimums and its transfer numbers are facts only this read can supply.
   Future<PaymentSettings> settings() async {
     if (_demo) return DemoStore.instance.paymentSettings;
     try {
@@ -134,8 +137,14 @@ class WalletRepository {
         Json.map(row?['value']),
         minWithdrawal: Json.dbl(withdrawal?['value'], AppSettings.defaults.minWithdrawal),
       );
-    } catch (_) {
-      return const PaymentSettings();
+    } catch (error, stack) {
+      // This used to return `const PaymentSettings()`: the built-in three
+      // methods, the 50/200 minimums and an empty transfer number then stood in
+      // for the panel's real configuration. `submitTopUp` and `submitWithdrawal`
+      // decide from that object, so a failed read told the person their transfer
+      // number was never registered, or that a method is switched off, when in
+      // fact the read had failed. Say what failed; do not invent the settings.
+      throw AppException.from(error, stack: stack, operation: 'قراءة إعدادات الدفع');
     }
   }
 

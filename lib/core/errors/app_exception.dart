@@ -1,5 +1,13 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show FunctionException, PostgrestException;
+
 import '../l10n/app_ar_strings.dart';
 import '../l10n/app_localizations.dart';
+import '../network/bounded_read.dart';
+import '../observability/app_logger.dart';
+import '../resilience/circuit_breaker.dart';
 
 /// Typed application error. Every repository converts transport / backend errors into
 /// this type so the UI can show a meaningful message plus a retry action.
@@ -34,8 +42,162 @@ class AppException implements Exception {
         cause: cause,
       );
 
+  /// The failure behind a caught error, as a sentence that names its cause.
+  ///
+  /// Four different things can happen to one request, and a person needs to
+  /// tell them apart: the phone has no connection, the connection is too slow
+  /// to answer, the server refused the request, the server failed. A repository
+  /// that collapses them into one sentence leaves the person unable to tell
+  /// "wait for signal" from "you are not allowed" from "check your data", and
+  /// leaves support with nothing to diagnose.
+  ///
+  /// The original error is kept as [cause] and logged with its stack, so the
+  /// screen can show one sentence while the report keeps every fact. Codes the
+  /// app already knows (`OFFER_NOT_FOUND`, `TRIP_NOT_STARTED`, …) pass through
+  /// untouched: their sentences are the specific ones, not a fallback.
+  factory AppException.from(
+    Object error, {
+    StackTrace? stack,
+    String? operation,
+  }) {
+    if (error is AppException) {
+      AppLogger.instance.error(
+        'request_failed',
+        data: <String, Object?>{
+          if (operation != null) 'operation': operation,
+          'code': error.code ?? 'unknown',
+          'error_type': error.cause?.runtimeType.toString() ?? error.runtimeType.toString(),
+        },
+        error: error.cause ?? error,
+        stack: stack,
+      );
+      return error;
+    }
+    final _Cause cause = _classify(error);
+    AppLogger.instance.error(
+      'request_failed',
+      data: <String, Object?>{
+        if (operation != null) 'operation': operation,
+        'code': cause.code,
+        'error_type': error.runtimeType.toString(),
+      },
+      error: error,
+      stack: stack,
+    );
+    return AppException(
+      cause.message ?? AppErrors.sentenceFor(cause.code),
+      code: cause.code,
+      cause: error,
+    );
+  }
+
+  /// What kind of failure [error] is.
+  ///
+  /// Transport failures are recognised by their type name and message rather
+  /// than by importing `dart:io`, which does not exist on the web build. The
+  /// backend failures are the two Supabase exception types the repositories
+  /// already catch, read through their own fields instead of guessing.
+  static _Cause _classify(Object error) {
+    if (error is ReadTimedOut || error is TimeoutException) {
+      return const _Cause('timeout');
+    }
+    if (error is CircuitOpenException) {
+      // The breaker stopped calling a gateway that kept failing. From the
+      // person's side that is the same weather as a slow connection.
+      return const _Cause('timeout');
+    }
+    final String type = error.runtimeType.toString();
+    final String text = error.toString();
+    if (type.contains('SocketException') ||
+        type.contains('ClientException') ||
+        text.contains('Failed host lookup') ||
+        text.contains('XMLHttpRequest error') ||
+        text.contains('Connection refused') ||
+        text.contains('Connection reset') ||
+        text.contains('Connection closed') ||
+        text.contains('Network is unreachable')) {
+      return const _Cause('network');
+    }
+
+    // The database answered and refused, and said why in its own code.
+    if (error is PostgrestException) {
+      final String code = error.code ?? '';
+      final String? known = _knownIn(<String?>[code, error.message]);
+      if (known != null) return _Cause(known);
+      if (code == '42501' || code == '401' || code == '403') {
+        return const _Cause('unauthorized');
+      }
+      if (code.startsWith('P0')) {
+        // `raise exception '…'` — the sentence was written for a person.
+        return _Cause('backend', message: _human(error.message));
+      }
+      if (code == '23505' ||
+          code == '23503' ||
+          code == '23502' ||
+          code == '23514' ||
+          code == '22P02' ||
+          code == '22007' ||
+          code == '22003') {
+        return const _Cause('validation');
+      }
+      return const _Cause('backend');
+    }
+
+    // An edge function answered with an HTTP status.
+    if (error is FunctionException) {
+      final String? known = _knownIn(<String?>[_text(error.details)]);
+      if (known != null) return _Cause(known);
+      if (error.status >= 500) return const _Cause('backend');
+      if (error.status == 401 || error.status == 403) {
+        return const _Cause('unauthorized');
+      }
+      return const _Cause('validation');
+    }
+
+    // A programming error: there is no user-actionable cause, and the stack in
+    // the log is the diagnosis.
+    return const _Cause('unknown');
+  }
+
+  /// A field rendered for the code scan, whatever type it arrived as.
+  static String? _text(Object? value) {
+    if (value == null) return null;
+    if (value is String) return value;
+    return value.toString();
+  }
+
+  /// The first known code contained in [candidates].
+  static String? _knownIn(List<String?> candidates) {
+    for (final String? candidate in candidates) {
+      if (candidate == null || candidate.isEmpty) continue;
+      for (final String code in AppErrors.codes) {
+        if (candidate.contains(code)) return code;
+      }
+    }
+    return null;
+  }
+
+  /// [message] when it is a sentence written for a person, else `null`.
+  ///
+  /// A bare token (`pg_error_23505`, `P0001`) must never reach a screen; a
+  /// sentence must never be replaced by a fallback.
+  static String? _human(String? message) {
+    if (message == null) return null;
+    final String trimmed = message.trim();
+    return trimmed.contains(' ') ? trimmed : null;
+  }
+
   @override
   String toString() => 'AppException($code): $message';
+}
+
+/// A classified failure: the code the app knows it by, and the sentence the
+/// backend wrote itself when it wrote one for a person.
+class _Cause {
+  const _Cause(this.code, {this.message});
+
+  final String code;
+  final String? message;
 }
 
 /// Maps backend error codes and thrown values to user-facing text.
@@ -123,6 +285,21 @@ class AppErrors {
   /// The Arabic text for a known backend code, or `null` when it is unknown.
   static String? known(String? code) => code == null ? null : _messages[code];
 
+  /// The sentence for a code, from whichever layer holds it, and never a token.
+  ///
+  /// Used where there is no `BuildContext` and by [AppException.from] to give a
+  /// classified failure its words.
+  static String sentenceFor(String code) {
+    final String? legacy = _messages[code];
+    if (legacy != null) return legacy;
+    final String? key = _keys[code];
+    if (key != null) {
+      final String? fromArb = kArabicStrings[key];
+      if (fromArb != null) return fromArb;
+    }
+    return kArabicStrings['errorGeneric'] ?? 'حدث خطأ غير متوقع';
+  }
+
   /// Every code this map knows — used to pull a code out of a raw error body.
   ///
   /// Both maps: [_keys] also carries codes that are localised purely through the
@@ -170,9 +347,13 @@ class AppErrors {
     }
     if (error is AppException) {
       // A backend message written for humans is a sentence; a bare token is a
-      // code (`pg_error_23505`, `P0001`) and must never reach the screen.
+      // code (`pg_error_23505`, `P0001`) and must never reach the screen. When
+      // the exception carries a code we know, its sentence names the cause;
+      // only an exception with nothing to say falls back to «حدث خطأ غير متوقع».
       if (error.message.trim().contains(' ')) return error.message;
-      return l10n?.t('errorGeneric') ?? kArabicStrings['errorGeneric']!;
+      final String? key = error.code == null ? null : _keys[error.code];
+      if (l10n != null && key != null) return l10n.t(key);
+      return sentenceFor(error.code ?? 'unknown');
     }
     return l10n?.t('errorGeneric') ?? kArabicStrings['errorGeneric']!;
   }

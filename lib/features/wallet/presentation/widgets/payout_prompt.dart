@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/app_providers.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -77,15 +78,17 @@ class _PayoutSheetState extends ConsumerState<_PayoutSheet> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    // Only the methods the admin enabled are offered here.
-    final PaymentSettings settings = ref
-            .watch(paymentSettingsForProvider(widget.captain))
-            .valueOrNull ??
-        const PaymentSettings();
-    final List<CashProvider> providers = settings.activeProviders.isEmpty
-        ? CashProvider.values
-        : settings.activeProviders;
-    if (!providers.contains(_provider)) _provider = providers.first;
+    final AsyncValue<PaymentSettings> settingsAsync =
+        ref.watch(paymentSettingsForProvider(widget.captain));
+    final PaymentSettings? settings = settingsAsync.valueOrNull;
+    final Object? settingsError = settingsAsync.error;
+    // Only the methods the admin enabled are offered here, and no substitute
+    // list when the read failed: `const PaymentSettings()` used to put the
+    // built-in three on screen, so a method the panel had switched off was
+    // offered as available and the number saved against it was refused later.
+    final List<CashProvider> providers =
+        settings?.activeProviders ?? const <CashProvider>[];
+    if (providers.isNotEmpty && !providers.contains(_provider)) _provider = providers.first;
     return Padding(
       padding: EdgeInsets.only(
         left: AppSpacing.lg,
@@ -119,18 +122,36 @@ class _PayoutSheetState extends ConsumerState<_PayoutSheet> {
             style: theme.textTheme.bodySmall,
           ),
           AppSpacing.h16,
-          Wrap(
-            spacing: 8,
-            children: providers
-                .map(
-                  (CashProvider item) => ChoiceChip(
-                    label: Text(item.label),
-                    selected: _provider == item,
-                    onSelected: (_) => setState(() => _provider = item),
+          if (settingsError != null)
+            Row(
+              children: <Widget>[
+                Icon(Icons.cloud_off_rounded, size: 18, color: AppColors.danger),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(
+                    AppErrors.message(settingsError),
+                    style: theme.textTheme.labelSmall,
                   ),
-                )
-                .toList(),
-          ),
+                ),
+                TextButton(
+                  onPressed: () => ref.invalidate(paymentSettingsForProvider(widget.captain)),
+                  child: Text(context.l10n.t('retry')),
+                ),
+              ],
+            )
+          else if (providers.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              children: providers
+                  .map(
+                    (CashProvider item) => ChoiceChip(
+                      label: Text(item.label),
+                      selected: _provider == item,
+                      onSelected: (_) => setState(() => _provider = item),
+                    ),
+                  )
+                  .toList(),
+            ),
           AppSpacing.h8,
           TextField(
             controller: _number,

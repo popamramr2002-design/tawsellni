@@ -95,12 +95,17 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
       _numberText = payout.number;
       _provider = payout.provider;
     }
-    final PaymentSettings settings =
-        ref.watch(paymentSettingsForProvider(captain)).valueOrNull ?? const PaymentSettings();
-    // The admin decides which payment methods exist. The wallet number already
-    // saved for rewards stays visible so the user keeps seeing where money goes.
+    final AsyncValue<PaymentSettings> settingsAsync =
+        ref.watch(paymentSettingsForProvider(captain));
+    final PaymentSettings? settings = settingsAsync.valueOrNull;
+    final Object? settingsError = settingsAsync.error;
+    // The admin decides which payment methods exist. A failed read is not "no
+    // methods" and must not be shown as one: `const PaymentSettings()` used to
+    // stand in with the built-in three, so a switched-off method was offered as
+    // available. The wallet number already saved for rewards stays visible so
+    // the user keeps seeing where money goes.
     final List<CashProvider> providers = <CashProvider>{
-      ...settings.activeProviders,
+      ...?settings?.activeProviders,
       if (payout != null) payout.provider,
     }.toList(growable: false);
     if (providers.isNotEmpty && !providers.contains(_provider)) {
@@ -127,18 +132,36 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
                   style: theme.textTheme.bodySmall,
                 ),
                 AppSpacing.h12,
-                Wrap(
-                  spacing: 8,
-                  children: providers
-                      .map(
-                        (CashProvider item) => ChoiceChip(
-                          label: Text(item.label),
-                          selected: _provider == item,
-                          onSelected: (_) => setState(() => _provider = item),
+                if (settingsError != null)
+                  Row(
+                    children: <Widget>[
+                      Icon(Icons.cloud_off_rounded, size: 18, color: AppColors.danger),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          AppErrors.message(settingsError),
+                          style: theme.textTheme.labelSmall,
                         ),
-                      )
-                      .toList(),
-                ),
+                      ),
+                      TextButton(
+                        onPressed: () => ref.invalidate(paymentSettingsForProvider(captain)),
+                        child: Text(context.l10n.t('retry')),
+                      ),
+                    ],
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    children: providers
+                        .map(
+                          (CashProvider item) => ChoiceChip(
+                            label: Text(item.label),
+                            selected: _provider == item,
+                            onSelected: (_) => setState(() => _provider = item),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 AppSpacing.h8,
                 TextFormField(
                   key: ValueKey<String>('payout-number-${payout?.number ?? ''}'),

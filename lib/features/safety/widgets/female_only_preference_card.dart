@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -105,6 +106,33 @@ class _FemaleOnlyPreferenceCardState extends ConsumerState<FemaleOnlyPreferenceC
     if (widget.gender != null && widget.gender != 'female') return const SizedBox.shrink();
 
     final AsyncValue<FemaleOnlyWindow?> async = ref.watch(femaleOnlyWindowProvider);
+    final Object? readError = async.error;
+    if (readError != null) {
+      // The read failed. Hiding the card made her window look absent while the
+      // server still enforced it: say what failed, and offer the retry.
+      return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s12),
+        child: AppCard(
+          key: const ValueKey<String>(FemaleOnlyPreferenceCard.cardKey),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.cloud_off_rounded, size: 18, color: AppColors.danger),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  AppErrors.message(readError),
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => ref.invalidate(femaleOnlyWindowProvider),
+                child: Text(context.l10n.t('retry')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final FemaleOnlyWindow? window = async.valueOrNull;
     // 0076 not applied (or no session): the plain toggle is the whole feature.
     if (window == null) return const SizedBox.shrink();
