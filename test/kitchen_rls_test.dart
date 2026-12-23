@@ -216,8 +216,14 @@ void main() {
     test('the path carries the kitchen, and the policy reads it', () {
       expect(photos, contains("(storage.foldername(name))[1] = 'kitchens'"));
       // The DB owner's file asks the definer function rather than a subquery, so
-      // the policy does not depend on `kitchen_members`' own SELECT policy.
-      expect(photos, contains('public.is_kitchen_member((storage.foldername(name))[2])'));
+      // the policy does not depend on `kitchen_members`' own SELECT policy. The
+      // call is cast to uuid because that is the only overload production has:
+      // `is_kitchen_member(p_kitchen_id uuid)`, confirmed against the live
+      // database's pg_proc and the two storage policies on kitchen-photos.
+      expect(
+        photos,
+        contains('public.is_kitchen_member(((storage.foldername(name))[2])::uuid)'),
+      );
     });
 
     test('membership is the check, not the role', () {
@@ -228,7 +234,12 @@ void main() {
 
     test('it does not open the applications folder or the whole bucket', () {
       expect(photos, isNot(contains("(storage.foldername(name))[1] = 'applications'")));
-      expect(photos, contains('revoke all on function public.is_kitchen_member(text)'));
+      // The revoke lives in 20270110, against the uuid signature — the only one
+      // production has. A revoke of a `text` overload would name a function that
+      // does not exist here, and asserting it made this guard fail forever for a
+      // design that was never applied.
+      expect(photos, isNot(contains('is_kitchen_member(text)')));
+      expect(scoping, contains('revoke all on function public.is_kitchen_member(uuid)'));
     });
 
     test('delete follows the same rule, so replacing a photo works', () {
