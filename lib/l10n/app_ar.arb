@@ -1446,5 +1446,13 @@
   "cookFormIncomplete": "كمّلي العنوان والمكان على الخريطة عشان تقدري تبعتي الطلب.",
   "@cookFormIncomplete": {
     "description": "Shown under a disabled submit button on the cook form."
+  },
+  "captainVehicleTwoWheelWords": "موتوسيكل، سكوتر، دراجة",
+  "@captainVehicleTwoWheelWords": {
+    "description": "أسماء الخدمات في كتالوج الإدارة التي تعني مركبة بعجلتين. الكابتن اللي مركبته بعجلتين بيشوف الطلبات اللي فيها واحدة من الكلمات دي، ومش بيشوف غيرها."
+  },
+  "captainVehicleCarWords": "ملاكي، بيك اب، فان، سيارة",
+  "@captainVehicleCarWords": {
+    "description": "أسماء الخدمات في كتالوج الإدارة التي تعني عربية. الطلب اللي فيه واحدة من الكلمات دي بيتبعت للكباتن اللي مركباتهم عربيات."
   }
 }

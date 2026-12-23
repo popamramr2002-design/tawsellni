@@ -802,4 +802,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenAdminMissingPickup': 'الطلب مش فيه عنوان أو مكان على الخريطة. عدّليه قبل الموافقة.',
   'cookAddressPrivate': 'العنوان والمكان بيتشالوا من الشاشة اللي العميل بيشوفها — الكابتن بس هو اللي بيوصله.',
   'cookFormIncomplete': 'كمّلي العنوان والمكان على الخريطة عشان تقدري تبعتي الطلب.',
+  'captainVehicleTwoWheelWords': 'موتوسيكل، سكوتر، دراجة',
+  'captainVehicleCarWords': 'ملاكي، بيك اب، فان، سيارة',
 };

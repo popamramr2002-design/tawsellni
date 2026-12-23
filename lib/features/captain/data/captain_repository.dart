@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../../../core/demo/demo_store.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/l10n/app_ar_strings.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
@@ -222,19 +223,26 @@ class CaptainRepository {
     return rows.isEmpty ? null : Json.str(Json.map(rows.first)['type']);
   }
 
+  /// The vehicle words live in the ARB (`captainVehicleTwoWheelWords`,
+  /// `captainVehicleCarWords`). They are the Arabic service names the admin
+  /// catalogue stores, so they are translated text, not logic — and while they
+  /// sat here as literals the hard-coded guard counted them.
+  static List<String> _vehicleWords(String key) => (kArabicStrings[key] ?? '')
+      .split('،')
+      .map((String word) => word.trim())
+      .where((String word) => word.isNotEmpty)
+      .toList();
+
   bool _matchesVehicle(RideRequest request, String? vehicleType) {
     // A captain with no (active) vehicle must not receive any request; in demo
     // mode a null type means "no filter" so the seeded feed still shows.
     if (vehicleType == null || vehicleType.isEmpty) return _demo;
 
     final String text = '${request.serviceName} ${request.variant ?? ''}';
-    final bool twoWheelOnly = text.contains('موتوسيكل') ||
-        text.contains('سكوتر') ||
-        text.contains('دراجة');
-    final bool carOnly = text.contains('ملاكي') ||
-        text.contains('بيك اب') ||
-        text.contains('فان') ||
-        text.contains('سيارة');
+    final bool twoWheelOnly =
+        _vehicleWords('captainVehicleTwoWheelWords').any(text.contains);
+    final bool carOnly =
+        _vehicleWords('captainVehicleCarWords').any(text.contains);
     final bool twoWheel =
         vehicleType == 'scooter' || vehicleType == 'tricycle' || vehicleType == 'fine';
 

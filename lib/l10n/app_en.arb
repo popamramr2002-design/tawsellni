@@ -1446,5 +1446,13 @@
   "cookFormIncomplete": "Add your address and drop a pin before sending.",
   "@cookFormIncomplete": {
     "description": "Shown under a disabled submit button on the cook form."
+  },
+  "captainVehicleTwoWheelWords": "موتوسيكل، سكوتر، دراجة",
+  "@captainVehicleTwoWheelWords": {
+    "description": "Service names in the admin catalogue that mean a two-wheel vehicle. A captain on a two-wheeler sees these requests and nothing else. The values stay in Arabic because they are matched against the Arabic service names the catalogue stores."
+  },
+  "captainVehicleCarWords": "ملاكي، بيك اب، فان، سيارة",
+  "@captainVehicleCarWords": {
+    "description": "Service names in the admin catalogue that mean a car. A request naming one of these goes to captains whose vehicle is a car. Arabic on purpose: it is matched against the catalogue's Arabic names."
   }
 }
