@@ -12,7 +12,10 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/format/field_validators.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_dropdown.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
@@ -763,56 +766,63 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           style: theme.textTheme.bodySmall,
         ),
         AppSpacing.h16,
-        TextField(
+        AppTextField(
+          fieldKey: const ValueKey<String>('onboarding-name'),
           controller: _name,
-          decoration: const InputDecoration(labelText: 'الاسم بالكامل', prefixIcon: Icon(Icons.person_outline)),
+          label: 'الاسم بالكامل',
+          prefixIcon: Icons.person_outline,
+          textInputAction: TextInputAction.next,
+          fieldValidator: (String? value) => FieldValidators.text(value, minLength: 3),
+          showSuccessState: true,
+          reserveMessageSpace: true,
         ),
         AppSpacing.h12,
-        TextField(
+        AppTextField(
+          fieldKey: const ValueKey<String>('onboarding-id-number'),
           controller: _idNumber,
+          label: 'رقم بطاقة الرقم القومي',
+          prefixIcon: Icons.badge_outlined,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'رقم بطاقة الرقم القومي',
-            prefixIcon: Icon(Icons.badge_outlined),
-          ),
+          fieldValidator: (String? value) => FieldValidators.digits(value, minLength: 10),
+          showSuccessState: true,
+          reserveMessageSpace: true,
         ),
         AppSpacing.h12,
-        DropdownButtonFormField<String>(
-          initialValue: _gender,
-          decoration: const InputDecoration(
-            labelText: 'النوع (كما في بطاقة الرقم القومي)',
-            prefixIcon: Icon(Icons.wc_rounded),
-          ),
-          items: const <DropdownMenuItem<String>>[
-            DropdownMenuItem<String>(value: 'male', child: Text('ذكر')),
-            DropdownMenuItem<String>(value: 'female', child: Text('أنثى')),
-          ],
-          onChanged: (String? value) {
-            setState(() => _gender = value);
-          },
+        AppDropdown<String>(
+          fieldKey: const ValueKey<String>('onboarding-gender'),
+          label: 'النوع (كما في بطاقة الرقم القومي)',
+          icon: Icons.wc_rounded,
+          value: _gender,
+          items: const <String>['male', 'female'],
+          labelOf: (String v) => v == 'male' ? 'ذكر' : 'أنثى',
+          onChanged: (String? value) => setState(() => _gender = value),
         ),
         AppSpacing.h12,
         Row(
           children: <Widget>[
             Expanded(
-              child: DropdownButtonFormField<String>(
-                initialValue: _nationality,
-                decoration: const InputDecoration(labelText: 'الجنسية', prefixIcon: Icon(Icons.public_rounded)),
-                items: _nationalities
-                    .map((String n) => DropdownMenuItem<String>(value: n, child: Text(n)))
-                    .toList(),
+              child: AppDropdown<String>(
+                fieldKey: const ValueKey<String>('onboarding-nationality'),
+                label: 'الجنسية',
+                icon: Icons.public_rounded,
+                value: _nationality,
+                items: _nationalities,
+                labelOf: (String v) => v,
                 onChanged: (String? value) => setState(() => _nationality = value ?? 'مصري'),
               ),
             ),
             AppSpacing.w8,
             Expanded(
-              child: TextField(
+              child: AppTextField(
+                fieldKey: const ValueKey<String>('onboarding-experience'),
                 controller: _experience,
+                label: 'سنوات الخبرة',
+                prefixIcon: Icons.timeline_rounded,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'سنوات الخبرة',
-                  prefixIcon: Icon(Icons.timeline_rounded),
-                ),
+                fieldValidator: (String? value) =>
+                    FieldValidators.digits(value, minLength: 1, maxLength: 2),
+                showSuccessState: true,
+                reserveMessageSpace: true,
               ),
             ),
           ],
@@ -971,19 +981,17 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           style: theme.textTheme.bodySmall,
         ),
         AppSpacing.h16,
-        DropdownButtonFormField<String>(
-          initialValue: _vehicleType,
-          decoration: const InputDecoration(labelText: 'نوع المركبة', prefixIcon: Icon(Icons.two_wheeler_rounded)),
-          items: _vehicleTypes.entries
-              .map((MapEntry<String, String> e) => DropdownMenuItem<String>(
-                    value: e.key,
-                    child: Text(
-                      _enabledVehicleTypes.contains(e.key)
-                          ? e.value
-                          : '${e.value} (قريباً)',
-                    ),
-                  ))
-              .toList(),
+        AppDropdown<String>(
+          fieldKey: const ValueKey<String>('onboarding-vehicle-type'),
+          label: 'نوع المركبة',
+          icon: Icons.two_wheeler_rounded,
+          value: _vehicleType,
+          items: _vehicleTypes.keys.toList(growable: false),
+          labelOf: (String key) => _enabledVehicleTypes.contains(key)
+              ? _vehicleTypes[key]!
+              : '${_vehicleTypes[key]} (قريباً)',
+          // Shown and labelled, not selectable: the type is not served yet.
+          disabledOf: (String key) => !_enabledVehicleTypes.contains(key),
           onChanged: (String? value) {
             setState(() {
               _vehicleType = value ?? 'scooter';
@@ -1029,16 +1037,24 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         Row(
           children: <Widget>[
             Expanded(
-              child: TextField(
+              child: AppTextField(
+                fieldKey: const ValueKey<String>('onboarding-plate'),
                 controller: _plate,
-                decoration: const InputDecoration(labelText: 'لوحة الأرقام'),
+                label: 'لوحة الأرقام',
+                fieldValidator: (String? value) => FieldValidators.text(value, minLength: 3),
+                showSuccessState: true,
+                reserveMessageSpace: true,
               ),
             ),
             AppSpacing.w8,
             Expanded(
-              child: TextField(
+              child: AppTextField(
+                fieldKey: const ValueKey<String>('onboarding-color'),
                 controller: _color,
-                decoration: const InputDecoration(labelText: 'اللون'),
+                label: 'اللون',
+                fieldValidator: (String? value) => FieldValidators.text(value, minLength: 2),
+                showSuccessState: true,
+                reserveMessageSpace: true,
               ),
             ),
           ],
@@ -1062,17 +1078,25 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
             ),
             AppSpacing.w8,
             Expanded(
-              child: TextField(
+              child: AppTextField(
+                fieldKey: const ValueKey<String>('onboarding-chassis'),
                 controller: _chassis,
-                decoration: const InputDecoration(labelText: 'رقم الشاسيه'),
+                label: 'رقم الشاسيه',
+                fieldValidator: (String? value) => FieldValidators.text(value, minLength: 4),
+                showSuccessState: true,
+                reserveMessageSpace: true,
               ),
             ),
           ],
         ),
         AppSpacing.h12,
-        TextField(
+        AppTextField(
+          fieldKey: const ValueKey<String>('onboarding-motor'),
           controller: _motor,
-          decoration: const InputDecoration(labelText: 'رقم الماتور'),
+          label: 'رقم الماتور',
+          fieldValidator: (String? value) => FieldValidators.text(value, minLength: 4),
+          showSuccessState: true,
+          reserveMessageSpace: true,
         ),
         AppSpacing.h16,
         _DocumentTile(
