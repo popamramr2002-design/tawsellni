@@ -40,7 +40,7 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   // Only the pre-hydration status bar colour; AdminShell re-reads --brand once
   // the app is up, so the palette still lives in app/theme.css alone.
-  themeColor: '#9b2f00',
+  themeColor: '#1a6b49',
   colorScheme: 'light dark',
 };
 
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // Browser extensions (for example Grammarly) add attributes to html/body after render.
     // suppressHydrationWarning stops React from reporting these extra attributes.
-    <html lang="ar" dir="rtl" data-theme-id="mocha" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" data-theme-id="green" suppressHydrationWarning>
       <head>
         {/* iOS only reads this exact name; Next emits `mobile-web-app-capable`
             for the manifest-era browsers, not this one. */}
