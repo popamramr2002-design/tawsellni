@@ -41,6 +41,18 @@ class CookOrderDetailSheet extends StatelessWidget {
   /// tapped are recognisably the same order.
   String get _number => order.id.length > 6 ? order.id.substring(0, 6) : order.id;
 
+  /// Who ordered, when the order knows.
+  ///
+  /// `customer_name` is nullable: it arrived after the table did, so an order
+  /// placed before it has no name and none is invented for it. An absent name
+  /// is a state, not an edge case: the block is simply not drawn, and the
+  /// address below carries who and where on its own. No placeholder, no
+  /// «غير معروف».
+  String? get _customer {
+    final String? name = order.customerName?.trim();
+    return name == null || name.isEmpty ? null : name;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -108,6 +120,10 @@ class CookOrderDetailSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   _stage(context),
+                  if (_customer != null) ...<Widget>[
+                    AppSpacing.h16,
+                    _customerBlock(context),
+                  ],
                   AppSpacing.h16,
                   _items(context),
                   AppSpacing.h16,
@@ -145,6 +161,19 @@ class CookOrderDetailSheet extends StatelessWidget {
             style: AppTextStyles.body13(AppColors.textSecondary),
           ),
           KitchenOrderStatusChip(status: order.status),
+        ],
+      );
+
+  Widget _customerBlock(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _sectionTitle(context, 'cookOrderCustomer'),
+          AppSpacing.h8,
+          Text(
+            _customer!,
+            key: const ValueKey<String>('cook-order-detail-customer'),
+            style: AppTextStyles.body13(AppColors.textPrimary),
+          ),
         ],
       );
 

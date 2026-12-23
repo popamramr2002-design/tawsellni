@@ -1278,6 +1278,14 @@
   "@cookOrderNotes": {
     "description": "The customer's note on her order card."
   },
+  "cookOrderCustomer": "Customer",
+  "@cookOrderCustomer": {
+    "description": "Section title over the customer's name on an order. The name is nullable; when the order has none the whole section is left out rather than showing a placeholder."
+  },
+  "kitchenDemoCustomerName": "Mona Ibrahim",
+  "@kitchenDemoCustomerName": {
+    "description": "Demo data only: the customer's name on the first seeded order."
+  },
   "cookOrderDetailTitle": "Order details",
   "@cookOrderDetailTitle": {
     "description": "Header of the sheet that opens when a cook taps an order."

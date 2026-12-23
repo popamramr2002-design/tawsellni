@@ -360,12 +360,21 @@ class KitchenOrder {
     this.createdAt,
     this.slotLabel,
     this.notes,
+    this.customerName,
   });
 
   final String id;
   final String userId;
   final String kitchenId;
   final KitchenOrderStatus status;
+
+  /// Who ordered, frozen at the moment the order was placed.
+  ///
+  /// Nullable on purpose: `customer_name` arrived after the table did, so the
+  /// orders already in it carry no name and none is invented for them. Null
+  /// means "this order has no name", and the sheet says that by showing the
+  /// address alone rather than a placeholder.
+  final String? customerName;
 
   /// The receipt the server computed. The client's own arithmetic never
   /// overwrites these four numbers.
@@ -399,6 +408,7 @@ class KitchenOrder {
         createdAt: createdAt,
         slotLabel: slotLabel,
         notes: notes,
+        customerName: customerName,
       );
 
   factory KitchenOrder.fromMap(Map<String, dynamic> map) => KitchenOrder(
@@ -417,6 +427,7 @@ class KitchenOrder {
         createdAt: Json.dateOrNull(map['created_at']),
         slotLabel: Json.strOrNull(map['slot_label']),
         notes: Json.strOrNull(map['notes']),
+        customerName: Json.strOrNull(map['customer_name']),
       );
 }
 

@@ -205,6 +205,7 @@ class DemoKitchenRepository implements KitchenRepository {
       ),
       paymentMethod: 'cash',
       createdAt: DateTime.now().subtract(const Duration(minutes: 3)),
+      customerName: _s('kitchenDemoCustomerName', 'Mona Ibrahim'),
     ),
     KitchenOrder(
       id: '8c51d0e2-77a4-4b19-8f3d-6a9e2b4c5d70',

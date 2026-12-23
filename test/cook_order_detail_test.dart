@@ -127,6 +127,76 @@ void main() {
     );
   });
 
+  testWidgets('a name on the order is shown as the customer', (WidgetTester tester) async {
+    final DemoKitchenRepository repo = DemoKitchenRepository();
+    await pump(tester, repo);
+    final KitchenOrder order = (await orders(repo)).first;
+    expect(order.customerName, isNotNull);
+
+    await openFirstOrder(tester, repo);
+    final Text name = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('cook-order-detail-customer')),
+    );
+    expect(name.data, order.customerName);
+  });
+
+  testWidgets('an order with no name shows the address alone, and no placeholder',
+      (WidgetTester tester) async {
+    // `customer_name` arrived after the table did, so every older order is in
+    // this state. It must look deliberate: the block is absent, not filled with
+    // «غير معروف».
+    final KitchenOrder unnamed = KitchenOrder(
+      id: 'ffffffff-1111-2222-3333-444444444444',
+      userId: 'demo-customer-9',
+      kitchenId: kitchenId,
+      status: KitchenOrderStatus.accepted,
+      subtotal: 70,
+      deliveryFee: 15,
+      serviceFee: 3,
+      total: 88,
+      items: const <KitchenOrderItem>[
+        KitchenOrderItem(dishId: 'dish-1', name: 'ملوخية', qty: 1, unitPrice: 70),
+      ],
+      address: const KitchenAddress(
+        id: 'demo-address',
+        label: '',
+        details: 'فيصل',
+        isDefault: true,
+      ),
+      paymentMethod: 'cash',
+      createdAt: DateTime(2026, 12, 23, 13, 20),
+    );
+    expect(unnamed.customerName, isNull);
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('ar', 'EG'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: Scaffold(body: CookOrderDetailSheet(order: unnamed)),
+        ),
+      ),
+    );
+    await _pump(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey<String>('cook-order-detail-customer')), findsNothing);
+    expect(find.text('غير معروف'), findsNothing);
+    // The address still carries who and where.
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey<String>('cook-order-detail-address'))).data,
+      'فيصل',
+    );
+  });
+
   testWidgets('the sheet fits 320 wide without clipping', (WidgetTester tester) async {
     // The narrowest screen the owner named. A long address and a long dish name
     // are the two things that push a row over, so both are here.
