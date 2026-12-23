@@ -11,14 +11,14 @@ import 'package:tawsellni/core/theme/theme_tokens.dart';
 /// nothing below 4.5:1 for secondary text, the brand colour or a status colour.
 void main() {
   group('registry', () {
-    test('ships the four themes, with موكا as the default', () {
-      expect(ThemeRegistry.all, hasLength(4));
+    test('ships the five themes, with the clear green as the default', () {
+      expect(ThemeRegistry.all, hasLength(5));
       expect(
         ThemeRegistry.all.map((ThemeSpec spec) => spec.id),
-        <String>['mocha', 'olive', 'aubergine', 'stone'],
+        <String>['green', 'mocha', 'olive', 'aubergine', 'stone'],
       );
-      expect(ThemeRegistry.defaultId, 'mocha');
-      expect(ThemeRegistry.byId(null).id, 'mocha');
+      expect(ThemeRegistry.defaultId, 'green');
+      expect(ThemeRegistry.byId(null).id, 'green');
       expect(ThemeRegistry.byId('mocha').nameAr, 'موكا دافئة');
     });
 

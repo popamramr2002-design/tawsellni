@@ -212,6 +212,28 @@ enum NeutralFamily {
 
 
 const Map<String, ThemeTokens> _warmLight = <String, ThemeTokens>{
+  'green': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF1A6B49),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF1F4EF),
+    text: Color(0xFF131A16),
+    muted: Color(0xFF55605A),
+    success: Color(0xFF156B45),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFE2E7E2),
+    tint: Color(0xFFE7EFEA),
+    successBg: Color(0xFFE3F0E8),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF0F1A14),
+    onHero: Color(0xFFFFFFFF),
+  ),
   'mocha': ThemeTokens(
     brightness: Brightness.light,
     primary: Color(0xFF6B4A32),
@@ -303,6 +325,28 @@ const Map<String, ThemeTokens> _warmLight = <String, ThemeTokens>{
 };
 
 const Map<String, ThemeTokens> _warmDark = <String, ThemeTokens>{
+  'green': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFF57C596),
+    onPrimary: Color(0xFF08130D),
+    surface: Color(0xFF121B16),
+    background: Color(0xFF080D0A),
+    text: Color(0xFFE8F0EA),
+    muted: Color(0xFFA9B8AE),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0A0E11),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF26332B),
+    tint: Color(0xFF1B2A22),
+    successBg: Color(0xFF1D332A),
+    warningBg: Color(0xFF332E22),
+    dangerBg: Color(0xFF332427),
+    infoBg: Color(0xFF1E2A36),
+    hero: Color(0xFF070C09),
+    onHero: Color(0xFFE8F0EA),
+  ),
   'mocha': ThemeTokens(
     brightness: Brightness.dark,
     primary: Color(0xFFD8B491),
@@ -394,6 +438,28 @@ const Map<String, ThemeTokens> _warmDark = <String, ThemeTokens>{
 };
 
 const Map<String, ThemeTokens> _coolLight = <String, ThemeTokens>{
+  'green': ThemeTokens(
+    brightness: Brightness.light,
+    primary: Color(0xFF1A6B49),
+    onPrimary: Color(0xFFFFFFFF),
+    surface: Color(0xFFFFFFFF),
+    background: Color(0xFFF2F5F7),
+    text: Color(0xFF101617),
+    muted: Color(0xFF54606A),
+    success: Color(0xFF156B45),
+    warning: Color(0xFF8A5A0B),
+    danger: Color(0xFFA81E28),
+    onDanger: Color(0xFFFFFFFF),
+    info: Color(0xFF1D4E89),
+    border: Color(0xFFE1E6EA),
+    tint: Color(0xFFE6F0EB),
+    successBg: Color(0xFFE3F0E8),
+    warningBg: Color(0xFFF1EBE2),
+    dangerBg: Color(0xFFF6E8EA),
+    infoBg: Color(0xFFE8EDF3),
+    hero: Color(0xFF0D1418),
+    onHero: Color(0xFFFFFFFF),
+  ),
   'mocha': ThemeTokens(
     brightness: Brightness.light,
     primary: Color(0xFF6B4A32),
@@ -485,6 +551,28 @@ const Map<String, ThemeTokens> _coolLight = <String, ThemeTokens>{
 };
 
 const Map<String, ThemeTokens> _coolDark = <String, ThemeTokens>{
+  'green': ThemeTokens(
+    brightness: Brightness.dark,
+    primary: Color(0xFF57C596),
+    onPrimary: Color(0xFF08130D),
+    surface: Color(0xFF111A1D),
+    background: Color(0xFF080D10),
+    text: Color(0xFFE8F0EA),
+    muted: Color(0xFFA9B8AE),
+    success: Color(0xFF7FD0A8),
+    warning: Color(0xFFE5B568),
+    danger: Color(0xFFF2998F),
+    onDanger: Color(0xFF0A0E11),
+    info: Color(0xFF9DBBF7),
+    border: Color(0xFF24313A),
+    tint: Color(0xFF182A24),
+    successBg: Color(0xFF1D332A),
+    warningBg: Color(0xFF332E22),
+    dangerBg: Color(0xFF332427),
+    infoBg: Color(0xFF1E2A36),
+    hero: Color(0xFF070C09),
+    onHero: Color(0xFFE8F0EA),
+  ),
   'mocha': ThemeTokens(
     brightness: Brightness.dark,
     primary: Color(0xFFD8B491),
@@ -578,6 +666,7 @@ const Map<String, ThemeTokens> _coolDark = <String, ThemeTokens>{
 /// One name per theme id, so the picker and the settings row never change.
 const Map<String, ({String nameAr, String nameEn})> _themeNames =
     <String, ({String nameAr, String nameEn})>{
+  'green': (nameAr: 'أخضر طازج', nameEn: 'Fresh Green'),
   'mocha': (nameAr: 'موكا دافئة', nameEn: 'Warm Mocha'),
   'olive': (nameAr: 'زيتون هادئ', nameEn: 'Calm Olive'),
   'aubergine': (nameAr: 'ليل أرجواني', nameEn: 'Aubergine Night'),
@@ -590,7 +679,7 @@ const Map<String, ({String nameAr, String nameEn})> _themeNames =
 class ThemeRegistry {
   const ThemeRegistry._();
 
-  static const String defaultId = 'mocha';
+  static const String defaultId = 'green';
 
   /// The neutral direction the owner chose: warm paper.
   ///
@@ -617,13 +706,15 @@ class ThemeRegistry {
         dark: _darkMap[id]!,
       );
 
+  static ThemeSpec get green => _spec('green');
   static ThemeSpec get mocha => _spec('mocha');
   static ThemeSpec get olive => _spec('olive');
   static ThemeSpec get aubergine => _spec('aubergine');
   static ThemeSpec get stone => _spec('stone');
 
   /// The four themes the app ships, in the order the picker shows them.
-  static List<ThemeSpec> get all => <ThemeSpec>[mocha, olive, aubergine, stone];
+  static List<ThemeSpec> get all =>
+      <ThemeSpec>[green, mocha, olive, aubergine, stone];
 
   /// The id every fallback lands on: the owner's pick.
   static String _activeId = defaultId;
