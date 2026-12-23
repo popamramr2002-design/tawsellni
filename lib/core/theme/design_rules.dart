@@ -33,6 +33,16 @@ class DesignRules {
     return AppSpacing.s20;
   }
 
+  /// The widest the content is ever allowed to get.
+  ///
+  /// A PWA gets opened on a laptop, and a card 1,480px wide with its content
+  /// hugging one edge reads as broken rather than as a wide layout. Past this
+  /// width the app centres its content and paints the page colour around it -
+  /// the same frame a phone would draw, with room around it. It is applied once,
+  /// in `main.dart`, so it holds for every screen including the ones that build
+  /// their own Scaffold.
+  static const double maxContentWidth = 520;
+
   /// The gutter at the reference phone width (390).
   static double get pageGutter => AppSpacing.s16;
 

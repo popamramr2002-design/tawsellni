@@ -520,6 +520,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'deliveryAgentTitle': 'مندوب توصيل',
   'shippingParcelsTitle': 'شحن وطرود',
   'cookPanelEntry': 'لوحة المطبخ',
+  'homeGreetingAnon': 'مرحباً بيك',
   'homeGreeting': 'مرحباً {name}',
   'homeQuestion': 'إيه اللي محتاجه النهارده؟',
   'homeAddressHint': 'حدد عنوانك',

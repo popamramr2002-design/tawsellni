@@ -27,6 +27,7 @@ import 'core/settings/service_fees.dart';
 import 'core/observability/error_boundary.dart';
 import 'core/observability/sentry_config.dart';
 import 'core/router/app_router.dart';
+import 'core/widgets/content_frame.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/payment_preference.dart';
 import 'core/theme/app_colors.dart';
@@ -311,14 +312,19 @@ class TawsellniApp extends ConsumerWidget {
           data: media.copyWith(
             textScaler: TextScaler.linear(textScale.clamp(1, 1.6)),
           ),
-          child: NotificationHost(
-            messengerKey: messengerKey,
-            onOpen: () => router.push(AppRoutes.notifications),
-            child: Directionality(
-              textDirection: AppLocalizations.directionOf(locale),
-              // Debug builds put a strip above everything when the app met a
-              // value it could not parse; release builds return `child` as is.
-              child: UnknownValuesBanner(child: child ?? const SizedBox.shrink()),
+          // One frame for the whole app: past the max content width the content
+          // is centred and the page colour fills the rest, so a laptop sees the
+          // phone layout with room around it instead of 1,480px cards.
+          child: ContentFrame(
+            child: NotificationHost(
+              messengerKey: messengerKey,
+              onOpen: () => router.push(AppRoutes.notifications),
+              child: Directionality(
+                textDirection: AppLocalizations.directionOf(locale),
+                // Debug builds put a strip above everything when the app met a
+                // value it could not parse; release builds return `child` as is.
+                child: UnknownValuesBanner(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         );

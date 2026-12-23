@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/build_stamp.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_shadows.dart';
@@ -357,6 +358,16 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
               const LoadingSkeleton(itemCount: 2, height: 56),
               AppSpacing.h16,
               SignInRequired(title: 'لازم تسجّل دخولك'),
+            ],
+          ),
+          _Section(
+            title: 'نسخة البناء',
+            note: 'لم تعد على شاشة العميل: كانت مفيدة وقت مطاردة أي نسخة تعمل، '
+                'وهي الآن مجرد نص في وجهه',
+            children: <Widget>[
+              Text('build $kBuildStamp',
+                  key: const ValueKey<String>('build-stamp'),
+                  style: DesignRules.captionStyle),
             ],
           ),
           _Section(
