@@ -1,0 +1,515 @@
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/locale_controller.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/state_views.dart';
+import '../data/kitchen_repository.dart';
+import '../domain/entities/kitchen_models.dart';
+import '../providers/kitchen_providers.dart';
+import 'widgets/kitchen_widgets.dart';
+
+/// `/cook/menu` — her menu, and today's switch.
+///
+/// Two things a cook changes without calling anyone: whether the kitchen is
+/// taking orders today, and what is on it. A dish she runs out of is switched
+/// off rather than deleted, so the price and the photo survive to tomorrow.
+class CookMenuScreen extends ConsumerStatefulWidget {
+  const CookMenuScreen({super.key});
+
+  static const String screenKey = 'cook-menu-screen';
+
+  @override
+  ConsumerState<CookMenuScreen> createState() => _CookMenuScreenState();
+}
+
+class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
+  String? _busyDishId;
+  bool _savingKitchen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<List<CookKitchen>> kitchens = ref.watch(myKitchensProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(context.l10n.t('cookMenuTitle'))),
+      body: SafeArea(
+        child: kitchens.when(
+          loading: () => const LoadingSkeleton(itemCount: 4, height: 72),
+          error: (Object error, StackTrace _) => ErrorState(
+            message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+            onRetry: () => ref.invalidate(myKitchensProvider),
+          ),
+          data: (List<CookKitchen> list) {
+            if (list.isEmpty) {
+              return EmptyState(
+                title: context.l10n.t('cookPendingTitle'),
+                message: context.l10n.t('cookPendingBody'),
+                icon: Icons.hourglass_top_rounded,
+              );
+            }
+            final CookKitchen kitchen = list.first;
+            return Column(
+              children: <Widget>[
+                _OpenTodaySwitch(
+                  kitchen: kitchen,
+                  busy: _savingKitchen,
+                  onChanged: (bool open) => _setOpen(kitchen, open),
+                ),
+                Expanded(child: _menu(kitchen)),
+              ],
+            );
+          },
+        ),
+      ),
+      floatingActionButton: kitchens.valueOrNull?.isEmpty ?? true
+          ? null
+          : FloatingActionButton.extended(
+              key: const ValueKey<String>('cook-add-dish'),
+              backgroundColor: AppColors.secondary,
+              foregroundColor: Colors.white,
+              onPressed: () => _edit(kitchens.value!.first, null),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(context.l10n.t('cookMenuAdd'), style: AppTextStyles.h4(Colors.white)),
+            ),
+    );
+  }
+
+  Widget _menu(CookKitchen kitchen) {
+    final AsyncValue<List<KitchenDish>> menu = ref.watch(cookMenuProvider(kitchen.id));
+    return menu.when(
+      loading: () => const LoadingSkeleton(itemCount: 4, height: 72),
+      error: (Object error, StackTrace _) => ErrorState(
+        message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+        onRetry: () => ref.invalidate(cookMenuProvider(kitchen.id)),
+      ),
+      data: (List<KitchenDish> dishes) {
+        if (dishes.isEmpty) {
+          return EmptyState(
+            title: context.l10n.t('cookMenuEmpty'),
+            message: context.l10n.t('cookMenuEmptyHint'),
+            icon: Icons.restaurant_menu_rounded,
+          );
+        }
+        return ListView.separated(
+          key: const ValueKey<String>('cook-menu-list'),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s12,
+            AppSpacing.s16,
+            AppSpacing.s48 + AppSpacing.s32,
+          ),
+          itemCount: dishes.length,
+          separatorBuilder: (_, __) => AppSpacing.h8,
+          itemBuilder: (BuildContext context, int index) {
+            final KitchenDish dish = dishes[index];
+            return _DishRow(
+              dish: dish,
+              busy: _busyDishId == dish.id,
+              onAvailable: (bool value) => _setAvailable(kitchen, dish, value),
+              onEdit: () => _edit(kitchen, dish),
+              onDelete: () => _delete(kitchen, dish),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _setOpen(CookKitchen kitchen, bool open) async {
+    if (_savingKitchen) return;
+    setState(() => _savingKitchen = true);
+    try {
+      await ref.read(kitchenRepositoryProvider).setKitchenOpen(kitchen.id, open);
+      ref.invalidate(myKitchensProvider);
+    } on KitchenException catch (error) {
+      if (mounted) _say(kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) _say(kitchenErrorText(context, 'offline'));
+    } finally {
+      if (mounted) setState(() => _savingKitchen = false);
+    }
+  }
+
+  Future<void> _setAvailable(CookKitchen kitchen, KitchenDish dish, bool available) async {
+    if (_busyDishId != null) return;
+    setState(() => _busyDishId = dish.id);
+    try {
+      await ref.read(kitchenRepositoryProvider).setDishAvailable(dish.id, available);
+      ref.invalidate(cookMenuProvider(kitchen.id));
+    } on KitchenException catch (error) {
+      if (mounted) _say(kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) _say(kitchenErrorText(context, 'offline'));
+    } finally {
+      if (mounted) setState(() => _busyDishId = null);
+    }
+  }
+
+  Future<void> _delete(CookKitchen kitchen, KitchenDish dish) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        content: Text(context.l10n.t('cookDishDeleteConfirm')),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.l10n.t('cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey<String>('cook-dish-delete-confirm'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.l10n.t('cookDishDelete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(kitchenRepositoryProvider).deleteDish(dish.id);
+      ref.invalidate(cookMenuProvider(kitchen.id));
+      if (mounted) _say(context.l10n.t('cookDishDeleted'));
+    } on KitchenException catch (error) {
+      if (mounted) _say(kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) _say(kitchenErrorText(context, 'offline'));
+    }
+  }
+
+  Future<void> _edit(CookKitchen kitchen, KitchenDish? dish) async {
+    final KitchenDishDraft? draft = await showModalBottomSheet<KitchenDishDraft>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      builder: (BuildContext context) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: _DishEditor(kitchenId: kitchen.id, dish: dish),
+      ),
+    );
+    if (draft == null) return;
+    try {
+      await ref.read(kitchenRepositoryProvider).saveDish(draft);
+      ref.invalidate(cookMenuProvider(kitchen.id));
+    } on KitchenException catch (error) {
+      if (mounted) _say(kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) _say(kitchenErrorText(context, 'offline'));
+    }
+  }
+
+  void _say(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _OpenTodaySwitch extends StatelessWidget {
+  const _OpenTodaySwitch({
+    required this.kitchen,
+    required this.busy,
+    required this.onChanged,
+  });
+
+  final CookKitchen kitchen;
+  final bool busy;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: kitchen.isOpen ? AppColors.successBg : AppColors.dangerBg,
+        borderRadius: BorderRadius.circular(AppSpacing.s12),
+      ),
+      child: SwitchListTile.adaptive(
+        key: const ValueKey<String>('cook-open-today'),
+        value: kitchen.isOpen,
+        onChanged: busy ? null : onChanged,
+        activeThumbColor: AppColors.success,
+        title: Text(
+          context.l10n.t(kitchen.isOpen ? 'cookMenuOpenToday' : 'cookMenuClosedToday'),
+          style: AppTextStyles.body13(AppColors.textPrimary),
+        ),
+      ),
+    );
+  }
+}
+
+class _DishRow extends StatelessWidget {
+  const _DishRow({
+    required this.dish,
+    required this.busy,
+    required this.onAvailable,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final KitchenDish dish;
+  final bool busy;
+  final ValueChanged<bool> onAvailable;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: ValueKey<String>('cook-dish-${dish.id}'),
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.s12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: <Widget>[
+          KitchenImage(url: dish.photoUrl, height: 52, width: 52, radius: 10),
+          AppSpacing.w12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  dish.name,
+                  style: AppTextStyles.h4(AppColors.textPrimary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                AppSpacing.h4,
+                Text(kitchenMoney(dish.price), style: AppTextStyles.body13(AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          if (busy)
+            const SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          else ...<Widget>[
+            Switch.adaptive(
+              key: ValueKey<String>('cook-dish-available-${dish.id}'),
+              value: dish.available,
+              activeThumbColor: AppColors.success,
+              onChanged: onAvailable,
+            ),
+            PopupMenuButton<String>(
+              key: ValueKey<String>('cook-dish-menu-${dish.id}'),
+              onSelected: (String value) => value == 'edit' ? onEdit() : onDelete(),
+              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(value: 'edit', child: Text(context.l10n.t('cookDishEdit'))),
+                PopupMenuItem<String>(value: 'delete', child: Text(context.l10n.t('cookDishDelete'))),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The add/edit sheet. It returns a [KitchenDishDraft] and nothing else; the
+/// screen saves it, so the same code path runs for a new dish and an edited one.
+class _DishEditor extends ConsumerStatefulWidget {
+  const _DishEditor({required this.kitchenId, this.dish});
+
+  final String kitchenId;
+  final KitchenDish? dish;
+
+  @override
+  ConsumerState<_DishEditor> createState() => _DishEditorState();
+}
+
+class _DishEditorState extends ConsumerState<_DishEditor> {
+  late final TextEditingController _name;
+  late final TextEditingController _price;
+  late final TextEditingController _section;
+  late final TextEditingController _description;
+  String? _photoUrl;
+  bool _uploading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final KitchenDishDraft? draft =
+        widget.dish == null ? null : KitchenDishDraft.fromDish(widget.dish!);
+    _name = TextEditingController(text: draft?.name ?? '');
+    _price = TextEditingController(
+      text: draft == null ? '' : draft.price.toStringAsFixed(draft.price == draft.price.roundToDouble() ? 0 : 2),
+    );
+    _section = TextEditingController(text: draft?.section ?? '');
+    _description = TextEditingController(text: draft?.description ?? '');
+    _photoUrl = draft?.photoUrl;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    _section.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              context.l10n.t(widget.dish == null ? 'cookMenuAdd' : 'cookDishEdit'),
+              style: AppTextStyles.h3(AppColors.textPrimary),
+              textAlign: TextAlign.start,
+            ),
+            AppSpacing.h12,
+            _photo(context),
+            AppSpacing.h12,
+            SizedBox(
+              height: 48,
+              child: TextField(
+                key: const ValueKey<String>('cook-dish-name'),
+                controller: _name,
+                decoration: InputDecoration(labelText: context.l10n.t('cookDishName')),
+              ),
+            ),
+            AppSpacing.h12,
+            SizedBox(
+              height: 48,
+              child: TextField(
+                key: const ValueKey<String>('cook-dish-price'),
+                controller: _price,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: context.l10n.t('cookDishPrice')),
+              ),
+            ),
+            AppSpacing.h12,
+            SizedBox(
+              height: 48,
+              child: TextField(
+                key: const ValueKey<String>('cook-dish-section'),
+                controller: _section,
+                decoration: InputDecoration(labelText: context.l10n.t('cookDishSection')),
+              ),
+            ),
+            AppSpacing.h12,
+            TextField(
+              key: const ValueKey<String>('cook-dish-description'),
+              controller: _description,
+              minLines: 1,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: context.l10n.t('cookDishDescription')),
+            ),
+            if (_error != null) ...<Widget>[
+              AppSpacing.h8,
+              Text(_error!, style: AppTextStyles.caption11(AppColors.danger)),
+            ],
+            AppSpacing.h16,
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                key: const ValueKey<String>('cook-dish-save'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.secondary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: _uploading ? null : _save,
+                child: Text(context.l10n.t('cookDishSave'), style: AppTextStyles.h4(Colors.white)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _photo(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        KitchenImage(url: _photoUrl, height: 72, width: 72, radius: 12),
+        AppSpacing.w12,
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const ValueKey<String>('cook-dish-photo'),
+            onPressed: _uploading ? null : _pickPhoto,
+            icon: const Icon(Icons.add_a_photo_rounded, size: 18),
+            label: Text(
+              context.l10n.t(_photoUrl == null ? 'cookDishPhotoAdd' : 'cookDishPhotoChange'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      final XFile? picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+      final Uint8List bytes = await picked.readAsBytes();
+      final String rawExtension =
+          picked.name.contains('.') ? picked.name.split('.').last.toLowerCase() : 'jpg';
+      final String extension =
+          <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension) ? rawExtension : 'jpg';
+      final String contentType = switch (extension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
+      setState(() {
+        _uploading = true;
+        _error = null;
+      });
+      final String url = await ref
+          .read(kitchenRepositoryProvider)
+          .uploadKitchenPhoto(widget.kitchenId, bytes, extension, contentType);
+      if (mounted) setState(() => _photoUrl = url);
+    } on KitchenException catch (error) {
+      if (mounted) setState(() => _error = kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) setState(() => _error = kitchenErrorText(context, 'upload_failed'));
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  void _save() {
+    final double? price = double.tryParse(_price.text.trim().replaceAll(',', '.'));
+    if (price == null || price < 0) {
+      setState(() => _error = kitchenErrorText(context, 'invalid_price'));
+      return;
+    }
+    final KitchenDishDraft draft = KitchenDishDraft(
+      id: widget.dish?.id,
+      kitchenId: widget.kitchenId,
+      name: _name.text,
+      description: _description.text,
+      section: _section.text,
+      price: price,
+      photoUrl: _photoUrl,
+      available: widget.dish?.available ?? true,
+      sortOrder: widget.dish?.sortOrder ?? 0,
+    );
+    final String? problem = draft.firstProblem;
+    if (problem != null) {
+      setState(() => _error = kitchenErrorText(context, problem));
+      return;
+    }
+    Navigator.of(context).pop(draft);
+  }
+}

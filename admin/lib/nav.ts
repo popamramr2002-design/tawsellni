@@ -136,6 +136,7 @@ export const NAV: NavGroup[] = [
         icon: 'box',
         keywords: 'kitchens مطابخ أكل بيتي طبخ',
         children: [
+          { href: '/kitchens/orders', label: 'طلبات المطابخ', keywords: 'kitchen orders طلبات توصيل كابتن' },
           { href: '/kitchens/menu', label: 'أكل المطابخ', keywords: 'kitchen menu أكل أسعار' },
         ],
       },

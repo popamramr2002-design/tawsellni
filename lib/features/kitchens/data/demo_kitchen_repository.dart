@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../core/l10n/app_ar_strings.dart';
 import '../domain/entities/kitchen_models.dart';
 import 'kitchen_repository.dart';
@@ -160,4 +162,169 @@ class DemoKitchenRepository implements KitchenRepository {
 
   @override
   Future<KitchenOrder?> orderById(String id) async => null;
+
+  // ── The cook's side, in memory ─────────────────────────────────────────────
+  // Her kitchen is the first seeded one and her two orders reuse the seeded
+  // dishes, so a demo build shows a real list without this file growing a second
+  // set of strings to keep in sync with the ARB.
+
+  static final List<KitchenOrder> _cookOrders = <KitchenOrder>[
+    KitchenOrder(
+      id: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
+      userId: 'demo-customer-1',
+      kitchenId: 'kitchen-umm-salma',
+      status: KitchenOrderStatus.pending,
+      subtotal: 205,
+      deliveryFee: 15,
+      serviceFee: 3,
+      total: 223,
+      items: <KitchenOrderItem>[
+        KitchenOrderItem(
+          dishId: 'dish-mahshi',
+          name: _s('kitchenDemoDish1', 'dish-mahshi'),
+          qty: 1,
+          unitPrice: 95,
+        ),
+        KitchenOrderItem(
+          dishId: 'dish-kaware',
+          name: _s('kitchenDemoDish2', 'dish-kaware'),
+          qty: 1,
+          unitPrice: 110,
+        ),
+      ],
+      address: KitchenAddress(
+        id: 'demo-address',
+        label: '',
+        details: _s('kitchenDemoAreaFaisal', 'Faisal'),
+        isDefault: true,
+      ),
+      paymentMethod: 'cash',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 3)),
+    ),
+    KitchenOrder(
+      id: '8c51d0e2-77a4-4b19-8f3d-6a9e2b4c5d70',
+      userId: 'demo-customer-2',
+      kitchenId: 'kitchen-umm-salma',
+      status: KitchenOrderStatus.preparing,
+      subtotal: 70,
+      deliveryFee: 15,
+      serviceFee: 3,
+      total: 88,
+      items: <KitchenOrderItem>[
+        KitchenOrderItem(
+          dishId: 'dish-molokhia',
+          name: _s('kitchenDemoDish3', 'dish-molokhia'),
+          qty: 1,
+          unitPrice: 70,
+        ),
+      ],
+      address: KitchenAddress(
+        id: 'demo-address',
+        label: '',
+        details: _s('kitchenDemoAreaFaisal', 'Faisal'),
+        isDefault: true,
+      ),
+      paymentMethod: 'cash',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 21)),
+    ),
+  ];
+
+  @override
+  Future<List<CookKitchen>> myKitchens() async {
+    final Kitchen kitchen = _kitchens.first;
+    return <CookKitchen>[
+      CookKitchen(id: kitchen.id, name: kitchen.name, area: kitchen.area, isOpen: kitchen.isOpen),
+    ];
+  }
+
+  @override
+  Future<List<KitchenOrder>> kitchenOrdersFor(String kitchenId) async => _cookOrders
+      .where((KitchenOrder order) => order.kitchenId == kitchenId)
+      .toList(growable: false);
+
+  @override
+  Future<String> setOrderStatus(String orderId, String status) async {
+    final int index = _cookOrders.indexWhere((KitchenOrder order) => order.id == orderId);
+    if (index < 0) throw const KitchenException('order_not_found');
+    _cookOrders[index] = _cookOrders[index].copyWithStatus(kitchenOrderStatusFrom(status));
+    return status;
+  }
+
+  @override
+  Future<String> dispatchOrder(String orderId) async {
+    final int index = _cookOrders.indexWhere((KitchenOrder order) => order.id == orderId);
+    if (index < 0) throw const KitchenException('order_not_found');
+    final KitchenOrder order = _cookOrders[index];
+    if (order.status.isSettled || order.status == KitchenOrderStatus.dispatching) {
+      throw const KitchenException('not_dispatchable');
+    }
+    _cookOrders[index] = order.copyWithStatus(KitchenOrderStatus.dispatching);
+    return 'demo-request';
+  }
+
+  @override
+  Future<List<KitchenDish>> cookMenu(String kitchenId) async => dishes(kitchenId);
+
+  @override
+  Future<KitchenDish> saveDish(KitchenDishDraft draft) async {
+    final String? problem = draft.firstProblem;
+    if (problem != null) throw KitchenException(problem);
+    final int index = _dishes.indexWhere((KitchenDish dish) => dish.id == draft.id);
+    final KitchenDish dish = KitchenDish(
+      id: draft.id ?? 'dish-${_dishes.length + 1}',
+      kitchenId: draft.kitchenId,
+      name: draft.name.trim(),
+      description: draft.description.trim().isEmpty ? null : draft.description.trim(),
+      section: draft.section.trim(),
+      price: draft.price,
+      photoUrl: draft.photoUrl,
+      available: draft.available,
+      sortOrder: draft.sortOrder,
+    );
+    if (index < 0) {
+      _dishes.add(dish);
+    } else {
+      _dishes[index] = dish;
+    }
+    return dish;
+  }
+
+  @override
+  Future<void> deleteDish(String dishId) async {
+    _dishes.removeWhere((KitchenDish dish) => dish.id == dishId);
+  }
+
+  @override
+  Future<void> setDishAvailable(String dishId, bool available) async {
+    final int index = _dishes.indexWhere((KitchenDish dish) => dish.id == dishId);
+    if (index < 0) throw const KitchenException('dish_not_found');
+    final KitchenDish dish = _dishes[index];
+    _dishes[index] = KitchenDish(
+      id: dish.id,
+      kitchenId: dish.kitchenId,
+      name: dish.name,
+      description: dish.description,
+      section: dish.section,
+      price: dish.price,
+      photoUrl: dish.photoUrl,
+      available: available,
+      sortOrder: dish.sortOrder,
+    );
+  }
+
+  @override
+  Future<void> setKitchenOpen(String kitchenId, bool open) async {
+    final int index = _kitchens.indexWhere((Kitchen kitchen) => kitchen.id == kitchenId);
+    if (index < 0) throw const KitchenException('kitchen_not_found');
+    _kitchens[index] = _kitchens[index].copyWith(isOpen: open);
+  }
+
+  @override
+  Future<String> uploadKitchenPhoto(
+    String kitchenId,
+    Uint8List bytes,
+    String extension,
+    String contentType,
+  ) async =>
+      'https://demo.invalid/kitchens/$kitchenId/photo.$extension';
 }

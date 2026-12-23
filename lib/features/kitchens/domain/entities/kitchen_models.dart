@@ -45,6 +45,24 @@ class Kitchen {
   /// favourite vanish without explanation.
   bool get orderable => isOpen;
 
+  /// The same kitchen with one field changed. Used by the demo repository when
+  /// the cook flips today's switch; the backend re-reads the row instead.
+  Kitchen copyWith({bool? isOpen}) => Kitchen(
+        id: id,
+        name: name,
+        area: area,
+        city: city,
+        description: description,
+        coverUrl: coverUrl,
+        photoUrls: photoUrls,
+        isOpen: isOpen ?? this.isOpen,
+        minOrder: minOrder,
+        deliveryFee: deliveryFee,
+        prepMinutes: prepMinutes,
+        sortOrder: sortOrder,
+        createdAt: createdAt,
+      );
+
   factory Kitchen.fromMap(Map<String, dynamic> map) => Kitchen(
         id: Json.str(map['id']),
         name: Json.str(map['name']),
@@ -112,24 +130,84 @@ class KitchenDish {
       };
 }
 
-enum KitchenOrderStatus { pending, accepted, preparing, onTheWay, delivered, cancelled, rejected }
+enum KitchenOrderStatus {
+  pending,
+  accepted,
+  preparing,
+  dispatching,
+  dispatchStalled,
+  onTheWay,
+  delivered,
+  cancelled,
+  rejected,
+}
 
 extension KitchenOrderStatusX on KitchenOrderStatus {
   /// The value stored in `kitchen_orders.status`.
   String get wire => switch (this) {
         KitchenOrderStatus.onTheWay => 'on_the_way',
+        KitchenOrderStatus.dispatchStalled => 'dispatch_stalled',
         _ => name,
       };
 
   /// The `l10n` key for this state, resolved by the screen that shows it.
   String get labelKey => 'kitchenOrderStatus_$wire';
+
+  /// States where the kitchen has nothing left to do: the order is with the
+  /// captain, or finished, or gone. Her screen shows these without buttons.
+  bool get isSettled =>
+      this == KitchenOrderStatus.onTheWay ||
+      this == KitchenOrderStatus.delivered ||
+      this == KitchenOrderStatus.cancelled ||
+      this == KitchenOrderStatus.rejected;
 }
 
 KitchenOrderStatus kitchenOrderStatusFrom(String raw) {
   for (final KitchenOrderStatus status in KitchenOrderStatus.values) {
     if (status.wire == raw || status.name == raw) return status;
   }
+  // A status the app does not know is a real state in the database, so falling
+  // back to `pending` would show a delivered order as if it still needed
+  // accepting. Debug builds say so out loud instead of guessing silently.
+  recordUnknownValue('KitchenOrderStatus', raw, KitchenOrderStatus.pending.name);
   return KitchenOrderStatus.pending;
+}
+
+/// Her own kitchen, as `my_kitchens()` returns it.
+///
+/// It carries the area and never the street: the pickup point lives in
+/// `kitchen_pickup`, which has no policy for a cook, and this model has no field
+/// for it, so no screen can leak what the database will not hand over.
+class CookKitchen {
+  const CookKitchen({
+    required this.id,
+    required this.name,
+    this.area = '',
+    this.isOpen = true,
+    this.memberRole = 'cook',
+  });
+
+  final String id;
+  final String name;
+  final String area;
+  final bool isOpen;
+  final String memberRole;
+
+  factory CookKitchen.fromMap(Map<String, dynamic> map) => CookKitchen(
+        id: Json.str(map['kitchen_id']),
+        name: Json.str(map['name']),
+        area: Json.str(map['area']),
+        isOpen: Json.boolean(map['is_open']),
+        memberRole: Json.str(map['member_role'], 'cook'),
+      );
+
+  CookKitchen copyWith({bool? isOpen}) => CookKitchen(
+        id: id,
+        name: name,
+        area: area,
+        isOpen: isOpen ?? this.isOpen,
+        memberRole: memberRole,
+      );
 }
 
 /// A line as stored in `kitchen_orders.items`: a snapshot, so an edited price
@@ -261,6 +339,26 @@ class KitchenOrder {
   final String? slotLabel;
   final String? notes;
 
+  /// The same order in another state. Used by the demo repository, which has no
+  /// backend to re-read the row from.
+  KitchenOrder copyWithStatus(KitchenOrderStatus status) => KitchenOrder(
+        id: id,
+        userId: userId,
+        kitchenId: kitchenId,
+        status: status,
+        subtotal: subtotal,
+        deliveryFee: deliveryFee,
+        serviceFee: serviceFee,
+        discount: discount,
+        total: total,
+        items: items,
+        address: address,
+        paymentMethod: paymentMethod,
+        createdAt: createdAt,
+        slotLabel: slotLabel,
+        notes: notes,
+      );
+
   factory KitchenOrder.fromMap(Map<String, dynamic> map) => KitchenOrder(
         id: Json.str(map['id']),
         userId: Json.str(map['user_id']),
@@ -351,4 +449,83 @@ class KitchenApplicationDraft {
     if (cooks.trim().length < 2) return 'missing_cooks';
     return null;
   }
+}
+
+/// One dish as she edits it: the same row a customer reads, plus the id it has
+/// (null while it is still new).
+class KitchenDishDraft {
+  const KitchenDishDraft({
+    this.id,
+    required this.kitchenId,
+    required this.name,
+    this.description = '',
+    this.section = '',
+    required this.price,
+    this.photoUrl,
+    this.available = true,
+    this.sortOrder = 0,
+  });
+
+  final String? id;
+  final String kitchenId;
+  final String name;
+  final String description;
+  final String section;
+  final double price;
+  final String? photoUrl;
+  final bool available;
+  final int sortOrder;
+
+  bool get isNew => id == null;
+
+  /// The same validation the database enforces, so the screen refuses what the
+  /// row would refuse instead of showing a failed insert.
+  String? get firstProblem {
+    if (name.trim().length < 2) return 'missing_name';
+    if (price < 0) return 'invalid_price';
+    return null;
+  }
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'kitchen_id': kitchenId,
+        'name': name.trim(),
+        'description': description.trim().isEmpty ? null : description.trim(),
+        'section': section.trim(),
+        'price': price,
+        'photo_url': photoUrl,
+        'available': available,
+        'sort_order': sortOrder,
+      };
+
+  KitchenDishDraft copyWith({
+    String? name,
+    String? description,
+    String? section,
+    double? price,
+    String? photoUrl,
+    bool? available,
+  }) =>
+      KitchenDishDraft(
+        id: id,
+        kitchenId: kitchenId,
+        name: name ?? this.name,
+        description: description ?? this.description,
+        section: section ?? this.section,
+        price: price ?? this.price,
+        photoUrl: photoUrl ?? this.photoUrl,
+        available: available ?? this.available,
+        sortOrder: sortOrder,
+      );
+
+  factory KitchenDishDraft.fromDish(KitchenDish dish) => KitchenDishDraft(
+        id: dish.id,
+        kitchenId: dish.kitchenId,
+        name: dish.name,
+        description: dish.description ?? '',
+        section: dish.section,
+        price: dish.price,
+        photoUrl: dish.photoUrl,
+        available: dish.available,
+        sortOrder: dish.sortOrder,
+      );
 }

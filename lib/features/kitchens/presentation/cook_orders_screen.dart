@@ -1,0 +1,493 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/l10n/locale_controller.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../data/kitchen_repository.dart';
+import '../domain/entities/kitchen_models.dart';
+import '../providers/cook_orders_channel.dart';
+import '../providers/kitchen_providers.dart';
+import 'widgets/kitchen_widgets.dart';
+
+/// `/cook` — her kitchen, or the gate until the operator links it.
+///
+/// This is the primary path the owner asked for: she accepts an order, starts
+/// cooking, and when the food is ready she sends it to the captain auction from
+/// here. The panel's button calls the same two functions, so the fallback for a
+/// kitchen that is not online is not a second code path.
+///
+/// One screen holds both states on purpose. A cook whose account is not linked
+/// yet has exactly one question — "what am I waiting for?" — and sending her to a
+/// different route to answer it would mean a screen with nothing else on it.
+class CookOrdersScreen extends ConsumerStatefulWidget {
+  const CookOrdersScreen({super.key});
+
+  static const String screenKey = 'cook-orders-screen';
+
+  @override
+  ConsumerState<CookOrdersScreen> createState() => _CookOrdersScreenState();
+}
+
+class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
+  /// The order a request is in flight for, so one card shows its spinner and the
+  /// others stay readable.
+  String? _busyOrderId;
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<List<CookKitchen>> kitchens = ref.watch(myKitchensProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.l10n.t('cookOrdersTitle')),
+        actions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('cook-open-menu'),
+            tooltip: context.l10n.t('cookMenuTitle'),
+            icon: const Icon(Icons.restaurant_menu_rounded),
+            onPressed: () => context.push(AppRoutes.cookMenu),
+          ),
+          IconButton(
+            key: const ValueKey<String>('cook-logout'),
+            tooltip: context.l10n.t('cookLogout'),
+            icon: const Icon(Icons.logout_rounded),
+            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: kitchens.when(
+          loading: () => const LoadingSkeleton(itemCount: 3, height: 104),
+          error: (Object error, StackTrace _) => ErrorState(
+            message: kitchenErrorText(
+              context,
+              error is KitchenException ? error.code : 'generic',
+            ),
+            onRetry: () => ref.invalidate(myKitchensProvider),
+          ),
+          data: (List<CookKitchen> list) {
+            if (list.isEmpty) return const _ActivationGate();
+            final CookKitchen kitchen = list.first;
+            return Column(
+              children: <Widget>[
+                _KitchenStrip(kitchen: kitchen),
+                _ChannelLine(kitchenId: kitchen.id),
+                Expanded(child: _orders(kitchen)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _orders(CookKitchen kitchen) {
+    final AsyncValue<List<KitchenOrder>> orders = ref.watch(cookOrdersProvider(kitchen.id));
+    return orders.when(
+      loading: () => const LoadingSkeleton(itemCount: 3, height: 132),
+      error: (Object error, StackTrace _) => ErrorState(
+        message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+        onRetry: () => ref.invalidate(cookOrdersProvider(kitchen.id)),
+      ),
+      data: (List<KitchenOrder> list) {
+        if (list.isEmpty) {
+          return EmptyState(
+            title: context.l10n.t('cookOrdersEmpty'),
+            message: context.l10n.t('cookOrdersEmptyHint'),
+            icon: Icons.receipt_long_rounded,
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async => ref.invalidate(cookOrdersProvider(kitchen.id)),
+          child: ListView.separated(
+            key: const ValueKey<String>('cook-orders-list'),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.s16,
+              AppSpacing.s12,
+              AppSpacing.s16,
+              AppSpacing.s24,
+            ),
+            itemCount: list.length,
+            separatorBuilder: (_, __) => AppSpacing.h12,
+            itemBuilder: (BuildContext context, int index) {
+              final KitchenOrder order = list[index];
+              return _CookOrderCard(
+                order: order,
+                busy: _busyOrderId == order.id,
+                onStatus: (String status) => _setStatus(kitchen, order, status),
+                onDispatch: () => _dispatch(kitchen, order),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _setStatus(CookKitchen kitchen, KitchenOrder order, String status) async {
+    if (_busyOrderId != null) return;
+    setState(() => _busyOrderId = order.id);
+    try {
+      await ref.read(kitchenRepositoryProvider).setOrderStatus(order.id, status);
+      ref.invalidate(cookOrdersProvider(kitchen.id));
+    } on KitchenException catch (error) {
+      // `mounted` is the guard: the screen may be gone when the answer lands.
+      if (mounted) _say(kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) _say(kitchenErrorText(context, 'offline'));
+    } finally {
+      if (mounted) setState(() => _busyOrderId = null);
+    }
+  }
+
+  Future<void> _dispatch(CookKitchen kitchen, KitchenOrder order) async {
+    if (_busyOrderId != null) return;
+    setState(() => _busyOrderId = order.id);
+    try {
+      await ref.read(kitchenRepositoryProvider).dispatchOrder(order.id);
+      ref.invalidate(cookOrdersProvider(kitchen.id));
+    } on KitchenException catch (error) {
+      // `mounted` is the guard: the screen may be gone when the answer lands.
+      if (mounted) _say(kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) _say(kitchenErrorText(context, 'offline'));
+    } finally {
+      if (mounted) setState(() => _busyOrderId = null);
+    }
+  }
+
+  /// A refusal is a sentence she can act on, so it is said out loud and the list
+  /// is refreshed: the order may have moved on another device.
+  void _say(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// Whether her list is live or refreshing every 25 seconds.
+///
+/// It is on screen in production, not only in debug, because she is the one who
+/// needs to know her screen is lagging: a channel that dropped silently looks
+/// exactly like a kitchen where nobody ordered.
+class _ChannelLine extends ConsumerWidget {
+  const _ChannelLine({required this.kitchenId});
+
+  final String kitchenId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final CookChannelState state = ref.watch(cookOrdersChannelProvider(kitchenId));
+    final bool live = state == CookChannelState.live;
+    return Container(
+      key: const ValueKey<String>('cook-channel-line'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s6,
+      ),
+      color: live ? AppColors.successBg : AppColors.warningBg,
+      child: Row(
+        children: <Widget>[
+          Icon(
+            live ? Icons.bolt_rounded : Icons.sync_rounded,
+            size: 14,
+            color: live ? AppColors.success : AppColors.warning,
+          ),
+          AppSpacing.w4,
+          Expanded(
+            child: Text(
+              context.l10n.t(live ? 'cookChannelLive' : 'cookChannelPolling'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Her kitchen's name and whether she is taking orders today.
+class _KitchenStrip extends StatelessWidget {
+  const _KitchenStrip({required this.kitchen});
+
+  final CookKitchen kitchen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+      color: AppColors.primarySoft,
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.soup_kitchen_rounded, color: AppColors.primaryDark, size: 20),
+          AppSpacing.w8,
+          Expanded(
+            child: Text(
+              kitchen.name,
+              key: const ValueKey<String>('cook-kitchen-name'),
+              style: AppTextStyles.h3(AppColors.textPrimary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Text(
+            context.l10n.t(kitchen.isOpen ? 'cookKitchenOpenToday' : 'cookKitchenClosedToday'),
+            style: AppTextStyles.caption11(
+              kitchen.isOpen ? AppColors.success : AppColors.danger,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The gate: she has an account and a cook role, but no kitchen is linked to it
+/// yet. It says what is happening and offers the one way out.
+class _ActivationGate extends ConsumerWidget {
+  const _ActivationGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            EmptyState(
+              key: const ValueKey<String>('cook-activation-gate'),
+              title: context.l10n.t('cookPendingTitle'),
+              message: context.l10n.t('cookPendingBody'),
+              icon: Icons.hourglass_top_rounded,
+            ),
+            TextButton(
+              key: const ValueKey<String>('cook-gate-logout'),
+              onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+              child: Text(context.l10n.t('cookLogout')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One order, with exactly the actions its state allows.
+///
+/// The buttons are the transition table from `set_kitchen_order_status` in
+/// screen form: accept or reject a new order, start cooking, and — when the food
+/// is ready — send it to the captains. Anything else is text, because a button
+/// the database will refuse is worse than no button.
+class _CookOrderCard extends StatelessWidget {
+  const _CookOrderCard({
+    required this.order,
+    required this.busy,
+    required this.onStatus,
+    required this.onDispatch,
+  });
+
+  final KitchenOrder order;
+  final bool busy;
+  final ValueChanged<String> onStatus;
+  final VoidCallback onDispatch;
+
+  @override
+  Widget build(BuildContext context) {
+    final String number = order.id.length > 6 ? order.id.substring(0, 6) : order.id;
+    return Container(
+      key: ValueKey<String>('cook-order-${order.id}'),
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.lgAll,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  context.l10n.t('cookOrderNumber', <String, Object?>{'number': number}),
+                  style: AppTextStyles.h4(AppColors.textPrimary),
+                ),
+              ),
+              _StatusChip(status: order.status),
+            ],
+          ),
+          if (order.createdAt != null) ...<Widget>[
+            AppSpacing.h4,
+            Text(
+              _time(order.createdAt!),
+              textDirection: TextDirection.ltr,
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ],
+          AppSpacing.h12,
+          for (final KitchenOrderItem item in order.items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    '${item.qty}×',
+                    style: AppTextStyles.body13(AppColors.textSecondary),
+                  ),
+                  AppSpacing.w8,
+                  Expanded(
+                    child: Text(
+                      item.name,
+                      style: AppTextStyles.body13(AppColors.textPrimary),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Text(kitchenMoney(item.unitPrice * item.qty), style: AppTextStyles.body13()),
+                ],
+              ),
+            ),
+          if ((order.notes ?? '').trim().isNotEmpty) ...<Widget>[
+            AppSpacing.h8,
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.s8),
+              decoration: BoxDecoration(
+                color: AppColors.warningBg,
+                borderRadius: AppRadius.smAll,
+              ),
+              child: Text(
+                context.l10n.t('cookOrderNotes', <String, Object?>{'notes': order.notes!.trim()}),
+                style: AppTextStyles.caption11(AppColors.textPrimary),
+              ),
+            ),
+          ],
+          AppSpacing.h12,
+          Row(
+            children: <Widget>[
+              Text(context.l10n.t('kitchenTotal'), style: AppTextStyles.body13(AppColors.textSecondary)),
+              AppSpacing.w8,
+              Text(kitchenMoney(order.total), style: AppTextStyles.h4(AppColors.primaryDark)),
+            ],
+          ),
+          ..._actions(context),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _actions(BuildContext context) {
+    final List<Widget> buttons = <Widget>[];
+    switch (order.status) {
+      case KitchenOrderStatus.pending:
+        buttons.add(_button(context, 'cookOrderAccept', () => onStatus('accepted')));
+        buttons.add(_button(context, 'cookOrderReject', () => onStatus('rejected'), primary: false));
+      case KitchenOrderStatus.accepted:
+        buttons.add(_button(context, 'cookOrderStartCooking', () => onStatus('preparing')));
+      case KitchenOrderStatus.preparing:
+        buttons.add(_button(context, 'cookOrderReadyDispatch', onDispatch));
+      case KitchenOrderStatus.dispatching:
+        buttons.add(_note(context, 'cookOrderDispatching'));
+      case KitchenOrderStatus.dispatchStalled:
+        buttons.add(_note(context, 'cookOrderStalled'));
+      case KitchenOrderStatus.onTheWay:
+      case KitchenOrderStatus.delivered:
+      case KitchenOrderStatus.cancelled:
+      case KitchenOrderStatus.rejected:
+        break;
+    }
+    if (buttons.isEmpty) return const <Widget>[];
+    return <Widget>[AppSpacing.h12, Wrap(spacing: AppSpacing.s8, runSpacing: AppSpacing.s8, children: buttons)];
+  }
+
+  Widget _button(BuildContext context, String key, VoidCallback onPressed, {bool primary = true}) {
+    final String label = context.l10n.t(key);
+    return SizedBox(
+      height: 44,
+      child: primary
+          ? FilledButton(
+              onPressed: busy ? null : onPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.secondary,
+                foregroundColor: Colors.white,
+                shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+              ),
+              child: busy ? const _Spinner() : Text(label, style: AppTextStyles.h4(Colors.white)),
+            )
+          : OutlinedButton(
+              onPressed: busy ? null : onPressed,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                side: BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
+                shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+              ),
+              child: Text(label, style: AppTextStyles.h4(AppColors.danger)),
+            ),
+    );
+  }
+
+  Widget _note(BuildContext context, String key) => Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.s4),
+        child: Text(
+          context.l10n.t(key),
+          style: AppTextStyles.body13(AppColors.textSecondary),
+        ),
+      );
+
+  /// Western digits, 24-hour clock. `formatTimeOfDay` under an Arabic locale
+  /// returns Arabic-Indic digits and, inside an RTL paragraph, a colon that
+  /// renders as punctuation soup; a time is a number and reads left to right.
+  static String _time(DateTime at) {
+    final DateTime local = at.toLocal();
+    final String hour = local.hour.toString().padLeft(2, '0');
+    final String minute = local.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status});
+
+  final KitchenOrderStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = switch (status) {
+      KitchenOrderStatus.pending => AppColors.warning,
+      KitchenOrderStatus.accepted || KitchenOrderStatus.preparing => AppColors.primary,
+      KitchenOrderStatus.dispatching || KitchenOrderStatus.dispatchStalled => AppColors.info,
+      KitchenOrderStatus.onTheWay => AppColors.success,
+      KitchenOrderStatus.delivered => AppColors.success,
+      KitchenOrderStatus.cancelled || KitchenOrderStatus.rejected => AppColors.danger,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: AppRadius.pillAll,
+      ),
+      child: Text(
+        context.l10n.t(status.labelKey),
+        style: AppTextStyles.caption11(color),
+      ),
+    );
+  }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+        height: 18,
+        width: 18,
+        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+      );
+}

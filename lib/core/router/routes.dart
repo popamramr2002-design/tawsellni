@@ -139,6 +139,13 @@ abstract final class AppRoutes {
   /// The cook's application form. Public: the link is sent on WhatsApp to a
   /// woman who does not have an account.
   static const String kitchensApply = '/kitchens/apply';
+
+  // ---- The cook's own screens ----
+  /// Her landing screen: her orders, or the activation gate when the operator
+  /// has not linked her kitchen yet. Not under `/kitchens` on purpose — that
+  /// branch is the customer's, and a cook is not a customer here.
+  static const String cook = '/cook';
+  static const String cookMenu = '/cook/menu';
   static const String kitchenBase = '/kitchens/k';
   static const String kitchenOrderBase = '/kitchens/order';
 
@@ -337,6 +344,10 @@ extension AppNavigation on BuildContext {
   Future<void> pushKitchenOrder(String id) => _push(AppRoutes.kitchenOrder(id), null);
 
   Future<void> pushCookApply() => _push(AppRoutes.kitchensApply, null);
+
+  Future<void> pushCook() => _push(AppRoutes.cook, null);
+
+  Future<void> pushCookMenu() => _push(AppRoutes.cookMenu, null);
 
   Future<void> pushSchoolAddStudent() =>
       _push(AppRoutes.schoolAddStudent, null);

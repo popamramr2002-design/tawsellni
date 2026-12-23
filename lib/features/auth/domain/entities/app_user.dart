@@ -1,16 +1,14 @@
+import '../../../../core/l10n/app_ar_strings.dart';
 import '../../../../core/utils/json_utils.dart';
 
-enum UserRole { rider, captain, artisan, guardian, deliveryAgent, admin }
+enum UserRole { rider, captain, artisan, guardian, deliveryAgent, cook, admin }
 
 extension UserRoleX on UserRole {
-  String get label => switch (this) {
-        UserRole.rider => 'راكب',
-        UserRole.captain => 'كابتن',
-        UserRole.artisan => 'صنايعي',
-        UserRole.guardian => 'ولي أمر',
-        UserRole.deliveryAgent => 'مندوب',
-        UserRole.admin => 'إدارة',
-      };
+  /// The role's name, from the generated string map (`roleLabel_<name>` in
+  /// `app_ar.arb`) rather than from a literal here. The i18n guard froze this
+  /// file's literals; taking the labels out of it is the direction the guard
+  /// asks for, and it lets a role be renamed without a code change.
+  String get label => kArabicStrings['roleLabel_$name'] ?? name;
   String get apiValue => switch (this) {
         UserRole.deliveryAgent => 'delivery_agent',
         _ => name,
@@ -67,6 +65,10 @@ class AppUser {
   bool get isArtisan => role == UserRole.artisan;
   bool get isGuardian => role == UserRole.guardian;
   bool get isDeliveryAgent => role == UserRole.deliveryAgent;
+
+  /// A home cook. She sees her own kitchen and nothing else; the database is
+  /// what enforces that (`kitchen_members`), this getter only routes her.
+  bool get isCook => role == UserRole.cook;
   bool hasRole(UserRole r) => roles.contains(r) || role == r;
 
   bool get isFemale => gender == 'female';

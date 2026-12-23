@@ -46,6 +46,7 @@ import 'features/rider_orders/data/vehicle_options.dart';
 import 'features/rider_orders/domain/entities/service_art_catalog.dart';
 import 'features/shipping/data/shipment_addons_settings.dart';
 import 'features/support/presentation/notification_center.dart';
+import 'core/debug/unknown_values_banner.dart';
 import 'core/format/numbers.dart';
 
 Future<void> main() async {
@@ -249,7 +250,9 @@ class TawsellniApp extends ConsumerWidget {
             onOpen: () => router.push(AppRoutes.notifications),
             child: Directionality(
               textDirection: AppLocalizations.directionOf(locale),
-              child: child ?? const SizedBox.shrink(),
+              // Debug builds put a strip above everything when the app met a
+              // value it could not parse; release builds return `child` as is.
+              child: UnknownValuesBanner(child: child ?? const SizedBox.shrink()),
             ),
           ),
         );

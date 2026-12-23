@@ -197,7 +197,7 @@ type UserDetail = {
 };
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
-const ROLE_VALUES = ['rider', 'captain', 'guardian', 'artisan', 'delivery_agent', 'admin'] as const;
+const ROLE_VALUES = ['rider', 'captain', 'guardian', 'artisan', 'delivery_agent', 'cook', 'admin'] as const;
 
 const ROLE_LABELS: Record<string, string> = {
   rider: 'راكب',
@@ -206,6 +206,10 @@ const ROLE_LABELS: Record<string, string> = {
   guardian: 'ولي أمر',
   artisan: 'صنايعي',
   delivery_agent: 'مندوب توصيل',
+  // A home cook: her role is created by the operator when a kitchen is linked,
+  // never by her choosing it. Without this label she is unfilterable here, and
+  // the users list is where the operator goes when a kitchen misbehaves.
+  cook: 'طباخة',
   admin: 'إدارة',
 };
 

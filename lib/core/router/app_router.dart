@@ -28,6 +28,8 @@ import '../../features/handyman/presentation/handyman_home_screen.dart';
 import '../../features/docs/presentation/onboarding_flow_screen.dart';
 import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/kitchens/presentation/cook_menu_screen.dart';
+import '../../features/kitchens/presentation/cook_orders_screen.dart';
 import '../../features/kitchens/presentation/kitchens_home_screen.dart';
 import '../../features/guide/presentation/guide_screen.dart';
 import '../../features/market/presentation/market_screen.dart';
@@ -57,6 +59,7 @@ import '../../features/wallet/presentation/wallet_report_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
 import '../../features/wallet/presentation/withdraw_screen.dart';
 import '../config/feature_flags.dart';
+import 'role_routing.dart';
 import 'routes.dart';
 import 'shells.dart';
 import 'splash_screen.dart';
@@ -121,6 +124,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       if (user.needsRoleSelection) {
         return location == AppRoutes.role ? null : AppRoutes.role;
       }
+
+      // A cook lives on her own screens. Anywhere else sends her back, and
+      // nobody else may open them — the same shape as the admin guard below,
+      // but in both directions, because the rider home is not her home.
+      final String? cookRedirect =
+          cookRouteRedirect(isCook: user.isCook, location: location);
+      if (cookRedirect != null) return cookRedirect;
 
       // Admin area is admin-only.
       if (location.startsWith('/admin') && !user.isAdmin) {
@@ -187,6 +197,16 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           if (code == 'kitchens') return const KitchensHomeScreen();
           return PlatformServiceScreen(code: code);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.cook,
+        builder: (_, __) => const CookOrdersScreen(),
+        routes: <RouteBase>[
+          GoRoute(
+            path: 'menu',
+            builder: (_, __) => const CookMenuScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.confirmOrder,

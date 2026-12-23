@@ -1197,5 +1197,213 @@
   "walletEnterAmount": "Enter the transfer amount",
   "@walletEnterAmount": {
     "description": "walletEnterAmount"
+  },
+  "cookOrdersTitle": "Kitchen orders",
+  "@cookOrdersTitle": {
+    "description": "Her screen's title: the orders of her own kitchen."
+  },
+  "cookOrdersEmpty": "No orders yet",
+  "@cookOrdersEmpty": {
+    "description": "Empty state on her orders screen."
+  },
+  "cookOrdersEmptyHint": "When someone orders from your kitchen, the order shows up here.",
+  "@cookOrdersEmptyHint": {
+    "description": "Explains the empty state."
+  },
+  "cookOrderNumber": "Order {number}",
+  "@cookOrderNumber": {
+    "description": "Order card header; {number} is the first six characters of the order id."
+  },
+  "cookOrderNotes": "Customer note: {notes}",
+  "@cookOrderNotes": {
+    "description": "The customer's note on her order card."
+  },
+  "cookOrderAccept": "Accept",
+  "@cookOrderAccept": {
+    "description": "Accepts a new order (pending -> accepted)."
+  },
+  "cookOrderReject": "Reject",
+  "@cookOrderReject": {
+    "description": "Rejects a new order (pending -> rejected)."
+  },
+  "cookOrderStartCooking": "Start cooking",
+  "@cookOrderStartCooking": {
+    "description": "accepted -> preparing."
+  },
+  "cookOrderReadyDispatch": "Ready — call a captain",
+  "@cookOrderReadyDispatch": {
+    "description": "preparing -> dispatching through dispatch_kitchen_order."
+  },
+  "cookOrderDispatching": "Looking for a captain…",
+  "@cookOrderDispatching": {
+    "description": "Shown while the delivery request is in the captain auction."
+  },
+  "cookOrderStalled": "No captain yet. The operator has been alerted.",
+  "@cookOrderStalled": {
+    "description": "Shown when the dispatch timed out and escalated."
+  },
+  "cookLogout": "Sign out",
+  "@cookLogout": {
+    "description": "Leaves the cook's session."
+  },
+  "cookPendingTitle": "Your account is not active yet",
+  "@cookPendingTitle": {
+    "description": "Activation gate title: no kitchen linked to her account."
+  },
+  "cookPendingBody": "We are reviewing your application and will contact you on WhatsApp. Once it is active, your kitchen's orders appear here.",
+  "@cookPendingBody": {
+    "description": "Activation gate body."
+  },
+  "cookKitchenOpenToday": "Open today",
+  "@cookKitchenOpenToday": {
+    "description": "Her kitchen is taking orders."
+  },
+  "cookKitchenClosedToday": "Closed today",
+  "@cookKitchenClosedToday": {
+    "description": "Her kitchen is closed today."
+  },
+  "kitchenOrderStatus_dispatching": "Looking for a captain",
+  "@kitchenOrderStatus_dispatching": {
+    "description": "Order status: dispatching."
+  },
+  "kitchenOrderStatus_dispatch_stalled": "Waiting for a captain",
+  "@kitchenOrderStatus_dispatch_stalled": {
+    "description": "Order status: dispatch_stalled."
+  },
+  "kitchenError_order_not_found": "Order not found.",
+  "@kitchenError_order_not_found": {
+    "description": "Backend code order_not_found."
+  },
+  "kitchenError_invalid_transition": "The order changed somewhere else. Refresh.",
+  "@kitchenError_invalid_transition": {
+    "description": "Backend code invalid_transition."
+  },
+  "kitchenError_not_dispatchable": "The order is not in a state that can be sent.",
+  "@kitchenError_not_dispatchable": {
+    "description": "Backend code not_dispatchable."
+  },
+  "kitchenError_already_dispatched": "The order already went to a captain.",
+  "@kitchenError_already_dispatched": {
+    "description": "Backend code already_dispatched."
+  },
+  "kitchenError_missing_pickup_point": "The kitchen has no pickup point. Contact the operator.",
+  "@kitchenError_missing_pickup_point": {
+    "description": "Backend code missing_pickup_point."
+  },
+  "kitchenError_missing_service_type": "The kitchen delivery service is not configured. Contact the operator.",
+  "@kitchenError_missing_service_type": {
+    "description": "Backend code missing_service_type."
+  },
+  "roleLabel_rider": "Rider",
+  "@roleLabel_rider": {
+    "description": "The name of the rider role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_captain": "Captain",
+  "@roleLabel_captain": {
+    "description": "The name of the captain role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_artisan": "Handyman",
+  "@roleLabel_artisan": {
+    "description": "The name of the artisan role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_guardian": "Guardian",
+  "@roleLabel_guardian": {
+    "description": "The name of the guardian role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_deliveryAgent": "Courier",
+  "@roleLabel_deliveryAgent": {
+    "description": "The name of the deliveryAgent role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_cook": "Cook",
+  "@roleLabel_cook": {
+    "description": "The name of the cook role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_admin": "Admin",
+  "@roleLabel_admin": {
+    "description": "The name of the admin role, shown on the role picker and the activation gate."
+  },
+  "cookMenuTitle": "Kitchen menu",
+  "@cookMenuTitle": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuAdd": "Add a dish",
+  "@cookMenuAdd": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuEmpty": "No dishes yet",
+  "@cookMenuEmpty": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuEmptyHint": "Add your first dish with its price and a photo, and customers see it.",
+  "@cookMenuEmptyHint": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuClosedToday": "Closed today — customers cannot order",
+  "@cookMenuClosedToday": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuOpenToday": "Open today — you are taking orders",
+  "@cookMenuOpenToday": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishName": "Dish name",
+  "@cookDishName": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishPrice": "Price",
+  "@cookDishPrice": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishSection": "Section (main, dessert…)",
+  "@cookDishSection": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDescription": "Short description",
+  "@cookDishDescription": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishPhotoAdd": "Add a photo",
+  "@cookDishPhotoAdd": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishPhotoChange": "Change the photo",
+  "@cookDishPhotoChange": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishEdit": "Edit dish",
+  "@cookDishEdit": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDelete": "Delete dish",
+  "@cookDishDelete": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDeleteConfirm": "The dish is removed from the menu. Sure?",
+  "@cookDishDeleteConfirm": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDeleted": "The dish is off the menu.",
+  "@cookDishDeleted": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishSave": "Save",
+  "@cookDishSave": {
+    "description": "The cook's menu screen."
+  },
+  "kitchenError_invalid_price": "That price is not valid.",
+  "@kitchenError_invalid_price": {
+    "description": "The cook's menu screen."
+  },
+  "kitchenError_upload_failed": "The photo did not upload. Try again.",
+  "@kitchenError_upload_failed": {
+    "description": "The cook's menu screen."
+  },
+  "cookChannelLive": "Live — orders arrive as they are placed",
+  "@cookChannelLive": {
+    "description": "The cook orders screen: whether the list is live or polling."
+  },
+  "cookChannelPolling": "Not live — orders refresh every 25 seconds",
+  "@cookChannelPolling": {
+    "description": "The cook orders screen: whether the list is live or polling."
   }
 }

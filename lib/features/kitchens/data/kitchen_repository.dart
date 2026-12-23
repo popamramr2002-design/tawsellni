@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../domain/entities/kitchen_models.dart';
 
 /// A kitchen data failure, carried as a stable code rather than a sentence.
@@ -49,6 +51,53 @@ abstract class KitchenRepository {
 
   /// Snapshot of one order, used by the polling fallback.
   Future<KitchenOrder?> orderById(String id);
+
+  // ── The cook's side ───────────────────────────────────────────────────────
+
+  /// The kitchens the signed-in cook belongs to, from `my_kitchens()`. Empty for
+  /// everyone else, and empty for a cook the operator has not linked yet — which
+  /// is exactly what her activation gate reads.
+  Future<List<CookKitchen>> myKitchens();
+
+  /// One kitchen's orders, newest first. The database scopes this by membership,
+  /// so a kitchen id she is not part of returns nothing rather than an error.
+  Future<List<KitchenOrder>> kitchenOrdersFor(String kitchenId);
+
+  /// Moves an order through the transition table in `set_kitchen_order_status`
+  /// and returns the state it landed on. Throws [KitchenException] with the
+  /// backend's code (`invalid_transition`, `unauthorized`, …) when refused.
+  Future<String> setOrderStatus(String orderId, String status);
+
+  /// Hands the order to the captain auction — the same function the operator's
+  /// button calls — and returns the delivery request id.
+  Future<String> dispatchOrder(String orderId);
+
+  /// Her menu, including the dishes a customer cannot see yet.
+  Future<List<KitchenDish>> cookMenu(String kitchenId);
+
+  /// Creates a dish, or updates the one [KitchenDishDraft.id] names, and returns
+  /// the stored row so the screen shows what the database kept.
+  Future<KitchenDish> saveDish(KitchenDishDraft draft);
+
+  Future<void> deleteDish(String dishId);
+
+  /// The per-dish switch: sold out today, back tomorrow. The row stays, so the
+  /// price and photo survive the day she turns it off.
+  Future<void> setDishAvailable(String dishId, bool available);
+
+  /// Today's switch for the whole kitchen. Customers see it as closed and the
+  /// place-order function refuses new orders.
+  Future<void> setKitchenOpen(String kitchenId, bool open);
+
+  /// Uploads one dish photo and returns its public URL. The path is
+  /// `kitchens/<kitchen_id>/<random>.<ext>`: the storage policy reads the kitchen
+  /// out of it, so this is also what keeps her inside her own kitchen.
+  Future<String> uploadKitchenPhoto(
+    String kitchenId,
+    Uint8List bytes,
+    String extension,
+    String contentType,
+  );
 }
 
 /// Run before any submit so the demo and the backend reject the same input with

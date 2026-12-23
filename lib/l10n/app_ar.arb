@@ -1197,5 +1197,213 @@
   "walletEnterAmount": "اكتب مبلغ التحويل",
   "@walletEnterAmount": {
     "description": "walletEnterAmount"
+  },
+  "cookOrdersTitle": "طلبات المطبخ",
+  "@cookOrdersTitle": {
+    "description": "Her screen's title: the orders of her own kitchen."
+  },
+  "cookOrdersEmpty": "مفيش طلبات لسه",
+  "@cookOrdersEmpty": {
+    "description": "Empty state on her orders screen."
+  },
+  "cookOrdersEmptyHint": "أول ما حد يطلب من مطبخك، الطلب هيظهر هنا.",
+  "@cookOrdersEmptyHint": {
+    "description": "Explains the empty state."
+  },
+  "cookOrderNumber": "طلب رقم {number}",
+  "@cookOrderNumber": {
+    "description": "Order card header; {number} is the first six characters of the order id."
+  },
+  "cookOrderNotes": "ملاحظات العميل: {notes}",
+  "@cookOrderNotes": {
+    "description": "The customer's note on her order card."
+  },
+  "cookOrderAccept": "اقبل الطلب",
+  "@cookOrderAccept": {
+    "description": "Accepts a new order (pending -> accepted)."
+  },
+  "cookOrderReject": "ارفض",
+  "@cookOrderReject": {
+    "description": "Rejects a new order (pending -> rejected)."
+  },
+  "cookOrderStartCooking": "ابدأ الطبخ",
+  "@cookOrderStartCooking": {
+    "description": "accepted -> preparing."
+  },
+  "cookOrderReadyDispatch": "جاهز — ابعت كابتن",
+  "@cookOrderReadyDispatch": {
+    "description": "preparing -> dispatching through dispatch_kitchen_order."
+  },
+  "cookOrderDispatching": "بندور على كابتن…",
+  "@cookOrderDispatching": {
+    "description": "Shown while the delivery request is in the captain auction."
+  },
+  "cookOrderStalled": "مفيش كابتن لسه. الطلب ظاهر للإدارة وهيتحل.",
+  "@cookOrderStalled": {
+    "description": "Shown when the dispatch timed out and escalated."
+  },
+  "cookLogout": "تسجيل الخروج",
+  "@cookLogout": {
+    "description": "Leaves the cook's session."
+  },
+  "cookPendingTitle": "حسابك لسه مش متفعّل",
+  "@cookPendingTitle": {
+    "description": "Activation gate title: no kitchen linked to her account."
+  },
+  "cookPendingBody": "بنراجع طلبك ونتواصل معاك على واتساب. أول ما يتم التفعيل، هتلاقي طلبات مطبخك هنا.",
+  "@cookPendingBody": {
+    "description": "Activation gate body."
+  },
+  "cookKitchenOpenToday": "مفتوح النهارده",
+  "@cookKitchenOpenToday": {
+    "description": "Her kitchen is taking orders."
+  },
+  "cookKitchenClosedToday": "مقفول النهارده",
+  "@cookKitchenClosedToday": {
+    "description": "Her kitchen is closed today."
+  },
+  "kitchenOrderStatus_dispatching": "بندور على كابتن",
+  "@kitchenOrderStatus_dispatching": {
+    "description": "Order status: dispatching."
+  },
+  "kitchenOrderStatus_dispatch_stalled": "مستني كابتن",
+  "@kitchenOrderStatus_dispatch_stalled": {
+    "description": "Order status: dispatch_stalled."
+  },
+  "kitchenError_order_not_found": "الطلب مش موجود.",
+  "@kitchenError_order_not_found": {
+    "description": "Backend code order_not_found."
+  },
+  "kitchenError_invalid_transition": "الطلب اتغيّر من مكان تاني. حدّث الصفحة.",
+  "@kitchenError_invalid_transition": {
+    "description": "Backend code invalid_transition."
+  },
+  "kitchenError_not_dispatchable": "الطلب مش في حالة تسمح بإرساله.",
+  "@kitchenError_not_dispatchable": {
+    "description": "Backend code not_dispatchable."
+  },
+  "kitchenError_already_dispatched": "الطلب اتبعت لكابتن خلاص.",
+  "@kitchenError_already_dispatched": {
+    "description": "Backend code already_dispatched."
+  },
+  "kitchenError_missing_pickup_point": "مفيش نقطة استلام للمطبخ. كلّم الإدارة.",
+  "@kitchenError_missing_pickup_point": {
+    "description": "Backend code missing_pickup_point."
+  },
+  "kitchenError_missing_service_type": "خدمة توصيل الأكل مش متظبطة. كلّم الإدارة.",
+  "@kitchenError_missing_service_type": {
+    "description": "Backend code missing_service_type."
+  },
+  "roleLabel_rider": "راكب",
+  "@roleLabel_rider": {
+    "description": "The name of the rider role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_captain": "كابتن",
+  "@roleLabel_captain": {
+    "description": "The name of the captain role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_artisan": "صنايعي",
+  "@roleLabel_artisan": {
+    "description": "The name of the artisan role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_guardian": "ولي أمر",
+  "@roleLabel_guardian": {
+    "description": "The name of the guardian role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_deliveryAgent": "مندوب",
+  "@roleLabel_deliveryAgent": {
+    "description": "The name of the deliveryAgent role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_cook": "طباخة",
+  "@roleLabel_cook": {
+    "description": "The name of the cook role, shown on the role picker and the activation gate."
+  },
+  "roleLabel_admin": "إدارة",
+  "@roleLabel_admin": {
+    "description": "The name of the admin role, shown on the role picker and the activation gate."
+  },
+  "cookMenuTitle": "منيو المطبخ",
+  "@cookMenuTitle": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuAdd": "أضيف طبق",
+  "@cookMenuAdd": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuEmpty": "مفيش أطباق لسه",
+  "@cookMenuEmpty": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuEmptyHint": "ضيف أول طبق بسعره وصورته، وهو هيظهر للعملاء.",
+  "@cookMenuEmptyHint": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuClosedToday": "مقفول النهارده — العملاء مش هيقدروا يطلبوا",
+  "@cookMenuClosedToday": {
+    "description": "The cook's menu screen."
+  },
+  "cookMenuOpenToday": "مفتوح النهارده — بتستقبلي طلبات",
+  "@cookMenuOpenToday": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishName": "اسم الطبق",
+  "@cookDishName": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishPrice": "السعر",
+  "@cookDishPrice": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishSection": "القسم (رئيسي، حلو…)",
+  "@cookDishSection": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDescription": "وصف قصير",
+  "@cookDishDescription": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishPhotoAdd": "ضيف صورة",
+  "@cookDishPhotoAdd": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishPhotoChange": "غيّر الصورة",
+  "@cookDishPhotoChange": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishEdit": "تعديل الطبق",
+  "@cookDishEdit": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDelete": "احذف الطبق",
+  "@cookDishDelete": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDeleteConfirm": "الطبق هيتشال من المنيو خالص. متأكدة؟",
+  "@cookDishDeleteConfirm": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishDeleted": "الطبق اتشال من المنيو.",
+  "@cookDishDeleted": {
+    "description": "The cook's menu screen."
+  },
+  "cookDishSave": "احفظ",
+  "@cookDishSave": {
+    "description": "The cook's menu screen."
+  },
+  "kitchenError_invalid_price": "السعر مش صح.",
+  "@kitchenError_invalid_price": {
+    "description": "The cook's menu screen."
+  },
+  "kitchenError_upload_failed": "الصورة مطلعش ترفع. جرّبي تاني.",
+  "@kitchenError_upload_failed": {
+    "description": "The cook's menu screen."
+  },
+  "cookChannelLive": "متصل — الطلبات بتوصل لحظيًا",
+  "@cookChannelLive": {
+    "description": "The cook orders screen: whether the list is live or polling."
+  },
+  "cookChannelPolling": "مش متصل لحظيًا — بنحدّث الطلبات كل ٢٥ ثانية",
+  "@cookChannelPolling": {
+    "description": "The cook orders screen: whether the list is live or polling."
   }
 }

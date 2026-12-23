@@ -96,6 +96,24 @@ Stream<KitchenOrder?> _pollKitchenOrder(KitchenRepository repository, String id)
 final FutureProvider<List<KitchenOrder>> kitchenOrdersProvider =
     FutureProvider<List<KitchenOrder>>((ref) => ref.watch(kitchenRepositoryProvider).orders());
 
+/// The kitchens the signed-in cook belongs to — her activation gate reads this.
+/// Empty is a real answer: the operator has not linked her yet.
+final FutureProvider<List<CookKitchen>> myKitchensProvider =
+    FutureProvider<List<CookKitchen>>((ref) => ref.watch(kitchenRepositoryProvider).myKitchens());
+
+/// Her menu, including dishes customers cannot see yet.
+final FutureProviderFamily<List<KitchenDish>, String> cookMenuProvider =
+    FutureProvider.family<List<KitchenDish>, String>(
+  (ref, String kitchenId) => ref.watch(kitchenRepositoryProvider).cookMenu(kitchenId),
+);
+
+/// One kitchen's orders, for her screen. Invalidated after every action, so the
+/// list on screen is what the database answered, not what the button hoped.
+final FutureProviderFamily<List<KitchenOrder>, String> cookOrdersProvider =
+    FutureProvider.family<List<KitchenOrder>, String>(
+  (ref, String kitchenId) => ref.watch(kitchenRepositoryProvider).kitchenOrdersFor(kitchenId),
+);
+
 /// The kitchen cart lives under its own preferences key: a grocery basket and a
 /// home-cooked dinner are two different orders and must never merge.
 class KitchenCartStorage implements CartStorage {

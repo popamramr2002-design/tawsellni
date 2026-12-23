@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { dateTime, money } from '@/lib/format';
 import { useAsync } from '@/lib/use-async';
+import { parseLatLng } from '@/lib/geo';
 import {
   Badge,
   EmptyState,
@@ -50,20 +51,10 @@ type Kitchen = {
   photo_urls: string[] | null;
 };
 
-type Feed = { applications: Application[]; kitchens: Kitchen[] };
+type Pickup = { kitchen_id: string; street_address: string; lat: number | null; lng: number | null };
 
-/**
- * Home kitchens: the applications a woman sends from the public form, and the
- * kitchens already live.
- *
- * Approving is the one action that creates a kitchen, and it happens on the
- * server (`approve_kitchen_application`), so the panel cannot half-create one:
- * the application flips to approved only when the kitchen row exists.
- *
- * The street-address field below is the only place an address is ever typed. It
- * is written to `kitchen_pickup`, which has no customer policy, and the app
- * reads `kitchen_cards`, which does not select it.
- */
+type Feed = { applications: Application[]; kitchens: Kitchen[]; pickups: Pickup[] };
+
 export default function KitchensPage() {
   const [tab, setTab] = useState<'pending' | 'approved' | 'rejected' | 'kitchens'>('pending');
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -74,12 +65,13 @@ export default function KitchensPage() {
     delivery: '15',
     address: '',
     description: '',
+    point: '',
   });
 
   const feed = useAsync<Feed>(async () => {
     const sb = getSupabase();
     if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
-    const [apps, kitchens] = await Promise.all([
+    const [apps, kitchens, pickups] = await Promise.all([
       sb
         .from('kitchen_applications')
         .select('id, full_name, phone, area, city, cooks, photo_urls, status, admin_note, created_at')
@@ -91,17 +83,20 @@ export default function KitchensPage() {
           'id, name, cook_name, area, status, is_open, min_order, delivery_fee, service_fee, commission_pct, prep_minutes, sort_order, photo_urls',
         )
         .order('sort_order'),
+      sb.from('kitchen_pickup').select('kitchen_id, street_address, lat, lng'),
     ]);
     if (apps.error) throw apps.error;
     if (kitchens.error) throw kitchens.error;
     return {
       applications: (apps.data ?? []) as Application[],
       kitchens: (kitchens.data ?? []) as Kitchen[],
+      pickups: (pickups.data ?? []) as Pickup[],
     };
   });
 
   const applications = feed.data?.applications ?? [];
   const kitchens = feed.data?.kitchens ?? [];
+  const pickups = feed.data?.pickups ?? [];
   const pending = applications.filter((a) => a.status === 'pending');
   const approved = applications.filter((a) => a.status === 'approved');
   const rejected = applications.filter((a) => a.status === 'rejected');
@@ -114,12 +109,21 @@ export default function KitchensPage() {
       delivery: '15',
       address: '',
       description: application.cooks,
+      point: '',
     });
   };
 
   const approve = async () => {
     const sb = getSupabase();
     if (!sb || !approveFor) return;
+    const point = parseLatLng(form.point);
+    if (form.point.trim() && !point) {
+      setMessage({
+        tone: 'error',
+        text: 'مش قادرين نقرا اللينك. الصق لينك جوجل ماب فيه الأرقام، أو اكتب 31.32,30.12. اللينك المختصر (maps.app.goo.gl) مفيهوش إحداثيات.',
+      });
+      return;
+    }
     const { data, error } = await sb.rpc('approve_kitchen_application', {
       p_application_id: approveFor.id,
       p_name: form.name.trim(),
@@ -127,6 +131,8 @@ export default function KitchensPage() {
       p_delivery_fee: Number(form.delivery || 15),
       p_street_address: form.address.trim() || null,
       p_description: form.description.trim() || null,
+      p_lat: point?.lat ?? null,
+      p_lng: point?.lng ?? null,
     });
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر القبول: ${error.message}` });
@@ -155,6 +161,45 @@ export default function KitchensPage() {
       return;
     }
     setMessage({ tone: 'ok', text: 'تم رفض الطلب.' });
+    feed.reload();
+  };
+
+  /**
+   * Adds or corrects a kitchen's point after approval. Two prompts, because the
+   * operator is already looking at the address in Maps: the street if the row
+   * has none yet, then the link. The parsed pair is echoed back in the message
+   * so a wrong paste is caught here and not by a captain on the road.
+   */
+  const setPoint = async (kitchen: Kitchen) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const existing = pickups.find((p) => p.kitchen_id === kitchen.id);
+    const street =
+      existing?.street_address ?? (window.prompt('عنوان المطبخ (لك انت والسواق بس):') ?? '').trim();
+    if (!street) return;
+    const raw = window.prompt('الصق لينك جوجل ماب أو إحداثيات 31.3215,30.1234:') ?? '';
+    const point = parseLatLng(raw);
+    if (!point) {
+      setMessage({
+        tone: 'error',
+        text: 'مش قادرين نقرا اللينك. اللينك المختصر (maps.app.goo.gl) مفيهوش إحداثيات — افتحه وانسخ اللينك الطويل.',
+      });
+      return;
+    }
+    const { error } = await sb
+      .from('kitchen_pickup')
+      .upsert(
+        { kitchen_id: kitchen.id, street_address: street, lat: point.lat, lng: point.lng },
+        { onConflict: 'kitchen_id' },
+      );
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر حفظ النقطة: ${error.message}` });
+      return;
+    }
+    setMessage({
+      tone: 'ok',
+      text: `تم حفظ نقطة ${kitchen.name}: ${point.lat.toFixed(5)} , ${point.lng.toFixed(5)}`,
+    });
     feed.reload();
   };
 
@@ -315,6 +360,7 @@ export default function KitchensPage() {
                   <th>خدمة التطبيق</th>
                   <th>التجهيز (دقيقة)</th>
                   <th>مفتوح</th>
+                  <th>النقطة</th>
                   <th>الحالة</th>
                   <th />
                 </tr>
@@ -383,6 +429,24 @@ export default function KitchensPage() {
                         label="مفتوح"
                         onChange={(next) => void patchKitchen(kitchen, { is_open: next })}
                       />
+                    </td>
+                    <td>
+                      {(() => {
+                        const pickup = pickups.find((p) => p.kitchen_id === kitchen.id);
+                        const ready = Boolean(pickup?.lat && pickup?.lng);
+                        return (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            {ready ? <Badge tone="ok">محددة</Badge> : <Badge tone="danger">ناقصة</Badge>}
+                            <button
+                              type="button"
+                              className={quietCls}
+                              onClick={() => void setPoint(kitchen)}
+                            >
+                              {ready ? 'تعديل' : 'إضافة'}
+                            </button>
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td>
                       <select
@@ -463,6 +527,25 @@ export default function KitchensPage() {
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
         </Field>
+
+        <Field
+          label="نقطة المطبخ (لينك جوجل ماب أو إحداثيات)"
+          hint="من غيرها الكابتن مش هيعرف يوصل، ومش هينفع نبعت طلب توصيل"
+          error={form.point.trim() && !parseLatLng(form.point) ? 'مش قادرين نقرا اللينك' : undefined}
+        >
+          <input
+            dir="ltr"
+            value={form.point}
+            placeholder="https://maps.google.com/...@31.3215,30.1234,15z  أو  31.3215,30.1234"
+            onChange={(e) => setForm({ ...form, point: e.target.value })}
+          />
+        </Field>
+        {parseLatLng(form.point) ? (
+          <p style={{ color: 'var(--ok, #1f6b4e)', fontSize: 12 }}>
+            النقطة: {parseLatLng(form.point)!.lat.toFixed(5)} ,{' '}
+            {parseLatLng(form.point)!.lng.toFixed(5)}
+          </p>
+        ) : null}
 
         {approveFor ? (
           <div style={{ marginTop: 4 }}>

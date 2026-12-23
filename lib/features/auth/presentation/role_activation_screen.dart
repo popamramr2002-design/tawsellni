@@ -118,6 +118,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
         UserRole.artisan => AppRoutes.handyman,
         UserRole.guardian => AppRoutes.school,
         UserRole.deliveryAgent => AppRoutes.deliveryAgent,
+        UserRole.cook => AppRoutes.cook,
         UserRole.admin => AppRoutes.adminDashboard,
       };
 
@@ -294,6 +295,7 @@ class _RoleActivationCard extends StatelessWidget {
         UserRole.artisan => Icons.handyman_rounded,
         UserRole.guardian => Icons.family_restroom_rounded,
         UserRole.deliveryAgent => Icons.delivery_dining_rounded,
+        UserRole.cook => Icons.soup_kitchen_rounded,
         UserRole.admin => Icons.admin_panel_settings_rounded,
       };
 

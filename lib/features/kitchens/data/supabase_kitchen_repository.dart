@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/utils/json_utils.dart';
 import '../domain/entities/kitchen_models.dart';
@@ -46,6 +49,13 @@ class SupabaseKitchenRepository implements KitchenRepository {
     'below_min_order',
     'invalid_code',
     'unauthorized',
+    // The cook's side (migration 20270108/20270110).
+    'order_not_found',
+    'invalid_transition',
+    'not_dispatchable',
+    'already_dispatched',
+    'missing_pickup_point',
+    'missing_service_type',
   };
 
   KitchenException _fromRow(Map<String, dynamic> row) {
@@ -106,7 +116,13 @@ class SupabaseKitchenRepository implements KitchenRepository {
   Future<List<KitchenDish>> dishes(String kitchenId) async {
     try {
       final List<Map<String, dynamic>> rows = await client
-          .from('kitchen_dishes')
+          // `kitchen_menu`, not `kitchen_dishes`: the table's public policy asks
+          // whether the kitchen is active by selecting from `kitchens`, which a
+          // signed-out visitor cannot read — so the subquery is empty, the policy
+          // filters every row, and the menu looks like a kitchen with no food.
+          // The view answers that question the way `kitchen_cards` does for the
+          // list. Her own menu (`cookMenu`) keeps reading the table.
+          .from('kitchen_menu')
           .select(_dishColumns)
           .eq('kitchen_id', kitchenId)
           .order('sort_order')
@@ -250,5 +266,182 @@ class SupabaseKitchenRepository implements KitchenRepository {
         .eq('user_id', uid)
         .map((List<Map<String, dynamic>> rows) =>
             rows.isEmpty ? null : KitchenOrder.fromMap(rows.first));
+  }
+
+  // ── The cook's side ────────────────────────────────────────────────────────
+  // Nothing here filters by role: the policies in 20270110 only return rows for
+  // a kitchen she is a member of, and both status functions check membership
+  // again inside the database. A client that lies about its kitchen id gets an
+  // empty list, not somebody else's orders.
+
+  @override
+  Future<List<CookKitchen>> myKitchens() async {
+    final String? uid = userId;
+    if (uid == null || uid.isEmpty) return const <CookKitchen>[];
+    try {
+      final dynamic result = await client.rpc('my_kitchens');
+      final List<dynamic> rows = result is List<dynamic> ? result : const <dynamic>[];
+      return rows
+          .map((dynamic row) => CookKitchen.fromMap(Json.map(row)))
+          .toList(growable: false);
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<List<KitchenOrder>> kitchenOrdersFor(String kitchenId) async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('kitchen_orders')
+          .select(_orderColumns)
+          .eq('kitchen_id', kitchenId)
+          .order('created_at', ascending: false)
+          .limit(50);
+      return rows.map(KitchenOrder.fromMap).toList(growable: false);
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<String> setOrderStatus(String orderId, String status) async {
+    try {
+      final dynamic result = await client.rpc(
+        'set_kitchen_order_status',
+        params: <String, dynamic>{'p_order_id': orderId, 'p_status': status},
+      );
+      return _rpcStatus(result);
+    } on KitchenException {
+      rethrow;
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<String> dispatchOrder(String orderId) async {
+    try {
+      final dynamic result = await client.rpc(
+        'dispatch_kitchen_order',
+        params: <String, dynamic>{'p_order_id': orderId},
+      );
+      return _rpcStatus(result);
+    } on KitchenException {
+      rethrow;
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  /// Both status functions answer `{...}` on success and `{error: code}` when
+  /// they refuse. A refusal is a sentence the cook can act on, so it becomes the
+  /// exception the screen already knows how to read — never a silent success.
+  String _rpcStatus(dynamic result) {
+    final Map<String, dynamic> row = result is List && result.isNotEmpty
+        ? Json.map(result.first)
+        : Json.map(result);
+    if (row.containsKey('error')) throw _fromRow(row);
+    final String status = Json.str(row['status']);
+    if (status.isEmpty) throw const KitchenException('generic');
+    return status;
+  }
+
+  @override
+  Future<List<KitchenDish>> cookMenu(String kitchenId) async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('kitchen_dishes')
+          .select(_dishColumns)
+          .eq('kitchen_id', kitchenId)
+          .order('section', ascending: true)
+          .order('sort_order', ascending: true);
+      return rows.map(KitchenDish.fromMap).toList(growable: false);
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<KitchenDish> saveDish(KitchenDishDraft draft) async {
+    final String? problem = draft.firstProblem;
+    if (problem != null) throw KitchenException(problem);
+    try {
+      final Map<String, dynamic> payload = draft.toMap();
+      final Map<String, dynamic> row;
+      if (draft.isNew) {
+        row = await client.from('kitchen_dishes').insert(payload).select(_dishColumns).single();
+      } else {
+        // The kitchen id is not sent on an update: the policy already decided
+        // which rows she may touch, and a dish must not move between kitchens.
+        payload.remove('kitchen_id');
+        row = await client
+            .from('kitchen_dishes')
+            .update(payload)
+            .eq('id', draft.id!)
+            .select(_dishColumns)
+            .single();
+      }
+      return KitchenDish.fromMap(row);
+    } on KitchenException {
+      rethrow;
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<void> deleteDish(String dishId) async {
+    try {
+      await client.from('kitchen_dishes').delete().eq('id', dishId);
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<void> setDishAvailable(String dishId, bool available) async {
+    try {
+      await client.from('kitchen_dishes').update(<String, dynamic>{
+        'available': available,
+      }).eq('id', dishId);
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<void> setKitchenOpen(String kitchenId, bool open) async {
+    try {
+      final dynamic result = await client.rpc(
+        'set_kitchen_open',
+        params: <String, dynamic>{'p_kitchen_id': kitchenId, 'p_open': open},
+      );
+      _rpcStatus(result);
+    } on KitchenException {
+      rethrow;
+    } catch (_) {
+      throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<String> uploadKitchenPhoto(
+    String kitchenId,
+    Uint8List bytes,
+    String extension,
+    String contentType,
+  ) async {
+    try {
+      final String path = 'kitchens/$kitchenId/${const Uuid().v4()}.$extension';
+      await client.storage.from('kitchen-photos').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(upsert: false, contentType: contentType),
+          );
+      return client.storage.from('kitchen-photos').getPublicUrl(path);
+    } catch (_) {
+      throw const KitchenException('upload_failed');
+    }
   }
 }

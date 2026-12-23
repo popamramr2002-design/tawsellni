@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Small helpers that keep map parsing defensive: Supabase returns numeric columns as
 /// num (or String for big numerics) and timestamps as ISO strings.
 class Json {
@@ -67,5 +69,32 @@ T enumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
   for (final T value in values) {
     if (value.name == raw) return value;
   }
+  recordUnknownValue('$T', raw, fallback.name);
   return fallback;
+}
+
+/// Values the app met but did not recognise, in debug builds only.
+///
+/// A silent fallback is how a cook whose role the app does not know ends up on
+/// the rider home: no error, no crash, nobody finds out why. Production keeps
+/// the fallback — a working screen beats a white one — but a debug build logs
+/// the value here and `UnknownValuesBanner` puts it on screen, so the mistake
+/// announces itself to whoever is building the feature.
+///
+/// Bounded on purpose: a parser inside a loop must not grow this forever.
+final List<String> debugUnknownValues = <String>[];
+
+const int kDebugUnknownValuesLimit = 20;
+
+/// Notes a value that fell back, and says so out loud in a debug build.
+void recordUnknownValue(String type, String value, String fellBackTo) {
+  assert(() {
+    final String message = 'unknown $type "$value" -> fell back to $fellBackTo';
+    debugPrint('[parse] $message');
+    if (debugUnknownValues.length < kDebugUnknownValuesLimit &&
+        !debugUnknownValues.contains(message)) {
+      debugUnknownValues.add(message);
+    }
+    return true;
+  }());
 }
