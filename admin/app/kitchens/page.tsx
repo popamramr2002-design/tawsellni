@@ -174,7 +174,7 @@ export default function KitchensPage() {
     <>
       <PageHeader
         title="المطابخ البيتية"
-        subtitle="طلبات الستات اللي عايزة تفتح مطبخ، والمطابخ الشغالة. العنوان بيظهر لك انت بس."
+        subtitle="طلبات فتح المطابخ البيتية، وكل مطبخ اتقبل وشغال دلوقتي. العنوان الكامل بيظهر لك انت بس."
         actions={
           <Link href="/kitchens/menu" className={ghostCls}>
             أكل المطابخ ←
@@ -208,7 +208,7 @@ export default function KitchensPage() {
               return (
                 <EmptyState
                   title={tab === 'pending' ? 'مفيش طلبات جديدة' : 'مفيش طلبات هنا'}
-                  message="الطلبات بتوصل من صفحة التقديم اللي بتبعتها للستات على واتساب."
+                  message="الطلبات بتوصل من التطبيق لما الست تضغط «افتحي مطبخك»، وتستنى هنا لحد ما تراجعها."
                   icon="🍲"
                 />
               );
