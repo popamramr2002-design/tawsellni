@@ -410,11 +410,16 @@ class KitchenTotals {
 
   double get missingForMinimum => meetsMinimum ? 0 : minOrder - subtotal;
 
+  /// The three lines are the kitchen's own: `place_kitchen_order` charges
+  /// subtotal + delivery_fee + service_fee - discount, so a total computed here
+  /// without the service fee is 3 ج.م lighter than the order it becomes — which
+  /// is exactly the defect a cook saw at checkout: lines of 50 and 15 under a
+  /// total of 68.
   factory KitchenTotals.of(Kitchen kitchen, double subtotal, {double discount = 0}) =>
       KitchenTotals(
         subtotal: subtotal,
         deliveryFee: kitchen.deliveryFee,
-        serviceFee: 0,
+        serviceFee: kitchen.serviceFee,
         discount: discount.clamp(0, subtotal).toDouble(),
         minOrder: kitchen.minOrder,
       );

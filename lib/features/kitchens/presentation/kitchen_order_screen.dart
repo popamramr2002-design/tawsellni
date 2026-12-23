@@ -122,6 +122,12 @@ class KitchenOrderScreen extends ConsumerWidget {
                         value: kitchenMoney(order.deliveryFee),
                         valueKey: 'kitchen-order-delivery',
                       ),
+                      if (order.serviceFee > 0)
+                        GrocerySummaryRow(
+                          label: context.l10n.t('kitchenServiceFee'),
+                          value: kitchenMoney(order.serviceFee),
+                          valueKey: 'kitchen-order-service',
+                        ),
                       if (order.discount > 0)
                         GrocerySummaryRow(
                           label: context.l10n.t('kitchenDiscount'),

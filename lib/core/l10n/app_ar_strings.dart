@@ -644,7 +644,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenStartOver': 'البدء من الأول',
   'kitchenCheckout': 'إتمام الطلب',
   'kitchenSubtotal': 'إجمالي الأكل',
-  'kitchenServiceFee': 'خدمة التطبيق',
+  'kitchenServiceFee': 'رسوم الخدمة',
   'kitchenDiscount': 'خصم',
   'kitchenTotal': 'الإجمالي',
   'kitchenCouponLabel': 'كود الخصم',

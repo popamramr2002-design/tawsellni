@@ -216,12 +216,17 @@ class _Header extends StatelessWidget {
                 value: kitchen.area,
                 valueKey: 'kitchen-header-area',
               ),
-              AppSpacing.h8,
-              _Row(
-                label: context.l10n.t('kitchenMinOrder'),
-                value: kitchenMoney(kitchen.minOrder),
-                valueKey: 'kitchen-header-min',
-              ),
+              // A minimum of zero is not information: it printed «أقل طلب 0.00 ج.م»
+              // on every kitchen that has none, which reads as a rule that is not
+              // there. Same rule as the service fee: a zero line is hidden.
+              if (kitchen.minOrder > 0) ...<Widget>[
+                AppSpacing.h8,
+                _Row(
+                  label: context.l10n.t('kitchenMinOrder'),
+                  value: kitchenMoney(kitchen.minOrder),
+                  valueKey: 'kitchen-header-min',
+                ),
+              ],
               AppSpacing.h8,
               _Row(
                 label: context.l10n.t('kitchenDeliveryFee'),

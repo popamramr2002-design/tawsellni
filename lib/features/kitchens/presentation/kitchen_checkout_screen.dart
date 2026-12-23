@@ -173,6 +173,12 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                           value: kitchenMoney(totals.deliveryFee),
                           valueKey: 'kitchen-checkout-delivery',
                         ),
+                        if (totals.serviceFee > 0)
+                          GrocerySummaryRow(
+                            label: context.l10n.t('kitchenServiceFee'),
+                            value: kitchenMoney(totals.serviceFee),
+                            valueKey: 'kitchen-checkout-service',
+                          ),
                         if (totals.discount > 0)
                           GrocerySummaryRow(
                             label: context.l10n.t('kitchenDiscount'),
@@ -194,6 +200,13 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     AppSpacing.h12,
                     ErrorState(message: kitchenErrorText(context, checkout.error)),
                   ],
+                  if (cart.isEmpty) ...<Widget>[
+                    AppSpacing.h12,
+                    EmptyState(
+                      title: context.l10n.t('kitchenCartEmptyTitle'),
+                      message: context.l10n.t('kitchenCartEmptyBody'),
+                    ),
+                  ],
                   const SizedBox(height: 80),
                 ],
               ),
@@ -212,8 +225,15 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     : '${context.l10n.t('kitchenPlaceOrder')} · ${kitchenMoney(totals.total)}',
                 icon: Icons.check_circle_outline_rounded,
                 loading: checkout.submitting,
-                onPressed:
-                    checkout.ready && cart.isNotEmpty && !checkout.submitting ? _submit : null,
+                // A finished order clears the cart, and going back lands here
+                // with a total of 0.00. Nothing at 0.00 is sendable: the guard is
+                // the total, not only the cart, because the two can disagree.
+                onPressed: checkout.ready &&
+                        cart.isNotEmpty &&
+                        totals.total > 0 &&
+                        !checkout.submitting
+                    ? _submit
+                    : null,
               ),
             ),
           ],
