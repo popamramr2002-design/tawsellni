@@ -156,12 +156,15 @@ class KitchenCard extends StatelessWidget {
                       text: kitchen.area,
                       valueKey: 'kitchen-area-${kitchen.id}',
                     ),
-                    _Fact(
-                      icon: Icons.shopping_bag_outlined,
-                      text:
-                          '${context.l10n.t('kitchenMinOrder')} ${kitchenMoney(kitchen.minOrder)}',
-                      valueKey: 'kitchen-min-${kitchen.id}',
-                    ),
+                    // A minimum of zero is not a rule, so the card does not print
+                    // one. Same rule as the kitchen header.
+                    if (kitchen.minOrder > 0)
+                      _Fact(
+                        icon: Icons.shopping_bag_outlined,
+                        text:
+                            '${context.l10n.t('kitchenMinOrder')} ${kitchenMoney(kitchen.minOrder)}',
+                        valueKey: 'kitchen-min-${kitchen.id}',
+                      ),
                     _Fact(
                       icon: Icons.delivery_dining_rounded,
                       text:
