@@ -165,7 +165,7 @@ void main() {
     await pumpSheet(tester, user: _captain);
 
     expect(find.byKey(const ValueKey<String>('role-sheet-activation')), findsOneWidget);
-    expect(find.text(testL10n.t('drawerRoleActivation')), findsOneWidget);
+    expect(find.text(testL10n.t('myDocuments')), findsOneWidget);
   });
 
   testWidgets('every row is at least 44 tall', (WidgetTester tester) async {

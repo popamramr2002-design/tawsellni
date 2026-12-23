@@ -39,9 +39,9 @@ themselves moved into a sheet.
 4. **أضف دور** — the roles the account does not hold, each opening the flow that
    registers it: «كن كابتن» → `/onboarding`, «كن مندوب توصيل» → `/role`,
    «كن سائق مدرسة» → `/captain/profile`, «كن طبّاخ» → `/kitchens/apply`.
-5. **تفعيل الأدوار** — the documents screen. It was the drawer's last pinned
-   row; the sheet is where the roles live now. (The documents screen itself is
-   being made role-subject next; this row is the seam.)
+5. **مستنداتي** — the documents screen, which is now role-subject: it opens on
+   the role that was chosen. It was the drawer's last pinned row, then
+   «تفعيل الأدوار» in this sheet, and it is «مستنداتي» here.
 
 Held, application and invitation rows all come from `roleRows()`, so the two
 drawers and the sheet cannot disagree about a role.

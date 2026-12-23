@@ -259,7 +259,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const DiagnosticsScreen(),
       ),
       GoRoute(path: AppRoutes.role, builder: (_, __) => const RoleSelectionScreen()),
-      GoRoute(path: AppRoutes.roleActivation, builder: (_, __) => const RoleActivationScreen()),
+      // `?role=captain` opens the documents screen on that role, which is how
+      // the role sheet's «أضف دور» hands over: the screen arrives already
+      // asking about the role that was chosen instead of the active one.
+      GoRoute(
+        path: AppRoutes.roleActivation,
+        builder: (_, GoRouterState state) => RoleActivationScreen(
+          initialRole: _roleFromQuery(state.uri.queryParameters['role']),
+        ),
+      ),
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (_, __) => const OnboardingFlowScreen(),
@@ -464,4 +472,15 @@ class SplashRedirectToHome extends StatelessWidget {
     });
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
+}
+
+/// A `UserRole` from its `apiValue`, or null when the query is absent or names
+/// a role this build does not have. A bad link falls back to the active role
+/// rather than failing the screen.
+UserRole? _roleFromQuery(String? value) {
+  if (value == null || value.isEmpty) return null;
+  for (final UserRole role in UserRole.values) {
+    if (role.apiValue == value) return role;
+  }
+  return null;
 }

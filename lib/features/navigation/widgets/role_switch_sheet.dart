@@ -192,7 +192,16 @@ class _RoleSwitchSheetState extends ConsumerState<RoleSwitchSheet> {
                       id: 'role-sheet-add-${row.id}',
                       icon: row.icon,
                       label: l10n.t(row.labelKey),
-                      onTap: () => _open(row.location),
+                      // A role the account does not hold goes to the documents
+                      // screen with that role as its subject: «فعّل دور جديد»
+                      // shows only what the role still needs. An invitation
+                      // for a service the account's role already covers (the
+                      // school line, for a captain) keeps its own screen.
+                      onTap: () => _open(
+                        switcher.held.any((RoleSwitchEntry entry) => entry.role == row.role)
+                            ? row.location
+                            : '${AppRoutes.roleActivation}?role=${row.role.apiValue}',
+                      ),
                     ),
                 ],
                 const Padding(
@@ -205,7 +214,7 @@ class _RoleSwitchSheetState extends ConsumerState<RoleSwitchSheet> {
                 _Row(
                   id: 'role-sheet-activation',
                   icon: Icons.verified_user_rounded,
-                  label: l10n.t('drawerRoleActivation'),
+                  label: l10n.t('myDocuments'),
                   subtitle: l10n.t('roleDocumentsSubtitle'),
                   onTap: () => _open(AppRoutes.roleActivation),
                 ),

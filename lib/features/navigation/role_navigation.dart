@@ -346,6 +346,21 @@ String roleLanding(UserRole role) => switch (role) {
       UserRole.admin => AppRoutes.adminDashboard,
     };
 
+/// The flow that registers a role the account does not hold yet.
+///
+/// One place, because two screens hand over to it: the documents screen's
+/// «كمّل تسجيل الدور», and the sheet's «أضف دور» when a role has no document
+/// set of its own to show first.
+String roleRegistration(UserRole role) => switch (role) {
+      UserRole.rider => AppRoutes.riderRegistration,
+      UserRole.captain => AppRoutes.captainRegistration,
+      UserRole.artisan => AppRoutes.handyman,
+      UserRole.guardian => AppRoutes.school,
+      UserRole.deliveryAgent => AppRoutes.role,
+      UserRole.cook => AppRoutes.kitchensApply,
+      UserRole.admin => AppRoutes.roleActivation,
+    };
+
 /// The icon a role wears everywhere it is named: the sheet, the drawer row.
 IconData roleIcon(UserRole role) => switch (role) {
       UserRole.rider => Icons.person_rounded,
