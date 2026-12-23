@@ -52,10 +52,11 @@ describe('صفحة المناطق', () => {
     const user = userEvent.setup();
     const mock = useSupabaseMock(makeMock());
     renderPage(<LocationsPage />);
-    await screen.findByText('المناطق المترابطة');
-
-    await user.click(screen.getByRole('button', { name: 'إلغاء الربط' }));
-    await user.click(screen.getByRole('button', { name: 'تأكيد' }));
+    // The panel title renders before the rows do, so waiting for the title and
+    // then clicking raced the link list. Wait for the control itself.
+    const unlink = await screen.findByRole('button', { name: 'إلغاء الربط' });
+    await user.click(unlink);
+    await user.click(await screen.findByRole('button', { name: 'تأكيد' }));
 
     await waitFor(() => {
       const deletion = mock.calls.find((call) => call.table === 'linked_areas' && call.action === 'delete');
