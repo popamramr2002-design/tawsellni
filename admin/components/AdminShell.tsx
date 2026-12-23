@@ -7,6 +7,8 @@ import { getSupabase, isConfigured } from '@/lib/supabase';
 import { ALL_NAV_ITEMS, NAV, PINNED, isActive, pageTitle, type NavBadge } from '@/lib/nav';
 import { Icon } from '@/components/icons';
 import { loadAdminNotifications, readNotificationIds } from '@/lib/admin-notifications';
+import { setNumberSystem } from '@/lib/format';
+import { readSetting } from '@/lib/settings';
 
 type Gate = 'loading' | 'signed_out' | 'forbidden' | 'error' | 'two_factor' | 'ready' | 'unconfigured';
 
@@ -115,6 +117,24 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  // ---- digits ------------------------------------------------------------
+  // One setting decides whether the panel prints ١٢٣ or 123, and the app reads
+  // the same row. Latin unless he has chosen Arabic; a missing row is Latin,
+  // never an Arabic-Indic fallback. The state bump is what makes the numbers
+  // already on screen reprint once the setting arrives.
+  const [, setDigitsVersion] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void readSetting<unknown>('number_system', 'latin').then((value) => {
+      if (!alive) return;
+      setNumberSystem(value);
+      setDigitsVersion((n) => n + 1);
+    });
+    return () => {
+      alive = false;
     };
   }, []);
 

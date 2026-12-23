@@ -141,7 +141,7 @@ export function Donut({ slices, size = 168, ariaLabel }: { slices: Slice[]; size
           );
         })}
         <text x="80" y="76" textAnchor="middle" fontSize="13" fill="var(--text)" fontWeight="700">
-          {total.toLocaleString('ar-EG')}
+          {number(total)}
         </text>
         <text x="80" y="92" textAnchor="middle" fontSize="9" fill="var(--muted)">
           الإجمالي
@@ -157,7 +157,7 @@ export function Donut({ slices, size = 168, ariaLabel }: { slices: Slice[]; size
             />
             <span className="text-ink">{slice.label}</span>
             <span className="text-muted">
-              {slice.value.toLocaleString('ar-EG')} (
+              {number(slice.value)} (
               {total > 0 ? Math.round((slice.value / total) * 100) : 0}%)
             </span>
           </li>

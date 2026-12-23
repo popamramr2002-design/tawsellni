@@ -74,8 +74,7 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
   return <ErrorState message={message} onRetry={onRetry} />;
 }
 
-export const money = (value: number | null | undefined): string =>
-  `${Number(value ?? 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
+export { money } from '@/lib/format';
 
 /** One date formatter for the whole panel: lib/format.ts owns the shape. */
 export const date = (value: string | null | undefined): string => formatDateTime(value);
