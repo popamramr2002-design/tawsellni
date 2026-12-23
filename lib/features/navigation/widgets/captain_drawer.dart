@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
@@ -15,7 +16,6 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
 import '../../captain/presentation/widgets/active_vehicle_gate.dart';
 import '../role_navigation.dart';
-import 'role_switch_sheet.dart';
 import 'service_drawer.dart';
 import '../../../core/format/numbers.dart';
 
@@ -227,17 +227,11 @@ class CaptainDrawer extends ConsumerWidget {
     // in this list: this drawer *is* the captain's work, and it is already
     // above these rows, so listing it again would show the same role twice.
     final RoleFacts facts = RoleFacts.watch(ref, user: user);
-    // The role block is one row now: «تبديل الدور», naming the role in force.
-    // What used to be a row per role — the work of a role he holds, the
-    // invitation to one he does not — lives in the sheet that row opens.
-    final RoleSwitcher switcher = roleSwitcher(
+    final List<RoleRow> roles = roleRows(
       user: user,
       facts: facts,
-      current: UserRole.captain,
+      servedRole: UserRole.captain,
     );
-    final RoleSwitchEntry? inForce = switcher.held
-        .where((RoleSwitchEntry entry) => entry.current)
-        .firstOrNull;
     return Drawer(
       key: const ValueKey<String>('captain-drawer'),
       backgroundColor: AppColors.surface,
@@ -268,35 +262,31 @@ class CaptainDrawer extends ConsumerWidget {
                   const Divider(height: 10),
                   DrawerSectionLabel(l10n.t('captain_drawer_trips')),
                   ..._rows(context, l10n, trips),
-                  // «الرحلات المدرسية» is the captain's own work when he has
-                  // switched the school service on, so it belongs in his trips
-                  // group — not in the role block, which is one row now. It is
-                  // the captain's switch that decides it, not the app-wide
-                  // flag: a captain who drives a line keeps his row.
-                  if (facts.schoolServiceOn)
-                    DrawerNavItem(
-                      id: 'school_trips',
-                      keyPrefix: 'captain-drawer-item',
-                      icon: Icons.directions_bus_rounded,
-                      label: l10n.t('captain_drawer_school_trips'),
-                      active: currentScreen == 'school_trips',
-                      onTap: () => _go(context, AppRoutes.captainSchoolTrips, currentScreen),
-                    ),
                   const Divider(height: 10),
                   DrawerSectionLabel(l10n.t('captain_drawer_account')),
                   ..._rows(context, l10n, account),
                 ],
               ),
             ),
-            // The role row is pinned above the footer instead of scrolling
-            // with the list: the row that changes what this whole menu is
-            // should be whole the moment the drawer opens, not the row cut in
-            // half at rest.
+            // The role rows are pinned above the footer instead of scrolling
+            // with the list. They were the last children of the list, so at
+            // rest the bottom one was cut in half by the footer — the row a
+            // captain needs to leave this drawer was the row he could not see.
+            // Pinned, every role row is whole the moment the drawer opens.
             const Divider(height: 1),
-            RoleSwitchRow(
+            // The heading only when there is a role row to head: a signed-out
+            // menu has none, and a label over a single activation row is noise.
+            if (roles.isNotEmpty) DrawerSectionLabel(l10n.t('drawerRoles')),
+            ..._roleRows(context, ref, l10n, roles),
+            DrawerNavItem(
+              id: 'role-activation',
               keyPrefix: 'captain-drawer-item',
-              inForce: inForce,
-              onOpened: () => _switchRole(context, ref, inForce),
+              icon: Icons.verified_user_rounded,
+              label: l10n.t('drawerRoleActivation'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push(AppRoutes.roleActivation);
+              },
             ),
             const Divider(height: 1),
             const LanguageDrawerItem(),
@@ -308,23 +298,45 @@ class CaptainDrawer extends ConsumerWidget {
     );
   }
 
-  /// Opens the role sheet, then closes this drawer and follows what the sheet
-  /// chose: a role change lands on that role's screen, anything else is the
-  /// push every other row here does.
-  Future<void> _switchRole(
+  /// The role rows: work for a role he holds, an invitation for one he does not.
+  List<Widget> _roleRows(
     BuildContext context,
     WidgetRef ref,
-    RoleSwitchEntry? inForce,
-  ) async {
+    AppLocalizations l10n,
+    List<RoleRow> rows,
+  ) {
+    return <Widget>[
+      for (final RoleRow row in rows)
+        DrawerNavItem(
+          id: row.id,
+          keyPrefix: 'captain-drawer-item',
+          icon: row.icon,
+          label: l10n.t(row.labelKey),
+          active: currentScreen == row.id,
+          onTap: () => _openRole(context, ref, row),
+        ),
+    ];
+  }
+
+  /// Opens a role row. A row for a role he holds but is not acting in makes
+  /// that role active first: the destination is then his to open rather than a
+  /// screen the router has to turn him away from.
+  Future<void> _openRole(BuildContext context, WidgetRef ref, RoleRow row) async {
     final NavigatorState navigator = Navigator.of(context);
-    final RoleSheetOutcome? outcome = await showRoleSwitchSheet(
-      context,
-      current: inForce?.role ?? UserRole.captain,
-    );
-    if (outcome == null) return;
+    final UserRole? activates = row.activates;
+    if (activates == null) {
+      navigator.pop();
+      if (context.mounted) unawaited(GoRouter.of(context).push<void>(row.location));
+      return;
+    }
+    try {
+      await ref.read(authControllerProvider.notifier).switchActiveRole(activates);
+    } catch (error) {
+      if (context.mounted) showAppSnack(context, AppErrors.message(error), error: true);
+      return;
+    }
     navigator.pop();
-    if (!context.mounted) return;
-    applyRoleSheetOutcome(context, outcome);
+    if (context.mounted) unawaited(GoRouter.of(context).push<void>(row.location));
   }
 
   List<Widget> _rows(

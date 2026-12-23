@@ -1653,37 +1653,5 @@
   "becomeCook": "كن طبّاخ",
   "@becomeCook": {
     "description": "دعوة لفتح مطبخ. المؤنث في نصوص المطبخ عمدًا («افتحي مطبخك») لأن الجمهور المستهدف ستات بيطبخوا في البيت؛ دي دعوة محايدة تقدر تقرأها أي حد."
-  },
-  "drawerSwitchRole": "تبديل الدور",
-  "@drawerSwitchRole": {
-    "description": "The one role row in the drawer. Opens the sheet that lists the roles the account holds and the roles it does not."
-  },
-  "drawerCurrentRole": "الدور الحالي",
-  "@drawerCurrentRole": {
-    "description": "Heading over the role the app is acting as right now, in the role sheet."
-  },
-  "drawerYourRoles": "أدوارك",
-  "@drawerYourRoles": {
-    "description": "Heading over the other roles the account holds, in the role sheet."
-  },
-  "drawerYourRequests": "طلباتك",
-  "@drawerYourRequests": {
-    "description": "Heading over a role the user has applied for and does not hold yet (kitchen pending or rejected), in the role sheet."
-  },
-  "drawerAddRole": "أضف دور",
-  "@drawerAddRole": {
-    "description": "Heading over the roles the account does not hold, in the role sheet."
-  },
-  "drawerRoleSwitched": "بقيت {role}",
-  "@drawerRoleSwitched": {
-    "description": "Snack after a successful role switch. {role} is the role label."
-  },
-  "roleDocumentsSubtitle": "مستندات كل دور وحالتها",
-  "@roleDocumentsSubtitle": {
-    "description": "Subtitle of the documents row in the role sheet: every role's documents and where each one stands."
-  },
-  "accountServices": "خدمات الحساب",
-  "@accountServices": {
-    "description": "Heading over the account shortcuts on the profile page (wallet, addresses, payment methods, support). It used to say «الإعدادات», which named a screen that the drawer already opens; the entry now exists once, in the drawer."
   }
 }

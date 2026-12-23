@@ -900,12 +900,4 @@ const Map<String, String> kArabicStrings = <String, String>{
   'becomeDeliveryAgent': 'كن مندوب توصيل',
   'becomeSchoolDriver': 'كن سائق مدرسة',
   'becomeCook': 'كن طبّاخ',
-  'drawerSwitchRole': 'تبديل الدور',
-  'drawerCurrentRole': 'الدور الحالي',
-  'drawerYourRoles': 'أدوارك',
-  'drawerYourRequests': 'طلباتك',
-  'drawerAddRole': 'أضف دور',
-  'drawerRoleSwitched': 'بقيت {role}',
-  'roleDocumentsSubtitle': 'مستندات كل دور وحالتها',
-  'accountServices': 'خدمات الحساب',
 };

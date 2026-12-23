@@ -165,21 +165,18 @@ void main() {
     await tester.pump();
     await openDrawer(tester, 'home');
 
-    // The drawer carries one role row. He holds the rider role and neither of
-    // the others, so both are under «أضف دور» in the sheet and neither is a
-    // switch.
-    expect(find.byKey(const ValueKey<String>('drawer-item-switch-role')), findsOneWidget);
-    expect(find.text('تبديل الدور'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey<String>('drawer-item-switch-role')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('role-sheet-add-become-captain')), findsOneWidget);
+    // He holds the rider role and neither of the others, so both are
+    // invitations and neither is a work row.
+    expect(find.byKey(const ValueKey<String>('drawer-item-become-captain')), findsOneWidget);
     expect(find.text('كن كابتن'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey<String>('role-sheet-add-become-delivery-agent')),
+      find.byKey(const ValueKey<String>('drawer-item-become-delivery-agent')),
       findsOneWidget,
     );
     expect(find.text('كن مندوب توصيل'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('role-sheet-switch-captain')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('drawer-item-delivery-agent')), findsNothing);
+    // The rider role is not listed here: this drawer *is* the rider's work.
+    expect(find.byKey(const ValueKey<String>('drawer-item-switch-to-rider')), findsNothing);
   });
 
   testWidgets('a rider who also holds the captain role gets the captain work, not an invitation',
@@ -207,12 +204,8 @@ void main() {
     await tester.pump();
     await openDrawer(tester, 'home');
 
-    // His captain work is not in the customer drawer any more: the drawer is
-    // the rider's, and the captain is one tap away in the sheet.
-    expect(find.byKey(const ValueKey<String>('drawer-item-ride-requests')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey<String>('drawer-item-switch-role')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('role-sheet-switch-captain')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('role-sheet-add-become-captain')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('drawer-item-become-captain')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('drawer-item-ride-requests')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('drawer-item-ship-requests')), findsOneWidget);
   });
 }

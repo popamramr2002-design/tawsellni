@@ -105,10 +105,7 @@ class AccountScreen extends ConsumerWidget {
             ),
           ],
           AppSpacing.h16,
-          // «خدمات الحساب», not «الإعدادات»: the settings screen has one entry,
-          // the drawer row, and this group was never it — these are the account
-          // shortcuts that also live in the menu.
-          SectionHeader(title: context.l10n.t('accountServices')),
+          SectionHeader(title: context.l10n.t('settings')),
           AppCard(
             padding: EdgeInsets.zero,
             child: Column(
