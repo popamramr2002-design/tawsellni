@@ -26,11 +26,23 @@ IconData groceryIcon(String name) => switch (name) {
 /// Product image with a branded placeholder: the demo catalogue has no photos,
 /// and a broken URL must never leave an empty grey box.
 class GroceryImage extends StatelessWidget {
-  const GroceryImage({super.key, this.url, this.height = 90, this.icon});
+  const GroceryImage({
+    super.key,
+    this.url,
+    this.height = 90,
+    this.icon,
+    this.label,
+  });
 
   final String? url;
   final double height;
   final IconData? icon;
+
+  /// The product name, when this image stands for one. Without it every tile
+  /// in the catalogue drew the same basket on the same gradient, so twelve
+  /// different products read as twelve copies of one thing. The first letter is
+  /// the only fact the placeholder has, so it is the only thing it shows.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +60,13 @@ class GroceryImage extends StatelessWidget {
         ),
         borderRadius: AppRadius.mdAll,
       ),
-      child: Icon(icon ?? Icons.shopping_basket_rounded, size: height * 0.42, color: AppColors.primary),
+      child: label != null && label!.trim().isNotEmpty
+          ? Text(
+              String.fromCharCode(label!.trim().runes.first),
+              style: AppTextStyles.h1(AppColors.primary).copyWith(fontSize: height * 0.34),
+            )
+          : Icon(icon ?? Icons.shopping_basket_rounded,
+              size: height * 0.42, color: AppColors.primary),
     );
     final String? source = url;
     if (source == null || source.isEmpty) return placeholder;
@@ -88,7 +106,7 @@ class GroceryProductCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          GroceryImage(url: product.imageUrl, height: 88),
+          GroceryImage(url: product.imageUrl, height: 88, label: product.name),
           AppSpacing.h8,
           Text(
             product.name,

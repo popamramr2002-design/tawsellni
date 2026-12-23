@@ -222,14 +222,25 @@ class _CategoryChips extends ConsumerWidget {
             ),
           ),
         ),
+        // A button that said «إعادة تحميل الأقسام» and nothing else read as a
+        // command, not as the failure it was: nothing told the reader that the
+        // aisles had failed to load, so there was no reason to press it.
         error: (Object error, _) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('grocery-categories-retry'),
-              onPressed: () => ref.invalidate(groceryCategoriesProvider),
-              child: const Text('إعادة تحميل الأقسام'),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(Icons.error_outline_rounded, size: 18, color: AppColors.danger),
+                AppSpacing.w8,
+                const Text('تعذّر تحميل الأقسام'),
+                TextButton(
+                  key: const ValueKey<String>('grocery-categories-retry'),
+                  onPressed: () => ref.invalidate(groceryCategoriesProvider),
+                  child: const Text('إعادة المحاولة'),
+                ),
+              ],
             ),
           ),
         ),
