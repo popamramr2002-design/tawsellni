@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { dateTime, money } from '@/lib/format';
 import { useAsync } from '@/lib/use-async';
-import { parseLatLng } from '@/lib/geo';
+import { MapPick, type LatLng } from '@/components/map-pick';
 import {
   Badge,
   EmptyState,
@@ -64,6 +64,9 @@ export default function KitchensPage() {
   const [tab, setTab] = useState<'pending' | 'approved' | 'rejected' | 'kitchens'>('pending');
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [approveFor, setApproveFor] = useState<Application | null>(null);
+  const [pointFor, setPointFor] = useState<Kitchen | null>(null);
+  const [pointStreet, setPointStreet] = useState('');
+  const [pointPin, setPointPin] = useState<LatLng | null>(null);
   const [form, setForm] = useState({
     name: '',
     commission: '0',
@@ -182,41 +185,50 @@ export default function KitchensPage() {
   };
 
   /**
-   * Adds or corrects a kitchen's point after approval. Two prompts, because the
-   * operator is already looking at the address in Maps: the street if the row
-   * has none yet, then the link. The parsed pair is echoed back in the message
-   * so a wrong paste is caught here and not by a captain on the road.
+   * Adds or corrects a kitchen's pickup point after approval.
+   *
+   * It opens a map with a pin on it, not a box asking for a pasted link: a short
+   * Google Maps link carries no coordinates, so the paste was refused or skipped
+   * and the kitchen stayed without a point — and a kitchen without a point
+   * refuses every order dispatch sends it. The street and the pin are saved
+   * together because the captain needs both: one to drive to, one to knock on.
    */
-  const setPoint = async (kitchen: Kitchen) => {
-    const sb = getSupabase();
-    if (!sb) return;
+  const openPoint = (kitchen: Kitchen) => {
     const existing = pickups.find((p) => p.kitchen_id === kitchen.id);
-    const street =
-      existing?.street_address ?? (window.prompt('عنوان المطبخ (لك انت والسواق بس):') ?? '').trim();
-    if (!street) return;
-    const raw = window.prompt('الصق لينك جوجل ماب أو إحداثيات 31.3215,30.1234:') ?? '';
-    const point = parseLatLng(raw);
-    if (!point) {
-      setMessage({
-        tone: 'error',
-        text: 'مش قادرين نقرا اللينك. اللينك المختصر (maps.app.goo.gl) مفيهوش إحداثيات — افتحه وانسخ اللينك الطويل.',
-      });
+    setPointStreet(existing?.street_address ?? '');
+    setPointPin(
+      existing?.lat != null && existing?.lng != null
+        ? { lat: existing.lat, lng: existing.lng }
+        : null,
+    );
+    setPointFor(kitchen);
+  };
+
+  const savePoint = async () => {
+    const sb = getSupabase();
+    if (!sb || !pointFor) return;
+    const street = pointStreet.trim();
+    if (street.length < 5) {
+      setMessage({ tone: 'error', text: 'اكتب عنوان المطبخ الأول — الكابتن بيدور عليه.' });
       return;
     }
-    const { error } = await sb
-      .from('kitchen_pickup')
-      .upsert(
-        { kitchen_id: kitchen.id, street_address: street, lat: point.lat, lng: point.lng },
-        { onConflict: 'kitchen_id' },
-      );
+    if (!pointPin) {
+      setMessage({ tone: 'error', text: 'حط الدبوس على الخريطة — من غيره الطلبات هتترفض.' });
+      return;
+    }
+    const { error } = await sb.from('kitchen_pickup').upsert(
+      { kitchen_id: pointFor.id, street_address: street, lat: pointPin.lat, lng: pointPin.lng },
+      { onConflict: 'kitchen_id' },
+    );
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر حفظ النقطة: ${error.message}` });
       return;
     }
     setMessage({
       tone: 'ok',
-      text: `تم حفظ نقطة ${kitchen.name}: ${point.lat.toFixed(5)} , ${point.lng.toFixed(5)}`,
+      text: `تم حفظ نقطة ${pointFor.name}: ${pointPin.lat.toFixed(5)} , ${pointPin.lng.toFixed(5)}`,
     });
+    setPointFor(null);
     feed.reload();
   };
 
@@ -457,7 +469,7 @@ export default function KitchensPage() {
                             <button
                               type="button"
                               className={quietCls}
-                              onClick={() => void setPoint(kitchen)}
+                              onClick={() => openPoint(kitchen)}
                             >
                               {ready ? 'تعديل' : 'إضافة'}
                             </button>
@@ -592,6 +604,45 @@ export default function KitchensPage() {
             </p>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={pointFor != null}
+        title={`نقطة ${pointFor?.name ?? 'المطبخ'} على الخريطة`}
+        onClose={() => setPointFor(null)}
+        footer={
+          <>
+            <button type="button" className={ghostCls} onClick={() => setPointFor(null)}>
+              إلغاء
+            </button>
+            <button type="button" className={btnCls} onClick={() => void savePoint()}>
+              احفظ النقطة
+            </button>
+          </>
+        }
+      >
+        <Field
+          label="عنوان المطبخ (لك انت والسواق بس)"
+          hint="العميل بيشوف المنطقة بس. العنوان ده اللي الكابتن بيدور عليه."
+        >
+          <input
+            value={pointStreet}
+            onChange={(event) => setPointStreet(event.target.value)}
+            placeholder="مثال: ١٢ شارع البلف، فيصل"
+          />
+        </Field>
+
+        <Field
+          label="مكان الباب على الخريطة"
+          hint="قرّب على المكان (＋ و −) وبعدين دوس على الخريطة عند باب المطبخ."
+        >
+          <MapPick value={pointPin} onChange={setPointPin} />
+        </Field>
+
+        <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>
+          من غير نقطة، الطلبات بتترفض والكابتن مش هيعرف يوصل — ده اللي كان بيحصل مع
+          «مطبخ الوعد».
+        </p>
       </Modal>
     </>
   );
