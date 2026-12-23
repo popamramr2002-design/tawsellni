@@ -12,6 +12,13 @@ import 'package:tawsellni/core/theme/app_theme.dart';
 ///
 /// Two things decide whether a golden is evidence or noise:
 ///
+///   0. **What a golden is evidence for.** Layout, spacing, colour, text and
+///      digits. It is *not* evidence that an icon looks right unless the icon
+///      font is loaded below — it is, since `MaterialIcons-Regular.otf` is
+///      bundled in `test/golden/fonts/` — and it has never been evidence for
+///      behaviour, motion or anything the platform draws (system dialogs,
+///      keyboards, maps).
+///
 ///   1. **The real typeface.** `flutter test` renders with Ahem — every glyph a
 ///      filled box, every Arabic string far wider than it really is — unless the
 ///      app's own font is loaded first. Loading `assets/fonts/Tajawal-*.ttf`
@@ -34,6 +41,11 @@ Future<void> loadGoldenFonts() async {
       'assets/fonts/Tajawal-Bold.ttf',
       'assets/fonts/Tajawal-ExtraBold.ttf',
     ],
+    // Icons, from the copy of the SDK's own Material font kept in the repo so
+    // the same file is used on a laptop and on a runner. Without it every
+    // `Icon(...)` in a golden is an empty box, which is how a screen full of
+    // tofu went unnoticed in the baselines for months.
+    'MaterialIcons': <String>['test/golden/fonts/MaterialIcons-Regular.otf'],
   };
   for (final MapEntry<String, List<String>> family in families.entries) {
     final FontLoader loader = FontLoader(family.key);
