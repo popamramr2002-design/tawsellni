@@ -65,6 +65,38 @@ as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
 $$;
 
+-- ── the platform's own tables the migrations point at ──────────────────────
+-- `0001_schema.sql` hangs the app's `users` row off `auth.users`, and
+-- `0005_storage.sql` writes bucket rows. On Supabase those tables are the
+-- platform's; here they have to exist with the columns the migrations name, or
+-- the first file fails and every file after it fails on the wreckage. They are
+-- deliberately skeletal: this is a target for a foreign key, not an auth system.
+create table if not exists auth.users (
+  id uuid primary key default gen_random_uuid(),
+  email text,
+  phone text,
+  raw_user_meta_data jsonb default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[],
+  created_at timestamptz not null default now()
+);
+
+create table if not exists storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name text,
+  owner uuid,
+  metadata jsonb,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists supabase_migrations.schema_migrations (
   version text primary key,
   statements text[],
