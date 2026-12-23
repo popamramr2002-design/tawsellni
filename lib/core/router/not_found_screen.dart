@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_controller.dart';
+import '../theme/design_rules.dart';
 import '../observability/app_logger.dart';
 import '../theme/app_colors.dart';
 import '../widgets/state_views.dart';
@@ -35,12 +36,18 @@ class NotFoundScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            child: EmptyState(
-              icon: Icons.link_off_rounded,
-              title: l10n.t('notFoundTitle'),
-              message: l10n.t('notFoundBody'),
-              actionLabel: l10n.t('notFoundHome'),
-              onAction: () => context.go(AppRoutes.home),
+            // Prose, so it holds the reading measure rather than the whole
+            // content width: at 1600 the sentence wrapped into two long lines
+            // with a short tail.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: DesignRules.maxMeasure),
+              child: EmptyState(
+                icon: Icons.link_off_rounded,
+                title: l10n.t('notFoundTitle'),
+                message: l10n.t('notFoundBody'),
+                actionLabel: l10n.t('notFoundHome'),
+                onAction: () => context.go(AppRoutes.home),
+              ),
             ),
           ),
         ),

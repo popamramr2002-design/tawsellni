@@ -43,6 +43,15 @@ class DesignRules {
   /// their own Scaffold.
   static const double maxContentWidth = 520;
 
+  /// The widest a line of prose may get.
+  ///
+  /// The content frame caps the whole layout, but a paragraph inside it still
+  /// runs the full width of that cap, and at desktop width a sentence wraps into
+  /// two long lines with a short tail - which reads worse than either one line or
+  /// two even ones. Prose is capped here and centred; cards, lists and controls
+  /// are not, because they are scanned rather than read.
+  static const double maxMeasure = 420;
+
   /// The gutter at the reference phone width (390).
   static double get pageGutter => AppSpacing.s16;
 
