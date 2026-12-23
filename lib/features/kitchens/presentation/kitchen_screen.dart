@@ -136,7 +136,7 @@ class KitchenScreen extends ConsumerWidget {
       loading: () => <Widget>[const LoadingSkeleton(itemCount: 4, height: 76)],
       error: (Object error, _) => <Widget>[
         ErrorState(
-          message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+          message: kitchenErrorText(context, kitchenReadErrorCode(error, oneKitchen: true)),
           onRetry: () => ref.invalidate(kitchenDishesProvider(kitchenId)),
         ),
       ],

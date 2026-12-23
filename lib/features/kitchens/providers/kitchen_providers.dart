@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/config/environment.dart';
 import '../../../core/config/feature_flags.dart';
+import '../../../core/network/bounded_read.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
@@ -33,15 +34,25 @@ final Provider<KitchenRepository> kitchenRepositoryProvider = Provider<KitchenRe
 });
 
 /// The kitchens a customer can order from, optionally narrowed to one area.
+///
+/// Every customer read below is bounded: a request that never answers throws
+/// [ReadTimedOut] after [kScreenReadTimeout] instead of leaving the screen in a
+/// loading state that paints nothing and says nothing.
 final FutureProviderFamily<List<Kitchen>, String?> kitchensProvider =
     FutureProvider.family<List<Kitchen>, String?>(
-  (ref, String? area) => ref.watch(kitchenRepositoryProvider).kitchens(area: area),
+  (ref, String? area) => boundedRead(
+    ref.watch(kitchenRepositoryProvider).kitchens(area: area),
+    operation: 'kitchen_cards',
+  ),
 );
 
 /// One kitchen, for its own page and for the cart header.
 final FutureProviderFamily<Kitchen?, String> kitchenProvider =
     FutureProvider.family<Kitchen?, String>(
-  (ref, String id) => ref.watch(kitchenRepositoryProvider).kitchenById(id),
+  (ref, String id) => boundedRead(
+    ref.watch(kitchenRepositoryProvider).kitchenById(id),
+    operation: 'kitchen_card',
+  ),
 );
 
 /// The first few dishes of every kitchen on the storefront.
@@ -69,7 +80,10 @@ final FutureProvider<Map<String, List<KitchenDish>>> kitchenPreviewsProvider =
 /// The kitchen's menu.
 final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
     FutureProvider.family<List<KitchenDish>, String>(
-  (ref, String kitchenId) => ref.watch(kitchenRepositoryProvider).dishes(kitchenId),
+  (ref, String kitchenId) => boundedRead(
+    ref.watch(kitchenRepositoryProvider).dishes(kitchenId),
+    operation: 'kitchen_menu',
+  ),
 );
 
 /// One live order: the realtime stream when `realtime_enabled` is on, the

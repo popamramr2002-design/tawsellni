@@ -6,6 +6,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -56,7 +57,7 @@ class KitchensHomeScreen extends ConsumerWidget {
                   ErrorState(
                     message: kitchenErrorText(
                       context,
-                      error is KitchenException ? error.code : 'generic',
+                      kitchenReadErrorCode(error),
                     ),
                     onRetry: () => ref.invalidate(kitchensProvider(null)),
                   ),
@@ -90,13 +91,31 @@ class KitchensHomeScreen extends ConsumerWidget {
                     ],
                     AppSpacing.h8,
                     // The way in for the other side of the marketplace: a cook
-                    // who opens the app as a customer must still find this.
-                    Center(
-                      child: TextButton.icon(
-                        key: const ValueKey<String>('kitchens-open-kitchen'),
-                        onPressed: () => context.pushCookApply(),
-                        icon: const Icon(Icons.soup_kitchen_rounded, size: 18),
-                        label: Text(context.l10n.t('kitchenOpenKitchen')),
+                    // who opens the app as a customer must still find this. It
+                    // is an invitation, not a grey button: the card says what
+                    // she gets and the button is the door.
+                    AppCard(
+                      key: const ValueKey<String>('kitchens-invite'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            context.l10n.t('kitchenInviteTitle'),
+                            style: AppTextStyles.h3(AppColors.textPrimary),
+                          ),
+                          AppSpacing.h4,
+                          Text(
+                            context.l10n.t('kitchenInviteBody'),
+                            style: AppTextStyles.body13(AppColors.textSecondary),
+                          ),
+                          AppSpacing.h12,
+                          FilledButton.icon(
+                            key: const ValueKey<String>('kitchens-open-kitchen'),
+                            onPressed: () => context.pushCookApply(),
+                            icon: const Icon(Icons.soup_kitchen_rounded, size: 18),
+                            label: Text(context.l10n.t('kitchenOpenKitchen')),
+                          ),
+                        ],
                       ),
                     ),
                     AppSpacing.h24,

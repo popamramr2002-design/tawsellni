@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/config/app_config.dart';
 import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/network/bounded_read.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/format/numbers.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../data/kitchen_repository.dart';
 import '../../domain/entities/kitchen_models.dart';
 import '../../../../core/format/numbers.dart';
 
@@ -32,6 +34,17 @@ String kitchenErrorText(BuildContext context, String? code) {
   final String key = 'kitchenError_${code ?? 'generic'}';
   final String text = context.l10n.t(key);
   return text == key ? context.l10n.t('kitchenError_generic') : text;
+}
+
+/// The code a kitchen screen shows for a failed read.
+///
+/// A read that never answered gets its own words, because it is a different
+/// thing from an empty list and a different thing from a backend error: the
+/// customer waited, and nothing came. [oneKitchen] picks the singular copy for
+/// the kitchen's own page.
+String kitchenReadErrorCode(Object error, {bool oneKitchen = false}) {
+  if (error is ReadTimedOut) return oneKitchen ? 'timeout_kitchen' : 'timeout';
+  return error is KitchenException ? error.code : 'generic';
 }
 
 /// A kitchen photo with a branded placeholder: the live catalogue may not have
