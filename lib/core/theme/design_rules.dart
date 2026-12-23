@@ -55,8 +55,9 @@ class DesignRules {
 
   // ---- shape, by surface ----
 
-  /// Cards and anything that behaves like one: the default corner.
-  static BorderRadius get cardRadius => AppRadius.mdAll;
+  /// Cards and anything that behaves like one. This is the corner [AppCard]
+  /// already draws - the system describes the app, it does not restyle it.
+  static BorderRadius get cardRadius => AppRadius.lgAll;
 
   /// Fields, chips-in-a-box, small controls.
   static BorderRadius get controlRadius => AppRadius.mdAll;

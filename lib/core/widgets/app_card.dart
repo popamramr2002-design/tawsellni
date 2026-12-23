@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
+import '../theme/design_rules.dart';
 
 /// The single surface used for every card in the app.
 ///
@@ -15,7 +16,7 @@ class AppCard extends StatelessWidget {
     this.color,
     this.borderColor,
     this.radius = AppRadius.lgAll,
-    this.shadow = AppShadow.sm,
+    this.shadow,
     this.semanticLabel,
     this.margin,
   });
@@ -26,7 +27,10 @@ class AppCard extends StatelessWidget {
   final Color? color;
   final Color? borderColor;
   final BorderRadius radius;
-  final List<BoxShadow> shadow;
+  /// Null means the system's resting-card shadow. It cannot default to
+  /// [AppShadow.sm] any more: that is palette-derived now, and a const
+  /// constructor cannot hold it.
+  final List<BoxShadow>? shadow;
   final String? semanticLabel;
   final EdgeInsetsGeometry? margin;
 
@@ -42,7 +46,7 @@ class AppCard extends StatelessWidget {
         color: surface,
         borderRadius: radius,
         border: Border.all(color: stroke),
-        boxShadow: shadow,
+        boxShadow: shadow ?? DesignRules.cardShadow,
       ),
       child: Material(
         color: Colors.transparent,
