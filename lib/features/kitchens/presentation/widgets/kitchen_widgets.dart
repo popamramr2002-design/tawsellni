@@ -258,6 +258,14 @@ class KitchenImage extends StatelessWidget {
   }
 }
 
+/// The shape of a dish photo on the customer's card.
+///
+/// Taken from the strip inside the kitchen card: each dish tile draws its photo
+/// at 104 × 76, so the ratio the customer sees is 104 / 76. The editor previews
+/// the same box so a cook sees the crop that will be published instead of
+/// finding out after it is live.
+const double kDishCardPhotoAspect = 104 / 76;
+
 /// One kitchen in the list: photo, name, area, the two facts that decide an
 /// order (minimum and delivery fee) and whether it is open.
 class KitchenCard extends StatelessWidget {

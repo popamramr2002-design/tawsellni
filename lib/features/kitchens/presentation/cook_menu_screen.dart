@@ -557,15 +557,21 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   /// press the same thing.
   Widget _photo(BuildContext context) {
     final bool hasPhoto = _photoUrl?.trim().isNotEmpty ?? false;
-    return KitchenPhotoTile(
-      tileKey: const ValueKey<String>('cook-dish-photo'),
-      url: _photoUrl,
-      height: 132,
-      width: double.infinity,
-      radius: 16,
-      label: context.l10n.t(hasPhoto ? 'cookDishPhotoChange' : 'cookDishPhotoAdd'),
-      busy: _uploading,
-      onTap: _pickPhoto,
+    // The box is the customer's box: the same ratio as the dish photo on the
+    // kitchen card (104 × 76), filled with `cover`. A fixed 132 against the full
+    // width made a 2.5:1 slot, so `cover` cut the top and bottom off every
+    // picture she chose and the preview promised a crop nobody would see.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) => KitchenPhotoTile(
+        tileKey: const ValueKey<String>('cook-dish-photo'),
+        url: _photoUrl,
+        height: constraints.maxWidth / kDishCardPhotoAspect,
+        width: double.infinity,
+        radius: 12,
+        label: context.l10n.t(hasPhoto ? 'cookDishPhotoChange' : 'cookDishPhotoAdd'),
+        busy: _uploading,
+        onTap: _pickPhoto,
+      ),
     );
   }
 
