@@ -304,6 +304,10 @@ class _BodyState extends ConsumerState<_Body> {
           ],
         ),
         AppSpacing.h16,
+        // The heading first, then the rule it explains. A helper line above its
+        // own heading reads as if it belonged to the photo row above it.
+        Text(context.l10n.t('cookAddressLabel'), style: AppTextStyles.h4(AppColors.textPrimary)),
+        AppSpacing.h4,
         Text(
           // The rule, in her words: her door and her pin are the captain's, and
           // never on a page a customer reads.
