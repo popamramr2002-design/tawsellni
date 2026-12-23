@@ -106,7 +106,7 @@ describe('إعدادات متقدمة', () => {
       const rows = upsert?.payload as { key: string; value: boolean }[];
       expect(rows.find((row) => row.key === 'ride_booking_enabled')?.value).toBe(true);
       expect(rows.find((row) => row.key === 'realtime_enabled')?.value).toBe(true);
-      expect(rows).toHaveLength(22);
+      expect(rows).toHaveLength(24);
     });
   });
 
