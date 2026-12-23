@@ -168,7 +168,7 @@ class HomeScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         l10n.t('cookPanelEntry'),
-                        style: theme.textTheme.titleSmall,
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
                     const Icon(Icons.chevron_left_rounded),
