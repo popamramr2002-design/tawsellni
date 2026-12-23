@@ -271,7 +271,12 @@ class _RiderRegistrationScreenState
                     ),
                     AppSpacing.h16,
                     Center(
-                      child: Stack(
+                      // The photo is the button: the whole circle opens the
+                      // picker, not only the small camera badge on its corner.
+                      child: InkWell(
+                        onTap: _busy ? null : _pickAvatar,
+                        customBorder: const CircleBorder(),
+                        child: Stack(
                         children: <Widget>[
                           CircleAvatar(
                             radius: 46,
@@ -297,8 +302,7 @@ class _RiderRegistrationScreenState
                           Positioned(
                             bottom: 0,
                             right: 0,
-                            child: InkWell(
-                              onTap: _busy ? null : _pickAvatar,
+                            child: IgnorePointer(
                               child: Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
@@ -314,6 +318,7 @@ class _RiderRegistrationScreenState
                             ),
                           ),
                         ],
+                        ),
                       ),
                     ),
                     AppSpacing.h4,
