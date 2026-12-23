@@ -42,6 +42,9 @@ admin/.env
 # Node / Next
 node_modules/
 admin/node_modules/
+# A symlink at that path is not a directory, so the trailing-slash pattern above
+# does not ignore it - which is how a link to /tmp/adm2/node_modules got committed.
+admin/node_modules
 admin/.next/
 admin/out/
 admin/next-env.d.ts
