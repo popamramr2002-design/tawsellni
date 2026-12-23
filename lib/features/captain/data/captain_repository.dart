@@ -228,12 +228,23 @@ class CaptainRepository {
     if (vehicleType == null || vehicleType.isEmpty) return _demo;
 
     final String text = '${request.serviceName} ${request.variant ?? ''}';
-    final bool twoWheelRequest = text.contains('موتوسيكل') ||
+    final bool twoWheelOnly = text.contains('موتوسيكل') ||
         text.contains('سكوتر') ||
         text.contains('دراجة');
+    final bool carOnly = text.contains('ملاكي') ||
+        text.contains('بيك اب') ||
+        text.contains('فان') ||
+        text.contains('سيارة');
     final bool twoWheel =
         vehicleType == 'scooter' || vehicleType == 'tricycle' || vehicleType == 'fine';
-    return twoWheel ? twoWheelRequest : !twoWheelRequest;
+
+    // A request that names no vehicle is for everyone. Before this, anything
+    // without a two-wheel word was treated as car-only, so a scooter captain was
+    // never shown a kitchen delivery — the order dispatched correctly and the
+    // board looked empty. Only a request that names a vehicle is restricted, and
+    // a restriction now has to be written down to exist.
+    if (!twoWheelOnly && !carOnly) return true;
+    return twoWheel ? twoWheelOnly : carOnly;
   }
 
   Future<void> setSchoolServiceEnabled(bool enabled) async {
