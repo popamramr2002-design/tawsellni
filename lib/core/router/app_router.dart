@@ -140,6 +140,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           if (location.startsWith('/captain') || location.startsWith('/admin')) {
             return AppRoutes.login;
           }
+          // A guest who opens the app cold lands on the splash, and this branch
+          // used to answer "nothing to do" for it. The splash is not a public
+          // location and it is not the login wall, so no other rule moved the
+          // guest off it: the app sat on the brand screen with a spinner and
+          // never opened. Every other route a guest may see is left alone.
+          if (onSplash) return FeatureFlags.landingLocation(captain: false);
           return null;
         }
         return isPublic ? null : AppRoutes.login;
