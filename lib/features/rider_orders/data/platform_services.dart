@@ -106,6 +106,13 @@ class PlatformServicesCatalog {
   static List<PlatformService> _services = defaults;
   static bool _remoteLoaded = false;
 
+  /// Test seam: the rail reads the admin's `services` table, and a widget test
+  /// has no admin. Passing null restores [defaults].
+  @visibleForTesting
+  static void setActiveForTest(List<PlatformService>? services) {
+    _services = services ?? defaults;
+  }
+
   static List<PlatformService> get active => List<PlatformService>.unmodifiable(_services);
   static bool get isRemoteLoaded => _remoteLoaded;
 

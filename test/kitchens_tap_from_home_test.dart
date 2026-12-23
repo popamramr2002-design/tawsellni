@@ -12,6 +12,7 @@ import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
 import 'package:tawsellni/features/kitchens/presentation/kitchens_home_screen.dart';
 import 'package:tawsellni/features/kitchens/presentation/widgets/kitchen_widgets.dart';
 import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
+import 'package:tawsellni/features/rider_orders/data/platform_services.dart';
 import 'package:tawsellni/features/support/domain/entities/support_models.dart';
 import 'package:tawsellni/features/support/presentation/notifications_screen.dart';
 
@@ -27,7 +28,24 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    // The rail is built from the admin's `services` table, and a test has no
+    // admin: seed the two the launch ships with plus أكل بيتي, which is the one
+    // this test taps. Restored after the test so no other test sees them.
+    PlatformServicesCatalog.setActiveForTest(<PlatformService>[
+      PlatformService(
+        code: 'kitchens',
+        name: 'أكل بيتي',
+        sortOrder: 1,
+      ),
+      PlatformService(
+        code: 'ride',
+        name: 'توصيل الركاب',
+        sortOrder: 2,
+      ),
+    ]);
   });
+
+  tearDown(() => PlatformServicesCatalog.setActiveForTest(null));
 
   testWidgets('tapping أكل بيتي from home draws the kitchen card at 390 wide',
       (WidgetTester tester) async {
