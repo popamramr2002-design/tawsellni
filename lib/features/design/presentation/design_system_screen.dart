@@ -15,6 +15,38 @@ import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/rating_stars.dart';
 import '../../../core/widgets/sign_in_required.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../kitchens/domain/entities/kitchen_models.dart';
+import '../../kitchens/presentation/widgets/kitchen_widgets.dart';
+
+/// Specimen values for the gallery. Deliberately plain: this page shows what a
+/// component looks like, and a real kitchen's name here would be a fake row on a
+/// page someone might mistake for data.
+const Kitchen _specimenKitchen = Kitchen(
+  id: 'specimen',
+  name: 'اسم المطبخ',
+  area: 'الحي',
+  description: 'سطر تعريفي قصير يوضح المطبخ.',
+  minOrder: 100,
+  deliveryFee: 15,
+  prepMinutes: 30,
+);
+
+const List<KitchenDish> _specimenDishes = <KitchenDish>[
+  KitchenDish(
+    id: 'specimen-1',
+    kitchenId: 'specimen',
+    name: 'اسم الطبق',
+    description: 'وصف قصير للطبق',
+    price: 120,
+  ),
+  KitchenDish(
+    id: 'specimen-2',
+    kitchenId: 'specimen',
+    name: 'طبق غير متاح',
+    price: 85,
+    available: false,
+  ),
+];
 
 /// Every component the app has, in every state it can be in, on one page.
 ///
@@ -358,6 +390,35 @@ class _DesignSystemScreenState extends ConsumerState<DesignSystemScreen> {
               const LoadingSkeleton(itemCount: 2, height: 56),
               AppSpacing.h16,
               SignInRequired(title: 'لازم تسجّل دخولك'),
+            ],
+          ),
+          _Section(
+            title: 'بطاقات المطبخ',
+            note: 'المكوّنات الحقيقية من kitchen_widgets.dart بلا provider ولا راوتر. '
+                'القيم هنا عيّنات للعرض فقط، وليست بيانات مطبخ حقيقية',
+            children: <Widget>[
+              KitchenCard(
+                kitchen: _specimenKitchen,
+                onTap: () {},
+                dishes: _specimenDishes,
+              ),
+              AppSpacing.h16,
+              for (final KitchenDish dish in _specimenDishes) ...<Widget>[
+                DishTile(
+                  dish: dish,
+                  qty: 0,
+                  onAdd: () {},
+                ),
+                AppSpacing.h8,
+                DishTile(
+                  dish: dish,
+                  qty: 2,
+                  onAdd: () {},
+                  onIncrement: () {},
+                  onDecrement: () {},
+                ),
+                AppSpacing.h16,
+              ],
             ],
           ),
           _Section(
