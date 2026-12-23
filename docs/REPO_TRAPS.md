@@ -36,3 +36,20 @@ git fetch --depth 3 origin main
 
 Or clone without `--depth` at all. A shallow clone is fine for reading and for
 applying a patch; it is not fine for history operations.
+
+## 3. A regenerated baseline lands with no CI run behind it
+
+`regen-goldens` pushes with `GITHUB_TOKEN`, and a push made with `GITHUB_TOKEN`
+does not trigger workflows — the workflow says so in its own header, and it is
+deliberate. The consequence is easy to miss: **a regenerated baseline arrives on
+`main` with no CI run evaluating the tree that contains it.** The push that
+needed the baseline was already evaluated without it, failed on it, and its
+Deploy run shows `skipped`. Nothing is running, nothing is green, and the
+baseline that fixes everything is sitting there unexamined.
+
+So a tree only counts as green when CI has run on that exact tree. After a
+regeneration, follow it with a commit that changes anything at all — this file
+counts — and let CI evaluate the tree that includes the new baselines.
+
+The general shape, which is the same shape as the other two traps: **the thing
+that looks like progress is invisible to the machinery that would check it.**
