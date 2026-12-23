@@ -12,21 +12,17 @@ name: Deploy Web to GitHub Pages
 # Both are built in the same job and uploaded as one Pages artifact, so a push
 # can never publish one half and delete the other. Each app sits in its own
 # sub-path, and the site root only redirects.
+# Publishing is triggered by CI finishing, not by the push itself.
+#
+# With a push trigger this job raced the next push: CI is `cancel-in-progress`
+# per ref, so the commit the deploy was waiting on showed "completed cancelled"
+# and the gate refused to publish. The deploy now publishes the exact commit
+# that CI just passed, which is what the gate was always trying to say.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'admin/**'
-      - 'lib/**'
-      - 'assets/**'
-      - 'shared/**'
-      - 'web/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - 'l10n.yaml'
-      - 'analysis_options.yaml'
-      - 'scripts/build_web_pages.sh'
-      - '.github/workflows/deploy-admin-web.yml'
   workflow_dispatch:
 
 permissions:
@@ -42,6 +38,12 @@ concurrency:
 jobs:
   gate:
     name: wait for CI
+    # A CI run that failed, or one on another branch, publishes nothing. A
+    # manual dispatch is allowed through to the gate below as before.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -50,7 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           echo "waiting for CI on $SHA"
@@ -73,6 +75,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # The commit CI passed, not whatever main points at by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
