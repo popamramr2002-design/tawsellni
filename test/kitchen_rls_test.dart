@@ -227,9 +227,14 @@ void main() {
     });
 
     test('membership is the check, not the role', () {
-      expect(photos, contains('from public.kitchen_members m'));
+      // The membership query and the definer body live in 20270110, which is the
+      // file that creates the table and the function; 20270111 only calls it.
+      // Asserting them against the photos file failed for a reason that had
+      // nothing to do with the rule.
+      expect(scoping, contains('from public.kitchen_members m'));
+      expect(scoping, contains('m.user_id = auth.uid()'));
+      expect(scoping, contains('security definer'));
       expect(photos, contains('m.user_id = auth.uid()'));
-      expect(photos, contains('security definer'));
     });
 
     test('it does not open the applications folder or the whole bucket', () {
