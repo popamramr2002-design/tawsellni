@@ -105,8 +105,10 @@ class GenderVerificationRepository {
             fileOptions: sb.FileOptions(contentType: mime, upsert: true),
           );
       return path;
-    } catch (error) {
-      throw AppException.backend(error);
+    } catch (error, stack) {
+      // Keep the cause: the sentence names what failed instead of a
+      // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
+      throw AppException.from(error, stack: stack);
     }
   }
 
@@ -130,8 +132,10 @@ class GenderVerificationRepository {
         'p_id_back': idBackPath,
         'p_selfie': selfiePath,
       });
-    } catch (error) {
-      throw AppException.backend(error);
+    } catch (error, stack) {
+      // Keep the cause: the sentence names what failed instead of a
+      // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
+      throw AppException.from(error, stack: stack);
     }
   }
 }

@@ -283,8 +283,10 @@ class CaptainRepository {
           // receive requests until a position is stamped.
         }
       }
-    } catch (error) {
-      throw AppException.backend(error);
+    } catch (error, stack) {
+      // Keep the cause: the sentence names what failed instead of a
+      // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
+      throw AppException.from(error, stack: stack);
     }
   }
 
@@ -383,8 +385,10 @@ class CaptainRepository {
         params: <String, dynamic>{'p_request_id': requestId},
       );
       return Trip.fromMap(Json.map(result));
-    } catch (error) {
-      throw AppException.backend(error);
+    } catch (error, stack) {
+      // Keep the cause: the sentence names what failed instead of a
+      // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
+      throw AppException.from(error, stack: stack);
     }
   }
 
@@ -477,8 +481,10 @@ class CaptainRepository {
           .order('accepted_at', ascending: false)
           .limit(limit);
       return rows.map((dynamic row) => Trip.fromMap(Json.map(row))).toList();
-    } catch (error) {
-      throw AppException.backend(error);
+    } catch (error, stack) {
+      // Keep the cause: the sentence names what failed instead of a
+      // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
+      throw AppException.from(error, stack: stack);
     }
   }
 

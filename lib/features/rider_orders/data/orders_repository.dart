@@ -149,9 +149,11 @@ class OrdersRepository {
       final double price = result is num ? result.toDouble() : double.tryParse('$result') ?? 0;
       if (price > 0) return price;
       throw AppException.backend('empty_quote');
-    } catch (error) {
+    } catch (error, stack) {
       if (error is AppException) rethrow;
-      throw AppException.backend(error);
+      // Keep the cause: the sentence names what failed instead of a
+      // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
+      throw AppException.from(error, stack: stack);
     }
   }
 
@@ -274,8 +276,10 @@ class OrdersRepository {
       );
       final Map<String, dynamic> tripRow = Json.map(result);
       return await _decorateTrip(tripRow);
-    } catch (error) {
-      throw AppException.backend(error);
+    } catch (error, stack) {
+      // Keep the cause: the sentence names what failed instead of a
+      // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
+      throw AppException.from(error, stack: stack);
     }
   }
 
