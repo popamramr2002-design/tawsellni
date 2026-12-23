@@ -1605,5 +1605,26 @@
   "captainVehicleCarWords": "ملاكي، بيك اب، فان، سيارة",
   "@captainVehicleCarWords": {
     "description": "Service names in the admin catalogue that mean a car. A request naming one of these goes to captains whose vehicle is a car. Arabic on purpose: it is matched against the catalogue's Arabic names."
-  }
+  },
+  "kitchenChangePending": "Your request is under review",
+  "kitchenChangeWithdraw": "Withdraw the request",
+  "kitchenChangeRejected": "The request was rejected",
+  "kitchenChangeRejectReason": "Reason for rejection",
+  "kitchenChangeNeedsApproval": "The changes need approval",
+  "kitchenWaitingJustNow": "Sent just now",
+  "kitchenWaitingMinutes": "Sent {count, plural, one{a minute ago} other{# minutes ago}}",
+  "@kitchenWaitingMinutes": {
+    "description": "# is resolved by this app at lib/core/l10n/app_localizations.dart:132 through Numbers.number(count), so it follows the reader numeral setting. Pass count only; no second argument."
+  },
+  "kitchenWaitingHours": "Sent {count, plural, one{an hour ago} other{# hours ago}}",
+  "@kitchenWaitingHours": {
+    "description": "# is resolved by this app at lib/core/l10n/app_localizations.dart:132 through Numbers.number(count), so it follows the reader numeral setting. Pass count only; no second argument."
+  },
+  "kitchenWaitingDays": "Sent {count, plural, one{a day ago} other{# days ago}}",
+  "@kitchenWaitingDays": {
+    "description": "# is resolved by this app at lib/core/l10n/app_localizations.dart:132 through Numbers.number(count), so it follows the reader numeral setting. Pass count only; no second argument."
+  },
+  "kitchenChangeNothingChanged": "Nothing changed",
+  "kitchenChangeInvalidMinOrder": "The minimum order is not right",
+  "kitchenChangeInvalidPrep": "The prep time is not right"
 }

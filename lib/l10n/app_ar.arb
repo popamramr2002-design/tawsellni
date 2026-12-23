@@ -1614,5 +1614,26 @@
   "captainVehicleCarWords": "ملاكي، بيك اب، فان، سيارة",
   "@captainVehicleCarWords": {
     "description": "أسماء الخدمات في كتالوج الإدارة التي تعني عربية. الطلب اللي فيه واحدة من الكلمات دي بيتبعت للكباتن اللي مركباتهم عربيات."
-  }
+  },
+  "kitchenChangePending": "طلبك تحت المراجعة",
+  "kitchenChangeWithdraw": "سحب الطلب",
+  "kitchenChangeRejected": "الطلب اترفض",
+  "kitchenChangeRejectReason": "سبب الرفض",
+  "kitchenChangeNeedsApproval": "التعديلات محتاجة موافقة",
+  "kitchenWaitingJustNow": "ابعت حالًا",
+  "kitchenWaitingMinutes": "ابعت من {count, plural, one{دقيقة} two{دقيقتين} few{# دقايق} many{# دقيقة} other{# دقيقة}}",
+  "@kitchenWaitingMinutes": {
+    "description": "# is safe here, and only here: this app resolves it at lib/core/l10n/app_localizations.dart:132 by replacing it with Numbers.number(count), so it follows the reader numeral setting like every other number in the app. That is NOT the plain ICU rule, where # prints the raw number and Arabic-Indic digits would land beside Latin money. Pass count only; do not add a second formatted argument."
+  },
+  "kitchenWaitingHours": "ابعت من {count, plural, one{ساعة} two{ساعتين} few{# ساعات} many{# ساعة} other{# ساعة}}",
+  "@kitchenWaitingHours": {
+    "description": "# is safe here, and only here: this app resolves it at lib/core/l10n/app_localizations.dart:132 by replacing it with Numbers.number(count), so it follows the reader numeral setting like every other number in the app. That is NOT the plain ICU rule, where # prints the raw number and Arabic-Indic digits would land beside Latin money. Pass count only; do not add a second formatted argument."
+  },
+  "kitchenWaitingDays": "ابعت من {count, plural, one{يوم} two{يومين} few{# أيام} many{# يوم} other{# يوم}}",
+  "@kitchenWaitingDays": {
+    "description": "# is safe here, and only here: this app resolves it at lib/core/l10n/app_localizations.dart:132 by replacing it with Numbers.number(count), so it follows the reader numeral setting like every other number in the app. That is NOT the plain ICU rule, where # prints the raw number and Arabic-Indic digits would land beside Latin money. Pass count only; do not add a second formatted argument."
+  },
+  "kitchenChangeNothingChanged": "مفيش حاجة اتغيرت",
+  "kitchenChangeInvalidMinOrder": "الحد الأدنى للطلب مش مظبوط",
+  "kitchenChangeInvalidPrep": "وقت التحضير مش مظبوط"
 }
