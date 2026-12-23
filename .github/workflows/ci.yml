@@ -108,13 +108,19 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
       - name: Type scale (built CSS)
         run: cd admin && npm run verify:type-scale:built
-      # Report-only until the suite is green. It has never run in CI and it is
-      # already red on main without these changes (verified by running this job
-      # on the commit before the redesign, branch admin-ci-baseline): payments,
-      # pricing, reports, service edit, services list, services detail, settings,
-      # emergency and kitchens all fail there too. Gating the deploy on them now
-      # would stop him shipping anything at all. Remove continue-on-error when
-      # the suite is green, and not before.
+      # Report-only until the suite is green, and it is red before this work.
+      # Proof: branch admin-ci-baseline (0767cf3) is the commit before the
+      # redesign plus this workflow and nothing else, and it fails the same way.
+      # Failing there, file by file: tests/admin_payments.test.tsx,
+      # tests/pricing.test.tsx, tests/reports.test.tsx (both cases),
+      # tests/service_edit.test.tsx (both cases), tests/services_detail.test.tsx
+      # (both cases), tests/services_list.test.tsx, tests/settings.test.tsx
+      # (three cases), tests/emergency.test.tsx and tests/kitchens.test.tsx.
+      # Two are plain data drift: settings expects 40 flags and finds 42, and the
+      # reports toggle expects a bg-brand class the button no longer carries.
+      # Gating the deploy on them today would stop every ship, so this step
+      # reports and the build above it gates. Removing continue-on-error is the
+      # last step of the work that makes this suite green — not before.
       - name: Unit tests (report-only, see comment)
         continue-on-error: true
         run: cd admin && npm test
