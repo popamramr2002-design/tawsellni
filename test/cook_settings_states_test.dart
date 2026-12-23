@@ -87,6 +87,14 @@ void main() {
     expect(find.byKey(const ValueKey<String>('cook-settings-submit')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('cook-settings-waiting')), findsNothing);
     expect(find.byKey(const ValueKey<String>('cook-settings-rejected')), findsNothing);
+    // Her portrait is the same tile as her cover: a label that says whose face
+    // it is, and a target she can hit. An inert grey circle is not a button.
+    final Finder portrait = find.byKey(const ValueKey<String>('cook-settings-portrait'));
+    expect(
+      find.descendant(of: portrait, matching: find.text('صورتك')),
+      findsOneWidget,
+    );
+    expect(tester.widget<InkWell>(portrait).onTap, isNotNull);
   });
 
   testWidgets('nothing changed: the save button is dead, not a message about a cart',

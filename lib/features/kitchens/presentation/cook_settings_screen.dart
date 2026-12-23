@@ -292,7 +292,11 @@ class _BodyState extends ConsumerState<_Body> {
               tileKey: const ValueKey<String>('cook-settings-portrait'),
               url: _portraitUrl,
               radius: 36,
-              icon: Icons.person_outline_rounded,
+              // The same tile as the photo beside it, round and with the same
+              // camera and the same target: her face is the brand of a home
+              // kitchen, and the one picture that looked inert was this one.
+              // «صورتك» is short enough to sit inside a 72 circle in one line.
+              label: context.l10n.t('cookPortraitLabel'),
               semanticsLabel: context.l10n.t('cookAddPortrait'),
               busy: _uploadingPortrait,
               onTap: _pickPortrait,
