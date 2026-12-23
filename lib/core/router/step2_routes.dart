@@ -201,6 +201,13 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
             KitchenScreen(kitchenId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
+        path: AppRoutes.kitchenDishPattern,
+        builder: (_, GoRouterState state) => KitchenScreen(
+          kitchenId: state.pathParameters['id'] ?? '',
+          openDishId: state.pathParameters['dishId'],
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.kitchenOrderPattern,
         builder: (_, GoRouterState state) =>
             KitchenOrderScreen(orderId: state.pathParameters['id'] ?? ''),

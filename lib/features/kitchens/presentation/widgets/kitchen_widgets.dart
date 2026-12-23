@@ -430,6 +430,7 @@ class DishTile extends StatelessWidget {
     super.key,
     required this.dish,
     this.qty = 0,
+    this.onOpen,
     this.onAdd,
     this.onIncrement,
     this.onDecrement,
@@ -437,6 +438,10 @@ class DishTile extends StatelessWidget {
 
   final KitchenDish dish;
   final int qty;
+
+  /// Tapping the tile's body opens the dish page. The plus beside it still adds
+  /// in one tap: two targets, two jobs.
+  final VoidCallback? onOpen;
   final VoidCallback? onAdd;
   final VoidCallback? onIncrement;
   final VoidCallback? onDecrement;
@@ -446,8 +451,14 @@ class DishTile extends StatelessWidget {
     final bool buyable = dish.available && onAdd != null;
     return AppCard(
       key: ValueKey<String>('dish-${dish.id}'),
-      padding: const EdgeInsets.all(AppSpacing.s8),
-      child: Row(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        key: ValueKey<String>('dish-open-${dish.id}'),
+        onTap: onOpen,
+        borderRadius: AppRadius.mdAll,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s8),
+          child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           KitchenImage(url: dish.photoUrl, height: 64, width: 64, icon: Icons.rice_bowl_rounded),
@@ -511,7 +522,9 @@ class DishTile extends StatelessWidget {
               ),
               icon: const Icon(Icons.add_rounded, size: 20),
             ),
-        ],
+          ],
+          ),
+        ),
       ),
     );
   }

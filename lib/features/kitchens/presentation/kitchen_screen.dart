@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/numbers.dart';
@@ -16,6 +19,7 @@ import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
+import 'dish_page.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// One kitchen's page: who she is, the area (never the address), the facts that
@@ -25,9 +29,14 @@ import 'widgets/kitchen_widgets.dart';
 /// food. There is no rating, no review count and no "popular" badge, because the
 /// app has no such data and inventing one would be a lie to a neighbour.
 class KitchenScreen extends ConsumerStatefulWidget {
-  const KitchenScreen({super.key, required this.kitchenId});
+  const KitchenScreen({super.key, required this.kitchenId, this.openDishId});
 
   final String kitchenId;
+
+  /// A dish to open as soon as the menu is on screen, from the shareable
+  /// `/kitchens/k/:id/dish/:dishId` URL. Null when the screen was opened
+  /// normally, which is the usual case.
+  final String? openDishId;
 
   static const String screenKey = 'kitchen-screen';
 
@@ -43,6 +52,66 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
   String? _section;
 
   String get kitchenId => widget.kitchenId;
+
+  /// The dish the URL asked for, once it has been opened. Without this the
+  /// sheet would reopen on every rebuild.
+  String? _openedDishId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openDishFromRoute());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _openDishFromRoute();
+  }
+
+  /// Opens the dish the URL names, once, when its data has arrived. A deep link
+  /// is the only caller: an ordinary tap opens the sheet from the tile.
+  void _openDishFromRoute() {
+    final String? wanted = widget.openDishId;
+    if (wanted == null || wanted.isEmpty || _openedDishId == wanted) return;
+    if (!mounted) return;
+    final Kitchen? kitchen = ref.read(kitchenProvider(kitchenId)).valueOrNull;
+    final List<KitchenDish>? dishes =
+        ref.read(kitchenDishesProvider(kitchenId)).valueOrNull;
+    if (kitchen == null || dishes == null) return;
+    final KitchenDish? dish =
+        dishes.where((KitchenDish d) => d.id == wanted).firstOrNull;
+    if (dish == null) return;
+    _openedDishId = wanted;
+    unawaited(_openDish(kitchen, dish, fromLink: true));
+  }
+
+  /// The dish page, over the menu. [fromLink] closes back to the kitchen's own
+  /// URL so the address bar matches what is on screen after the sheet goes.
+  Future<void> _openDish(Kitchen kitchen, KitchenDish dish, {bool fromLink = false}) async {
+    await showDishPage(
+      context,
+      kitchen: kitchen,
+      dish: dish,
+      onAdd: (int qty) => _addFromPage(kitchen, dish, qty),
+    );
+    if (!mounted) return;
+    if (fromLink) context.go(AppRoutes.kitchen(kitchenId));
+  }
+
+  void _addFromPage(Kitchen kitchen, KitchenDish dish, int qty) {
+    final KitchenCart cart = ref.read(kitchenCartProvider);
+    final bool foreign = !cart.accepts(dish) && cart.isNotEmpty;
+    if (foreign) {
+      // Another kitchen's food is in the cart. The page closes and the screen's
+      // own question asks, rather than a second copy of it inside the sheet.
+      Navigator.of(context).pop();
+      unawaited(_add(context, ref, kitchen, dish));
+      return;
+    }
+    ref.read(kitchenCartProvider.notifier).add(dish, kitchenName: kitchen.name, qty: qty);
+    Navigator.of(context).pop();
+  }
 
   @override
   void didUpdateWidget(KitchenScreen oldWidget) {
@@ -205,6 +274,11 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
               DishTile(
                 dish: dish,
                 qty: cart.kitchenId == kitchen.id ? cart.qtyOf(dish.id) : 0,
+                // The body of the tile opens the dish page; the plus still adds
+                // straight away, because a dish with no options needs no
+                // decision. A dish that is sold out keeps both: she can still
+                // show what it is, only ordering is gone.
+                onOpen: () => _openDish(kitchen, dish),
                 onAdd: kitchen.orderable
                     ? () => _add(context, ref, kitchen, dish)
                     : null,

@@ -149,6 +149,12 @@ abstract final class AppRoutes {
   static const String kitchenBase = '/kitchens/k';
   static const String kitchenOrderBase = '/kitchens/order';
 
+  /// One dish, addressable on its own so a cook can send a single dish on
+  /// WhatsApp instead of the whole storefront. The page is a sheet over her
+  /// kitchen: the URL is what makes it shareable, the sheet is what makes it
+  /// feel like part of the menu.
+  static const String kitchenDishPattern = '/kitchens/k/:id/dish/:dishId';
+
   // ---- Step 2: new school routes ----
   static const String schoolAddStudent = '/school/add-student';
   static const String schoolTrackingBase = '/school/tracking';
@@ -201,6 +207,8 @@ abstract final class AppRoutes {
   static String groceryProduct(String id) => '$groceryProductBase/$id';
   static String groceryOrder(String id) => '$groceryOrderBase/$id';
   static String kitchen(String id) => '$kitchenBase/$id';
+  static String kitchenDish(String kitchenId, String dishId) =>
+      '${kitchen(kitchenId)}/dish/$dishId';
   static String kitchenOrder(String id) => '$kitchenOrderBase/$id';
   static String schoolTracking(String id) => '$schoolTrackingBase/$id';
   static String parentStudent(String id) => '$parentStudentBase/$id';
