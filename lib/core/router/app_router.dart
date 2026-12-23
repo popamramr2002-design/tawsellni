@@ -30,6 +30,7 @@ import '../../features/docs/presentation/onboarding_flow_screen.dart';
 import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/kitchens/presentation/cook_menu_screen.dart';
+import '../../features/kitchens/presentation/cook_settings_screen.dart';
 import '../../features/kitchens/providers/kitchen_providers.dart';
 import '../../features/kitchens/presentation/cook_orders_screen.dart';
 import '../../features/kitchens/presentation/kitchens_home_screen.dart';
@@ -296,6 +297,13 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'menu',
             builder: (_, __) => const CookMenuScreen(),
+          ),
+          // Her settings screen. Patch 09 added the row in her panel's bar and
+          // the route constant; without this entry the row is a dead tap, so
+          // the route lives here and a test taps the row to prove it lands.
+          GoRoute(
+            path: 'settings',
+            builder: (_, __) => const CookSettingsScreen(),
           ),
         ],
       ),
