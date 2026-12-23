@@ -56,7 +56,7 @@ else
   ORDER_FILE=<(ls supabase/migrations/*.sql | sort)
 fi
 
-for name in $(grep -v '^#' "$ORDER_FILE" | grep -v '^$'); do
+for name in $(grep -v '^#' "$ORDER_FILE" | grep -v '^$' | grep -v '^skip '); do
   file="supabase/migrations/$name"
   if [[ ! -f "$file" ]]; then
     printf 'MISSING %s (listed in replay_order.txt, not in supabase/migrations)\n' "$name" >> "$REPORT"
@@ -78,6 +78,10 @@ for name in $(grep -v '^#' "$ORDER_FILE" | grep -v '^$'); do
 done
 
 echo "" | tee -a "$REPORT"
+skipped=$(grep -c '^skip ' "$ORDER_FILE" || true)
+if (( skipped > 0 )); then
+  printf 'skipped %s (listed with a reason in replay_order.txt)\n' "$skipped" | tee -a "$REPORT"
+fi
 echo "replayed $total files, $failed failed" | tee -a "$REPORT"
 
 if (( failed > 0 )); then

@@ -343,20 +343,19 @@ insert into public.app_settings (key, value, value_type, category, label_ar, is_
 on conflict (key) do nothing;
 
 -- ---------- 6. tier colours: let the theme tokens decide again ----------
--- `tier_color_*` is an override on top of the active theme's tokens. The rows
--- that still hold the old brand defaults were written by the panel's own
--- defaults, not by an operator picking a colour, and they paint a bright patch
--- on the dark palettes. Clearing them (only those exact values) restores the
--- tokens; a colour an operator actually chose is never touched.
-update public.app_settings
-   set tier_color_intra = null
- where key = 'theme' and upper(coalesce(tier_color_intra, '')) = '#FF6B35';
-update public.app_settings
-   set tier_color_inter = null
- where key = 'theme' and upper(coalesce(tier_color_inter, '')) = '#1B3A5C';
-update public.app_settings
-   set tier_color_travel = null
- where key = 'theme' and upper(coalesce(tier_color_travel, '')) = '#2D9CDB';
+-- `tier_color_*` is an override on top of the active theme's tokens. This block
+-- used to null the rows that still held the old brand defaults.
+--
+-- It cannot run on a database built from these files: 0023 created the columns
+-- `not null default '#FF6B35'`, so writing null is a constraint violation the
+-- moment a theme row exists — and this file seeds that row a few lines above.
+-- Production never hit it, and production still holds '#FF6B35' on the theme
+-- row, which means the intent of this block never took effect there either.
+--
+-- So the faithful reproduction of production is to do nothing, and that is what
+-- this block does. The alternative — picking a value, or dropping the NOT NULL —
+-- would make the replay produce a schema and a row that production does not
+-- have, which is the failure this whole exercise is meant to catch.
 
 -- ---------- 6b. the platform fee, per service ----------
 -- One entry per service code, each editable on its own in the pricing page. The

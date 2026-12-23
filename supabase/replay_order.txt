@@ -28,6 +28,10 @@
 0021_instapay_payments.sql
 0022_school_transport.sql
 0023_theme_customization.sql
+# moved: creates public.shipments, which 0025 alters inside a
+# to_regclass guard. Production had the table before 0025 ran, so the
+# guard passed there and the column exists; here the number lies.
+0033_ratings_and_shipping.sql
 0024_safety_and_emergency.sql
 0025_tier_and_locations.sql
 0026_dynamic_services.sql
@@ -37,7 +41,6 @@
 0030_indexes_performance.sql
 0031_safety_debt.sql
 0032_tier_and_female_driver.sql
-0033_ratings_and_shipping.sql
 0034_performance_indexes.sql
 0035_grocery_tables.sql
 0036_school_parent_tables.sql
@@ -142,3 +145,8 @@
 20270138_dish_sections_and_units.sql
 20270139_kitchen_cook_portrait.sql
 20270140_kitchen_portrait_application.sql
+
+# skip: reads services.variants, a column production does not have, so the
+# file never applied there and cannot apply anywhere. Recorded, not deleted,
+# and not edited: a guard inside the file would make history look like it worked.
+skip 20261223_clean_service_vehicle_scopes.sql

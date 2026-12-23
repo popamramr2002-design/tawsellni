@@ -171,6 +171,11 @@ revoke all on function public._recovery_code() from public, anon, authenticated;
 
 -- ---------- 4. status ----------
 -- 0046 returned two columns; the panel also needs "verified in this window".
+-- 0046 created this function with a different OUT shape, and Postgres refuses a
+-- replace that changes the return type. Production carries the version below,
+-- so the drop makes the file agree with what production already holds.
+drop function if exists public.admin_2fa_status();
+
 create or replace function public.admin_2fa_status()
 returns table (enabled boolean, confirmed boolean, verified boolean)
 language sql stable security definer set search_path = public as $$
