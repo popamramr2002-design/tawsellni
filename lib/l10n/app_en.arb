@@ -1626,5 +1626,7 @@
   },
   "kitchenChangeNothingChanged": "Nothing changed",
   "kitchenChangeInvalidMinOrder": "The minimum order is not right",
-  "kitchenChangeInvalidPrep": "The prep time is not right"
+  "kitchenChangeInvalidPrep": "The prep time is not right",
+  "kitchenNameLabel": "Kitchen name",
+  "cookSettingsTitle": "Kitchen settings"
 }

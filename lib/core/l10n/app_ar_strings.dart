@@ -862,7 +862,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookChannelLive': 'متصل — الطلبات بتوصل لحظيًا',
   'cookChannelPolling': 'مش متصل لحظيًا — بنحدّث الطلبات كل {n} ثانية',
   'cookAddressLabel': 'عنوان البيت',
-  'cookAddressHint': 'الشارع ورقم العمارة — مش هيظهر للعميل، بيوصل الكابتن بس',
+  'cookAddressHint': 'الشارع ورقم العمارة — مش هيظهروا للعميل، بيوصل الكابتن بس',
   'cookLocationLabel': 'مكان المطبخ على الخريطة',
   'cookLocationHint': 'دوسي على الخريطة عند مكانك بالظبط',
   'cookLocationSearchLabel': 'ابحثي عن شارع أو مكان',
@@ -888,4 +888,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenChangeNothingChanged': 'مفيش حاجة اتغيرت',
   'kitchenChangeInvalidMinOrder': 'الحد الأدنى للطلب مش مظبوط',
   'kitchenChangeInvalidPrep': 'وقت التحضير مش مظبوط',
+  'kitchenNameLabel': 'اسم المطبخ',
+  'cookSettingsTitle': 'إعدادات المطبخ',
 };

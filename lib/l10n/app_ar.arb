@@ -1562,7 +1562,7 @@
   "@cookAddressLabel": {
     "description": "The cook application address and pin."
   },
-  "cookAddressHint": "الشارع ورقم العمارة — مش هيظهر للعميل، بيوصل الكابتن بس",
+  "cookAddressHint": "الشارع ورقم العمارة — مش هيظهروا للعميل، بيوصل الكابتن بس",
   "@cookAddressHint": {
     "description": "The cook application address and pin."
   },
@@ -1635,5 +1635,7 @@
   },
   "kitchenChangeNothingChanged": "مفيش حاجة اتغيرت",
   "kitchenChangeInvalidMinOrder": "الحد الأدنى للطلب مش مظبوط",
-  "kitchenChangeInvalidPrep": "وقت التحضير مش مظبوط"
+  "kitchenChangeInvalidPrep": "وقت التحضير مش مظبوط",
+  "kitchenNameLabel": "اسم المطبخ",
+  "cookSettingsTitle": "إعدادات المطبخ"
 }
