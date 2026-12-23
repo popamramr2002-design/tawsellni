@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/guest_preference.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
@@ -282,6 +283,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     final String phone = phoneCtrl.text.trim();
     ref.read(guestModeProvider.notifier).state = true;
     ref.read(guestInfoProvider.notifier).state = GuestInfo(name: name, phone: phone);
+    // Written down, not only held: a reload used to drop her at the login screen.
+    await GuestPreference.save(name: name, phone: phone);
     if (!mounted) return;
     context.go(AppRoutes.home);
   }

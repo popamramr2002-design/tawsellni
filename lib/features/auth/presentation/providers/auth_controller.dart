@@ -6,6 +6,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/supabase_providers.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../data/auth_repository.dart';
+import '../../data/guest_preference.dart';
 import '../../data/gender_verification_repository.dart';
 import '../../domain/entities/app_user.dart';
 
@@ -166,11 +167,16 @@ class GuestInfo {
   final String phone;
 }
 
+/// Seeded from [GuestPreference], which `main` loads before the first frame, so a
+/// reload keeps her a guest instead of sending her back to the login screen.
 final StateProvider<bool> guestModeProvider =
-    StateProvider<bool>((ref) => false);
+    StateProvider<bool>((ref) => GuestPreference.active);
 
-final StateProvider<GuestInfo?> guestInfoProvider =
-    StateProvider<GuestInfo?>((ref) => null);
+final StateProvider<GuestInfo?> guestInfoProvider = StateProvider<GuestInfo?>(
+  (ref) => GuestPreference.active
+      ? GuestInfo(name: GuestPreference.name, phone: GuestPreference.phone)
+      : null,
+);
 
 final Provider<bool> isCaptainProvider = Provider<bool>((ref) {
   return ref.watch(currentUserProvider)?.role == UserRole.captain;

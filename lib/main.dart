@@ -20,6 +20,7 @@ import 'core/deeplink/deep_link_provider.dart';
 import 'core/di/app_generation.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/l10n/locale_controller.dart';
+import 'features/auth/data/guest_preference.dart';
 import 'core/observability/app_logger.dart';
 import 'core/settings/service_fees.dart';
 import 'core/observability/error_boundary.dart';
@@ -73,6 +74,7 @@ Future<void> main() async {
   // Language, appearance and the preferred payment method are device-local and
   // default to Arabic / light / cash.
   await LocalePreference.load();
+  await GuestPreference.load();
   await AppearancePreference.load();
   await PaymentPreference.load();
 
