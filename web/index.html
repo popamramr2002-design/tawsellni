@@ -77,22 +77,6 @@
     }
     #splash-late button:disabled { opacity: .6; }
 
-    #a2hs-hint {
-      position: fixed; z-index: 2;
-      right: 12px; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-      display: flex; align-items: center; gap: 10px;
-      padding: 12px 14px; border-radius: 14px;
-      background: #FFFFFF; color: #191512; border: 1px solid #E3DBD0;
-      box-shadow: 0 6px 20px rgba(25, 21, 18, .14);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      font-size: 14px; line-height: 1.45; text-align: right;
-    }
-    #a2hs-hint[hidden] { display: none; }
-    #a2hs-hint button {
-      margin-inline-start: auto; flex: none;
-      width: 28px; height: 28px; border: 0; border-radius: 50%;
-      background: #EAE6E2; color: #56504A; font-size: 14px; line-height: 1;
-    }
   </style>
 </head>
 <body>
@@ -107,13 +91,6 @@
       <p>التحميل بياخد وقت أطول من المعتاد.</p>
       <button id="splash-retry" type="button">جرّب تاني</button>
     </div>
-  </div>
-
-  <!-- First-visit hint only: hidden when the app is already installed, and
-       never shown again once it has appeared. -->
-  <div id="a2hs-hint" hidden>
-    <span>ثبّت عمهم على شاشتك الرئيسية لتفتحه كتطبيق</span>
-    <button id="a2hs-close" type="button" aria-label="إغلاق">✕</button>
   </div>
 
   <!--
@@ -192,27 +169,6 @@
         });
       }
 
-      // Add-to-home-screen hint: phones only, only when not already installed,
-      // and only once per browser.
-      try {
-        var installed = window.matchMedia('(display-mode: standalone)').matches ||
-          window.navigator.standalone === true;
-        var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-        var seen = localStorage.getItem('tawsellni.a2hs.seen');
-        var hint = document.getElementById('a2hs-hint');
-        if (hint && !installed && touch && !seen) {
-          window.addEventListener('flutter-first-frame', function () {
-            setTimeout(function () {
-              if (hint.hidden === false) return;
-              hint.hidden = false;
-              localStorage.setItem('tawsellni.a2hs.seen', '1');
-            }, 2500);
-          });
-          document.getElementById('a2hs-close').addEventListener('click', function () {
-            hint.hidden = true;
-          });
-        }
-      } catch (e) {}
     })();
   </script>
 </body>
