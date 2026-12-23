@@ -104,8 +104,8 @@ class KitchenScreen extends ConsumerWidget {
             return Padding(
               padding: AppSpacing.page,
               child: ErrorState(
-                message: context.l10n.t('kitchenError_kitchen_not_found'),
-                onRetry: () => ref.invalidate(kitchenProvider(kitchenId)),
+                title: context.l10n.t('kitchenNotFoundTitle'),
+                message: context.l10n.t('kitchenNotFoundBody'),
               ),
             );
           }

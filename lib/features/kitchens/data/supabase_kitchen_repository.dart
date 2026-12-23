@@ -87,10 +87,15 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .eq('id', id)
           .maybeSingle();
       return row == null ? null : Kitchen.fromMap(row);
-    } on PostgrestException {
-      // The database answered and refused. Calling that "no connection" sends
-      // the customer to check wifi that is working, so it stays a plain
-      // "could not load" with a retry.
+    } on PostgrestException catch (error) {
+      // A malformed id cannot name a kitchen. Postgres answers 22P02 (invalid
+      // text representation) instead of returning no rows, and that is the
+      // screen knowing the specific answer: there is no kitchen here. A retry
+      // cannot fix it, so it must not be offered one.
+      if (error.code == '22P02') return null;
+      // Anything else is the database answering and refusing. Calling that "no
+      // connection" sends the customer to check wifi that is working, so it
+      // stays a plain "could not load" with a retry.
       throw const KitchenException('generic');
     } catch (_) {
       throw const KitchenException('offline');

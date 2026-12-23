@@ -1145,6 +1145,8 @@
   "kitchenError_empty_cart": "The cart is empty.",
   "kitchenError_missing_address": "Choose a delivery address.",
   "kitchenError_kitchen_not_found": "This kitchen is not available.",
+  "kitchenNotFoundTitle": "That kitchen is not here",
+  "kitchenNotFoundBody": "The link may be old, or the kitchen was removed. Pick another kitchen from the list.",
   "kitchenError_kitchen_closed": "This kitchen is closed right now.",
   "kitchenError_dish_unavailable": "A dish in your cart has sold out. Check the cart.",
   "kitchenError_dish_not_found": "A dish in your cart was removed by the kitchen.",

@@ -703,6 +703,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenError_empty_cart': 'السلة فاضية.',
   'kitchenError_missing_address': 'اختار عنوان التوصيل.',
   'kitchenError_kitchen_not_found': 'المطبخ مش متاح.',
+  'kitchenNotFoundTitle': 'المطبخ مش موجود',
+  'kitchenNotFoundBody': 'يمكن اللينك قديم أو المطبخ اتشال. اختار مطبخ تاني من القائمة.',
   'kitchenError_kitchen_closed': 'المطبخ مقفول دلوقتي.',
   'kitchenError_dish_unavailable': 'صنف في السلة خلص. راجع السلة.',
   'kitchenError_dish_not_found': 'صنف في السلة اتشال من المطبخ.',
