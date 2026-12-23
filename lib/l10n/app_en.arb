@@ -51,7 +51,7 @@
   "emptyGenericBody": "Try again in a moment.",
   "authLoginTitle": "Sign in with your mobile number — we'll send a code by WhatsApp or SMS.",
   "authInvalidPhone": "Enter a valid Egyptian mobile number (11 digits starting with 01)",
-  "authDigitCounter": "{filled} / {total} digits",
+  "authDigitCounter": "{counter} digits",
   "authPrivacyNote": "Your data is protected. The code is valid for 5 minutes — never share it.",
   "authChangeProject": "Change Supabase project",
   "authConnectProject": "Connect a Supabase project",

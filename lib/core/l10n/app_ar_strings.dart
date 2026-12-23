@@ -51,7 +51,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'emptyGenericBody': 'جرّب مرة أخرى بعد قليل.',
   'authLoginTitle': 'سجّل دخولك برقم موبايلك، وهنبعتلك كود تحقق على واتساب أو رسالة قصيرة.',
   'authInvalidPhone': 'أدخل رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)',
-  'authDigitCounter': '{filled} / {total} رقم',
+  'authDigitCounter': '{counter} رقم',
   'authPrivacyNote': 'بياناتك محمية. الكود صالح 5 دقائق ولا تشاركه مع أي شخص.',
   'authChangeProject': 'تغيير مشروع Supabase',
   'authConnectProject': 'ربط مشروع Supabase',

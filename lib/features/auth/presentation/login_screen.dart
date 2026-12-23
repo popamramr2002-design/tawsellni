@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../data/guest_preference.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/format/bidi.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -569,9 +570,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                 ),
               ),
               Text(
+                // The pair is isolated so the slash between the numbers does
+                // not let Arabic bidi print `0 / 11` as `11 / 0`.
                 context.l10n.t('authDigitCounter', <String, Object?>{
-                  'filled': _digits.length,
-                  'total': AppConfig.phoneDigits,
+                  'counter': Bidi.ltr('${_digits.length} / ${AppConfig.phoneDigits}'),
                 }),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: _isValid ? AppColors.accent : theme.colorScheme.onSurfaceVariant,

@@ -41,7 +41,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '01012345678');
     await tester.pump();
 
-    expect(find.text('11 / 11 رقم'), findsOneWidget);
+    // The isolate characters are the fix: without them the two numbers paint
+    // right to left and the counter reads backwards.
+    expect(find.text('\u206611 / 11\u2069 رقم'), findsOneWidget);
     final FilledButton button = tester.widget<FilledButton>(find.byType(FilledButton).first);
     expect(button.onPressed, isNotNull);
   });
