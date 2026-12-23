@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/field_validators.dart';
 import '../../../core/format/numbers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,7 +90,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
 
   Future<void> _openChannelSheet() async {
     if (!_isValid) {
-      setState(() => _error = context.l10n.t('authInvalidPhone'));
+      setState(() => _error = context.l10n.t('authInvalidPhone', <String, Object?>{
+        'n': Numbers.number(FieldValidators.phoneLength),
+        'prefix': FieldValidators.phonePrefix,
+      }));
       return;
     }
     FocusScope.of(context).unfocus();

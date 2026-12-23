@@ -45,8 +45,20 @@ enum FieldError {
 class FieldValidators {
   const FieldValidators._();
 
-  /// Egyptian mobile: 11 digits, starting 01.
-  static FieldError? phone(String? value, {int length = 11, String prefix = '01'}) {
+  /// Egyptian mobile: eleven digits, starting 01.
+  ///
+  /// The sentence that describes this rule reads these two, so the words and
+  /// the check cannot disagree. The prefix stays a string rather than going
+  /// through `Numbers`: it is a pattern, stated in the digits the check itself
+  /// runs on, since every rule here normalises before it judges.
+  static const int phoneLength = 11;
+  static const String phonePrefix = '01';
+
+  static FieldError? phone(
+    String? value, {
+    int length = phoneLength,
+    String prefix = phonePrefix,
+  }) {
     final String text = Numbers.western(value ?? '').trim();
     if (text.isEmpty) return FieldError.required;
     if (!RegExp(r'^\d+$').hasMatch(text)) return FieldError.notANumber;
@@ -95,7 +107,11 @@ class FieldValidators {
   /// [label] is the field's own name («رقم الموبايل»), so the message says what
   /// is wrong with *that* field rather than with "the form".
   static String message(BuildContext context, FieldError error, {String? label}) {
-    final String sentence = context.l10n.t('fieldError_${error.name}');
+    // The prefix the rule checks, not a second copy of it typed into the ARB.
+    final String sentence = context.l10n.t(
+      'fieldError_${error.name}',
+      <String, Object?>{'prefix': phonePrefix},
+    );
     // The field's own name in front of it, so the message says what is wrong
     // with *this* field rather than with the form.
     return label == null ? sentence : '$label — $sentence';
