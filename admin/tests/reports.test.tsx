@@ -82,7 +82,9 @@ describe('تقارير المنصة', () => {
     renderPage(<ReportsPage />);
     await screen.findByRole('img', { name: 'منحنى الإيراد' });
 
-    expect(screen.getByRole('img', { name: 'توزيع الإيراد حسب الخدمة' })).toBeInTheDocument();
+    // The page reloads its panels independently, so the donut can be in a
+    // skeleton for a beat after the line chart is up. Wait for it.
+    expect(await screen.findByRole('img', { name: 'توزيع الإيراد حسب الخدمة' })).toBeInTheDocument();
     expect(screen.getByText('كابتن محمود')).toBeInTheDocument();
     expect(screen.getByText('كابتن سيد')).toBeInTheDocument();
   });
