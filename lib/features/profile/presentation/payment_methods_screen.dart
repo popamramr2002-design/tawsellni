@@ -9,6 +9,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../wallet/domain/entities/manual_payment.dart';
@@ -107,7 +108,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('طرق الدفع')),
+      appBar: const AppPageBar(title: 'طرق الدفع'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
         children: <Widget>[

@@ -9,6 +9,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/theme_providers.dart';
+import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/utils/formatters.dart';
 import '../../auth/domain/entities/app_user.dart';
@@ -30,7 +31,7 @@ class AccountScreen extends ConsumerWidget {
     final String contact = phoneDisplay.isNotEmpty ? phoneDisplay : (user?.email ?? '').trim();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('حسابي')),
+      appBar: const AppPageBar(title: 'حسابي'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 32),
         children: <Widget>[
