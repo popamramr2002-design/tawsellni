@@ -91,7 +91,7 @@ class MoneyBreakdown extends StatelessWidget {
               ),
             ),
             if (i != lines.length - 1)
-              const Divider(height: 1, thickness: 1, color: AppColors.border),
+              Divider(height: 1, thickness: 1, color: AppColors.border),
           ],
           // The total is not another row: it sits on its own surface step, under
           // a heavier rule, in the largest weight in the block.

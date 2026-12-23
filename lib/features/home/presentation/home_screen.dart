@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:tawsellni/core/format/numbers.dart';
+import '../../../core/config/build_stamp.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -124,13 +125,13 @@ class HomeScreen extends ConsumerWidget {
             AppSpacing.s24,
           ),
           children: <Widget>[
+            // The bundle this screen came from, before anything else on the
+            // page: every capture of the home screen then carries its own
+            // version, and a stale service-worker copy is visible on sight.
+            const _BuildStamp(),
             HomeHeader(
-              // With no name the template renders as a bare «مرحباً», which reads
-              // like a placeholder that shipped. A nameless visitor gets the
-              // greeting without the hole in it.
-              greeting: name.isEmpty
-                  ? l10n.t('homeGreetingAnon')
-                  : l10n.t('homeGreeting', <String, Object?>{'name': name}).trim(),
+              greeting:
+                  l10n.t('homeGreeting', <String, Object?>{'name': name}).trim(),
               address: address,
               addressHint: l10n.t('homeAddressHint'),
               onAddressTap: () => context.push(AppRoutes.rideIntra),
@@ -234,6 +235,64 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// The build the screen came from. Short, quiet, and always above the fold.
+class _BuildStamp extends StatelessWidget {
+  const _BuildStamp();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+      child: Text(
+        'build $kBuildStamp',
+        key: const ValueKey<String>('build-stamp'),
+        textAlign: TextAlign.center,
+        style: AppTextStyles.caption11(AppColors.textSecondary),
+      ),
+    );
+  }
+}
+
+/// A live order sits above the question: the rider opens the app to check it,
+/// not to pick a service again.
+class _ActiveOrderCard extends StatelessWidget {
+  const _ActiveOrderCard({required this.request});
+
+  final RideRequest request;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return AppCard(
+      key: const ValueKey<String>('home-active-order'),
+      onTap: () => context.pushRideTracking(request.id),
+      color: AppColors.primarySoft,
+      borderColor: AppColors.primary,
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.route_rounded, color: AppColors.primaryDark),
+          AppSpacing.w12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(l10n.t('home_active_order'), style: theme.textTheme.labelSmall),
+                Text(
+                  request.dropoff?.address ?? request.pickup.address,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+                Text(request.status.label, style: theme.textTheme.labelSmall),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_left_rounded),
+        ],
+      ),
+    );
+  }
 }
 
 /// The entries the rail and the planned cards have no slot for.
