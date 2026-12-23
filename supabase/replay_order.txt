@@ -156,6 +156,13 @@
 # unedited; the move is the whole change.
 20270157_kitchen_change_requests.sql
 
+# the two that are already applied in production and are only now in the record.
+# Neither had ever been through this replay: it reads replay_order.txt, not the
+# directory, so a new file in migrations/ is invisible to it until it is named
+# here. Naming them is what makes their success mean anything.
+20270158_captain_profile_insert_guard.sql
+20270159_kitchens_hide_phone_from_roles.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
