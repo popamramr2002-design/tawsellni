@@ -7,10 +7,14 @@ import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/format/field_validators.dart';
+import '../../../core/widgets/app_dropdown.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
+import 'providers/vehicle_type_providers.dart';
 
 /// Vehicle data plus the three photos and the document verdicts.
 ///
@@ -220,6 +224,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
     final ThemeData theme = Theme.of(context);
     final AsyncValue<List<VehicleInfo>> fleet = ref.watch(captainVehiclesProvider);
     final AsyncValue<DocumentSummary> docs = ref.watch(documentsSummaryProvider);
+    final List<VehicleTypeOption> vehicleTypes = ref.watch(vehicleTypesProvider);
 
     return Scaffold(
       key: const ValueKey<String>(CaptainVehicleScreen.screenKey),
@@ -432,63 +437,83 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                 ],
                 AppSpacing.h16,
                 const SectionHeader(title: 'بيانات المركبة', subtitle: 'تظهر للراكب قبل قبول الرحلة'),
-                DropdownButtonFormField<String>(
-                  key: const ValueKey<String>('vehicle-type'),
-                  value: _type,
-                  decoration: const InputDecoration(
-                    labelText: 'نوع المركبة',
-                    prefixIcon: Icon(Icons.category_rounded),
+                AppDropdown<VehicleTypeOption>(
+                  fieldKey: const ValueKey<String>('vehicle-type'),
+                  label: 'نوع المركبة',
+                  icon: Icons.category_rounded,
+                  items: vehicleTypes,
+                  labelOf: (VehicleTypeOption option) => option.label,
+                  value: vehicleTypes.firstWhere(
+                    (VehicleTypeOption option) => option.id == _type,
+                    orElse: () => vehicleTypes.first,
                   ),
-                  items: VehicleInfo.typeLabels.entries
-                      .map(
-                        (MapEntry<String, String> item) => DropdownMenuItem<String>(
-                          value: item.key,
-                          child: Text(item.value),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: locked ? null : (String? value) => setState(() => _type = value ?? 'private'),
+                  enabled: !locked,
+                  onChanged: (VehicleTypeOption? option) =>
+                      setState(() => _type = option?.id ?? 'private'),
                 ),
                 AppSpacing.h8,
-                TextField(
-                  key: const ValueKey<String>('vehicle-brand'),
+                AppTextField(
+                  fieldKey: const ValueKey<String>('vehicle-brand'),
+                  label: 'الماركة',
                   controller: _brand,
                   enabled: !locked,
-                  decoration: const InputDecoration(labelText: 'الماركة', prefixIcon: Icon(Icons.factory_rounded)),
+                  prefixIcon: Icons.factory_rounded,
+                  // The same rule the save button applies, said while typing.
+                  fieldValidator: (String? v) => FieldValidators.text(v, minLength: 2),
+                  showSuccessState: true,
+                  reserveMessageSpace: true,
                 ),
                 AppSpacing.h8,
-                TextField(
-                  key: const ValueKey<String>('vehicle-model'),
+                AppTextField(
+                  fieldKey: const ValueKey<String>('vehicle-model'),
+                  label: 'الموديل',
                   controller: _model,
                   enabled: !locked,
-                  decoration: const InputDecoration(labelText: 'الموديل', prefixIcon: Icon(Icons.directions_car_filled_rounded)),
+                  prefixIcon: Icons.directions_car_filled_rounded,
+                  fieldValidator: FieldValidators.text,
+                  showSuccessState: true,
+                  reserveMessageSpace: true,
                 ),
                 AppSpacing.h8,
-                TextField(
-                  key: const ValueKey<String>('vehicle-plate'),
+                AppTextField(
+                  fieldKey: const ValueKey<String>('vehicle-plate'),
+                  label: 'رقم اللوحة',
                   controller: _plate,
                   enabled: !locked,
-                  decoration: const InputDecoration(labelText: 'رقم اللوحة', prefixIcon: Icon(Icons.pin_rounded)),
+                  prefixIcon: Icons.pin_rounded,
+                  fieldValidator: (String? v) => FieldValidators.text(v, minLength: 3),
+                  showSuccessState: true,
+                  reserveMessageSpace: true,
                 ),
                 AppSpacing.h8,
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: TextField(
-                        key: const ValueKey<String>('vehicle-color'),
+                      child: AppTextField(
+                        fieldKey: const ValueKey<String>('vehicle-color'),
+                        label: 'اللون',
                         controller: _color,
                         enabled: !locked,
-                        decoration: const InputDecoration(labelText: 'اللون', prefixIcon: Icon(Icons.palette_rounded)),
+                        prefixIcon: Icons.palette_rounded,
+                        fieldValidator: FieldValidators.text,
+                        showSuccessState: true,
+                        reserveMessageSpace: true,
                       ),
                     ),
                     AppSpacing.w8,
                     Expanded(
-                      child: TextField(
-                        key: const ValueKey<String>('vehicle-year'),
+                      child: AppTextField(
+                        fieldKey: const ValueKey<String>('vehicle-year'),
+                        label: 'سنة الصنع',
                         controller: _year,
                         enabled: !locked,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'سنة الصنع', prefixIcon: Icon(Icons.event_rounded)),
+                        prefixIcon: Icons.event_rounded,
+                        // Four digits between 1980 and 2100, which is the range
+                        // the save button already refused outside of.
+                        fieldValidator: FieldValidators.year,
+                        showSuccessState: true,
+                        reserveMessageSpace: true,
                       ),
                     ),
                   ],

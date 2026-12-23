@@ -25,7 +25,7 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>(CaptainVehicleScreen.screenKey)), findsOneWidget);
     expect(find.textContaining('هيونداي فيرنا'), findsOneWidget);
-    final TextField plate = tester.widget<TextField>(
+    final TextFormField plate = tester.widget<TextFormField>(
       find.byKey(const ValueKey<String>('vehicle-plate')),
     );
     expect(plate.controller!.text, 'ف ي ر 233');
@@ -40,7 +40,7 @@ void main() {
       find.byKey(const ValueKey<String>('vehicle-save')),
     );
     expect(save.onPressed, isNull);
-    final TextField brand = tester.widget<TextField>(
+    final TextFormField brand = tester.widget<TextFormField>(
       find.byKey(const ValueKey<String>('vehicle-brand')),
     );
     expect(brand.enabled, isFalse);
