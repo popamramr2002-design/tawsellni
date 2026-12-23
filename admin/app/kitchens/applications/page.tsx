@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, SkeletonTable } from '@/components/kit';
 import { useAsync } from '@/lib/use-async';
@@ -49,8 +49,22 @@ function tileFor(lat: number, lng: number, zoom = 16): { url: string; x: number;
 }
 
 export default function KitchenApplicationPage() {
-  const params = useParams<{ id: string }>();
-  const id = params?.id ?? '';
+  return (
+    <Suspense fallback={<SkeletonTable rows={4} cols={2} />}>
+      <ApplicationView />
+    </Suspense>
+  );
+}
+
+/**
+ * The id comes from the query string, not from a path segment: the panel is a
+ * static export on Pages, and a static export cannot prerender a route whose
+ * segment it does not know at build time. `applications?id=<uuid>` is the same
+ * page with nothing to prerender.
+ */
+function ApplicationView() {
+  const search = useSearchParams();
+  const id = search?.get('id') ?? '';
   const [reloadKey, setReloadKey] = useState(0);
   void setReloadKey;
 

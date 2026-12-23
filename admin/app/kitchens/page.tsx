@@ -19,6 +19,7 @@ import {
   Toggle,
   btnCls,
   ghostCls,
+  linkBtnCls,
   quietCls,
 } from '@/components/kit';
 
@@ -338,6 +339,12 @@ export default function KitchensPage() {
                       <td>
                         {application.status === 'pending' ? (
                           <div style={{ display: 'flex', gap: 6 }}>
+                            <Link
+                              className={linkBtnCls}
+                              href={`/kitchens/applications?id=${application.id}`}
+                            >
+                              افتح الطلب
+                            </Link>
                             <button
                               type="button"
                               className={btnCls}
@@ -354,7 +361,12 @@ export default function KitchensPage() {
                             </button>
                           </div>
                         ) : (
-                          <span style={{ color: 'var(--muted)' }}>—</span>
+                          <Link
+                            className={linkBtnCls}
+                            href={`/kitchens/applications?id=${application.id}`}
+                          >
+                            افتح الطلب
+                          </Link>
                         )}
                       </td>
                     </tr>
