@@ -186,16 +186,8 @@ class CaptainRepository {
       if (prof == null || prof['active'] != true || prof['docs_verified'] != true) {
         return <RideRequest>[];
       }
-      if (prof['current_lat'] == null || prof['current_lng'] == null) {
-        return <RideRequest>[];
-      }
-      final dynamic raw = prof['location_updated_at'];
-      DateTime? updated;
-      if (raw is String) updated = DateTime.tryParse(raw);
-      if (updated == null ||
-          DateTime.now().difference(updated.toLocal()).inSeconds > 60) {
-        return <RideRequest>[];
-      }
+      // Coordinates are not a gate here either: see nearbyRequests. A captain
+      // with no position still gets the work he can do.
     } catch (_) {
       // Fall through.
     }
