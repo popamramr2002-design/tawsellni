@@ -27,11 +27,31 @@ class OtpRequestResult {
   final bool manual;
 }
 
-/// Phone-OTP authentication.
+/// What a verified code gives back: the signed-in user, and whether the account
+/// has ever chosen a password.
 ///
-/// Production path: the `request-otp` / `verify-otp` Edge Functions deliver the code over
-/// WhatsApp (SMS fallback) and exchange it for a real Supabase session. No provider key
-/// ever reaches the device.
+/// `passwordSet` is what the OTP screen asks before offering the set-password
+/// sheet. It is the server's answer (`users.password_set_at`), not a guess from
+/// the client: an account that has never chosen one still signs in with a code.
+class OtpVerifyResult {
+  const OtpVerifyResult({required this.user, required this.passwordSet});
+
+  final AppUser user;
+  final bool passwordSet;
+}
+
+/// Phone authentication, two ways in.
+///
+/// The code path: the `request-otp` / `verify-otp` Edge Functions deliver a
+/// six-digit code over WhatsApp (SMS fallback) and exchange it for a real
+/// Supabase session. No provider key ever reaches the device.
+///
+/// The password path: `login-with-password` maps the number to the account it
+/// belongs to and checks the password against Supabase Auth, behind a lockout
+/// that the app cannot lift. Supabase has no phone+password grant, so the account
+/// is an Auth user whose email is the number at `phone.tawsellni.app`; the
+/// password is that account's password, hashed by Supabase. Nothing about a
+/// password is stored by this app.
 class AuthRepository {
   AuthRepository({required sb.SupabaseClient? client, required bool demo})
       : _client = client,
@@ -94,15 +114,46 @@ class AuthRepository {
     }
   }
 
-  Future<AppUser> verifyOtp({
+  /// Whether the app offers the code path at all.
+  ///
+  /// Read from `app_settings.otp_login_enabled` — a public row, so the login
+  /// screen can read it before anybody is signed in. A missing row or a failed
+  /// read answers **true**: the code is how everybody signs in today, and a
+  /// hiccup must not hide the way in. When it is genuinely off, `request-otp`
+  /// refuses the request anyway, so the screen and the server cannot disagree for
+  /// longer than one tap.
+  Future<bool> otpLoginEnabled() async {
+    if (_demo) return true;
+    final sb.SupabaseClient? client = _client;
+    if (client == null) return true;
+    try {
+      final Map<String, dynamic>? row = await client
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'otp_login_enabled')
+          .maybeSingle();
+      if (row == null) return true;
+      final Object? value = row['value'];
+      if (value is bool) return value;
+      if (value is Map && value['enabled'] is bool) return value['enabled'] as bool;
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<OtpVerifyResult> verifyOtp({
     required String phone,
     required String code,
     required OtpChannel channel,
   }) async {
     if (_demo) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
-      if (code != '1234') {
-        throw const AppException('الكود غير صحيح. جرّب 1234 في الوضع التجريبي.', code: 'invalid_code');
+      if (code != '123456') {
+        throw const AppException(
+          'الكود غير صحيح. جرّب 123456 في الوضع التجريبي.',
+          code: 'invalid_code',
+        );
       }
       final AppUser user = (DemoStore.instance.sessionUser ??
               AppUser(
@@ -116,7 +167,9 @@ class AuthRepository {
               ))
           .copyWith(lastOtpChannel: channel.apiValue);
       DemoStore.instance.sessionUser = user;
-      return user;
+      // The demo account has never chosen a password, so the set-password sheet
+      // is part of what the demo shows.
+      return OtpVerifyResult(user: user, passwordSet: false);
     }
 
     final sb.SupabaseClient client = _requireClient;
@@ -141,9 +194,106 @@ class AuthRepository {
       await client.from('users').update(<String, dynamic>{
         'last_otp_channel': channel.apiValue,
       }).eq('id', id);
-      return user.copyWith(lastOtpChannel: channel.apiValue);
+      return OtpVerifyResult(
+        user: user.copyWith(lastOtpChannel: channel.apiValue),
+        passwordSet: Json.boolean(userMap['password_set']),
+      );
     } on sb.FunctionException catch (error) {
-      throw _functionError(error, fallbackCode: 'invalid_code');
+      throw _attemptError(error, fallbackCode: 'invalid_code');
+    } on AppException {
+      rethrow;
+    } catch (error) {
+      throw AppException.network(error);
+    }
+  }
+
+  /// Signs in with the phone number and the eight-digit password.
+  ///
+  /// The session is Supabase's own: the function returns the tokens it minted
+  /// after `signInWithPassword` succeeded, and the app stores them exactly as it
+  /// stores the ones a verified code returns.
+  Future<AppUser> signInWithPassword({
+    required String phone,
+    required String password,
+  }) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (password != '12345678') {
+        throw const AppException(
+          'كلمة المرور غير صحيحة. جرّب 12345678 في الوضع التجريبي.',
+          code: 'invalid_credentials',
+          attemptsLeft: 4,
+        );
+      }
+      final AppUser user = DemoStore.instance.sessionUser ??
+          AppUser(
+            id: DemoStore.riderId,
+            phone: phone,
+            name: 'أحمد محمود',
+            rating: 4.9,
+            ratingsCount: 34,
+            roleSelected: true,
+          );
+      DemoStore.instance.sessionUser = user;
+      return user;
+    }
+
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      final sb.FunctionResponse response = await client.functions.invoke(
+        'login-with-password',
+        body: <String, dynamic>{'phone': phone, 'password': password},
+      );
+      final Map<String, dynamic> data = Json.map(response.data);
+      if (response.status != 200) {
+        throw _statusError(response.status, data, fallbackCode: 'invalid_credentials');
+      }
+
+      final Map<String, dynamic> session = Json.map(data['session']);
+      final String accessToken = Json.str(session['access_token']);
+      final String refreshToken = Json.str(session['refresh_token']);
+      if (accessToken.isEmpty) throw AppException.unauthorized();
+
+      await client.auth.setSession(refreshToken, accessToken: accessToken);
+      final Map<String, dynamic> userMap = Json.map(data['user']);
+      final String id = Json.str(userMap['id']);
+      if (id.isEmpty) throw AppException.unauthorized();
+      return _loadProfile(id, phone);
+    } on sb.FunctionException catch (error) {
+      throw _attemptError(error, fallbackCode: 'invalid_credentials');
+    } on AppException {
+      rethrow;
+    } catch (error) {
+      throw AppException.network(error);
+    }
+  }
+
+  /// Chooses the password the account signs in with from now on.
+  ///
+  /// Needs a session: it is called from the sheet that follows a verified code,
+  /// which is the moment the person has proved they hold the number. The password
+  /// is handed to Supabase Auth and stored hashed there — never in a table of
+  /// ours, and never in this process.
+  Future<void> setPassword(String password) async {
+    if (_demo) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      return;
+    }
+    final sb.SupabaseClient client = _requireClient;
+    try {
+      final sb.FunctionResponse response = await client.functions.invoke(
+        'set-password',
+        body: <String, dynamic>{'password': password},
+      );
+      if (response.status != 200) {
+        throw _statusError(
+          response.status,
+          Json.map(response.data),
+          fallbackCode: 'password_update_failed',
+        );
+      }
+    } on sb.FunctionException catch (error) {
+      throw _attemptError(error, fallbackCode: 'password_update_failed');
     } on AppException {
       rethrow;
     } catch (error) {
@@ -557,6 +707,8 @@ class AuthRepository {
     required String fallbackCode,
   }) {
     final String code = _detailsCode(body);
+    final AppException? attempt = _attemptFrom(code, body);
+    if (attempt != null) return attempt;
     final String? known = AppErrors.known(code);
     if (known != null) return AppException(known, code: code, cause: body);
     return AppException(
@@ -564,6 +716,39 @@ class AuthRepository {
       code: 'function_$status',
       cause: body,
     );
+  }
+
+  /// A refusal that carries *how long* or *how many tries are left*.
+  ///
+  /// The screen can only say «جرّب تاني بعد ١٥ دقيقة» if the number travels with
+  /// the failure. It comes from the server's own clock — a wait invented on the
+  /// device would be a guess about somebody's lockout.
+  static AppException? _attemptFrom(String code, Map<String, dynamic> body) {
+    if (code != 'too_many_attempts') return null;
+    final int retry = Json.integer(body['retry_after'], 0);
+    final int left = Json.integer(body['attempts_left'], -1);
+    return AppException(
+      AppErrors.sentenceFor(code),
+      code: code,
+      retryAfterSeconds: retry > 0 ? retry : null,
+      attemptsLeft: left >= 0 ? left : null,
+      cause: body,
+    );
+  }
+
+  /// [FunctionException] → the sentence the person should read.
+  ///
+  /// `FunctionException.details` is the decoded body for a function that answers
+  /// JSON, which is how the attempt counters come back.
+  static AppException _attemptError(
+    sb.FunctionException error, {
+    required String fallbackCode,
+  }) {
+    final Map<String, dynamic> body = Json.map(error.details);
+    final String code = _detailsCode(body).isNotEmpty ? _detailsCode(body) : _detailsCode(error.details);
+    final AppException? attempt = _attemptFrom(code, body);
+    if (attempt != null) return attempt;
+    return _functionError(error, fallbackCode: fallbackCode);
   }
 
   /// The `error` code carried by a function response body, or `''`.

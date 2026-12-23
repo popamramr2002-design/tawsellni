@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/field_validators.dart';
@@ -18,9 +20,12 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../safety/data/safety_settings.dart' show egyptianPhoneError;
 import '../data/auth_repository.dart';
 import '../domain/entities/app_user.dart';
+import '../domain/login_rules.dart';
 import 'providers/auth_controller.dart';
 import 'providers/auth_controller.dart' show guestModeProvider, guestInfoProvider, GuestInfo;
 import 'providers/auth_flow_providers.dart';
+import 'widgets/digit_secret_field.dart';
+import 'widgets/lockout_notice.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -32,11 +37,22 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabController = TabController(length: 2, vsync: this);
 
-  // Phone OTP
+  // Phone + password (the primary way in) and the code (the other way in).
   final TextEditingController _phone = TextEditingController();
+  final TextEditingController _phonePassword = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  /// The code request in flight.
   bool _loading = false;
+  /// The password sign-in in flight.
+  bool _signingIn = false;
+  /// The message under the form: what the server said, in the words it chose.
   String? _error;
+  /// Seconds left on a temporary lockout, ticking down; 0 means not locked.
+  int _lockSeconds = 0;
+  Timer? _lockTimer;
+  /// True once the server says this account has no password yet: the screen then
+  /// points at the code instead of repeating «كلمة المرور مش صح».
+  bool _needsPasswordSetup = false;
 
   // Email + Password
   final TextEditingController _email = TextEditingController();
@@ -57,6 +73,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   void initState() {
     super.initState();
     _phone.addListener(() => setState(() {}));
+    _phonePassword.addListener(() => setState(() {}));
     _email.addListener(() => setState(() {}));
     _password.addListener(() => setState(() {}));
     _confirmPassword.addListener(() => setState(() {}));
@@ -64,8 +81,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
 
   @override
   void dispose() {
+    _lockTimer?.cancel();
     _tabController.dispose();
     _phone.dispose();
+    _phonePassword.dispose();
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
@@ -87,6 +106,117 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
   bool get _passwordValid =>
       _password.text.length >= _minPasswordLength;
   bool get _confirmValid => _confirmPassword.text == _password.text;
+
+  /// The password as the rules see it, or null when there is nothing to say yet.
+  PasswordProblem? get _passwordProblem {
+    if (_phonePassword.text.isEmpty) return null;
+    return LoginRules.passwordProblem(_phonePassword.text);
+  }
+
+  bool get _canSignIn =>
+      _isValid &&
+      LoginRules.passwordProblem(_phonePassword.text) == null &&
+      !_signingIn &&
+      _lockSeconds == 0;
+
+  /// Starts (or restarts) the countdown a lockout shows.
+  ///
+  /// The seconds come from the server's answer. While it runs, both buttons are
+  /// disabled, so a person does not spend their next tries against a lock that is
+  /// still on.
+  void _startLockout(int seconds) {
+    if (seconds <= 0) return;
+    _lockTimer?.cancel();
+    setState(() => _lockSeconds = seconds);
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_lockSeconds <= 1) {
+        timer.cancel();
+        setState(() => _lockSeconds = 0);
+      } else {
+        setState(() => _lockSeconds--);
+      }
+    });
+  }
+
+  /// Signs in with the number and the eight-digit password.
+  Future<void> _signIn() async {
+    final PasswordProblem? problem = LoginRules.passwordProblem(_phonePassword.text);
+    if (!_isValid || problem != null) {
+      setState(() => _error = _problemMessage(problem));
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _signingIn = true;
+      _error = null;
+      _needsPasswordSetup = false;
+    });
+    try {
+      final String phone =
+          _digits.length == 11 ? _digits : '0${_digits.substring(_digits.length - 9)}';
+      await ref.read(authControllerProvider.notifier).signInWithPassword(
+            phone: phone,
+            password: _phonePassword.text,
+          );
+      if (!mounted) return;
+      context.go(AppRoutes.home);
+    } on AppException catch (error) {
+      if (!mounted) return;
+      if (error.code == 'too_many_attempts') {
+        // The wait is the server's number, and the notice counts it down.
+        setState(() {
+          _error = null;
+          _needsPasswordSetup = false;
+        });
+        _startLockout(error.retryAfterSeconds ?? 900);
+        return;
+      }
+      setState(() {
+        if (error.code == 'password_not_set') {
+          // Not a wrong password: an account that has never chosen one. Say so
+          // and point at the code, which is the only way in until it does.
+          _needsPasswordSetup = true;
+          _error = context.l10n.t('authPasswordNotSet');
+        } else if (error.attemptsLeft != null && error.attemptsLeft! > 0) {
+          _error = '${AppErrors.message(error, context.l10n)} '
+              '${context.l10n.t('authLoginAttemptsLeft', <String, Object?>{
+                'n': Numbers.number(error.attemptsLeft!),
+              })}';
+        } else {
+          _error = AppErrors.message(error, context.l10n);
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = AppErrors.message(error, context.l10n));
+    } finally {
+      if (mounted) setState(() => _signingIn = false);
+    }
+  }
+
+  /// The sentence for a password problem, in the reader's language.
+  String? _problemMessage(PasswordProblem? problem) {
+    switch (problem) {
+      case null:
+        return null;
+      case PasswordProblem.empty:
+        return context.l10n.t('authPasswordDigits', <String, Object?>{
+          'n': Numbers.number(LoginRules.passwordLength),
+        });
+      case PasswordProblem.wrongLength:
+        return context.l10n.t('authPasswordWrongLength', <String, Object?>{
+          'n': Numbers.number(LoginRules.passwordLength),
+        });
+      case PasswordProblem.repeated:
+        return context.l10n.t('authPasswordRepeated');
+      case PasswordProblem.sequence:
+        return context.l10n.t('authPasswordSequence');
+    }
+  }
 
   Future<void> _openChannelSheet() async {
     if (!_isValid) {
@@ -541,7 +671,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     );
   }
 
+  /// The phone tab: number, eight-digit password, and the code as the other way
+  /// in — on the same screen, not behind a hidden route.
   Widget _buildPhoneTab(ThemeData theme) {
+    // While the switch is being read the code is offered: that is the state the
+    // app was in before the switch existed, and `request-otp` refuses it anyway
+    // when the owner has turned it off.
+    final bool otpOffered = ref.watch(otpLoginEnabledProvider).valueOrNull ?? true;
+
     return Form(
       key: _formKey,
       child: Column(
@@ -572,7 +709,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                 ),
               ),
               prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-              errorText: _error,
+              errorText: _phone.text.isNotEmpty && !_isValid
+                  ? context.l10n.t('authInvalidPhone', <String, Object?>{
+                      'n': Numbers.number(FieldValidators.phoneLength),
+                      'prefix': FieldValidators.phonePrefix,
+                    })
+                  : null,
               errorMaxLines: 2,
             ),
           ),
@@ -581,7 +723,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'هنبعت لك كود تحقق على واتساب أو رسالة قصيرة.',
+                  'الدخول برقم الموبايل وكلمة المرور.',
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -598,13 +740,98 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
               ),
             ],
           ),
+          AppSpacing.h16,
+          Row(
+            children: <Widget>[
+              Text(context.l10n.t('authPasswordLabel'), style: theme.textTheme.titleSmall),
+              AppSpacing.w8,
+              Text(
+                context.l10n.t('authPasswordDigits', <String, Object?>{
+                  'n': Numbers.number(LoginRules.passwordLength),
+                }),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          DigitSecretField(
+            controller: _phonePassword,
+            length: LoginRules.passwordLength,
+            textInputKey: const ValueKey<String>('login-password'),
+            enabled: !_signingIn,
+            errorText: _problemMessage(_passwordProblem),
+          ),
+          if (_needsPasswordSetup) ...<Widget>[
+            AppSpacing.h8,
+            Text(
+              context.l10n.t('authPasswordNotice'),
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.info),
+            ),
+          ],
+          if (_lockSeconds > 0) ...<Widget>[
+            AppSpacing.h12,
+            LockoutNotice(remainingSeconds: _lockSeconds),
+          ],
+          if (_error != null && _lockSeconds == 0) ...<Widget>[
+            AppSpacing.h12,
+            Text(
+              _error!,
+              key: const ValueKey<String>('login-error'),
+              style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
+            ),
+          ],
           AppSpacing.h24,
           AppButton(
-            label: context.l10n.t('send'),
-            loading: _loading,
-            onPressed: _isValid && !_loading ? _openChannelSheet : null,
-            icon: Icons.arrow_back_rounded,
+            key: const ValueKey<String>('login-submit'),
+            label: context.l10n.t('authSignIn'),
+            loading: _signingIn,
+            onPressed: _canSignIn ? _signIn : null,
+            icon: Icons.login_rounded,
           ),
+          AppSpacing.h12,
+          if (otpOffered) ...<Widget>[
+            OutlinedButton.icon(
+              key: const ValueKey<String>('login-use-otp'),
+              onPressed: _loading || _signingIn || _lockSeconds > 0 ? null : _openChannelSheet,
+              icon: const Icon(Icons.chat_rounded, size: 18),
+              label: Text(context.l10n.t('authUseOtpInstead')),
+            ),
+            AppSpacing.h8,
+            Text(
+              'هنبعت لك كود تحقق على واتساب أو رسالة قصيرة.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ] else ...<Widget>[
+            Container(
+              key: const ValueKey<String>('login-otp-off'),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s12,
+                vertical: AppSpacing.s10,
+              ),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: AppRadius.mdAll,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  AppSpacing.w8,
+                  Expanded(
+                    child: Text(
+                      context.l10n.t('authOtpOffNote'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -77,10 +77,94 @@
   "authOtpResendIn": "You can resend in {seconds} seconds",
   "authOtpResend": "Resend the code",
   "authOtpChangeChannel": "Change the delivery channel",
-  "authOtpSecurityNote": "For your security: after {n} wrong attempts you must request a new code. Never share it.",
+  "authOtpSecurityNote": "For your security: a code closes after {n} wrong tries, and repeated mistakes lock sign-in for fifteen minutes. Never share the code.",
   "authOtpManualNotice": "Your request arrived. The code will reach you on WhatsApp in a few minutes.",
   "authOtpManualSubtitle": "Enter the code you received on WhatsApp for {phone}",
   "authOtpManualResent": "Your request was received again. The code will reach you on WhatsApp.",
+  "authPasswordDigits": "Your password is {n} digits, typed on the number pad.",
+  "@authPasswordDigits": {
+    "description": "password length hint"
+  },
+  "authPasswordWrongLength": "The password is exactly {n} digits.",
+  "@authPasswordWrongLength": {
+    "description": "wrong length message"
+  },
+  "authPasswordRepeated": "That is one digit repeated. Choose different digits.",
+  "@authPasswordRepeated": {
+    "description": "rejected: repeated digit"
+  },
+  "authPasswordSequence": "That is a straight run. Choose digits that do not count up or down.",
+  "@authPasswordSequence": {
+    "description": "rejected: sequence"
+  },
+  "authPasswordWeak": "That number is weak or has appeared in a breach. Choose another.",
+  "@authPasswordWeak": {
+    "description": "password policy refused"
+  },
+  "authPasswordSaveFailed": "The password could not be saved. Try again.",
+  "@authPasswordSaveFailed": {
+    "description": "saving the password failed"
+  },
+  "authPasswordNotSet": "This account has no password yet. Ask for a code, and you will choose one after signing in.",
+  "@authPasswordNotSet": {
+    "description": "account without a password"
+  },
+  "authPasswordNotice": "No password yet? Ask for a code and choose one after signing in.",
+  "@authPasswordNotice": {
+    "description": "note under the password field"
+  },
+  "authInvalidCredentials": "The number or the password is not right.",
+  "@authInvalidCredentials": {
+    "description": "wrong credentials"
+  },
+  "authUseOtpInstead": "Sign in with a code on WhatsApp",
+  "@authUseOtpInstead": {
+    "description": "the other way in"
+  },
+  "authOtpOffNote": "Code sign-in is switched off by the admin. Use your password.",
+  "@authOtpOffNote": {
+    "description": "code path switched off"
+  },
+  "authCodeExhausted": "This code was closed after {n} wrong tries. Ask for a new one.",
+  "@authCodeExhausted": {
+    "description": "code spent"
+  },
+  "authLoginAttemptsLeft": "{n} tries left before sign-in is locked for fifteen minutes.",
+  "@authLoginAttemptsLeft": {
+    "description": "tries left before lockout"
+  },
+  "authLockedMinutes": "Too many wrong tries. Try again in {n} minutes.",
+  "@authLockedMinutes": {
+    "description": "temporary lockout, minutes"
+  },
+  "authLockedSeconds": "Too many wrong tries. Try again in {n} seconds.",
+  "@authLockedSeconds": {
+    "description": "temporary lockout, seconds"
+  },
+  "authSetPasswordTitle": "Choose your password",
+  "@authSetPasswordTitle": {
+    "description": "set-password title"
+  },
+  "authSetPasswordBody": "Eight digits you remember. You will sign in with them next time, and the code still works as another way in.",
+  "@authSetPasswordBody": {
+    "description": "set-password explanation"
+  },
+  "authSetPasswordConfirm": "Confirm the password",
+  "@authSetPasswordConfirm": {
+    "description": "confirm the password"
+  },
+  "authSetPasswordSave": "Save the password",
+  "@authSetPasswordSave": {
+    "description": "save the password button"
+  },
+  "authSetPasswordLater": "Not now",
+  "@authSetPasswordLater": {
+    "description": "defer choosing a password"
+  },
+  "authSetPasswordSaved": "Password saved. You can sign in with it next time.",
+  "@authSetPasswordSaved": {
+    "description": "password saved"
+  },
   "authRoleStep": "One last step",
   "authRoleTitle": "Choose your account type",
   "authRoleSubtitle": "You can switch later in settings, but each account has its own screens and flows.",
@@ -98,8 +182,8 @@
   "homeLocationSet": "Location set: {address}",
   "homeMaxStops": "Up to {count} extra stops per trip",
   "@homeMaxStops": {
-      "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
-    },
+    "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
+  },
   "homeSetStop": "Set stop {ordinal}",
   "homeEditStop": "Edit stop {ordinal}",
   "homePickServiceFirst": "Pick a service and a destination first",
@@ -1096,33 +1180,66 @@
   "kitchenListEmptyHint": "New kitchens are added every week.",
   "kitchenListError": "Could not load the kitchens.",
   "cookAddressFetching": "Looking up the address…",
-  "@cookAddressFetching": {"description": "Shown under the address field while the pin's address is being looked up."},
+  "@cookAddressFetching": {
+    "description": "Shown under the address field while the pin's address is being looked up."
+  },
   "cookAddressLookupFailed": "We could not find an address for that spot. Type it yourself.",
-  "@cookAddressLookupFailed": {"description": "Shown under the address field when the reverse geocode fails or returns nothing."},
+  "@cookAddressLookupFailed": {
+    "description": "Shown under the address field when the reverse geocode fails or returns nothing."
+  },
   "cookFormMissing": "Still missing: {fields}.",
-  "@cookFormMissing": {"description": "Under the disabled submit button: the fields still missing, in form order.", "placeholders": {"fields": {"type": "String"}}},
+  "@cookFormMissing": {
+    "description": "Under the disabled submit button: the fields still missing, in form order.",
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
   "cookFieldCooks": "Dishes",
-  "@cookFieldCooks": {"description": "Short label for the dishes field, used inside a sentence."},
+  "@cookFieldCooks": {
+    "description": "Short label for the dishes field, used inside a sentence."
+  },
   "kitchenOwnerPendingTitle": "Your application is under review",
-  "@kitchenOwnerPendingTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerPendingBody": "Submitted on {date}. We will call you on WhatsApp when we are done.",
-  "@kitchenOwnerPendingBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerApproved": "Your kitchen",
-  "@kitchenOwnerApproved": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerApproved": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenApprovedUnlinkedTitle": "Your kitchen was approved",
-  "@kitchenApprovedUnlinkedTitle": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedTitle": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenApprovedUnlinkedBody": "Message us on WhatsApp so we can link the kitchen to your account. After that you can run your orders from here.",
-  "@kitchenApprovedUnlinkedBody": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedBody": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenOwnerRejectedTitle": "Your application was rejected",
-  "@kitchenOwnerRejectedTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRejectedBody": "{note}",
-  "@kitchenOwnerRejectedBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerResubmit": "Fix it and send it again",
-  "@kitchenOwnerResubmit": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerResubmit": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerUnavailable": "We could not read your kitchen's status.",
-  "@kitchenOwnerUnavailable": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerUnavailable": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRetry": "Try again",
-  "@kitchenOwnerRetry": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRetry": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOpenKitchen": "Open your kitchen",
   "kitchenInviteTitle": "Your kitchen deserves to be found",
   "kitchenInviteBody": "The homes around you are looking for home cooking. Your dishes, your price, and we carry it to the customer's door.",

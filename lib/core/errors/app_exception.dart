@@ -12,11 +12,27 @@ import '../resilience/circuit_breaker.dart';
 /// Typed application error. Every repository converts transport / backend errors into
 /// this type so the UI can show a meaningful message plus a retry action.
 class AppException implements Exception {
-  const AppException(this.message, {this.code, this.cause});
+  const AppException(
+    this.message, {
+    this.code,
+    this.cause,
+    this.retryAfterSeconds,
+    this.attemptsLeft,
+  });
 
   final String message;
   final String? code;
   final Object? cause;
+
+  /// How long a refusal asks the person to wait, in seconds.
+  ///
+  /// Set on `too_many_attempts` answers: the sentence on screen names the wait,
+  /// and it can only do that if the number travels with the failure. The server
+  /// owns it — a client that invented one would be guessing at the lockout.
+  final int? retryAfterSeconds;
+
+  /// Tries left before the next lockout, when the server says.
+  final int? attemptsLeft;
 
   factory AppException.network([Object? cause]) => AppException(
         'تعذّر الاتصال بالإنترنت. تحقّق من الشبكة وحاول مرة أخرى.',
@@ -247,6 +263,21 @@ class AppErrors {
     'session_expired': 'errorSessionExpired',
     'backend': 'errorServer',
     'unknown': 'errorGeneric',
+    // Sign-in with a password, and the code path beside it. Each of these has a
+    // sentence of its own because each one asks the person to do something
+    // different: choose a password, wait, ask for a new code, or use the other
+    // way in.
+    'otp_disabled': 'authOtpOffNote',
+    'password_not_set': 'authPasswordNotSet',
+    'invalid_credentials': 'authInvalidCredentials',
+    'code_exhausted': 'authCodeExhausted',
+    'password_shape': 'authPasswordWrongLength',
+    'password_repeated': 'authPasswordRepeated',
+    'password_sequence': 'authPasswordSequence',
+    'password_weak': 'authPasswordWeak',
+    'password_update_failed': 'authPasswordSaveFailed',
+    'login_failed': 'authSignInFailed',
+    'account_failed': 'authSignInFailed',
     'email_exists': 'authEmailExists',
     'email_invalid': 'authEmailInvalid',
     'weak_password': 'authPasswordShort',

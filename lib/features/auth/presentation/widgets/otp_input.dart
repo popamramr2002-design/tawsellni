@@ -5,7 +5,12 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 
-/// Four-box OTP field with a single hidden text input (keeps paste + SMS autofill working).
+/// A box-per-digit code field with a single hidden text input (keeps paste and
+/// SMS autofill working).
+///
+/// The number of boxes is [AppConfig.otpLength] — six. Six boxes at the old
+/// four-box width do not fit a 360 dp phone, so the width is measured rather than
+/// fixed: each box takes an equal share of what is available, up to 58 dp.
 class OtpInput extends StatefulWidget {
   const OtpInput({
     super.key,
@@ -56,7 +61,16 @@ class OtpInputState extends State<OtpInput> {
       child: GestureDetector(
         onTap: _focusNode.requestFocus,
         behavior: HitTestBehavior.opaque,
-        child: Stack(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            // Six boxes and five gaps inside the width the screen actually has.
+            const double gap = 6;
+            final double available = constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : widget.length * (58 + gap * 2);
+            final double boxWidth =
+                ((available - gap * 2 * widget.length) / widget.length).clamp(36.0, 58.0).toDouble();
+            return Stack(
           children: <Widget>[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -65,9 +79,9 @@ class OtpInputState extends State<OtpInput> {
                 final bool active = index == value.length ||
                     (value.length == widget.length && index == widget.length - 1);
                 return Container(
-                  width: 58,
+                  width: boxWidth,
                   height: 62,
-                  margin: const EdgeInsets.symmetric(horizontal: 6),
+                  margin: const EdgeInsets.symmetric(horizontal: gap),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface,
@@ -117,6 +131,8 @@ class OtpInputState extends State<OtpInput> {
               ),
             ),
           ],
+            );
+          },
         ),
       ),
     );

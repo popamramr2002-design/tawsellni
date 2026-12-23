@@ -52,15 +52,32 @@ class AuthController extends AsyncNotifier<AppUser?> {
     return _repo.requestOtp(phone, channel);
   }
 
-  Future<AppUser> verifyOtp({
+  Future<OtpVerifyResult> verifyOtp({
     required String phone,
     required String code,
     required OtpChannel channel,
   }) async {
-    final AppUser user = await _repo.verifyOtp(phone: phone, code: code, channel: channel);
+    final OtpVerifyResult result =
+        await _repo.verifyOtp(phone: phone, code: code, channel: channel);
+    state = AsyncData<AppUser?>(result.user);
+    unawaited(_persistPushToken());
+    return result;
+  }
+
+  /// Phone number + eight-digit password.
+  Future<AppUser> signInWithPassword({
+    required String phone,
+    required String password,
+  }) async {
+    final AppUser user = await _repo.signInWithPassword(phone: phone, password: password);
     state = AsyncData<AppUser?>(user);
     unawaited(_persistPushToken());
     return user;
+  }
+
+  /// Chooses the account's password; called from the sheet after a verified code.
+  Future<void> setPassword(String password) async {
+    await _repo.setPassword(password);
   }
 
   Future<void> selectRole(UserRole role) async {
@@ -149,6 +166,16 @@ class AuthController extends AsyncNotifier<AppUser?> {
 
 final AsyncNotifierProvider<AuthController, AppUser?> authControllerProvider =
     AsyncNotifierProvider<AuthController, AppUser?>(AuthController.new);
+
+/// Whether the app offers the code as a way in.
+///
+/// The admin panel owns the answer (`app_settings.otp_login_enabled`) and
+/// `request-otp` enforces it; this provider is how the login screen knows which
+/// of the two ways in to draw. While it is loading the screen assumes **true**,
+/// which is the state it was in before the switch existed.
+final FutureProvider<bool> otpLoginEnabledProvider = FutureProvider<bool>((ref) {
+  return ref.watch(authRepositoryProvider).otpLoginEnabled();
+});
 
 /// Synchronous convenience view of the signed-in user.
 final Provider<AppUser?> currentUserProvider = Provider<AppUser?>((ref) {

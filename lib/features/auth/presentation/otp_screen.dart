@@ -19,7 +19,9 @@ import '../data/auth_repository.dart';
 import '../domain/entities/app_user.dart';
 import 'providers/auth_controller.dart';
 import 'providers/auth_flow_providers.dart';
+import 'widgets/lockout_notice.dart';
 import 'widgets/otp_input.dart';
+import 'widgets/set_password_sheet.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({super.key});
@@ -40,11 +42,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   bool _loading = false;
   bool _hasError = false;
   String? _error;
-  /// Wrong codes before a fresh one is required. The sentence on this
-  /// screen says this number, so it reads the constant instead of repeating it.
-  static const int _maxAttempts = 5;
+  /// Wrong codes one issued code survives. The sentence on this screen says this
+  /// number, so it reads the constant instead of repeating it — and the server
+  /// enforces the same one (`OTP_MAX_CODE_ATTEMPTS` in `_shared/login_guard.ts`).
+  static const int _maxAttempts = AppConfig.codeAttempts;
 
   int _attempts = 0;
+
+  /// Seconds left on a temporary lockout, ticking down; 0 means not locked.
+  int _lockSeconds = 0;
+  Timer? _lockTimer;
 
   @override
   void initState() {
@@ -69,7 +76,27 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _lockTimer?.cancel();
     super.dispose();
+  }
+
+  /// The wait the server asked for, counted down on screen.
+  void _startLockout(int seconds) {
+    if (seconds <= 0) return;
+    _lockTimer?.cancel();
+    setState(() => _lockSeconds = seconds);
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_lockSeconds <= 1) {
+        timer.cancel();
+        setState(() => _lockSeconds = 0);
+      } else {
+        setState(() => _lockSeconds--);
+      }
+    });
   }
 
   Future<void> _verify(String code) async {
@@ -78,18 +105,31 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       context.go(AppRoutes.login);
       return;
     }
-    if (code.length != 4 || _loading) return;
+    if (code.length != AppConfig.otpLength || _loading || _lockSeconds > 0) return;
     setState(() {
       _loading = true;
       _hasError = false;
       _error = null;
     });
     try {
-      final AppUser user = await ref.read(authControllerProvider.notifier).verifyOtp(
-            phone: pending.phone,
-            code: code,
-            channel: pending.channel,
-          );
+      final OtpVerifyResult result =
+          await ref.read(authControllerProvider.notifier).verifyOtp(
+                phone: pending.phone,
+                code: code,
+                channel: pending.channel,
+              );
+      final AppUser user = result.user;
+      if (!mounted) return;
+      // A first sign-in has no password yet: offer to choose one here, where the
+      // person has just proved they hold the number. Skipping it changes nothing —
+      // the code stays a way in, and the login screen can point at this path.
+      if (!result.passwordSet) {
+        final bool saved = await showSetPasswordSheet(context);
+        if (!mounted) return;
+        if (saved) {
+          showAppSnack(context, context.l10n.t('authSetPasswordSaved'));
+        }
+      }
       if (!mounted) return;
       // Router redirect takes over based on role / onboarding state.
       if (user.needsRoleSelection) {
@@ -97,6 +137,37 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       } else {
         context.go(user.isCaptain ? AppRoutes.captainHome : AppRoutes.home);
       }
+    } on AppException catch (error) {
+      if (!mounted) return;
+      _attempts++;
+      _inputKey.currentState?.clear();
+      if (error.code == 'too_many_attempts') {
+        // The code is dead too: waiting out the lock and retrying the same code
+        // would be refused. The notice says how long, and the resend link is the
+        // way forward.
+        setState(() {
+          _hasError = false;
+          _error = null;
+        });
+        _startLockout(error.retryAfterSeconds ?? 900);
+        return;
+      }
+      setState(() {
+        _hasError = true;
+        if (error.code == 'code_exhausted') {
+          _error = context.l10n.t('authCodeExhausted', <String, Object?>{
+            'n': Numbers.number(_maxAttempts),
+          });
+        } else if (error.attemptsLeft != null && error.attemptsLeft! > 0) {
+          _error = '${AppErrors.message(error, context.l10n)} '
+              '${context.l10n.t('authLoginAttemptsLeft', <String, Object?>{
+                'n': Numbers.number(error.attemptsLeft!),
+              })}';
+        } else {
+          _error = AppErrors.message(error, context.l10n);
+        }
+      });
+      if (_attempts >= _maxAttempts) _startTimer();
     } catch (error) {
       if (!mounted) return;
       _attempts++;
@@ -299,13 +370,19 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       style: theme.textTheme.bodySmall?.copyWith(color: AppColors.danger),
                     ),
                   ],
+                  if (_lockSeconds > 0) ...<Widget>[
+                    AppSpacing.h12,
+                    LockoutNotice(remainingSeconds: _lockSeconds),
+                  ],
                   AppSpacing.h24,
                   if (_loading)
                     const Center(child: CircularProgressIndicator())
                   else
                     AppButton(
                       label: context.l10n.t('confirm'),
-                      onPressed: () => _verify(_inputKey.currentState?.code ?? ''),
+                      onPressed: _lockSeconds > 0
+                          ? null
+                          : () => _verify(_inputKey.currentState?.code ?? ''),
                       icon: Icons.check_rounded,
                     ),
                   AppSpacing.h16,
@@ -327,7 +404,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     children: <Widget>[
                       TextButton(
                         style: linkStyle,
-                        onPressed: canResend ? _resend : null,
+                        onPressed: canResend && _lockSeconds == 0 ? _resend : null,
                         child: Text(context.l10n.t('authOtpResend')),
                       ),
                       // Manual mode has one channel only: the owner sends the

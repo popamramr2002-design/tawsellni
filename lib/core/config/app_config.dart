@@ -58,7 +58,22 @@ class AppConfig {
   static const String countryDialCode = '+20';
   static const int phoneDigits = 11;
 
-  static const int otpLength = 4;
+  /// The code's length. Six digits, and it is not the password's length: the code
+  /// is read off a WhatsApp message and typed quickly, the password is chosen and
+  /// remembered. The owner asked for the two to be different on purpose, so they
+  /// are two constants, not one used twice.
+  static const int otpLength = 6;
+
+  /// The password's length: eight digits, typed on the numeric keypad.
+  ///
+  /// It must match `PASSWORD_LENGTH` in `supabase/functions/_shared/phone.ts`,
+  /// which is where the server checks it. `test/login_rules_test.dart` pins the
+  /// number on this side.
+  static const int passwordLength = 8;
+
+  /// How many wrong codes one issued code survives before it is spent.
+  static const int codeAttempts = 3;
+
   /// How long a login code stays valid, said out loud on the login screen.
   static const int codeValidityMinutes = 5;
   static const int otpResendSeconds = 45;
