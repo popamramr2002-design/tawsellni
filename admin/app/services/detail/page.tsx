@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { money } from '@/lib/format';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import {
@@ -107,8 +108,6 @@ const variantsDirty = (drafts: VariantDrafts, rows: ServiceType[]): boolean =>
     return draft.length !== original.length || draft.some((name, index) => name !== original[index]);
   });
 
-const money = (value: number): string =>
-  `${Number(value).toLocaleString('ar-EG', { maximumFractionDigits: 0 })} ج.م`;
 
 function ServiceDetailScreen() {
   const router = useRouter();

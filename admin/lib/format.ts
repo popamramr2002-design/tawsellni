@@ -1,10 +1,32 @@
-/** Arabic/Egyptian formatting shared by the Step 11 pages. */
+/**
+ * Number and date formatting shared by every page in the panel.
+ *
+ * The digits are not a local choice: `app_settings.number_system` holds the one
+ * value the app and the panel both print in, and he set it to Latin. So this
+ * module reads that value once (`setNumberSystem`, called by the shell after it
+ * loads the setting) and every formatter here follows it. The fallback is
+ * Latin, never `ar-EG` — an Arabic-Indic default is what put «١,٤٣٠ ج.م» next
+ * to a Latin `0` on the same screen.
+ */
+export type NumberSystem = 'latin' | 'arabic';
+
+let numberSystem: NumberSystem = 'latin';
+
+/** Called once by the shell with `app_settings.number_system`; anything else is Latin. */
+export const setNumberSystem = (value: unknown): void => {
+  numberSystem = value === 'arabic' ? 'arabic' : 'latin';
+};
+
+export const getNumberSystem = (): NumberSystem => numberSystem;
+
+/** The locale every formatter here prints in: Latin digits unless he chose Arabic. */
+const digitsLocale = (): string => (numberSystem === 'arabic' ? 'ar-EG' : 'ar-EG-u-nu-latn');
 
 export const money = (value: number | string | null | undefined): string =>
-  `${Number(value ?? 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 })} ج.م`;
+  `${Number(value ?? 0).toLocaleString(digitsLocale(), { maximumFractionDigits: 2 })} ج.م`;
 
 export const number = (value: number | string | null | undefined, digits = 0): string =>
-  Number(value ?? 0).toLocaleString('ar-EG', {
+  Number(value ?? 0).toLocaleString(digitsLocale(), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -20,7 +42,6 @@ export const number = (value: number | string | null | undefined, digits = 0): s
  * ٠٤/١٢/٢٠٢٦ and read as ٢٠٢٦/١٢/٤٠. The fix is not a different numeric
  * pattern; it is a month that has a name.
  */
-const AR = 'ar-EG';
 
 const asDate = (value: string | null | undefined): Date | null => {
   if (!value) return null;
@@ -31,27 +52,24 @@ const asDate = (value: string | null | undefined): Date | null => {
 /** `٤ ديسمبر ٢٠٢٦` — the date everywhere a person reads it. */
 export const dateOnly = (value: string | null | undefined): string => {
   const d = asDate(value);
-  return d ? d.toLocaleDateString(AR, { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  return d ? d.toLocaleDateString(digitsLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
 };
 
 /** `٤ ديسمبر ٢٠٢٦، ١١:٤٠ ص` — a date that carries the time it happened. */
 export const dateTime = (value: string | null | undefined): string => {
   const d = asDate(value);
-  return d
-    ? d.toLocaleString(AR, {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      })
-    : '—';
+  if (!d) return '—';
+  // «4 ديسمبر 2026، 11:40 ص» — a comma, not the locale's «في», so a table
+  // column stays one line wide.
+  const day = d.toLocaleDateString(digitsLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const time = d.toLocaleTimeString(digitsLocale(), { hour: 'numeric', minute: '2-digit' });
+  return `${day}، ${time}`;
 };
 
 /** `٤ ديسمبر` — inside a row that already shows the year elsewhere. */
 export const dayMonth = (value: string | null | undefined): string => {
   const d = asDate(value);
-  return d ? d.toLocaleDateString(AR, { day: 'numeric', month: 'short' }) : '—';
+  return d ? d.toLocaleDateString(digitsLocale(), { day: 'numeric', month: 'short' }) : '—';
 };
 
 /** The machine value an `<time dateTime>` needs, so the row stays sortable and parseable. */

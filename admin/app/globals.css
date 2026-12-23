@@ -165,7 +165,10 @@ a {
   height: 100vh;
   height: 100dvh;
   background: var(--sidebar-bg);
-  border-inline-end: 1px solid var(--border);
+  /* No hairline: the page behind the cards is a shade darker than the sidebar,
+     so the two surfaces separate on their own. A border here is the line that
+     makes a layout read as a template. */
+  border-inline-end: 0;
   transition: width var(--dur) ease;
   z-index: 70;
 }
@@ -436,7 +439,7 @@ a {
   padding: var(--sp-2) var(--sp-6);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .topbar-title {
@@ -542,10 +545,11 @@ a {
   max-width: 400px;
   padding: 0 var(--sp-3);
   height: 40px;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   color: var(--muted);
+  transition: border-color var(--dur) ease, background var(--dur) ease;
 }
 
 .searchbox input {

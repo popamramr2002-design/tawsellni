@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge, Panel, Tabs, Toggle, btnCls, cx, ghostCls, inputCls } from './kit';
 import { estimatedScopeFare, type ServiceCard, type ServiceScopeRow, type ServiceType } from '@/lib/catalogue';
+import { money } from '@/lib/format';
 
 export type VehicleDraft = {
   description: string;
@@ -49,7 +50,6 @@ const FARE_FIELDS: { key: 'base_fare' | 'per_km' | 'per_min' | 'min_fare' | 'hou
   { key: 'hourly_rate', label: 'بالساعة' },
 ];
 
-const money = (value: number): string => `${Number(value).toLocaleString('ar-EG', { maximumFractionDigits: 0 })} ج.م`;
 
 /**
  * One service, all of its decisions in one screen:
