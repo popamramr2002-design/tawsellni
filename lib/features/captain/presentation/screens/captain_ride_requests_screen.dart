@@ -189,7 +189,7 @@ class _CaptainRideRequestsScreenState extends ConsumerState<CaptainRideRequestsS
                 style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primaryDark),
               ),
               AppSpacing.w8,
-              Text('${request.distanceKm.fmt(1)} km', style: theme.textTheme.labelSmall),
+              Text(l10n.t('unitKm', <String, Object?>{'value': request.distanceKm.fmt(1)}), style: theme.textTheme.labelSmall),
               const Spacer(),
               OutlinedButton(
                 key: ValueKey<String>('captain-ride-reject-${request.id}'),
@@ -225,7 +225,7 @@ class _CaptainRideRequestsScreenState extends ConsumerState<CaptainRideRequestsS
               Text(trip.dropAddress ?? '', style: theme.textTheme.titleSmall),
               AppSpacing.h4,
               Text(
-                '${trip.status.name} • ${trip.distanceKm.fmt(1)} km',
+                '${trip.status.label} • ${l10n.t('unitKm', <String, Object?>{'value': trip.distanceKm.fmt(1)})}',
                 style: theme.textTheme.labelSmall,
               ),
               AppSpacing.h8,
