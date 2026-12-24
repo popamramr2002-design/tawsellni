@@ -159,4 +159,54 @@ void main() {
     );
     expect(find.text('مندوب'), findsWidgets);
   });
+
+  // The button test above pumps a router with one route, so `canPop()` is
+  // always false and the branch the live app takes is never walked. He found
+  // the result on a device: a new customer's home showed a back arrow where the
+  // menu button belongs, and the role switcher lives in that menu.
+  testWidgets('home keeps the menu button even when the stack can pop',
+      (WidgetTester tester) async {
+    final GoRouter router = GoRouter(
+      initialLocation: '/',
+      routes: <RouteBase>[
+        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('root'))),
+        GoRoute(
+          path: '/home',
+          builder: (_, __) => const ServiceScaffold(
+            serviceId: 'home',
+            title: 'الرئيسية',
+            body: Text('body'),
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          currentUserProvider.overrideWith((Ref ref) => _account),
+          kitchenOwnerStatusProvider.overrideWith(
+            (Ref ref) async => const KitchenOwnerStatus(state: KitchenOwnerState.none),
+          ),
+          notificationsProvider.overrideWith((Ref ref) async => const <AppNotification>[]),
+        ],
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          routerConfig: router,
+          builder: (BuildContext context, Widget? child) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Push home on top of the root, the way the sign-up flow leaves the stack.
+    router.push('/home');
+    await tester.pumpAndSettle();
+
+    expect(router.canPop(), isTrue, reason: 'this is the path the device takes');
+    expect(find.byKey(const ValueKey<String>('drawer-btn-home')), findsOneWidget,
+        reason: 'home is a root: the menu button must survive a poppable stack');
+  });
 }

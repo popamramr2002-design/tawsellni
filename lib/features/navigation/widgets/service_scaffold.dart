@@ -102,7 +102,12 @@ class ServiceScaffold extends StatelessWidget {
                   // throwing while the bar builds.
                   final GoRouter? router = GoRouter.maybeOf(inner);
                   final bool canPop = router?.canPop() ?? Navigator.of(inner).canPop();
-                  if (canPop) {
+                  // Home is always a root, whatever the stack looks like. After
+                  // sign-up the stack can still pop, and treating that as
+                  // "pushed" replaced the menu button with a back arrow — so a
+                  // new customer's first screen had no way into the menu, and
+                  // the role switcher lives there.
+                  if (canPop && serviceId != 'home') {
                     return IconButton(
                       key: ValueKey<String>('back-$serviceId'),
                       tooltip: context.l10n.t('back'),
