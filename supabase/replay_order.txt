@@ -198,6 +198,13 @@
 # it sorts after 20270107 and after 20270167 (which decides when money lands).
 20270168_kitchen_order_count.sql
 
+# 20270169 moves the dispatch trigger from `after insert` to the move into
+# `preparing`, so a captain is sent when the food is ready and not when the
+# customer pays. It restates `dispatch_kitchen_order_internal` to write the
+# drop pin, and adds the operator notification for orders nobody accepts.
+# It sorts after 20270136, whose trigger it replaces, and 20270108 (cron).
+20270169_kitchen_dispatch_when_ready.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
