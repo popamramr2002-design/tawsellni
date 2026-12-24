@@ -100,6 +100,15 @@ export const NAV: NavGroup[] = [
       },
       { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission levels تسعير عمولة مستويات' },
       {
+        // The per-vehicle fare inside each service. A sibling of /pricing, not a
+        // child of it: /pricing sets the service's own fare and the commission,
+        // this sets what each vehicle class pays inside that service.
+        href: '/prices',
+        label: 'أسعار المركبات',
+        icon: 'tag',
+        keywords: 'prices fares vehicles أسعار مركبات فئات ملاكي موتوسيكل توك توك',
+      },
+      {
         // School prices are the school's own record: one row, one price.
         // /pricing only carries the app-wide defaults and the commission.
         href: '/schools',
@@ -201,6 +210,21 @@ export const NAV: NavGroup[] = [
       // reachable from the settings pages, not a second entry here.
       { href: '/audit', label: 'سجل التعديلات', icon: 'shield', keywords: 'audit تدقيق سجل تعديلات تغييرات' },
       { href: '/health', label: 'صحة الخادم', icon: 'chart', keywords: 'health خادم حالة' },
+      {
+        // What the program is made of: the tables, their row counts, and the
+        // screen that reads each one.
+        href: '/system-map',
+        label: 'خريطة النظام',
+        icon: 'grid',
+        keywords: 'system map tables schema جداول خريطة النظام قاعدة بيانات من أين',
+      },
+      {
+        // What is failing right now, with the database error that caused it.
+        href: '/broken',
+        label: 'إيه اللي مكسور',
+        icon: 'siren',
+        keywords: 'broken errors failures أخطاء مكسور فشل مشكلة',
+      },
     ],
   },
 ];

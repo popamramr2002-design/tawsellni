@@ -18,7 +18,9 @@
     "verify:sites": "node scripts/check-sites-build.mjs",
     "deploy:sites:check": "node scripts/check-sites-build.mjs",
     "verify:type-scale": "node scripts/verify-type-scale.mjs",
-    "verify:type-scale:built": "node scripts/verify-type-scale.mjs --built out"
+    "verify:type-scale:built": "node scripts/verify-type-scale.mjs --built out",
+    "system-map": "node scripts/build-system-map.mjs",
+    "verify:system-map": "node scripts/build-system-map.mjs --check"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
