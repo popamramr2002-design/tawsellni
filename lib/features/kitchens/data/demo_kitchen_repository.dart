@@ -324,6 +324,24 @@ class DemoKitchenRepository implements KitchenRepository {
     );
   }
 
+  /// Her week, in memory. Empty by default, which is the same state every
+  /// existing kitchen is in: no schedule, so the open switch decides.
+  static final Map<String, List<KitchenHoursDay>> _hours =
+      <String, List<KitchenHoursDay>>{};
+
+  @override
+  Future<void> setKitchenHours(String kitchenId, List<KitchenHoursDay> days) async {
+    if (_kitchens.every((Kitchen kitchen) => kitchen.id != kitchenId)) {
+      throw const KitchenException('kitchen_not_found');
+    }
+    _hours[kitchenId] = List<KitchenHoursDay>.unmodifiable(days);
+  }
+
+  @override
+  Future<List<KitchenHoursDay>> kitchenHours(String kitchenId) async =>
+      List<KitchenHoursDay>.unmodifiable(
+          _hours[kitchenId] ?? const <KitchenHoursDay>[]);
+
   @override
   Future<void> setKitchenOpen(String kitchenId, bool open) async {
     final int index = _kitchens.indexWhere((Kitchen kitchen) => kitchen.id == kitchenId);

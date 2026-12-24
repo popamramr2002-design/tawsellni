@@ -903,3 +903,64 @@ class KitchenOwnerStatus {
     );
   }
 }
+
+/// One day of her week: when she opens and when she closes.
+///
+/// `weekday` is 0 = Sunday, matching `extract(dow ...)` in the database, so the
+/// app and `kitchen_open_now` count days the same way. `closesAt` earlier than
+/// `opensAt` means the window runs past midnight — a home kitchen cooking 18:00
+/// to 02:00 is the normal case, not an edge case.
+class KitchenHoursDay {
+  const KitchenHoursDay({
+    required this.weekday,
+    required this.opensAt,
+    required this.closesAt,
+  });
+
+  final int weekday;
+  final TimeOfDayValue opensAt;
+  final TimeOfDayValue closesAt;
+
+  bool get runsPastMidnight => closesAt.minutes <= opensAt.minutes;
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+        'weekday': weekday,
+        'opens_at': opensAt.wire,
+        'closes_at': closesAt.wire,
+      };
+
+  factory KitchenHoursDay.fromMap(Map<String, dynamic> map) => KitchenHoursDay(
+        weekday: Json.integer(map['weekday']),
+        opensAt: TimeOfDayValue.parse(Json.str(map['opens_at'])),
+        closesAt: TimeOfDayValue.parse(Json.str(map['closes_at'])),
+      );
+}
+
+/// A time of day without a date, kept as minutes so the arithmetic is integer
+/// arithmetic and there is no timezone to get wrong: `08:30` is 510.
+class TimeOfDayValue {
+  const TimeOfDayValue(this.minutes);
+
+  final int minutes;
+
+  int get hour => minutes ~/ 60;
+  int get minute => minutes % 60;
+
+  /// `HH:MM` — the shape `time` accepts, and the shape the app writes.
+  String get wire =>
+      '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+  static TimeOfDayValue parse(String raw) {
+    final List<String> parts = raw.split(':');
+    if (parts.length < 2) return const TimeOfDayValue(0);
+    final int h = int.tryParse(parts[0]) ?? 0;
+    final int m = int.tryParse(parts[1]) ?? 0;
+    return TimeOfDayValue((h.clamp(0, 23) * 60) + m.clamp(0, 59));
+  }
+
+  @override
+  bool operator ==(Object other) => other is TimeOfDayValue && other.minutes == minutes;
+
+  @override
+  int get hashCode => minutes.hashCode;
+}

@@ -619,6 +619,45 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<void> setKitchenHours(String kitchenId, List<KitchenHoursDay> days) async {
+    try {
+      final dynamic result = await client.rpc(
+        'set_kitchen_hours',
+        params: <String, dynamic>{
+          'p_kitchen_id': kitchenId,
+          'p_days': days.map((KitchenHoursDay d) => d.toMap()).toList(),
+        },
+      );
+      final Map<String, dynamic> row = result is List && result.isNotEmpty
+          ? Json.map(result.first)
+          : Json.map(result);
+      if (row.containsKey('error')) throw _fromRow(row);
+    } on KitchenException {
+      rethrow;
+    } catch (error, stack) {
+      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
+  Future<List<KitchenHoursDay>> kitchenHours(String kitchenId) async {
+    try {
+      final List<dynamic> rows = await client
+          .from('kitchen_hours')
+          .select('weekday, opens_at, closes_at')
+          .eq('kitchen_id', kitchenId)
+          .order('weekday');
+      return rows
+          .map((dynamic row) => KitchenHoursDay.fromMap(Json.map(row)))
+          .toList(growable: false);
+    } catch (error, stack) {
+      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
   Future<void> setKitchenOpen(String kitchenId, bool open) async {
     try {
       final dynamic result = await client.rpc(

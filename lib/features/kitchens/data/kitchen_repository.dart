@@ -117,6 +117,14 @@ abstract class KitchenRepository {
   /// place-order function refuses new orders.
   Future<void> setKitchenOpen(String kitchenId, bool open);
 
+  /// Her week. Replaces the whole set in one call, because a half-saved week is
+  /// a kitchen closed on a day she cooks.
+  Future<void> setKitchenHours(String kitchenId, List<KitchenHoursDay> days);
+
+  /// Her week as stored. An empty list means she has not set one, and then the
+  /// open switch alone decides — the same rule `kitchen_open_now` follows.
+  Future<List<KitchenHoursDay>> kitchenHours(String kitchenId);
+
   /// Uploads one dish photo and returns its public URL. The path is
   /// `kitchens/<kitchen_id>/<random>.<ext>`: the storage policy reads the kitchen
   /// out of it, so this is also what keeps her inside her own kitchen.
