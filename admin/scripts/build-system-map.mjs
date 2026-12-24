@@ -35,6 +35,19 @@ const walk = (dir, out = []) => {
 
 const rel = (p) => path.relative(repoDir, p).split(path.sep).join('/');
 
+const sqlLiterals = (() => {
+  const dir = migrationsDir;
+  const out = new Set();
+  if (!fs.existsSync(dir)) return out;
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.sql')) continue;
+    const sql = fs.readFileSync(path.join(dir, name), 'utf8');
+    for (const m of sql.matchAll(/'([a-z][a-z0-9_]{2,40})'/g)) out.add(m[1]);
+  }
+  return out;
+})();
+
+
 // --- 1. what the app reads -------------------------------------------------
 const FROM_RE = /\.from\(\s*['"]([a-z0-9_]+)['"]\s*\)/g;
 const RPC_RE = /\.rpc\(\s*['"]([a-z0-9_]+)['"]/g;
@@ -248,6 +261,12 @@ const payload = {
   settingsKeys: [...settingsKeys.entries()]
     .map(([key, files]) => ({ key, files: [...files].sort() }))
     .sort((a, b) => a.key.localeCompare(b.key)),
+  // Every `'key'` literal that appears in the migrations. A setting can be read
+  // by a database function without the app ever naming it (`commission_rides`
+  // is read by company_commission_rate), so the app scan alone would call a
+  // live setting dead. A key absent from both lists is a setting nobody reads.
+  sqlLiterals: [...new Set(sqlLiterals)].sort(),
+
   // A query whose table name is a variable cannot be resolved statically. Listed
   // so the gap is visible instead of the table silently reading as unused.
   dynamicReads: [...reads.entries()]

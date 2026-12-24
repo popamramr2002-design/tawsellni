@@ -3534,3 +3534,69 @@ button.btn-danger-ghost:hover {
   border-radius: var(--r-md);
   box-shadow: var(--elev-1);
 }
+
+/* One settings row, read top to bottom: name, what it does, the value as a
+   sentence, and the key in small type underneath for the docs. */
+.setting-value-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+}
+
+.setting-value {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.setting-detail {
+  margin: var(--sp-2) 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-sm);
+}
+
+.setting-detail div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 2px 0;
+}
+
+.setting-detail dt {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.setting-detail dd {
+  margin: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.setting-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+
+.setting-group-title {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  margin: 0 0 2px;
+}
+
+.setting-group-title span {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}

@@ -96,6 +96,7 @@ export default function AuditPage() {
 
       {!loading && !error && rows.length > 0 ? (
         <Panel title="السجلات" description={`${rows.length} سجل.`}>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -118,6 +119,7 @@ export default function AuditPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </Panel>
       ) : null}
     </>
