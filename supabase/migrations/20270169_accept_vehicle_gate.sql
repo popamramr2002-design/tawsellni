@@ -209,7 +209,7 @@ return jsonb_build_object(
 'grace_until', v_deadline
 );
 end;
-$function$
+$function$;
 comment on function public.captain_accept_shipment(uuid) is
 'يقبل المندوب شحنة متاحة. يرفضها لو المركبة النشطة مش مناسبة للشحنة (vehicle_mismatch).';
 
