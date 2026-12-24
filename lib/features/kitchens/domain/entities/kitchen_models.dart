@@ -166,6 +166,7 @@ class KitchenDish {
     this.photoUrl,
     this.available = true,
     this.sortOrder = 0,
+    this.prepMinutes,
   });
 
   final String id;
@@ -180,6 +181,13 @@ class KitchenDish {
   final bool available;
   final int sortOrder;
 
+  /// How long this dish takes her to cook, in minutes (migration 20270174).
+  ///
+  /// Null means she has not said, and an order containing it is estimated from
+  /// its other lines rather than from a guess. The customer reads it on the dish,
+  /// so a number here is a promise made in public.
+  final int? prepMinutes;
+
   factory KitchenDish.fromMap(Map<String, dynamic> map) => KitchenDish(
         id: Json.str(map['id']),
         kitchenId: Json.str(map['kitchen_id']),
@@ -190,6 +198,8 @@ class KitchenDish {
         photoUrl: Json.strOrNull(map['photo_url']),
         available: Json.boolean(map['available'], true),
         sortOrder: Json.integer(map['sort_order']),
+        prepMinutes:
+            map['prep_minutes'] == null ? null : Json.integer(map['prep_minutes']),
       );
 
   /// Stored inside `kitchen_orders.items` and inside the cart snapshot.
@@ -452,6 +462,7 @@ class KitchenOrder {
     this.slotLabel,
     this.notes,
     this.customerName,
+    this.readyAt,
   });
 
   final String id;
@@ -481,6 +492,14 @@ class KitchenOrder {
   final String? slotLabel;
   final String? notes;
 
+  /// When she promised the food would be ready (migration 20270174).
+  ///
+  /// Stored on the order rather than recomputed from the dishes: a promise made
+  /// at accept must not move because a dish was re-timed afterwards. Null for an
+  /// order accepted before the column existed, and the screen then says nothing
+  /// rather than inventing a time.
+  final DateTime? readyAt;
+
   /// The same order in another state. Used by the demo repository, which has no
   /// backend to re-read the row from.
   KitchenOrder copyWithStatus(KitchenOrderStatus status) => KitchenOrder(
@@ -500,6 +519,7 @@ class KitchenOrder {
         slotLabel: slotLabel,
         notes: notes,
         customerName: customerName,
+        readyAt: readyAt,
       );
 
   factory KitchenOrder.fromMap(Map<String, dynamic> map) => KitchenOrder(
@@ -518,6 +538,7 @@ class KitchenOrder {
         createdAt: Json.dateOrNull(map['created_at']),
         slotLabel: Json.strOrNull(map['slot_label']),
         notes: Json.strOrNull(map['notes']),
+        readyAt: Json.dateOrNull(map['ready_at']),
         customerName: Json.strOrNull(map['customer_name']),
       );
 }
@@ -666,6 +687,7 @@ class KitchenDishDraft {
     this.photoUrl,
     this.available = true,
     this.sortOrder = 0,
+    this.prepMinutes,
   });
 
   final String? id;
@@ -678,6 +700,10 @@ class KitchenDishDraft {
   final bool available;
   final int sortOrder;
 
+  /// The promise she makes per dish. Null when she has not set one, which the
+  /// order maths skips and the form says out loud.
+  final int? prepMinutes;
+
   bool get isNew => id == null;
 
   /// The same validation the database enforces, so the screen refuses what the
@@ -685,6 +711,11 @@ class KitchenDishDraft {
   String? get firstProblem {
     if (name.trim().length < 2) return 'missing_name';
     if (price < 0) return 'invalid_price';
+    // The same bound the column carries (1-240), refused here so she reads a
+    // sentence instead of a failed insert.
+    if (prepMinutes != null && (prepMinutes! < 1 || prepMinutes! > 240)) {
+      return 'invalid_prep_minutes';
+    }
     return null;
   }
 
@@ -697,6 +728,7 @@ class KitchenDishDraft {
         'photo_url': photoUrl,
         'available': available,
         'sort_order': sortOrder,
+        'prep_minutes': prepMinutes,
       };
 
   KitchenDishDraft copyWith({
@@ -706,6 +738,7 @@ class KitchenDishDraft {
     double? price,
     String? photoUrl,
     bool? available,
+    int? prepMinutes,
   }) =>
       KitchenDishDraft(
         id: id,
@@ -717,6 +750,7 @@ class KitchenDishDraft {
         photoUrl: photoUrl ?? this.photoUrl,
         available: available ?? this.available,
         sortOrder: sortOrder,
+        prepMinutes: prepMinutes ?? this.prepMinutes,
       );
 
   factory KitchenDishDraft.fromDish(KitchenDish dish) => KitchenDishDraft(
@@ -729,6 +763,7 @@ class KitchenDishDraft {
         photoUrl: dish.photoUrl,
         available: dish.available,
         sortOrder: dish.sortOrder,
+        prepMinutes: dish.prepMinutes,
       );
 }
 
@@ -1040,10 +1075,13 @@ class TimeOfDayValue {
 /// and the formatting belongs in a test: the closing time is read in a hurry, and
 /// a 24-hour «23:00» on a card that says «11:00 م» everywhere else is the kind of
 /// mismatch nobody reports and everybody notices.
-String kitchenClosingTime(DateTime closesAt) {
-  final DateTime local = closesAt.toLocal();
+String kitchenClockTime(DateTime at) {
+  final DateTime local = at.toLocal();
   return TimeOfDayValue(local.hour * 60 + local.minute).display;
 }
+
+/// The closing time of a window. Same formatter, named for its one caller.
+String kitchenClosingTime(DateTime closesAt) => kitchenClockTime(closesAt);
 
 /// «يفتح بكرة 6:00 م» — when a closed kitchen opens next, in words a customer
 /// reads without doing calendar arithmetic.

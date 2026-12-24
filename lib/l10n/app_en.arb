@@ -2109,5 +2109,10 @@
   },
   "kitchenOpenUntil": "Open until {time}",
   "kitchenDoorClosed": "Closed right now — {when}",
-  "kitchenDoorClosedBody": "The food is on display; ordering opens with the kitchen."
+  "kitchenDoorClosedBody": "The food is on display; ordering opens with the kitchen.",
+  "cookDishPrep": "Prep time (minutes)",
+  "cookDishPrepHint": "How long the dish takes. Left empty, an order is estimated from its slowest timed dish.",
+  "kitchenError_invalid_prep_minutes": "Prep time must be between 1 and 240 minutes.",
+  "dishPrepTime": "{minutes} min",
+  "kitchenOrderReadyAt": "Ready around {time}"
 }

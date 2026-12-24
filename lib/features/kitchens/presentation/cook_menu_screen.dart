@@ -8,6 +8,8 @@ import 'dart:developer' as developer;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/settings/app_settings.dart';
+import '../../rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -438,6 +440,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   late final TextEditingController _price;
   late final TextEditingController _section;
   late final TextEditingController _description;
+  late final TextEditingController _prep;
   String? _photoUrl;
   bool _uploading = false;
   String? _error;
@@ -453,6 +456,16 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     );
     _section = TextEditingController(text: draft?.section ?? '');
     _description = TextEditingController(text: draft?.description ?? '');
+    // A new dish starts at the admin's default, so the field is never a blank she
+    // has to guess at; an existing dish shows the number she gave it, and an
+    // untimed one stays empty on purpose.
+    final int defaultPrep =
+        (ref.read(appSettingsProvider).valueOrNull ?? AppSettings.defaults)
+            .kitchenPrepDefaultMinutes;
+    _prep = TextEditingController(
+      text: draft?.prepMinutes?.toString() ??
+          (widget.dish == null ? defaultPrep.toString() : ''),
+    );
     _photoUrl = draft?.photoUrl;
   }
 
@@ -462,6 +475,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _price.dispose();
     _section.dispose();
     _description.dispose();
+    _prep.dispose();
     super.dispose();
   }
 
@@ -519,6 +533,22 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               fieldKey: const ValueKey<String>('cook-dish-section'),
               controller: _section,
               label: context.l10n.t('cookDishSection'),
+            ),
+            AppSpacing.h12,
+            AppTextField(
+              fieldKey: const ValueKey<String>('cook-dish-prep'),
+              controller: _prep,
+              label: context.l10n.t('cookDishPrep'),
+              keyboardType: TextInputType.number,
+            ),
+            AppSpacing.h4,
+            // What leaving it empty costs, said here rather than discovered when
+            // an order comes out early: an untimed dish is skipped by the order
+            // estimate, not guessed at.
+            Text(
+              context.l10n.t('cookDishPrepHint'),
+              key: const ValueKey<String>('cook-dish-prep-hint'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
             AppSpacing.h12,
             AppTextField(
@@ -626,6 +656,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       photoUrl: _photoUrl,
       available: widget.dish?.available ?? true,
       sortOrder: widget.dish?.sortOrder ?? 0,
+      prepMinutes: int.tryParse(_prep.text.trim()),
     );
     final String? problem = draft.firstProblem;
     if (problem != null) {

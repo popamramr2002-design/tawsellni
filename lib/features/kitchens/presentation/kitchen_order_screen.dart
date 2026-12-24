@@ -86,6 +86,27 @@ class KitchenOrderScreen extends ConsumerWidget {
                         ),
                         style: AppTextStyles.caption11(AppColors.textSecondary),
                       ),
+                      // When she promised it. The customer is told a time and then
+                      // told again if she moves it; this is the line he re-reads
+                      // while he waits, so it sits with the status, not at the
+                      // bottom of the receipt.
+                      if (order.readyAt != null) ...<Widget>[
+                        AppSpacing.h8,
+                        Row(
+                          children: <Widget>[
+                            Icon(Icons.schedule_rounded,
+                                size: 16, color: AppColors.textSecondary),
+                            AppSpacing.w8,
+                            Text(
+                              context.l10n.t('kitchenOrderReadyAt', <String, Object?>{
+                                'time': kitchenClockTime(order.readyAt!),
+                              }),
+                              key: const ValueKey<String>('kitchen-order-ready-at'),
+                              style: AppTextStyles.body13(AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

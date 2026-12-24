@@ -442,6 +442,24 @@ class _CookOrderCard extends StatelessWidget {
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
           ],
+          // When she promised it, on the card she scans: the one number that
+          // tells her which order is due next, without opening anything.
+          if (order.readyAt != null) ...<Widget>[
+            AppSpacing.h4,
+            Row(
+              children: <Widget>[
+                Icon(Icons.schedule_rounded, size: 14, color: AppColors.textSecondary),
+                AppSpacing.w4,
+                Text(
+                  context.l10n.t('kitchenOrderReadyAt', <String, Object?>{
+                    'time': kitchenClockTime(order.readyAt!),
+                  }),
+                  key: ValueKey<String>('cook-order-ready-at-${order.id}'),
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ],
           AppSpacing.h12,
           // The same table the detail sheet draws, dense: three columns instead
           // of four, because at 320 wide four columns leave fifty points for

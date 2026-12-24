@@ -1124,4 +1124,9 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenOpenUntil': 'مفتوح لحد {time}',
   'kitchenDoorClosed': 'مقفول دلوقتي — {when}',
   'kitchenDoorClosedBody': 'الأكل معروض، والطلب لما يفتح.',
+  'cookDishPrep': 'وقت التحضير (دقيقة)',
+  'cookDishPrepHint': 'الوقت اللي الصنف بياخده. لو سيبته فاضي، الطلب بيتحسب على أطول صنف عنده وقت.',
+  'kitchenError_invalid_prep_minutes': 'وقت التحضير لازم يكون بين دقيقة و240 دقيقة.',
+  'dishPrepTime': '{minutes} دقيقة',
+  'kitchenOrderReadyAt': 'جاهز حوالي {time}',
 };

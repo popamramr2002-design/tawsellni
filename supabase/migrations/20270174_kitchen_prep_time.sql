@@ -80,8 +80,13 @@ comment on column public.kitchen_dishes.prep_minutes is
 -- The admin's default for a new dish, and the last resort for an order whose dishes
 -- have no time. A row, not a constant, because every default in this app is the
 -- admin's. `jsonb` number, matching how the other deadline settings are stored.
-insert into public.app_settings (key, value)
-values ('kitchen_prep_default_minutes', '30'::jsonb)
+insert into public.app_settings (key, value, value_type, category, label_ar, description_ar, min_value, max_value, is_public)
+values (
+  'kitchen_prep_default_minutes', '30'::jsonb, 'number', 'food',
+  'وقت تحضير الصنف الافتراضي (دقيقة)',
+  'الوقت اللي بيتحط افتراضيًا في خانة وقت التحضير لأي صنف جديد',
+  1, 240, true
+)
 on conflict (key) do nothing;
 
 -- ── 2. The order's answer ──────────────────────────────────────────────────

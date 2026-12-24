@@ -2127,5 +2127,25 @@
   "kitchenDoorClosedBody": "الأكل معروض، والطلب لما يفتح.",
   "@kitchenDoorClosedBody": {
     "description": "Under the closed sentence on the order door."
+  },
+  "cookDishPrep": "وقت التحضير (دقيقة)",
+  "@cookDishPrep": {
+    "description": "The dish form's prep-time field, in minutes."
+  },
+  "cookDishPrepHint": "الوقت اللي الصنف بياخده. لو سيبته فاضي، الطلب بيتحسب على أطول صنف عنده وقت.",
+  "@cookDishPrepHint": {
+    "description": "Under the prep field: what leaving it empty means for the order estimate."
+  },
+  "kitchenError_invalid_prep_minutes": "وقت التحضير لازم يكون بين دقيقة و240 دقيقة.",
+  "@kitchenError_invalid_prep_minutes": {
+    "description": "Refused in the dish form before the insert, with the same bound the column has."
+  },
+  "dishPrepTime": "{minutes} دقيقة",
+  "@dishPrepTime": {
+    "description": "On a dish, to the customer and to her: how long it takes. {minutes} is a number."
+  },
+  "kitchenOrderReadyAt": "جاهز حوالي {time}",
+  "@kitchenOrderReadyAt": {
+    "description": "On the order, to the customer and to her: the expected ready time. {time} is a clock time."
   }
 }

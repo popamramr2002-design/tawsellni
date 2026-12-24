@@ -584,10 +584,38 @@ class DishTile extends StatelessWidget {
                   ),
                 ],
                 AppSpacing.h4,
-                Text(
-                  kitchenMoney(dish.price),
-                  key: ValueKey<String>('dish-price-${dish.id}'),
-                  style: AppTextStyles.h4(AppColors.primary),
+                // Wrap, not Row: at 320 wide the price and the time do not fit on
+                // one line, and a Row clips the time rather than moving it down.
+                Wrap(
+                  spacing: AppSpacing.s8,
+                  runSpacing: AppSpacing.s2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Text(
+                      kitchenMoney(dish.price),
+                      key: ValueKey<String>('dish-price-${dish.id}'),
+                      style: AppTextStyles.h4(AppColors.primary),
+                    ),
+                    // How long it takes, beside what it costs: the two numbers a
+                    // customer weighs together. Absent when she has not timed it —
+                    // a guess here would be a promise nobody made.
+                    if (dish.prepMinutes != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(Icons.schedule_rounded,
+                              size: 14, color: AppColors.textSecondary),
+                          AppSpacing.w4,
+                          Text(
+                            context.l10n.t('dishPrepTime', <String, Object?>{
+                              'minutes': dish.prepMinutes!,
+                            }),
+                            key: ValueKey<String>('dish-prep-${dish.id}'),
+                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                  ],
                 ),
               ],
             ),

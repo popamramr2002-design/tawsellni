@@ -63,11 +63,11 @@ class SupabaseKitchenRepository implements KitchenRepository {
       'id, name, area, city, description, cover_url, cook_portrait_url, photo_urls, is_open, '
       'min_order, delivery_fee, service_fee, prep_minutes, sort_order, created_at';
   static const String _dishColumns =
-      'id, kitchen_id, name, description, section, price, photo_url, available, sort_order';
+      'id, kitchen_id, name, description, section, price, photo_url, available, sort_order, prep_minutes';
   static const String _orderColumns =
       'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee, '
       'discount, total, items, address, payment_method, created_at, slot_label, notes, '
-      'customer_name';
+      'customer_name, ready_at';
 
   /// Codes the database can return. Anything else becomes `generic`, so a new
   /// backend error never shows an untranslated token to a customer.

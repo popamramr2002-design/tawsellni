@@ -41,6 +41,7 @@ class AppSettings {
     this.paymentModeCraftsman = 'full',
     this.paymentModeTutoring = 'full',
     this.paymentModeFood = 'full',
+    this.kitchenPrepDefaultMinutes = 30,
   });
 
   /// The value the app uses when the admin has never saved
@@ -88,6 +89,11 @@ class AppSettings {
   final String paymentModeCraftsman;
   final String paymentModeTutoring;
   final String paymentModeFood;
+
+  /// The admin's default prep time for a dish the cook has not timed, in minutes
+  /// (migration 20270174 seeds the row). It pre-fills her dish form and it is the
+  /// last resort in the order estimate, so the two cannot disagree.
+  final int kitchenPrepDefaultMinutes;
 
   static const AppSettings defaults = AppSettings();
 
@@ -167,6 +173,7 @@ class AppSettings {
       paymentModeCraftsman: s('payment_mode_craftsman', 'full'),
       paymentModeTutoring: s('payment_mode_tutoring', 'full'),
       paymentModeFood: s('payment_mode_food', 'full'),
+      kitchenPrepDefaultMinutes: i('kitchen_prep_default_minutes', 30),
     );
   }
 }
