@@ -205,6 +205,12 @@
 # It sorts after 20270136, whose trigger it replaces, and 20270108 (cron).
 20270169_kitchen_dispatch_when_ready.sql
 
+# 20270170 tells the operator twice: at her accept (early, so a captain can be
+# lined up) and when nobody came for the order (with the three moves). It also
+# narrows 20270169's awaiting-acceptance sweep to `pending`, so the two can
+# never fire for one order.
+20270170_kitchen_operator_notifications.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
