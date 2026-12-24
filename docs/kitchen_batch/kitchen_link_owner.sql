@@ -11,8 +11,7 @@
 --   * `link_kitchen_member()` refuses to run here: its first line is
 --     `if not is_admin()`, and `is_admin()` is `users.role = 'admin'` for
 --     `auth.uid()`. With no signed-in user that is false, so it returns
---     {"error":"unauthorized"} and changes nothing. Calling it would look like
---     a fix and do nothing.
+--     {"error":"unauthorized"} and changes nothing.
 --
 -- So this file performs the same two writes that function performs, with
 -- `p_make_active => false`, and nothing else:
@@ -30,53 +29,73 @@
 --   * On a second run it changes nothing: both inserts are `on conflict do
 --     nothing`, and the guard skips entirely when the link already exists.
 --
--- What to check afterwards, in the app: open `#/cook`. The panel should show
--- «مطبخ الوعد» and his orders. If the door opens but the panel is still empty,
--- that is a different fault (the panel reads a different source than the door)
--- and it needs a different fix — report it rather than running this again.
+-- The write is committed on its own, before any proof is printed, so a mistake
+-- in the last select cannot undo the link. If section 3 errors, the link still
+-- stands and only the confirmation is lost.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 begin;
 
--- ── 1. Diagnose, read-only ────────────────────────────────────────────────
--- One row. The two normalized phones sit side by side so a `+20` versus `20`
--- mismatch cannot hide: `normalize_phone` turns 0020…, 20…, 0… and a bare
--- 10-digit number into one canonical form.
+-- ── 1. Diagnose, read-only. Always exactly one row. ───────────────────────
+-- The kitchen and the account are read independently, so a wrong name or a
+-- missing account each shows up as its own null column plus a plain verdict,
+-- instead of an empty result that says nothing. Both phones are shown with
+-- `normalize_phone` applied, which maps 0020…, 20…, 0… and a bare 10-digit
+-- number to one canonical form, so a `+20` versus `20` mismatch cannot hide.
 
+with k as (
+  select * from public.kitchens
+   where name = 'مطبخ الوعد'
+   order by created_at
+   limit 1
+), u as (
+  select * from public.users
+   where public.normalize_phone(phone) = '201148414661'
+     and deleted_at is null
+   order by created_at
+   limit 1
+)
 select
-  k.id                                    as kitchen_id,
-  k.name                                  as kitchen_name,
-  k.phone                                 as kitchen_phone,
-  public.normalize_phone(k.phone)         as kitchen_phone_normalized,
-  u.id                                    as user_id,
-  u.phone                                 as user_phone,
-  public.normalize_phone(u.phone)         as user_phone_normalized,
-  public.normalize_phone(k.phone) = public.normalize_phone(u.phone)
-                                          as phones_match,
-  (select count(*)
-     from public.kitchen_members m
-    where m.kitchen_id = k.id)            as member_rows_for_kitchen,
-  (select count(*)
-     from public.kitchen_members m
-    where m.kitchen_id = k.id
-      and m.user_id = u.id)               as rows_linking_them,
-  u.role                                  as users_role,
+  case
+    when not exists (select 1 from k) then 'kitchen_not_found_by_name'
+    when not exists (select 1 from u) then 'account_not_found_by_phone'
+    when exists (
+      select 1 from public.kitchen_members m
+       where m.kitchen_id = (select id from k)
+         and m.user_id = (select id from u)
+    ) then 'already_linked'
+    else 'not_linked'
+  end                                     as verdict,
+  (select id from k)                      as kitchen_id,
+  (select name from k)                    as kitchen_name,
+  (select phone from k)                   as kitchen_phone,
+  (select public.normalize_phone(phone) from k)
+                                          as kitchen_phone_normalized,
+  (select id from u)                      as user_id,
+  (select phone from u)                   as user_phone,
+  (select public.normalize_phone(phone) from u)
+                                          as user_phone_normalized,
+  (select public.normalize_phone(k.phone) = public.normalize_phone(u.phone)
+     from k, u)                           as phones_match,
+  (select count(*) from public.kitchen_members m
+    where m.kitchen_id = (select id from k))
+                                          as member_rows_for_kitchen,
+  (select count(*) from public.kitchen_members m
+    where m.kitchen_id = (select id from k)
+      and m.user_id = (select id from u)) as rows_linking_them,
+  (select role from u)                    as users_role,
   (select jsonb_agg(jsonb_build_object(
             'role', r.role, 'active', r.active, 'status', r.status)
           order by r.role)
      from public.user_roles r
-    where r.user_id = u.id)               as user_roles,
+    where r.user_id = (select id from u)) as user_roles,
   (select jsonb_build_object(
             'id', a.id, 'status', a.status, 'phone', a.phone,
             'created_at', a.created_at, 'admin_note', a.admin_note)
      from public.kitchen_applications a
-    where public.normalize_phone(a.phone) = public.normalize_phone(u.phone)
+    where public.normalize_phone(a.phone) = (select public.normalize_phone(phone) from u)
     order by a.created_at desc
-    limit 1)                              as newest_application
-from public.kitchens k
-cross join public.users u
-where k.name = 'مطبخ الوعد'
-  and public.normalize_phone(u.phone) = '201148414661';
+    limit 1)                              as newest_application;
 
 -- ── 2. Link him, once ─────────────────────────────────────────────────────
 -- Skipped whole if the kitchen or the account is not found, or if a row
@@ -135,9 +154,11 @@ begin
   raise notice 'linked kitchen % to user %', v_kitchen_id, v_user_id;
 end $$;
 
+commit;
+
 -- ── 3. Prove it, without opening the app ──────────────────────────────────
--- Read after the write, in the same transaction: the membership row that was
--- missing, his role untouched, and the roles he holds.
+-- Its own statement, after the commit: if anything here is wrong the link
+-- still stands and he only loses the confirmation.
 
 select
   k.id                        as kitchen_id,
@@ -157,8 +178,6 @@ join public.kitchens k on k.id = m.kitchen_id
 join public.users u on u.id = m.user_id
 where k.name = 'مطبخ الوعد'
   and public.normalize_phone(u.phone) = '201148414661';
-
-commit;
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- After this: open `#/cook`.
