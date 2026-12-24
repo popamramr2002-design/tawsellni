@@ -277,10 +277,17 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           label: 'أرباح الشهر',
                           value: Money.format(data.monthEarnings, compact: true),
                         ),
-                        _Metric(
-                          label: 'عمولة الشهر',
-                          value: Money.format(data.monthCommission, compact: true),
-                        ),
+                        // No commission line for a cook. The figure comes from
+                        // `trips.commission_amount` — the captain's cut on a
+                        // ride — and the model says the platform takes nothing
+                        // from the kitchen: the customer pays the service fee and
+                        // she is credited the food in full. A line implying we
+                        // charge her when we do not is worse than a blank.
+                        if (!isCook)
+                          _Metric(
+                            label: 'عمولة الشهر',
+                            value: Money.format(data.monthCommission, compact: true),
+                          ),
                         // No count for her: `monthTrips` counts trips, and a
                         // cook takes none. Relabelling a zero as «طلبات الشهر»
                         // would be a figure that is always wrong; the wallet has

@@ -181,6 +181,12 @@
 # 20270108 (trips.request_id) and after 20270110 (the status values).
 20270165_kitchen_order_follows_trip.sql
 
+# 20270167 pays the cook. It listens for the `on_the_way` transition that
+# 20270165 produces, so it must sort after it. Its verification is a syntax
+# check; it is a money change and is applied on its own, never as a side
+# effect of a schedule change.
+20270167_kitchen_settlement.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
