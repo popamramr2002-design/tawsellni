@@ -11,7 +11,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -19,7 +18,7 @@ import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
-import 'dish_page.dart';
+import 'kitchen_dish_actions.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// One kitchen's page: who she is, the area (never the address), the facts that
@@ -88,29 +87,14 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
 
   /// The dish page, over the menu. [fromLink] closes back to the kitchen's own
   /// URL so the address bar matches what is on screen after the sheet goes.
+  ///
+  /// The sheet and the cart behind it belong to `kitchen_dish_actions.dart`: the
+  /// strip inside a kitchen card opens the same sheet and adds the same way, and
+  /// two copies of that rule would drift apart.
   Future<void> _openDish(Kitchen kitchen, KitchenDish dish, {bool fromLink = false}) async {
-    await showDishPage(
-      context,
-      kitchen: kitchen,
-      dish: dish,
-      onAdd: (int qty) => _addFromPage(kitchen, dish, qty),
-    );
+    await openKitchenDish(context, ref, kitchen, dish);
     if (!mounted) return;
     if (fromLink) context.go(AppRoutes.kitchen(kitchenId));
-  }
-
-  void _addFromPage(Kitchen kitchen, KitchenDish dish, int qty) {
-    final KitchenCart cart = ref.read(kitchenCartProvider);
-    final bool foreign = !cart.accepts(dish) && cart.isNotEmpty;
-    if (foreign) {
-      // Another kitchen's food is in the cart. The page closes and the screen's
-      // own question asks, rather than a second copy of it inside the sheet.
-      Navigator.of(context).pop();
-      unawaited(_add(context, ref, kitchen, dish));
-      return;
-    }
-    ref.read(kitchenCartProvider.notifier).add(dish, kitchenName: kitchen.name, qty: qty);
-    Navigator.of(context).pop();
   }
 
   @override
@@ -119,35 +103,6 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
     // A different kitchen is a different menu; a section from the last one
     // would filter to nothing and read as an empty kitchen.
     if (oldWidget.kitchenId != widget.kitchenId) _section = null;
-  }
-
-  Future<void> _add(BuildContext context, WidgetRef ref, Kitchen kitchen, KitchenDish dish) async {
-    final KitchenCart cart = ref.read(kitchenCartProvider);
-    if (!cart.accepts(dish) && cart.isNotEmpty) {
-      final bool? replace = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext inner) => AlertDialog(
-          title: Text(context.l10n.t('kitchenOtherKitchenTitle')),
-          content: Text(context.l10n.t('kitchenOtherKitchenBody')),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(inner).pop(false),
-              child: Text(context.l10n.t('cancel')),
-            ),
-            FilledButton(
-              key: const ValueKey<String>('kitchen-start-over-confirm'),
-              onPressed: () => Navigator.of(inner).pop(true),
-              child: Text(context.l10n.t('kitchenStartOver')),
-            ),
-          ],
-        ),
-      );
-      if (replace != true) return;
-      ref.read(kitchenCartProvider.notifier).startOver(dish, kitchenName: kitchen.name);
-    } else {
-      ref.read(kitchenCartProvider.notifier).add(dish, kitchenName: kitchen.name);
-    }
-    if (context.mounted) AppToast.success(context, context.l10n.t('kitchenAddedToCart'));
   }
 
   @override
@@ -280,7 +235,7 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                 // show what it is, only ordering is gone.
                 onOpen: () => _openDish(kitchen, dish),
                 onAdd: kitchen.orderable
-                    ? () => _add(context, ref, kitchen, dish)
+                    ? () => addKitchenDish(context, ref, kitchen, dish)
                     : null,
                 onIncrement: () =>
                     ref.read(kitchenCartProvider.notifier).increment(dish.id),

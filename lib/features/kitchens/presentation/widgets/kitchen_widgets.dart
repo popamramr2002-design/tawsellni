@@ -274,6 +274,9 @@ class KitchenCard extends StatelessWidget {
     required this.kitchen,
     required this.onTap,
     this.dishes = const <KitchenDish>[],
+    this.dishQty,
+    this.onDishOpen,
+    this.onDishAdd,
   });
 
   final Kitchen kitchen;
@@ -283,6 +286,20 @@ class KitchenCard extends StatelessWidget {
   /// before tapping. Empty when the menu has not loaded yet, and the card draws
   /// exactly as it did before.
   final List<KitchenDish> dishes;
+
+  /// How many of one dish are already in the cart, so the strip's control can
+  /// say so. Null draws every dish as if the cart were empty.
+  final int Function(String dishId)? dishQty;
+
+  /// A dish in the strip was tapped: open that dish's page. Without it the strip
+  /// is a picture and the card's own tap is the only target, which is how the
+  /// card behaved before.
+  final void Function(KitchenDish dish)? onDishOpen;
+
+  /// The control on a dish in the strip was tapped: put it in the cart. Null
+  /// leaves the control drawn but disabled, exactly as the kitchen page does for
+  /// a kitchen that is closed.
+  final void Function(KitchenDish dish)? onDishAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -379,7 +396,7 @@ class KitchenCard extends StatelessWidget {
                   AppSpacing.h8,
                   SizedBox(
                     key: ValueKey<String>('kitchen-dishes-${kitchen.id}'),
-                    height: 124,
+                    height: 138,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: EdgeInsets.zero,
@@ -387,33 +404,16 @@ class KitchenCard extends StatelessWidget {
                       separatorBuilder: (BuildContext _, int __) => AppSpacing.w8,
                       itemBuilder: (BuildContext context, int index) {
                         final KitchenDish dish = dishes[index];
-                        return SizedBox(
-                          width: 104,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              KitchenImage(
-                                url: dish.photoUrl,
-                                height: 76,
-                                width: 104,
-                                radius: 12,
-                                icon: Icons.rice_bowl_rounded,
-                              ),
-                              AppSpacing.h4,
-                              Text(
-                                dish.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.body13(),
-                                key: ValueKey<String>('kitchen-dish-${dish.id}'),
-                              ),
-                              Text(
-                                kitchenMoney(dish.price),
-                                maxLines: 1,
-                                style: AppTextStyles.caption11(AppColors.textSecondary),
-                              ),
-                            ],
-                          ),
+                        // The same tile the kitchen page draws, in its strip
+                        // shape: one widget owns the tap, the add, and the rule
+                        // that a sold-out dish keeps its place and loses only
+                        // the control.
+                        return DishTile(
+                          layout: DishTileLayout.strip,
+                          dish: dish,
+                          qty: dishQty?.call(dish.id) ?? 0,
+                          onOpen: onDishOpen == null ? null : () => onDishOpen!(dish),
+                          onAdd: onDishAdd == null ? null : () => onDishAdd!(dish),
                         );
                       },
                     ),
@@ -452,6 +452,19 @@ class _Fact extends StatelessWidget {
   }
 }
 
+/// Where a dish is drawn.
+///
+/// The behaviour is the same in both shapes: the body opens the dish page, the
+/// control on it puts the dish in the cart, and a dish the kitchen has finished
+/// keeps its place with the control gone. Only the shape differs — a row on the
+/// kitchen page, and the narrow tile in the strip inside a kitchen card, which
+/// is the one place a customer meets a dish before opening anything.
+enum DishTileLayout { row, strip }
+
+/// The width of one dish in a kitchen card's strip, and the height of its photo.
+const double kDishStripTileWidth = 104;
+const double kDishStripPhotoHeight = 76;
+
 /// One dish: photo, name, description, price and the add control. An
 /// unavailable dish stays visible and priced — a customer needs to see that the
 /// kitchen has it, and that it is finished for today.
@@ -460,6 +473,7 @@ class DishTile extends StatelessWidget {
     super.key,
     required this.dish,
     this.qty = 0,
+    this.layout = DishTileLayout.row,
     this.onOpen,
     this.onAdd,
     this.onIncrement,
@@ -469,8 +483,12 @@ class DishTile extends StatelessWidget {
   final KitchenDish dish;
   final int qty;
 
-  /// Tapping the tile's body opens the dish page. The plus beside it still adds
-  /// in one tap: two targets, two jobs.
+  /// Row by default: the list on the kitchen page. [DishTileLayout.strip] is the
+  /// 104-wide tile inside a kitchen card.
+  final DishTileLayout layout;
+
+  /// Tapping the body opens the dish page. The control still adds in one tap:
+  /// two targets, two jobs.
   final VoidCallback? onOpen;
   final VoidCallback? onAdd;
   final VoidCallback? onIncrement;
@@ -478,6 +496,14 @@ class DishTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return switch (layout) {
+      DishTileLayout.row => _row(context),
+      DishTileLayout.strip => _strip(context),
+    };
+  }
+
+  /// The dish as a full row.
+  Widget _row(BuildContext context) {
     final bool buyable = dish.available && onAdd != null;
     return AppCard(
       key: ValueKey<String>('dish-${dish.id}'),
@@ -489,73 +515,214 @@ class DishTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s8),
           child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          KitchenImage(url: dish.photoUrl, height: 64, width: 64, icon: Icons.rice_bowl_rounded),
-          AppSpacing.w12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  dish.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body13(),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              KitchenImage(
+                url: dish.photoUrl,
+                height: 64,
+                width: 64,
+                icon: Icons.rice_bowl_rounded,
+              ),
+              AppSpacing.w12,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      dish.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.body13(),
+                    ),
+                    if ((dish.description ?? '').isNotEmpty) ...<Widget>[
+                      AppSpacing.h2,
+                      Text(
+                        dish.description!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                      ),
+                    ],
+                    AppSpacing.h4,
+                    Text(
+                      kitchenMoney(dish.price),
+                      key: ValueKey<String>('dish-price-${dish.id}'),
+                      style: AppTextStyles.h4(AppColors.primary),
+                    ),
+                  ],
                 ),
-                if ((dish.description ?? '').isNotEmpty) ...<Widget>[
-                  AppSpacing.h2,
-                  Text(
-                    dish.description!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+              ),
+              AppSpacing.w8,
+              if (!dish.available)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(top: AppSpacing.s4),
+                  child: Text(
+                    context.l10n.t('kitchenUnavailable'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
-                ],
-                AppSpacing.h4,
-                Text(
-                  kitchenMoney(dish.price),
-                  key: ValueKey<String>('dish-price-${dish.id}'),
-                  style: AppTextStyles.h4(AppColors.primary),
+                )
+              else if (qty > 0)
+                QuantityStepperCompact(
+                  value: qty,
+                  onIncrement: onIncrement,
+                  onDecrement: onDecrement,
+                  dishId: dish.id,
+                )
+              else
+                DishAddButton(
+                  dishId: dish.id,
+                  enabled: buyable,
+                  onPressed: onAdd,
                 ),
-              ],
-            ),
-          ),
-          AppSpacing.w8,
-          if (!dish.available)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(top: AppSpacing.s4),
-              child: Text(
-                context.l10n.t('kitchenUnavailable'),
-                style: AppTextStyles.caption11(AppColors.textSecondary),
-              ),
-            )
-          else if (qty > 0)
-            QuantityStepperCompact(
-              value: qty,
-              onIncrement: onIncrement,
-              onDecrement: onDecrement,
-              dishId: dish.id,
-            )
-          else
-            // The same control the grocery card uses: a filled circle in the
-            // theme's brand colour with a white plus. The tonal variant painted
-            // a peach disc that read as a third colour next to the brown.
-            IconButton.filled(
-              key: ValueKey<String>('dish-add-${dish.id}'),
-              onPressed: buyable ? onAdd : null,
-              tooltip: context.l10n.t('kitchenAddToCart'),
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.secondary,
-                foregroundColor: AppColors.onPrimary,
-                disabledBackgroundColor: AppColors.surfaceMuted,
-              ),
-              icon: const Icon(Icons.add_rounded, size: 20),
-            ),
-          ],
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  /// The dish as the narrow tile in a kitchen card's strip.
+  ///
+  /// The control sits in the photo's corner so the tile keeps its 104-wide
+  /// footprint: a plus under the price would have made the strip taller and the
+  /// card with it. Once the dish is in the cart the same control carries the
+  /// count — the strip has no room for the ± pair, and a plus that looks
+  /// unchanged after a tap reads as a plus that did nothing.
+  Widget _strip(BuildContext context) {
+    final bool buyable = dish.available && onAdd != null;
+    return SizedBox(
+      key: ValueKey<String>('dish-${dish.id}'),
+      width: kDishStripTileWidth,
+      child: InkWell(
+        key: ValueKey<String>('dish-open-${dish.id}'),
+        onTap: onOpen,
+        borderRadius: AppRadius.mdAll,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Stack(
+              children: <Widget>[
+                KitchenImage(
+                  url: dish.photoUrl,
+                  height: kDishStripPhotoHeight,
+                  width: kDishStripTileWidth,
+                  radius: 12,
+                  icon: Icons.rice_bowl_rounded,
+                ),
+                // A finished dish keeps its photo, its name and its price, and
+                // loses only the control. The photo is dimmed and nothing is
+                // written on it: a label over a picture is the one thing the
+                // owner ruled out, so the reason goes under the price instead.
+                if (!dish.available)
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  )
+                else
+                  PositionedDirectional(
+                    end: AppSpacing.s4,
+                    bottom: AppSpacing.s4,
+                    child: DishAddButton(
+                      dishId: dish.id,
+                      enabled: buyable,
+                      onPressed: onAdd,
+                      size: 34,
+                      iconSize: 18,
+                      count: qty,
+                    ),
+                  ),
+              ],
+            ),
+            AppSpacing.h4,
+            Text(
+              dish.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.body13(),
+              key: ValueKey<String>('kitchen-dish-${dish.id}'),
+            ),
+            Text(
+              kitchenMoney(dish.price),
+              maxLines: 1,
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            // Why the control is missing, in the text column and never on the
+            // photo. The name and the price above it keep their place, so a
+            // finished dish reads as a dish, not as a gap in the row.
+            if (!dish.available)
+              Text(
+                context.l10n.t('kitchenUnavailable'),
+                key: ValueKey<String>('dish-sold-out-${dish.id}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The circle that puts a dish in the cart.
+///
+/// One widget for every place a dish is offered, so the control cannot drift
+/// between them: the same colour, the same tooltip, the same disabled state and
+/// the same key.
+class DishAddButton extends StatelessWidget {
+  const DishAddButton({
+    super.key,
+    required this.dishId,
+    required this.enabled,
+    this.onPressed,
+    this.size = 40,
+    this.iconSize = 20,
+    this.count = 0,
+  });
+
+  final String dishId;
+  final bool enabled;
+  final VoidCallback? onPressed;
+  final double size;
+  final double iconSize;
+
+  /// How many of this dish are already in the cart. Above zero the control
+  /// carries the number, so a second tap is visibly a second dish.
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    // The same control the grocery card uses: a filled circle in the theme's
+    // brand colour with a white plus. The tonal variant painted a peach disc
+    // that read as a third colour next to the brown.
+    final Widget button = IconButton.filled(
+      key: ValueKey<String>('dish-add-$dishId'),
+      onPressed: enabled ? onPressed : null,
+      tooltip: context.l10n.t('kitchenAddToCart'),
+      constraints: BoxConstraints.tightFor(width: size, height: size),
+      padding: EdgeInsets.zero,
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.secondary,
+        foregroundColor: AppColors.onPrimary,
+        disabledBackgroundColor: AppColors.surfaceMuted,
+        minimumSize: Size(size, size),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      icon: Icon(Icons.add_rounded, size: iconSize),
+    );
+    if (count <= 0) return button;
+    return Badge(
+      label: Text(
+        '$count',
+        key: ValueKey<String>('dish-qty-$dishId'),
+        style: AppTextStyles.caption11(Colors.white),
+      ),
+      child: button,
     );
   }
 }

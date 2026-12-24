@@ -10,8 +10,10 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
+import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
+import 'kitchen_dish_actions.dart';
 import 'widgets/kitchen_owner_entry.dart';
 import 'widgets/kitchen_widgets.dart';
 
@@ -31,6 +33,7 @@ class KitchensHomeScreen extends ConsumerWidget {
     final Map<String, List<KitchenDish>> previews =
         ref.watch(kitchenPreviewsProvider).valueOrNull ??
             const <String, List<KitchenDish>>{};
+    final KitchenCart cart = ref.watch(kitchenCartProvider);
 
     return ServiceScaffold(
       serviceId: 'kitchens',
@@ -89,6 +92,17 @@ class KitchensHomeScreen extends ConsumerWidget {
                         kitchen: kitchen,
                         dishes: previews[kitchen.id] ?? const <KitchenDish>[],
                         onTap: () => context.pushKitchen(kitchen.id),
+                        // The strip is where a customer decides, so the control
+                        // and the dish page are here and not one tap deeper. The
+                        // same two actions the kitchen page uses: one copy of
+                        // the rule, two places it is reached from.
+                        dishQty: (String dishId) =>
+                            cart.kitchenId == kitchen.id ? cart.qtyOf(dishId) : 0,
+                        onDishOpen: (KitchenDish dish) =>
+                            openKitchenDish(context, ref, kitchen, dish),
+                        onDishAdd: kitchen.orderable
+                            ? (KitchenDish dish) => addKitchenDish(context, ref, kitchen, dish)
+                            : null,
                       ),
                       AppSpacing.h12,
                     ],
