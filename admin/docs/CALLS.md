@@ -9,27 +9,46 @@ answered as if it were a voice-note length, and it was not.
 **A call runs until somebody hangs up.** No two-minute cut, no timer that ends
 it. That is the whole instruction.
 
-## The call is free, over the internet — not a proxy number
+## Zero cost to start
 
-«والمكالمة عايزها مجانية» (25 Dec, final). **There is no telephony provider, no
-per-minute cost, and no phone number involved at all.** The transport behind the
-seam is **WebRTC with a small relay server**.
+«انا مش عايز تكلفة فى الاول» (25 Dec, final). So the call costs nothing to start
+and nothing new is opened:
+
+- **Signalling on Supabase** — which he already pays for. No new service.
+- **STUN free** (the standard public ones) — that alone completes most calls.
+- **TURN on a free tier** with a monthly cap, for the calls a carrier network
+  forces through a relay.
+- Transport is **WebRTC**. No telephony provider, no per-minute cost, **and no
+  phone number anywhere in the path**.
 
 **That makes the privacy stronger, not weaker:** with a proxy number the two
 parties still exchange a number, a temporary one; with an internet call there is
 no number to exchange at all. That is the best argument for the choice he made.
 
-**The honest cost line, which must not be lost:** a relay is **not literally
-free** — it is a small **fixed monthly cost** (a few dollars), not per minute.
-**He said «مجانية» meaning no per-minute charge, and he should be told the fixed
-number before anything is opened.** This note must never imply there is no bill
-at all.
+### The engineering fact that must not be discovered later
+
+**Egyptian carrier networks frequently block direct peer-to-peer connections, so
+a large share of calls will fall to TURN — not a small tail.** A free tier is
+enough to start and to test, **and will not be enough at volume.**
+
+**And when it runs out, calls start failing rather than degrading.** That is the
+worst possible failure for a feature whose whole job is «أنا واقف بره ومش لاقي
+المكان»: not slow, not choppy — silent, for everybody at once.
+
+**So the note carries a threshold, not a promise:**
+
+> صفر تكلفة للبداية والاختبار، وقرار التكلفة يتأجل لحد ما يبقى فيه استخدام حقيقي.
+
+**And one metric to watch: the relayed-call share, not the total number of
+calls.** Total calls say how popular the feature is; the relayed share says when
+the free tier is about to run out. Whoever owns this watches the second number.
 
 ## What follows from it
 
 - **Cost does not depend on call length**, so there is no argument for a timer
-  at all. **The only lever is the relay's fixed monthly price**, and if that ever
-  matters the answer is a different relay, never cutting somebody off.
+  at all — and at the start it does not depend on anything, because the start is
+  free. **The only future lever is the relay's tier**, never cutting somebody
+  off.
 - **The screen still shows the elapsed time and makes ending the call obvious.**
   An open-ended call with no visible duration is how somebody leaves a line open
   for an hour by accident and finds out from the invoice.
@@ -79,5 +98,6 @@ writes the attempt to `call_records`, and answers:
 and the permission check are done.
 
 **The honest state to hold: the call is designed, the record is defined, the
-seam exists, and what is missing is a small fixed hosting cost he has to approve
-— not code and not a per-minute bill.**
+seam exists, and it costs nothing to start.** What is deferred is the decision
+about paying for TURN volume — and the signal that it is time is the
+**relayed-call share**, not the invoice.
