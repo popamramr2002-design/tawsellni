@@ -161,16 +161,16 @@ as $$
   ),
   candidate as (
     select (
-      (t.local_now::date + d.offset) + h.closes_at
+      (t.local_now::date + d.day_offset) + h.closes_at
       -- An overnight window shuts on the following calendar day. Without this a
       -- 18:00-02:00 kitchen reports a close that has already happened.
       + case when h.closes_at <= h.opens_at then interval '1 day' else interval '0' end
     ) at time zone 'Africa/Cairo' as closes_ts
-      from generate_series(0, 1) as d(offset)
+      from generate_series(0, 1) as d(day_offset)
       cross join t
       join public.kitchen_hours h
         on h.kitchen_id = p_kitchen_id
-       and h.weekday = extract(dow from (t.local_now::date + d.offset))::smallint
+       and h.weekday = extract(dow from (t.local_now::date + d.day_offset))::smallint
   )
   select min(c.closes_ts)
     from candidate c
