@@ -231,3 +231,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270170_client_errors.sql
 20270173_expire_stale_requests.sql
 20270172_repair_admin_roles_and_grants.sql
+
+20270174_expiry_sweep_cadence.sql
