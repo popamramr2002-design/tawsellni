@@ -124,11 +124,23 @@ void main() {
     expect(unchanged.paymentStatus, ShipmentPaymentStatus.codToCarrier);
   });
 
-  test('the `assigned` database status stays on the rider timeline start', () {
-    // 0054 introduces `assigned`; the rider-facing timeline is unchanged, so no
-    // empty pickup checkpoint is shown before the captain collects the parcel.
-    expect(ShipmentStatusX.fromDb('assigned'), ShipmentStatus.pending);
-    expect(ShipmentTimeline.forTier(RideTier.intra).first, ShipmentStatus.pending);
+  test('`assigned` is a stage of its own on the timeline', () {
+    // 0054 introduces `assigned`, and it is what `captain_accept_shipment`
+    // writes. Mapping it onto `pending` is what made an accepted parcel look
+    // like it was still waiting for a courier.
+    expect(ShipmentStatusX.fromDb('assigned'), ShipmentStatus.assigned);
+    expect(
+      ShipmentTimeline.forTier(RideTier.intra),
+      <ShipmentStatus>[
+        ShipmentStatus.pending,
+        ShipmentStatus.assigned,
+        ShipmentStatus.pickedUp,
+        ShipmentStatus.delivered,
+      ],
+    );
+    // A stage nothing sets is not a step on the timeline: an old row carrying it
+    // sits where the courier is, instead of blanking the whole track.
+    expect(ShipmentTimeline.indexOf(ShipmentStatus.inTransit, RideTier.intra), 2);
   });
 
   test('an RPC success fills payment_status, balance and cod amount', () {

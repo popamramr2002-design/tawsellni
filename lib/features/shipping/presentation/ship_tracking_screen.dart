@@ -28,6 +28,7 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../data/shipment_repository.dart';
 import '../../../core/services/captain_action_queue.dart';
 import '../providers/shipment_providers.dart';
+import 'shipment_feedback.dart';
 import 'widgets/ship_map.dart';
 import 'widgets/ship_status_badge.dart';
 import '../../../core/format/numbers.dart';
@@ -93,6 +94,12 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
       children: <Widget>[
         ShipMap(from: shipment.from, to: shipment.to, carrier: shipment.carrier, height: 240),
         AppSpacing.h16,
+        // A delivered parcel is a closed order, and the screen says so instead of
+        // leaving the last step to be inferred from the badge.
+        if (shipment.status == ShipmentStatus.delivered) ...<Widget>[
+          _ClosedCard(shipment: shipment),
+          AppSpacing.h16,
+        ],
         const _PendingActionsBanner(),
         AppSpacing.h16,
         _SettlementCard(shipment: shipment),
@@ -252,6 +259,64 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
   }
 }
 
+/// The end of the order, stated: delivered, closed, and out of every list.
+///
+/// The badge and the timeline already say «تم التسليم», but the screen used to
+/// look exactly like a live one — the last thing a courier saw after delivering
+/// was the same page he had before. This card is the close, and its button is
+/// the way back to the board, where the parcel no longer appears.
+class _ClosedCard extends StatelessWidget {
+  const _ClosedCard({required this.shipment});
+
+  final Shipment shipment;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool delivered = shipment.status == ShipmentStatus.delivered;
+    final Color tone = delivered ? AppColors.success : AppColors.danger;
+    return AppCard(
+      key: const ValueKey<String>('ship-closed-card'),
+      color: tone.withValues(alpha: 0.08),
+      borderColor: tone.withValues(alpha: 0.35),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                delivered ? Icons.task_alt_rounded : Icons.cancel_rounded,
+                color: tone,
+                size: 20,
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  delivered ? context.l10n.t('shipClosedTitle') : shipment.status.label,
+                  style: AppTextStyles.label14Strong(AppColors.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          Text(
+            context.l10n.t('shipClosedHint'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          AppSpacing.h12,
+          SecondaryButton(
+            key: const ValueKey<String>('ship-closed-back'),
+            label: context.l10n.t('shipBackToJobs'),
+            icon: Icons.arrow_back_rounded,
+            onPressed: () {
+              if (context.canPop()) context.pop(true);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Settlement state (0054): the COD amount, the captain's payment grace or the
 /// «paid to platform» confirmation.
 ///
@@ -283,6 +348,16 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
   Future<bool> _isOnline() async {
     final List<ConnectivityResult> r = await Connectivity().checkConnectivity();
     return r.any((ConnectivityResult x) => x != ConnectivityResult.none);
+  }
+
+  /// Every list that carries this parcel is stale the moment it moves: the
+  /// auction board, the courier's own jobs, and the rider's current shipment.
+  /// Invalidating them here is what makes a delivered parcel leave the board
+  /// instead of waiting for a rebuild that may never come.
+  void _refreshLists() {
+    ref.invalidate(availableShipmentsProvider);
+    ref.invalidate(myShipmentsProvider);
+    ref.invalidate(currentShipmentProvider);
   }
 
   Future<void> _flushQueue() async {
@@ -347,10 +422,12 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
     final ShipmentPaymentStatus status = shipment.paymentStatus;
 
     // Pickup comes first: a captain who has just paid for (or is about to
-    // collect) a parcel confirms they have it in hand before delivery.
+    // collect) a parcel confirms they have it in hand before delivery. The
+    // accepted step (`assigned`) is still "not picked up yet", so the button has
+    // to be here in both stages or it disappears the moment he accepts.
     if (_isCaptain &&
         shipment.carrierId.isNotEmpty &&
-        shipment.status == ShipmentStatus.pending &&
+        shipment.awaitsPickup &&
         (status == ShipmentPaymentStatus.paidToPlatform ||
             status == ShipmentPaymentStatus.codToCarrier)) {
       return AppCard(
@@ -407,7 +484,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
                   : 'سيدفع المستلم ${shipment.collectOnDelivery.fmt(0)} ج للمندوب عند التسليم.',
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
-            if (_isCaptain && shipment.status != ShipmentStatus.pending) ...<Widget>[
+            if (_isCaptain && shipment.readyForHandover) ...<Widget>[
               AppSpacing.h12,
               PrimaryButton(
                 key: const ValueKey<String>('ship-cod-collect'),
@@ -495,9 +572,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
             ),
             if (_isCaptain &&
                 status == ShipmentPaymentStatus.paidToPlatform &&
-                shipment.status != ShipmentStatus.pending &&
-                shipment.status != ShipmentStatus.delivered &&
-                shipment.status != ShipmentStatus.cancelled) ...<Widget>[
+                shipment.readyForHandover) ...<Widget>[
               AppSpacing.h12,
               PrimaryButton(
                 key: const ValueKey<String>('ship-deliver-now'),
@@ -520,11 +595,10 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
       final ShipmentActionOutcome outcome =
           await ref.read(shipmentRepositoryProvider).payShipment(shipment.id);
       if (!mounted) return;
+      if (outcome.ok) _refreshLists();
       final String message = outcome.ok
           ? 'تم دفع قيمة الشحنة من محفظتك'
-          : outcome.insufficientBalance
-              ? 'رصيدك غير كافٍ. اشحن محفظتك أولاً'
-              : 'تعذّر الدفع. أعد المحاولة';
+          : shipmentRefusalMessage(context.l10n, outcome.error);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), key: const ValueKey<String>('ship-pay-result')),
       );
@@ -539,10 +613,24 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
       final ShipmentActionOutcome outcome =
           await ref.read(shipmentRepositoryProvider).collectCod(shipment.id);
       if (!mounted) return;
+      if (outcome.ok) {
+        _refreshLists();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            key: ValueKey<String>('ship-cod-result'),
+            content: Text('تم تسجيل التسليم والتحصيل'),
+          ),
+        );
+        // The order is closed: hand the courier back to the board, which no
+        // longer lists it, instead of leaving him on a finished page.
+        if (context.canPop()) context.pop(true);
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const ValueKey<String>('ship-cod-result'),
-          content: Text(outcome.ok ? 'تم تسجيل التسليم والتحصيل' : 'تعذّر تسجيل التحصيل'),
+          content: Text(shipmentRefusalMessage(context.l10n, outcome.error)),
+          backgroundColor: AppColors.danger,
         ),
       );
     } catch (error) {
@@ -575,10 +663,16 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
       final ShipmentActionOutcome outcome =
           await ref.read(shipmentRepositoryProvider).pickupShipment(shipment.id);
       if (!mounted) return;
+      if (outcome.ok) _refreshLists();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const ValueKey<String>('ship-pickup-result'),
-          content: Text(outcome.ok ? 'تم تسجيل الاستلام' : 'تعذّر تسجيل الاستلام'),
+          content: Text(
+            outcome.ok
+                ? context.l10n.t('deliveryAgentPickupDone')
+                : shipmentRefusalMessage(context.l10n, outcome.error),
+          ),
+          backgroundColor: outcome.ok ? null : AppColors.danger,
         ),
       );
     } catch (error) {
@@ -607,80 +701,102 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
     );
     if (!confirmed || !mounted) return;
 
-    // Professional proof of delivery: capture (or pick) a photo first, upload
-    // it to the `shipment-proofs` bucket, then hand the resulting storage path
-    // to `deliverShipment`. In demo mode (no Supabase client) we skip the
-    // picker and use the demo proof path so tests and offline demos keep working.
+    // Proof of delivery: a photo is offered first because it is what settles a
+    // dispute, but it is not a wall. `captain_deliver_shipment` accepts a null
+    // proof, and the web build has no camera — a mandatory photo there is how a
+    // parcel stays open forever. In demo mode (no Supabase client) the demo
+    // proof path is used so tests and offline demos keep working.
     final SupabaseClient? client = ref.read(supabaseClientProvider);
     String? proofPath;
     if (client != null) {
       // Lock the button while the picker/upload is in flight so a second tap
       // cannot start a parallel upload.
       setState(() => _busy = true);
-      final ImageSource? source = await _pickProofSource();
-      if (source == null || !mounted) {
+      final _ProofChoice? choice = await _pickProofChoice();
+      if (choice == null || !mounted) {
         setState(() => _busy = false);
         return;
       }
-      final XFile? file = await ImagePicker().pickImage(
-        source: source,
-        imageQuality: 82,
-        maxWidth: 1600,
-      );
-      if (file == null || !mounted) {
-        setState(() => _busy = false);
-        return;
-      }
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('جاري رفع صورة التسليم...')),
-        );
-      }
-      try {
-        final compressor.CompressedImage compressed = await compressor.compressForUpload(file);
-        final Uint8List bytes = compressed.bytes;
-        final String ext = compressed.extension;
-        final String mime = compressed.mimeType;
-        final String uid = client.auth.currentUser?.id ?? '';
-        final String path =
-            '$uid/${shipment.id}-${DateTime.now().millisecondsSinceEpoch}.$ext';
-        await client.storage.from('shipment-proofs').uploadBinary(
-              path,
-              bytes,
-              fileOptions: FileOptions(contentType: mime, upsert: true),
-            );
-        proofPath = path;
-      } catch (error) {
-        if (!(await _isOnline())) {
-          await CaptainActionQueue.instance.enqueue(PendingCaptainAction(
-            id: 'deliver-${shipment.id}-${DateTime.now().millisecondsSinceEpoch}',
-            op: 'deliver',
-            shipmentId: shipment.id,
-            proofLocalPath: file.path,
-            createdAt: DateTime.now(),
-          ));
+      if (choice != _ProofChoice.none) {
+        XFile? picked;
+        try {
+          picked = await ImagePicker().pickImage(
+            source: choice == _ProofChoice.camera ? ImageSource.camera : ImageSource.gallery,
+            imageQuality: 82,
+            maxWidth: 1600,
+          );
+        } catch (_) {
+          // No camera on this device (the web build): fall through to the
+          // message below instead of dying on an unsupported source.
+          picked = null;
+        }
+        if (picked == null) {
           if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('تم حفظ الإجراء — سيُرسل عند عودة الاتصال')),
+            setState(() => _busy = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(context.l10n.t('shipProofPickFailed')),
+                action: SnackBarAction(
+                  label: context.l10n.t('retry'),
+                  onPressed: () => _deliver(shipment),
+                ),
+              ),
+            );
+          }
+          return;
+        }
+        final XFile file = picked;
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('جاري رفع صورة التسليم...')),
+          );
+        }
+        try {
+          final compressor.CompressedImage compressed = await compressor.compressForUpload(file);
+          final Uint8List bytes = compressed.bytes;
+          final String ext = compressed.extension;
+          final String mime = compressed.mimeType;
+          final String uid = client.auth.currentUser?.id ?? '';
+          final String path =
+              '$uid/${shipment.id}-${DateTime.now().millisecondsSinceEpoch}.$ext';
+          await client.storage.from('shipment-proofs').uploadBinary(
+                path,
+                bytes,
+                fileOptions: FileOptions(contentType: mime, upsert: true),
+              );
+          proofPath = path;
+        } catch (error) {
+          if (!(await _isOnline())) {
+            await CaptainActionQueue.instance.enqueue(PendingCaptainAction(
+              id: 'deliver-${shipment.id}-${DateTime.now().millisecondsSinceEpoch}',
+              op: 'deliver',
+              shipmentId: shipment.id,
+              proofLocalPath: file.path,
+              createdAt: DateTime.now(),
+            ));
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('تم حفظ الإجراء — سيُرسل عند عودة الاتصال')),
+              );
+            }
+            if (mounted) setState(() => _busy = false);
+            return;
+          }
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('تعذّر رفع صورة التسليم. أعد المحاولة.'),
+                action: SnackBarAction(
+                  label: context.l10n.t('retry'),
+                  onPressed: () => _deliver(shipment),
+                ),
+              ),
             );
           }
           if (mounted) setState(() => _busy = false);
           return;
         }
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('تعذّر رفع صورة التسليم. أعد المحاولة.'),
-              action: SnackBarAction(
-                label: 'إعادة',
-                onPressed: () => _deliver(shipment),
-              ),
-            ),
-          );
-        }
-        if (mounted) setState(() => _busy = false);
-        return;
       }
     } else {
       proofPath = 'demo://proof/${shipment.id}.jpg';
@@ -693,10 +809,26 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
           .read(shipmentRepositoryProvider)
           .deliverShipment(shipment.id, proofPhotoUrl: proofPath);
       if (!mounted) return;
+      if (outcome.ok) {
+        _refreshLists();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            key: ValueKey<String>('ship-deliver-result'),
+            content: Text('تم تسجيل التسليم'),
+          ),
+        );
+        // The order is closed: back to the board, which no longer lists it.
+        if (context.canPop()) context.pop(true);
+        return;
+      }
+      // A refusal is a real answer from the database, not a network hiccup:
+      // say which one it is («لم تُدفع»، «دفع عند الاستلام»، «لازم استلام أولًا»)
+      // instead of a generic failure that hides the step he still owes.
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const ValueKey<String>('ship-deliver-result'),
-          content: Text(outcome.ok ? 'تم تسجيل التسليم' : 'تعذّر تسجيل التسليم'),
+          content: Text(shipmentRefusalMessage(context.l10n, outcome.error)),
+          backgroundColor: AppColors.danger,
         ),
       );
     } catch (error) {
@@ -709,14 +841,18 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
           createdAt: DateTime.now(),
         ));
         if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+          ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('تم حفظ الإجراء — سيُرسل عند عودة الاتصال')),
           );
         }
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذّر تسجيل التسليم. أعد المحاولة.')),
+            SnackBar(
+              key: const ValueKey<String>('ship-deliver-result'),
+              content: Text(shipmentRefusalMessage(context.l10n, null)),
+              backgroundColor: AppColors.danger,
+            ),
           );
         }
       }
@@ -725,8 +861,8 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
     }
   }
 
-  Future<ImageSource?> _pickProofSource() {
-    return showModalBottomSheet<ImageSource>(
+  Future<_ProofChoice?> _pickProofChoice() {
+    return showModalBottomSheet<_ProofChoice>(
       context: context,
       showDragHandle: true,
       builder: (BuildContext sheetContext) => SafeArea(
@@ -736,12 +872,18 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
             ListTile(
               leading: const Icon(Icons.photo_camera_rounded),
               title: const Text('التقاط صورة'),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+              onTap: () => Navigator.of(sheetContext).pop(_ProofChoice.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_rounded),
               title: const Text('اختيار من المعرض'),
-              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+              onTap: () => Navigator.of(sheetContext).pop(_ProofChoice.gallery),
+            ),
+            ListTile(
+              key: const ValueKey<String>('ship-proof-skip'),
+              leading: const Icon(Icons.check_circle_outline_rounded),
+              title: Text(context.l10n.t('shipProofSkip')),
+              onTap: () => Navigator.of(sheetContext).pop(_ProofChoice.none),
             ),
             AppSpacing.h16,
           ],
@@ -750,6 +892,9 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
     );
   }
 }
+
+/// What the courier chose on the proof-of-delivery sheet.
+enum _ProofChoice { camera, gallery, none }
 
 class _ContactsCard extends StatelessWidget {
   const _ContactsCard({required this.shipment});

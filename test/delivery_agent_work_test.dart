@@ -40,6 +40,7 @@ Shipment _parcel(String id, {String from = 'شارع الجمهورية', String
 
 Widget _app({
   required List<Shipment> jobs,
+  List<Shipment> mine = const <Shipment>[],
   bool available = true,
   DemoDeliveryAgentRepository? agent,
 }) {
@@ -47,6 +48,7 @@ Widget _app({
     overrides: <Override>[
       currentUserProvider.overrideWithValue(_courier),
       availableShipmentsProvider.overrideWith((Ref ref) => Stream<List<Shipment>>.value(jobs)),
+      myShipmentsProvider.overrideWith((Ref ref) => Stream<List<Shipment>>.value(mine)),
       shipmentRepositoryProvider.overrideWithValue(_AcceptingRepository()),
       deliveryServiceOnProvider.overrideWith((Ref ref) async => available),
       if (agent != null) deliveryAgentRepositoryProvider.overrideWithValue(agent),
@@ -107,11 +109,54 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey<String>('delivery-agent-accept-ship-9')));
+    final Finder accept = find.byKey(const ValueKey<String>('delivery-agent-accept-ship-9'));
+    await tester.ensureVisible(accept);
+    await tester.tap(accept);
     await tester.pump();
     await tester.pumpAndSettle();
 
     expect(find.text('marker-tracking-ship-9'), findsOneWidget);
+  });
+
+  testWidgets('an accepted parcel lives in «شغالي» with its next action',
+      (WidgetTester tester) async {
+    // The board has to keep a parcel he accepted: the auction list drops it the
+    // moment it is his, and without the second list it would vanish.
+    final Shipment carried = _parcel('ship-carried').copyWith(
+      status: ShipmentStatus.assigned,
+      carrierId: 'courier-1',
+      paymentStatus: ShipmentPaymentStatus.codToCarrier,
+      paymentChannel: ShipmentPaymentChannel.cod,
+    );
+    await tester.pumpWidget(_app(jobs: const <Shipment>[], mine: <Shipment>[carried]));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('delivery-agent-my-job-ship-carried')), findsOneWidget);
+    final Finder next = find.byKey(const ValueKey<String>('delivery-agent-next-ship-carried'));
+    expect(next, findsOneWidget);
+    expect(find.text('سجّل استلام الطرد'), findsOneWidget);
+  });
+
+  testWidgets('rejecting hides the card for this courier and the undo brings it back',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_app(jobs: <Shipment>[_parcel('ship-5')]));
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    final Finder reject = find.byKey(const ValueKey<String>('delivery-agent-reject-ship-5'));
+    await tester.ensureVisible(reject);
+    await tester.tap(reject);
+    // The snackbar slides in; settling it is what makes the undo reachable, or the
+    // tap lands where the action is about to be rather than where it is.
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('delivery-agent-job-ship-5')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('delivery-agent-undo')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('delivery-agent-job-ship-5')), findsOneWidget);
   });
 
   testWidgets('a service that is switched off shows no jobs, and says where the switch is',

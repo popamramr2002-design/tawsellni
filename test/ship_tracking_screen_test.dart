@@ -26,7 +26,7 @@ Future<void> _pumpTracking(
 }
 
 void main() {
-  testWidgets('an intra parcel shows three checkpoints and no carrier yet',
+  testWidgets('an intra parcel shows the four database stages and no carrier yet',
       (WidgetTester tester) async {
     final DemoShipmentRepository repository = DemoShipmentRepository();
     addTearDown(repository.dispose);
@@ -36,14 +36,16 @@ void main() {
     expect(find.byKey(const ValueKey<String>(ShipTrackingScreen.screenKey)), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ship-status')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ship-timeline')), findsOneWidget);
+    // pending → assigned → picked_up → delivered: the stages the functions write.
     expect(find.text('بانتظار الناقل'), findsWidgets);
-    expect(find.text('في الطريق'), findsOneWidget);
+    expect(find.text('مع المندوب'), findsOneWidget);
+    expect(find.text('تم استلام الشحنة'), findsOneWidget);
     expect(find.text('تم التسليم'), findsOneWidget);
     expect(find.text('في مركز الفرز'), findsNothing);
     expect(find.byKey(const ValueKey<String>('ship-carrier-card')), findsNothing);
   });
 
-  testWidgets('inter freight shows six checkpoints and the carrier card',
+  testWidgets('inter freight walks the same stages and shows the carrier card',
       (WidgetTester tester) async {
     final DemoShipmentRepository repository = DemoShipmentRepository();
     addTearDown(repository.dispose);
@@ -51,9 +53,9 @@ void main() {
     await _pumpTracking(tester, container, interShipmentId);
 
     expect(find.text('تم استلام الشحنة'), findsOneWidget);
-    expect(find.text('في الطريق'), findsWidgets);
-    expect(find.text('في مركز الفرز'), findsOneWidget);
-    expect(find.text('خارج للتسليم'), findsOneWidget);
+    expect(find.text('مع المندوب'), findsOneWidget);
+    expect(find.text('في مركز الفرز'), findsNothing);
+    expect(find.text('خارج للتسليم'), findsNothing);
     expect(find.byKey(const ValueKey<String>('ship-carrier-card')), findsOneWidget);
     expect(find.text('محمود السيد'), findsOneWidget);
     expect(find.text('إيسوزو دينا • ط ر 512'), findsOneWidget);
@@ -79,8 +81,11 @@ void main() {
     repository.advance(intraShipmentId);
     await tester.pumpAndSettle();
 
-    expect(repository.shipmentById(intraShipmentId)?.status, ShipmentStatus.inTransit);
-    expect(find.text('في الطريق'), findsWidgets);
+    // The first stage after the auction is `assigned`, which the database writes
+    // when a courier accepts — and the screen now says so instead of leaving the
+    // parcel on «بانتظار الناقل».
+    expect(repository.shipmentById(intraShipmentId)?.status, ShipmentStatus.assigned);
+    expect(find.text('مع المندوب'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('ship-carrier-card')), findsOneWidget);
   });
 
@@ -109,8 +114,9 @@ void main() {
     final ProviderContainer container = shipContainer(repository: repository);
     await _pumpTracking(tester, container, intraShipmentId);
 
-    repository.advance(intraShipmentId);
-    repository.advance(intraShipmentId);
+    for (int i = 0; i < 3; i++) {
+      repository.advance(intraShipmentId);
+    }
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('ship-proof-card')), findsOneWidget);
@@ -119,7 +125,10 @@ void main() {
     expect(find.byKey(const ValueKey<String>('ship-cancel')), findsNothing);
   });
 
-  testWidgets('cancel is offered while pending and withdrawn in transit',
+  // The rule this encodes: cancel exists only while the parcel has no carrier.
+  // Accepting it moves money out of the courier's wallet and `cancelShipment`
+  // refunds nothing, so the button goes with the acceptance, not with the pickup.
+  testWidgets('cancel is offered while pending and gone once a courier takes it',
       (WidgetTester tester) async {
     final DemoShipmentRepository repository = DemoShipmentRepository();
     addTearDown(repository.dispose);

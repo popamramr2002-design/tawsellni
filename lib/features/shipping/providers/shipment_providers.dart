@@ -82,6 +82,52 @@ Stream<List<Shipment>> _pollAvailable(ShipmentRepository repository) async* {
   }
 }
 
+/// The parcels this courier is carrying right now, newest assignment first.
+///
+/// The board's second half. An accepted parcel leaves the auction list and
+/// appears here with its next action, and it stays here until it is delivered —
+/// without this the board would take a parcel away the moment he accepted it and
+/// leave him no way back to it.
+///
+/// No vehicle filter on purpose: a parcel already in his hands must not vanish
+/// because he switched the vehicle he is driving.
+final StreamProvider<List<Shipment>> myShipmentsProvider =
+    StreamProvider<List<Shipment>>((ref) {
+  final ShipmentRepository repository = ref.watch(shipmentRepositoryProvider);
+  if (!FeatureFlags.realtimeEnabled) return _pollMine(repository);
+  return withPollFallback<List<Shipment>>(
+    repository.watchMyShipments(),
+    () => _pollMine(repository),
+  );
+});
+
+Stream<List<Shipment>> _pollMine(ShipmentRepository repository) async* {
+  yield await repository.watchMyShipments().first;
+  await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
+    yield await repository.watchMyShipments().first;
+  }
+}
+
+/// Jobs this courier swiped away, by shipment id.
+///
+/// His rule (24 Dec): rejecting is personal. It hides the card for him alone,
+/// writes nothing, leaves the parcel available to every other courier, and comes
+/// back on the next list refresh — where he can accept it after all. So this is
+/// a local set the board clears when it refreshes, never a server write.
+class RejectedShipments extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const <String>{};
+
+  void reject(String shipmentId) => state = <String>{...state, shipmentId};
+
+  void restore(String shipmentId) => state = <String>{...state}..remove(shipmentId);
+
+  void clear() => state = const <String>{};
+}
+
+final NotifierProvider<RejectedShipments, Set<String>> rejectedShipmentsProvider =
+    NotifierProvider<RejectedShipments, Set<String>>(RejectedShipments.new);
+
 /// One shipment, straight from the repository stream. Kept for callers that want
 /// the subscription itself; the tracking screen reads [shipmentLiveProvider].
 final StreamProviderFamily<Shipment?, String> shipmentByIdProvider =

@@ -234,6 +234,17 @@ class AppTextStyles {
         letterSpacing: 0.2,
       );
 
+  /// 12 / 700 — a chip label at the floor size, where the word has to hold its
+  /// own inside a tinted pill. The step exists so a chip never reaches for
+  /// `copyWith(fontWeight:)` and quietly invents a weight the scale does not have.
+  static TextStyle micro9Bold([Color? color]) => _base(
+        size: sizeCaption,
+        weight: titleWeight,
+        height: 1.3,
+        color: color ?? AppColors.textSecondary,
+        letterSpacing: 0.2,
+      );
+
   /// Maps the scale onto Material's [TextTheme] slots.
   ///
   /// The colours are passed in rather than read from [AppColors]: this runs

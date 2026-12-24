@@ -1913,7 +1913,7 @@
   "@deliveryAgentAccept": {
     "description": "Button that accepts a parcel on the courier board."
   },
-  "deliveryAgentAccepted": "The job is yours. Open tracking to pick it up and deliver it.",
+  "deliveryAgentAccepted": "The job is yours. You will find it in My jobs until you deliver it.",
   "@deliveryAgentAccepted": {
     "description": "Snack after accepting a parcel."
   },
@@ -1996,5 +1996,45 @@
   "shipPriceUnavailable": "Price unavailable",
   "@shipPriceUnavailable": {
     "description": "A vehicle card whose price could not be quoted for this route yet."
-  }
+  },
+  "deliveryAgentMyJobs": "My jobs",
+  "deliveryAgentMyJobsEmpty": "No jobs in your hands",
+  "deliveryAgentMyJobsEmptyHint": "A job you accept stays here until you deliver it.",
+  "deliveryAgentReject": "Reject",
+  "deliveryAgentRejected": "Hidden from your list. It returns on refresh.",
+  "deliveryAgentRejectedHint": "Rejecting hides the job for you only. Other couriers still see it, and it comes back to you on the next refresh.",
+  "deliveryAgentUndo": "Undo",
+  "deliveryAgentDetails": "Job details",
+  "deliveryAgentNextPickup": "Mark as picked up",
+  "deliveryAgentNextDeliver": "Delivered",
+  "deliveryAgentNextPay": "Pay for the parcel",
+  "deliveryAgentOpenJob": "Open the job",
+  "deliveryAgentServiceDelivery": "Delivery",
+  "deliveryAgentServiceShipping": "Freight",
+  "deliveryAgentSender": "Sender",
+  "deliveryAgentRecipient": "Recipient",
+  "deliveryAgentDeliveryNotes": "Delivery notes",
+  "deliveryAgentPickupDone": "Parcel marked as picked up",
+  "deliveryAgentPickupFailed": "Could not mark the parcel as picked up",
+  "deliveryAgentPickupConfirmTitle": "Confirm pickup",
+  "deliveryAgentPickupConfirmBody": "Have you picked the parcel up from the pickup point?",
+  "deliveryAgentConfirmYes": "Yes, picked up",
+  "shipErrNotPaid": "The parcel is not paid to the platform yet. Pay it from your wallet, then deliver.",
+  "shipErrUseCodCollect": "This parcel is cash on delivery. Close it with the collect button.",
+  "shipErrNotPickedUp": "Mark the parcel as picked up first.",
+  "shipErrClosed": "This job is already closed, delivered or cancelled.",
+  "shipErrNotYours": "This job is not yours.",
+  "shipErrInvalidStatus": "The job status does not allow this step.",
+  "shipErrNotAvailable": "Another courier took this job.",
+  "shipErrInsufficient": "Your wallet balance is too low. Top it up and try again.",
+  "shipErrWalletFloor": "Your wallet is below the allowed floor. Top it up first.",
+  "shipErrNotEligible": "Your account is not enabled for delivery jobs.",
+  "shipErrSession": "Your session ended. Sign in again.",
+  "shipErrAlreadyPaid": "The job is missing or already paid.",
+  "shipErrGeneric": "That step could not be completed. Try again.",
+  "shipProofPickFailed": "Could not pick the proof photo. Try again, or deliver without one.",
+  "shipClosedTitle": "Delivered and closed",
+  "shipClosedHint": "The job has left the orders list. Nothing else to do.",
+  "shipBackToJobs": "Back to jobs",
+  "shipProofSkip": "Deliver without a photo"
 }

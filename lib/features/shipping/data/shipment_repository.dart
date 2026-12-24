@@ -78,6 +78,13 @@ abstract class ShipmentRepository {
   /// The auction feed: `pending` parcels with no carrier, newest first.
   Stream<List<Shipment>> watchAvailableShipments();
 
+  /// The parcels this courier is carrying right now: his own rows that are not
+  /// delivered or cancelled, newest assignment first.
+  ///
+  /// The board's second half, and the reason an accepted parcel can leave the
+  /// auction list: from the moment it is his, it lives here until it is closed.
+  Stream<List<Shipment>> watchMyShipments();
+
   /// Locks an available parcel to the signed-in captain (RPC 0054).
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId);
 

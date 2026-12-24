@@ -78,8 +78,10 @@ void main() {
     expect(inter.status, ShipmentStatus.inTransit);
     expect(inter.tier, RideTier.inter);
     expect(inter.carrier?.name, 'محمود السيد');
-    expect(inter.timeline.length, 6);
-    expect(intra.timeline.length, 3);
+    // The database's own four stages, the same for both tiers: nothing sets
+    // in_transit, at_hub or out_for_delivery, so they are not promised here.
+    expect(inter.timeline.length, 4);
+    expect(intra.timeline.length, 4);
   });
 
   test('watchShipment emits the current value first', () async {
@@ -115,7 +117,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
     expect(seen.first?.status, ShipmentStatus.pending);
-    expect(seen.last?.status, ShipmentStatus.inTransit);
+    expect(seen.last?.status, ShipmentStatus.assigned);
   });
 
   test('watchCurrentShipment returns the pending parcel', () async {
@@ -201,24 +203,33 @@ void main() {
     expect(repository.all.length, 2);
   });
 
-  test('an intra parcel walks pending → in_transit → delivered', () {
+  test('an intra parcel walks pending → assigned → picked_up → delivered', () {
     final DemoShipmentRepository repository = DemoShipmentRepository();
     addTearDown(repository.dispose);
 
     repository.advance('demo-ship-intra-1');
-    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.inTransit);
+    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.assigned);
+    repository.advance('demo-ship-intra-1');
+    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.pickedUp);
     repository.advance('demo-ship-intra-1');
     expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.delivered);
   });
 
-  test('freight walks the six checkpoints in order', () {
+  test('freight walks the same four stages as a parcel', () {
     final DemoShipmentRepository repository = DemoShipmentRepository();
     addTearDown(repository.dispose);
 
-    repository.advance('demo-ship-inter-1');
-    expect(repository.shipmentById('demo-ship-inter-1')?.status, ShipmentStatus.atHub);
-    repository.advance('demo-ship-inter-1');
-    expect(repository.shipmentById('demo-ship-inter-1')?.status, ShipmentStatus.outForDelivery);
+    expect(
+      repository.shipmentById('demo-ship-inter-1')!.timeline,
+      <ShipmentStatus>[
+        ShipmentStatus.pending,
+        ShipmentStatus.assigned,
+        ShipmentStatus.pickedUp,
+        ShipmentStatus.delivered,
+      ],
+    );
+    // The seeded freight is already moving; `in_transit` is not a stage any
+    // function sets, so it sits at the pickup step and one advance closes it.
     repository.advance('demo-ship-inter-1');
     expect(repository.shipmentById('demo-ship-inter-1')?.status, ShipmentStatus.delivered);
   });
@@ -241,8 +252,9 @@ void main() {
     final DemoShipmentRepository repository = DemoShipmentRepository();
     addTearDown(repository.dispose);
 
-    repository.advance('demo-ship-intra-1');
-    repository.advance('demo-ship-intra-1');
+    for (int i = 0; i < 3; i++) {
+      repository.advance('demo-ship-intra-1');
+    }
     final Shipment intra = repository.shipmentById('demo-ship-intra-1')!;
     expect(intra.proofPhotoUrl, isNotNull);
     expect(intra.proofSignatureUrl, isNull);

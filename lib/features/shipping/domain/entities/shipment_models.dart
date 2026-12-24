@@ -5,10 +5,20 @@ import '../../../rides/domain/entities/ride_models.dart';
 
 /// The steps a shipment moves through, in order.
 ///
-/// `intra` parcels use three (`pending → in_transit → delivered`); `inter` and
-/// `travel` freight use all six, because it passes a hub before the last mile.
+/// These are the stages the database itself writes: `captain_accept_shipment`
+/// sets `assigned`, `captain_pickup_shipment` sets `picked_up`, and delivery
+/// (`captain_deliver_shipment` / `captain_collect_cod`) closes the row. Both
+/// tiers walk the same four steps, because a parcel has the same journey
+/// whatever its size.
+///
+/// `inTransit`, `atHub` and `outForDelivery` stay in the enum because a row
+/// written before this change can still carry them, but **no function sets
+/// them**: they are not on the timeline, and [ShipmentTimeline.indexOf] places
+/// such a row at the pickup step rather than promising progress that will never
+/// happen.
 enum ShipmentStatus {
   pending,
+  assigned,
   pickedUp,
   inTransit,
   atHub,
@@ -20,6 +30,7 @@ enum ShipmentStatus {
 extension ShipmentStatusX on ShipmentStatus {
   String get label => switch (this) {
         ShipmentStatus.pending => 'بانتظار الناقل',
+        ShipmentStatus.assigned => 'مع المندوب',
         ShipmentStatus.pickedUp => 'تم استلام الشحنة',
         ShipmentStatus.inTransit => 'في الطريق',
         ShipmentStatus.atHub => 'في مركز الفرز',
@@ -30,6 +41,7 @@ extension ShipmentStatusX on ShipmentStatus {
 
   String get description => switch (this) {
         ShipmentStatus.pending => 'نبحث عن ناقل مناسب لشحنتك',
+        ShipmentStatus.assigned => 'قبل المندوب الطلب وهو في طريقه لاستلام الشحنة',
         ShipmentStatus.pickedUp => 'الناقل استلم الشحنة من نقطة الانطلاق',
         ShipmentStatus.inTransit => 'الشحنة تتحرك نحو الوجهة',
         ShipmentStatus.atHub => 'الشحنة في مركز الفرز الرئيسي',
@@ -41,6 +53,7 @@ extension ShipmentStatusX on ShipmentStatus {
   /// Value stored in `shipments.status` / `shipment_checkpoints.status`.
   String get dbValue => switch (this) {
         ShipmentStatus.pending => 'pending',
+        ShipmentStatus.assigned => 'assigned',
         ShipmentStatus.pickedUp => 'picked_up',
         ShipmentStatus.inTransit => 'in_transit',
         ShipmentStatus.atHub => 'at_hub',
@@ -51,8 +64,14 @@ extension ShipmentStatusX on ShipmentStatus {
 
   bool get isLive => this != ShipmentStatus.delivered && this != ShipmentStatus.cancelled;
 
-  /// A parcel can be cancelled only before it starts moving between cities.
-  bool get canCancel => this == ShipmentStatus.pending || this == ShipmentStatus.pickedUp;
+  /// A parcel can be cancelled only while nobody has taken it.
+  ///
+  /// The moment a courier accepts (`assigned`) the parcel has a carrier, and for
+  /// a wallet parcel his money has already moved: `cancelShipment` only writes a
+  /// status and a reason, it refunds nothing, so a cancel button there would be a
+  /// promise the app cannot keep. Once he is carrying it (`picked_up`) it is a
+  /// support case, not a button.
+  bool get canCancel => this == ShipmentStatus.pending;
 
   static ShipmentStatus fromDb(Object? value) {
     switch ('$value') {
@@ -74,11 +93,11 @@ extension ShipmentStatusX on ShipmentStatus {
       case 'cancelled':
       case 'expired':
         return ShipmentStatus.cancelled;
-      // 0054 adds `assigned` for the auction step. The rider-facing timeline
-      // still starts at `pending`; the carrier card and the payment banner are
-      // what tell the two apart, so no checkpoint appears before pickup.
+      // 0054 adds `assigned` for the auction step, and it is a stage of its own:
+      // a parcel that a courier has accepted is no longer waiting for one, and
+      // showing it as `pending` is what made the screen look stuck.
       case 'assigned':
-        return ShipmentStatus.pending;
+        return ShipmentStatus.assigned;
       default:
         return ShipmentStatus.pending;
     }
@@ -145,20 +164,26 @@ extension ShipmentPaymentChannelX on ShipmentPaymentChannel {
 class ShipmentTimeline {
   const ShipmentTimeline._();
 
-  static List<ShipmentStatus> forTier(RideTier tier) => tier == RideTier.intra
-      ? const <ShipmentStatus>[ShipmentStatus.pending, ShipmentStatus.inTransit, ShipmentStatus.delivered]
-      : const <ShipmentStatus>[
-          ShipmentStatus.pending,
-          ShipmentStatus.pickedUp,
-          ShipmentStatus.inTransit,
-          ShipmentStatus.atHub,
-          ShipmentStatus.outForDelivery,
-          ShipmentStatus.delivered,
-        ];
+  /// The database's own four stages, the same for every tier.
+  static List<ShipmentStatus> forTier(RideTier tier) => const <ShipmentStatus>[
+        ShipmentStatus.pending,
+        ShipmentStatus.assigned,
+        ShipmentStatus.pickedUp,
+        ShipmentStatus.delivered,
+      ];
 
   /// Index of [status] on the tier's timeline; `-1` for a cancelled shipment.
-  static int indexOf(ShipmentStatus status, RideTier tier) =>
-      status == ShipmentStatus.cancelled ? -1 : forTier(tier).indexOf(status);
+  ///
+  /// A status the timeline does not carry (`in_transit`, `at_hub`,
+  /// `out_for_delivery`) sits at the pickup step: the parcel is with the courier
+  /// either way, and returning `-1` would blank the whole timeline.
+  static int indexOf(ShipmentStatus status, RideTier tier) {
+    if (status == ShipmentStatus.cancelled) return -1;
+    final List<ShipmentStatus> steps = forTier(tier);
+    final int index = steps.indexOf(status);
+    if (index >= 0) return index;
+    return steps.indexOf(ShipmentStatus.pickedUp);
+  }
 }
 
 /// The four package chips of the booking form.
@@ -492,6 +517,19 @@ class Shipment {
   /// True while the captain still owes the platform and the grace has not run out.
   bool get awaitsWalletPayment =>
       paymentStatus == ShipmentPaymentStatus.pending && paymentChannel == ShipmentPaymentChannel.wallet;
+
+  /// True until the courier has the parcel in his hands: the auction step and
+  /// the accepted step are both "not picked up yet".
+  bool get awaitsPickup =>
+      status == ShipmentStatus.pending || status == ShipmentStatus.assigned;
+
+  /// True once he carries it and before it is delivered — the window in which
+  /// "تم التسليم" / "تم التسليم واستلمت" is the next action.
+  bool get readyForHandover =>
+      status == ShipmentStatus.pickedUp ||
+      status == ShipmentStatus.inTransit ||
+      status == ShipmentStatus.atHub ||
+      status == ShipmentStatus.outForDelivery;
 
   /// The amount the recipient hands over on delivery.
   double get collectOnDelivery => codAmount ?? price;

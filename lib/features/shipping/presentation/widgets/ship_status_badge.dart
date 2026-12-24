@@ -19,6 +19,7 @@ class ShipStatusBadge extends StatelessWidget {
 
   (Color background, Color foreground, IconData icon) get _style => switch (status) {
         ShipmentStatus.pending => (AppColors.warning.withValues(alpha: 0.14), AppColors.warning, Icons.hourglass_top_rounded),
+        ShipmentStatus.assigned => (AppColors.primarySoft, AppColors.primaryDark, Icons.delivery_dining_rounded),
         ShipmentStatus.pickedUp => (AppColors.info.withValues(alpha: 0.12), AppColors.info, Icons.inventory_2_rounded),
         ShipmentStatus.inTransit => (AppColors.primarySoft, AppColors.primary, Icons.local_shipping_rounded),
         ShipmentStatus.atHub => (AppColors.purple.withValues(alpha: 0.12), AppColors.purple, Icons.warehouse_rounded),

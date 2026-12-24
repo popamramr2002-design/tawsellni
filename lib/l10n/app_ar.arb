@@ -1922,7 +1922,7 @@
   "@deliveryAgentAccept": {
     "description": "Button that accepts a parcel on the courier board."
   },
-  "deliveryAgentAccepted": "الطلب معاك. افتح التتبع لرفع الشحنة وتسليمها.",
+  "deliveryAgentAccepted": "الطلب معاك. هتلاقيه في «شغالي» لحد ما تسلمه.",
   "@deliveryAgentAccepted": {
     "description": "Snack after accepting a parcel."
   },
@@ -2005,5 +2005,45 @@
   "shipPriceUnavailable": "السعر غير متاح",
   "@shipPriceUnavailable": {
     "description": "A vehicle card whose price could not be quoted for this route yet."
-  }
+  },
+  "deliveryAgentMyJobs": "شغالي — طلبات معايا",
+  "deliveryAgentMyJobsEmpty": "مفيش طلبات معاك دلوقتي",
+  "deliveryAgentMyJobsEmptyHint": "أي طلب تقبله يفضل هنا لحد ما تسلمه.",
+  "deliveryAgentReject": "رفض",
+  "deliveryAgentRejected": "اتشال من قائمتك — هيرجع مع تحديث القائمة",
+  "deliveryAgentRejectedHint": "الرفض بيخصك لوحدك: الطلب بيفضل متاح لباقي المندوبين وبيرجعلك مع تحديث القائمة.",
+  "deliveryAgentUndo": "تراجع",
+  "deliveryAgentDetails": "تفاصيل الطلب",
+  "deliveryAgentNextPickup": "سجّل استلام الطرد",
+  "deliveryAgentNextDeliver": "تم التسليم",
+  "deliveryAgentNextPay": "ادفع قيمة الشحنة",
+  "deliveryAgentOpenJob": "متابعة الطلب",
+  "deliveryAgentServiceDelivery": "توصيل",
+  "deliveryAgentServiceShipping": "شحن",
+  "deliveryAgentSender": "المرسل",
+  "deliveryAgentRecipient": "المستلم",
+  "deliveryAgentDeliveryNotes": "ملاحظات التسليم",
+  "deliveryAgentPickupDone": "تم تسجيل استلام الطرد",
+  "deliveryAgentPickupFailed": "تعذّر تسجيل الاستلام",
+  "deliveryAgentPickupConfirmTitle": "تأكيد استلام الطرد",
+  "deliveryAgentPickupConfirmBody": "هل استلمت الطرد من نقطة الانطلاق؟",
+  "deliveryAgentConfirmYes": "نعم، استلمته",
+  "shipErrNotPaid": "قيمة الشحنة لسه مش مدفوعة للمنصة. ادفعها من المحفظة وبعدين سلّم.",
+  "shipErrUseCodCollect": "الشحنة دي دفع عند الاستلام — اقفلها من زر «تم التسليم واستلمت».",
+  "shipErrNotPickedUp": "لازم تسجّل استلام الطرد الأول.",
+  "shipErrClosed": "الطلب مغلق بالفعل — اتسلّم أو اتلغى.",
+  "shipErrNotYours": "الطلب ده مش معاك.",
+  "shipErrInvalidStatus": "حالة الطلب الحالية مش بتسمح بالخطوة دي.",
+  "shipErrNotAvailable": "الطلب اتاخد من مندوب تاني.",
+  "shipErrInsufficient": "رصيد المحفظة مش كافي. اشحنها وبعدين جرّب.",
+  "shipErrWalletFloor": "رصيد محفظتك تحت الحد المسموح. اشحنها الأول.",
+  "shipErrNotEligible": "حسابك مش مفعّل لاستلام طلبات التوصيل.",
+  "shipErrSession": "الجلسة انتهت. سجّل الدخول تاني.",
+  "shipErrAlreadyPaid": "الطلب مش موجود أو مدفوع بالفعل.",
+  "shipErrGeneric": "تعذّر تنفيذ الخطوة. أعد المحاولة.",
+  "shipProofPickFailed": "تعذّر اختيار صورة التسليم. أعد المحاولة أو سلّم بدون صورة.",
+  "shipClosedTitle": "تم تسليم الطلب وأُغلق",
+  "shipClosedHint": "الطلب خرج من قائمة الطلبات. مش محتاج تعمل حاجة تانية.",
+  "shipBackToJobs": "رجوع للطلبات",
+  "shipProofSkip": "تسليم بدون صورة"
 }

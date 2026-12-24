@@ -148,16 +148,45 @@ class SupabaseShipmentRepository implements ShipmentRepository {
   Stream<List<Shipment>> watchAvailableShipments() => client
       .from('shipments')
       .stream(primaryKey: <String>['id'])
-      .eq('status', ShipmentStatus.pending.dbValue)
       .asyncMap((List<Map<String, dynamic>> rows) async {
+        // No `.eq` on purpose. supabase passes `.eq` filters to the realtime
+        // channel as a *server-side* filter, so the update that takes a parcel
+        // out of `pending` is never delivered: the cached list keeps showing a
+        // parcel that another courier took, or that this one just accepted, until
+        // the screen is rebuilt. Reading every row RLS allows and filtering here
+        // is what lets a row leave the list when its status moves on.
         final List<Map<String, dynamic>> open = <Map<String, dynamic>>[
           for (final Map<String, dynamic> row in rows)
-            if (row['carrier_id'] == null) row,
+            if (row['carrier_id'] == null &&
+                ShipmentStatusX.fromDb(row['status']) == ShipmentStatus.pending)
+              row,
         ];
         open.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
             '${b['created_at']}'.compareTo('${a['created_at']}'));
         return <Shipment>[
           for (final Map<String, dynamic> row in open) await _toShipment(row),
+        ];
+      });
+
+  @override
+  Stream<List<Shipment>> watchMyShipments() => client
+      .from('shipments')
+      .stream(primaryKey: <String>['id'])
+      // `carrier_id` never changes on a row, so a server-side filter is safe
+      // here: every later status change still matches it and is delivered.
+      .eq('carrier_id', userId)
+      .asyncMap((List<Map<String, dynamic>> rows) async {
+        final List<Map<String, dynamic>> mine = <Map<String, dynamic>>[
+          for (final Map<String, dynamic> row in rows)
+            if (row['carrier_id'] != null &&
+                ShipmentStatusX.fromDb(row['status']).isLive)
+              row,
+        ];
+        mine.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
+            '${b['assigned_at'] ?? b['created_at']}'
+                .compareTo('${a['assigned_at'] ?? a['created_at']}'));
+        return <Shipment>[
+          for (final Map<String, dynamic> row in mine) await _toShipment(row),
         ];
       });
 

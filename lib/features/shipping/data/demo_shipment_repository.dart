@@ -211,6 +211,17 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  Stream<List<Shipment>> watchMyShipments() async* {
+    List<Shipment> mine() => <Shipment>[
+          for (final Shipment shipment in _shipments.values)
+            if (shipment.carrierId.isNotEmpty && shipment.status.isLive) shipment,
+        ];
+
+    yield mine();
+    yield* _controller.stream.map((Shipment _) => mine());
+  }
+
+  @override
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId) async {
     final Shipment? shipment = _shipments[shipmentId];
     if (shipment == null ||
@@ -235,6 +246,7 @@ class DemoShipmentRepository implements ShipmentRepository {
             : ShipmentPaymentStatus.pending;
     if (covered) walletBalance = ((walletBalance - shipment.price) * 100).round() / 100;
     final Shipment assigned = shipment.copyWith(
+      status: ShipmentStatus.assigned,
       carrierId: demoCarrier.id,
       carrier: demoCarrier,
       assignedAt: now,
@@ -400,16 +412,20 @@ class DemoShipmentRepository implements ShipmentRepository {
     return released;
   }
 
-  /// Moves the shipment one step along its tier timeline.
+  /// Moves the shipment one step along its timeline.
   ///
-  /// An `intra` parcel walks `pending → in_transit → delivered`; freight walks
-  /// all six steps. Reaching `delivered` also fills the proof of delivery and
-  /// clears the current shipment.
+  /// Both tiers walk the database's own four stages — `pending → assigned →
+  /// picked_up → delivered` — because nothing sets `in_transit`, `at_hub` or
+  /// `out_for_delivery`. Reaching `delivered` also fills the proof of delivery
+  /// and clears the current shipment.
   void advance(String shipmentId) {
     final Shipment? shipment = _shipments[shipmentId];
     if (shipment == null || !shipment.status.isLive) return;
     final List<ShipmentStatus> timeline = shipment.timeline;
-    final int index = timeline.indexOf(shipment.status);
+    // `ShipmentTimeline.indexOf`, not `timeline.indexOf`: a row that still carries
+    // a stage nothing sets (`in_transit`, `at_hub`, `out_for_delivery`) sits at
+    // the pickup step, and a raw indexOf would answer -1 and freeze the parcel.
+    final int index = ShipmentTimeline.indexOf(shipment.status, shipment.tier);
     if (index < 0 || index + 1 >= timeline.length) return;
     final ShipmentStatus next = timeline[index + 1];
     final DateTime now = DateTime.now();
