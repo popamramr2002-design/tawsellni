@@ -41,6 +41,9 @@ void main() {
       'status': 'searching',
       'suggested_price': 68,
       'distance_km': 8.4,
+      // A fixed instant: the card prints the creation date, and a fixture that
+      // defaults to now() re-cuts the golden every minute.
+      'created_at': '2026-12-20T09:15:00Z',
     });
     final ProviderContainer container = ProviderContainer(overrides: <Override>[
       myRequestsProvider.overrideWith((Ref ref) => Stream<List<RideRequest>>.value(<RideRequest>[ride])),
