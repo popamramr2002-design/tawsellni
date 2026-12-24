@@ -193,6 +193,11 @@
 # effect of a schedule change.
 20270167_kitchen_settlement.sql
 
+# 20270168 gives her wallet her own figures: orders this month, and what is
+# still on its way to her. It reads `kitchen_orders` and `kitchen_members`, so
+# it sorts after 20270107 and after 20270167 (which decides when money lands).
+20270168_kitchen_order_count.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
