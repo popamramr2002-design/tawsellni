@@ -87,6 +87,7 @@
   "lib/features/guide/presentation/guide_screen.dart": 22,
   "lib/features/handyman/data/demo_handyman_repository.dart": 55,
   "lib/features/home/presentation/home_screen.dart": 1,
+  "lib/features/kitchens/data/demo_kitchen_repository.dart": 8,
   "lib/features/market/data/market_repository.dart": 4,
   "lib/features/market/data/market_zones.dart": 6,
   "lib/features/market/domain/entities/market_models.dart": 8,
