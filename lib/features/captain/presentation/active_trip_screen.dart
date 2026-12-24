@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/config/app_config.dart';
@@ -14,6 +16,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/services/image_compressor.dart' as compressor;
 import '../../../core/services/location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -220,11 +223,16 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     }
   }
 
-  /// «تم التسليم»: confirms first, then delivers and closes the trip.
+  /// «تم التسليم»: confirms, then the three steps production requires before a
+  /// trip can close.
   ///
-  /// `completeTrip` now advances to `delivered` itself — calling `complete_trip`
-  /// on a `started` trip raised `TRIP_NOT_DELIVERED` (0003), which is why the
-  /// last step of the ride never worked either.
+  /// `advance_trip('delivered')` refuses a trip with no delivery photo
+  /// (PROOF_REQUIRED, 0073), and then refuses it again with no rider code
+  /// verified in the last ten minutes (DELIVERY_CODE_NOT_VERIFIED, 0075).
+  /// Neither `attach_trip_proof` nor `verify_delivery_code` was ever called
+  /// from the client, which is why «تم التسليم» stopped closing rides on
+  /// 22 December. The order below is the order the database checks: photo,
+  /// then code, then the close.
   Future<void> _complete() async {
     final bool confirmed = await ConfirmationDialog.show(
       context,
@@ -243,6 +251,30 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       );
       return;
     }
+
+    // 1. The photo. Backing out of the picker stops here with the trip
+    //    untouched; a failed upload has already said which failure it was.
+    final String? proofPath = await _captureDeliveryProof();
+    if (proofPath == null || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      await ref.read(captainRepositoryProvider).attachTripProof(widget.tripId, proofPath);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showAppSnack(context, AppErrors.message(error), error: true);
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+
+    // 2. The rider's four digits, on the screen the ride PIN already uses.
+    final bool codeCleared = await _deliveryCodeCleared();
+    if (!codeCleared || !mounted) return;
+
+    // 3. The close.
     setState(() => _busy = true);
     try {
       await ref.read(captainRepositoryProvider).completeTrip(widget.tripId);
@@ -260,6 +292,110 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Picks or shoots the delivery photo and uploads it to `trip-proofs`.
+  ///
+  /// Returns the storage path on success, and `null` when the captain backed
+  /// out or the upload failed. The path starts with the captain's own `<uid>/`,
+  /// which is the one thing `attach_trip_proof` checks before it records it.
+  Future<String?> _captureDeliveryProof() async {
+    final SupabaseClient? client = ref.read(supabaseClientProvider);
+    if (client == null) {
+      // Demo build: no storage and no camera plugin. The path is what the demo
+      // repository records, the same shape the parcel flow uses.
+      return 'demo://proof/${widget.tripId}.jpg';
+    }
+    final ImageSource? source = await _pickProofSource();
+    if (source == null || !mounted) return null;
+
+    setState(() => _busy = true);
+    XFile? picked;
+    try {
+      picked = await ImagePicker().pickImage(source: source, imageQuality: 82, maxWidth: 1600);
+    } catch (error, stack) {
+      AppLogger.instance.error('trip_proof_pick_failed', error: error, stack: stack);
+      if (mounted) {
+        setState(() => _busy = false);
+        showAppSnack(context, 'تعذّر فتح الكاميرا أو الصور. جرّب مرة أخرى.', error: true);
+      }
+      return null;
+    }
+    if (picked == null || !mounted) {
+      setState(() => _busy = false);
+      return null;
+    }
+
+    final String uid = client.auth.currentUser?.id ?? '';
+    if (uid.isEmpty) {
+      setState(() => _busy = false);
+      showAppSnack(context, 'انتهت صلاحية الجلسة. سجّل الدخول من جديد.', error: true);
+      return null;
+    }
+
+    try {
+      final compressor.CompressedImage compressed = await compressor.compressForUpload(picked);
+      final String path =
+          '$uid/${widget.tripId}-${DateTime.now().millisecondsSinceEpoch}.${compressed.extension}';
+      await client.storage.from('trip-proofs').uploadBinary(
+            path,
+            compressed.bytes,
+            fileOptions: FileOptions(contentType: compressed.mimeType, upsert: true),
+          );
+      return path;
+    } catch (error, stack) {
+      AppLogger.instance.error('trip_proof_upload_failed', error: error, stack: stack);
+      if (mounted) {
+        showAppSnack(context, 'تعذّر رفع صورة التسليم. تحقّق من الاتصال وأعد المحاولة.', error: true);
+      }
+      return null;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<ImageSource?> _pickProofSource() {
+    return showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded),
+              title: const Text('التقاط صورة'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('اختيار من المعرض'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            ),
+            AppSpacing.h16,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The rider's four digits, on the screen the ride PIN already uses.
+  ///
+  /// `verify_delivery_code` owns the attempt count and the lockout, so this
+  /// only reports what came back: a wrong code says how many tries are left, a
+  /// locked one says how long to wait, and a missing one asks the rider to show
+  /// it.
+  Future<bool> _deliveryCodeCleared() async {
+    final bool? verified = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => PinEntryScreen(
+          tripId: widget.tripId,
+          autoStart: true,
+          purpose: PinPurpose.delivery,
+        ),
+      ),
+    );
+    return verified == true;
   }
 
   Future<void> _cancel(Trip trip) async {

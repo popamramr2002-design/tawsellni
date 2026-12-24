@@ -268,6 +268,12 @@ class AppErrors {
     'NOT_TRIP_CAPTAIN': 'هذه الرحلة ليست لك.',
     'NOT_REQUEST_OWNER': 'هذا الطلب ليس لك.',
     'TRIP_NOT_DELIVERED': 'لم يتم تأكيد التسليم بعد.',
+    // 0073 and 0075 gate the delivery step in the database. Without these two
+    // the captain only saw «تعذّر إتمام الرحلة» and could not tell a missing
+    // photo from an unverified or expired code.
+    'PROOF_REQUIRED': 'لم تُسجَّل صورة التسليم على هذه الرحلة. أرفق الصورة ثم أتمّ التسليم.',
+    'DELIVERY_CODE_NOT_VERIFIED':
+        'رمز التسليم غير مُتحقَّق أو انتهت صلاحيته (١٠ دقائق). أدخل الرمز ثم أتمّ التسليم.',
     'rate_limited': 'انتظر قليلًا قبل طلب كود جديد.',
     'invalid_phone': 'رقم الهاتف غير صحيح.',
     'invalid_code': 'الكود غير صحيح. جرّب مرة أخرى.',

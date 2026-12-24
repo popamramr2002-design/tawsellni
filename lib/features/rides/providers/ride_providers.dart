@@ -10,6 +10,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/observability/app_logger.dart';
+import '../../../core/utils/json_utils.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/location_service.dart';
@@ -482,4 +483,29 @@ final ProviderFamily<RideQuote?, RideMode> bookingModeQuoteProvider =
         tier: tier,
         surgeRate: ref.watch(surgeRateProvider),
       );
+});
+
+/// The rider's own delivery code, or `null` when there is nothing to show.
+///
+/// `rider_delivery_code` (20270161) is `security definer` and answers the
+/// request's own rider and nobody else, so every refusal here is `null` rather
+/// than an error: the card that reads this hides itself, and a missing code
+/// must never make the tracking screen look broken.
+final AutoDisposeFutureProviderFamily<String?, String> riderDeliveryCodeProvider =
+    FutureProvider.autoDispose.family<String?, String>((ref, String rideId) async {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null || rideId.isEmpty) return null;
+  try {
+    final dynamic answer = await client.rpc(
+      'rider_delivery_code',
+      params: <String, dynamic>{'p_request_id': rideId},
+    );
+    final Map<String, dynamic> row = Json.map(answer);
+    if (row['ok'] != true) return null;
+    final String code = '${row['code'] ?? ''}'.trim();
+    return code.isEmpty ? null : code;
+  } catch (error, stack) {
+    AppLogger.instance.error('rider_delivery_code_failed', error: error, stack: stack);
+    return null;
+  }
 });

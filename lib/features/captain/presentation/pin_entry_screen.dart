@@ -13,7 +13,20 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../data/captain_repository.dart';
 import '../domain/entities/pin_verification.dart';
+
+/// Which four digits this screen is asking for.
+///
+/// Both gates are the same interaction and the same answer shape, so the screen
+/// and [PinVerification] are shared; only the RPC, the words and the flag that
+/// guards them differ.
+///
+/// * [rideStart]: «ابدأ التوصيلة»: `verify_ride_pin`, the rider's ride PIN.
+/// * [delivery]: «تم التسليم»: `verify_delivery_code`, the code the rider shows
+///   when the captain hands over (0075). `advance_trip('delivered')` refuses
+///   the trip until it has passed.
+enum PinPurpose { rideStart, delivery }
 
 /// Four-digit ride PIN the captain asks the rider for before starting.
 ///
@@ -21,7 +34,12 @@ import '../domain/entities/pin_verification.dart';
 /// attempts and the 60-second lockout. This screen only renders what came back,
 /// which is why a reinstall or a second device cannot reset the count.
 class PinEntryScreen extends ConsumerStatefulWidget {
-  const PinEntryScreen({super.key, required this.tripId, this.autoStart = false});
+  const PinEntryScreen({
+    super.key,
+    required this.tripId,
+    this.autoStart = false,
+    this.purpose = PinPurpose.rideStart,
+  });
 
   static const String screenKey = 'pin-entry-screen';
 
@@ -31,6 +49,9 @@ class PinEntryScreen extends ConsumerStatefulWidget {
   /// with `true` so the caller can run its existing `_advance`, instead of
   /// navigating away and stranding the caller's state.
   final bool autoStart;
+
+  /// Which gate this is; see [PinPurpose].
+  final PinPurpose purpose;
 
   @override
   ConsumerState<PinEntryScreen> createState() => _PinEntryScreenState();
@@ -104,6 +125,8 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
     });
   }
 
+  bool get _isDelivery => widget.purpose == PinPurpose.delivery;
+
   Future<void> _verify() async {
     if (_busy || _locked) return;
     if (_code.length != _digits) {
@@ -116,9 +139,10 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
       _error = null;
     });
     try {
-      final PinVerification result = await ref
-          .read(captainRepositoryProvider)
-          .verifyRidePin(tripId: widget.tripId, pin: _code);
+      final CaptainRepository repository = ref.read(captainRepositoryProvider);
+      final PinVerification result = _isDelivery
+          ? await repository.verifyDeliveryCode(tripId: widget.tripId, code: _code)
+          : await repository.verifyRidePin(tripId: widget.tripId, pin: _code);
       if (!mounted) return;
       if (result.ok) {
         if (widget.autoStart) {
@@ -154,7 +178,7 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
     final ThemeData theme = Theme.of(context);
     return Scaffold(
       key: const ValueKey<String>(PinEntryScreen.screenKey),
-      appBar: AppBar(title: const Text('رمز الرحلة')),
+      appBar: AppBar(title: Text(_isDelivery ? 'رمز التسليم' : 'رمز الرحلة')),
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: ListView(
@@ -172,14 +196,17 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
             ),
             AppSpacing.h16,
             Text(
-              'اسأل الراكب عن رمز الرحلة',
+              _isDelivery ? 'اسأل الراكب عن رمز التسليم' : 'اسأل الراكب عن رمز الرحلة',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
             AppSpacing.h8,
             Text(
-              'الرمز 4 أرقام ويظهر في تطبيق الراكب. بعد ${PinVerification.maxAttempts} محاولات '
-              'خاطئة يُقفل الإدخال ${PinVerification.lockoutSeconds} ثانية.',
+              _isDelivery
+                  ? 'الرمز 4 أرقام ويظهر في شاشة تتبع الراكب. بعد ${PinVerification.maxAttempts} '
+                      'محاولات خاطئة يُقفل الإدخال ${PinVerification.lockoutSeconds} ثانية.'
+                  : 'الرمز 4 أرقام ويظهر في تطبيق الراكب. بعد ${PinVerification.maxAttempts} محاولات '
+                      'خاطئة يُقفل الإدخال ${PinVerification.lockoutSeconds} ثانية.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,
             ),
@@ -252,9 +279,11 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
                     ? null
                     : () => showAppSnack(
                           context,
-                          FeatureFlags.captainPinEnabled
-                              ? 'اطلب من الراكب فتح شاشة الرحلة وإظهار الرمز.'
-                              : 'رمز الرحلة غير مفعّل حاليًا.',
+                          _isDelivery
+                              ? 'اطلب من الراكب فتح شاشة الرحلة، رمز التسليم مكتوب فيها تحت الخريطة.'
+                              : FeatureFlags.captainPinEnabled
+                                  ? 'اطلب من الراكب فتح شاشة الرحلة وإظهار الرمز.'
+                                  : 'رمز الرحلة غير مفعّل حاليًا.',
                         ),
                 child: const Text('لم أجد الرمز'),
               ),

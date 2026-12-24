@@ -58,10 +58,24 @@ class CaptainRepository {
   static final Map<String, int> _demoPinAttempts = <String, int>{};
   static final Map<String, DateTime> _demoPinLocks = <String, DateTime>{};
 
-  /// Test hook: forget every demo PIN attempt and lockout.
+  /// Demo-only delivery gate state, one map per fact the database keeps:
+  /// `trips.proof_photo_url`, and `delivery_codes.attempts` / `locked_until` /
+  /// `verified_at`. Static for the same reason as the PIN maps above: the
+  /// repository is rebuilt on every provider read.
+  static const String demoDeliveryCode = '2468';
+  static final Map<String, String> _demoProofPaths = <String, String>{};
+  static final Map<String, int> _demoDeliveryAttempts = <String, int>{};
+  static final Map<String, DateTime> _demoDeliveryLocks = <String, DateTime>{};
+  static final Map<String, DateTime> _demoDeliveryVerified = <String, DateTime>{};
+
+  /// Test hook: forget every demo PIN attempt, lockout and delivery fact.
   static void resetDemoPinState() {
     _demoPinAttempts.clear();
     _demoPinLocks.clear();
+    _demoProofPaths.clear();
+    _demoDeliveryAttempts.clear();
+    _demoDeliveryLocks.clear();
+    _demoDeliveryVerified.clear();
   }
 
   String get _uid {
@@ -408,8 +422,138 @@ class CaptainRepository {
     }
   }
 
+  /// `attach_trip_proof` records the delivery photo on the trip.
+  ///
+  /// `advance_trip('delivered')` refuses a trip whose `proof_photo_url` is
+  /// empty (PROOF_REQUIRED, 0073), and the RPC only accepts a path under the
+  /// caller's own `<uid>/` folder, so one captain cannot attach another's
+  /// photo. Its refusals come back as `{ok: false, code}` instead of as a
+  /// thrown error; each code becomes its own sentence here, because a captain
+  /// who picked the wrong thing needs to know which thing.
+  Future<void> attachTripProof(String tripId, String path) async {
+    final String trimmed = path.trim();
+    if (trimmed.isEmpty) {
+      throw const AppException(
+        'لم تُرفع صورة التسليم. لا يمكن إتمام الرحلة بدونها.',
+        code: 'proof_required',
+      );
+    }
+    if (_demo) {
+      _demoProofPaths[tripId] = trimmed;
+      return;
+    }
+    try {
+      final dynamic result = await _db.rpc('attach_trip_proof', params: <String, dynamic>{
+        'p_trip_id': tripId,
+        'p_proof_path': trimmed,
+      });
+      final Map<String, dynamic> answer = Json.map(result);
+      if (answer['ok'] == true) return;
+      final String code = '${answer['code'] ?? ''}'.trim();
+      throw AppException(
+        switch (code) {
+          'proof_path_invalid' => 'مسار صورة التسليم غير صالح. أعد التقاط الصورة.',
+          'trip_not_started' => 'لا يمكن إرفاق صورة التسليم قبل بدء الرحلة.',
+          'forbidden' => 'هذه الرحلة ليست لك.',
+          'trip_not_found' => 'الرحلة غير موجودة.',
+          'unauthorized' => 'انتهت صلاحية الجلسة. سجّل الدخول من جديد.',
+          _ => 'تعذّر تسجيل صورة التسليم على الرحلة.',
+        },
+        code: code.isEmpty ? 'proof_failed' : code,
+        cause: answer,
+      );
+    } on AppException {
+      rethrow;
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرسال صورة التسليم.');
+    }
+  }
+
+  /// `verify_delivery_code`: the rider's four digits at the end of the trip.
+  ///
+  /// The answer has the same shape as [verifyRidePin], so the PIN entry screen
+  /// renders both and the counters stay the server's: three wrong attempts lock
+  /// the entry for a minute (0075). A code verified more than ten minutes
+  /// before the close is refused by `advance_trip`, which is why the close
+  /// follows this call immediately.
+  Future<PinVerification> verifyDeliveryCode({required String tripId, required String code}) async {
+    final String entered = code.trim();
+    if (entered.isEmpty) {
+      return const PinVerification(ok: false, code: PinCode.wrong, remaining: PinVerification.maxAttempts);
+    }
+
+    if (_demo) {
+      final DateTime? lockedUntil = _demoDeliveryLocks[tripId];
+      if (lockedUntil != null && lockedUntil.isAfter(DateTime.now())) {
+        final int seconds = lockedUntil.difference(DateTime.now()).inSeconds + 1;
+        return PinVerification(ok: false, code: PinCode.locked, retryAfter: seconds);
+      }
+      if (lockedUntil != null) {
+        // An expired lock gives a clean slate, exactly like the RPC.
+        _demoDeliveryLocks.remove(tripId);
+        _demoDeliveryAttempts.remove(tripId);
+      }
+      if (entered == demoDeliveryCode) {
+        _demoDeliveryAttempts.remove(tripId);
+        _demoDeliveryVerified[tripId] = DateTime.now();
+        return const PinVerification(ok: true, code: PinCode.ok, remaining: PinVerification.maxAttempts);
+      }
+      final int attempts = (_demoDeliveryAttempts[tripId] ?? 0) + 1;
+      if (attempts >= PinVerification.maxAttempts) {
+        _demoDeliveryAttempts[tripId] = attempts;
+        _demoDeliveryLocks[tripId] = DateTime.now().add(
+          const Duration(seconds: PinVerification.lockoutSeconds),
+        );
+        return const PinVerification(
+          ok: false,
+          code: PinCode.locked,
+          retryAfter: PinVerification.lockoutSeconds,
+        );
+      }
+      _demoDeliveryAttempts[tripId] = attempts;
+      return PinVerification(
+        ok: false,
+        code: PinCode.wrong,
+        remaining: PinVerification.maxAttempts - attempts,
+      );
+    }
+
+    try {
+      final dynamic result = await _db.rpc(
+        'verify_delivery_code',
+        params: <String, dynamic>{'p_trip_id': tripId, 'p_code': entered},
+      );
+      return PinVerification.fromJson(Json.map(result));
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر التحقق من رمز التسليم.');
+    }
+  }
+
   Future<Trip> completeTrip(String tripId) async {
     if (_demo) {
+      // The demo build mirrors the two gates production enforces before a trip
+      // can be delivered, so a screen that skips them fails here instead of
+      // looking finished: `advance_trip` raises PROOF_REQUIRED with no photo
+      // (0073) and DELIVERY_CODE_NOT_VERIFIED with no code verified in the last
+      // ten minutes (0075).
+      final String? proof = _demoProofPaths[tripId];
+      if (proof == null || proof.trim().isEmpty) {
+        throw const AppException(
+          'لم تُسجَّل صورة التسليم على هذه الرحلة. أرفق الصورة ثم أتمّ التسليم.',
+          code: 'PROOF_REQUIRED',
+        );
+      }
+      final DateTime? verifiedAt = _demoDeliveryVerified[tripId];
+      if (verifiedAt == null ||
+          DateTime.now().difference(verifiedAt) > const Duration(minutes: 10)) {
+        throw const AppException(
+          'رمز التسليم غير مُتحقَّق أو انتهت صلاحيته (١٠ دقائق). أدخل الرمز ثم أتمّ التسليم.',
+          code: 'DELIVERY_CODE_NOT_VERIFIED',
+        );
+      }
+      // Single use, like the RPC: a second delivery on the same request needs a
+      // fresh code.
+      _demoDeliveryVerified.remove(tripId);
       DemoStore.instance.updateTripStatus(tripId, TripStatus.delivered);
       return DemoStore.instance.trips.firstWhere((Trip t) => t.id == tripId);
     }

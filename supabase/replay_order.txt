@@ -175,3 +175,10 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # they look for it.
 skip 20270138_dish_sections_and_units.sql
 
+
+# 20270161 is the client's half of the delivery gate: the trip-proofs bucket
+# policies and rider_delivery_code. It names no table of its own (the bucket
+# lives in storage) and its function reads delivery_codes, which production has
+# and this replay does not, so the replay records the function and leaves its
+# body to resolve at run time.
+20270161_trip_proofs_and_rider_code.sql

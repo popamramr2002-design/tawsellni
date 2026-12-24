@@ -202,6 +202,13 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                         ),
                       ),
                     ],
+                    // The captain asks for these four digits at the door, and
+                    // the trip cannot close until they pass. Shown from the
+                    // moment a captain is on the ride until it closes.
+                    if (ride.status != RideStatus.confirmed && ride.status.isLive) ...<Widget>[
+                      AppSpacing.h16,
+                      _DeliveryCodeCard(rideId: ride.id),
+                    ],
                     if (ride.status.canCancel) ...<Widget>[
                       AppSpacing.h16,
                       SecondaryButton(
@@ -743,6 +750,35 @@ class _CaptainCard extends StatelessWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.t('rideShareCopied'))),
+    );
+  }
+}
+
+/// The four digits the rider hands the captain when the trip ends.
+///
+/// `advance_trip('delivered')` will not close a trip until
+/// `verify_delivery_code` has passed (0075), and the captain asks for them at
+/// the door. They are not a password to keep: they are how the rider proves
+/// the trip reached the right person. Renders nothing when the code is
+/// unknown, so a database that cannot answer leaves the screen as it was.
+class _DeliveryCodeCard extends ConsumerWidget {
+  const _DeliveryCodeCard({required this.rideId});
+
+  final String rideId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String? code = ref.watch(riderDeliveryCodeProvider(rideId)).valueOrNull;
+    if (code == null) return const SizedBox.shrink();
+    return AppCard(
+      key: const ValueKey<String>('tracking-delivery-code'),
+      color: AppColors.primarySoft,
+      semanticLabel: 'رمز التسليم',
+      child: PinDisplay(
+        pin: code,
+        label: 'رمز التسليم',
+        note: 'أعطه للكابتن عند الوصول',
+      ),
     );
   }
 }

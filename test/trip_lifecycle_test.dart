@@ -275,12 +275,30 @@ void main() {
     });
 
     testWidgets('confirming «انتهاء الرحله» completes the ride', (WidgetTester tester) async {
+      CaptainRepository.resetDemoPinState();
       seedDemoTrip(status: TripStatus.started);
       await pumpTrip(tester, captainContainer());
 
       await tester.tap(find.text('انتهاء الرحله'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('نعم'));
+      await tester.pumpAndSettle();
+
+      // Closing a ride is not one tap. Production refuses `advance_trip`
+      // without a delivery photo (PROOF_REQUIRED, 0073) and then without a
+      // rider code verified in the last ten minutes
+      // (DELIVERY_CODE_NOT_VERIFIED, 0075), so the captain walks photo →
+      // code → close. The photo is the demo path here; the code is the gate
+      // this test is about, and the ride must still end up `completed`.
+      for (int i = 0; i < 4; i++) {
+        await tester.enterText(
+          find.byKey(ValueKey<String>('pin-digit-$i')),
+          CaptainRepository.demoDeliveryCode[i],
+        );
+      }
+      await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
 
       expect(demoStoreTrip(pinnedTripId)!.status, TripStatus.completed);
