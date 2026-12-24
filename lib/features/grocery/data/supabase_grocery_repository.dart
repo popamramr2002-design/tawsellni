@@ -32,8 +32,15 @@ class SupabaseGroceryRepository implements GroceryRepository {
       '$_productColumns, grocery_categories(name_ar)';
 
   /// Explicit column lists (DEBT-042) — shared const per table.
+  ///
+  /// `name` is not one of them. `grocery_categories` has `name_ar` (migration
+  /// 0035) and never had a plain `name`: this list was copied from
+  /// `market_categories`, which does. Asking for a column that does not exist
+  /// fails the whole request with 42703, so the aisle list answered
+  /// «تعذّر تحميل أقسام السوبر ماركت» on every open, for every user, while the
+  /// products underneath loaded fine.
   static const String _groceryCategoryColumns =
-      'id, slug, name, name_ar, icon, sort_order';
+      'id, slug, name_ar, icon, sort_order';
   static const String _groceryOrderColumns =
       'id, user_id, status, total, items, address, payment_method, created_at, '
       'slot_label, notes';
