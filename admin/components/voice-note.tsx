@@ -25,6 +25,7 @@ export function VoiceNote({
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retried, setRetried] = useState(false);
 
   const label = duration ? `رسالة صوتية · ${formatDuration(duration)}` : 'رسالة صوتية';
 
@@ -52,6 +53,18 @@ export function VoiceNote({
         src={url}
         className="mt-1 w-56 max-w-full"
         aria-label={label}
+        // The link lasts five minutes from the press. A recording left open
+        // longer than that dies mid-play, and a dead player reads as a broken
+        // recording. Mint a fresh link once and try again before saying so.
+        onError={() => {
+          if (retried) {
+            setError('التسجيل مش بيتحمّل دلوقتي — جرّب تاني بعد شوية.');
+            return;
+          }
+          setRetried(true);
+          setUrl(null);
+          void open();
+        }}
       />
     );
   }
