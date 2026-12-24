@@ -222,6 +222,18 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  Stream<List<Shipment>> watchSentShipments() async* {
+    // Demo shipments carry no sender id, so the demo book is the sender's book.
+    List<Shipment> all() => <Shipment>[..._shipments.values]
+      ..sort((Shipment a, Shipment b) =>
+          (b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+              .compareTo(a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)));
+
+    yield all();
+    yield* _controller.stream.map((Shipment _) => all());
+  }
+
+  @override
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId) async {
     final Shipment? shipment = _shipments[shipmentId];
     if (shipment == null ||

@@ -85,6 +85,14 @@ abstract class ShipmentRepository {
   /// auction list: from the moment it is his, it lives here until it is closed.
   Stream<List<Shipment>> watchMyShipments();
 
+  /// The parcels this account *sent*: every status, newest first.
+  ///
+  /// `watchMyShipments` answers a different question — it filters
+  /// `carrier_id = me`, which is the courier's list. The person who booked the
+  /// parcel is the sender, so nothing there ever matched him and «طلباتي»
+  /// showed an empty screen while his parcel sat pending in the panel.
+  Stream<List<Shipment>> watchSentShipments();
+
   /// Locks an available parcel to the signed-in captain (RPC 0054).
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId);
 

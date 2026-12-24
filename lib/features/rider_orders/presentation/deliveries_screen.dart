@@ -18,6 +18,9 @@ import 'providers/order_providers.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/format/numbers.dart';
+import '../../shipping/domain/entities/shipment_models.dart';
+import '../../shipping/providers/shipment_providers.dart';
+import '../../../core/errors/app_exception.dart';
 
 /// "توصيلاتي": current and scheduled deliveries with track/cancel actions.
 class DeliveriesScreen extends ConsumerWidget {
@@ -26,6 +29,14 @@ class DeliveriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<RideRequest>> requests = ref.watch(myRequestsProvider);
+    // The sender's parcels, not the courier's: the two are different lists and
+    // only this one belongs to the person reading «طلباتي».
+    final List<Shipment> sentShipments =
+        ref.watch(mySentShipmentsProvider).valueOrNull ?? const <Shipment>[];
+    final List<Shipment> liveShipments =
+        sentShipments.where((Shipment s) => s.status.isLive).toList();
+    final List<Shipment> doneShipments =
+        sentShipments.where((Shipment s) => !s.status.isLive).toList();
 
     return ServiceScaffold(
       serviceId: 'orders',
@@ -73,9 +84,9 @@ class DeliveriesScreen extends ConsumerWidget {
                           dividerColor: Colors.transparent,
                           labelStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700),
                           tabs: <Widget>[
-                            Tab(text: 'الحالية (${current.length})'),
+                            Tab(text: 'الحالية (${current.length + liveShipments.length})'),
                             Tab(text: 'المجدولة (${scheduled.length})'),
-                            Tab(text: 'المنتهية (${finished.length})'),
+                            Tab(text: 'المنتهية (${finished.length + doneShipments.length})'),
                             if (groceryTab) const Tab(text: 'البقالة'),
                           ],
                         ),
@@ -85,18 +96,21 @@ class DeliveriesScreen extends ConsumerWidget {
                           children: <Widget>[
                             _RequestList(
                               requests: current,
+                              shipments: liveShipments,
                               emptyTitle: 'لا توجد توصيلات حالية',
                               emptyMessage: 'اطلب مشوارك الأول من الرئيسية وابدأ التتبع اللحظي.',
                               onRefresh: () async => ref.invalidate(myRequestsProvider),
                             ),
                             _RequestList(
                               requests: scheduled,
+                              shipments: const <Shipment>[],
                               emptyTitle: 'لا توجد طلبات مجدولة',
                               emptyMessage: 'اضغط «لاحقًا» عند الطلب لتحديد موعد مستقبلي.',
                               onRefresh: () async => ref.invalidate(myRequestsProvider),
                             ),
                             _RequestList(
                               requests: finished,
+                              shipments: doneShipments,
                               emptyTitle: 'لا توجد توصيلات منتهية',
                               emptyMessage: 'رحلاتك المكتملة والملغاة هتظهر هنا.',
                               onRefresh: () async => ref.invalidate(myRequestsProvider),
@@ -120,19 +134,25 @@ class DeliveriesScreen extends ConsumerWidget {
 class _RequestList extends ConsumerWidget {
   const _RequestList({
     required this.requests,
+    this.shipments = const <Shipment>[],
     required this.emptyTitle,
     required this.emptyMessage,
     required this.onRefresh,
   });
 
   final List<RideRequest> requests;
+
+  /// The sender's parcels for this tab. They sit in the same list as the rides
+  /// because a person thinks "my orders", not "my rides and my parcels", and
+  /// each card writes its own kind on the first line.
+  final List<Shipment> shipments;
   final String emptyTitle;
   final String emptyMessage;
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (requests.isEmpty) {
+    if (requests.isEmpty && shipments.isEmpty) {
       return RefreshIndicator(
         onRefresh: onRefresh,
         child: ListView(
@@ -151,10 +171,16 @@ class _RequestList extends ConsumerWidget {
       onRefresh: onRefresh,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
-        itemCount: requests.length,
+        itemCount: requests.length + shipments.length,
         separatorBuilder: (_, __) => AppSpacing.h12,
         itemBuilder: (BuildContext context, int index) {
-          final RideRequest request = requests[index];
+          if (index < shipments.length) {
+            return _ShipmentCard(
+              shipment: shipments[index],
+              onRefresh: onRefresh,
+            );
+          }
+          final RideRequest request = requests[index - shipments.length];
           return _DeliveryCard(
             request: request,
             onTrack: () {
@@ -393,6 +419,120 @@ class _GroceryOrdersList extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// One parcel the customer sent, in the same list as his rides.
+///
+/// The first line says «شحنة» and the state beside it, because the kind is
+/// never inferred from the card's shape — and the state is the shipment's own
+/// six-stage wording, so «بانتظار الناقل» here is the same sentence the
+/// tracking screen shows.
+class _ShipmentCard extends ConsumerWidget {
+  const _ShipmentCard({required this.shipment, required this.onRefresh});
+
+  final Shipment shipment;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool cancellable = shipment.status == ShipmentStatus.pending ||
+        shipment.status == ShipmentStatus.assigned;
+    return AppCard(
+      onTap: () => context.push(AppRoutes.shipTracking(shipment.id)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const _KindTag(text: 'شحنة'),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  shipment.status.label,
+                  key: ValueKey<String>('order-shipment-status-${shipment.id}'),
+                  style: AppTextStyles.body13(AppColors.textSecondary),
+                ),
+              ),
+              Text(
+                context.l10n.t('ridePriceShort', <String, Object?>{
+                  'price': shipment.price.fmt(0),
+                }),
+                style: AppTextStyles.h4(AppColors.primaryDeep),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          Text(
+            '${shipment.from.label} → ${shipment.to.label}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.body13(),
+          ),
+          if (cancellable) ...<Widget>[
+            AppSpacing.h8,
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                key: ValueKey<String>('order-shipment-cancel-${shipment.id}'),
+                onPressed: () async {
+                  final bool? confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (BuildContext context) => AlertDialog(
+                      title: const Text('إلغاء الشحنة'),
+                      content: const Text('هترجع الشحنة للراسل ولو مندوب قبلها بيتلغي الإسناد. تأكيد الإلغاء؟'),
+                      actions: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: const Text('رجوع'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: const Text('إلغاء الشحنة'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
+                  try {
+                    await ref.read(shipmentRepositoryProvider).cancelShipment(shipment.id);
+                  } catch (error) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(AppErrors.message(error, context.l10n))),
+                      );
+                    }
+                    return;
+                  }
+                  ref.invalidate(mySentShipmentsProvider);
+                  await onRefresh();
+                },
+                child: const Text('إلغاء'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The word that names the kind of order, on the card itself.
+class _KindTag extends StatelessWidget {
+  const _KindTag({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: AppRadius.smAll,
+      ),
+      child: Text(text, style: AppTextStyles.caption11(AppColors.primaryDeep)),
     );
   }
 }

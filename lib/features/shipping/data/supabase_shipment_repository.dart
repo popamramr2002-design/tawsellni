@@ -191,6 +191,26 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       });
 
   @override
+  Stream<List<Shipment>> watchSentShipments() => client
+      .from('shipments')
+      .stream(primaryKey: <String>['id'])
+      // `sender_id` is set once, at booking, so the server-side filter stays
+      // true for every later status change.
+      .eq('sender_id', userId)
+      .asyncMap((List<Map<String, dynamic>> rows) async {
+        final List<Map<String, dynamic>> mine = <Map<String, dynamic>>[
+          for (final Map<String, dynamic> row in rows) row,
+        ];
+        // Newest first, and every status: the screen splits current from
+        // finished itself, so a delivered parcel must not be filtered out here.
+        mine.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
+            '${b['created_at']}'.compareTo('${a['created_at']}'));
+        return <Shipment>[
+          for (final Map<String, dynamic> row in mine) await _toShipment(row),
+        ];
+      });
+
+  @override
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId) =>
       _rpc('captain_accept_shipment', shipmentId);
 

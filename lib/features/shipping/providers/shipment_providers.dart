@@ -135,6 +135,29 @@ final StreamProvider<List<Shipment>> myShipmentsProvider =
   );
 });
 
+/// The parcels this account *sent*, every status, newest first.
+///
+/// «طلباتي» needs the sender's book: `myShipmentsProvider` above is the
+/// courier's (`carrier_id = me`), and a customer who books a parcel is the
+/// sender, so it answered nothing and his shipment vanished from the only
+/// screen that lists his orders.
+final StreamProvider<List<Shipment>> mySentShipmentsProvider =
+    StreamProvider<List<Shipment>>((ref) {
+  final ShipmentRepository repository = ref.watch(shipmentRepositoryProvider);
+  if (!FeatureFlags.realtimeEnabled) return _pollSent(repository);
+  return withPollFallback<List<Shipment>>(
+    repository.watchSentShipments(),
+    () => _pollSent(repository),
+  );
+});
+
+Stream<List<Shipment>> _pollSent(ShipmentRepository repository) async* {
+  yield await repository.watchSentShipments().first;
+  await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
+    yield await repository.watchSentShipments().first;
+  }
+}
+
 Stream<List<Shipment>> _pollMine(ShipmentRepository repository) async* {
   yield await repository.watchMyShipments().first;
   await for (final void _ in Stream<void>.periodic(const Duration(seconds: 3))) {
