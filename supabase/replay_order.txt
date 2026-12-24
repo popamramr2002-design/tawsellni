@@ -236,4 +236,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # read by commission_rate_for() so every money path uses one rule. (20270171 was
 # the request-expiry sweep, renumbered to 20270173; 20270174 is its cadence.)
 20270175_captain_commission_overrides.sql
+20270176_kitchen_order_roles.sql
 20270177_support_threads_and_person_notes.sql
