@@ -1152,7 +1152,7 @@
   "kitchenFilterAll": "All",
   "kitchenClosed": "Closed right now",
   "kitchenMinOrder": "Minimum order",
-  "kitchenDeliveryFee": "Delivery",
+  "kitchenDeliveryFee": "Delivery fee",
   "kitchenPrep": "Prep time",
   "kitchenMinutes": "min",
   "kitchenAddToCart": "Add",
@@ -2085,5 +2085,145 @@
   "vehicleModelRequired": "Enter the vehicle model.",
   "vehiclePlateRequired": "Enter the plate number.",
   "vehicleColorRequired": "Enter the vehicle colour.",
-  "requestExpiredNoCaptain": "Expired — no captain took it"
+  "requestExpiredNoCaptain": "Expired — no captain took it",
+  "cookOrderHandoverTitle": "Handover and captain",
+  "@cookOrderHandoverTitle": {
+    "description": "Section title on the cook's order sheet: who is collecting the food and when."
+  },
+  "cookOrderHandoverUnknown": "We cannot see the captain's state right now.",
+  "@cookOrderHandoverUnknown": {
+    "description": "The cook's handover block when the server did not answer."
+  },
+  "kitchenHandover_not_dispatched": "Still in the kitchen — no captain has been sent yet.",
+  "@kitchenHandover_not_dispatched": {
+    "description": "The order has no delivery request yet."
+  },
+  "kitchenHandover_searching": "Looking for a captain to collect the food.",
+  "@kitchenHandover_searching": {
+    "description": "The delivery request is in the captain auction and nobody has taken it."
+  },
+  "kitchenHandover_coming": "{name} is coming to collect it.",
+  "@kitchenHandover_coming": {
+    "description": "A captain accepted the delivery and is on his way to the kitchen."
+  },
+  "kitchenHandover_comingNoName": "A captain is coming to collect it.",
+  "@kitchenHandover_comingNoName": {
+    "description": "A captain accepted the delivery and is on his way, but his name is not recorded."
+  },
+  "kitchenHandover_at_the_kitchen": "{name} is at the kitchen, waiting.",
+  "@kitchenHandover_at_the_kitchen": {
+    "description": "The captain arrived at the kitchen door."
+  },
+  "kitchenHandover_at_the_kitchenNoName": "The captain is at the kitchen, waiting.",
+  "@kitchenHandover_at_the_kitchenNoName": {
+    "description": "The captain arrived at the kitchen door; his name is not recorded."
+  },
+  "kitchenHandover_on_the_way": "The food left with the captain, on its way to the customer.",
+  "@kitchenHandover_on_the_way": {
+    "description": "The captain left the kitchen with the food."
+  },
+  "kitchenHandover_delivered": "Delivered to the customer.",
+  "@kitchenHandover_delivered": {
+    "description": "The delivery was completed."
+  },
+  "kitchenHandover_cancelled": "The order was cancelled.",
+  "@kitchenHandover_cancelled": {
+    "description": "The delivery was cancelled."
+  },
+  "cookOrderHandoverEta": "Arriving in {minutes} minutes.",
+  "@cookOrderHandoverEta": {
+    "description": "Minutes until the captain reaches the kitchen."
+  },
+  "cookOrderHandoverCall": "Call the captain",
+  "@cookOrderHandoverCall": {
+    "description": "Call button next to the captain's number."
+  },
+  "cookOrderHandoverNoPhone": "No number recorded for the captain.",
+  "@cookOrderHandoverNoPhone": {
+    "description": "The captain has no number recorded."
+  },
+  "kitchenDeliveryTitle": "Kitchen order",
+  "@kitchenDeliveryTitle": {
+    "description": "Title of the captain's screen for one kitchen delivery."
+  },
+  "kitchenDeliveryOrderNumber": "Order {number}",
+  "@kitchenDeliveryOrderNumber": {
+    "description": "Header; {number} is the first six characters of the order id."
+  },
+  "kitchenDeliveryPickup": "Collect from the kitchen",
+  "@kitchenDeliveryPickup": {
+    "description": "Title of the pickup block."
+  },
+  "kitchenDeliveryDrop": "Deliver to the customer",
+  "@kitchenDeliveryDrop": {
+    "description": "Title of the delivery block."
+  },
+  "kitchenDeliveryAddressMissing": "No address recorded.",
+  "@kitchenDeliveryAddressMissing": {
+    "description": "An address the order does not carry."
+  },
+  "kitchenDeliveryKitchenPhoneMissing": "No number recorded for the kitchen.",
+  "@kitchenDeliveryKitchenPhoneMissing": {
+    "description": "The kitchen has no number recorded."
+  },
+  "kitchenDeliveryCustomerNameMissing": "No name recorded.",
+  "@kitchenDeliveryCustomerNameMissing": {
+    "description": "The order carries no customer name."
+  },
+  "kitchenDeliveryCustomerPhoneMissing": "No number recorded for the customer.",
+  "@kitchenDeliveryCustomerPhoneMissing": {
+    "description": "The customer has no number recorded."
+  },
+  "kitchenDeliveryCall": "Call",
+  "@kitchenDeliveryCall": {
+    "description": "Call button next to a phone number."
+  },
+  "kitchenDeliveryCollect": "You collect",
+  "@kitchenDeliveryCollect": {
+    "description": "The cash the captain collects at the door."
+  },
+  "kitchenDeliveryPaidUpfront": "Paid from the wallet — nothing to collect. The delivery fee is credited to your account.",
+  "@kitchenDeliveryPaidUpfront": {
+    "description": "The order was paid before delivery, so there is no cash to collect."
+  },
+  "kitchenDeliveryLoadError": "Could not load the order's details.",
+  "@kitchenDeliveryLoadError": {
+    "description": "The delivery could not be read."
+  },
+  "kitchenDeliveryRetry": "Try again",
+  "@kitchenDeliveryRetry": {
+    "description": "Retry button under a failed read."
+  },
+  "kitchenDeliveryStage_to_kitchen": "On the way to the kitchen",
+  "@kitchenDeliveryStage_to_kitchen": {
+    "description": "Stage chip: on the way to the kitchen."
+  },
+  "kitchenDeliveryStage_at_kitchen": "At the kitchen",
+  "@kitchenDeliveryStage_at_kitchen": {
+    "description": "Stage chip: at the kitchen."
+  },
+  "kitchenDeliveryStage_to_customer": "On the way to the customer",
+  "@kitchenDeliveryStage_to_customer": {
+    "description": "Stage chip: carrying the food to the customer."
+  },
+  "kitchenDeliveryStage_delivered": "Delivered",
+  "@kitchenDeliveryStage_delivered": {
+    "description": "Stage chip: delivered."
+  },
+  "kitchenDeliveryStage_cancelled": "Cancelled",
+  "@kitchenDeliveryStage_cancelled": {
+    "description": "Stage chip: cancelled."
+  },
+  "cookOrderHandoverSlot": "The customer's chosen time: {slot}",
+  "@cookOrderHandoverSlot": {
+    "description": "The delivery slot the customer picked at checkout, when the order carries one."
+  },
+  "kitchenDeliveryFeeIncluded": "Delivery fee, included above",
+  "@kitchenDeliveryFeeIncluded": {
+    "description": "A delivery fee that is already part of the total above it — the captain's card."
+  },
+  "captainKitchenOrderDetails": "Order details",
+  "@captainKitchenOrderDetails": {
+    "description": "Button on the captain's trip screen, shown only for a kitchen delivery: opens the two addresses, the two numbers and the total to collect."
+  }
 }
