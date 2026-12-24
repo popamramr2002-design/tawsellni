@@ -367,6 +367,11 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     try {
       await ref.read(kitchenRepositoryProvider).submitApplication(draft);
       if (!mounted) return;
+      // The role sheet and the drawer read `kitchenOwnerStatusProvider`, which
+      // had already answered `none` before she applied. Without this the answer
+      // stays cached: the sheet still offers «كن طبّاخ» and her application is
+      // invisible on her own phone while the panel holds it under «طلبات جديدة».
+      ref.invalidate(kitchenOwnerStatusProvider);
       setState(() {
         _submitting = false;
         _sent = true;
