@@ -70,6 +70,32 @@ else
   ORDER_FILE=<(ls supabase/migrations/*.sql | sort)
 fi
 
+# Two migrations may not share a number. A duplicate makes the order ambiguous —
+# the same number applied twice, or one silently treated as the other — and the
+# only reason it has not bitten us is luck: 20270161, 20270170 and 20270171 each
+# named two different files at some point. A number is an identity here, not a
+# hint, so a duplicate fails the way an unnamed file fails.
+# Numbers already duplicated in history are listed in
+# supabase/duplicate_numbers_baseline.txt so the gate can be added without
+# pretending they are fine. A number that appears in that file is reported and
+# tolerated; a NEW duplicate fails. Lowering the baseline is progress, raising it
+# is the thing this gate exists to stop.
+dupbase=supabase/duplicate_numbers_baseline.txt
+dupnew=0
+for num in $(ls supabase/migrations/*.sql | xargs -n1 basename | grep -oE '^[0-9]{4,8}' | sort | uniq -d); do
+  files="$(ls supabase/migrations | grep -E "^${num}_" | tr '\n' ' ')"
+  if [[ -f "$dupbase" ]] && grep -qxF "$num" "$dupbase"; then
+    printf 'known   %s (%s) — listed in %s\n' "$num" "$files" "$dupbase" >> "$REPORT"
+    continue
+  fi
+  printf 'DUPLICATE %s (%s) — two migrations share a number; rename one\n' "$num" "$files" >> "$REPORT"
+  dupnew=$((dupnew + 1))
+done
+if (( dupnew > 0 )); then
+  failed=$((failed + dupnew))
+  printf 'duplicate numbers %s (new; see the DUPLICATE lines above)\n' "$dupnew" | tee -a "$REPORT"
+fi
+
 for name in $(grep -v '^#' "$ORDER_FILE" | grep -v '^$' | grep -v '^skip '); do
   file="supabase/migrations/$name"
   if [[ ! -f "$file" ]]; then

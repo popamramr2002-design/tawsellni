@@ -229,5 +229,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # column or function, and no personal data in it.
 20270170_captain_gender.sql
 20270170_client_errors.sql
-20270171_expire_stale_requests.sql
+20270173_expire_stale_requests.sql
 20270172_repair_admin_roles_and_grants.sql
