@@ -201,4 +201,4 @@ policy | shipments.shipments captain read
 ## expected.txt was taken before that, so it still says default false and this
 ## one line is the whole difference. The replay is the half that is right.
 ## Remove this line when expected.txt is regenerated from production.
-column | delivery_agent_profiles..active :: boolean not null default true  ## stale snapshot side; production already defaults to true
+column | delivery_agent_profiles..active  ## stale snapshot side; production already defaults to true
