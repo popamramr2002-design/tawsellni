@@ -30,6 +30,13 @@ final FutureProvider<List<CaptainLevel>> captainLevelsProvider =
 /// `invalidate`/`.future` on it exactly as before.
 final StreamProvider<List<RideRequest>> nearbyRequestsProvider =
     StreamProvider<List<RideRequest>>((ref) {
+  // Which requests belong on this board is decided by the vehicle the captain
+  // works with (see `_matchesVehicle`). Watching it here is what makes a
+  // vehicle switch re-run the query: without it the stream keeps the list it
+  // fetched under the old vehicle until some unrelated request happens to
+  // change, and a captain who moved from motorcycle to car keeps staring at
+  // motorcycle work.
+  ref.watch(activeVehicleTypeProvider);
   final CaptainRepository repository = ref.watch(captainRepositoryProvider);
   Stream<List<RideRequest>> poll() async* {
     while (true) {
@@ -42,8 +49,13 @@ final StreamProvider<List<RideRequest>> nearbyRequestsProvider =
   return withPollFallback<List<RideRequest>>(repository.watchNearbyRequests(), poll);
 });
 
+/// The same vehicle switch has to reach the scheduled list, which is filtered
+/// the same way and is a plain future that would otherwise never be rebuilt.
 final FutureProvider<List<RideRequest>> scheduledRequestsProvider =
-    FutureProvider<List<RideRequest>>((ref) => ref.watch(captainRepositoryProvider).scheduledRequests());
+    FutureProvider<List<RideRequest>>((ref) {
+  ref.watch(activeVehicleTypeProvider);
+  return ref.watch(captainRepositoryProvider).scheduledRequests();
+});
 
 final FutureProvider<Trip?> activeTripProvider =
     FutureProvider<Trip?>((ref) => ref.watch(captainRepositoryProvider).activeTrip());
@@ -71,6 +83,23 @@ final FutureProvider<VehicleInfo?> vehicleProvider =
 final FutureProvider<List<VehicleInfo>> captainVehiclesProvider =
     FutureProvider<List<VehicleInfo>>(
   (ref) => ref.watch(documentsRepositoryProvider).vehicles(),
+);
+
+/// The type of the vehicle the captain has activated for work, or null when he
+/// has none active — the one value the request filters are built from.
+///
+/// It is derived from [captainVehiclesProvider] instead of querying the table a
+/// second time, so every activation path follows: the vehicle screen and the
+/// gate before going online both invalidate that list, and both request
+/// providers watch this one. One answer, whichever button flipped it.
+final FutureProvider<String?> activeVehicleTypeProvider = FutureProvider<String?>(
+  (ref) async {
+    final List<VehicleInfo> vehicles = await ref.watch(captainVehiclesProvider.future);
+    for (final VehicleInfo vehicle in vehicles) {
+      if (vehicle.isActive && vehicle.verified) return vehicle.type;
+    }
+    return null;
+  },
 );
 
 /// Step 10: one aggregate per window, computed in the repository.
