@@ -114,7 +114,7 @@ void main() {
 
     await advanceBookingStep(tester);
     expect(find.byKey(const ValueKey<String>('ride-price-card')), findsOneWidget);
-    expect(find.text('معامل الفئة ×1.4'), findsOneWidget);
+    expect(find.text('معامل نطاق الرحلة ×1.4'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-total')), findsOneWidget);
   });
 
