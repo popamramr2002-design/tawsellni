@@ -6,24 +6,52 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/l10n/app_localizations.dart';
 import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
+import 'package:tawsellni/features/kitchens/data/kitchen_order_roles_api.dart';
 import 'package:tawsellni/features/kitchens/data/kitchen_repository.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
+import 'package:tawsellni/features/kitchens/domain/entities/kitchen_order_roles.dart';
 import 'package:tawsellni/features/kitchens/presentation/cook_orders_screen.dart';
 import 'package:tawsellni/features/kitchens/presentation/widgets/cook_order_detail.dart';
 import 'package:tawsellni/features/kitchens/presentation/widgets/kitchen_widgets.dart';
+import 'package:tawsellni/features/kitchens/providers/kitchen_order_roles_providers.dart';
 import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 
-/// Tapping an order used to do nothing, which is the shape of a screen that
-/// looks finished and is not: he opened «طلبات المطبخ» and asked whether the
-/// order shows its details. It should, so this is the test that it does — with
-/// the lines, their unit prices, the total the server wrote, and the address the
-/// customer chose, and with no phone number anywhere on it.
-/// Fixed pumps, not `pumpAndSettle`: the panel polls every 25 seconds, so a
-/// settle would never see the tree come to rest.
+/// One order, two people, two halves.
+///
+/// He asked for the order screen to be split: the kitchen gets the food and the
+/// man coming for it, the captain gets the two doors and the money. These are
+/// the tests for the kitchen's half — the items with their unit prices, the
+/// notes, the handover state, and the captain's number. The customer's name, the
+/// customer's address and the customer's number are asserted *absent*, because a
+/// screen that shows them is the defect this split exists to fix.
+///
+/// Fixed pumps, not `pumpAndSettle`: the sheet polls the handover every 25
+/// seconds, so a settle would never see the tree come to rest.
 Future<void> _pump(WidgetTester tester) async {
   for (int i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
+}
+
+/// The server read, answered from the test instead of Supabase.
+///
+/// `value == null` is the case worth having: it is what the sheet sees when the
+/// function has not been deployed or the connection dropped, and it must read as
+/// "we cannot see the captain's state", never as "no captain yet".
+class _FakeRoles implements KitchenOrderRolesReader {
+  _FakeRoles(this.value);
+
+  final KitchenHandover? value;
+  int handoverCalls = 0;
+
+  @override
+  Future<KitchenHandover?> handover(String orderId) async {
+    handoverCalls++;
+    return value;
+  }
+
+  @override
+  Future<KitchenDelivery?> delivery(String requestId) async => null;
 }
 
 void main() {
@@ -32,16 +60,13 @@ void main() {
   Future<List<KitchenOrder>> orders(KitchenRepository repo) =>
       repo.kitchenOrdersFor(kitchenId);
 
-  Future<void> pump(WidgetTester tester, KitchenRepository repo) async {
-    // A phone, not the 800×600 default: the sheet has to fit 390 wide.
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: <Override>[kitchenRepositoryProvider.overrideWithValue(repo)],
-        child: const MaterialApp(
-          locale: Locale('ar', 'EG'),
+  Widget app(Widget home, _FakeRoles roles, {KitchenRepository? repo}) => ProviderScope(
+        overrides: <Override>[
+          if (repo != null) kitchenRepositoryProvider.overrideWithValue(repo),
+          kitchenOrderRolesApiProvider.overrideWithValue(roles),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar', 'EG'),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: <LocalizationsDelegate<dynamic>>[
             AppLocalizations.delegate,
@@ -49,13 +74,24 @@ void main() {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: CookOrdersScreen(),
+          home: home,
         ),
-      ),
+      );
+
+  Future<void> pump(
+    WidgetTester tester,
+    KitchenRepository repo, {
+    KitchenHandover? handover,
+  }) async {
+    // A phone, not the 800×600 default: the sheet has to fit 390 wide.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      app(const CookOrdersScreen(), _FakeRoles(handover), repo: repo),
     );
     await _pump(tester);
   }
-
 
   Future<void> openFirstOrder(WidgetTester tester, KitchenRepository repo) async {
     final KitchenOrder order = (await orders(repo)).first;
@@ -85,16 +121,36 @@ void main() {
           reason: 'quantity and unit price of ${item.dishId}');
     }
 
-    // The total is the one on the order row, not a sum done on the screen.
-    final Text total = tester.widget<Text>(
-      find.byKey(const ValueKey<String>('cook-order-detail-total')),
+    // At quantity one the row prints the price once: the line total is the
+    // number already under the name, and the cart settled that rule on
+    // 2026-12-24. At two it is new information and it is drawn — on the dish's
+    // own row, not on the line above it.
+    for (final KitchenOrderItem item in order.items) {
+      final Finder lineTotal =
+          find.byKey(ValueKey<String>('cook-order-line-${item.dishId}'));
+      if (item.qty > 1) {
+        expect(lineTotal, findsOneWidget, reason: 'line total of ${item.dishId}');
+        expect(tester.widget<Text>(lineTotal).data, kitchenMoney(item.total));
+      } else {
+        expect(lineTotal, findsNothing, reason: 'a repeated price on ${item.dishId}');
+      }
+    }
+
+    // Her sheet carries the food and what the food is worth to her, and nothing
+    // else. The delivery fee, the service fee and the order total are the
+    // customer's numbers and the platform's; a number she is not entitled to
+    // does not belong on her screen.
+    expect(find.text('أجرة التوصيل'), findsNothing);
+    expect(find.text('رسوم الخدمة'), findsNothing);
+    final Text foodTotal = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('cook-order-food-total')),
     );
-    expect(total.data, kitchenMoney(order.total));
-    expect(order.total, 223);
+    // The sum of the dishes she is cooking, not the order's total: the order
+    // total carries the delivery and the service fee, which are not hers.
+    expect(foodTotal.data, kitchenMoney(order.subtotal));
   });
 
-  testWidgets('the stage comes from the order row, and the address from the order',
-      (WidgetTester tester) async {
+  testWidgets('the stage comes from the order row', (WidgetTester tester) async {
     final DemoKitchenRepository repo = DemoKitchenRepository();
     await pump(tester, repo);
     final List<KitchenOrder> list = await orders(repo);
@@ -115,11 +171,6 @@ void main() {
       find.descendant(of: sheet, matching: find.text('بيتجهّز')),
       findsOneWidget,
     );
-    // The address the customer chose, in their words.
-    final Text address = tester.widget<Text>(
-      find.byKey(const ValueKey<String>('cook-order-detail-address')),
-    );
-    expect(address.data, second.address.details);
     // And the time the order was placed, from the row's own created_at.
     expect(
       find.byKey(const ValueKey<String>('cook-order-detail-placed-at')),
@@ -127,25 +178,12 @@ void main() {
     );
   });
 
-  testWidgets('a name on the order is shown as the customer', (WidgetTester tester) async {
-    final DemoKitchenRepository repo = DemoKitchenRepository();
-    await pump(tester, repo);
-    final KitchenOrder order = (await orders(repo)).first;
-    expect(order.customerName, isNotNull);
-
-    await openFirstOrder(tester, repo);
-    final Text name = tester.widget<Text>(
-      find.byKey(const ValueKey<String>('cook-order-detail-customer')),
-    );
-    expect(name.data, order.customerName);
-  });
-
-  testWidgets('an order with no name shows the address alone, and no placeholder',
+  testWidgets('the customer is not on the kitchen sheet: no name, no address, no number',
       (WidgetTester tester) async {
-    // `customer_name` arrived after the table did, so every older order is in
-    // this state. It must look deliberate: the block is absent, not filled with
-    // «غير معروف».
-    final KitchenOrder unnamed = KitchenOrder(
+    // The order carries all three, because the checkout collected them. The
+    // sheet must show none of them: the captain delivers, so the kitchen has no
+    // use for them and every one of them is a leak.
+    final KitchenOrder order = KitchenOrder(
       id: 'ffffffff-1111-2222-3333-444444444444',
       userId: 'demo-customer-9',
       kitchenId: kitchenId,
@@ -159,47 +197,222 @@ void main() {
       ],
       address: const KitchenAddress(
         id: 'demo-address',
-        label: '',
-        details: 'فيصل',
+        label: 'البيت',
+        details: 'فيصل، شارع الملك فيصل، عمارة 12',
+        phone: '01012345678',
         isDefault: true,
       ),
       paymentMethod: 'cash',
       createdAt: DateTime(2026, 12, 23, 13, 20),
+      customerName: 'منى إبراهيم',
     );
-    expect(unnamed.customerName, isNull);
 
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          locale: const Locale('ar', 'EG'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          home: Scaffold(body: CookOrderDetailSheet(order: unnamed)),
-        ),
-      ),
-    );
+    await tester.pumpWidget(app(
+      Scaffold(body: CookOrderDetailSheet(order: order)),
+      _FakeRoles(const KitchenHandover(stage: KitchenHandoverStage.searching)),
+    ));
     await _pump(tester);
+
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey<String>('cook-order-detail-customer')), findsNothing);
-    expect(find.text('غير معروف'), findsNothing);
-    // The address still carries who and where.
-    expect(
-      tester.widget<Text>(find.byKey(const ValueKey<String>('cook-order-detail-address'))).data,
-      'فيصل',
+    expect(find.text('منى إبراهيم'), findsNothing);
+    expect(find.textContaining('شارع الملك فيصل'), findsNothing);
+    expect(find.text('01012345678'), findsNothing);
+    expect(find.textContaining('01012345678'), findsNothing);
+    // Her own account id is not a thing the kitchen needs either.
+    expect(find.textContaining(order.userId), findsNothing);
+  });
+
+  testWidgets('the line total hangs on the dish name\'s baseline, not above it',
+      (WidgetTester tester) async {
+    // He blew this block up 3× and found the total floating between the section
+    // heading and the dish. Tops were aligned and the two type sizes differ, so
+    // the number rode high. Measured, not eyeballed: the two baselines have to
+    // be the same line.
+    final KitchenOrder order = KitchenOrder(
+      id: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
+      userId: 'demo-customer-1',
+      kitchenId: kitchenId,
+      status: KitchenOrderStatus.preparing,
+      subtotal: 300,
+      deliveryFee: 15,
+      serviceFee: 3,
+      total: 318,
+      items: const <KitchenOrderItem>[
+        KitchenOrderItem(dishId: 'dish-mahshi', name: 'محشي ورق عنب', qty: 2, unitPrice: 95),
+      ],
+      address: const KitchenAddress(id: 'a', label: '', details: 'فيصل'),
+      paymentMethod: 'cash',
     );
+
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(
+      Scaffold(body: CookOrderDetailSheet(order: order)),
+      _FakeRoles(const KitchenHandover(stage: KitchenHandoverStage.searching)),
+    ));
+    await _pump(tester);
+
+    double baselineOf(Finder finder) {
+      final Text text = tester.widget<Text>(finder);
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: text.data, style: text.style),
+        textDirection: TextDirection.rtl,
+      )..layout();
+      final double distance =
+          painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+      painter.dispose();
+      return tester.getTopLeft(finder).dy + distance;
+    }
+
+    final Finder name = find.text('محشي ورق عنب');
+    final Finder total =
+        find.byKey(const ValueKey<String>('cook-order-line-dish-mahshi'));
+    expect(total, findsOneWidget);
+    expect((baselineOf(total) - baselineOf(name)).abs(), lessThan(1.5),
+        reason: 'the total is off the dish\'s baseline');
+    // And it is on the dish's row, not above it: the two boxes overlap
+    // vertically, which they cannot do if the number sits on the heading's line.
+    final Rect nameBox = tester.getRect(name);
+    final Rect totalBox = tester.getRect(total);
+    expect(totalBox.top, greaterThan(nameBox.top - nameBox.height));
+    expect(totalBox.bottom, greaterThan(nameBox.top));
+  });
+
+  group('the handover block', () {
+    KitchenOrder order() => KitchenOrder(
+          id: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
+          userId: 'demo-customer-1',
+          kitchenId: kitchenId,
+          status: KitchenOrderStatus.preparing,
+          subtotal: 205,
+          deliveryFee: 15,
+          serviceFee: 3,
+          total: 223,
+          items: const <KitchenOrderItem>[
+            KitchenOrderItem(dishId: 'dish-1', name: 'محشي', qty: 1, unitPrice: 205),
+          ],
+          address: const KitchenAddress(id: 'a', label: '', details: 'فيصل'),
+          paymentMethod: 'cash',
+          createdAt: DateTime(2026, 12, 23, 22, 30),
+        );
+
+    Future<void> pumpSheet(WidgetTester tester, KitchenHandover? handover) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(app(
+        Scaffold(body: CookOrderDetailSheet(order: order())),
+        _FakeRoles(handover),
+      ));
+      await _pump(tester);
+    }
+
+    String state(WidgetTester tester) => tester
+        .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-state')))
+        .data!;
+
+    testWidgets('no answer is said out loud, not guessed', (WidgetTester tester) async {
+      await pumpSheet(tester, null);
+      expect(
+        find.byKey(const ValueKey<String>('cook-order-handover-state')),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-unknown')))
+            .data,
+        'مش قادرين نعرف حالة الكابتن دلوقتي.',
+      );
+    });
+
+    testWidgets('not dispatched and searching are different sentences',
+        (WidgetTester tester) async {
+      await pumpSheet(tester, const KitchenHandover(stage: KitchenHandoverStage.notDispatched));
+      expect(state(tester), 'الطلب لسه في المطبخ — ما اتبعتش لكابتن.');
+
+      await pumpSheet(tester, const KitchenHandover(stage: KitchenHandoverStage.searching));
+      expect(state(tester), 'بندور على كابتن يستلم الأكل.');
+    });
+
+    testWidgets('a captain on his way: his name, when he lands, and his number',
+        (WidgetTester tester) async {
+      await pumpSheet(
+        tester,
+        const KitchenHandover(
+          stage: KitchenHandoverStage.coming,
+          captainName: 'أحمد سيد',
+          captainPhone: '01098765432',
+          etaMinutes: 12,
+        ),
+      );
+
+      expect(state(tester), 'أحمد سيد جاي يستلم منك.');
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-eta')))
+            .data,
+        'يوصل خلال 12 دقيقة.',
+      );
+      // The number is his, in Latin digits, with the one action it is for.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-phone')))
+            .data,
+        '01098765432',
+      );
+      expect(find.byKey(const ValueKey<String>('cook-order-handover-call')), findsOneWidget);
+    });
+
+    testWidgets('at the door and on the way are their own sentences',
+        (WidgetTester tester) async {
+      await pumpSheet(
+        tester,
+        const KitchenHandover(
+          stage: KitchenHandoverStage.atTheKitchen,
+          captainName: 'أحمد سيد',
+          captainPhone: '01098765432',
+        ),
+      );
+      expect(state(tester), 'أحمد سيد وصل المطبخ ومستني.');
+
+      await pumpSheet(
+        tester,
+        const KitchenHandover(
+          stage: KitchenHandoverStage.onTheWay,
+          captainName: 'أحمد سيد',
+          captainPhone: '01098765432',
+        ),
+      );
+      expect(state(tester), 'الأكل مشي مع الكابتن، وهو في الطريق للعميل.');
+    });
+
+    testWidgets('a captain with no number recorded says so instead of drawing an empty row',
+        (WidgetTester tester) async {
+      await pumpSheet(
+        tester,
+        const KitchenHandover(
+          stage: KitchenHandoverStage.coming,
+          captainName: 'أحمد سيد',
+        ),
+      );
+      expect(find.byKey(const ValueKey<String>('cook-order-handover-phone')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('cook-order-handover-call')), findsNothing);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-no-phone')))
+            .data,
+        'مفيش رقم متسجّل للكابتن.',
+      );
+    });
   });
 
   testWidgets('the sheet fits 320 wide without clipping', (WidgetTester tester) async {
-    // The narrowest screen the owner named. A long address and a long dish name
-    // are the two things that push a row over, so both are here.
+    // The narrowest screen the owner named. A long dish name and a long captain
+    // name beside a call button are the two things that push a row over.
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -223,53 +436,24 @@ void main() {
       address: const KitchenAddress(
         id: 'demo-address',
         label: 'البيت',
-        details: 'فيصل، شارع الملك فيصل، عمارة ١٢، الدور الثالث، شقة ٧ — جنب صيدلية العزبي',
+        details: 'فيصل، شارع الملك فيصل، عمارة 12',
         isDefault: true,
       ),
       paymentMethod: 'cash',
       createdAt: DateTime(2026, 12, 23, 13, 50),
     );
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          locale: const Locale('ar', 'EG'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          home: Scaffold(body: CookOrderDetailSheet(order: long)),
-        ),
-      ),
-    );
+    await tester.pumpWidget(app(
+      Scaffold(body: CookOrderDetailSheet(order: long)),
+      _FakeRoles(const KitchenHandover(
+        stage: KitchenHandoverStage.coming,
+        captainName: 'محمد عبد الرحمن السيد',
+        captainPhone: '01098765432',
+        etaMinutes: 9,
+      )),
+    ));
     await _pump(tester);
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey<String>('cook-order-detail-total')), findsOneWidget);
-  });
-
-  testWidgets('the kitchen sees no phone number and no customer id',
-      (WidgetTester tester) async {
-    final DemoKitchenRepository repo = DemoKitchenRepository();
-    await pump(tester, repo);
-    await openFirstOrder(tester, repo);
-
-    final List<String> texts = tester
-        .widgetList<Text>(find.byType(Text))
-        .map((Text text) => text.data ?? '')
-        .toList();
-
-    // A phone number is nine digits or more in a row; nothing on this sheet is
-    // allowed to look like one.
-    final RegExp phoneLike = RegExp(r'\+?\d{9,}');
-    for (final String text in texts) {
-      expect(phoneLike.hasMatch(text), isFalse, reason: 'phone-like text: $text');
-    }
-    // The customer's id is not shown either: the kitchen needs who and where,
-    // not an account identifier.
-    final KitchenOrder order = (await orders(repo)).first;
-    expect(find.text(order.userId), findsNothing);
-    expect(texts.join(' ').contains(order.userId), isFalse);
+    expect(find.byKey(const ValueKey<String>('cook-order-food-total')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('cook-order-handover-phone')), findsOneWidget);
   });
 }

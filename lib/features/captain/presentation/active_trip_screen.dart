@@ -522,6 +522,26 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                             ),
                           ),
                         ],
+                        // A kitchen delivery has a half this screen cannot show:
+                        // who to ring at the kitchen, who to ring at the door,
+                        // and the total to collect. The trip row carries the
+                        // request's `variant`, so the button is keyed off the
+                        // field the dispatcher already writes — not a guess from
+                        // a service name.
+                        if (trip.isKitchenDelivery) ...<Widget>[
+                          AppSpacing.h8,
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              key: const ValueKey<String>('open-kitchen-delivery'),
+                              onPressed: () => context.push(
+                                AppRoutes.captainKitchenDeliveryFor(trip.requestId),
+                              ),
+                              icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                              label: Text(context.l10n.t('captainKitchenOrderDetails')),
+                            ),
+                          ),
+                        ],
                         AppSpacing.h8,
                         AppCard(
                           child: Column(

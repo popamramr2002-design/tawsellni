@@ -1,0 +1,346 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/page_bar.dart';
+import '../../../../core/widgets/state_views.dart';
+import '../../../kitchens/domain/entities/kitchen_order_roles.dart';
+import '../../../kitchens/presentation/widgets/kitchen_widgets.dart';
+import '../../../kitchens/providers/kitchen_order_roles_providers.dart';
+
+/// The captain's half of a kitchen order: two doors and the money.
+///
+/// He is not handed a receipt. The dish names, the quantities and the price of
+/// one are the kitchen's business and the customer's; what the man on the bike
+/// needs is where to collect, where to deliver, who to ring at each end, and how
+/// much cash changes hands. That is the whole screen, and the split is why it
+/// exists as its own route instead of a second tab on the order.
+///
+/// The read behind it (`kitchen_delivery_view`, migration 20270161) answers only
+/// the captain the delivery is assigned to. Nothing here is assembled on the
+/// device: `kitchen_orders` has no policy for a captain and `kitchens.phone` is
+/// outside every client role's grant, so the server is the only place these two
+/// doors can be joined.
+class KitchenDeliveryScreen extends ConsumerStatefulWidget {
+  const KitchenDeliveryScreen({super.key, required this.requestId});
+
+  static const String screenKey = 'kitchen-delivery-screen';
+
+  /// The delivery request, not the order id: the captain is assigned to a
+  /// `requests` row, and that is the id his own trip is keyed by.
+  final String requestId;
+
+  @override
+  ConsumerState<KitchenDeliveryScreen> createState() => _KitchenDeliveryScreenState();
+}
+
+class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (!mounted) return;
+      ref.invalidate(kitchenDeliveryProvider(widget.requestId));
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AsyncValue<KitchenDelivery?> async =
+        ref.watch(kitchenDeliveryProvider(widget.requestId));
+
+    return Scaffold(
+      key: const ValueKey<String>(KitchenDeliveryScreen.screenKey),
+      backgroundColor: AppColors.background,
+      appBar: AppPageBar(title: context.l10n.t('kitchenDeliveryTitle')),
+      body: SafeArea(
+        child: async.when(
+          loading: () => const LoadingSkeleton(itemCount: 3, height: 96),
+          error: (Object error, StackTrace stack) => ErrorState(
+            message: context.l10n.t('kitchenDeliveryLoadError'),
+            onRetry: () => ref.invalidate(kitchenDeliveryProvider(widget.requestId)),
+          ),
+          data: (KitchenDelivery? delivery) => delivery == null
+              ? ErrorState(
+                  message: context.l10n.t('kitchenDeliveryLoadError'),
+                  onRetry: () =>
+                      ref.invalidate(kitchenDeliveryProvider(widget.requestId)),
+                )
+              : KitchenDeliveryView(delivery: delivery),
+        ),
+      ),
+    );
+  }
+}
+
+/// The screen without a server behind it: one delivery in, four blocks out.
+///
+/// Separated from the loader so a golden and a widget test can render a real
+/// delivery at 360 wide without a network, and so the layout can be read without
+/// the provider in the way.
+class KitchenDeliveryView extends StatelessWidget {
+  const KitchenDeliveryView({super.key, required this.delivery});
+
+  final KitchenDelivery delivery;
+
+  String get _number =>
+      delivery.orderId.length > 6 ? delivery.orderId.substring(0, 6) : delivery.orderId;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: const ValueKey<String>('kitchen-delivery-view'),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s16,
+        AppSpacing.s24,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  context.l10n.t('kitchenDeliveryOrderNumber',
+                      <String, Object?>{'number': _number}),
+                  key: const ValueKey<String>('kitchen-delivery-number'),
+                  style: AppTextStyles.h2(AppColors.textPrimary),
+                ),
+              ),
+              _StageChip(stage: delivery.stage),
+            ],
+          ),
+          AppSpacing.h16,
+          _StopCard(
+            id: 'pickup',
+            icon: Icons.storefront_rounded,
+            tint: AppColors.primary,
+            titleKey: 'kitchenDeliveryPickup',
+            name: delivery.kitchenName,
+            address: delivery.pickup,
+            addressMissingKey: 'kitchenDeliveryAddressMissing',
+            phone: delivery.kitchenNumber,
+            phoneMissingKey: 'kitchenDeliveryKitchenPhoneMissing',
+          ),
+          AppSpacing.h12,
+          _StopCard(
+            id: 'drop',
+            icon: Icons.location_on_rounded,
+            // Blue, not the brand green: two cards that look the same read as one
+            // card, and the one thing this screen must never be is one address.
+            tint: AppColors.info,
+            titleKey: 'kitchenDeliveryDrop',
+            name: delivery.customer,
+            nameMissingKey: 'kitchenDeliveryCustomerNameMissing',
+            address: delivery.drop,
+            addressMissingKey: 'kitchenDeliveryAddressMissing',
+            phone: delivery.customerNumber,
+            phoneMissingKey: 'kitchenDeliveryCustomerPhoneMissing',
+          ),
+          AppSpacing.h12,
+          _money(context),
+        ],
+      ),
+    );
+  }
+
+  /// His fare, and nothing else.
+  ///
+  /// He does not collect the order: the customer pays the food and the service
+  /// fee in the app, and the only money that changes hands at the door is this
+  /// fee. A big «هتحصّل 318» here is the confusion the split exists to remove,
+  /// so the total is not on this screen at all.
+  Widget _money(BuildContext context) {
+    return AppCard(
+      key: const ValueKey<String>('kitchen-delivery-money'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            context.l10n.t('kitchenDeliveryFee'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          AppSpacing.h4,
+          Text(
+            kitchenMoney(delivery.deliveryFee),
+            key: const ValueKey<String>('kitchen-delivery-fee'),
+            style: AppTextStyles.h1(AppColors.primaryDark),
+          ),
+          AppSpacing.h8,
+          Text(
+            context.l10n.t('kitchenDeliveryFeeIsHis'),
+            key: const ValueKey<String>('kitchen-delivery-fee-note'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
+}
+
+/// One door: a heading, a name, the address in the words the person at that
+/// door wrote, and a number that dials.
+class _StopCard extends StatelessWidget {
+  const _StopCard({
+    required this.id,
+    required this.icon,
+    required this.tint,
+    required this.titleKey,
+    required this.name,
+    required this.address,
+    required this.addressMissingKey,
+    required this.phone,
+    required this.phoneMissingKey,
+    this.nameMissingKey,
+  });
+
+  /// `pickup` or `drop`. Every key on the card is built from it, so a test can
+  /// name the half it is asking about without a second list of key strings.
+  final String id;
+  final IconData icon;
+  final Color tint;
+  final String titleKey;
+  final String? name;
+  final String? nameMissingKey;
+  final String? address;
+  final String addressMissingKey;
+  final String? phone;
+  final String phoneMissingKey;
+
+  Key get _nameKey => ValueKey<String>('kitchen-delivery-$id-name');
+  Key get _addressKey => ValueKey<String>('kitchen-delivery-$id-address');
+  Key get _phoneKey => ValueKey<String>('kitchen-delivery-$id-phone');
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: ValueKey<String>('kitchen-delivery-$id'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: AppRadius.smAll,
+                ),
+                child: Icon(icon, size: 18, color: tint),
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  context.l10n.t(titleKey),
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h12,
+          if (name == null && nameMissingKey != null)
+            Text(
+              context.l10n.t(nameMissingKey!),
+              key: _nameKey,
+              style: AppTextStyles.body13(AppColors.textSecondary),
+            )
+          else if (name != null)
+            Text(
+              name!,
+              key: _nameKey,
+              style: AppTextStyles.h4(AppColors.textPrimary),
+            ),
+          AppSpacing.h4,
+          Text(
+            address ?? context.l10n.t(addressMissingKey),
+            key: _addressKey,
+            style: address == null
+                ? AppTextStyles.body13(AppColors.textSecondary)
+                : AppTextStyles.body13(),
+          ),
+          AppSpacing.h12,
+          Divider(height: 1, color: AppColors.border),
+          AppSpacing.h8,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  phone ?? context.l10n.t(phoneMissingKey),
+                  key: _phoneKey,
+                  textDirection: TextDirection.ltr,
+                  style: phone == null
+                      ? AppTextStyles.body13(AppColors.textSecondary)
+                      : AppTextStyles.body13Strong(AppColors.textPrimary),
+                ),
+              ),
+              if (phone != null)
+                TextButton.icon(
+                  key: ValueKey<String>('kitchen-delivery-$id-call'),
+                  onPressed: () => _call(phone!),
+                  icon: const Icon(Icons.call_rounded, size: 18),
+                  label: Text(context.l10n.t('kitchenDeliveryCall')),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _call(String number) async {
+    final Uri uri = Uri(scheme: 'tel', path: number);
+    try {
+      await launchUrl(uri);
+    } catch (_) {
+      // No dialler on this device. The number stays on screen, which is the part
+      // that matters at a door.
+    }
+  }
+}
+
+class _StageChip extends StatelessWidget {
+  const _StageChip({required this.stage});
+
+  final KitchenDeliveryStage stage;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color background, Color foreground) = switch (stage) {
+      KitchenDeliveryStage.delivered => (AppColors.successBg, AppColors.success),
+      KitchenDeliveryStage.cancelled => (AppColors.dangerBg, AppColors.danger),
+      KitchenDeliveryStage.toCustomer => (AppColors.infoBg, AppColors.info),
+      _ => (AppColors.warningBg, AppColors.warning),
+    };
+    return Container(
+      key: const ValueKey<String>('kitchen-delivery-stage'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s10,
+        vertical: AppSpacing.s4,
+      ),
+      decoration: BoxDecoration(color: background, borderRadius: AppRadius.pillAll),
+      child: Text(
+        context.l10n.t(stage.labelKey),
+        style: AppTextStyles.caption11Strong(foreground),
+      ),
+    );
+  }
+}

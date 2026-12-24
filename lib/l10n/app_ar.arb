@@ -1159,7 +1159,7 @@
   "kitchenFilterAll": "الكل",
   "kitchenClosed": "المطبخ مقفول دلوقتي",
   "kitchenMinOrder": "أقل طلب",
-  "kitchenDeliveryFee": "التوصيل",
+  "kitchenDeliveryFee": "أجرة التوصيل",
   "kitchenPrep": "وقت التجهيز",
   "kitchenMinutes": "دقيقة",
   "kitchenAddToCart": "إضافة للسلة",
@@ -1887,5 +1887,147 @@
   "myNumbersLabelField": "اسم الرقم (البيت، الشغل...)",
   "myNumbersNumberField": "الرقم",
   "myNumbersSave": "حفظ الرقم",
-  "kitchenError_missing_phone": "رقم التواصل مطلوب لإتمام الطلب."
+  "kitchenError_missing_phone": "رقم التواصل مطلوب لإتمام الطلب.",
+  "cookOrderHandoverTitle": "الاستلام والكابتن",
+  "@cookOrderHandoverTitle": {
+    "description": "Section title on the cook's order sheet: who is collecting the food and when."
+  },
+  "cookOrderHandoverUnknown": "مش قادرين نعرف حالة الكابتن دلوقتي.",
+  "@cookOrderHandoverUnknown": {
+    "description": "The cook's handover block when the server did not answer."
+  },
+  "kitchenHandover_not_dispatched": "الطلب لسه في المطبخ — ما اتبعتش لكابتن.",
+  "@kitchenHandover_not_dispatched": {
+    "description": "The order has no delivery request yet."
+  },
+  "kitchenHandover_searching": "بندور على كابتن يستلم الأكل.",
+  "@kitchenHandover_searching": {
+    "description": "The delivery request is in the captain auction and nobody has taken it."
+  },
+  "kitchenHandover_coming": "{name} جاي يستلم منك.",
+  "@kitchenHandover_coming": {
+    "description": "A captain accepted the delivery and is on his way to the kitchen."
+  },
+  "kitchenHandover_comingNoName": "الكابتن جاي يستلم منك.",
+  "@kitchenHandover_comingNoName": {
+    "description": "A captain accepted the delivery and is on his way, but his name is not recorded."
+  },
+  "kitchenHandover_at_the_kitchen": "{name} وصل المطبخ ومستني.",
+  "@kitchenHandover_at_the_kitchen": {
+    "description": "The captain arrived at the kitchen door."
+  },
+  "kitchenHandover_at_the_kitchenNoName": "الكابتن وصل المطبخ ومستني.",
+  "@kitchenHandover_at_the_kitchenNoName": {
+    "description": "The captain arrived at the kitchen door; his name is not recorded."
+  },
+  "kitchenHandover_on_the_way": "الأكل مشي مع الكابتن، وهو في الطريق للعميل.",
+  "@kitchenHandover_on_the_way": {
+    "description": "The captain left the kitchen with the food."
+  },
+  "kitchenHandover_delivered": "الطلب اتسلّم للعميل.",
+  "@kitchenHandover_delivered": {
+    "description": "The delivery was completed."
+  },
+  "kitchenHandover_cancelled": "الطلب اتلغى.",
+  "@kitchenHandover_cancelled": {
+    "description": "The delivery was cancelled."
+  },
+  "cookOrderHandoverEta": "يوصل خلال {minutes} دقيقة.",
+  "@cookOrderHandoverEta": {
+    "description": "Minutes until the captain reaches the kitchen."
+  },
+  "cookOrderHandoverCall": "اتصلي بالكابتن",
+  "@cookOrderHandoverCall": {
+    "description": "Call button next to the captain's number."
+  },
+  "cookOrderHandoverNoPhone": "مفيش رقم متسجّل للكابتن.",
+  "@cookOrderHandoverNoPhone": {
+    "description": "The captain has no number recorded."
+  },
+  "kitchenDeliveryTitle": "طلب مطبخ",
+  "@kitchenDeliveryTitle": {
+    "description": "Title of the captain's screen for one kitchen delivery."
+  },
+  "kitchenDeliveryOrderNumber": "طلب رقم {number}",
+  "@kitchenDeliveryOrderNumber": {
+    "description": "Header; {number} is the first six characters of the order id."
+  },
+  "kitchenDeliveryPickup": "الاستلام من المطبخ",
+  "@kitchenDeliveryPickup": {
+    "description": "Title of the pickup block."
+  },
+  "kitchenDeliveryDrop": "التسليم للعميل",
+  "@kitchenDeliveryDrop": {
+    "description": "Title of the delivery block."
+  },
+  "kitchenDeliveryAddressMissing": "العنوان مش متسجّل.",
+  "@kitchenDeliveryAddressMissing": {
+    "description": "An address the order does not carry."
+  },
+  "kitchenDeliveryKitchenPhoneMissing": "مفيش رقم متسجّل للمطبخ.",
+  "@kitchenDeliveryKitchenPhoneMissing": {
+    "description": "The kitchen has no number recorded."
+  },
+  "kitchenDeliveryCustomerNameMissing": "الاسم مش متسجّل.",
+  "@kitchenDeliveryCustomerNameMissing": {
+    "description": "The order carries no customer name."
+  },
+  "kitchenDeliveryCustomerPhoneMissing": "مفيش رقم متسجّل للعميل.",
+  "@kitchenDeliveryCustomerPhoneMissing": {
+    "description": "The customer has no number recorded."
+  },
+  "kitchenDeliveryCall": "اتصال",
+  "@kitchenDeliveryCall": {
+    "description": "Call button next to a phone number."
+  },
+  "kitchenDeliveryCollect": "المبلغ اللي هتحصّله",
+  "@kitchenDeliveryCollect": {
+    "description": "The cash the captain collects at the door."
+  },
+  "kitchenDeliveryPaidUpfront": "العميل دفع من المحفظة — مش هتحصّل حاجة، وأجرة التوصيل بتتحسب في حسابك.",
+  "@kitchenDeliveryPaidUpfront": {
+    "description": "The order was paid before delivery, so there is no cash to collect."
+  },
+  "kitchenDeliveryLoadError": "تعذّر تحميل تفاصيل الطلب.",
+  "@kitchenDeliveryLoadError": {
+    "description": "The delivery could not be read."
+  },
+  "kitchenDeliveryRetry": "إعادة المحاولة",
+  "@kitchenDeliveryRetry": {
+    "description": "Retry button under a failed read."
+  },
+  "kitchenDeliveryStage_to_kitchen": "جاي تستلم من المطبخ",
+  "@kitchenDeliveryStage_to_kitchen": {
+    "description": "Stage chip: on the way to the kitchen."
+  },
+  "kitchenDeliveryStage_at_kitchen": "وصلت المطبخ",
+  "@kitchenDeliveryStage_at_kitchen": {
+    "description": "Stage chip: at the kitchen."
+  },
+  "kitchenDeliveryStage_to_customer": "في الطريق للعميل",
+  "@kitchenDeliveryStage_to_customer": {
+    "description": "Stage chip: carrying the food to the customer."
+  },
+  "kitchenDeliveryStage_delivered": "اتسلّم",
+  "@kitchenDeliveryStage_delivered": {
+    "description": "Stage chip: delivered."
+  },
+  "kitchenDeliveryStage_cancelled": "اتلغى",
+  "@kitchenDeliveryStage_cancelled": {
+    "description": "Stage chip: cancelled."
+  },
+  "cookOrderHandoverSlot": "الوقت اللي العميل اختاره: {slot}",
+  "@cookOrderHandoverSlot": {
+    "description": "The delivery slot the customer picked at checkout, when the order carries one."
+  },
+  "kitchenDeliveryFeeIncluded": "منه أجرة التوصيل",
+  "@kitchenDeliveryFeeIncluded": {
+    "description": "A delivery fee that is already part of the total above it — the captain's card."
+  },
+  "captainKitchenOrderDetails": "تفاصيل الطلب",
+  "@captainKitchenOrderDetails": {
+    "description": "Button on the captain's trip screen, shown only for a kitchen delivery: opens the two addresses, the two numbers and the total to collect."
+  },
+  "kitchenDeliveryFeeIsHis": "أجرة التوصيل بتاعتك، بتوصل محفظتك عند التسليم. الأكل ورسوم الخدمة والتوصيل مدفوعين في التطبيق.",
+  "cookOrderFoodTotal": "إجمالي الأكل المستحق لك"
 }
