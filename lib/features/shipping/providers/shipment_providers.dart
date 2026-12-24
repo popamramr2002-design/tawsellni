@@ -69,11 +69,45 @@ final StreamProvider<List<Shipment>> availableShipmentsProvider =
       );
 
   if (!FeatureFlags.realtimeEnabled) return forThisVehicle(_pollAvailable(repository));
-  return withPollFallback<List<Shipment>>(
-    forThisVehicle(repository.watchAvailableShipments()),
-    () => forThisVehicle(_pollAvailable(repository)),
-  );
+  return forThisVehicle(_liveWithSafetyPoll(repository));
 });
+
+/// Realtime for the fast path, plus a slow re-query behind it.
+///
+/// Realtime applies RLS: the moment a parcel is assigned to another courier it
+/// leaves *this* courier's readable rows, so the UPDATE that took it is never
+/// delivered to him and his board would keep showing a job somebody else already
+/// has until he reopened the screen. A short re-query is what makes it vanish
+/// while he is looking at it, which is his rule («عند قبول المندوب لطلب يجب عدم
+/// عرض الطلب على المناديب فى الشاشة»).
+Stream<List<Shipment>> _liveWithSafetyPoll(ShipmentRepository repository) {
+  late StreamController<List<Shipment>> controller;
+  StreamSubscription<List<Shipment>>? live;
+  Timer? poll;
+
+  Future<void> requery() async {
+    try {
+      final List<Shipment> rows = await repository.watchAvailableShipments().first;
+      if (!controller.isClosed) controller.add(rows);
+    } catch (error, stack) {
+      if (!controller.isClosed) controller.addError(error, stack);
+    }
+  }
+
+  controller = StreamController<List<Shipment>>(
+    onListen: () {
+      live = repository
+          .watchAvailableShipments()
+          .listen(controller.add, onError: controller.addError);
+      poll = Timer.periodic(const Duration(seconds: 8), (_) => requery());
+    },
+    onCancel: () async {
+      poll?.cancel();
+      await live?.cancel();
+    },
+  );
+  return controller.stream;
+}
 
 Stream<List<Shipment>> _pollAvailable(ShipmentRepository repository) async* {
   yield await repository.watchAvailableShipments().first;

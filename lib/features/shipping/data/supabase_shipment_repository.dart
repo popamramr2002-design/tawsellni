@@ -28,7 +28,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
 
   /// Explicit column list (DEBT-042) — shared const per table.
   static const String _shipmentColumns =
-      'id, status, tier, package_size, pickup_address, pickup_lat, pickup_lng, '
+      'id, rider_id, status, tier, package_size, pickup_address, pickup_lat, pickup_lng, '
       'drop_address, drop_lat, drop_lng, vehicle_type, payment_method, price, '
       'declared_value, add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
       'proof_signature_url, cancel_reason, updated_at, sender_name, '
@@ -195,6 +195,20 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       _rpc('captain_accept_shipment', shipmentId);
 
   @override
+  Future<ShipmentActionOutcome> cancelAsCourier(String shipmentId, {String? reason}) async {
+    final dynamic result = await client.rpc(
+      'courier_cancel_shipment',
+      params: <String, dynamic>{'p_shipment_id': shipmentId, 'p_reason': reason},
+    );
+    if (result is! Map) return const ShipmentActionOutcome(error: 'empty_response');
+    return ShipmentActionOutcome.fromJson(Map<String, dynamic>.from(result));
+  }
+
+  @override
+  Future<ShipmentActionOutcome> confirmReturn(String shipmentId) =>
+      _rpc('sender_confirm_return', shipmentId);
+
+  @override
   Future<ShipmentActionOutcome> pickupShipment(String shipmentId) =>
       _rpc('captain_pickup_shipment', shipmentId);
 
@@ -278,6 +292,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           row['proof_signature_url'] == null ? null : '${row['proof_signature_url']}',
       notes: '${row['cancel_reason'] ?? ''}',
       carrierId: '${row['carrier_id'] ?? ''}',
+      riderId: '${row['rider_id'] ?? ''}',
       assignedAt: _dateOrNull(row['assigned_at']),
       paymentStatus: ShipmentPaymentStatusX.fromDb(row['payment_status']),
       paymentChannel: ShipmentPaymentChannelX.fromDb(row['payment_channel']),

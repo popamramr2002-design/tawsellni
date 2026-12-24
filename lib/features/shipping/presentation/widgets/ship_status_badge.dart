@@ -24,6 +24,7 @@ class ShipStatusBadge extends StatelessWidget {
         ShipmentStatus.inTransit => (AppColors.primarySoft, AppColors.primary, Icons.local_shipping_rounded),
         ShipmentStatus.atHub => (AppColors.purple.withValues(alpha: 0.12), AppColors.purple, Icons.warehouse_rounded),
         ShipmentStatus.outForDelivery => (AppColors.secondarySoft, AppColors.secondaryDark, Icons.delivery_dining_rounded),
+        ShipmentStatus.returning => (AppColors.warningBg, AppColors.warning, Icons.undo_rounded),
         ShipmentStatus.delivered => (AppColors.success.withValues(alpha: 0.14), AppColors.success, Icons.check_circle_rounded),
         ShipmentStatus.cancelled => (AppColors.danger.withValues(alpha: 0.12), AppColors.danger, Icons.cancel_rounded),
       };

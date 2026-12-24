@@ -158,6 +158,60 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
     }
   }
 
+  /// The cancel he already has, with the behaviour he asked for: «عند الغاء
+  /// المندوب لطلب معين قبل تسليمة تلقائيا البرنامج ينزلة مرة اخرى فى العرض على
+  /// الكباتن والمناديب».
+  ///
+  /// So a courier's cancel does not kill the parcel — it puts it back in the pool
+  /// for every captain and courier, and a wallet parcel he already paid for is
+  /// refunded with it. Only before pickup: after that, cancelling is abandoning
+  /// somebody's parcel.
+  Future<void> _cancelJob(Shipment shipment) async {
+    final AppLocalizations l10n = context.l10n;
+    final bool paidFromWallet =
+        shipment.paymentStatus == ShipmentPaymentStatus.paidToPlatform &&
+            shipment.paymentChannel == ShipmentPaymentChannel.wallet;
+    // The dialog names which of the three things is about to happen, because the
+    // third one costs him money and the second one waits on the sender.
+    final String body = shipment.awaitsPickup
+        ? l10n.t('deliveryAgentCancelBeforePickupBody')
+        : paidFromWallet
+            ? l10n.t('deliveryAgentCancelReturnBody')
+            : l10n.t('deliveryAgentCancelChargedBody');
+    final bool confirmed = await ConfirmationDialog.show(
+      context,
+      title: l10n.t('deliveryAgentCancelJobTitle'),
+      message: body,
+      confirmLabel: l10n.t('deliveryAgentCancelJobConfirm'),
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome =
+          await ref.read(shipmentRepositoryProvider).cancelAsCourier(shipment.id);
+      if (!mounted) return;
+      if (!outcome.ok) {
+        showAppSnack(context, shipmentRefusalMessage(l10n, outcome.error), error: true);
+        _refresh();
+        return;
+      }
+      final String message = switch (outcome.mode) {
+        'return' => l10n.t('deliveryAgentReturnOpened'),
+        'charged' => l10n.t('deliveryAgentClosedCharged'),
+        _ => paidFromWallet
+            ? l10n.t('deliveryAgentCancelledRefunded')
+            : l10n.t('deliveryAgentCancelled'),
+      };
+      showAppSnack(context, message);
+      _refresh();
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _showDetails(Shipment shipment, {required bool available}) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -181,6 +235,10 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
         onPickup: () {
           Navigator.of(sheetContext).pop();
           _pickup(shipment);
+        },
+        onCancelJob: () {
+          Navigator.of(sheetContext).pop();
+          _cancelJob(shipment);
         },
       ),
     );
@@ -263,9 +321,12 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
                               shipment: shipment,
                               busy: _busy,
                               onOpen: () => _openJob(shipment),
-                              onNext: () => shipment.awaitsPickup && !shipment.awaitsWalletPayment
+                              onNext: () => shipment.awaitsPickup &&
+                                      !shipment.awaitsWalletPayment &&
+                                      !shipment.isReturning
                                   ? _pickup(shipment)
                                   : _openJob(shipment),
+                              onCancelJob: () => _cancelJob(shipment),
                               onDetails: () => _showDetails(shipment, available: false),
                             ),
                             AppSpacing.h12,
@@ -478,6 +539,7 @@ class _MyJobCard extends StatelessWidget {
     required this.busy,
     required this.onOpen,
     required this.onNext,
+    required this.onCancelJob,
     required this.onDetails,
   });
 
@@ -485,16 +547,21 @@ class _MyJobCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onOpen;
   final VoidCallback onNext;
+  final VoidCallback onCancelJob;
   final VoidCallback onDetails;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    final String nextLabel = shipment.awaitsPickup
-        ? (shipment.awaitsWalletPayment
-            ? l10n.t('deliveryAgentNextPay')
-            : l10n.t('deliveryAgentNextPickup'))
-        : l10n.t('deliveryAgentNextDeliver');
+    // A parcel on its way back has no next action of his: it waits for the
+    // sender, so the card says that instead of offering a delivery.
+    final String nextLabel = shipment.isReturning
+        ? l10n.t('shipReturnTitle')
+        : shipment.awaitsPickup
+            ? (shipment.awaitsWalletPayment
+                ? l10n.t('deliveryAgentNextPay')
+                : l10n.t('deliveryAgentNextPickup'))
+            : l10n.t('deliveryAgentNextDeliver');
     return AppCard(
       key: ValueKey<String>('delivery-agent-my-job-${shipment.id}'),
       onTap: onDetails,
@@ -537,6 +604,19 @@ class _MyJobCard extends StatelessWidget {
               ),
             ],
           ),
+          // Only before the parcel is in his hands: after pickup, putting it
+          // down is abandoning somebody's parcel, not a button.
+          if (shipment.status.isLive && !shipment.isReturning)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: ValueKey<String>('delivery-agent-cancel-${shipment.id}'),
+                onPressed: busy ? null : onCancelJob,
+                icon: const Icon(Icons.undo_rounded, size: 18),
+                label: Text(l10n.t('deliveryAgentCancelJob')),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              ),
+            ),
         ],
       ),
     );
@@ -657,6 +737,7 @@ class _JobDetailsSheet extends StatelessWidget {
     required this.onReject,
     required this.onOpen,
     required this.onPickup,
+    required this.onCancelJob,
   });
 
   final Shipment shipment;
@@ -665,6 +746,7 @@ class _JobDetailsSheet extends StatelessWidget {
   final VoidCallback onReject;
   final VoidCallback onOpen;
   final VoidCallback onPickup;
+  final VoidCallback onCancelJob;
 
   @override
   Widget build(BuildContext context) {
@@ -779,6 +861,16 @@ class _JobDetailsSheet extends StatelessWidget {
                           : onOpen,
                     ),
                   ),
+                  if (shipment.status.isLive && !shipment.isReturning) ...<Widget>[
+                    AppSpacing.w8,
+                    TextButton.icon(
+                      key: ValueKey<String>('delivery-agent-sheet-cancel-${shipment.id}'),
+                      onPressed: onCancelJob,
+                      icon: const Icon(Icons.undo_rounded, size: 18),
+                      label: Text(l10n.t('deliveryAgentCancelJob')),
+                      style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                    ),
+                  ],
                 ],
               ),
           ],

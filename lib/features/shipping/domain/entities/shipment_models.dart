@@ -23,6 +23,7 @@ enum ShipmentStatus {
   inTransit,
   atHub,
   outForDelivery,
+  returning,
   delivered,
   cancelled,
 }
@@ -35,6 +36,7 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.inTransit => 'في الطريق',
         ShipmentStatus.atHub => 'في مركز الفرز',
         ShipmentStatus.outForDelivery => 'خارج للتسليم',
+        ShipmentStatus.returning => 'راجع للراسل',
         ShipmentStatus.delivered => 'تم التسليم',
         ShipmentStatus.cancelled => 'ملغية',
       };
@@ -46,6 +48,7 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.inTransit => 'الشحنة تتحرك نحو الوجهة',
         ShipmentStatus.atHub => 'الشحنة في مركز الفرز الرئيسي',
         ShipmentStatus.outForDelivery => 'مع المندوب في آخر خطوة',
+        ShipmentStatus.returning => 'المندوب بيرجّع الشحنة للراسل',
         ShipmentStatus.delivered => 'وصلت الشحنة إلى المستلم',
         ShipmentStatus.cancelled => 'أُلغيت الشحنة',
       };
@@ -58,6 +61,7 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.inTransit => 'in_transit',
         ShipmentStatus.atHub => 'at_hub',
         ShipmentStatus.outForDelivery => 'out_for_delivery',
+        ShipmentStatus.returning => 'returning',
         ShipmentStatus.delivered => 'delivered',
         ShipmentStatus.cancelled => 'cancelled',
       };
@@ -87,6 +91,8 @@ extension ShipmentStatusX on ShipmentStatus {
       case 'out_for_delivery':
       case 'outForDelivery':
         return ShipmentStatus.outForDelivery;
+      case 'returning':
+        return ShipmentStatus.returning;
       case 'delivered':
       case 'completed':
         return ShipmentStatus.delivered;
@@ -452,6 +458,7 @@ class Shipment {
     this.floor = '',
     this.deliveryNotes = '',
     this.carrierId = '',
+    this.riderId = '',
     this.assignedAt,
     this.paymentStatus = ShipmentPaymentStatus.pending,
     this.paymentChannel,
@@ -502,6 +509,10 @@ class Shipment {
   /// The captain who won the auction, even before the carrier card resolves.
   final String carrierId;
 
+  /// The sender who booked the parcel. The return flow is his to confirm, so the
+  /// screen has to know whether the signed-in user is him.
+  final String riderId;
+
   /// Auction / settlement state (0054).
   final DateTime? assignedAt;
   final ShipmentPaymentStatus paymentStatus;
@@ -525,6 +536,11 @@ class Shipment {
 
   /// True once he carries it and before it is delivered — the window in which
   /// "تم التسليم" / "تم التسليم واستلمت" is the next action.
+  /// True while the parcel is on its way back to the sender: the courier's next
+  /// action is the sender's confirmation, not a delivery.
+  bool get isReturning => status == ShipmentStatus.returning;
+
+  /// True once the courier has it in his hands and is working the parcel.
   bool get readyForHandover =>
       status == ShipmentStatus.pickedUp ||
       status == ShipmentStatus.inTransit ||

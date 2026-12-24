@@ -138,6 +138,42 @@ void main() {
     expect(find.text('سجّل استلام الطرد'), findsOneWidget);
   });
 
+  testWidgets('cancel is offered on a parcel he holds, and not while it is returning',
+      (WidgetTester tester) async {
+    Shipment carried(ShipmentStatus status) => _parcel('ship-rel').copyWith(
+          status: status,
+          carrierId: 'courier-1',
+          paymentStatus: ShipmentPaymentStatus.codToCarrier,
+          paymentChannel: ShipmentPaymentChannel.cod,
+        );
+
+    await tester.pumpWidget(_app(
+      jobs: const <Shipment>[],
+      mine: <Shipment>[carried(ShipmentStatus.assigned)],
+    ));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('delivery-agent-cancel-ship-rel')), findsOneWidget);
+
+    // After pickup the cancel is still the action — it opens the return — so it
+    // stays; only an open return takes it away.
+    await tester.pumpWidget(_app(
+      jobs: const <Shipment>[],
+      mine: <Shipment>[carried(ShipmentStatus.pickedUp)],
+    ));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('delivery-agent-cancel-ship-rel')), findsOneWidget);
+
+    await tester.pumpWidget(_app(
+      jobs: const <Shipment>[],
+      mine: <Shipment>[carried(ShipmentStatus.returning)],
+    ));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('delivery-agent-cancel-ship-rel')), findsNothing);
+  });
+
   testWidgets('rejecting hides the card for this courier and the undo brings it back',
       (WidgetTester tester) async {
     await tester.pumpWidget(_app(jobs: <Shipment>[_parcel('ship-5')]));

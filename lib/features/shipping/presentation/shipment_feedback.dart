@@ -22,6 +22,10 @@ String shipmentRefusalMessage(AppLocalizations l10n, String? error) {
       return l10n.t('shipErrNotPickedUp');
     case 'shipment_closed':
       return l10n.t('shipErrClosed');
+    case 'return_already_open':
+      return l10n.t('shipErrReturnAlreadyOpen');
+    case 'not_returning':
+      return l10n.t('shipErrNotReturning');
     case 'not_yours':
     case 'not_cod_or_not_yours':
       return l10n.t('shipErrNotYours');

@@ -266,6 +266,110 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  Future<ShipmentActionOutcome> cancelAsCourier(String shipmentId, {String? reason}) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null || shipment.carrierId.isEmpty) {
+      return const ShipmentActionOutcome(error: 'not_yours');
+    }
+    if (shipment.status == ShipmentStatus.delivered ||
+        shipment.status == ShipmentStatus.cancelled) {
+      return const ShipmentActionOutcome(error: 'shipment_closed');
+    }
+    if (shipment.isReturning) {
+      return const ShipmentActionOutcome(error: 'return_already_open');
+    }
+    final bool paid = shipment.paymentStatus == ShipmentPaymentStatus.paidToPlatform &&
+        shipment.paymentChannel == ShipmentPaymentChannel.wallet;
+    final Map<ShipmentStatus, DateTime> transitions =
+        Map<ShipmentStatus, DateTime>.from(shipment.transitions);
+
+    // Case 1: not in his hands yet — straight back to the pool, refunded if he
+    // had already paid (mirrors 20270164).
+    if (shipment.awaitsPickup) {
+      if (paid) {
+        walletBalance = ((walletBalance + shipment.price) * 100).round() / 100;
+      }
+      transitions[ShipmentStatus.pending] = DateTime.now();
+      _put(shipment.copyWith(
+        status: ShipmentStatus.pending,
+        carrierId: '',
+        assignedAt: null,
+        transitions: transitions,
+        paymentStatus: paid ? ShipmentPaymentStatus.pending : shipment.paymentStatus,
+        paymentChannel: paid ? null : shipment.paymentChannel,
+        paymentDeadline: null,
+      ));
+      return ShipmentActionOutcome(
+        ok: true,
+        mode: 'released',
+        paymentStatus: paid ? ShipmentPaymentStatus.pending : shipment.paymentStatus,
+        walletBalance: walletBalance,
+        refunded: paid ? shipment.price : 0,
+      );
+    }
+
+    // Case 2: in his hands and paid — a return the sender confirms. The money
+    // waits for the sender's confirmation, exactly as the function does.
+    if (paid) {
+      _put(shipment.copyWith(
+        status: ShipmentStatus.returning,
+        transitions: transitions,
+        notes: reason ?? 'return_to_sender',
+      ));
+      return const ShipmentActionOutcome(ok: true, mode: 'return', refunded: 0);
+    }
+
+    // Case 3: in his hands and unpaid — closes, and he owes the value.
+    walletBalance = ((walletBalance - shipment.price) * 100).round() / 100;
+    _put(shipment.copyWith(
+      status: ShipmentStatus.cancelled,
+      transitions: transitions,
+      notes: reason ?? 'closed_after_pickup',
+    ));
+    return ShipmentActionOutcome(
+      ok: true,
+      mode: 'charged',
+      charged: shipment.price,
+      walletBalance: walletBalance,
+    );
+  }
+
+  @override
+  Future<ShipmentActionOutcome> confirmReturn(String shipmentId) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null) {
+      return const ShipmentActionOutcome(error: 'not_yours');
+    }
+    if (!shipment.isReturning) {
+      return const ShipmentActionOutcome(error: 'not_returning');
+    }
+    final bool paid = shipment.paymentStatus == ShipmentPaymentStatus.paidToPlatform &&
+        shipment.paymentChannel == ShipmentPaymentChannel.wallet;
+    if (paid) {
+      walletBalance = ((walletBalance + shipment.price) * 100).round() / 100;
+    }
+    final Map<ShipmentStatus, DateTime> transitions =
+        Map<ShipmentStatus, DateTime>.from(shipment.transitions)
+          ..[ShipmentStatus.pending] = DateTime.now();
+    _put(shipment.copyWith(
+      status: ShipmentStatus.pending,
+      carrierId: '',
+      assignedAt: null,
+      transitions: transitions,
+      paymentStatus: ShipmentPaymentStatus.pending,
+      paymentChannel: null,
+      paymentDeadline: null,
+    ));
+    return ShipmentActionOutcome(
+      ok: true,
+      mode: 'released',
+      paymentStatus: ShipmentPaymentStatus.pending,
+      walletBalance: walletBalance,
+      refunded: paid ? shipment.price : 0,
+    );
+  }
+
+  @override
   Future<ShipmentActionOutcome> pickupShipment(String shipmentId) async {
     final Shipment? shipment = _shipments[shipmentId];
     if (shipment == null || shipment.carrierId.isEmpty) {

@@ -88,6 +88,21 @@ abstract class ShipmentRepository {
   /// Locks an available parcel to the signed-in captain (RPC 0054).
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId);
 
+  /// The courier's cancel (RPC 20270164), one call with three outcomes:
+  ///
+  /// * before pickup — the parcel goes straight back to the pool, and a wallet
+  ///   parcel he paid for is refunded;
+  /// * after pickup and paid — it becomes a return: the parcel goes back to the
+  ///   sender, and the money comes back when the sender confirms;
+  /// * after pickup and unpaid — the order closes and he is charged its value.
+  ///
+  /// The caller reads [ShipmentActionOutcome.mode] to say which happened.
+  Future<ShipmentActionOutcome> cancelAsCourier(String shipmentId, {String? reason});
+
+  /// The sender confirms the returned parcel is back in his hands (RPC 20270164).
+  /// The parcel returns to the pool and the courier is refunded in full.
+  Future<ShipmentActionOutcome> confirmReturn(String shipmentId);
+
   /// Marks an assigned parcel as picked up by the captain.
   Future<ShipmentActionOutcome> pickupShipment(String shipmentId);
 
@@ -118,6 +133,9 @@ class ShipmentActionOutcome {
     this.graceUntil,
     this.codAmount,
     this.platformFee,
+    this.mode,
+    this.refunded,
+    this.charged,
   });
 
   final bool ok;
@@ -129,6 +147,12 @@ class ShipmentActionOutcome {
   final DateTime? graceUntil;
   final double? codAmount;
   final double? platformFee;
+
+  /// What the cancel actually did: `released` (back to the pool), `return`
+  /// (waiting for the sender) or `charged` (closed, and he owes the value).
+  final String? mode;
+  final double? refunded;
+  final double? charged;
 
   bool get insufficientBalance => error == 'insufficient_balance';
   bool get alreadyTaken => error == 'shipment_not_available';
@@ -149,6 +173,9 @@ class ShipmentActionOutcome {
             : DateTime.tryParse('${json['grace_until']}')?.toLocal(),
         codAmount: _num(json['cod_amount']),
         platformFee: _num(json['platform_fee']),
+        mode: json['mode'] == null ? null : '${json['mode']}',
+        refunded: _num(json['refunded']),
+        charged: _num(json['charged']),
       );
 
   static double? _num(Object? value) {

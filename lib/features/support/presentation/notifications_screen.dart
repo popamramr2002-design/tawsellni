@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/app_providers.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
@@ -62,6 +63,14 @@ class NotificationsScreen extends ConsumerWidget {
                   onTap: () async {
                     await ref.read(supportRepositoryProvider).markRead(item.id);
                     ref.invalidate(notificationsProvider);
+                    // A notification that names a shipment opens that shipment:
+                    // the sender's return confirmation lives on the parcel, and a
+                    // bell row that only marks itself read leaves him nowhere to
+                    // confirm from.
+                    final String shipmentId = '${item.payload['shipment_id'] ?? ''}';
+                    if (shipmentId.isNotEmpty && context.mounted) {
+                      await context.pushShipTracking(shipmentId);
+                    }
                   },
                   color: item.isUnread ? AppColors.primarySoft : null,
                   child: Row(

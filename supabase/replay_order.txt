@@ -190,3 +190,9 @@ skip 20270138_dish_sections_and_units.sql
 # shipments, wallets, transactions, app_settings, shipment_checkpoints).
 20270162_delivery_agent_shipments.sql
 20270163_vehicle_types_single_source.sql
+
+# 20270164 is the courier's way back: he can return a parcel he accepted, before
+# pickup, and the money he paid from his wallet comes back with it. It adds one
+# function and writes only tables this repository creates (shipments, wallets,
+# transactions, shipment_checkpoints).
+20270164_courier_cancel_and_return.sql

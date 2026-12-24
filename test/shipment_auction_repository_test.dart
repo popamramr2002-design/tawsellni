@@ -202,4 +202,98 @@ void main() {
     expect(emissions.first, isNotEmpty);
     expect(emissions.last, isEmpty);
   });
+
+  test('cancelling before pickup returns the money and the auction takes it back',
+      () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+    final double before = repository.walletBalance;
+
+    final ShipmentActionOutcome accepted =
+        await repository.acceptShipment('demo-ship-intra-1');
+    expect(accepted.ok, isTrue);
+    expect(repository.walletBalance, lessThan(before));
+
+    final ShipmentActionOutcome cancelled =
+        await repository.cancelAsCourier('demo-ship-intra-1');
+    expect(cancelled.ok, isTrue);
+    expect(cancelled.mode, 'released');
+    // His rule: a courier never pays for a parcel he did not carry.
+    expect(repository.walletBalance, before);
+
+    final Shipment back = repository.shipmentById('demo-ship-intra-1')!;
+    expect(back.status, ShipmentStatus.pending);
+    expect(back.carrierId, isEmpty);
+    expect(back.paymentStatus, ShipmentPaymentStatus.pending);
+
+    final List<Shipment> feed = await repository.watchAvailableShipments().first;
+    expect(feed.map((Shipment s) => s.id), contains('demo-ship-intra-1'));
+  });
+
+  test('cancelling a paid parcel after pickup opens a return and waits for the sender',
+      () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+    final double before = repository.walletBalance;
+
+    await repository.acceptShipment('demo-ship-intra-1');
+    await repository.pickupShipment('demo-ship-intra-1');
+
+    final ShipmentActionOutcome cancelled =
+        await repository.cancelAsCourier('demo-ship-intra-1');
+    expect(cancelled.ok, isTrue);
+    expect(cancelled.mode, 'return');
+
+    final Shipment returning = repository.shipmentById('demo-ship-intra-1')!;
+    expect(returning.status, ShipmentStatus.returning);
+    expect(returning.isReturning, isTrue);
+    // The money waits for the sender's confirmation, not for the cancel.
+    expect(repository.walletBalance, lessThan(before));
+
+    final ShipmentActionOutcome confirmed =
+        await repository.confirmReturn('demo-ship-intra-1');
+    expect(confirmed.ok, isTrue);
+    expect(repository.walletBalance, before);
+
+    final Shipment back = repository.shipmentById('demo-ship-intra-1')!;
+    expect(back.status, ShipmentStatus.pending);
+    expect(back.carrierId, isEmpty);
+    final List<Shipment> feed = await repository.watchAvailableShipments().first;
+    expect(feed.map((Shipment s) => s.id), contains('demo-ship-intra-1'));
+  });
+
+  test('cancelling an unpaid parcel after pickup closes it and charges the value',
+      () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+
+    // A wallet parcel accepted with an empty wallet: assigned but unpaid.
+    repository.walletBalance = 0;
+    final Shipment cod =
+        await repository.createShipment(draft(channel: ShipmentPaymentChannel.wallet, total: 45));
+    await repository.acceptShipment(cod.id);
+    await repository.pickupShipment(cod.id);
+
+    final ShipmentActionOutcome cancelled = await repository.cancelAsCourier(cod.id);
+    expect(cancelled.ok, isTrue);
+    expect(cancelled.mode, 'charged');
+    expect(cancelled.charged, 45);
+    expect(repository.shipmentById(cod.id)?.status, ShipmentStatus.cancelled);
+    expect(repository.walletBalance, -45);
+  });
+
+  test('a return cannot be opened twice', () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+
+    await repository.acceptShipment('demo-ship-intra-1');
+    await repository.pickupShipment('demo-ship-intra-1');
+    await repository.cancelAsCourier('demo-ship-intra-1');
+
+    final ShipmentActionOutcome again =
+        await repository.cancelAsCourier('demo-ship-intra-1');
+    expect(again.ok, isFalse);
+    expect(again.error, 'return_already_open');
+  });
+
 }

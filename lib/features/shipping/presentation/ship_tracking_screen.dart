@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/image_compressor.dart' as compressor;
@@ -89,6 +90,9 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
   }
 
   Widget _body(Shipment shipment) {
+    final String? uid = ref.watch(currentUserProvider)?.id;
+    final bool isCarrier = uid != null && shipment.carrierId.isNotEmpty && shipment.carrierId == uid;
+    final bool isSender = uid != null && shipment.riderId.isNotEmpty && shipment.riderId == uid;
     return ListView(
       padding: AppSpacing.page,
       children: <Widget>[
@@ -103,6 +107,29 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
         const _PendingActionsBanner(),
         AppSpacing.h16,
         _SettlementCard(shipment: shipment),
+        // A parcel on its way back: the sender confirms he has it, and that is
+        // what returns it to the pool and gives the courier his money.
+        if (shipment.isReturning) ...<Widget>[
+          AppSpacing.h16,
+          _ReturnCard(
+            shipment: shipment,
+            canConfirm: isSender,
+            busy: _busy,
+            onConfirm: () => _confirmReturn(shipment),
+          ),
+        ],
+        // The courier's cancel, wherever he is holding the parcel: before pickup
+        // it returns it to the pool, after pickup it opens the return or closes
+        // the order (RPC 20270164 decides which).
+        if (isCarrier && shipment.status.isLive && !shipment.isReturning) ...<Widget>[
+          AppSpacing.h8,
+          SecondaryButton(
+            key: const ValueKey<String>('ship-courier-cancel'),
+            label: context.l10n.t('deliveryAgentCancelJob'),
+            icon: Icons.undo_rounded,
+            onPressed: _busy ? null : () => _cancelAsCourier(shipment),
+          ),
+        ],
         AppSpacing.h16,
         _ContactsCard(shipment: shipment),
         AppSpacing.h16,
@@ -256,6 +283,159 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The courier's cancel: one call, three outcomes. The dialog names which one
+  /// is about to happen because the third costs him the order's value.
+  Future<void> _cancelAsCourier(Shipment shipment) async {
+    final AppLocalizations l10n = context.l10n;
+    final bool paidFromWallet =
+        shipment.paymentStatus == ShipmentPaymentStatus.paidToPlatform &&
+            shipment.paymentChannel == ShipmentPaymentChannel.wallet;
+    final String body = shipment.awaitsPickup
+        ? l10n.t('deliveryAgentCancelBeforePickupBody')
+        : paidFromWallet
+            ? l10n.t('deliveryAgentCancelReturnBody')
+            : l10n.t('deliveryAgentCancelChargedBody');
+    final bool confirmed = await ConfirmationDialog.show(
+      context,
+      title: l10n.t('deliveryAgentCancelJobTitle'),
+      message: body,
+      confirmLabel: l10n.t('deliveryAgentCancelJobConfirm'),
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome =
+          await ref.read(shipmentRepositoryProvider).cancelAsCourier(shipment.id);
+      if (!mounted) return;
+      if (!outcome.ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            key: const ValueKey<String>('ship-cancel-result'),
+            content: Text(shipmentRefusalMessage(l10n, outcome.error)),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+        return;
+      }
+      final String message = switch (outcome.mode) {
+        'return' => l10n.t('deliveryAgentReturnOpened'),
+        'charged' => l10n.t('deliveryAgentClosedCharged'),
+        _ => paidFromWallet
+            ? l10n.t('deliveryAgentCancelledRefunded')
+            : l10n.t('deliveryAgentCancelled'),
+      };
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ship-cancel-result'),
+          content: Text(message),
+        ),
+      );
+      if (context.canPop()) context.pop(true);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            key: const ValueKey<String>('ship-cancel-result'),
+            content: Text(shipmentRefusalMessage(l10n, null)),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The sender confirms the returned parcel is in his hands.
+  Future<void> _confirmReturn(Shipment shipment) async {
+    final AppLocalizations l10n = context.l10n;
+    final bool confirmed = await ConfirmationDialog.show(
+      context,
+      title: l10n.t('senderConfirmReturnTitle'),
+      message: l10n.t('senderConfirmReturnBody'),
+      confirmLabel: l10n.t('senderConfirmReturnConfirm'),
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome =
+          await ref.read(shipmentRepositoryProvider).confirmReturn(shipment.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ship-return-result'),
+          content: Text(
+            outcome.ok
+                ? l10n.t('senderReturnConfirmed')
+                : shipmentRefusalMessage(l10n, outcome.error),
+          ),
+          backgroundColor: outcome.ok ? null : AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+}
+
+/// A parcel on its way back to the sender: what it is waiting for, and the one
+/// button that finishes it — the sender's confirmation.
+class _ReturnCard extends StatelessWidget {
+  const _ReturnCard({
+    required this.shipment,
+    required this.canConfirm,
+    required this.busy,
+    required this.onConfirm,
+  });
+
+  final Shipment shipment;
+  final bool canConfirm;
+  final bool busy;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: const ValueKey<String>('ship-return-card'),
+      color: AppColors.warning.withValues(alpha: 0.08),
+      borderColor: AppColors.warning.withValues(alpha: 0.35),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.undo_rounded, size: 20, color: AppColors.warning),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  context.l10n.t('shipReturnTitle'),
+                  style: AppTextStyles.label14Strong(AppColors.textPrimary),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          Text(
+            canConfirm
+                ? context.l10n.t('shipReturnSenderHint')
+                : context.l10n.t('shipReturnCourierHint'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          if (canConfirm) ...<Widget>[
+            AppSpacing.h12,
+            PrimaryButton(
+              key: const ValueKey<String>('ship-return-confirm'),
+              label: context.l10n.t('senderConfirmReturnConfirm'),
+              icon: Icons.inventory_2_rounded,
+              onPressed: busy ? null : onConfirm,
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 
