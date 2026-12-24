@@ -10,6 +10,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/kitchen_models.dart';
+import 'kitchen_order_lines.dart';
 import '../../domain/entities/kitchen_order_roles.dart';
 import '../../providers/kitchen_order_roles_providers.dart';
 import 'kitchen_widgets.dart';
@@ -199,108 +200,16 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
       );
 
   Widget _items(BuildContext context) {
-    // A receipt line-item table, not a list: a header row that names the four
-    // columns, fixed widths so the columns do not move between rows, a divider
-    // under the header, and every figure on the same baseline as its dish name.
-    //
-    // Four, in the order a person checks an order in: what it is, how many, what
-    // one costs, what the line comes to. The line total is not arithmetic done
-    // on the screen — it is the same number the customer is charged for that
-    // dish, and it is the number she is paid on.
-    const double qtyWidth = 40;
-    const double priceWidth = 78;
-    const double totalWidth = 88;
+    // The table itself is shared with her order card, so the four columns on
+    // this sheet and the three on the card are one definition and cannot drift
+    // apart again. What stays here is the section title and the one number she
+    // is owed.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _sectionTitle(context, 'cookOrderDetailItems'),
         AppSpacing.h8,
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                context.l10n.t('cookOrderColumnItem'),
-                key: const ValueKey<String>('cook-order-column-item'),
-                style: AppTextStyles.caption11Strong(),
-              ),
-            ),
-            SizedBox(
-              width: qtyWidth,
-              child: Text(
-                context.l10n.t('cookOrderColumnQty'),
-                key: const ValueKey<String>('cook-order-column-qty'),
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption11Strong(),
-              ),
-            ),
-            SizedBox(
-              width: priceWidth,
-              child: Text(
-                context.l10n.t('cookOrderColumnPrice'),
-                key: const ValueKey<String>('cook-order-column-price'),
-                textAlign: TextAlign.end,
-                style: AppTextStyles.caption11Strong(),
-              ),
-            ),
-            SizedBox(
-              width: totalWidth,
-              child: Text(
-                context.l10n.t('cookOrderColumnTotal'),
-                key: const ValueKey<String>('cook-order-column-total'),
-                textAlign: TextAlign.end,
-                style: AppTextStyles.caption11Strong(),
-              ),
-            ),
-          ],
-        ),
-        const Divider(height: AppSpacing.s16),
-        for (final KitchenOrderItem item in order.items) ...<Widget>[
-          Row(
-            key: ValueKey<String>('cook-order-line-${item.dishId}'),
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  item.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body13(),
-                ),
-              ),
-              SizedBox(
-                width: qtyWidth,
-                child: Text(
-                  '${item.qty}',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.body13(AppColors.textPrimary),
-                ),
-              ),
-              SizedBox(
-                width: priceWidth,
-                child: Text(
-                  // No forced LTR: the currency is Arabic and belongs on the
-                  // side the rest of the app puts it, or one column reads
-                  // backwards against every other number on the screen.
-                  kitchenMoney(item.unitPrice),
-                  key: ValueKey<String>('cook-order-line-price-${item.dishId}'),
-                  textAlign: TextAlign.end,
-                  style: AppTextStyles.body13(AppColors.textPrimary),
-                ),
-              ),
-              SizedBox(
-                width: totalWidth,
-                child: Text(
-                  kitchenMoney(item.total),
-                  key: ValueKey<String>('cook-order-line-total-${item.dishId}'),
-                  textAlign: TextAlign.end,
-                  style: AppTextStyles.body13Strong(AppColors.textPrimary),
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: AppSpacing.s12),
-        ],
+        KitchenOrderLines(items: order.items),
         // The one number she is entitled to: what the food is worth to her.
         // No delivery, no service fee, no order total — those are not hers.
         const Divider(height: AppSpacing.s16),

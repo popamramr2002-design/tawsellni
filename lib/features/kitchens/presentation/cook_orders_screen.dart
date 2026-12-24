@@ -18,6 +18,7 @@ import '../domain/entities/kitchen_models.dart';
 import '../providers/cook_orders_channel.dart';
 import '../providers/kitchen_providers.dart';
 import 'widgets/cook_order_detail.dart';
+import 'widgets/kitchen_order_lines.dart';
 import 'widgets/stable_order_list.dart';
 import 'widgets/kitchen_widgets.dart';
 import 'widgets/refresh_scope.dart';
@@ -428,28 +429,14 @@ class _CookOrderCard extends StatelessWidget {
             ),
           ],
           AppSpacing.h12,
-          for (final KitchenOrderItem item in order.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
-              child: Row(
-                children: <Widget>[
-                  Text(
-                    '${item.qty}×',
-                    style: AppTextStyles.body13(AppColors.textSecondary),
-                  ),
-                  AppSpacing.w8,
-                  Expanded(
-                    child: Text(
-                      item.name,
-                      style: AppTextStyles.body13(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Text(kitchenMoney(item.unitPrice * item.qty), style: AppTextStyles.body13()),
-                ],
-              ),
-            ),
+          // The same table the detail sheet draws, dense: three columns instead
+          // of four, because at 320 wide four columns leave fifty points for
+          // the dish name. The unit price is one tap away on the sheet.
+          KitchenOrderLines(
+            items: order.items,
+            dense: true,
+            prefix: 'cook-order-card',
+          ),
           if ((order.notes ?? '').trim().isNotEmpty) ...<Widget>[
             AppSpacing.h8,
             Container(
