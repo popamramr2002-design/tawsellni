@@ -242,3 +242,17 @@ policy | vehicle_types.vehicle types readable
 policy | vehicle_types.admin writes vehicle_types
 policy | service_vehicle_types.service vehicle types readable
 policy | service_vehicle_types.admin writes service_vehicle_types
+
+## 20270163 gives the replay the two catalogue tables production already has.
+## The snapshot in expected.txt predates them, so the replay's grants on them
+## read as new differences. Production really carries them: he created the
+## tables by hand and the platform's default privileges applied, and the replay
+## reproduces that faithfully.
+##
+## Removal list, all seven lines, when expected.txt is regenerated from
+## production: the four objects from 20270162 (my_delivery_agent_verified(),
+## my_delivery_service_on(), set_delivery_service(p_enabled boolean), policy
+## shipments.shipments captain read), the delivery_agent_profiles.active default,
+## and these two grants.
+grant | service_vehicle_types  ## stale snapshot side; production has the table and its grants
+grant | vehicle_types  ## stale snapshot side; production has the table and its grants
