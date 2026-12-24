@@ -232,4 +232,4 @@ skip 20270138_dish_sections_and_units.sql
 # column or function, and no personal data in it.
 20270170_captain_gender.sql
 20270170_client_errors.sql
-
+20270171_expire_stale_requests.sql
