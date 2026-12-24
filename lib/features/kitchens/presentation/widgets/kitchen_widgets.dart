@@ -274,6 +274,7 @@ class KitchenCard extends StatelessWidget {
     required this.kitchen,
     required this.onTap,
     this.dishes = const <KitchenDish>[],
+    this.menu = const <KitchenDish>[],
     this.dishQty,
     this.onDishOpen,
     this.onDishAdd,
@@ -286,6 +287,11 @@ class KitchenCard extends StatelessWidget {
   /// before tapping. Empty when the menu has not loaded yet, and the card draws
   /// exactly as it did before.
   final List<KitchenDish> dishes;
+
+  /// The kitchen's whole menu, units included, so the strip can tell a dish sold
+  /// three ways from a dish sold one way. Empty means every dish in [dishes]
+  /// stands alone, which is what a caller that has only previews can say.
+  final List<KitchenDish> menu;
 
   /// How many of one dish are already in the cart, so the strip's control can
   /// say so. Null draws every dish as if the cart were empty.
@@ -404,6 +410,9 @@ class KitchenCard extends StatelessWidget {
                       separatorBuilder: (BuildContext _, int __) => AppSpacing.w8,
                       itemBuilder: (BuildContext context, int index) {
                         final KitchenDish dish = dishes[index];
+                        final List<KitchenDish> units = menu.isEmpty
+                            ? <KitchenDish>[dish]
+                            : dishUnits(menu, dish);
                         // The same tile the kitchen page draws, in its strip
                         // shape: one widget owns the tap, the add, and the rule
                         // that a sold-out dish keeps its place and loses only
@@ -412,6 +421,8 @@ class KitchenCard extends StatelessWidget {
                           layout: DishTileLayout.strip,
                           dish: dish,
                           qty: dishQty?.call(dish.id) ?? 0,
+                          unitCount: units.length,
+                          fromPrice: units.length > 1 ? lowestPrice(units) : null,
                           onOpen: onDishOpen == null ? null : () => onDishOpen!(dish),
                           onAdd: onDishAdd == null ? null : () => onDishAdd!(dish),
                         );
@@ -473,6 +484,8 @@ class DishTile extends StatelessWidget {
     super.key,
     required this.dish,
     this.qty = 0,
+    this.unitCount = 1,
+    this.fromPrice,
     this.layout = DishTileLayout.row,
     this.onOpen,
     this.onAdd,
@@ -482,6 +495,15 @@ class DishTile extends StatelessWidget {
 
   final KitchenDish dish;
   final int qty;
+
+  /// How many units this dish is sold in, the head included. Above one the tile
+  /// says so and prints the lowest price, because a customer must know there is
+  /// a choice before she taps — and the number she sees has to be one she can
+  /// actually pay.
+  final int unitCount;
+
+  /// The cheapest of the units. Null when the dish has only its own price.
+  final double? fromPrice;
 
   /// Row by default: the list on the kitchen page. [DishTileLayout.strip] is the
   /// 104-wide tile inside a kitchen card.
@@ -544,10 +566,26 @@ class DishTile extends StatelessWidget {
                       ),
                     ],
                     AppSpacing.h4,
-                    Text(
-                      kitchenMoney(dish.price),
-                      key: ValueKey<String>('dish-price-${dish.id}'),
-                      style: AppTextStyles.h4(AppColors.primary),
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          unitCount > 1 && fromPrice != null
+                              ? context.l10n.t('kitchenFromPrice', <String, Object?>{
+                                  'price': kitchenMoney(fromPrice!),
+                                })
+                              : kitchenMoney(dish.price),
+                          key: ValueKey<String>('dish-price-${dish.id}'),
+                          style: AppTextStyles.h4(AppColors.primary),
+                        ),
+                        if (unitCount > 1 && dish.available) ...<Widget>[
+                          AppSpacing.w8,
+                          Text(
+                            context.l10n.plural('kitchenUnitCount', unitCount),
+                            key: ValueKey<String>('dish-units-${dish.id}'),
+                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -646,18 +684,39 @@ class DishTile extends StatelessWidget {
               style: AppTextStyles.body13(),
               key: ValueKey<String>('kitchen-dish-${dish.id}'),
             ),
+            // The price is the one thing the eye should land on, so it carries
+            // the brand colour and the label weight instead of the grey a
+            // caption gets. `primary` is measured at 4.5:1 or better on the
+            // card's surface in every theme and both brightnesses
+            // (`test/theme_registry_test.dart`), so it is a colour he ships and
+            // not one imported for this row. A dish sold in several units shows
+            // the lowest of them, prefixed so it is not read as the whole price.
             Text(
-              kitchenMoney(dish.price),
+              unitCount > 1 && fromPrice != null
+                  ? context.l10n.t('kitchenFromPrice', <String, Object?>{
+                      'price': kitchenMoney(fromPrice!),
+                    })
+                  : kitchenMoney(dish.price),
+              key: ValueKey<String>('dish-price-${dish.id}'),
               maxLines: 1,
-              style: AppTextStyles.caption11(AppColors.textSecondary),
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.body13Strong(AppColors.primary),
             ),
-            // Why the control is missing, in the text column and never on the
-            // photo. The name and the price above it keep their place, so a
-            // finished dish reads as a dish, not as a gap in the row.
+            // The third line is the state, never on the photo: a finished dish
+            // says why the control is missing, and a dish sold several ways says
+            // so before it is tapped.
             if (!dish.available)
               Text(
                 context.l10n.t('kitchenUnavailable'),
                 key: ValueKey<String>('dish-sold-out-${dish.id}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              )
+            else if (unitCount > 1)
+              Text(
+                context.l10n.plural('kitchenUnitCount', unitCount),
+                key: ValueKey<String>('dish-units-${dish.id}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.caption11(AppColors.textSecondary),

@@ -27,6 +27,8 @@ type Dish = {
   name: string;
   description: string | null;
   section: string;
+  unit: string;
+  parent_id: string | null;
   price: number;
   photo_url: string | null;
   available: boolean;
@@ -59,7 +61,9 @@ export default function KitchenMenuPage() {
     if (!kitchenId) return { kitchens: list, dishes: [] };
     const dishes = await sb
       .from('kitchen_dishes')
-      .select('id, kitchen_id, name, description, section, price, photo_url, available, sort_order')
+      .select(
+        'id, kitchen_id, name, description, section, unit, parent_id, price, photo_url, available, sort_order',
+      )
       .eq('kitchen_id', kitchenId)
       .order('sort_order')
       .order('name');
@@ -206,6 +210,8 @@ export default function KitchenMenuPage() {
                     <th>الصورة</th>
                     <th>الأكلة</th>
                     <th>القسم</th>
+                    <th>الوحدة</th>
+                    <th>نفس الصنف</th>
                     <th>الوصف</th>
                     <th>السعر</th>
                     <th>متاحة</th>
@@ -247,6 +253,42 @@ export default function KitchenMenuPage() {
                             if (section !== dish.section) void patch(dish, { section });
                           }}
                         />
+                      </td>
+                      <td>
+                        {/* The unit the price is for, from the admin's own
+                            dish_units list. A price without a unit is not a
+                            price. */}
+                        <input
+                          defaultValue={dish.unit}
+                          style={{ width: 90 }}
+                          onBlur={(e) => {
+                            const unit = e.target.value.trim();
+                            if (unit && unit !== dish.unit) void patch(dish, { unit });
+                          }}
+                        />
+                      </td>
+                      <td>
+                        {/* «نفس الصنف»: file this row under a head dish so the
+                            customer sees one dish with a choice of units
+                            instead of three dishes with the same name. Empty
+                            means it stands alone, exactly as before. */}
+                        <select
+                          defaultValue={dish.parent_id ?? ''}
+                          style={{ width: 150 }}
+                          onChange={(e) => {
+                            const parent_id = e.target.value || null;
+                            if (parent_id !== dish.parent_id) void patch(dish, { parent_id });
+                          }}
+                        >
+                          <option value="">صنف لوحده</option>
+                          {dishes
+                            .filter((head) => !head.parent_id && head.id !== dish.id)
+                            .map((head) => (
+                              <option key={head.id} value={head.id}>
+                                {head.name}
+                              </option>
+                            ))}
+                        </select>
                       </td>
                       <td>
                         <input

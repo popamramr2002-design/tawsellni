@@ -34,7 +34,14 @@ abstract class KitchenRepository {
   Future<Kitchen?> kitchenById(String id);
 
   /// The kitchen's menu, ordered by section then `sort_order`.
+  ///
+  /// Includes the unit rows: a dish sold in three units is three rows, and the
+  /// screen groups them under the head dish rather than listing them twice.
   Future<List<KitchenDish>> dishes(String kitchenId);
+
+  /// The units a dish may be sold by, from the admin's `dish_units` list. The
+  /// cook picks from it and cannot invent one.
+  Future<List<String>> dishUnits();
 
   /// The public rating: a count and an average, from `kitchen_rating(uuid)`.
   /// `KitchenRating.empty` is the honest answer for a kitchen nobody has rated.

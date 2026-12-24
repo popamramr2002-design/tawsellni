@@ -134,6 +134,8 @@ class KitchenDish {
     required this.price,
     this.description,
     this.section = '',
+    this.unit = '',
+    this.parentId,
     this.photoUrl,
     this.available = true,
     this.sortOrder = 0,
@@ -146,10 +148,28 @@ class KitchenDish {
 
   /// The grouping on the kitchen page. Empty means the default section.
   final String section;
+
+  /// How this price is sold: «كيلو», «نص كيلو». From the admin's `dish_units`
+  /// list, never free text. Empty when the row predates the unit column.
+  final String unit;
+
+  /// The head dish this row is one unit of, or null when it stands alone.
+  ///
+  /// A dish sold in three units is three rows — each with its own unit and its
+  /// own price — and every one of them is a real dish, so the order function
+  /// keeps re-pricing from `kitchen_dishes` exactly as it does today.
+  final String? parentId;
+
   final double price;
   final String? photoUrl;
   final bool available;
   final int sortOrder;
+
+  /// The name with its unit, for the cart, the order and the captain's card: a
+  /// cook must never be handed «ملوخية» and have to guess which weight it is.
+  String get displayName => unit.trim().isEmpty ? name : '$name — ${unit.trim()}';
+
+  bool get isUnit => parentId != null;
 
   factory KitchenDish.fromMap(Map<String, dynamic> map) => KitchenDish(
         id: Json.str(map['id']),
@@ -157,6 +177,8 @@ class KitchenDish {
         name: Json.str(map['name']),
         description: Json.strOrNull(map['description']),
         section: Json.str(map['section']),
+        unit: Json.str(map['unit']),
+        parentId: Json.strOrNull(map['parent_id']),
         price: Json.dbl(map['price']),
         photoUrl: Json.strOrNull(map['photo_url']),
         available: Json.boolean(map['available'], true),
@@ -168,10 +190,35 @@ class KitchenDish {
         'dish_id': id,
         'kitchen_id': kitchenId,
         'name': name,
+        'unit': unit,
         'price': price,
         'photo_url': photoUrl,
       };
 }
+
+/// The rows a customer sees as dishes.
+///
+/// A unit row belongs to its head dish and is never listed beside it: two tiles
+/// called «ملوخية» with different weights is the same dish twice, not a choice.
+List<KitchenDish> headDishes(List<KitchenDish> all) => all
+    .where((KitchenDish dish) => dish.parentId == null)
+    .toList(growable: false);
+
+/// The units of one dish, the head first and then the rest in menu order.
+///
+/// The head is always in the list because it is the default unit — the one the
+/// control outside the dish page adds — so a dish with no children answers with
+/// itself and the dish page draws exactly as it did before.
+List<KitchenDish> dishUnits(List<KitchenDish> all, KitchenDish head) => <KitchenDish>[
+      head,
+      ...all.where((KitchenDish dish) => dish.parentId == head.id),
+    ];
+
+/// The cheapest price a dish can be bought at, which is what the card shows when
+/// a dish has units: «من ٣٥» is honest, the head's price would hide the choice.
+double lowestPrice(List<KitchenDish> units) => units
+    .where((KitchenDish unit) => unit.available)
+    .fold<double>(double.infinity, (double low, KitchenDish unit) => unit.price < low ? unit.price : low);
 
 enum KitchenOrderStatus {
   pending,
@@ -262,6 +309,7 @@ class KitchenOrderItem {
     required this.name,
     required this.qty,
     required this.unitPrice,
+    this.unit = '',
   });
 
   final String dishId;
@@ -269,12 +317,22 @@ class KitchenOrderItem {
   final int qty;
   final double unitPrice;
 
+  /// The unit this line was sold by — «نص كيلو». Snapshotted with the name, so
+  /// a cook reading an old order sees what was bought even after the dish is
+  /// renamed or the unit retired.
+  final String unit;
+
   double get total => unitPrice * qty;
+
+  /// What every screen prints: the dish and the unit it was bought in. A cook
+  /// must never be handed «ملوخية» and have to guess the weight.
+  String get displayName => unit.trim().isEmpty ? name : '$name — ${unit.trim()}';
 
   factory KitchenOrderItem.fromMap(Map<String, dynamic> map) =>
       KitchenOrderItem(
         dishId: Json.str(map['dish_id']),
         name: Json.str(map['name']),
+        unit: Json.str(map['unit']),
         qty: Json.integer(map['qty'], 1),
         unitPrice: Json.dbl(map['price'], Json.dbl(map['unit_price'])),
       );
@@ -282,6 +340,7 @@ class KitchenOrderItem {
   Map<String, dynamic> toMap() => <String, dynamic>{
         'dish_id': dishId,
         'name': name,
+        'unit': unit,
         'qty': qty,
         'price': unitPrice,
       };
@@ -604,6 +663,8 @@ class KitchenDishDraft {
     required this.name,
     this.description = '',
     this.section = '',
+    this.unit = '',
+    this.parentId,
     required this.price,
     this.photoUrl,
     this.available = true,
@@ -615,6 +676,14 @@ class KitchenDishDraft {
   final String name;
   final String description;
   final String section;
+
+  /// The unit picked from the admin's list. Empty leaves the column alone and
+  /// the database default («كيلو») applies.
+  final String unit;
+
+  /// The head dish this one is a unit of, or null for a dish that stands alone.
+  final String? parentId;
+
   final double price;
   final String? photoUrl;
   final bool available;
@@ -636,6 +705,10 @@ class KitchenDishDraft {
         'description': description.trim().isEmpty ? null : description.trim(),
         'section': section.trim(),
         'price': price,
+        // Omitted rather than blank: `unit` is a foreign key to the admin's
+        // list, and an empty string is not a unit.
+        if (unit.trim().isNotEmpty) 'unit': unit.trim(),
+        'parent_id': parentId,
         'photo_url': photoUrl,
         'available': available,
         'sort_order': sortOrder,
@@ -645,6 +718,8 @@ class KitchenDishDraft {
     String? name,
     String? description,
     String? section,
+    String? unit,
+    String? parentId,
     double? price,
     String? photoUrl,
     bool? available,
@@ -655,6 +730,8 @@ class KitchenDishDraft {
         name: name ?? this.name,
         description: description ?? this.description,
         section: section ?? this.section,
+        unit: unit ?? this.unit,
+        parentId: parentId ?? this.parentId,
         price: price ?? this.price,
         photoUrl: photoUrl ?? this.photoUrl,
         available: available ?? this.available,
@@ -667,6 +744,8 @@ class KitchenDishDraft {
         name: dish.name,
         description: dish.description ?? '',
         section: dish.section,
+        unit: dish.unit,
+        parentId: dish.parentId,
         price: dish.price,
         photoUrl: dish.photoUrl,
         available: dish.available,

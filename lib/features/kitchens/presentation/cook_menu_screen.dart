@@ -11,6 +11,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/kitchen_repository.dart';
@@ -222,7 +223,15 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
       backgroundColor: AppColors.surface,
       builder: (BuildContext context) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: _DishEditor(kitchenId: kitchen.id, dish: dish),
+        child: _DishEditor(
+          kitchenId: kitchen.id,
+          dish: dish,
+          // The heads of her own menu, minus the dish being edited: a unit is
+          // filed under a dish she already has, never under itself.
+          heads: headDishes(
+            ref.read(cookMenuProvider(kitchen.id)).valueOrNull ?? const <KitchenDish>[],
+          ).where((KitchenDish head) => head.id != dish?.id).toList(growable: false),
+        ),
       ),
     );
     if (draft == null) return;
@@ -424,9 +433,17 @@ class _DishRow extends StatelessWidget {
 /// The add/edit sheet. It returns a [KitchenDishDraft] and nothing else; the
 /// screen saves it, so the same code path runs for a new dish and an edited one.
 class _DishEditor extends ConsumerStatefulWidget {
-  const _DishEditor({required this.kitchenId, this.dish});
+  const _DishEditor({
+    required this.kitchenId,
+    required this.heads,
+    this.dish,
+  });
 
   final String kitchenId;
+
+  /// The dishes this one can be a unit of: the heads of her menu, minus herself.
+  final List<KitchenDish> heads;
+
   final KitchenDish? dish;
 
   @override
@@ -442,6 +459,16 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   bool _uploading = false;
   String? _error;
 
+  /// The unit this dish is sold by, from the admin's list. Empty until the list
+  /// arrives, which leaves the database default in place.
+  String _unit = '';
+
+  /// The head dish this one is a unit of. Null means it stands alone.
+  String? _parentId;
+
+  /// The admin's `dish_units` list, as it arrives.
+  List<String> _units = const <String>[];
+
   @override
   void initState() {
     super.initState();
@@ -454,6 +481,20 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _section = TextEditingController(text: draft?.section ?? '');
     _description = TextEditingController(text: draft?.description ?? '');
     _photoUrl = draft?.photoUrl;
+    _unit = draft?.unit ?? '';
+    _parentId = draft?.parentId;
+    _loadUnits();
+  }
+
+  /// The unit list is the admin's, so it is read rather than typed. A failure
+  /// leaves the dish's own unit in place instead of blocking the save.
+  Future<void> _loadUnits() async {
+    try {
+      final List<String> units = await ref.read(kitchenRepositoryProvider).dishUnits();
+      if (mounted) setState(() => _units = units);
+    } catch (_) {
+      // Nothing to say: the editor still saves with the unit it already has.
+    }
   }
 
   @override
@@ -519,6 +560,49 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               fieldKey: const ValueKey<String>('cook-dish-section'),
               controller: _section,
               label: context.l10n.t('cookDishSection'),
+            ),
+            AppSpacing.h12,
+            // The unit and the head dish, side by side: together they decide what
+            // this row is. «نفس الصنف» is what makes three rows one dish with a
+            // choice instead of three dishes with the same name.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: AppDropdown<String>(
+                    fieldKey: const ValueKey<String>('cook-dish-unit'),
+                    label: context.l10n.t('cookDishUnit'),
+                    value: _unit.isEmpty ? null : _unit,
+                    items: <String>[
+                      if (_unit.isNotEmpty && !_units.contains(_unit)) _unit,
+                      ..._units,
+                    ],
+                    labelOf: (String unit) => unit,
+                    onChanged: (String? unit) => setState(() => _unit = unit ?? ''),
+                  ),
+                ),
+                AppSpacing.w12,
+                Expanded(
+                  child: AppDropdown<String>(
+                    fieldKey: const ValueKey<String>('cook-dish-parent'),
+                    label: context.l10n.t('cookDishParent'),
+                    value: _parentId ?? '',
+                    items: <String>[
+                      '',
+                      for (final KitchenDish head in widget.heads) head.id,
+                    ],
+                    labelOf: (String id) => id.isEmpty
+                        ? context.l10n.t('cookDishParentNone')
+                        : widget.heads
+                            .firstWhere((KitchenDish head) => head.id == id,
+                                orElse: () => widget.heads.first)
+                            .name,
+                    onChanged: (String? id) => setState(
+                      () => _parentId = (id == null || id.isEmpty) ? null : id,
+                    ),
+                  ),
+                ),
+              ],
             ),
             AppSpacing.h12,
             AppTextField(
@@ -622,6 +706,8 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       name: _name.text,
       description: _description.text,
       section: _section.text,
+      unit: _unit,
+      parentId: _parentId,
       price: price,
       photoUrl: _photoUrl,
       available: widget.dish?.available ?? true,

@@ -90,7 +90,12 @@ class KitchensHomeScreen extends ConsumerWidget {
                     for (final Kitchen kitchen in kitchens) ...<Widget>[
                       KitchenCard(
                         kitchen: kitchen,
-                        dishes: previews[kitchen.id] ?? const <KitchenDish>[],
+                        // A unit row is never a dish of its own: the head is the
+                        // tile, and its units are the choice behind it.
+                        dishes: headDishes(previews[kitchen.id] ?? const <KitchenDish>[])
+                            .take(8)
+                            .toList(growable: false),
+                        menu: previews[kitchen.id] ?? const <KitchenDish>[],
                         onTap: () => context.pushKitchen(kitchen.id),
                         // The strip is where a customer decides, so the control
                         // and the dish page are here and not one tap deeper. The
@@ -101,7 +106,8 @@ class KitchensHomeScreen extends ConsumerWidget {
                         onDishOpen: (KitchenDish dish) =>
                             openKitchenDish(context, ref, kitchen, dish),
                         onDishAdd: kitchen.orderable
-                            ? (KitchenDish dish) => addKitchenDish(context, ref, kitchen, dish)
+                            ? (KitchenDish dish) =>
+                                addKitchenDishFromCard(context, ref, kitchen, dish)
                             : null,
                       ),
                       AppSpacing.h12,

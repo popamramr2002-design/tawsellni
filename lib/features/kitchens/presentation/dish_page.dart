@@ -17,11 +17,16 @@ import 'widgets/kitchen_widgets.dart';
 /// makes a single dish something the cook can send on WhatsApp — the sheet is
 /// how it feels, the URL is how it travels.
 ///
+/// **Units.** A dish can be sold by the kilo, the half and the quarter, each at
+/// its own price. Those are dish rows of their own (see `parent_id`), so this
+/// sheet lists them and gives each one its own «أضف للسلة» — the unit changes
+/// the price, the quantity changes the count, and the two never get confused. A
+/// dish with no units draws exactly as it did before.
+///
 /// Two things it deliberately does not have, because the app cannot carry them
 /// yet rather than because they were forgotten:
-///   * **options and sizes.** `kitchen_dishes` has no options table, so a dish
-///     is one dish at one price. Inventing radio rows over a price would be a
-///     screen that lies about what gets ordered.
+///   * **options and add-ons.** `kitchen_dishes` has no options table, so the
+///     only choice a dish has is its unit.
 ///   * **a special-instructions box.** The kitchen cart has no per-line note and
 ///     the order payload has no field for one, so a box here would collect a
 ///     sentence and drop it. It goes in when the note has somewhere to live.
@@ -31,27 +36,45 @@ class DishPage extends ConsumerStatefulWidget {
     required this.kitchen,
     required this.dish,
     required this.onAdd,
+    this.units = const <KitchenDish>[],
   });
 
   final Kitchen kitchen;
+
+  /// The dish that was tapped. It is also the default unit — the one the control
+  /// outside this sheet adds — so it always has a price of its own.
   final KitchenDish dish;
 
-  /// Called with the quantity she chose. The caller owns the cart.
-  final void Function(int qty) onAdd;
+  /// Every unit of this dish, the head first. Empty or a single entry means the
+  /// dish is sold one way only.
+  final List<KitchenDish> units;
+
+  /// Called with the unit chosen and the quantity. The caller owns the cart.
+  final void Function(KitchenDish unit, int qty) onAdd;
 
   @override
   ConsumerState<DishPage> createState() => _DishPageState();
 }
 
 class _DishPageState extends ConsumerState<DishPage> {
-  int _qty = 1;
+  /// One quantity per unit, so choosing three kilos does not set the half-kilo
+  /// row to three as well.
+  final Map<String, int> _qty = <String, int>{};
 
-  bool get _buyable => widget.dish.available;
+  /// A cap that keeps a fat-fingered hold from ordering a tray. The cart itself
+  /// has no limit; this only bounds one press of one control.
+  static const int _maxPerAdd = 20;
+
+  List<KitchenDish> get _units =>
+      widget.units.isEmpty ? <KitchenDish>[widget.dish] : widget.units;
+
+  int _qtyOf(String dishId) => _qty[dishId] ?? 1;
 
   @override
   Widget build(BuildContext context) {
     final KitchenDish dish = widget.dish;
-    final double total = dish.price * _qty;
+    final bool many = _units.length > 1;
+    final double total = dish.price * _qtyOf(dish.id);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -64,11 +87,7 @@ class _DishPageState extends ConsumerState<DishPage> {
               children: <Widget>[
                 // The photo takes the top of the sheet and runs edge to edge: it
                 // is the one thing a customer decides on before reading a word.
-                // With no photo there is no band at all — a full-width empty
-                // block with a cutlery mark in the middle is a fifth of the
-                // sheet showing nothing, and the name should start higher
-                // instead. (The same complaint took the placeholder off the
-                // kitchen card.)
+                // With no photo there is no band at all.
                 if ((dish.photoUrl ?? '').trim().isNotEmpty)
                   KitchenImage(
                     url: dish.photoUrl,
@@ -77,11 +96,11 @@ class _DishPageState extends ConsumerState<DishPage> {
                     icon: Icons.rice_bowl_rounded,
                   ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     AppSpacing.s16,
                     AppSpacing.s16,
                     AppSpacing.s16,
-                    AppSpacing.s8,
+                    many ? AppSpacing.s4 : AppSpacing.s8,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,8 +117,15 @@ class _DishPageState extends ConsumerState<DishPage> {
                             ),
                           ),
                           AppSpacing.w12,
+                          // One price, or the lowest of several: a single number
+                          // on a dish sold three ways would be a price the
+                          // customer cannot actually pay for the whole dish.
                           Text(
-                            kitchenMoney(dish.price),
+                            many
+                                ? context.l10n.t('kitchenFromPrice', <String, Object?>{
+                                    'price': kitchenMoney(lowestPrice(_units)),
+                                  })
+                                : kitchenMoney(dish.price),
                             key: const ValueKey<String>('dish-page-price'),
                             style: AppTextStyles.h3(AppColors.primary),
                           ),
@@ -129,7 +155,7 @@ class _DishPageState extends ConsumerState<DishPage> {
                           ),
                         ],
                       ),
-                      if (!_buyable) ...<Widget>[
+                      if (!many && !dish.available) ...<Widget>[
                         AppSpacing.h12,
                         // A different sentence from «مش بنوصل لمنطقتك» on
                         // purpose: this one is temporary and hers.
@@ -142,11 +168,41 @@ class _DishPageState extends ConsumerState<DishPage> {
                     ],
                   ),
                 ),
+                if (many)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      0,
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          context.l10n.t('kitchenUnitsTitle'),
+                          style: AppTextStyles.h4(AppColors.textPrimary),
+                        ),
+                        AppSpacing.h8,
+                        for (final KitchenDish unit in _units) ...<Widget>[
+                          _UnitRow(
+                            unit: unit,
+                            qty: _qtyOf(unit.id),
+                            onQty: (int next) => setState(() => _qty[unit.id] = next),
+                            onAdd: () => widget.onAdd(unit, _qtyOf(unit.id)),
+                          ),
+                          AppSpacing.h8,
+                        ],
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
         ),
-        _bar(context, total),
+        // The single-unit bar. With several units the add button lives on each
+        // unit, because «أضف» has to say which one it is adding.
+        if (!many) _bar(context, total),
       ],
     );
   }
@@ -155,6 +211,8 @@ class _DishPageState extends ConsumerState<DishPage> {
   /// total on the other, so the price of what she is about to add is inside the
   /// thing she presses.
   Widget _bar(BuildContext context, double total) {
+    final KitchenDish dish = widget.dish;
+    final bool buyable = dish.available;
     return SafeArea(
       top: false,
       child: Container(
@@ -168,12 +226,13 @@ class _DishPageState extends ConsumerState<DishPage> {
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: _buyable
+        child: buyable
             ? Row(
                 children: <Widget>[
                   QuantityStepper(
-                    value: _qty,
-                    onChanged: (int next) => setState(() => _qty = next),
+                    value: _qtyOf(dish.id),
+                    max: _maxPerAdd,
+                    onChanged: (int next) => setState(() => _qty[dish.id] = next),
                   ),
                   AppSpacing.w12,
                   Expanded(
@@ -181,7 +240,7 @@ class _DishPageState extends ConsumerState<DishPage> {
                       height: 52,
                       child: FilledButton(
                         key: const ValueKey<String>('dish-page-add'),
-                        onPressed: () => widget.onAdd(_qty),
+                        onPressed: () => widget.onAdd(dish, _qtyOf(dish.id)),
                         child: Text(
                           '${context.l10n.t('kitchenAddToCart')} ${kitchenMoney(total)}',
                           key: const ValueKey<String>('dish-page-add-label'),
@@ -209,12 +268,95 @@ class _DishPageState extends ConsumerState<DishPage> {
   }
 }
 
+/// One unit of a dish: what it is, what it costs, how many, and the button that
+/// puts it in the cart. Its own button, because each unit is its own price.
+class _UnitRow extends StatelessWidget {
+  const _UnitRow({
+    required this.unit,
+    required this.qty,
+    required this.onQty,
+    required this.onAdd,
+  });
+
+  final KitchenDish unit;
+  final int qty;
+  final ValueChanged<int> onQty;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: ValueKey<String>('dish-unit-${unit.id}'),
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  unit.unit.trim().isEmpty ? unit.name : unit.unit,
+                  key: ValueKey<String>('dish-unit-name-${unit.id}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body13Strong(AppColors.textPrimary),
+                ),
+                AppSpacing.h2,
+                Text(
+                  unit.available
+                      ? kitchenMoney(unit.price)
+                      : context.l10n.t('kitchenUnavailable'),
+                  key: ValueKey<String>('dish-unit-price-${unit.id}'),
+                  style: AppTextStyles.body13Strong(
+                    unit.available ? AppColors.primary : AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (unit.available) ...<Widget>[
+            QuantityStepper(
+              value: qty,
+              compact: true,
+              onChanged: onQty,
+            ),
+            AppSpacing.w8,
+            // Bounded on purpose: a Row lays a non-flexible child out with an
+            // unbounded width, and a Material button asked for infinite width
+            // throws instead of shrinking to its label.
+            SizedBox(
+              height: 40,
+              child: FilledButton(
+                key: ValueKey<String>('dish-unit-add-${unit.id}'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(64, 40),
+                  maximumSize: const Size(112, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                onPressed: onAdd,
+                child: Text(context.l10n.t('kitchenAddToCart')),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Opens the dish page as a sheet over the kitchen that is already on screen.
 Future<void> showDishPage(
   BuildContext context, {
   required Kitchen kitchen,
   required KitchenDish dish,
-  required void Function(int qty) onAdd,
+  required void Function(KitchenDish unit, int qty) onAdd,
+  List<KitchenDish> units = const <KitchenDish>[],
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -227,7 +369,7 @@ Future<void> showDishPage(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(inner).height * 0.9,
       ),
-      child: DishPage(kitchen: kitchen, dish: dish, onAdd: onAdd),
+      child: DishPage(kitchen: kitchen, dish: dish, onAdd: onAdd, units: units),
     ),
   );
 }

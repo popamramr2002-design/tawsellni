@@ -74,8 +74,10 @@ final FutureProvider<Map<String, List<KitchenDish>>> kitchenPreviewsProvider =
   for (final Kitchen kitchen in kitchens.take(10)) {
     try {
       final List<KitchenDish> dishes = await repo.dishes(kitchen.id);
-      if (dishes.isNotEmpty)
-        previews[kitchen.id] = dishes.take(8).toList(growable: false);
+      // The whole menu, units included: the card shows a few dishes but has to
+      // know how many units each of them is sold in, and a truncated list would
+      // hide a unit and make a choice look like a single price.
+      if (dishes.isNotEmpty) previews[kitchen.id] = dishes;
     } catch (_) {
       // A menu that will not load must not take the kitchen off the list.
     }
@@ -483,6 +485,7 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
           KitchenOrderItem(
             dishId: line.dish.id,
             name: line.dish.name,
+            unit: line.dish.unit,
             qty: line.qty,
             unitPrice: line.dish.price,
           ),

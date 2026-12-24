@@ -194,7 +194,7 @@ class CookOrderDetailSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        item.name,
+                        item.displayName,
                         style: AppTextStyles.body13(),
                       ),
                       AppSpacing.h2,

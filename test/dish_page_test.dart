@@ -56,7 +56,7 @@ void main() {
     int added = 0;
     await pump(
       tester,
-      DishPage(kitchen: kitchen, dish: dish, onAdd: (int qty) => added += qty),
+      DishPage(kitchen: kitchen, dish: dish, onAdd: (KitchenDish _, int qty) => added += qty),
     );
 
     expect(find.text('محشي ورق عنب'), findsOneWidget);
@@ -110,4 +110,4 @@ void main() {
   });
 }
 
-void _noop(int _) {}
+void _noop(KitchenDish _, int __) {}

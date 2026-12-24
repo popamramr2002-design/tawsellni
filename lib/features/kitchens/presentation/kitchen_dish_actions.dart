@@ -7,8 +7,9 @@ import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
 import 'dish_page.dart';
+import 'dish_unit_sheet.dart';
 
-/// The two things a customer can do with a dish, in one place.
+/// The things a customer can do with a dish, in one place.
 ///
 /// A dish is offered in three places now — the kitchen page's list, the strip
 /// inside a kitchen card on `/kitchens`, and the dish sheet itself — and the
@@ -17,11 +18,27 @@ import 'dish_page.dart';
 /// to close before that question is put, and the confirmation has to be the same
 /// sentence everywhere. Two copies of that would drift; this is the one.
 
+/// The units [dish] is sold in, the head first, from the kitchen's own menu.
+///
+/// Falls back to the dish alone when the menu cannot be read: a control that
+/// opens nothing is worse than a dish that asks nothing.
+Future<List<KitchenDish>> kitchenDishUnits(
+  WidgetRef ref,
+  Kitchen kitchen,
+  KitchenDish dish,
+) async {
+  try {
+    final List<KitchenDish> menu = await ref.read(kitchenDishesProvider(kitchen.id).future);
+    return dishUnits(menu, dish);
+  } catch (_) {
+    return <KitchenDish>[dish];
+  }
+}
+
 /// Puts [dish] in the cart, asking first when the cart holds another kitchen's
 /// food.
 ///
-/// [qty] is the quantity the dish sheet collected; a tap on a card's control
-/// adds one.
+/// [qty] is the quantity the dish page collected; a tap on a control adds one.
 Future<void> addKitchenDish(
   BuildContext context,
   WidgetRef ref,
@@ -59,8 +76,36 @@ Future<void> addKitchenDish(
   }
 }
 
-/// Opens [dish]'s page over whatever is on screen, and puts what the customer
-/// chose from it in the cart.
+/// The control that sits on a dish in a list.
+///
+/// One unit: it goes straight in, one tap, no sheet. More than one: the sheet
+/// lists them with their prices and the customer picks, so the app never puts a
+/// unit in the cart that nobody chose. Tapping the dish itself is a different
+/// job — that opens the dish page.
+Future<void> addKitchenDishFromCard(
+  BuildContext context,
+  WidgetRef ref,
+  Kitchen kitchen,
+  KitchenDish dish,
+) async {
+  final List<KitchenDish> units = await kitchenDishUnits(ref, kitchen, dish);
+  if (!context.mounted) return;
+  if (units.length <= 1) {
+    await addKitchenDish(context, ref, kitchen, dish);
+    return;
+  }
+  final KitchenDish? chosen = await showDishUnitSheet(
+    context,
+    kitchen: kitchen,
+    dish: dish,
+    units: units,
+  );
+  if (chosen == null || !context.mounted) return;
+  await addKitchenDish(context, ref, kitchen, chosen);
+}
+
+/// Opens [dish]'s page over whatever is on screen, with its units, and puts what
+/// the customer chose from it in the cart.
 ///
 /// The sheet closes first, before any question about another kitchen's food, so
 /// the dialog is never stacked on a sheet that is about to go.
@@ -69,14 +114,17 @@ Future<void> openKitchenDish(
   WidgetRef ref,
   Kitchen kitchen,
   KitchenDish dish,
-) {
-  return showDishPage(
+) async {
+  final List<KitchenDish> units = await kitchenDishUnits(ref, kitchen, dish);
+  if (!context.mounted) return;
+  await showDishPage(
     context,
     kitchen: kitchen,
     dish: dish,
-    onAdd: (int qty) {
+    units: units,
+    onAdd: (KitchenDish unit, int qty) {
       Navigator.of(context).pop();
-      addKitchenDish(context, ref, kitchen, dish, qty: qty);
+      addKitchenDish(context, ref, kitchen, unit, qty: qty);
     },
   );
 }

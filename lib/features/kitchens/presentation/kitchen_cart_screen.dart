@@ -164,7 +164,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(
-                                        line.dish.name,
+                                        line.dish.displayName,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: AppTextStyles.body13(),
@@ -211,7 +211,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                 ),
                                 IconButton(
                                   key: ValueKey<String>('kitchen-cart-remove-${line.dish.id}'),
-                                  tooltip: line.dish.name,
+                                  tooltip: line.dish.displayName,
                                   onPressed: () =>
                                       ref.read(kitchenCartProvider.notifier).remove(line.dish.id),
                                   icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),

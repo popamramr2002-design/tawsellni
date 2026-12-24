@@ -71,6 +71,8 @@ class DemoKitchenRepository implements KitchenRepository {
     bool available = true,
     int sortOrder = 0,
     String? descriptionKey,
+    String unit = 'كيلو',
+    String? parentId,
   }) =>
       KitchenDish(
         id: id,
@@ -78,6 +80,8 @@ class DemoKitchenRepository implements KitchenRepository {
         name: _s(nameKey, nameKey),
         description: descriptionKey == null ? null : _s(descriptionKey, descriptionKey),
         section: sectionKey.isEmpty ? '' : _s(sectionKey, sectionKey),
+        unit: unit,
+        parentId: parentId,
         price: price,
         available: available,
         sortOrder: sortOrder,
@@ -90,6 +94,19 @@ class DemoKitchenRepository implements KitchenRepository {
         sectionKey: 'kitchenDemoSectionMain', sortOrder: 2),
     _dish('kitchen-umm-salma', 'dish-molokhia', 'kitchenDemoDish3', 70,
         sectionKey: 'kitchenDemoSectionMain', sortOrder: 3),
+    // The same dish sold by the half and the quarter: two more rows, each with
+    // its own unit and its own price, filed under the head dish. The customer
+    // sees one dish with three units, not three dishes.
+    _dish('kitchen-umm-salma', 'dish-molokhia-half', 'kitchenDemoDish3', 45,
+        sectionKey: 'kitchenDemoSectionMain',
+        unit: 'نص كيلو',
+        parentId: 'dish-molokhia',
+        sortOrder: 4),
+    _dish('kitchen-umm-salma', 'dish-molokhia-quarter', 'kitchenDemoDish3', 25,
+        sectionKey: 'kitchenDemoSectionMain',
+        unit: 'ربع',
+        parentId: 'dish-molokhia',
+        sortOrder: 5),
     _dish('kitchen-umm-salma', 'dish-rice-pudding', 'kitchenDemoDish4', 35,
         sectionKey: 'kitchenDemoSectionSweet', sortOrder: 4),
     _dish('kitchen-umm-salma', 'dish-fattah', 'kitchenDemoDish5', 120,
@@ -120,6 +137,18 @@ class DemoKitchenRepository implements KitchenRepository {
     }
     return null;
   }
+
+  /// The admin's unit list, seeded with the five the migration seeds.
+  static const List<String> demoUnits = <String>[
+    'كيلو',
+    'نص كيلو',
+    'طبق',
+    'قطعة',
+    'صينية',
+  ];
+
+  @override
+  Future<List<String>> dishUnits() async => demoUnits;
 
   @override
   Future<List<KitchenDish>> dishes(String kitchenId) async => _dishes

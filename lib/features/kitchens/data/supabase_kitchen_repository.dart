@@ -63,7 +63,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
       'id, name, area, city, description, cover_url, cook_portrait_url, photo_urls, is_open, '
       'min_order, delivery_fee, service_fee, prep_minutes, sort_order, created_at';
   static const String _dishColumns =
-      'id, kitchen_id, name, description, section, price, photo_url, available, sort_order';
+      'id, kitchen_id, name, description, section, unit, parent_id, price, '
+      'photo_url, available, sort_order';
   static const String _orderColumns =
       'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee, '
       'discount, total, items, address, payment_method, created_at, slot_label, notes, '
@@ -520,6 +521,27 @@ class SupabaseKitchenRepository implements KitchenRepository {
       // Includes the function not existing yet: that is a failure to read her
       // state, never a reason to show her the start button.
       throw const KitchenException('offline');
+    }
+  }
+
+  @override
+  Future<List<String>> dishUnits() async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('dish_units')
+          .select('name')
+          .eq('active', true)
+          .order('sort_order')
+          .order('name');
+      return rows
+          .map((Map<String, dynamic> row) => Json.str(row['name']))
+          .where((String name) => name.isNotEmpty)
+          .toList(growable: false);
+    } catch (error, stack) {
+      // A list that will not load must not stop a cook saving a dish: the editor
+      // falls back to the unit already on the row.
+      developer.log('dish units failed', name: 'kitchens', error: error, stackTrace: stack);
+      return const <String>[];
     }
   }
 

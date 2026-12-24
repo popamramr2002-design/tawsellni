@@ -196,7 +196,10 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
             ),
           ];
         }
-        final Map<String, List<KitchenDish>> all = groupDishes(list);
+        // Units are rows, not dishes: the menu lists the head of each dish and
+        // keeps the rest for the choice behind it.
+        final List<KitchenDish> heads = headDishes(list);
+        final Map<String, List<KitchenDish>> all = groupDishes(heads);
         final List<String> sections =
             all.keys.where((String key) => key.isNotEmpty).toList(growable: false);
         // A section that is no longer on the menu cannot stay selected.
@@ -226,21 +229,29 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
               AppSpacing.h8,
             ],
             for (final KitchenDish dish in section.value) ...<Widget>[
-              DishTile(
-                dish: dish,
-                qty: cart.kitchenId == kitchen.id ? cart.qtyOf(dish.id) : 0,
-                // The body of the tile opens the dish page; the plus still adds
-                // straight away, because a dish with no options needs no
-                // decision. A dish that is sold out keeps both: she can still
-                // show what it is, only ordering is gone.
-                onOpen: () => _openDish(kitchen, dish),
-                onAdd: kitchen.orderable
-                    ? () => addKitchenDish(context, ref, kitchen, dish)
-                    : null,
-                onIncrement: () =>
-                    ref.read(kitchenCartProvider.notifier).increment(dish.id),
-                onDecrement: () =>
-                    ref.read(kitchenCartProvider.notifier).decrement(dish.id),
+              Builder(
+                builder: (BuildContext _) {
+                  final List<KitchenDish> units = dishUnits(list, dish);
+                  return DishTile(
+                    dish: dish,
+                    unitCount: units.length,
+                    fromPrice: units.length > 1 ? lowestPrice(units) : null,
+                    qty: cart.kitchenId == kitchen.id ? cart.qtyOf(dish.id) : 0,
+                    // The body of the tile opens the dish page; the control
+                    // still adds without it — one tap for a dish sold one way,
+                    // the unit sheet when there is a real choice. A dish that is
+                    // sold out keeps both: she can still show what it is, only
+                    // ordering is gone.
+                    onOpen: () => _openDish(kitchen, dish),
+                    onAdd: kitchen.orderable
+                        ? () => addKitchenDishFromCard(context, ref, kitchen, dish)
+                        : null,
+                    onIncrement: () =>
+                        ref.read(kitchenCartProvider.notifier).increment(dish.id),
+                    onDecrement: () =>
+                        ref.read(kitchenCartProvider.notifier).decrement(dish.id),
+                  );
+                },
               ),
               AppSpacing.h8,
             ],
