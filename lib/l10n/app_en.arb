@@ -141,6 +141,7 @@
   "rideBaseFare": "Base fare ({km} km)",
   "ridePeak": "Peak hours",
   "rideTierMultiplier": "Trip range multiplier ×{multiplier}",
+  "etaRangeMinutes": "{low}–{high} min",
   "rideRounding": "Rounding difference",
   "rideServiceFee": "Service fee",
   "rideTotal": "Total",
