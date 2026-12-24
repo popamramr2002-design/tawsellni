@@ -19,6 +19,7 @@ export const TABLE_GLOSSARY: Record<string, string> = {
   audit_logs: 'سجل التعديلات على البيانات',
   captain_profiles: 'ملفات الكباتن والمناديب: المركبة والتقييم',
   cities: 'المدن',
+  client_errors: 'فشل الطلبات اللي العميل شافها: الشاشة والكود والعمود',
   complaints: 'شكاوى المستخدمين والردود عليها',
   delivery_agent_profiles: 'ملفات مناديب التوصيل',
   delivery_codes: 'أكواد تأكيد التسليم للعميل',

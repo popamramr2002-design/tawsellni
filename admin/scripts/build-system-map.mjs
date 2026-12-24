@@ -89,7 +89,10 @@ for (const full of dartFiles) {
   for (const m of text.matchAll(RPC_RE)) entry.rpcs.add(m[1]);
   for (const m of text.matchAll(SELECT_RE)) {
     const columns = m[2].trim();
-    if (columns === '*' || columns.includes('*')) continue;
+    // A Dart interpolation (`'$_requestColumns, id'`) is not a column list: the
+    // real list is built at runtime, so probing it would report a column that
+    // does not exist and cry wolf on a working screen.
+    if (columns === '*' || columns.includes('*') || columns.includes('$')) continue;
     selects.push({ table: m[1], columns, file });
   }
   for (const m of text.matchAll(SETTINGS_KEY_RE)) {

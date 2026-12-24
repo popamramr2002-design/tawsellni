@@ -141,6 +141,11 @@ export default function PricesPage() {
     [vehicles],
   );
   const serviceById = useMemo(() => Object.fromEntries(services.map((s) => [s.id, s])), [services]);
+  // Grouping keys by service code, so the heading needs the map keyed by code.
+  const serviceByCode = useMemo(
+    () => Object.fromEntries(services.map((s) => [s.code, s])),
+    [services],
+  );
 
   /** Service → its service types, in the panel's own order. */
   const grouped = useMemo(() => {
@@ -259,10 +264,10 @@ export default function PricesPage() {
         );
       })
       .sort((a, b) => {
-        const order = (code: string) => serviceById[code]?.sort_order ?? 999;
+        const order = (code: string) => serviceByCode[code]?.sort_order ?? 999;
         return order(a[0]) - order(b[0]);
       });
-  }, [grouped, search, showAll, faresFor, vehicleByKey, serviceById]);
+  }, [grouped, search, showAll, faresFor, vehicleByKey, serviceByCode]);
 
   const identicalCount = useMemo(
     () => types.reduce((sum, t) => sum + identicalGroups(faresFor(t.id)).length, 0),
@@ -326,7 +331,7 @@ export default function PricesPage() {
       ) : null}
 
       {visibleServices.map(([serviceCode, serviceTypes]) => {
-        const serviceName = serviceById[serviceCode]?.name_ar ?? serviceCode;
+        const serviceName = serviceByCode[serviceCode]?.name_ar ?? serviceCode;
         return (
           <section key={serviceCode} style={{ marginBottom: 18 }}>
             <h2 style={{ fontSize: 'var(--fs-md)', margin: '0 0 8px' }}>

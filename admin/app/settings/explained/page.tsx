@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import generated from '@/lib/system-map.generated.json';
-import { SETTINGS_CATALOGUE } from '@/lib/settings-catalogue';
+import { SETTINGS_CATALOGUE, type SettingDoc } from '@/lib/settings-catalogue';
 import { getSupabase } from '@/lib/supabase';
 import { dateTime, number } from '@/lib/format';
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, Skeleton } from '@/components/kit';
@@ -72,6 +72,57 @@ const showValue = (row: SettingRow): string => {
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 };
+
+/** One key: what it is, what it controls, and its value. */
+const SettingCard = ({ row, catalogue }: { row: SettingRow; catalogue: Record<string, SettingDoc> }) => {
+    const doc = catalogue[row.key];
+    const label = doc?.label ?? row.label_ar ?? row.key;
+    return (
+      <section className="card setting-card">
+        <div className="setting-row">
+          <div className="setting-label">
+            <div className="setting-title">
+              <strong>{label}</strong>
+              {row.is_public ? (
+                <Badge tone="neutral">التطبيق بيقراها</Badge>
+              ) : (
+                <Badge tone="warn">مقفولة على الأدمن</Badge>
+              )}
+            </div>
+            {doc ? <p className="setting-desc">{doc.meaning}</p> : null}
+            {doc ? (
+              <p className="setting-desc" style={{ color: 'var(--fg)' }}>
+                <strong>لو غيّرته: </strong>
+                {doc.effect}
+              </p>
+            ) : (
+              <p className="setting-desc" style={{ color: 'var(--danger)' }}>
+                مفيش شرح لهذا المفتاح. محدش يعرف آمن إنه يتغيّر ولا لأ — يتضاف سطر في
+                lib/settings-catalogue.ts الأول.
+              </p>
+            )}
+            <code className="setting-key" style={{ overflowWrap: 'anywhere' }}>
+              {row.key}
+            </code>
+          </div>
+          <div className="setting-control">
+            <div className="setting-number">
+              <span style={{ fontSize: 'var(--fs-lg)' }} className="mono">
+                {showValue(row)}
+              </span>
+            </div>
+            <span className="setting-range">
+              {row.value_type}
+              {row.min_value != null || row.max_value != null
+                ? ` · من ${row.min_value ?? '—'} إلى ${row.max_value ?? '—'}`
+                : ''}
+              {row.updated_at ? ` · آخر تعديل ${dateTime(row.updated_at)}` : ''}
+            </span>
+          </div>
+        </div>
+      </section>
+    );
+  };
 
 export default function SettingsExplainedPage() {
   const [rows, setRows] = useState<SettingRow[]>([]);
@@ -155,54 +206,6 @@ export default function SettingsExplainedPage() {
     );
   }
 
-  const Card = ({ row }: { row: SettingRow }) => {
-    const doc = catalogue[row.key];
-    const label = doc?.label ?? row.label_ar ?? row.key;
-    return (
-      <section className="card setting-card">
-        <div className="setting-row">
-          <div className="setting-label">
-            <div className="setting-title">
-              <strong>{label}</strong>
-              {row.is_public ? (
-                <Badge tone="neutral">التطبيق بيقراها</Badge>
-              ) : (
-                <Badge tone="warn">مقفولة على الأدمن</Badge>
-              )}
-            </div>
-            {doc ? <p className="setting-desc">{doc.meaning}</p> : null}
-            {doc ? (
-              <p className="setting-desc" style={{ color: 'var(--fg)' }}>
-                <strong>لو غيّرته: </strong>
-                {doc.effect}
-              </p>
-            ) : (
-              <p className="setting-desc" style={{ color: 'var(--danger)' }}>
-                مفيش شرح لهذا المفتاح. محدش يعرف آمن إنه يتغيّر ولا لأ — يتضاف سطر في
-                lib/settings-catalogue.ts الأول.
-              </p>
-            )}
-            <code className="setting-key">{row.key}</code>
-          </div>
-          <div className="setting-control">
-            <div className="setting-number">
-              <span style={{ fontSize: 'var(--fs-lg)' }} className="mono">
-                {showValue(row)}
-              </span>
-            </div>
-            <span className="setting-range">
-              {row.value_type}
-              {row.min_value != null || row.max_value != null
-                ? ` · من ${row.min_value ?? '—'} إلى ${row.max_value ?? '—'}`
-                : ''}
-              {row.updated_at ? ` · آخر تعديل ${dateTime(row.updated_at)}` : ''}
-            </span>
-          </div>
-        </div>
-      </section>
-    );
-  };
-
   return (
     <>
       <PageHeader
@@ -261,8 +264,12 @@ export default function SettingsExplainedPage() {
                       </p>
                     </>
                   ) : null}
-                  <code className="setting-key">{k.key}</code>
-                  <p className="setting-range">بيتقرأ في: {k.files.join('، ')}</p>
+                  <code className="setting-key" style={{ overflowWrap: 'anywhere' }}>
+                    {k.key}
+                  </code>
+                  <p className="setting-range" style={{ overflowWrap: 'anywhere' }}>
+                    بيتقرأ في: {k.files.join('، ')}
+                  </p>
                 </div>
                 <div className="setting-control">
                   <div className="setting-number">
@@ -284,10 +291,13 @@ export default function SettingsExplainedPage() {
           description="مفاتيح موجودة في الجدول ومفيش سطر بيقول بتتحكم في إيه. دي أخطر قايمة في الصفحة."
         >
           <Notice tone="warn">
-            {number(undocumented.length)} مفتاح من غير شرح: {undocumented.map((r) => r.key).join('، ')}
+            <span style={{ overflowWrap: 'anywhere' }}>
+              {number(undocumented.length)} مفتاح من غير شرح:{' '}
+              {undocumented.map((r) => r.key).join('، ')}
+            </span>
           </Notice>
           {visible(undocumented).map((row) => (
-            <Card key={row.key} row={row} />
+            <SettingCard key={row.key} row={row} catalogue={catalogue} />
           ))}
         </Panel>
       ) : (
@@ -318,7 +328,7 @@ export default function SettingsExplainedPage() {
                   </span>
                 </h2>
                 {list.map((row) => (
-                  <Card key={row.key} row={row} />
+                  <SettingCard key={row.key} row={row} catalogue={catalogue} />
                 ))}
               </section>
             ))

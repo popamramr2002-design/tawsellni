@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:00:12.359Z",
+  "generatedAt": "2026-12-24T22:16:01.306Z",
   "sources": {
     "dartFiles": 369,
     "migrations": 155
@@ -19961,33 +19961,13 @@
       "file": "lib/features/captain/data/captain_repository.dart"
     },
     {
-      "table": "requests",
-      "columns": "$_requestColumns, service_type:service_types(name)",
-      "file": "lib/features/captain/data/captain_repository.dart"
-    },
-    {
       "table": "captain_profiles",
       "columns": "active, docs_verified, current_lat, current_lng, location_updated_at",
       "file": "lib/features/captain/data/captain_repository.dart"
     },
     {
-      "table": "requests",
-      "columns": "$_requestColumns, service_type:service_types(name)",
-      "file": "lib/features/captain/data/captain_repository.dart"
-    },
-    {
       "table": "vehicles",
       "columns": "type",
-      "file": "lib/features/captain/data/captain_repository.dart"
-    },
-    {
-      "table": "captain_profiles",
-      "columns": "$_captainProfileColumns, current_lat, current_lng, users($_userColumns), levels($_levelColumns)",
-      "file": "lib/features/captain/data/captain_repository.dart"
-    },
-    {
-      "table": "trips",
-      "columns": "$_tripColumns, request:requests($_requestColumns, service_type:service_types(name)), rider:users(name, phone, rating)",
       "file": "lib/features/captain/data/captain_repository.dart"
     },
     {
@@ -20056,11 +20036,6 @@
       "file": "lib/features/kitchens/data/supabase_kitchen_repository.dart"
     },
     {
-      "table": "market_orders",
-      "columns": "$_marketOrderColumns, market_order_items($_marketOrderItemColumns)",
-      "file": "lib/features/market/data/market_repository.dart"
-    },
-    {
       "table": "app_settings",
       "columns": "value",
       "file": "lib/features/market/data/market_zones.dart"
@@ -20088,21 +20063,6 @@
     {
       "table": "services",
       "columns": "id, code",
-      "file": "lib/features/rider_orders/data/orders_repository.dart"
-    },
-    {
-      "table": "trips",
-      "columns": "$_tripColumns, request:requests($_requestColumns, service_type:service_types(name))",
-      "file": "lib/features/rider_orders/data/orders_repository.dart"
-    },
-    {
-      "table": "trips",
-      "columns": "$_tripColumns, request:requests($_requestColumns, service_type:service_types(name))",
-      "file": "lib/features/rider_orders/data/orders_repository.dart"
-    },
-    {
-      "table": "market_orders",
-      "columns": "$_marketOrderColumns, market_order_items($_marketOrderItemColumns)",
       "file": "lib/features/rider_orders/data/orders_repository.dart"
     },
     {
@@ -20204,31 +20164,6 @@
       "table": "trips",
       "columns": "request:requests(safety_snapshot)",
       "file": "lib/features/rides/presentation/ride_tracking_screen.dart"
-    },
-    {
-      "table": "students",
-      "columns": "$_studentColumns, schools(name)",
-      "file": "lib/features/school/data/school_repository.dart"
-    },
-    {
-      "table": "students",
-      "columns": "$_studentColumns, schools(name)",
-      "file": "lib/features/school/data/school_repository.dart"
-    },
-    {
-      "table": "students",
-      "columns": "$_studentColumns, schools(name)",
-      "file": "lib/features/school/data/school_repository.dart"
-    },
-    {
-      "table": "school_invoices",
-      "columns": "$_invoiceColumns, students(name)",
-      "file": "lib/features/school/data/school_repository.dart"
-    },
-    {
-      "table": "students",
-      "columns": "$_studentColumns, schools(name)",
-      "file": "lib/features/school/data/school_repository.dart"
     },
     {
       "table": "app_settings",
