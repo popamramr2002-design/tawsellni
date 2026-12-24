@@ -111,6 +111,24 @@ class CaptainRepository {
         // Fall through to the normal query on a profile read failure.
       }
     }
+    // A captain on an active trip does not get a board. The screen hid it and the
+    // query handed it out anyway, which is a hope rather than a gate: an order
+    // taken while he is carrying someone else's food is an order he cannot keep.
+    try {
+      final List<dynamic> busy = await _db
+          .from('trips')
+          .select('id')
+          .eq('captain_id', _uid)
+          .isFilter('completed_at', null)
+          .isFilter('cancelled_at', null)
+          .limit(1);
+      if (busy.isNotEmpty) return <RideRequest>[];
+    } catch (_) {
+      // A failed read is not evidence that he is free. Falling through here
+      // shows the board, which is the state the app was in before this check —
+      // and the accept path refuses a second trip anyway.
+    }
+
     try {
       final List<dynamic> rows = await _db
           .from('requests')
