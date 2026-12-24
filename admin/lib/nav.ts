@@ -202,6 +202,13 @@ export const NAV: NavGroup[] = [
             label: 'كل المفاتيح (متقدّم)',
             keywords: 'app settings keys مفاتيح متقدم',
           },
+          {
+            // The same keys, with what each one controls. The editing screen
+            // answers "what is the value"; this one answers "what does it do".
+            href: '/settings/explained',
+            label: 'شرح كل إعداد',
+            keywords: 'settings explained شرح إعدادات معنى',
+          },
         ],
       },
       { href: '/control', label: 'مركز التحكم والإطلاق', icon: 'flag', keywords: 'feature flags launch اطلاق مزايا' },

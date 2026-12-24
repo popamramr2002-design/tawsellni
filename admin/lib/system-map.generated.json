@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T21:54:35.920Z",
+  "generatedAt": "2026-12-24T21:57:11.295Z",
   "sources": {
     "dartFiles": 369,
     "migrations": 154
@@ -19885,6 +19885,470 @@
     }
   ],
   "missingFromSchema": [],
+  "selects": [
+    {
+      "table": "app_settings",
+      "columns": "key, value",
+      "file": "lib/core/config/feature_flags.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/core/format/numbers.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/core/settings/service_fees.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/core/theme/theme_settings.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/core/theme/theme_settings.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "font_family, font_scale",
+      "file": "lib/core/theme/theme_settings.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "tier_color_intra, tier_color_inter, tier_color_travel",
+      "file": "lib/core/theme/tier_palette.dart"
+    },
+    {
+      "table": "service_types",
+      "columns": "id, code, name, variants, sort_order, active",
+      "file": "lib/features/admin/data/admin_catalogue.dart"
+    },
+    {
+      "table": "services",
+      "columns": "code, name_ar, name_en, description, category, pricing_model, active, requires_tracking, requires_approval, sort_order, image",
+      "file": "lib/features/admin/data/admin_catalogue.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/admin/data/admin_catalogue.dart"
+    },
+    {
+      "table": "user_roles",
+      "columns": "role",
+      "file": "lib/features/auth/data/auth_repository.dart"
+    },
+    {
+      "table": "user_roles",
+      "columns": "role, status",
+      "file": "lib/features/auth/data/auth_repository.dart"
+    },
+    {
+      "table": "captain_profiles",
+      "columns": "active, docs_verified",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "requests",
+      "columns": "$_requestColumns, service_type:service_types(name)",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "captain_profiles",
+      "columns": "active, docs_verified, current_lat, current_lng, location_updated_at",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "requests",
+      "columns": "$_requestColumns, service_type:service_types(name)",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "vehicles",
+      "columns": "type",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "captain_profiles",
+      "columns": "$_captainProfileColumns, current_lat, current_lng, users($_userColumns), levels($_levelColumns)",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "trips",
+      "columns": "$_tripColumns, request:requests($_requestColumns, service_type:service_types(name)), rider:users(name, phone, rating)",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "ratings",
+      "columns": "stars, comment, created_at, trip_id",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "trips",
+      "columns": "final_price, commission_amount, distance_km, started_at, completed_at",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "offers",
+      "columns": "status",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "ratings",
+      "columns": "stars, comment, created_at, trip_id",
+      "file": "lib/features/captain/data/captain_repository.dart"
+    },
+    {
+      "table": "requests",
+      "columns": "guest_name, guest_phone, safety_snapshot",
+      "file": "lib/features/captain/presentation/active_trip_screen.dart"
+    },
+    {
+      "table": "trips",
+      "columns": "request:requests(safety_snapshot)",
+      "file": "lib/features/captain/presentation/active_trip_screen.dart"
+    },
+    {
+      "table": "role_required_documents",
+      "columns": "doc_kind, side, required, sort_order",
+      "file": "lib/features/docs/data/documents_repository.dart"
+    },
+    {
+      "table": "documents",
+      "columns": "role, type, side, status, reject_reason",
+      "file": "lib/features/docs/data/documents_repository.dart"
+    },
+    {
+      "table": "user_roles",
+      "columns": "status",
+      "file": "lib/features/docs/data/documents_repository.dart"
+    },
+    {
+      "table": "vehicles",
+      "columns": "id",
+      "file": "lib/features/docs/data/documents_repository.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "key, value",
+      "file": "lib/features/docs/presentation/onboarding_flow_screen.dart"
+    },
+    {
+      "table": "governorates",
+      "columns": "id, name_ar, active, service_active",
+      "file": "lib/features/docs/presentation/onboarding_flow_screen.dart"
+    },
+    {
+      "table": "dish_units",
+      "columns": "name",
+      "file": "lib/features/kitchens/data/supabase_kitchen_repository.dart"
+    },
+    {
+      "table": "market_orders",
+      "columns": "$_marketOrderColumns, market_order_items($_marketOrderItemColumns)",
+      "file": "lib/features/market/data/market_repository.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/market/data/market_zones.dart"
+    },
+    {
+      "table": "user_addresses",
+      "columns": "id, label, area, street, building, floor, apartment, landmark, lat, lng, formatted_address, phone, is_default",
+      "file": "lib/features/profile/data/address_book_store.dart"
+    },
+    {
+      "table": "user_contact_numbers",
+      "columns": "id, label, number",
+      "file": "lib/features/profile/data/contact_phones_store.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/rider_orders/data/booking_rules.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "key, value",
+      "file": "lib/features/rider_orders/data/negotiation_settings.dart"
+    },
+    {
+      "table": "services",
+      "columns": "id, code",
+      "file": "lib/features/rider_orders/data/orders_repository.dart"
+    },
+    {
+      "table": "trips",
+      "columns": "$_tripColumns, request:requests($_requestColumns, service_type:service_types(name))",
+      "file": "lib/features/rider_orders/data/orders_repository.dart"
+    },
+    {
+      "table": "trips",
+      "columns": "$_tripColumns, request:requests($_requestColumns, service_type:service_types(name))",
+      "file": "lib/features/rider_orders/data/orders_repository.dart"
+    },
+    {
+      "table": "market_orders",
+      "columns": "$_marketOrderColumns, market_order_items($_marketOrderItemColumns)",
+      "file": "lib/features/rider_orders/data/orders_repository.dart"
+    },
+    {
+      "table": "users",
+      "columns": "id, name, phone, photo_url, rating, vehicles(brand, model, plate), captain_profiles(trips_count)",
+      "file": "lib/features/rider_orders/data/orders_repository.dart"
+    },
+    {
+      "table": "services",
+      "columns": "code, name_ar, description, icon, image_url, image_position, color_theme, sort_order",
+      "file": "lib/features/rider_orders/data/platform_services.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/rider_orders/data/service_art_settings.dart"
+    },
+    {
+      "table": "service_types",
+      "columns": "code, base_fare, per_km, per_min, min_fare, active",
+      "file": "lib/features/rider_orders/data/service_fares.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/rider_orders/data/vehicle_details.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/rider_orders/data/vehicle_options.dart"
+    },
+    {
+      "table": "services",
+      "columns": "id, code, active",
+      "file": "lib/features/rider_orders/data/vehicle_options.dart"
+    },
+    {
+      "table": "service_types",
+      "columns": "code, active, service_id, variants",
+      "file": "lib/features/rider_orders/data/vehicle_options.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/rides/data/pricing_repository.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/rides/data/ride_zone_settings.dart"
+    },
+    {
+      "table": "governorates",
+      "columns": "id, code, name_ar, lat, lng, sort_order",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "neighborhoods",
+      "columns": "id, governorate_id, name_ar, lat, lng, sort_order",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "requests",
+      "columns": "guest_name",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "emergency_alerts",
+      "columns": "id",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "service_types",
+      "columns": "id",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "service_types",
+      "columns": "id",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "trips",
+      "columns": "captain_id, accepted_at, arrived_at, started_at, completed_at",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "users",
+      "columns": "name, photo_url, rating",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "vehicles",
+      "columns": "model, color, plate, verified",
+      "file": "lib/features/rides/data/supabase_ride_repository.dart"
+    },
+    {
+      "table": "trips",
+      "columns": "request:requests(safety_snapshot)",
+      "file": "lib/features/rides/presentation/ride_tracking_screen.dart"
+    },
+    {
+      "table": "students",
+      "columns": "$_studentColumns, schools(name)",
+      "file": "lib/features/school/data/school_repository.dart"
+    },
+    {
+      "table": "students",
+      "columns": "$_studentColumns, schools(name)",
+      "file": "lib/features/school/data/school_repository.dart"
+    },
+    {
+      "table": "students",
+      "columns": "$_studentColumns, schools(name)",
+      "file": "lib/features/school/data/school_repository.dart"
+    },
+    {
+      "table": "school_invoices",
+      "columns": "$_invoiceColumns, students(name)",
+      "file": "lib/features/school/data/school_repository.dart"
+    },
+    {
+      "table": "students",
+      "columns": "$_studentColumns, schools(name)",
+      "file": "lib/features/school/data/school_repository.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/shipping/data/shipment_addons_settings.dart"
+    },
+    {
+      "table": "shipment_return_reasons",
+      "columns": "code, label_ar, fault",
+      "file": "lib/features/shipping/data/supabase_shipment_repository.dart"
+    },
+    {
+      "table": "shipment_checkpoints",
+      "columns": "status, timestamp",
+      "file": "lib/features/shipping/data/supabase_shipment_repository.dart"
+    },
+    {
+      "table": "users",
+      "columns": "name, photo_url, rating",
+      "file": "lib/features/shipping/data/supabase_shipment_repository.dart"
+    },
+    {
+      "table": "vehicles",
+      "columns": "model, plate",
+      "file": "lib/features/shipping/data/supabase_shipment_repository.dart"
+    },
+    {
+      "table": "service_types",
+      "columns": "id",
+      "file": "lib/features/vehicles/data/vehicle_types_repository.dart"
+    },
+    {
+      "table": "service_vehicle_types",
+      "columns": "vehicle_type_key, base_fare, per_km, min_fare, sort_order, active",
+      "file": "lib/features/vehicles/data/vehicle_types_repository.dart"
+    },
+    {
+      "table": "service_vehicle_types",
+      "columns": "service_type_id, vehicle_type_key, active",
+      "file": "lib/features/vehicles/data/vehicle_types_repository.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/wallet/data/payment_settings_repository.dart"
+    },
+    {
+      "table": "withdrawal_requests",
+      "columns": "amount",
+      "file": "lib/features/wallet/data/wallet_repository.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/wallet/data/wallet_repository.dart"
+    },
+    {
+      "table": "app_settings",
+      "columns": "value",
+      "file": "lib/features/wallet/data/wallet_repository.dart"
+    },
+    {
+      "table": "users",
+      "columns": "payout_method, payout_number",
+      "file": "lib/features/wallet/data/wallet_repository.dart"
+    }
+  ],
+  "settingsKeys": [
+    {
+      "key": "booking_rules",
+      "files": [
+        "lib/features/rider_orders/data/booking_rules.dart"
+      ]
+    },
+    {
+      "key": "market_zones",
+      "files": [
+        "lib/features/market/data/market_zones.dart"
+      ]
+    },
+    {
+      "key": "number_system",
+      "files": [
+        "lib/core/format/numbers.dart"
+      ]
+    },
+    {
+      "key": "ride_zones",
+      "files": [
+        "lib/features/rides/data/ride_zone_settings.dart"
+      ]
+    },
+    {
+      "key": "service_art",
+      "files": [
+        "lib/features/rider_orders/data/service_art_settings.dart"
+      ]
+    },
+    {
+      "key": "service_fees",
+      "files": [
+        "lib/core/settings/service_fees.dart"
+      ]
+    },
+    {
+      "key": "shipment_addons",
+      "files": [
+        "lib/features/shipping/data/shipment_addons_settings.dart"
+      ]
+    },
+    {
+      "key": "theme",
+      "files": [
+        "lib/core/theme/theme_settings.dart"
+      ]
+    },
+    {
+      "key": "vehicle_details",
+      "files": [
+        "lib/features/rider_orders/data/vehicle_details.dart"
+      ]
+    },
+    {
+      "key": "vehicle_options",
+      "files": [
+        "lib/features/rider_orders/data/vehicle_options.dart"
+      ]
+    }
+  ],
   "dynamicReads": [
     {
       "file": "lib/core/resilience/idempotency_key.dart",

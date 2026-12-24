@@ -40,6 +40,12 @@ const FROM_RE = /\.from\(\s*['"]([a-z0-9_]+)['"]\s*\)/g;
 const RPC_RE = /\.rpc\(\s*['"]([a-z0-9_]+)['"]/g;
 const IMPORT_RE = /^\s*(?:import|export)\s+['"]([^'"]+)['"]/gm;
 const DYNAMIC_FROM_RE = /\.from\(\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*[,)]/g;
+// `client.from('trips').select('id, status, captain_id')` — the column list the
+// app actually asks for. A column that does not exist is a 42703 at runtime and
+// was invisible until a customer hit the screen.
+const SELECT_RE =
+  /\.from\(\s*['"]([a-z0-9_]+)['"]\s*\)[\s\S]{0,160}?\.select\(\s*['"]([^'"]+)['"]/g;
+const SETTINGS_KEY_RE = /rowKey\s*=\s*'([a-z0-9_]+)'/g;
 
 /** `lib/features/rides/presentation/ride_tracking_screen.dart` -> `rides`. */
 const featureOf = (file) => {
@@ -66,6 +72,8 @@ const resolveImport = (fromFile, target) => {
 };
 
 const reads = new Map(); // file -> { tables:Set, rpcs:Set }
+const selects = []; // { table, columns, file } — what the app asks for, column by column
+const settingsKeys = new Map(); // app_settings key the app reads -> files
 const imports = new Map(); // file -> Set(file)
 
 for (const full of dartFiles) {
@@ -79,6 +87,15 @@ for (const full of dartFiles) {
     entry.tables.add(m[1]);
   }
   for (const m of text.matchAll(RPC_RE)) entry.rpcs.add(m[1]);
+  for (const m of text.matchAll(SELECT_RE)) {
+    const columns = m[2].trim();
+    if (columns === '*' || columns.includes('*')) continue;
+    selects.push({ table: m[1], columns, file });
+  }
+  for (const m of text.matchAll(SETTINGS_KEY_RE)) {
+    if (!settingsKeys.has(m[1])) settingsKeys.set(m[1], new Set());
+    settingsKeys.get(m[1]).add(file);
+  }
   for (const m of text.matchAll(DYNAMIC_FROM_RE)) {
     const before = text.slice(Math.max(0, m.index - 24), m.index);
     if (/storage\s*\.?\s*$/.test(before)) continue;
@@ -220,6 +237,14 @@ const payload = {
   screens: screenRows,
   rpcs: rpcRows,
   missingFromSchema,
+  // Every column list the app asks for, so the panel can check it against the
+  // live schema instead of waiting for a customer to hit the missing column.
+  selects,
+  // The `app_settings` keys the app reads. A key here with no row in the table
+  // is a setting nobody can change from the panel.
+  settingsKeys: [...settingsKeys.entries()]
+    .map(([key, files]) => ({ key, files: [...files].sort() }))
+    .sort((a, b) => a.key.localeCompare(b.key)),
   // A query whose table name is a variable cannot be resolved statically. Listed
   // so the gap is visible instead of the table silently reading as unused.
   dynamicReads: [...reads.entries()]
