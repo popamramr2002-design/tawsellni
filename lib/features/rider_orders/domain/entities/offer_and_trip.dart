@@ -143,7 +143,6 @@ class Trip {
     this.dropAddress,
     this.serviceName,
     this.notes,
-    this.variant,
   });
 
   final String id;
@@ -169,22 +168,6 @@ class Trip {
   final String? dropAddress;
   final String? serviceName;
   final String? notes;
-
-  /// `requests.variant`, as the row carries it. `dispatch_kitchen_order_internal`
-  /// writes `'kitchen'` when it turns a kitchen order into a delivery, so this is
-  /// the field that already distinguishes one — the cook panel knows an order is
-  /// a kitchen order because it reads `kitchen_orders`, and the captain's trip
-  /// only knows it through this.
-  ///
-  /// It arrives inside the `request` object the trip read already embeds; the
-  /// column was in `_requestColumns` before this screen existed, so nothing had
-  /// to be widened on the server to answer the question.
-  final String? variant;
-
-  /// A kitchen delivery, which is collected from a cook and delivered to a
-  /// customer — the one case where the captain needs the two numbers and the
-  /// total to collect.
-  bool get isKitchenDelivery => variant == 'kitchen';
 
   bool get isFinished =>
       completedAt != null ||
@@ -251,7 +234,6 @@ class Trip {
       pickupAddress: Json.strOrNull(Json.map(map['request'])['pickup_address']),
       dropAddress: Json.strOrNull(Json.map(map['request'])['drop_address']),
       serviceName: Json.strOrNull(Json.map(Json.map(map['request'])['service_type'])['name']),
-      variant: Json.strOrNull(Json.map(map['request'])['variant']),
       notes: Json.strOrNull(Json.map(map['request'])['notes']),
     );
   }

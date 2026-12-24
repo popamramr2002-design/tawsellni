@@ -22,7 +22,6 @@ import '../../features/captain/presentation/screens/captain_ride_requests_screen
 import '../../features/captain/presentation/screens/captain_school_trips_screen.dart';
 import '../../features/captain/presentation/screens/captain_ship_requests_screen.dart';
 import '../../features/captain/presentation/screens/captain_trips_history_screen.dart';
-import '../../features/captain/presentation/screens/kitchen_delivery_screen.dart';
 import '../../features/captain/presentation/levels_screen.dart';
 import '../../features/captain/presentation/route_preview_screen.dart';
 import '../../features/captain/presentation/scheduled_requests_screen.dart';
@@ -395,16 +394,6 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         path: '/captain/trip/:tripId',
         builder: (_, GoRouterState state) =>
             ActiveTripScreen(tripId: state.pathParameters['tripId'] ?? ''),
-      ),
-      // The captain's half of a kitchen order. Its own route, not a branch of
-      // the trip screen: what he needs is two doors and the money, and the trip
-      // screen is built around a map, a PIN and a lifecycle he does not drive
-      // here.
-      GoRoute(
-        path: AppRoutes.captainKitchenDeliveryPattern,
-        builder: (_, GoRouterState state) => KitchenDeliveryScreen(
-          requestId: state.pathParameters['requestId'] ?? '',
-        ),
       ),
 
       // ---- Step 2: four-tab shells (behind `use_new_shells`) ----

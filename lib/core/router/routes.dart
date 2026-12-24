@@ -60,15 +60,6 @@ abstract final class AppRoutes {
   static const String captainNews = '/captain/news';
   static const String captainMore = '/captain/more';
 
-  /// The captain's half of one kitchen order: collect here, deliver there,
-  /// collect this much. Keyed by the delivery request, which is what the captain
-  /// is assigned to.
-  static const String captainKitchenDelivery = '/captain/kitchen-delivery';
-  static String captainKitchenDeliveryFor(String requestId) =>
-      '$captainKitchenDelivery/$requestId';
-  static const String captainKitchenDeliveryPattern =
-      '$captainKitchenDelivery/:requestId';
-
   // ---- Existing shared destinations ----
   static const String wallet = '/wallet';
   static const String walletTopUp = '/wallet/topup';
