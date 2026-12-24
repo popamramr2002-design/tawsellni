@@ -175,6 +175,12 @@
 # replay never reads is a file nobody applied.
 20270164_kitchen_delivery_pins.sql
 
+# 20270165 adds the trigger that makes a kitchen order follow its trip:
+# started_at -> on_the_way, completed_at -> delivered, forward only, and only
+# where the transition table in 20270110 already permits it. It must sort after
+# 20270108 (trips.request_id) and after 20270110 (the status values).
+20270165_kitchen_order_follows_trip.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
