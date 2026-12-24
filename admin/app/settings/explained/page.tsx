@@ -106,28 +106,35 @@ const SettingCard = ({
   doc,
   readByApp,
   readBySql,
+  mentioned,
 }: {
   row: SettingRow;
   doc: SettingDoc | undefined;
   readByApp: boolean;
   readBySql: boolean;
+  mentioned: boolean;
 }) => {
   const [open, setOpen] = useState(false);
   const label = doc?.label ?? row.label_ar ?? row.key;
   const view = viewValue(row.value);
-  const dead = !readByApp && !readBySql;
+  const dead = !readByApp && !readBySql && !mentioned;
+  const intentOnly = !readByApp && !readBySql && mentioned;
 
   return (
     <section className="card setting-card">
       <div className="setting-label">
         <div className="setting-title">
           <strong>{label}</strong>
-          {row.is_public ? (
+          {readByApp ? (
             <Badge tone="neutral">التطبيق بيقراها</Badge>
+          ) : readBySql ? (
+            <Badge tone="neutral">الداتا بتقراها</Badge>
+          ) : intentOnly ? (
+            <Badge tone="warn">مذكورة بس</Badge>
           ) : (
-            <Badge tone="warn">مقفولة على الأدمن</Badge>
+            <Badge tone="danger">مفيش حاجة بتقراها</Badge>
           )}
-          {dead ? <Badge tone="danger">مفيش حاجة بتقراها</Badge> : null}
+          {row.is_public ? null : <Badge tone="warn">مقفولة على الأدمن</Badge>}
         </div>
 
         {doc ? (
@@ -170,8 +177,14 @@ const SettingCard = ({
 
         <p className="setting-foot">
           <code className="setting-key">{row.key}</code>
-          {readByApp ? <span>بيقراها التطبيق</span> : null}
-          {!readByApp && readBySql ? <span>مذكور في migrations</span> : null}
+          {readByApp ? <span>بيقراها التطبيق في كوده</span> : null}
+          {!readByApp && readBySql ? <span>بتتقرأ من دالة أو سياسة في الداتا</span> : null}
+          {!readBySql ? (
+            <span style={{ color: 'var(--warn, #B45309)' }}>
+              مفيش دالة ولا سياسة في الداتا بتقراها — الشاشة اللي بتقراها هي اللي شغّالة عليها
+            </span>
+          ) : null}
+          {intentOnly ? <span>مذكورة في migration ومفيش حاجة بتتقرأها — متحسبهاش شغّالة</span> : null}
           {dead ? <span>مش مذكورة في كود التطبيق ولا في أي migration</span> : null}
         </p>
       </div>
@@ -211,6 +224,13 @@ export default function SettingsExplainedPage() {
     () => new Set((generated as unknown as { sqlLiterals?: string[] }).sqlLiterals ?? []),
     [],
   );
+  const sqlReadKeys = useMemo(
+    () =>
+      new Set(
+        ((generated as unknown as { sqlReads?: { key: string }[] }).sqlReads ?? []).map((r) => r.key),
+      ),
+    [],
+  );
 
   const rowKeys = useMemo(() => new Set(rows.map((r) => r.key)), [rows]);
   const appKeys = useMemo(() => new Set(codeKeys.map((k) => k.key)), [codeKeys]);
@@ -218,8 +238,15 @@ export default function SettingsExplainedPage() {
   const missingRows = useMemo(() => codeKeys.filter((k) => !rowKeys.has(k.key)), [codeKeys, rowKeys]);
   const undocumented = useMemo(() => rows.filter((r) => !catalogue[r.key]), [rows, catalogue]);
   const dead = useMemo(
-    () => rows.filter((r) => !appKeys.has(r.key) && !sqlLiterals.has(r.key)),
-    [rows, appKeys, sqlLiterals],
+    () => rows.filter((r) => !appKeys.has(r.key) && !sqlReadKeys.has(r.key) && !sqlLiterals.has(r.key)),
+    [rows, appKeys, sqlReadKeys, sqlLiterals],
+  );
+  const intentOnly = useMemo(
+    () =>
+      rows.filter(
+        (r) => !appKeys.has(r.key) && !sqlReadKeys.has(r.key) && sqlLiterals.has(r.key),
+      ),
+    [rows, appKeys, sqlReadKeys, sqlLiterals],
   );
 
   const q = search.trim();
@@ -297,10 +324,12 @@ export default function SettingsExplainedPage() {
           <span className="kpi-value">{number(missingRows.length)}</span>
           <span className="kpi-hint">شغّالة على الافتراضي</span>
         </div>
-        <div className={`kpi ${dead.length > 0 ? 'alert' : 'ok'}`}>
-          <span className="kpi-label">مفيش حاجة بتقراها</span>
-          <span className="kpi-value">{number(dead.length)}</span>
-          <span className="kpi-hint">مش في كود التطبيق ولا في migration</span>
+        <div className={`kpi ${intentOnly.length + dead.length > 0 ? 'alert' : 'ok'}`}>
+          <span className="kpi-label">مذكورة ومحدش بيقراها</span>
+          <span className="kpi-value">{number(intentOnly.length + dead.length)}</span>
+          <span className="kpi-hint">
+            {number(intentOnly.length)} مذكورة في migration · {number(dead.length)} مش مذكورة خالص
+          </span>
         </div>
       </div>
 
@@ -358,7 +387,8 @@ export default function SettingsExplainedPage() {
                     row={row}
                     doc={catalogue[row.key]}
                     readByApp={appKeys.has(row.key)}
-                    readBySql={sqlLiterals.has(row.key)}
+                    readBySql={sqlReadKeys.has(row.key)}
+                    mentioned={sqlLiterals.has(row.key)}
                   />
                 ))}
               </section>

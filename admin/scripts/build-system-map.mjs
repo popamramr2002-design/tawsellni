@@ -35,16 +35,32 @@ const walk = (dir, out = []) => {
 
 const rel = (p) => path.relative(repoDir, p).split(path.sep).join('/');
 
-const sqlLiterals = (() => {
+// Settings keys as the migrations see them, split by what the SQL does with
+// the key rather than by the fact that it appears at all. A row seeded by
+// `insert into app_settings ... values ('commission_food', ...)` is a key
+// somebody intended; `setting_number('commission_rides', 10)` is a key
+// something actually reads. The panel must not confuse the two: telling the
+// owner a setting is live when it charges nothing is the decoration this page
+// exists to remove.
+const sqlLiterals = new Set(); // mentioned anywhere
+const sqlReads = new Map(); // key -> files that read it
+const READ_CONTEXT = /(setting_[a-z_]+\s*\(\s*|key\s*=\s*|key\s+in\s*\(\s*[^)]*|#>>\s*'\{\s*|->>\s*)$/;
+(() => {
   const dir = migrationsDir;
-  const out = new Set();
-  if (!fs.existsSync(dir)) return out;
+  if (!fs.existsSync(dir)) return;
   for (const name of fs.readdirSync(dir)) {
     if (!name.endsWith('.sql')) continue;
     const sql = fs.readFileSync(path.join(dir, name), 'utf8');
-    for (const m of sql.matchAll(/'([a-z][a-z0-9_]{2,40})'/g)) out.add(m[1]);
+    for (const m of sql.matchAll(/'([a-z][a-z0-9_]{2,40})'/g)) {
+      const key = m[1];
+      sqlLiterals.add(key);
+      const before = sql.slice(Math.max(0, m.index - 90), m.index);
+      if (READ_CONTEXT.test(before)) {
+        if (!sqlReads.has(key)) sqlReads.set(key, new Set());
+        sqlReads.get(key).add(name);
+      }
+    }
   }
-  return out;
 })();
 
 
@@ -59,6 +75,10 @@ const DYNAMIC_FROM_RE = /\.from\(\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*[,)]/g;
 const SELECT_RE =
   /\.from\(\s*['"]([a-z0-9_]+)['"]\s*\)[\s\S]{0,160}?\.select\(\s*['"]([^'"]+)['"]/g;
 const SETTINGS_KEY_RE = /rowKey\s*=\s*'([a-z0-9_]+)'/g;
+// The app's settings object names each key once, through a small typed helper:
+// `commissionFood: n('commission_food', 15)`. Scanning only `rowKey = '...'`
+// missed every one of those and made live settings look dead.
+const SETTINGS_DECL_RE = /\b[a-zA-Z_]\w*:\s*[nistb]\(\s*'([a-z][a-z0-9_]{2,40})'/g;
 
 /** `lib/features/rides/presentation/ride_tracking_screen.dart` -> `rides`. */
 const featureOf = (file) => {
@@ -108,7 +128,7 @@ for (const full of dartFiles) {
     if (columns === '*' || columns.includes('*') || columns.includes('$')) continue;
     selects.push({ table: m[1], columns, file });
   }
-  for (const m of text.matchAll(SETTINGS_KEY_RE)) {
+  for (const m of [...text.matchAll(SETTINGS_KEY_RE), ...text.matchAll(SETTINGS_DECL_RE)]) {
     if (!settingsKeys.has(m[1])) settingsKeys.set(m[1], new Set());
     settingsKeys.get(m[1]).add(file);
   }
@@ -265,7 +285,12 @@ const payload = {
   // by a database function without the app ever naming it (`commission_rides`
   // is read by company_commission_rate), so the app scan alone would call a
   // live setting dead. A key absent from both lists is a setting nobody reads.
-  sqlLiterals: [...new Set(sqlLiterals)].sort(),
+  sqlLiterals: [...sqlLiterals].sort(),
+  // The subset a query actually looks up, so «الداتا بتقراها» is a claim about
+  // a read and not about a mention.
+  sqlReads: [...sqlReads.entries()]
+    .map(([key, files]) => ({ key, files: [...files].sort() }))
+    .sort((a, b) => a.key.localeCompare(b.key)),
 
   // A query whose table name is a variable cannot be resolved statically. Listed
   // so the gap is visible instead of the table silently reading as unused.

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:59:31.329Z",
+  "generatedAt": "2026-12-24T23:04:19.584Z",
   "sources": {
     "dartFiles": 370,
     "migrations": 159
@@ -20341,9 +20341,117 @@
   ],
   "settingsKeys": [
     {
+      "key": "base_fare",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
       "key": "booking_rules",
       "files": [
         "lib/features/rider_orders/data/booking_rules.dart"
+      ]
+    },
+    {
+      "key": "cancel_fee",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "captain_location_validity_seconds",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "captain_ready_minutes_before",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "commission_craftsman",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "commission_delivery",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "commission_food",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "commission_rides",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "commission_tutoring",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "default_lessons",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "deposit_max",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "deposit_min",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "deposit_pct",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "food_delivery_minutes",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "free_cancel_minutes",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "insurance_min_trips",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "insurance_paid_by",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "insurance_required",
+      "files": [
+        "lib/core/settings/app_settings.dart"
       ]
     },
     {
@@ -20353,9 +20461,123 @@
       ]
     },
     {
+      "key": "max_dispatch_distance_km",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "max_withdrawal_daily",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "min_fare",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "min_rating_to_receive",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "min_withdrawal",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
       "key": "number_system",
       "files": [
         "lib/core/format/numbers.dart"
+      ]
+    },
+    {
+      "key": "offer_countdown_seconds",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "payment_mode_craftsman",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "payment_mode_delivery",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "payment_mode_food",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "payment_mode_rides",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "payment_mode_tutoring",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "payout_delay_days",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "peak_end_hour",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "peak_multiplier",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "peak_start_hour",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "price_per_km",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "price_per_min",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "redistribution_count",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "refund_policy_no_show",
+      "files": [
+        "lib/core/settings/app_settings.dart"
       ]
     },
     {
@@ -20389,6 +20611,12 @@
       ]
     },
     {
+      "key": "vehicle_class_multiplier",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
       "key": "vehicle_details",
       "files": [
         "lib/features/rider_orders/data/vehicle_details.dart"
@@ -20398,6 +20626,12 @@
       "key": "vehicle_options",
       "files": [
         "lib/features/rider_orders/data/vehicle_options.dart"
+      ]
+    },
+    {
+      "key": "wait_at_door_minutes",
+      "files": [
+        "lib/core/settings/app_settings.dart"
       ]
     }
   ],
@@ -21146,6 +21380,522 @@
     "yes",
     "zero_delivery_fee",
     "zones"
+  ],
+  "sqlReads": [
+    {
+      "key": "active",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "area",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "booking_rules",
+      "files": [
+        "0016_vehicle_details_and_booking_rules.sql"
+      ]
+    },
+    {
+      "key": "captain_min_wallet_balance",
+      "files": [
+        "0060_captain_negative_balance_floor.sql",
+        "0061_clear_cancel_reason_on_accept.sql",
+        "0062_captain_accept_prepaid.sql",
+        "0072_negotiation.sql",
+        "0076_female_only_captains.sql",
+        "20261216_scheduled_ride_respect.sql",
+        "20270116_pending_role_switch.sql",
+        "20270162_delivery_agent_shipments.sql",
+        "20270169_accept_vehicle_gate.sql"
+      ]
+    },
+    {
+      "key": "card_payments_enabled",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "city",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "commission",
+      "files": [
+        "0071_drop_dead_pricing_settings.sql"
+      ]
+    },
+    {
+      "key": "commission_rides",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "cook_name",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "cook_portrait_url",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "cover_url",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "delivery_fee",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "description",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "details",
+      "files": [
+        "20270108_kitchen_dispatch.sql",
+        "20270110_kitchen_cook_scoping.sql",
+        "20270136_kitchen_dispatch_on_order.sql",
+        "20270137_kitchen_delivery_price.sql"
+      ]
+    },
+    {
+      "key": "discount",
+      "files": [
+        "0050_place_grocery_order.sql",
+        "0055_alpha_audit_fixes.sql",
+        "20270107_kitchens.sql",
+        "20270118_kitchen_wallet_debit.sql",
+        "20270124_one_source_of_truth.sql",
+        "20270135_place_kitchen_order_own_kitchen.sql"
+      ]
+    },
+    {
+      "key": "dish_id",
+      "files": [
+        "20270107_kitchens.sql",
+        "20270118_kitchen_wallet_debit.sql",
+        "20270135_place_kitchen_order_own_kitchen.sql"
+      ]
+    },
+    {
+      "key": "distance_km",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "drop_address",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "drop_lat",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "drop_lng",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "duration_min",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "enabled",
+      "files": [
+        "0072_negotiation.sql"
+      ]
+    },
+    {
+      "key": "general",
+      "files": [
+        "0061_admin_control_center.sql"
+      ]
+    },
+    {
+      "key": "guest_name",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "guest_phone",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "hourly_rate",
+      "files": [
+        "0071_server_owns_fare.sql"
+      ]
+    },
+    {
+      "key": "idempotency_key",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "instapay_address",
+      "files": [
+        "0021_instapay_payments.sql"
+      ]
+    },
+    {
+      "key": "kitchen_dispatch_hook_url",
+      "files": [
+        "20270108_kitchen_dispatch.sql"
+      ]
+    },
+    {
+      "key": "kitchen_dispatch_timeout_minutes",
+      "files": [
+        "20270108_kitchen_dispatch.sql"
+      ]
+    },
+    {
+      "key": "lat",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "launch_phase",
+      "files": [
+        "0061_admin_control_center.sql",
+        "20261215_phase1_ride_motorbike.sql"
+      ]
+    },
+    {
+      "key": "lng",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "market_zones",
+      "files": [
+        "0017_market_zones.sql",
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "min_order",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "min_withdrawal",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "minutes",
+      "files": [
+        "20270108_kitchen_dispatch.sql"
+      ]
+    },
+    {
+      "key": "name",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "negotiation_enabled",
+      "files": [
+        "0072_negotiation.sql"
+      ]
+    },
+    {
+      "key": "notes",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "payment_method",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "payments",
+      "files": [
+        "0021_instapay_payments.sql",
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "pickup_address",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "pickup_lat",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "pickup_lng",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "prep_minutes",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "pricing",
+      "files": [
+        "0071_drop_dead_pricing_settings.sql"
+      ]
+    },
+    {
+      "key": "pricing_rules",
+      "files": [
+        "0071_drop_dead_pricing_settings.sql"
+      ]
+    },
+    {
+      "key": "product_id",
+      "files": [
+        "0006_offer_visibility_and_rpcs.sql",
+        "0050_place_grocery_order.sql",
+        "0055_alpha_audit_fixes.sql",
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "qty",
+      "files": [
+        "0006_offer_visibility_and_rpcs.sql",
+        "0050_place_grocery_order.sql",
+        "0055_alpha_audit_fixes.sql",
+        "20270107_kitchens.sql",
+        "20270118_kitchen_wallet_debit.sql",
+        "20270124_one_source_of_truth.sql",
+        "20270135_place_kitchen_order_own_kitchen.sql"
+      ]
+    },
+    {
+      "key": "realtime_enabled",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "request_expiry_minutes",
+      "files": [
+        "20270173_expire_stale_requests.sql"
+      ]
+    },
+    {
+      "key": "require_delivery_code",
+      "files": [
+        "20270141_record_drifted_functions.sql"
+      ]
+    },
+    {
+      "key": "require_ride_pin",
+      "files": [
+        "20261217_require_ride_pin_conditional.sql"
+      ]
+    },
+    {
+      "key": "ride_pin",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "rider_price",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "safety_panel_enabled",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "scheduled_at",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "service_art",
+      "files": [
+        "0013_service_art.sql"
+      ]
+    },
+    {
+      "key": "service_fee",
+      "files": [
+        "0071_drop_dead_pricing_settings.sql"
+      ]
+    },
+    {
+      "key": "service_fees",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "service_type_id",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "shipment_payment_grace_minutes",
+      "files": [
+        "0054_shipment_auction.sql",
+        "0060_captain_negative_balance_floor.sql",
+        "0061_clear_cancel_reason_on_accept.sql",
+        "0062_captain_accept_prepaid.sql",
+        "20270116_pending_role_switch.sql",
+        "20270162_delivery_agent_shipments.sql",
+        "20270169_accept_vehicle_gate.sql"
+      ]
+    },
+    {
+      "key": "shipment_platform_fee_percent",
+      "files": [
+        "0054_shipment_auction.sql",
+        "0068_captain_delivery_integrity.sql",
+        "20270168_courier_stages.sql"
+      ]
+    },
+    {
+      "key": "shipment_return_freight",
+      "files": [
+        "20270165_courier_cancel_routes.sql"
+      ]
+    },
+    {
+      "key": "status",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "street_address",
+      "files": [
+        "20270157_kitchen_change_requests.sql"
+      ]
+    },
+    {
+      "key": "suggested_price",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "system_state",
+      "files": [
+        "0061_admin_control_center.sql"
+      ]
+    },
+    {
+      "key": "theme",
+      "files": [
+        "0012_app_settings.sql",
+        "0023_theme_customization.sql"
+      ]
+    },
+    {
+      "key": "tier",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "trip_mode",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "use_new_shells",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "valid",
+      "files": [
+        "0050_place_grocery_order.sql",
+        "0055_alpha_audit_fixes.sql",
+        "20270107_kitchens.sql",
+        "20270118_kitchen_wallet_debit.sql",
+        "20270124_one_source_of_truth.sql",
+        "20270135_place_kitchen_order_own_kitchen.sql"
+      ]
+    },
+    {
+      "key": "value",
+      "files": [
+        "20270124_one_source_of_truth.sql"
+      ]
+    },
+    {
+      "key": "variant",
+      "files": [
+        "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "vehicle_details",
+      "files": [
+        "0016_vehicle_details_and_booking_rules.sql",
+        "20261227_clean_vehicle_variant_keys.sql"
+      ]
+    },
+    {
+      "key": "vehicle_options",
+      "files": [
+        "0071_server_owns_fare.sql",
+        "20261227_clean_vehicle_variant_keys.sql"
+      ]
+    }
   ],
   "dynamicReads": [
     {
