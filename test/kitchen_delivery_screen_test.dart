@@ -524,5 +524,54 @@ void main() {
     expect(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-navigate')), findsNothing);
   });
 
+  testWidgets('scrolled to the end, the fee note is not under the action bar',
+      (WidgetTester tester) async {
+    // The same shape the screen has: a scroll view and the bar as the scaffold's
+    // own bottom slot. A caption sliced by the bar is the defect a screenshot
+    // catches and a label assertion never does.
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('ar', 'EG'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(
+          body: KitchenDeliveryView(delivery: delivery()),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: KitchenDeliveryActionBar(
+              delivery: delivery(),
+              busy: false,
+              onArrived: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // All the way down, the way a captain reads the last card.
+    await tester.drag(
+      find.byKey(const ValueKey<String>('kitchen-delivery-view')),
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+
+    final Rect note =
+        tester.getRect(find.byKey(const ValueKey<String>('kitchen-delivery-fee-note')));
+    final Rect bar = tester.getRect(
+        find.byKey(const ValueKey<String>(KitchenDeliveryActionBar.barKey)));
+    expect(note.bottom, lessThanOrEqualTo(bar.top),
+        reason: 'the fee note ends at ${note.bottom}, the bar starts at ${bar.top}');
+  });
+
   _barTests();
 }
