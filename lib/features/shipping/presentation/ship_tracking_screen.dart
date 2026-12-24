@@ -29,6 +29,7 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../data/shipment_repository.dart';
 import '../../../core/services/captain_action_queue.dart';
 import '../providers/shipment_providers.dart';
+import 'cancel_route_sheet.dart';
 import 'shipment_feedback.dart';
 import 'widgets/ship_map.dart';
 import 'widgets/ship_status_badge.dart';
@@ -285,30 +286,21 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
     }
   }
 
-  /// The courier's cancel: one call, three outcomes. The dialog names which one
-  /// is about to happen because the third costs him the order's value.
+  /// The courier's cancel. His shape (أ): two buttons at the moment he taps —
+  /// «رجّع الشحنة» or «ألغى وتحمّل القيمة» — and the function decides what each
+  /// one does to the row and to the money.
   Future<void> _cancelAsCourier(Shipment shipment) async {
     final AppLocalizations l10n = context.l10n;
     final bool paidFromWallet =
         shipment.paymentStatus == ShipmentPaymentStatus.paidToPlatform &&
             shipment.paymentChannel == ShipmentPaymentChannel.wallet;
-    final String body = shipment.awaitsPickup
-        ? l10n.t('deliveryAgentCancelBeforePickupBody')
-        : paidFromWallet
-            ? l10n.t('deliveryAgentCancelReturnBody')
-            : l10n.t('deliveryAgentCancelChargedBody');
-    final bool confirmed = await ConfirmationDialog.show(
-      context,
-      title: l10n.t('deliveryAgentCancelJobTitle'),
-      message: body,
-      confirmLabel: l10n.t('deliveryAgentCancelJobConfirm'),
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
+    final String? route = await showCancelRouteSheet(context, l10n);
+    if (route == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final ShipmentActionOutcome outcome =
-          await ref.read(shipmentRepositoryProvider).cancelAsCourier(shipment.id);
+      final ShipmentActionOutcome outcome = await ref
+          .read(shipmentRepositoryProvider)
+          .cancelAsCourier(shipment.id, route: route);
       if (!mounted) return;
       if (!outcome.ok) {
         ScaffoldMessenger.of(context).showSnackBar(

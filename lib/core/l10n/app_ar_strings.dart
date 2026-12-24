@@ -1123,4 +1123,9 @@ const Map<String, String> kArabicStrings = <String, String>{
   'shipReturnTitle': 'الطلب راجع للراسل',
   'shipReturnSenderHint': 'المندوب بيرجّع الشحنة. أكّد استلامها عشان تنزل للقائمة تاني.',
   'shipReturnCourierHint': 'مستنيين الراسل يأكد استلام الطرد، وبعدها قيمتك ترجع لك.',
+  'courierCancelTitle': 'إلغاء الطلب — اختار',
+  'courierCancelReturnRoute': 'رجّع الشحنة',
+  'courierCancelReturnRouteHint': 'ترجع للراسل، ولما يأكد استلامها تنزل للقائمة تاني وقيمتك ترجع لك كاملة.',
+  'courierCancelBearRoute': 'ألغى وتحمّل القيمة',
+  'courierCancelBearRouteHint': 'الطلب يتقفل وتتحمّل قيمة الشحنة: لو كنت دافعها مش هتستردها، ولو ما دفعتش هتتخصم من رصيدك.',
 };

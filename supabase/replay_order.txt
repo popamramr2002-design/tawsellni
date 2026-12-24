@@ -196,3 +196,9 @@ skip 20270138_dish_sections_and_units.sql
 # function and writes only tables this repository creates (shipments, wallets,
 # transactions, shipment_checkpoints).
 20270164_courier_cancel_and_return.sql
+
+# 20270165 turns the courier's cancel into two routes («رجّع الشحنة» / «ألغى
+# وتحمّل القيمة»), adds the admin-owned reason list with its fault split, the
+# admin's approval before any freight moves, and the admin's manual way out of a
+# parcel stuck in returning.
+20270165_courier_cancel_routes.sql

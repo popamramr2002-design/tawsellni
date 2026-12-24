@@ -97,7 +97,11 @@ abstract class ShipmentRepository {
   /// * after pickup and unpaid — the order closes and he is charged its value.
   ///
   /// The caller reads [ShipmentActionOutcome.mode] to say which happened.
-  Future<ShipmentActionOutcome> cancelAsCourier(String shipmentId, {String? reason});
+  Future<ShipmentActionOutcome> cancelAsCourier(
+    String shipmentId, {
+    String route = 'return',
+    String? reason,
+  });
 
   /// The sender confirms the returned parcel is back in his hands (RPC 20270164).
   /// The parcel returns to the pool and the courier is refunded in full.

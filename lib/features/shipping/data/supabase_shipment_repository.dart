@@ -195,10 +195,18 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       _rpc('captain_accept_shipment', shipmentId);
 
   @override
-  Future<ShipmentActionOutcome> cancelAsCourier(String shipmentId, {String? reason}) async {
+  Future<ShipmentActionOutcome> cancelAsCourier(
+    String shipmentId, {
+    String route = 'return',
+    String? reason,
+  }) async {
     final dynamic result = await client.rpc(
       'courier_cancel_shipment',
-      params: <String, dynamic>{'p_shipment_id': shipmentId, 'p_reason': reason},
+      params: <String, dynamic>{
+        'p_shipment_id': shipmentId,
+        'p_route': route,
+        'p_reason': reason,
+      },
     );
     if (result is! Map) return const ShipmentActionOutcome(error: 'empty_response');
     return ShipmentActionOutcome.fromJson(Map<String, dynamic>.from(result));

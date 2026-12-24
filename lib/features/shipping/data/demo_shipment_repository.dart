@@ -266,7 +266,11 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
-  Future<ShipmentActionOutcome> cancelAsCourier(String shipmentId, {String? reason}) async {
+  Future<ShipmentActionOutcome> cancelAsCourier(
+    String shipmentId, {
+    String route = 'return',
+    String? reason,
+  }) async {
     final Shipment? shipment = _shipments[shipmentId];
     if (shipment == null || shipment.carrierId.isEmpty) {
       return const ShipmentActionOutcome(error: 'not_yours');
@@ -305,6 +309,25 @@ class DemoShipmentRepository implements ShipmentRepository {
         paymentStatus: paid ? ShipmentPaymentStatus.pending : shipment.paymentStatus,
         walletBalance: walletBalance,
         refunded: paid ? shipment.price : 0,
+      );
+    }
+
+    // «ألغى وتحمّل القيمة»: the order closes and he bears the value — no refund
+    // if he paid, and the value is taken if he did not.
+    if (route == 'bear') {
+      if (!paid) {
+        walletBalance = ((walletBalance - shipment.price) * 100).round() / 100;
+      }
+      _put(shipment.copyWith(
+        status: ShipmentStatus.cancelled,
+        transitions: transitions,
+        notes: reason ?? 'cancelled_after_pickup',
+      ));
+      return ShipmentActionOutcome(
+        ok: true,
+        mode: 'charged',
+        charged: paid ? 0 : shipment.price,
+        walletBalance: walletBalance,
       );
     }
 

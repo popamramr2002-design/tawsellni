@@ -19,6 +19,7 @@ import '../data/delivery_agent_repository.dart';
 import '../data/shipment_repository.dart';
 import '../domain/entities/shipment_models.dart';
 import '../providers/shipment_providers.dart';
+import 'cancel_route_sheet.dart';
 import 'shipment_feedback.dart';
 import 'widgets/ship_status_badge.dart';
 import '../../../core/format/numbers.dart';
@@ -171,25 +172,15 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
     final bool paidFromWallet =
         shipment.paymentStatus == ShipmentPaymentStatus.paidToPlatform &&
             shipment.paymentChannel == ShipmentPaymentChannel.wallet;
-    // The dialog names which of the three things is about to happen, because the
-    // third one costs him money and the second one waits on the sender.
-    final String body = shipment.awaitsPickup
-        ? l10n.t('deliveryAgentCancelBeforePickupBody')
-        : paidFromWallet
-            ? l10n.t('deliveryAgentCancelReturnBody')
-            : l10n.t('deliveryAgentCancelChargedBody');
-    final bool confirmed = await ConfirmationDialog.show(
-      context,
-      title: l10n.t('deliveryAgentCancelJobTitle'),
-      message: body,
-      confirmLabel: l10n.t('deliveryAgentCancelJobConfirm'),
-      destructive: true,
-    );
-    if (!confirmed || !mounted) return;
+    // His shape (أ): two buttons at the moment he taps cancel, each one naming
+    // what it costs him.
+    final String? route = await showCancelRouteSheet(context, l10n);
+    if (route == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      final ShipmentActionOutcome outcome =
-          await ref.read(shipmentRepositoryProvider).cancelAsCourier(shipment.id);
+      final ShipmentActionOutcome outcome = await ref
+          .read(shipmentRepositoryProvider)
+          .cancelAsCourier(shipment.id, route: route);
       if (!mounted) return;
       if (!outcome.ok) {
         showAppSnack(context, shipmentRefusalMessage(l10n, outcome.error), error: true);
