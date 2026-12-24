@@ -114,7 +114,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-btn-home')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('drawer-item-switch-role')));
+    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-item-switch-role')));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
 
