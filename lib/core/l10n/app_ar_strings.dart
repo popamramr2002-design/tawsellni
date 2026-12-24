@@ -1066,4 +1066,12 @@ const Map<String, String> kArabicStrings = <String, String>{
   'captainKitchenOrderDetails': 'تفاصيل الطلب',
   'kitchenDeliveryFeeIsHis': 'أجرة التوصيل بتاعتك، بتوصل محفظتك عند التسليم. الأكل ورسوم الخدمة والتوصيل مدفوعين في التطبيق.',
   'cookOrderFoodTotal': 'إجمالي الأكل المستحق لك',
+  'cookOrderColumnItem': 'الصنف',
+  'cookOrderColumnQty': 'الكمية',
+  'cookOrderColumnPrice': 'السعر',
+  'cookOrderColumnTotal': 'الإجمالي',
+  'kitchenDeliveryDistanceFromYou': '{km} كم من موقعك',
+  'kitchenDeliveryDistanceFromKitchen': '{km} كم من المطبخ',
+  'kitchenDeliveryOpenMaps': 'افتح الخرائط',
+  'kitchenDeliveryMapFailed': 'تعذّر فتح تطبيق الخرائط',
 };

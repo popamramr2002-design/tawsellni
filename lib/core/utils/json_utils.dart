@@ -23,6 +23,15 @@ class Json {
     return fallback;
   }
 
+  /// A number the server may not have sent. Null stays null, because a missing
+  /// coordinate is not the origin: `dbl` would turn it into 0 and put a pin in
+  /// the Gulf of Guinea.
+  static double? dblOrNull(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
+
   static int integer(Object? value, [int fallback = 0]) {
     if (value is int) return value;
     if (value is num) return value.round();

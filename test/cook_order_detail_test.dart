@@ -117,23 +117,63 @@ void main() {
     // against her own menu.
     for (final KitchenOrderItem item in order.items) {
       expect(find.text(item.name), findsWidgets, reason: 'line ${item.dishId}');
-      expect(find.text('${item.qty} × ${kitchenMoney(item.unitPrice)}'), findsOneWidget,
-          reason: 'quantity and unit price of ${item.dishId}');
     }
 
-    // At quantity one the row prints the price once: the line total is the
-    // number already under the name, and the cart settled that rule on
-    // 2026-12-24. At two it is new information and it is drawn — on the dish's
-    // own row, not on the line above it.
+    // The items are a table now: one header row naming the four columns, then a
+    // row per dish whose quantity, unit price and line total sit in their own
+    // columns. Four is the order he named — what it is, how many, what one
+    // costs, what the line comes to — and it is the order a person checks an
+    // order in.
+    // Read off the header cells by key: «الإجمالي» is also the label on two
+    // money rows below, so "the word appears once" was never the assertion —
+    // "the column is named" is.
+    const Map<String, String> columns = <String, String>{
+      'cook-order-column-item': 'الصنف',
+      'cook-order-column-qty': 'الكمية',
+      'cook-order-column-price': 'السعر',
+      'cook-order-column-total': 'الإجمالي',
+    };
+    columns.forEach((String key, String label) {
+      expect(
+        tester.widget<Text>(find.byKey(ValueKey<String>(key))).data,
+        label,
+        reason: 'the header names $key',
+      );
+    });
     for (final KitchenOrderItem item in order.items) {
-      final Finder lineTotal =
+      final Finder row =
           find.byKey(ValueKey<String>('cook-order-line-${item.dishId}'));
-      if (item.qty > 1) {
-        expect(lineTotal, findsOneWidget, reason: 'line total of ${item.dishId}');
-        expect(tester.widget<Text>(lineTotal).data, kitchenMoney(item.total));
-      } else {
-        expect(lineTotal, findsNothing, reason: 'a repeated price on ${item.dishId}');
-      }
+      expect(row, findsOneWidget, reason: 'row of ${item.dishId}');
+      expect(
+        find.descendant(of: row, matching: find.text(item.name)),
+        findsOneWidget,
+        reason: 'the dish name is in its own row',
+      );
+      expect(
+        find.descendant(of: row, matching: find.text('${item.qty}')),
+        findsOneWidget,
+        reason: 'the quantity sits in the quantity column',
+      );
+      // Found by the key on each cell, not by its text: a one-quantity line has
+      // the same number in the price column and the total column, so "the text
+      // appears once in this row" stopped being a question with one answer the
+      // moment the fourth column arrived.
+      expect(
+        tester
+            .widget<Text>(
+                find.byKey(ValueKey<String>('cook-order-line-price-${item.dishId}')))
+            .data,
+        kitchenMoney(item.unitPrice),
+        reason: 'the unit price sits in the price column',
+      );
+      expect(
+        tester
+            .widget<Text>(
+                find.byKey(ValueKey<String>('cook-order-line-total-${item.dishId}')))
+            .data,
+        kitchenMoney(item.total),
+        reason: 'the line total sits in the total column',
+      );
     }
 
     // Her sheet carries the food and what the food is worth to her, and nothing
@@ -269,17 +309,22 @@ void main() {
     }
 
     final Finder name = find.text('محشي ورق عنب');
-    final Finder total =
+    final Finder row =
         find.byKey(const ValueKey<String>('cook-order-line-dish-mahshi'));
-    expect(total, findsOneWidget);
-    expect((baselineOf(total) - baselineOf(name)).abs(), lessThan(1.5),
-        reason: 'the total is off the dish\'s baseline');
+    expect(row, findsOneWidget);
+    // The price now sits in its own column of the row, so it is that Text whose
+    // baseline has to be the dish name's.
+    final Finder price =
+        find.descendant(of: row, matching: find.text(kitchenMoney(95)));
+    expect(price, findsOneWidget);
+    expect((baselineOf(price) - baselineOf(name)).abs(), lessThan(1.5),
+        reason: 'the price is off the dish\'s baseline');
     // And it is on the dish's row, not above it: the two boxes overlap
     // vertically, which they cannot do if the number sits on the heading's line.
     final Rect nameBox = tester.getRect(name);
-    final Rect totalBox = tester.getRect(total);
-    expect(totalBox.top, greaterThan(nameBox.top - nameBox.height));
-    expect(totalBox.bottom, greaterThan(nameBox.top));
+    final Rect priceBox = tester.getRect(price);
+    expect(priceBox.top, greaterThan(nameBox.top - nameBox.height));
+    expect(priceBox.bottom, greaterThan(nameBox.top));
   });
 
   group('the handover block', () {

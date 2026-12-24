@@ -1,19 +1,26 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:ui' show FontFeature;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/services/location_service.dart' show distanceBetween;
+import '../../../../core/format/numbers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_widgets.dart' show showAppSnack;
 import '../../../../core/widgets/page_bar.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../kitchens/domain/entities/kitchen_order_roles.dart';
 import '../../../kitchens/presentation/widgets/kitchen_widgets.dart';
 import '../../../kitchens/providers/kitchen_order_roles_providers.dart';
+import '../../../rider_orders/domain/entities/ride_request.dart' show GeoPoint;
+import '../providers/captain_providers.dart';
 
 /// The captain's half of a kitchen order: two doors and the money.
 ///
@@ -81,7 +88,13 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
                   onRetry: () =>
                       ref.invalidate(kitchenDeliveryProvider(widget.requestId)),
                 )
-              : KitchenDeliveryView(delivery: delivery),
+              : KitchenDeliveryView(
+                  delivery: delivery,
+                  captainLat:
+                      ref.watch(captainProfileProvider).valueOrNull?.lat,
+                  captainLng:
+                      ref.watch(captainProfileProvider).valueOrNull?.lng,
+                ),
         ),
       ),
     );
@@ -94,9 +107,107 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
 /// delivery at 360 wide without a network, and so the layout can be read without
 /// the provider in the way.
 class KitchenDeliveryView extends StatelessWidget {
-  const KitchenDeliveryView({super.key, required this.delivery});
+  const KitchenDeliveryView({
+    super.key,
+    required this.delivery,
+    this.captainLat,
+    this.captainLng,
+    this.onOpenMaps,
+  });
 
   final KitchenDelivery delivery;
+
+  /// Where he is, when the app knows. The pickup card measures from here.
+  ///
+  /// Passed in rather than read from a provider so a golden and a test can put a
+  /// captain at a known point and check the number he would actually see.
+  final double? captainLat;
+  final double? captainLng;
+
+  /// How a tap on an address reaches the map app.
+  ///
+  /// Null launches the platform's own intent. A test passes a recorder, taps the
+  /// row and reads the exact URL the captain's thumb would have produced — the
+  /// alternative is asserting on a URL builder while the card quietly hands it
+  /// the wrong door.
+  final Future<void> Function(Uri uri)? onOpenMaps;
+
+  /// Him → the kitchen: the number that decides whether the run is worth taking.
+  ///
+  /// Null when either end has no pin. A captain who sees no distance knows the
+  /// app has not measured it; a captain who sees «0 كم» believes the kitchen is
+  /// next door.
+  double? get _pickupDistanceKm {
+    final double? fromLat = captainLat;
+    final double? fromLng = captainLng;
+    final double? toLat = delivery.pickupLat;
+    final double? toLng = delivery.pickupLng;
+    if (fromLat == null || fromLng == null || toLat == null || toLng == null) {
+      return null;
+    }
+    return distanceBetween(
+      GeoPoint(lat: fromLat, lng: fromLng, address: ''),
+      GeoPoint(lat: toLat, lng: toLng, address: ''),
+    );
+  }
+
+  /// The kitchen → the customer.
+  ///
+  /// The distance the delivery was priced on comes first: the number he reads
+  /// and the number he is paid on must be the same one. The two pins are the
+  /// fallback, and no number at all is the answer when neither exists.
+  double? get _dropDistanceKm {
+    final double? priced = delivery.distanceKm;
+    if (priced != null && priced > 0) return priced;
+    final double? fromLat = delivery.pickupLat;
+    final double? fromLng = delivery.pickupLng;
+    final double? toLat = delivery.dropLat;
+    final double? toLng = delivery.dropLng;
+    if (fromLat == null || fromLng == null || toLat == null || toLng == null) {
+      return null;
+    }
+    return distanceBetween(
+      GeoPoint(lat: fromLat, lng: fromLng, address: ''),
+      GeoPoint(lat: toLat, lng: toLng, address: ''),
+    );
+  }
+
+  /// What the map app is pointed at. A pin beats a street name: in Giza the
+  /// landmark is the address and the pin is the only thing that survives it. An
+  /// address string is the fallback, and an empty one is not a target at all.
+  String? get _pickupPoint => _point(delivery.pickupLat, delivery.pickupLng) ?? delivery.pickup;
+  String? get _dropPoint => _point(delivery.dropLat, delivery.dropLng) ?? delivery.drop;
+
+  static String? _point(double? lat, double? lng) =>
+      (lat == null || lng == null) ? null : '${lat.toStringAsFixed(6)},${lng.toStringAsFixed(6)}';
+
+  /// Hands the leg to the device's map app.
+  ///
+  /// The failure is a snack, not a dead row: the address and the number stay on
+  /// the card, which is the part that still gets him to the door.
+  Future<void> _navigate(
+    BuildContext context, {
+    required String? destination,
+    required String? origin,
+  }) async {
+    if (destination == null) return;
+    final Uri uri = kitchenDeliveryDirectionsUri(destination: destination, origin: origin);
+    final Future<void> Function(Uri uri)? opener = onOpenMaps;
+    if (opener != null) {
+      await opener(uri);
+      return;
+    }
+    try {
+      final bool opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && context.mounted) {
+        showAppSnack(context, context.l10n.t('kitchenDeliveryMapFailed'), error: true);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        showAppSnack(context, context.l10n.t('kitchenDeliveryMapFailed'), error: true);
+      }
+    }
+  }
 
   String get _number =>
       delivery.orderId.length > 6 ? delivery.orderId.substring(0, 6) : delivery.orderId;
@@ -138,6 +249,11 @@ class KitchenDeliveryView extends StatelessWidget {
             addressMissingKey: 'kitchenDeliveryAddressMissing',
             phone: delivery.kitchenNumber,
             phoneMissingKey: 'kitchenDeliveryKitchenPhoneMissing',
+            distanceKm: _pickupDistanceKm,
+            distanceKey: 'kitchenDeliveryDistanceFromYou',
+            // Him to the kitchen: no origin, because the map app already knows
+            // where he is standing.
+            onNavigate: () => _navigate(context, destination: _pickupPoint, origin: null),
           ),
           AppSpacing.h12,
           _StopCard(
@@ -153,6 +269,12 @@ class KitchenDeliveryView extends StatelessWidget {
             addressMissingKey: 'kitchenDeliveryAddressMissing',
             phone: delivery.customerNumber,
             phoneMissingKey: 'kitchenDeliveryCustomerPhoneMissing',
+            distanceKm: _dropDistanceKm,
+            distanceKey: 'kitchenDeliveryDistanceFromKitchen',
+            // Kitchen to the customer: both ends named, so the map app shows the
+            // leg he is actually driving and not the one from his thumb.
+            onNavigate: () =>
+                _navigate(context, destination: _dropPoint, origin: _pickupPoint),
           ),
           AppSpacing.h12,
           _money(context),
@@ -196,8 +318,26 @@ class KitchenDeliveryView extends StatelessWidget {
 
 }
 
+/// The map app's own directions URL.
+///
+/// `api=1` is the documented "open the installed map app" form, and it is the
+/// same one `RoutePreviewScreen` already uses, so a captain gets one maps
+/// behaviour in the app and not two. A coordinate destination survives a
+/// building with no street number; an address string is what is left when nobody
+/// dropped a pin. Built here, outside the widget, so a test can read the URL a
+/// tap would open without a device.
+Uri kitchenDeliveryDirectionsUri({
+  required String destination,
+  String? origin,
+}) =>
+    Uri.https('www.google.com', '/maps/dir/', <String, String>{
+      'api': '1',
+      'destination': destination,
+      if (origin != null && origin.trim().isNotEmpty) 'origin': origin.trim(),
+    });
+
 /// One door: a heading, a name, the address in the words the person at that
-/// door wrote, and a number that dials.
+/// door wrote, a distance, and a number that dials.
 class _StopCard extends StatelessWidget {
   const _StopCard({
     required this.id,
@@ -210,6 +350,9 @@ class _StopCard extends StatelessWidget {
     required this.phone,
     required this.phoneMissingKey,
     this.nameMissingKey,
+    this.distanceKm,
+    this.distanceKey,
+    this.onNavigate,
   });
 
   /// `pickup` or `drop`. Every key on the card is built from it, so a test can
@@ -225,9 +368,19 @@ class _StopCard extends StatelessWidget {
   final String? phone;
   final String phoneMissingKey;
 
+  /// How far this door is, and from what. Null means the app could not measure
+  /// it, and the card then says nothing rather than a zero.
+  final double? distanceKm;
+  final String? distanceKey;
+
+  /// The whole address row opens navigation to this door.
+  final VoidCallback? onNavigate;
+
   Key get _nameKey => ValueKey<String>('kitchen-delivery-$id-name');
   Key get _addressKey => ValueKey<String>('kitchen-delivery-$id-address');
   Key get _phoneKey => ValueKey<String>('kitchen-delivery-$id-phone');
+  Key get _distanceKey => ValueKey<String>('kitchen-delivery-$id-distance');
+  Key get _addressTapKey => ValueKey<String>('kitchen-delivery-$id-navigate');
 
   @override
   Widget build(BuildContext context) {
@@ -264,43 +417,120 @@ class _StopCard extends StatelessWidget {
               style: AppTextStyles.body13(AppColors.textSecondary),
             )
           else if (name != null)
+            // The most important word on the card: who he is looking for. It
+            // gets display weight and its own line, and the role above it stays
+            // small and quiet so the name is the thing the eye lands on.
             Text(
               name!,
               key: _nameKey,
-              style: AppTextStyles.h4(AppColors.textPrimary),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.h1(AppColors.textPrimary),
             ),
           AppSpacing.h4,
-          Text(
-            address ?? context.l10n.t(addressMissingKey),
-            key: _addressKey,
-            style: address == null
-                ? AppTextStyles.body13(AppColors.textSecondary)
-                : AppTextStyles.body13(),
-          ),
+          if (address == null)
+            Text(
+              context.l10n.t(addressMissingKey),
+              key: _addressKey,
+              style: AppTextStyles.body13(AppColors.textSecondary),
+            )
+          else
+            // The address is the target, not a label with a button beside it: a
+            // captain who has decided to go wants to press the place, and the
+            // map icon says what pressing it does before he presses it.
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: _addressTapKey,
+                borderRadius: AppRadius.mdAll,
+                onTap: onNavigate,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(Icons.map_outlined, size: 18, color: tint),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          address!,
+                          key: _addressKey,
+                          style: AppTextStyles.body13(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (distanceKm != null && distanceKey != null) ...<Widget>[
+            AppSpacing.h4,
+            Row(
+              children: <Widget>[
+                const SizedBox(width: AppSpacing.s4),
+                Icon(Icons.route_rounded, size: 16, color: AppColors.textSecondary),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(
+                    context.l10n.t(distanceKey!, <String, Object?>{
+                      'km': distanceKm!.fmt(1),
+                    }),
+                    key: _distanceKey,
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ],
           AppSpacing.h12,
           Divider(height: 1, color: AppColors.border),
           AppSpacing.h8,
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  phone ?? context.l10n.t(phoneMissingKey),
-                  key: _phoneKey,
-                  textDirection: TextDirection.ltr,
-                  style: phone == null
-                      ? AppTextStyles.body13(AppColors.textSecondary)
-                      : AppTextStyles.body13Strong(AppColors.textPrimary),
+          if (phone == null)
+            Text(
+              context.l10n.t(phoneMissingKey),
+              key: _phoneKey,
+              style: AppTextStyles.body13(AppColors.textSecondary),
+            )
+          else
+            // The whole row is the button. A number at a door is read aloud and
+            // dialled, so it is set larger than body with tabular figures and
+            // letter spacing — the digits line up and do not run together — and
+            // the call affordance sits at the leading edge where a thumb finds
+            // it without aiming.
+            Material(
+              color: AppColors.surfaceMuted,
+              borderRadius: AppRadius.mdAll,
+              child: InkWell(
+                key: ValueKey<String>('kitchen-delivery-$id-call'),
+                borderRadius: AppRadius.mdAll,
+                onTap: () => _call(phone!),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s12,
+                    vertical: AppSpacing.s12,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(Icons.call_rounded, size: 20, color: AppColors.primary),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          phone!,
+                          key: _phoneKey,
+                          textDirection: TextDirection.ltr,
+                          style: AppTextStyles.h3(AppColors.textPrimary).copyWith(
+                            letterSpacing: 1.2,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              if (phone != null)
-                TextButton.icon(
-                  key: ValueKey<String>('kitchen-delivery-$id-call'),
-                  onPressed: () => _call(phone!),
-                  icon: const Icon(Icons.call_rounded, size: 18),
-                  label: Text(context.l10n.t('kitchenDeliveryCall')),
-                ),
-            ],
-          ),
+            ),
         ],
       ),
     );

@@ -3,7 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/core/format/numbers.dart';
 import 'package:tawsellni/core/l10n/app_localizations.dart';
+import 'package:tawsellni/core/utils/formatters.dart' show GeoMath;
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/captain/presentation/screens/kitchen_delivery_screen.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_order_roles.dart';
@@ -16,7 +18,14 @@ import 'package:tawsellni/features/kitchens/presentation/widgets/kitchen_widgets
 /// the delivery fee inside it. He does not get the receipt — no dish name, no
 /// quantity, no unit price — and these tests assert both directions, because the
 /// half that is missing is as much the design as the half that is there.
-Future<void> _pump(WidgetTester tester, KitchenDelivery delivery, {Size size = const Size(390, 844)}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  KitchenDelivery delivery, {
+  Size size = const Size(390, 844),
+  double? captainLat,
+  double? captainLng,
+  Future<void> Function(Uri uri)? onOpenMaps,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -31,7 +40,14 @@ Future<void> _pump(WidgetTester tester, KitchenDelivery delivery, {Size size = c
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: Scaffold(body: KitchenDeliveryView(delivery: delivery)),
+      home: Scaffold(
+        body: KitchenDeliveryView(
+          delivery: delivery,
+          captainLat: captainLat,
+          captainLng: captainLng,
+          onOpenMaps: onOpenMaps,
+        ),
+      ),
     ),
   );
   await tester.pump();
@@ -42,15 +58,20 @@ KitchenDelivery delivery({
   String? kitchenPhone = '01000000001',
   String? customerName = 'منى إبراهيم',
   String? customerPhone = '01012345678',
-  String pickup = 'فيصل، شارع الملك فيصل، عمارة 12، الدور التالت',
+  String? pickup = 'فيصل، شارع الملك فيصل، عمارة 12، الدور التالت',
   String drop = 'الهرم، شارع ترسا، عمارة 8، جنب مسجد الرحمة',
   KitchenDeliveryStage stage = KitchenDeliveryStage.toKitchen,
+  double? pickupLat = 30.0131,
+  double? pickupLng = 31.2000,
+  double? dropLat = 29.9765,
+  double? dropLng = 31.1800,
+  double? distanceKm,
 }) =>
     KitchenDelivery(
       orderId: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
       requestId: 'b96effc8-0000-0000-0000-000000000001',
       kitchenName: 'مطبخ أم سلمى',
-      pickupAddress: pickup,
+      pickupAddress: pickup ?? '',
       dropAddress: drop,
       kitchenPhone: kitchenPhone,
       customerName: customerName,
@@ -59,6 +80,11 @@ KitchenDelivery delivery({
       deliveryFee: 15,
       paymentMethod: paymentMethod,
       stage: stage,
+      pickupLat: pickupLat,
+      pickupLng: pickupLng,
+      dropLat: dropLat,
+      dropLng: dropLng,
+      distanceKm: distanceKm,
     );
 
 void main() {
@@ -236,5 +262,141 @@ void main() {
     // The fee block is what has to fit now; the collect block it used to measure
     // is gone.
     expect(find.byKey(const ValueKey<String>('kitchen-delivery-fee')), findsOneWidget);
+  });
+  // ── the two distances, and the two map targets ───────────────────────────
+  //
+  // A captain decides whether to take a run by looking at it. That makes the
+  // distance load-bearing, and it makes a wrong number worse than no number: a
+  // screen that draws «0 كم» for "we could not measure it" sends him to a
+  // kitchen he would have refused.
+
+  testWidgets('each address carries its distance, measured from the right end',
+      (WidgetTester tester) async {
+    // 30.0450,31.2350 is a captain in downtown Cairo; the kitchen pin and the
+    // customer pin are the helper's defaults, ~3.5 km and ~4.2 km away.
+    await _pump(tester, delivery(), captainLat: 30.0450, captainLng: 31.2350);
+
+    final String fromYou = tester
+        .widget<Text>(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-distance')))
+        .data!;
+    final String fromKitchen = tester
+        .widget<Text>(find.byKey(const ValueKey<String>('kitchen-delivery-drop-distance')))
+        .data!;
+
+    // The words, not just the number: one is from him, the other is from the
+    // kitchen, and swapping them would be a plausible screen that lies.
+    expect(fromYou, endsWith('كم من موقعك'));
+    expect(fromKitchen, endsWith('كم من المطبخ'));
+
+    // And the numbers are the numbers. Him → kitchen is the road estimate the
+    // ride screens already use, so the two screens cannot disagree about how far
+    // the same two points are.
+    final double toKitchen = GeoMath.roadKm(30.0450, 31.2350, 30.0131, 31.2000);
+    expect(fromYou, '${toKitchen.fmt(1)} كم من موقعك');
+    final double toCustomer = GeoMath.roadKm(30.0131, 31.2000, 29.9765, 31.1800);
+    expect(fromKitchen, '${toCustomer.fmt(1)} كم من المطبخ');
+  });
+
+  testWidgets('the priced distance wins over the two pins', (WidgetTester tester) async {
+    // The dispatcher measured 7.4 km. The straight-line pins would say something
+    // else; the number he is paid on is the one he must read.
+    await _pump(tester, delivery(distanceKm: 7.4));
+
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey<String>('kitchen-delivery-drop-distance')))
+          .data,
+      '7.4 كم من المطبخ',
+    );
+  });
+
+  testWidgets('no pins means no distance, and never a zero', (WidgetTester tester) async {
+    // A cook who never dropped a pin, and a customer who typed an address: both
+    // are allowed, and neither is a measurement.
+    await _pump(
+      tester,
+      delivery(pickupLat: null, pickupLng: null, dropLat: null, dropLng: null),
+      captainLat: 30.0450,
+      captainLng: 31.2350,
+    );
+
+    expect(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-distance')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('kitchen-delivery-drop-distance')), findsNothing);
+    // The negative that matters: nothing anywhere on the screen claims 0 km.
+    expect(find.textContaining('0.0 كم'), findsNothing);
+  });
+
+  testWidgets('a captain with no known position gets the drop distance only',
+      (WidgetTester tester) async {
+    // His own pin is the one thing this screen cannot invent. The kitchen →
+    // customer leg does not need him at all, so it still shows.
+    await _pump(tester, delivery());
+
+    expect(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-distance')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('kitchen-delivery-drop-distance')), findsOneWidget);
+  });
+
+  testWidgets('tapping the kitchen address navigates to the kitchen pin',
+      (WidgetTester tester) async {
+    final List<Uri> opened = <Uri>[];
+    await _pump(
+      tester,
+      delivery(),
+      captainLat: 30.0450,
+      captainLng: 31.2350,
+      onOpenMaps: (Uri uri) async => opened.add(uri),
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-navigate')));
+    await tester.pump();
+
+    expect(opened, hasLength(1));
+    final Uri uri = opened.single;
+    expect(uri.host, 'www.google.com');
+    expect(uri.path, '/maps/dir/');
+    expect(uri.queryParameters['api'], '1');
+    expect(uri.queryParameters['destination'], '30.013100,31.200000');
+    // No origin: the map app already knows where he is standing, and naming a
+    // second "current location" is how a route starts from a stale point.
+    expect(uri.queryParameters.containsKey('origin'), isFalse);
+  });
+
+  testWidgets('tapping the customer address navigates the kitchen → customer leg',
+      (WidgetTester tester) async {
+    final List<Uri> opened = <Uri>[];
+    await _pump(tester, delivery(), onOpenMaps: (Uri uri) async => opened.add(uri));
+
+    await tester.tap(find.byKey(const ValueKey<String>('kitchen-delivery-drop-navigate')));
+    await tester.pump();
+
+    final Uri uri = opened.single;
+    expect(uri.queryParameters['origin'], '30.013100,31.200000');
+    expect(uri.queryParameters['destination'], '29.976500,31.180000');
+  });
+
+  testWidgets('with no pin the address itself is the map target',
+      (WidgetTester tester) async {
+    final List<Uri> opened = <Uri>[];
+    await _pump(
+      tester,
+      delivery(pickupLat: null, pickupLng: null),
+      onOpenMaps: (Uri uri) async => opened.add(uri),
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-navigate')));
+    await tester.pump();
+
+    // The landmark is the address in this city; a screen that dropped the row
+    // because it had no pin would be a screen that cannot get him there at all.
+    expect(opened.single.queryParameters['destination'],
+        'فيصل، شارع الملك فيصل، عمارة 12، الدور التالت');
+  });
+
+  testWidgets('an address row with no address is not a target', (WidgetTester tester) async {
+    await _pump(tester, delivery(pickup: null));
+
+    // Nothing to navigate to, and nothing to press: the card says the address is
+    // missing instead of opening a map at an empty string.
+    expect(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-navigate')), findsNothing);
   });
 }

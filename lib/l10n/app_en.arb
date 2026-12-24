@@ -2020,5 +2020,19 @@
     "description": "Button on the captain's trip screen, shown only for a kitchen delivery: opens the two addresses, the two numbers and the total to collect."
   },
   "kitchenDeliveryFeeIsHis": "Your delivery fee, credited to your wallet on delivery. Food, service fee and delivery are all paid in the app.",
-  "cookOrderFoodTotal": "Food total owed to you"
+  "cookOrderFoodTotal": "Food total owed to you",
+  "cookOrderColumnItem": "Item",
+  "cookOrderColumnQty": "Qty",
+  "cookOrderColumnPrice": "Price",
+  "cookOrderColumnTotal": "Total",
+  "kitchenDeliveryDistanceFromYou": "{km} km from you",
+  "@kitchenDeliveryDistanceFromYou": {
+    "placeholders": { "km": { "type": "String" } }
+  },
+  "kitchenDeliveryDistanceFromKitchen": "{km} km from the kitchen",
+  "@kitchenDeliveryDistanceFromKitchen": {
+    "placeholders": { "km": { "type": "String" } }
+  },
+  "kitchenDeliveryOpenMaps": "Open maps",
+  "kitchenDeliveryMapFailed": "Could not open the maps app"
 }

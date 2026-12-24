@@ -169,6 +169,12 @@
 20270161_kitchen_order_roles.sql
 20270163_request_withdrawal.sql
 
+# 20270164 replaces `kitchen_delivery_view` from 20270161 to add the two map
+# pins and the priced distance. It must sort after 20270161, which creates the
+# function it replaces, and it is named here for the reason above: a file the
+# replay never reads is a file nobody applied.
+20270164_kitchen_delivery_pins.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.

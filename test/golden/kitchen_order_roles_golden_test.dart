@@ -116,7 +116,12 @@ void main() {
       Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppPageBar(title: 'طلب مطبخ'),
+        // A captain in Dokki, looking at a kitchen in Faisal and a customer in
+        // Haram: both distances are real numbers from real pins, so the baseline
+        // shows what he actually reads rather than two em dashes.
         body: const KitchenDeliveryView(
+        captainLat: 30.0380,
+        captainLng: 31.2120,
         delivery: KitchenDelivery(
           orderId: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
           requestId: 'b96effc8-0000-0000-0000-000000000001',
@@ -132,6 +137,10 @@ void main() {
           deliveryFee: 15,
           paymentMethod: 'cash',
           stage: KitchenDeliveryStage.toKitchen,
+          pickupLat: 30.0131,
+          pickupLng: 31.2000,
+          dropLat: 29.9765,
+          dropLng: 31.1800,
         ),
         ),
       ),

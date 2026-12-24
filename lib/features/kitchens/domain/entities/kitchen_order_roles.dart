@@ -169,6 +169,11 @@ class KitchenDelivery {
     this.kitchenPhone,
     this.customerName,
     this.customerPhone,
+    this.pickupLat,
+    this.pickupLng,
+    this.dropLat,
+    this.dropLng,
+    this.distanceKm,
   });
 
   final String orderId;
@@ -181,6 +186,26 @@ class KitchenDelivery {
   final String? kitchenPhone;
   final String? customerName;
   final String? customerPhone;
+
+  /// The two map pins, when the server has them.
+  ///
+  /// A captain decides whether to take a run by looking at it, so the two
+  /// distances are drawn on the cards instead of behind a tap. The pins are
+  /// also what the address row hands to the map app: a coordinate survives a
+  /// building with no street number, and an address string does not.
+  ///
+  /// Null is a real answer — `kitchen_pickup` may have no pin, and the customer
+  /// may have typed an address without dropping one — and a screen that cannot
+  /// measure the distance says nothing rather than «0 كم».
+  final double? pickupLat;
+  final double? pickupLng;
+  final double? dropLat;
+  final double? dropLng;
+
+  /// The road distance the delivery was priced on, when the dispatcher
+  /// computed one. Reusing it keeps the number the captain sees and the
+  /// number he is paid on from disagreeing.
+  final double? distanceKm;
 
   /// What the customer pays for the whole order — `kitchen_orders.total`, the
   /// same number the cook's receipt ends on.
@@ -223,6 +248,11 @@ class KitchenDelivery {
         kitchenPhone: Json.strOrNull(map['kitchen_phone']),
         customerName: Json.strOrNull(map['customer_name']),
         customerPhone: Json.strOrNull(map['customer_phone']),
+        pickupLat: Json.dblOrNull(map['pickup_lat']),
+        pickupLng: Json.dblOrNull(map['pickup_lng']),
+        dropLat: Json.dblOrNull(map['drop_lat']),
+        dropLng: Json.dblOrNull(map['drop_lng']),
+        distanceKm: Json.dblOrNull(map['distance_km']),
         collectTotal: Json.dbl(map['total']),
         deliveryFee: Json.dbl(map['delivery_fee']),
         paymentMethod: Json.str(map['payment_method'], 'cash'),
