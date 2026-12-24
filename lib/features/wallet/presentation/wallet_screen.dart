@@ -19,6 +19,7 @@ import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/format/numbers.dart';
+import '../../kitchens/providers/kitchen_providers.dart' show KitchenFigures, kitchenFiguresProvider;
 import '../data/wallet_repository.dart';
 import '../../../core/theme/app_text_styles.dart';
 
@@ -79,6 +80,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     // platform takes, and nothing about distance.
     final bool isCook =
         ref.watch(currentUserProvider)?.role == UserRole.cook;
+    // Her own figures, when the database has them. Null means "no answer" — demo
+    // mode, no session, or `my_kitchen_figures` not applied yet — and a cook
+    // reading «0 طلب» on a night she cooked twelve would believe it.
+    final KitchenFigures? figures =
+        isCook ? ref.watch(kitchenFiguresProvider).valueOrNull : null;
     final AsyncValue<WalletSummary> summary = ref.watch(walletSummaryForProvider(_captain));
     final AsyncValue<WalletReport> month = ref.watch(walletMonthReportForProvider(_captain));
     final AsyncValue<List<WalletTransaction>> transactions =
@@ -297,6 +303,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           _Metric(
                             label: 'رحلات',
                             value: Numbers.number(data.monthTrips),
+                          )
+                        else if (figures != null)
+                          _Metric(
+                            label: 'طلبات الشهر',
+                            value: Numbers.number(figures.monthOrders),
                           ),
                       ],
                     ),
@@ -311,6 +322,23 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           _Metric(
                             label: 'متوسط سعر الكيلومتر',
                             value: Money.format(month.valueOrNull?.avgPerKm ?? 0),
+                          ),
+                        ],
+                      ),
+                    ] else if (figures != null) ...<Widget>[
+                      AppSpacing.h12,
+                      Row(
+                        children: <Widget>[
+                          // Money that is hers but has not landed: it is earned
+                          // when a captain takes the food, and she should be able
+                          // to see it coming rather than wonder where it is.
+                          _Metric(
+                            label: 'قيد التحصيل',
+                            value: Money.format(figures.pendingAmount, compact: true),
+                          ),
+                          _Metric(
+                            label: 'طلبات قيد التحصيل',
+                            value: Numbers.number(figures.pendingOrders),
                           ),
                         ],
                       ),

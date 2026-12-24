@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/config/environment.dart';
@@ -9,6 +10,7 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/network/bounded_read.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/utils/json_utils.dart' show Json;
 import '../../../core/realtime/poll_fallback.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../grocery/data/cart_storage.dart';
@@ -515,3 +517,48 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
     }
   }
 }
+
+/// What her kitchen has earned and what is still on its way.
+///
+/// `my_kitchen_figures` (migration 20270168) answers it in her terms: orders she
+/// cooked this month, orders whose money has not reached her yet, and what those
+/// are worth. Read through the server because a cook can read `kitchen_orders`
+/// only for her own kitchens and the arithmetic belongs in one place.
+///
+/// Null means "no answer": demo mode, no session, or a database that has not had
+/// the migration applied yet. Every screen that shows these figures must treat
+/// null as "say nothing", never as zero — a cook reading «0 طلب» on a night she
+/// cooked twelve would believe it.
+class KitchenFigures {
+  const KitchenFigures({
+    required this.monthOrders,
+    required this.pendingOrders,
+    required this.pendingAmount,
+  });
+
+  final int monthOrders;
+  final int pendingOrders;
+  final double pendingAmount;
+
+  factory KitchenFigures.fromMap(Map<String, dynamic> map) => KitchenFigures(
+        monthOrders: Json.integer(map['month_orders']),
+        pendingOrders: Json.integer(map['pending_orders']),
+        pendingAmount: Json.dbl(map['pending_amount']),
+      );
+}
+
+final FutureProvider<KitchenFigures?> kitchenFiguresProvider =
+    FutureProvider<KitchenFigures?>((ref) async {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null) return null;
+  try {
+    final dynamic result = await client.rpc('my_kitchen_figures');
+    if (result is Map) {
+      return KitchenFigures.fromMap(Map<String, dynamic>.from(result));
+    }
+    return null;
+  } catch (_) {
+    // No session, or the function is not applied yet. Both are "say nothing".
+    return null;
+  }
+});
