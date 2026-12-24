@@ -182,6 +182,7 @@ class _RequestList extends ConsumerWidget {
           }
           final RideRequest request = requests[index - shipments.length];
           return _DeliveryCard(
+            key: ValueKey<String>('order-ride-card-${request.id}'),
             request: request,
             onTrack: () {
               if (request.status == RequestStatus.searching ||
@@ -224,6 +225,7 @@ class _RequestList extends ConsumerWidget {
 
 class _DeliveryCard extends StatelessWidget {
   const _DeliveryCard({
+    super.key,
     required this.request,
     required this.onTrack,
     required this.onCancel,
