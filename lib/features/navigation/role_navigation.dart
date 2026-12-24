@@ -341,7 +341,7 @@ String roleLanding(UserRole role) => switch (role) {
       UserRole.captain => AppRoutes.captainHome,
       UserRole.artisan => AppRoutes.handyman,
       UserRole.guardian => AppRoutes.school,
-      UserRole.deliveryAgent => AppRoutes.deliveryAgent,
+      UserRole.deliveryAgent => AppRoutes.deliveryAgentWork,
       UserRole.cook => AppRoutes.cook,
       UserRole.admin => AppRoutes.adminDashboard,
     };

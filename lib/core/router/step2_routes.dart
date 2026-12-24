@@ -33,6 +33,7 @@ import '../../features/school/presentation/parent_dashboard_screen.dart';
 import '../../features/school/presentation/student_tracking_screen.dart';
 import '../../features/shipping/presentation/ship_tracking_screen.dart';
 import '../../features/shipping/presentation/delivery_agent_screen.dart';
+import '../../features/shipping/presentation/delivery_agent_work_screen.dart';
 import '../../features/shipping/presentation/shipping_parcels_screen.dart';
 import '../../features/wallet/presentation/withdraw_screen.dart';
 import 'routes.dart';
@@ -134,6 +135,13 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
         path: AppRoutes.deliveryAgent,
         builder: (_, GoRouterState state) =>
             DeliveryAgentScreen(referenceId: routeReferenceId(state)),
+      ),
+      // The courier's board. `/delivery-agent` above stays the customer's page:
+      // the role's landing was that page because it was the only screen the
+      // route had, which is the defect this fixes.
+      GoRoute(
+        path: AppRoutes.deliveryAgentWork,
+        builder: (_, __) => const DeliveryAgentWorkScreen(),
       ),
       GoRoute(
         path: AppRoutes.shipDelivery,

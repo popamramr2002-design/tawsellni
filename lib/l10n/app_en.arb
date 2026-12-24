@@ -1878,5 +1878,85 @@
   "myNumbersLabelField": "Number name (home, work...)",
   "myNumbersNumberField": "The number",
   "myNumbersSave": "Save the number",
-  "kitchenError_missing_phone": "A contact number is needed to place the order."
+  "kitchenError_missing_phone": "A contact number is needed to place the order.",
+  "deliveryAgentWorkTitle": "My work",
+  "@deliveryAgentWorkTitle": {
+    "description": "The courier's own board, in the drawer and as its title."
+  },
+  "deliveryAgentAvailableJobs": "Available jobs",
+  "@deliveryAgentAvailableJobs": {
+    "description": "Heading over the parcels a courier can take."
+  },
+  "deliveryAgentNoJobs": "No jobs available right now",
+  "@deliveryAgentNoJobs": {
+    "description": "Empty state on the courier board."
+  },
+  "deliveryAgentNoJobsHint": "New parcels appear here as soon as they are posted.",
+  "@deliveryAgentNoJobsHint": {
+    "description": "Hint under the courier board empty state."
+  },
+  "deliveryAgentJobsError": "Could not load the available jobs.",
+  "@deliveryAgentJobsError": {
+    "description": "Error on the courier board."
+  },
+  "deliveryAgentUnavailableNotice": "You are not available for jobs — turn it on in Settings.",
+  "@deliveryAgentUnavailableNotice": {
+    "description": "Banner on the courier board when the switch is off."
+  },
+  "deliveryAgentAccept": "Take the job",
+  "@deliveryAgentAccept": {
+    "description": "Button that accepts a parcel on the courier board."
+  },
+  "deliveryAgentAccepted": "The job is yours. Open tracking to pick it up and deliver it.",
+  "@deliveryAgentAccepted": {
+    "description": "Snack after accepting a parcel."
+  },
+  "deliveryAgentJobTaken": "Another courier took that job",
+  "@deliveryAgentJobTaken": {
+    "description": "Snack when the parcel was already assigned."
+  },
+  "deliveryAgentAcceptFailed": "Could not take the job. Try again.",
+  "@deliveryAgentAcceptFailed": {
+    "description": "Snack when accepting failed."
+  },
+  "deliveryAgentCashOnDelivery": "Cash on delivery",
+  "@deliveryAgentCashOnDelivery": {
+    "description": "Marks a parcel the recipient pays for."
+  },
+  "deliveryAgentWalletParcel": "Paid from the wallet",
+  "@deliveryAgentWalletParcel": {
+    "description": "Marks a parcel paid from the courier wallet."
+  },
+  "deliveryAgentServiceSection": "Delivery service",
+  "@deliveryAgentServiceSection": {
+    "description": "Settings section holding the courier availability switch."
+  },
+  "deliveryAgentServiceSwitchTitle": "Available for delivery jobs",
+  "@deliveryAgentServiceSwitchTitle": {
+    "description": "Title of the courier availability switch in Settings."
+  },
+  "deliveryAgentServiceSwitchSubtitle": "While it is on, delivery jobs appear in «My work». Turn it off when you do not want them.",
+  "@deliveryAgentServiceSwitchSubtitle": {
+    "description": "Explains what the courier switch does, like the school switch line next to it."
+  },
+  "deliveryAgentSwitchOn": "You are available for jobs",
+  "@deliveryAgentSwitchOn": {
+    "description": "Snack after turning the courier switch on."
+  },
+  "deliveryAgentSwitchOff": "You are unavailable — no new jobs",
+  "@deliveryAgentSwitchOff": {
+    "description": "Snack after turning the courier switch off."
+  },
+  "servicesSection": "My services",
+  "@servicesSection": {
+    "description": "Settings section holding the service switches the user turns on himself."
+  },
+  "deliveryAgentServiceOffTitle": "The delivery service is off",
+  "@deliveryAgentServiceOffTitle": {
+    "description": "Empty state on the jobs board when the user switched the service off."
+  },
+  "deliveryAgentServiceOffHint": "Turn it on in Settings › Services if you want delivery jobs.",
+  "@deliveryAgentServiceOffHint": {
+    "description": "Tells the user where the switch is."
+  }
 }

@@ -184,3 +184,13 @@ function | place_kitchen_order(p_kitchen_id uuid, p_items jsonb, p_address jsonb
 ## Closing this line means running 20270161 in production and regenerating the
 ## expected fingerprint from a replay.
 function | rider_delivery_code(p_request_id uuid)
+
+## 20270162 adds delivery_agent_profiles (the courier's availability switch) and
+## the two predicates and the RPC that read it. Production gains the table when
+## he runs that file; until then the replay has it and production does not, so
+## its columns are a known difference rather than a divergence. Remove these
+## three lines after running 20270162 in production and regenerating the
+## expected fingerprint from a replay.
+column | delivery_agent_profiles..available :: boolean not null
+column | delivery_agent_profiles..updated_at :: timestamp with time zone not null
+column | delivery_agent_profiles..user_id :: uuid not null

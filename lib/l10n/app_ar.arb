@@ -1887,5 +1887,85 @@
   "myNumbersLabelField": "اسم الرقم (البيت، الشغل...)",
   "myNumbersNumberField": "الرقم",
   "myNumbersSave": "حفظ الرقم",
-  "kitchenError_missing_phone": "رقم التواصل مطلوب لإتمام الطلب."
+  "kitchenError_missing_phone": "رقم التواصل مطلوب لإتمام الطلب.",
+  "deliveryAgentWorkTitle": "شغلي",
+  "@deliveryAgentWorkTitle": {
+    "description": "The courier's own board, in the drawer and as its title."
+  },
+  "deliveryAgentAvailableJobs": "طلبات متاحة",
+  "@deliveryAgentAvailableJobs": {
+    "description": "Heading over the parcels a courier can take."
+  },
+  "deliveryAgentNoJobs": "مفيش طلبات متاحة دلوقتي",
+  "@deliveryAgentNoJobs": {
+    "description": "Empty state on the courier board."
+  },
+  "deliveryAgentNoJobsHint": "الطلبات الجديدة بتظهر هنا أول ما تتنشر.",
+  "@deliveryAgentNoJobsHint": {
+    "description": "Hint under the courier board empty state."
+  },
+  "deliveryAgentJobsError": "تعذّر تحميل الطلبات المتاحة.",
+  "@deliveryAgentJobsError": {
+    "description": "Error on the courier board."
+  },
+  "deliveryAgentUnavailableNotice": "أنت غير متاح للطلبات — افتح المفتاح من الإعدادات.",
+  "@deliveryAgentUnavailableNotice": {
+    "description": "Banner on the courier board when the switch is off."
+  },
+  "deliveryAgentAccept": "استلم الطلب",
+  "@deliveryAgentAccept": {
+    "description": "Button that accepts a parcel on the courier board."
+  },
+  "deliveryAgentAccepted": "الطلب معاك. افتح التتبع لرفع الشحنة وتسليمها.",
+  "@deliveryAgentAccepted": {
+    "description": "Snack after accepting a parcel."
+  },
+  "deliveryAgentJobTaken": "تم إسناد الطلب لمندوب آخر",
+  "@deliveryAgentJobTaken": {
+    "description": "Snack when the parcel was already assigned."
+  },
+  "deliveryAgentAcceptFailed": "تعذّر استلام الطلب. أعد المحاولة.",
+  "@deliveryAgentAcceptFailed": {
+    "description": "Snack when accepting failed."
+  },
+  "deliveryAgentCashOnDelivery": "تحصيل كاش من المستلم",
+  "@deliveryAgentCashOnDelivery": {
+    "description": "Marks a parcel the recipient pays for."
+  },
+  "deliveryAgentWalletParcel": "مدفوع من المحفظة",
+  "@deliveryAgentWalletParcel": {
+    "description": "Marks a parcel paid from the courier wallet."
+  },
+  "deliveryAgentServiceSection": "خدمة التوصيل",
+  "@deliveryAgentServiceSection": {
+    "description": "Settings section holding the courier availability switch."
+  },
+  "deliveryAgentServiceSwitchTitle": "مندوب التوصيل متاح للطلبات",
+  "@deliveryAgentServiceSwitchTitle": {
+    "description": "Title of the courier availability switch in Settings."
+  },
+  "deliveryAgentServiceSwitchSubtitle": "لما تشغّلها، طلبات التوصيل تظهر لك في «شغلي». اقفلها لو مش عايز تستلم طلبات توصيل.",
+  "@deliveryAgentServiceSwitchSubtitle": {
+    "description": "Explains what the courier switch does, like the school switch line next to it."
+  },
+  "deliveryAgentSwitchOn": "بقيت متاح للطلبات",
+  "@deliveryAgentSwitchOn": {
+    "description": "Snack after turning the courier switch on."
+  },
+  "deliveryAgentSwitchOff": "بقيت غير متاح — مش هتستلم طلبات جديدة",
+  "@deliveryAgentSwitchOff": {
+    "description": "Snack after turning the courier switch off."
+  },
+  "servicesSection": "خدماتي",
+  "@servicesSection": {
+    "description": "Settings section holding the service switches the user turns on himself."
+  },
+  "deliveryAgentServiceOffTitle": "خدمة مندوب التوصيل مقفولة",
+  "@deliveryAgentServiceOffTitle": {
+    "description": "Empty state on the jobs board when the user switched the service off."
+  },
+  "deliveryAgentServiceOffHint": "شغّلها من الإعدادات › خدماتي لو عايز تستلم طلبات توصيل.",
+  "@deliveryAgentServiceOffHint": {
+    "description": "Tells the user where the switch is."
+  }
 }

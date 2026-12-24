@@ -131,6 +131,9 @@ abstract final class AppRoutes {
   static const String ship = '/ship';
   static const String shipTrackingBase = '/ship/tracking';
   static const String deliveryAgent = '/delivery-agent';
+  /// The courier's own board: the parcels he can take, not the page a customer
+  /// uses to order one. `/delivery-agent` stays the customer's booking screen.
+  static const String deliveryAgentWork = '/delivery-agent/work';
   static const String shipDelivery = '/ship/delivery';
   static const String delivery = '/delivery';
 

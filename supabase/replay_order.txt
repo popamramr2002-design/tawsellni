@@ -182,3 +182,10 @@ skip 20270138_dish_sections_and_units.sql
 # and this replay does not, so the replay records the function and leaves its
 # body to resolve at run time.
 20270161_trip_proofs_and_rider_code.sql
+
+# 20270162 gives مندوب التوصيل its own way to carry a parcel: a predicate on
+# user_roles, the delivery_agent_profiles availability table, the open-parcel
+# read policy, and the three shipment functions whose gate was captain-only.
+# It references only tables this repository creates (users, user_roles,
+# shipments, wallets, transactions, app_settings, shipment_checkpoints).
+20270162_delivery_agent_shipments.sql

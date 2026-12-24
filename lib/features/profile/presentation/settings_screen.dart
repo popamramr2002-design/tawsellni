@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -10,7 +11,9 @@ import '../../../core/theme/theme_tokens.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../shipping/data/delivery_agent_repository.dart';
 import 'package:go_router/go_router.dart';
 
 /// `/settings` — language, numerals, appearance (mode + colours), safety,
@@ -116,6 +119,36 @@ class SettingsScreen extends ConsumerWidget {
               LocalePreference.saveArabicNumerals(value);
             },
           ),
+          // «الخدمات»: what the user works in. One switch per service, and the
+          // user turns on what he wants — his words: «الافضل فى الاعدادات نضع
+          // الخدمات وتفعيلها يكون من المستخدم». A switch is only shown to
+          // somebody who holds the role it belongs to: a working switch that
+          // promises work the account cannot get is worse than no switch.
+          if ((ref.watch(currentUserProvider)?.hasRole(UserRole.deliveryAgent) ?? false) ||
+              (ref.watch(currentUserProvider)?.hasRole(UserRole.captain) ?? false)) ...<Widget>[
+            const Divider(),
+            SectionHeader(title: l10n.t('servicesSection')),
+            SwitchListTile(
+              key: const ValueKey<String>('settings-delivery-service'),
+              secondary: const Icon(Icons.delivery_dining_rounded),
+              title: Text(l10n.t('deliveryAgentServiceSwitchTitle')),
+              subtitle: Text(l10n.t('deliveryAgentServiceSwitchSubtitle')),
+              value: ref.watch(deliveryServiceOnProvider).valueOrNull ?? true,
+              onChanged: (bool value) async {
+                try {
+                  await ref.read(deliveryAgentRepositoryProvider).setServiceOn(value);
+                  ref.invalidate(deliveryServiceOnProvider);
+                  if (context.mounted) {
+                    showAppSnack(context, value
+                        ? l10n.t('deliveryAgentSwitchOn')
+                        : l10n.t('deliveryAgentSwitchOff'));
+                  }
+                } catch (error) {
+                  if (context.mounted) showAppSnack(context, AppErrors.message(error), error: true);
+                }
+              },
+            ),
+          ],
           const Divider(),
           SectionHeader(title: l10n.t('settingsAppearanceSection')),
           Padding(
