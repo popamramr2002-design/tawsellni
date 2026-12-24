@@ -101,6 +101,19 @@ class _BrokenLocation extends LocationService {
   Future<GeoPoint> currentPosition() async => throw StateError('plugin missing');
 }
 
+/// A geocode double that answers the way the real service does when the
+/// lookup fails: [reverseGeocodeOrNull] says null, and [reverseGeocode] turns
+/// that null into «موقع على الخريطة».
+class _PlaceholderLocation extends LocationService {
+  const _PlaceholderLocation();
+
+  @override
+  Future<List<GeoPoint>> searchAddress(String query) async => const <GeoPoint>[];
+
+  @override
+  Future<String?> reverseGeocodeOrNull(double lat, double lng) async => null;
+}
+
 /// A search-service double: no Nominatim on the test host.
 class _FakeSearchService extends AddressSearchService {
   _FakeSearchService(this.results);
@@ -192,6 +205,39 @@ void main() {
 
     final Text result = tester.widget<Text>(find.byKey(const ValueKey<String>('picker-result')));
     expect(result.data, contains('شارع التحرير'));
+  });
+
+  testWidgets('a failed reverse geocode keeps the address the rider picked',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    await _open(
+      tester,
+      locationService: const _PlaceholderLocation(),
+      searchService: _FakeSearchService(<SearchResult>[
+        SearchResult(
+          displayName: 'ناصر الثورة فيصل, الجيزة, 12549, مصر',
+          lat: 30.0175,
+          lng: 31.2011,
+        ),
+      ]),
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('picker-map-search')),
+      'فيصل الجيزة',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('picker-map-result-nominatim-0')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('تأكيد الموقع'));
+    await tester.pumpAndSettle();
+
+    final Text result = tester.widget<Text>(find.byKey(const ValueKey<String>('picker-result')));
+    expect(result.data, contains('ناصر الثورة فيصل'));
+    expect(result.data, isNot(contains('موقع على الخريطة')));
   });
 
   testWidgets('an empty map search explains itself and keeps the map usable',

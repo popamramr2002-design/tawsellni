@@ -506,13 +506,18 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   }
 
   /// Reverse-geocodes the pin so the booking shows a street, not a pair of
-  /// numbers. A failed lookup keeps the coordinates and never blocks the pick.
+  /// numbers. A failed lookup keeps the coordinates and the label already on
+  /// screen, and never blocks the pick.
+  ///
+  /// It asks [LocationService.reverseGeocodeOrNull], not `reverseGeocode`:
+  /// that one answers «موقع على الخريطة» when the lookup fails, which then
+  /// overwrote the address the rider had just picked from the search list.
   Future<void> _describe(GeoPoint point) async {
     try {
-      final String address = await ref
+      final String? address = await ref
           .read(locationServiceProvider)
-          .reverseGeocode(point.lat, point.lng);
-      if (!mounted || address.trim().isEmpty) return;
+          .reverseGeocodeOrNull(point.lat, point.lng);
+      if (!mounted || address == null || address.trim().isEmpty) return;
       setState(() {
         _pinnedAddress = address;
         _approximate = address != 'موقع على الخريطة';
