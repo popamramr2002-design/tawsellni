@@ -255,8 +255,16 @@ class _DeliveryCard extends StatelessWidget {
               ),
               const Spacer(),
               StatusBadge(
-                label: request.status.label,
-                color: request.status.isClosed ? AppColors.textSecondary : AppColors.primary,
+                // Expired is stored as cancelled + cancel_reason = 'no_captain'.
+                // «ملغي» would blame the rider for the system finding nobody.
+                label: request.expiredWithoutCaptain
+                    ? context.l10n.t('requestExpiredNoCaptain')
+                    : request.status.label,
+                color: request.expiredWithoutCaptain
+                    ? AppColors.warning
+                    : request.status.isClosed
+                        ? AppColors.textSecondary
+                        : AppColors.primary,
               ),
             ],
           ),

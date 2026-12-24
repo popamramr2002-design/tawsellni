@@ -2093,5 +2093,6 @@
   "vehicleMakeRequired": "اكتب ماركة المركبة.",
   "vehicleModelRequired": "اكتب موديل المركبة.",
   "vehiclePlateRequired": "اكتب رقم لوحة المركبة.",
-  "vehicleColorRequired": "اكتب لون المركبة."
+  "vehicleColorRequired": "اكتب لون المركبة.",
+  "requestExpiredNoCaptain": "انتهت مدة الطلب"
 }

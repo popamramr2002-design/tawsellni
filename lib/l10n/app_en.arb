@@ -2084,5 +2084,6 @@
   "vehicleMakeRequired": "Enter the vehicle make.",
   "vehicleModelRequired": "Enter the vehicle model.",
   "vehiclePlateRequired": "Enter the plate number.",
-  "vehicleColorRequired": "Enter the vehicle colour."
+  "vehicleColorRequired": "Enter the vehicle colour.",
+  "requestExpiredNoCaptain": "Expired — no captain took it"
 }

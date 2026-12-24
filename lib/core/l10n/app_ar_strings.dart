@@ -1151,4 +1151,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'vehicleModelRequired': 'اكتب موديل المركبة.',
   'vehiclePlateRequired': 'اكتب رقم لوحة المركبة.',
   'vehicleColorRequired': 'اكتب لون المركبة.',
+  'requestExpiredNoCaptain': 'انتهت مدة الطلب',
 };

@@ -84,6 +84,7 @@ class RideRequest {
     this.offerCount = 0,
     this.deliveryFee = 0,
     this.itemsSummary,
+    this.cancelReason,
   });
 
   final String id;
@@ -117,6 +118,15 @@ class RideRequest {
   final int offerCount;
   final double deliveryFee;
   final String? itemsSummary;
+
+  /// Why it closed when the rider did not close it. `no_captain` is the expiry
+  /// sweep: the window passed with nobody accepting. Null for every other close.
+  final String? cancelReason;
+
+  /// Expired is stored as `cancelled` plus this reason, so the card must not
+  /// call it «ملغي»: that word blames the rider for the system finding nobody.
+  bool get expiredWithoutCaptain =>
+      status == RequestStatus.cancelled && cancelReason == 'no_captain';
 
   bool get isScheduled => scheduledAt != null && scheduledAt!.isAfter(DateTime.now());
   double get offeredPrice => riderPrice > 0 ? riderPrice : suggestedPrice;
@@ -159,6 +169,7 @@ class RideRequest {
       marketOrderId: Json.strOrNull(map['market_order_id']),
       paymentMethod: Json.str(map['payment_method'], 'cash'),
       createdAt: Json.date(map['created_at']),
+      cancelReason: map['cancel_reason'] as String?,
       serviceName: Json.str(service['name']),
       riderName: Json.strOrNull(map['rider_name'] ?? Json.map(map['rider'])['name']),
       riderPhone: Json.strOrNull(map['rider_phone'] ?? Json.map(map['rider'])['phone']),

@@ -39,7 +39,8 @@ class SupabaseRideRepository implements RideRepository {
       'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
       'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
       'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
-      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key';
+      'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key, '
+      'cancel_reason';
 
   /// `requests.service_type_id` is required: the tier decides which service row
   /// the request belongs to (`inside_city` for intra, `travel` otherwise).
