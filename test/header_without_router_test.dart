@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/widgets/page_bar.dart';
+import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
+import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/navigation/widgets/service_scaffold.dart';
 
 /// A screen's header must build without a router above it.
@@ -12,12 +15,28 @@ import 'package:tawsellni/features/navigation/widgets/service_scaffold.dart';
 /// needs a test that runs without it.
 void main() {
   testWidgets('ServiceScaffold builds with no router above it', (WidgetTester tester) async {
+    // A scope, because the drawer button asks whose menu this is: the role in
+    // force names it, and the account is fixed here so the question is answered
+    // without the auth backend. What this test is about is still the router.
     await tester.pumpWidget(
-      const MaterialApp(
-        home: ServiceScaffold(
-          serviceId: 'wallet',
-          title: 'المحفظة',
-          body: Text('wallet-body'),
+      ProviderScope(
+        overrides: <Override>[
+          currentUserProvider.overrideWithValue(
+            const AppUser(
+              id: 'rider-test',
+              phone: '201000000000',
+              role: UserRole.rider,
+              name: 'راكب',
+              roleSelected: true,
+            ),
+          ),
+        ],
+        child: const MaterialApp(
+          home: ServiceScaffold(
+            serviceId: 'wallet',
+            title: 'المحفظة',
+            body: Text('wallet-body'),
+          ),
         ),
       ),
     );
@@ -31,20 +50,33 @@ void main() {
   testWidgets('ServiceScaffold shows a back arrow when there is something to pop',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (BuildContext context) => TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ServiceScaffold(
-                    serviceId: 'market',
-                    title: 'السوق',
-                    body: Text('market-body'),
+      ProviderScope(
+        overrides: <Override>[
+          currentUserProvider.overrideWithValue(
+            const AppUser(
+              id: 'rider-test',
+              phone: '201000000000',
+              role: UserRole.rider,
+              name: 'راكب',
+              roleSelected: true,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (BuildContext context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ServiceScaffold(
+                      serviceId: 'market',
+                      title: 'السوق',
+                      body: Text('market-body'),
+                    ),
                   ),
                 ),
+                child: const Text('open'),
               ),
-              child: const Text('open'),
             ),
           ),
         ),

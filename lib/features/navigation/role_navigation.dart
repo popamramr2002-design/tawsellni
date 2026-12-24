@@ -331,6 +331,34 @@ List<RoleRow> roleRows({
   return <RoleRow>[...work, ...applications, ...invitations];
 }
 
+/// Whose side menu a screen shows.
+///
+/// This used to be decided by the screen itself — `ServiceScaffold(isCaptain:
+/// true)` for a captain's screens, and nothing at all for everything else,
+/// which meant "customer". That default is how the courier's own board ended up
+/// opening the customer's menu: `/delivery-agent/work` said nothing, so the
+/// drawer was the rider's, and the role he had just switched to had no menu of
+/// its own to be shown. His words: «غيرت الدور الى مندوب لم يتم تحديث القائمة
+/// الجانبية وظهرت قائمة التى تظهر للراكب».
+///
+/// The role in force decides it now, in one place. It is the same value the
+/// «تبديل الدور» row names and the same one the sheet writes, so the frame that
+/// shows the new role in that row is the frame that shows the new role's menu:
+/// there is nothing left for a switch to leave behind.
+enum DrawerOwner { customer, captain, deliveryAgent }
+
+/// The menu a role works from.
+///
+/// A role with no menu of its own — a cook, an artisan, a guardian, a rider, a
+/// visitor — works from the customer's, which is the app's front door. The two
+/// that have one are the two whose screens are a day's work: the captain's
+/// boards and the courier's.
+DrawerOwner drawerOwnerFor(UserRole? role) => switch (role) {
+      UserRole.captain => DrawerOwner.captain,
+      UserRole.deliveryAgent => DrawerOwner.deliveryAgent,
+      _ => DrawerOwner.customer,
+    };
+
 /// Where a role lands once it is the one being acted as.
 ///
 /// One place, because two screens ask: the sheet after a successful switch, and

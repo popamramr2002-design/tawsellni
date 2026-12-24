@@ -83,16 +83,22 @@ void main() {
     await disposeCaptain(tester);
   });
 
-  testWidgets('a cook can reach other kitchens, a captain who is not one cannot',
+  testWidgets('a captain who is also a cook can reach other kitchens',
       (WidgetTester tester) async {
     // His rule: a cook orders from other kitchens. Her own panel is a role row;
     // the storefront is not a role, so it is the one row the role rule cannot
     // give her.
+    //
+    // The account acts as the captain here on purpose: the menu a screen shows
+    // comes from the role in force (`drawerOwnerFor`), so a cook acting as a
+    // cook gets the customer's menu — where «أكل بيتي» is the storefront row
+    // already. This test is about the captain's menu keeping the row for the
+    // captain who also cooks.
     final ProviderContainer cook = captainDrawerContainer(
       user: const AppUser(
         id: 'cook-1',
         phone: '201000000022',
-        role: UserRole.cook,
+        role: UserRole.captain,
         roles: <UserRole>[UserRole.rider, UserRole.captain, UserRole.cook],
         name: 'هدى',
         roleSelected: true,

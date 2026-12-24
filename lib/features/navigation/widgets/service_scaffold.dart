@@ -1,18 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../auth/domain/entities/app_user.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
+import '../role_navigation.dart';
 import 'captain_drawer.dart';
+import 'delivery_agent_drawer.dart';
 import 'service_drawer.dart';
 
 /// The one scaffold every service, account and placeholder screen builds on.
 ///
 /// It owns three things that must look identical everywhere: the drawer button
-/// (`drawer-btn-<serviceId>`), the shared [ServiceDrawer] and the title bar.
-/// A screen that keeps its own [Scaffold] would either lose the drawer or draw
-/// a second app bar, which is why the screens below all return this widget.
+/// (`drawer-btn-<serviceId>`), the side menu and the title bar. A screen that
+/// keeps its own [Scaffold] would either lose the drawer or draw a second app
+/// bar, which is why the screens below all return this widget.
+///
+/// Which menu it is comes from the role in force, through [drawerOwnerFor], not
+/// from the screen: a screen that named its own menu is how the courier's board
+/// opened the customer's drawer.
 class ServiceScaffold extends StatelessWidget {
   const ServiceScaffold({
     super.key,
@@ -44,10 +53,19 @@ class ServiceScaffold extends StatelessWidget {
   final Widget? bottomSheet;
   final Widget? floatingActionButton;
 
-  /// Captain screens get [CaptainDrawer] (dashboard, requests, earnings …)
-  /// instead of the rider [ServiceDrawer], and their own drawer-button key so a
-  /// test never confuses the two.
+  /// The menu this screen belongs to, used only while the account read has not
+  /// answered yet (signed out, or the first frame after a restart). Once there
+  /// is an account, its role decides — see [drawerOwnerFor] — and this flag is
+  /// not consulted, so a courier's screen cannot fall back to the customer's
+  /// menu the way `/delivery-agent/work` used to.
+  ///
+  /// It still names the drawer-button key of a captain screen, because the key
+  /// is what a test taps before the drawer is built.
   final bool isCaptain;
+
+  /// The menu to fall back to while there is no account to ask.
+  DrawerOwner get _fallbackOwner =>
+      isCaptain ? DrawerOwner.captain : DrawerOwner.customer;
 
   @override
   Widget build(BuildContext context) {
@@ -98,21 +116,16 @@ class ServiceScaffold extends StatelessWidget {
                       },
                     );
                   }
-                  return IconButton(
-                    key: ValueKey<String>(
-                      isCaptain ? 'captain-drawer-btn-$serviceId' : 'drawer-btn-$serviceId',
-                    ),
-                    tooltip: title,
-                    icon: const Icon(Icons.menu_rounded),
-                    onPressed: () => Scaffold.of(inner).openDrawer(),
+                  return _DrawerButton(
+                    serviceId: serviceId,
+                    title: title,
+                    fallbackOwner: _fallbackOwner,
                   );
                 },
               ),
             )
           : null,
-      drawer: isCaptain
-          ? CaptainDrawer(currentScreen: serviceId)
-          : ServiceDrawer(currentService: serviceId),
+      drawer: _RoleDrawer(serviceId: serviceId, fallbackOwner: _fallbackOwner),
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomBar,
       bottomSheet: bottomSheet,
@@ -120,6 +133,73 @@ class ServiceScaffold extends StatelessWidget {
     );
   }
 }
+
+/// The side menu a screen shows, chosen from the role in force.
+///
+/// It is a widget of its own, and a [ConsumerWidget], because that is what makes
+/// the menu follow the role without anyone telling it to: the switch writes
+/// `users.role` into `authControllerProvider`, this watches it, and the drawer
+/// is rebuilt from the new role in the same frame. There is no second path and
+/// nothing to invalidate by hand.
+class _RoleDrawer extends ConsumerWidget {
+  const _RoleDrawer({required this.serviceId, required this.fallbackOwner});
+
+  final String serviceId;
+  final DrawerOwner fallbackOwner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DrawerOwner owner = _ownerInForce(ref, fallbackOwner);
+    return switch (owner) {
+      DrawerOwner.captain => CaptainDrawer(currentScreen: serviceId),
+      DrawerOwner.deliveryAgent => DeliveryAgentDrawer(currentScreen: serviceId),
+      DrawerOwner.customer => ServiceDrawer(currentService: serviceId),
+    };
+  }
+}
+
+/// The app bar's drawer button, named after the menu it opens.
+///
+/// The key follows the owner so a test addresses the menu it is about: a
+/// courier's screen is `delivery-agent-drawer-btn-<serviceId>`, and a test can
+/// no longer tap "the drawer button" and find the wrong menu behind it.
+class _DrawerButton extends ConsumerWidget {
+  const _DrawerButton({
+    required this.serviceId,
+    required this.title,
+    required this.fallbackOwner,
+  });
+
+  final String serviceId;
+  final String title;
+  final DrawerOwner fallbackOwner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DrawerOwner owner = _ownerInForce(ref, fallbackOwner);
+    return IconButton(
+      key: ValueKey<String>(drawerButtonKey(owner, serviceId)),
+      tooltip: title,
+      icon: const Icon(Icons.menu_rounded),
+      onPressed: () => Scaffold.of(context).openDrawer(),
+    );
+  }
+}
+
+/// Whose menu this screen shows: the account's role once there is one, and the
+/// screen's own declaration only while the account read is still unanswered.
+DrawerOwner _ownerInForce(WidgetRef ref, DrawerOwner fallback) {
+  final AppUser? user = ref.watch(currentUserProvider);
+  return user == null ? fallback : drawerOwnerFor(user.role);
+}
+
+/// The drawer button's key for a menu: one name per owner, so the same screen
+/// cannot be addressed as two different menus.
+String drawerButtonKey(DrawerOwner owner, String serviceId) => switch (owner) {
+      DrawerOwner.captain => 'captain-drawer-btn-$serviceId',
+      DrawerOwner.deliveryAgent => 'delivery-agent-drawer-btn-$serviceId',
+      DrawerOwner.customer => 'drawer-btn-$serviceId',
+    };
 
 /// The empty body of a screen that ships before its backend does. One place, so
 /// two such screens cannot drift apart. الصنايعي has real screens now and دورات
