@@ -234,5 +234,8 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270174_expiry_sweep_cadence.sql
 # 20270175 is the per-captain commission override: a percentage with a window,
 # read by commission_rate_for() so every money path uses one rule. (20270171 was
-# the request-expiry sweep, renumbered to 20270173; 20270174 is its cadence.)
-20270175_captain_commission_overrides.sql
+20270174_expiry_sweep_cadence.sql
+# 20270174 is the per-captain commission override: a percentage with a window,
+# read by commission_rate_for() so every money path uses one rule. (20270171 was
+# the request-expiry sweep, before it was renumbered to 20270173.)
+20270174_captain_commission_overrides.sql
