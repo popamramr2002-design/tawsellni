@@ -154,6 +154,10 @@
 # level up, where this replay cannot see it — so a fresh database came up
 # without kitchen_change_requests and nothing in CI could say so. The file is
 # unedited; the move is the whole change.
+20270142_record_three_more_drifted_functions.sql
+20270146_guest_read_path.sql
+20270147_cancel_guest_request.sql
+20270148_my_kitchen_status.sql
 20270157_kitchen_change_requests.sql
 
 # the two that are already applied in production and are only now in the record.
@@ -181,6 +185,8 @@ skip 20270138_dish_sections_and_units.sql
 # lives in storage) and its function reads delivery_codes, which production has
 # and this replay does not, so the replay records the function and leaves its
 # body to resolve at run time.
+20270160_address_book.sql
+20270161_dish_units_as_rows.sql
 20270161_trip_proofs_and_rider_code.sql
 
 # 20270162 gives مندوب التوصيل its own way to carry a parcel: a predicate on
@@ -224,4 +230,6 @@ skip 20270138_dish_sections_and_units.sql
 20270169_accept_vehicle_gate.sql
 # 20270170 is the error log: one row per distinct failure, with the code and the
 # column or function, and no personal data in it.
+20270170_captain_gender.sql
 20270170_client_errors.sql
+
