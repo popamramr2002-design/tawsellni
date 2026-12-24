@@ -48,9 +48,13 @@
 --
 -- ── What is deliberately not here ─────────────────────────────────────────
 --
--- Nothing customer-facing. The owner has not decided whether the customer sees the
--- expected time, so no customer-facing function carries it yet, and the storefront
--- badge is not built.
+-- The owner decided it is customer-facing: «آه يظهر، ولو في تعديل الطباخة هتبلّغه» —
+-- yes it shows, and if she changes it she tells him. So §5 adds the revision path:
+-- she moves the time for one order and the customer is notified with the new one.
+-- Same `notifications` table 20270170 writes to, so it reaches the app's list with
+-- no push. No new row shape was needed, and that was checked rather than assumed:
+-- the table is `user_id, title, body, payload, read_at, created_at` with the kind
+-- inside `payload`, and the app renders title and body for any row.
 --
 -- Verification: syntax check only. Applied by the database owner, after `20270107`
 -- (the tables), `20270110` (the status function this file restates) and `20270169`
@@ -110,7 +114,10 @@ create index if not exists idx_kitchen_orders_awaiting_dispatch
 -- so PostgREST would have two candidates for the same named call.
 drop function if exists public.set_kitchen_order_status(uuid, text);
 
-create function public.set_kitchen_order_status(
+-- `create or replace`, not `create`: the drop above removes the two-argument
+-- version, and a re-run of this file must replace the three-argument one rather
+-- than collide with it.
+create or replace function public.set_kitchen_order_status(
   p_order_id uuid,
   p_status text,
   p_prep_minutes integer default null
@@ -167,7 +174,8 @@ begin
       v_longest,
       nullif((select prep_minutes from public.kitchens where id = v_order.kitchen_id), 0),
       nullif((select (value #>> '{}')::integer from public.app_settings
-               where key = 'kitchen_prep_default_minutes'), 0),
+               where key = 'kitchen_prep_default_minutes'
+                 and jsonb_typeof(value) = 'number'), 0),
       45
     );
 
@@ -221,11 +229,8 @@ declare
   v_minutes integer;
   v_waited integer;
 begin
-  select coalesce(
-           nullif((select (value #>> '{}')::integer from public.app_settings
-                    where key = 'kitchen_dispatch_timeout_minutes'), 0),
-           5)
-    into v_minutes;
+  -- The helper 20270108 ships, because that row is `{"minutes": 5}`.
+  v_minutes := public.kitchen_dispatch_timeout_minutes();
 
   for v_order in
     select o.id, o.kitchen_id, o.updated_at, o.ready_at, k.name
@@ -275,3 +280,90 @@ revoke all on function public.notify_kitchen_orders_never_dispatched() from publ
 -- The cron entry from 20270169 already points at this function by name, so it
 -- needs no second registration here. Stated rather than assumed: if the job is
 -- missing because 20270169 has not run, run 20270169 first.
+
+-- ── 5. She revises the time, and the customer is told ─────────────────────
+-- One order, one number. The dish is not touched: a house full of guests or an
+-- oven that dies changes tonight, not her menu.
+--
+-- The notice fires only when there was an earlier time to change. The first
+-- estimate is the accept, and telling a customer "the time changed" a second
+-- after he ordered, to the time he was already given, is noise.
+create or replace function public.revise_kitchen_order_ready_time(
+  p_order_id uuid,
+  p_prep_minutes integer
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.kitchen_orders%rowtype;
+  v_prep integer;
+  v_ready timestamptz;
+  v_prev timestamptz;
+  v_kitchen text;
+  v_clock text;
+begin
+  if p_prep_minutes is null or p_prep_minutes < 1 or p_prep_minutes > 240 then
+    return jsonb_build_object('error', 'invalid_prep_minutes');
+  end if;
+
+  select * into v_order from public.kitchen_orders where id = p_order_id;
+  if not found then
+    return jsonb_build_object('error', 'order_not_found');
+  end if;
+  if not (is_admin() or is_kitchen_member(v_order.kitchen_id)) then
+    return jsonb_build_object('error', 'unauthorized');
+  end if;
+  -- Only while the food is still hers to promise. Once a captain is carrying it
+  -- the time is his, and once it is delivered the promise is history.
+  if v_order.status not in ('accepted', 'preparing') then
+    return jsonb_build_object('error', 'not_revisable', 'status', v_order.status);
+  end if;
+
+  v_prev := v_order.ready_at;
+  v_prep := least(greatest(p_prep_minutes, 1), 240);
+  v_ready := now() + make_interval(mins => v_prep);
+
+  update public.kitchen_orders
+     set prep_minutes = v_prep,
+         ready_at = v_ready
+   where id = p_order_id;
+
+  if v_prev is not null and v_prev <> v_ready then
+    select name into v_kitchen from public.kitchens where id = v_order.kitchen_id;
+
+    -- Twelve-hour clock and the Arabic meridiem, the shape every other time in
+    -- this app prints: a «14:30» here and a «2:30 م» on the order screen is the
+    -- kind of mismatch nobody reports and everybody notices.
+    v_clock := to_char(v_ready at time zone 'Africa/Cairo', 'FMHH12:MI')
+      || case
+           when extract(hour from (v_ready at time zone 'Africa/Cairo')) >= 12 then ' م'
+           else ' ص'
+         end;
+
+    insert into public.notifications (user_id, title, body, payload)
+    values (
+      v_order.user_id,
+      'وقت طلبك اتغيّر',
+      'مطبخ ' || coalesce(v_kitchen, '') || ' بلّغ إن الطلب هيبقى جاهز ' || v_clock || '.',
+      jsonb_build_object(
+        'kind', 'kitchen_order_ready_time_revised',
+        'kitchen_order_id', v_order.id,
+        'kitchen_id', v_order.kitchen_id,
+        'ready_at', v_ready,
+        'previous_ready_at', v_prev
+      )
+    );
+  end if;
+
+  return jsonb_build_object(
+    'order_id', p_order_id,
+    'prep_minutes', v_prep,
+    'ready_at', v_ready
+  );
+end $$;
+
+revoke all on function public.revise_kitchen_order_ready_time(uuid, integer) from public, anon;
+grant execute on function public.revise_kitchen_order_ready_time(uuid, integer) to authenticated;

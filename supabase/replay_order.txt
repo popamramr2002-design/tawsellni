@@ -248,8 +248,9 @@ skip 20270138_dish_sections_and_units.sql
 20270173_kitchen_closes_at.sql
 
 # 20270174 gives the food a clock: prep minutes per dish, the order's estimate as
-# the longest of them resolved at accept, and `ready_at` stored so the stall guard
-# compares against the promise instead of a flat window. It restates
+# the longest of them resolved at accept, `ready_at` stored so the stall guard
+# compares against the promise instead of a flat window, and a revision path that
+# tells the customer when she moves the time. It restates
 # `set_kitchen_order_status` (after 20270110) and the sweep 20270169 registers.
 # Syntax check only.
 20270174_kitchen_prep_time.sql

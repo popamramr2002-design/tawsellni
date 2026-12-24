@@ -76,8 +76,15 @@ void main() {
   test('both windows are settings, not constants', () {
     // A deadline is the operator's to tune. Two sweeps, one knob each, read from
     // the table rather than written into the migration.
-    expect(sql, contains("from public.app_settings where key = 'kitchen_prep_minutes'"));
-    expect(sql, contains("from public.app_settings where key = 'kitchen_dispatch_timeout_minutes'"));
+    expect(sql, contains("key = 'kitchen_prep_minutes'"));
+    // The dispatch timeout is read through the helper 20270108 ships, because the
+    // row is {"minutes": 5} and a bare jsonb-to-integer cast raises on an object.
+    expect(sql, contains('public.kitchen_dispatch_timeout_minutes()'));
+    // No bare cast survives in code: the only mentions are the comments that say
+    // why not, and a cast in code would raise every minute the sweep ran.
+    final int mentions = RegExp('value::integer').allMatches(sql).length;
+    final int comments = RegExp('--.*value::integer').allMatches(sql).length;
+    expect(mentions, comments, reason: 'a bare cast outside a comment raises at run time');
     // Each sweep measures its own window, from its own row: `v_window` for the
     // order nobody accepted, `v_minutes` for the order nobody dispatched.
     expect(sql, contains('make_interval(mins => v_window)'));

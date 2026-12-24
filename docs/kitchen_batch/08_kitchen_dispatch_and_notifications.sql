@@ -193,7 +193,13 @@ declare
   v_count integer := 0;
   v_window integer;
 begin
-  select coalesce((select value::integer from public.app_settings where key = 'kitchen_prep_minutes'), 45)
+  -- Shape-tolerant on purpose: `kitchen_dispatch_timeout_minutes` is stored as
+  -- `{"minutes": 5}` by 20270108, and a row that follows that shape would break a
+  -- bare cast. Numbers are read, objects are ignored, absent means 45.
+  select coalesce(
+           (select (value #>> '{}')::integer from public.app_settings
+             where key = 'kitchen_prep_minutes' and jsonb_typeof(value) = 'number'),
+           45)
     into v_window;
 
   for v_order in
@@ -268,10 +274,10 @@ declare
   v_minutes integer;
   v_waited integer;
 begin
-  select coalesce(
-           (select value::integer from public.app_settings where key = 'kitchen_dispatch_timeout_minutes'),
-           5)
-    into v_minutes;
+  -- The helper 20270108 already ships, and the only correct reader of that row:
+  -- its value is `{"minutes": 5}`, so a bare `value::integer` cast raises
+  -- "cannot cast jsonb object to type integer" every time this sweep ran.
+  v_minutes := public.kitchen_dispatch_timeout_minutes();
 
   for v_order in
     select o.id, o.kitchen_id, o.updated_at, k.name
@@ -451,10 +457,9 @@ declare
   v_minutes integer;
   v_waited integer;
 begin
-  select coalesce(
-           (select value::integer from public.app_settings where key = 'kitchen_dispatch_timeout_minutes'),
-           5)
-    into v_minutes;
+  -- 20270108 stores this row as `{"minutes": 5}` and ships the only correct
+  -- reader; a bare `value::integer` cast raises on an object, every minute.
+  v_minutes := public.kitchen_dispatch_timeout_minutes();
 
   for v_order in
     select o.id, o.kitchen_id, o.dispatched_at, o.subtotal, k.name
@@ -552,7 +557,12 @@ declare
   v_count integer := 0;
   v_window integer;
 begin
-  select coalesce((select value::integer from public.app_settings where key = 'kitchen_prep_minutes'), 45)
+  -- Numbers are read, object-shaped rows are ignored, absent means 45: a bare
+  -- cast here raises on a row written the way kitchen_dispatch_timeout_minutes is.
+  select coalesce(
+           (select (value #>> '{}')::integer from public.app_settings
+             where key = 'kitchen_prep_minutes' and jsonb_typeof(value) = 'number'),
+           45)
     into v_window;
 
   for v_order in

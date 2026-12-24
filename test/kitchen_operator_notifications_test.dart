@@ -73,7 +73,13 @@ void main() {
   });
 
   test('the deadline is the admin-editable setting, not a constant', () {
-    expect(stage2, contains("key = 'kitchen_dispatch_timeout_minutes'"));
+    // Read through the helper 20270108 ships: the row is `{"minutes": 5}`, and a
+    // bare jsonb-to-integer cast raises on an object every time the sweep runs.
+    expect(stage2, contains('public.kitchen_dispatch_timeout_minutes()'));
+    // Only the comment explains the cast; no cast survives in code.
+    final int mentions = RegExp('value::integer').allMatches(stage2).length;
+    final int comments = RegExp('--.*value::integer').allMatches(stage2).length;
+    expect(mentions, comments, reason: 'a bare cast in code raises every minute');
     expect(stage2, contains('make_interval(mins => v_minutes)'));
   });
 }
