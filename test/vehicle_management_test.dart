@@ -74,7 +74,27 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('vehicle-save')));
     await tester.pump();
 
-    expect(find.textContaining('اكتب الماركة والموديل ورقم اللوحة'), findsOneWidget);
+    // The refusal names the one field that is wrong, not three of them: a
+    // person who filled the other two should not be told to check them again.
+    expect(find.textContaining('اكتب رقم لوحة المركبة'), findsOneWidget);
+    expect(repository.saved, isEmpty);
+  });
+
+  // The reported case: everything filled except the colour, save pressed from
+  // the bottom of the form, and nothing happened at all — the only thing wrong
+  // was a field above the fold with «مطلوب» under it that nobody could see.
+  testWidgets('an empty colour is named, not silently refused', (WidgetTester tester) async {
+    final UnverifiedVehicleRepository repository = UnverifiedVehicleRepository();
+    final ProviderContainer container = captainContainer(documents: repository);
+    await pumpVehicle(tester, container);
+
+    await tester.enterText(find.byKey(const ValueKey<String>('vehicle-color')), '');
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('vehicle-save')));
+    await tester.tap(find.byKey(const ValueKey<String>('vehicle-save')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.textContaining('اكتب لون المركبة'), findsOneWidget);
     expect(repository.saved, isEmpty);
   });
 

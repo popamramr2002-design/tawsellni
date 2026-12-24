@@ -44,6 +44,14 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
   final TextEditingController _model = TextEditingController();
   final TextEditingController _plate = TextEditingController();
   final TextEditingController _color = TextEditingController();
+
+  /// One key per field a save can refuse on, so the refusal can take the person
+  /// to the field instead of naming it from off-screen. «مطلوب» under a field
+  /// nobody can see is a guess, not an error message.
+  final GlobalKey _brandKey = GlobalKey();
+  final GlobalKey _modelKey = GlobalKey();
+  final GlobalKey _plateKey = GlobalKey();
+  final GlobalKey _colorKey = GlobalKey();
   final TextEditingController _year = TextEditingController();
 
   final Map<String, String?> _paths = <String, String?>{
@@ -168,14 +176,36 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
     }
   }
 
+  /// Names the rule and takes the person to the field that broke it.
+  Future<void> _refuse(GlobalKey key, String message) async {
+    final BuildContext? field = key.currentContext;
+    if (field != null) {
+      await Scrollable.ensureVisible(
+        field,
+        duration: const Duration(milliseconds: 250),
+        alignment: 0.2,
+      );
+      if (field is Element) {
+        final FocusNode? node = Focus.maybeOf(field);
+        node?.requestFocus();
+      }
+    }
+    if (mounted) showAppSnack(context, message, error: true);
+  }
+
   Future<void> _save(VehicleInfo? vehicle) async {
     final String brand = _brand.text.trim();
     final String model = _model.text.trim();
     final String plate = _plate.text.trim();
-    if (brand.isEmpty || model.isEmpty || plate.isEmpty) {
-      showAppSnack(context, 'اكتب الماركة والموديل ورقم اللوحة.', error: true);
-      return;
-    }
+    final String color = _color.text.trim();
+    // Checked in the order they appear on the screen, and each refusal goes to
+    // its own field. The reported case was colour: everything else filled, save
+    // pressed from the bottom, and nothing happened at all because the only
+    // thing wrong was a field above the fold.
+    if (brand.isEmpty) return _refuse(_brandKey, 'اكتب ماركة المركبة.');
+    if (model.isEmpty) return _refuse(_modelKey, 'اكتب موديل المركبة.');
+    if (plate.isEmpty) return _refuse(_plateKey, 'اكتب رقم لوحة المركبة.');
+    if (color.isEmpty) return _refuse(_colorKey, 'اكتب لون المركبة.');
     final bool creating = _creating || vehicle == null;
     if (creating &&
         (_paths['front'] == null || _paths['back'] == null || _paths['plate'] == null)) {
@@ -195,7 +225,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
           'brand': brand,
           'model': model,
           'plate': plate,
-          'color': _color.text.trim(),
+          'color': color,
           'year': year,
           if (_paths['front'] != null) 'photo_front_url': _paths['front'],
           if (_paths['back'] != null) 'photo_back_url': _paths['back'],
@@ -453,6 +483,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                 ),
                 AppSpacing.h8,
                 AppTextField(
+                  key: _brandKey,
                   fieldKey: const ValueKey<String>('vehicle-brand'),
                   label: 'الماركة',
                   controller: _brand,
@@ -465,6 +496,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                 ),
                 AppSpacing.h8,
                 AppTextField(
+                  key: _modelKey,
                   fieldKey: const ValueKey<String>('vehicle-model'),
                   label: 'الموديل',
                   controller: _model,
@@ -476,6 +508,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                 ),
                 AppSpacing.h8,
                 AppTextField(
+                  key: _plateKey,
                   fieldKey: const ValueKey<String>('vehicle-plate'),
                   label: 'رقم اللوحة',
                   controller: _plate,
@@ -490,6 +523,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                   children: <Widget>[
                     Expanded(
                       child: AppTextField(
+                        key: _colorKey,
                         fieldKey: const ValueKey<String>('vehicle-color'),
                         label: 'اللون',
                         controller: _color,
