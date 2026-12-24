@@ -57,6 +57,202 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
     await context.pushKitchenOrder(order.id);
   }
 
+  /// A note the cook can read before it scrolls. Two lines at 13 px is roughly
+  /// this many characters, and the counter under the field says where he is.
+  static const int _notesLimit = 200;
+
+  /// The dishes he is buying — the editor, not the receipt.
+  ///
+  /// The receipt (the cook's sheet, the customer's order detail) is four columns
+  /// because it is read-only and nothing on it is pressable. This row is where a
+  /// person is still deciding, so the name gets the width, the photo says which
+  /// dish, the stepper changes it, and the line total sits at the outer edge in
+  /// the money style so it cannot be mistaken for the unit price.
+  Widget _items(BuildContext context, KitchenCart cart) {
+    final List<KitchenCartLine> lines = cart.items;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          context.l10n.t('kitchenCheckoutItems'),
+          style: AppTextStyles.h4(AppColors.textPrimary),
+        ),
+        AppSpacing.h8,
+        AppCard(
+          child: Column(
+            children: <Widget>[
+              for (int i = 0; i < lines.length; i++) ...<Widget>[
+                if (i > 0) const Divider(height: AppSpacing.s24),
+                _line(context, lines[i]),
+              ],
+            ],
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const ValueKey<String>('kitchen-checkout-add-more'),
+            // Back to the kitchen page he came from, not to a search: the cart
+            // belongs to one kitchen, so "more dishes" has exactly one address.
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(context.l10n.t('kitchenCheckoutAddMore')),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _line(BuildContext context, KitchenCartLine line) {
+    final String id = line.dish.id;
+    return Row(
+      key: ValueKey<String>('kitchen-checkout-line-$id'),
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        KitchenImage(
+          key: ValueKey<String>('kitchen-checkout-thumb-$id'),
+          url: line.dish.photoUrl,
+          height: 44,
+          width: 44,
+          radius: 10,
+        ),
+        AppSpacing.w8,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                line.dish.name,
+                key: ValueKey<String>('kitchen-checkout-name-$id'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.body13Strong(AppColors.textPrimary),
+              ),
+              AppSpacing.h2,
+              // The unit price under the name, small and grey: it is the number
+              // he is not buying, and it must not compete with the line total.
+              Text(
+                kitchenMoney(line.dish.price),
+                key: ValueKey<String>('kitchen-checkout-unit-$id'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        AppSpacing.w8,
+        _stepper(context, line),
+        AppSpacing.w12,
+        Text(
+          kitchenMoney(line.total),
+          key: ValueKey<String>('kitchen-checkout-line-total-$id'),
+          textAlign: TextAlign.end,
+          style: AppTextStyles.body13Strong(AppColors.primaryDark).copyWith(
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _stepper(BuildContext context, KitchenCartLine line) {
+    final KitchenCartController notifier =
+        ref.read(kitchenCartProvider.notifier);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _stepButton(
+          key: ValueKey<String>('kitchen-checkout-minus-${line.dish.id}'),
+          icon: Icons.remove_rounded,
+          onTap: () => notifier.decrement(line.dish.id),
+        ),
+        SizedBox(
+          width: 28,
+          child: Text(
+            '${line.qty}',
+            key: ValueKey<String>('kitchen-checkout-qty-${line.dish.id}'),
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body13Strong(AppColors.textPrimary),
+          ),
+        ),
+        _stepButton(
+          key: ValueKey<String>('kitchen-checkout-plus-${line.dish.id}'),
+          icon: Icons.add_rounded,
+          onTap: () => notifier.increment(line.dish.id),
+        ),
+      ],
+    );
+  }
+
+  Widget _stepButton({
+    required Key key,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) =>
+      InkResponse(
+        key: key,
+        onTap: onTap,
+        radius: 20,
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: AppRadius.smAll,
+          ),
+          child: Icon(icon, size: 16, color: AppColors.primaryDark),
+        ),
+      );
+
+  /// Where the food comes from, said plainly: a customer ordering «أكل بيتي»
+  /// should know it is collected from a home kitchen, and that the fee below is
+  /// the whole of what delivery costs him.
+  Widget _pickup(BuildContext context, Kitchen? kitchen) {
+    if (kitchen == null) return const SizedBox.shrink();
+    return AppCard(
+      key: const ValueKey<String>('kitchen-checkout-pickup'),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.12),
+              borderRadius: AppRadius.smAll,
+            ),
+            child: Icon(Icons.storefront_rounded,
+                size: 18, color: AppColors.primary),
+          ),
+          AppSpacing.w8,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  context.l10n.t('kitchenCheckoutPickup'),
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+                AppSpacing.h2,
+                Text(
+                  kitchen.name,
+                  key: const ValueKey<String>('kitchen-checkout-pickup-name'),
+                  style: AppTextStyles.body13Strong(AppColors.textPrimary),
+                ),
+                AppSpacing.h2,
+                Text(
+                  // Her area and city, never her street: the customer does not
+                  // go to the door, and the captain gets the street from the
+                  // order. `kitchens` has no finer address to give anyway.
+                  '${kitchen.area}، ${kitchen.city}',
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final KitchenCart cart = ref.watch(kitchenCartProvider);
@@ -111,6 +307,8 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     ),
                     AppSpacing.h12,
                   ],
+                  _items(context, cart),
+                  AppSpacing.h16,
                   Text(
                     context.l10n.t('kitchenAddressLabel'),
                     style: AppTextStyles.h4(AppColors.textPrimary),
@@ -219,6 +417,8 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                         ),
                     ],
                   ),
+                  AppSpacing.h16,
+                  _pickup(context, kitchen),
                   AppSpacing.h12,
                   AppTextField(
                     controller: _notes,
@@ -226,8 +426,25 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     label: context.l10n.t('kitchenNotesLabel'),
                     fieldKey: const ValueKey<String>('kitchen-notes'),
                     maxLines: 2,
+                    // The limit is the counter's reason to exist: a note the
+                    // cook cannot read before it scrolls is a note she skips.
+                    maxLength: _notesLimit,
                     onChanged:
                         ref.read(kitchenCheckoutProvider.notifier).setNotes,
+                  ),
+                  // `AppTextField` hides Flutter's own counter, so the count is
+                  // drawn here, live, from the controller itself.
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _notes,
+                    builder: (BuildContext context, TextEditingValue value, _) =>
+                        Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        '${value.text.characters.length}/$_notesLimit',
+                        key: const ValueKey<String>('kitchen-notes-counter'),
+                        style: AppTextStyles.micro9(AppColors.textSecondary),
+                      ),
+                    ),
                   ),
                   AppSpacing.h12,
                   AppCard(
@@ -242,12 +459,18 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                           label: context.l10n.t('kitchenDeliveryFee'),
                           value: kitchenMoney(totals.deliveryFee),
                           valueKey: 'kitchen-checkout-delivery',
+                          infoKey: 'kitchen-checkout-delivery-info',
+                          infoText:
+                              context.l10n.t('kitchenCheckoutDeliveryInfo'),
                         ),
                         if (totals.serviceFee > 0)
                           GrocerySummaryRow(
                             label: context.l10n.t('kitchenServiceFee'),
                             value: kitchenMoney(totals.serviceFee),
                             valueKey: 'kitchen-checkout-service',
+                            infoKey: 'kitchen-checkout-service-info',
+                            infoText:
+                                context.l10n.t('kitchenCheckoutServiceInfo'),
                           ),
                         if (totals.discount > 0)
                           GrocerySummaryRow(
@@ -258,7 +481,10 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                           ),
                         const Divider(height: AppSpacing.s24),
                         GrocerySummaryRow(
-                          label: context.l10n.t('kitchenTotal'),
+                          // «التقديري» is not modesty: `place_kitchen_order`
+                          // recomputes the total from the kitchen's own menu, and
+                          // this screen's number is the client's arithmetic.
+                          label: context.l10n.t('kitchenTotalEstimated'),
                           value: kitchenMoney(totals.total),
                           valueKey: 'kitchen-checkout-total',
                           highlight: true,

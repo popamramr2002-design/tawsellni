@@ -2034,5 +2034,13 @@
     "placeholders": { "km": { "type": "String" } }
   },
   "kitchenDeliveryOpenMaps": "Open maps",
-  "kitchenDeliveryMapFailed": "Could not open the maps app"
+  "kitchenDeliveryMapFailed": "Could not open the maps app",
+  "kitchenCheckoutItems": "Your dishes",
+  "kitchenCheckoutAddMore": "Add more dishes",
+  "kitchenCheckoutPickup": "Pickup from the kitchen",
+  "kitchenCheckoutPickupHint": "The food is cooked at home, and delivery brings it to your door.",
+  "kitchenCheckoutFeeInfo": "About the fees",
+  "kitchenCheckoutDeliveryInfo": "The delivery fee is computed from the distance between the kitchen and your address, and it is shown here before you pay.",
+  "kitchenCheckoutServiceInfo": "The app service fee, added to every order.",
+  "kitchenTotalEstimated": "Estimated total including delivery"
 }

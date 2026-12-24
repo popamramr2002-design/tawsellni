@@ -2043,5 +2043,13 @@
     "placeholders": { "km": { "type": "String" } }
   },
   "kitchenDeliveryOpenMaps": "افتح الخرائط",
-  "kitchenDeliveryMapFailed": "تعذّر فتح تطبيق الخرائط"
+  "kitchenDeliveryMapFailed": "تعذّر فتح تطبيق الخرائط",
+  "kitchenCheckoutItems": "أطباقك",
+  "kitchenCheckoutAddMore": "أضف أطباق تانية",
+  "kitchenCheckoutPickup": "الاستلام من المطبخ",
+  "kitchenCheckoutPickupHint": "الأكل بيتعمل في البيت، والتوصيل بيوصلك لحد الباب.",
+  "kitchenCheckoutFeeInfo": "عن الرسوم",
+  "kitchenCheckoutDeliveryInfo": "أجرة التوصيل بتتحسب على حسب المسافة من المطبخ لعنوانك، وبتظهر هنا قبل الدفع.",
+  "kitchenCheckoutServiceInfo": "رسوم خدمة التطبيق، بتتضاف على كل طلب.",
+  "kitchenTotalEstimated": "الإجمالي التقديري شامل التوصيل"
 }

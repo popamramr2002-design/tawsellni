@@ -6,7 +6,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/format/numbers.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../domain/entities/product_model.dart';
-import '../../../../core/format/numbers.dart';
 
 /// `42 ج.م` — whole pounds keep no decimals; anything with piastres keeps two.
 String groceryMoney(double value) =>
@@ -169,6 +168,8 @@ class GrocerySummaryRow extends StatelessWidget {
     this.valueKey,
     this.highlight = false,
     this.negative = false,
+    this.infoKey,
+    this.infoText,
   });
 
   final String label;
@@ -176,6 +177,14 @@ class GrocerySummaryRow extends StatelessWidget {
   final String? valueKey;
   final bool highlight;
   final bool negative;
+
+  /// An ⓘ beside the label that explains the number in a dialog.
+  ///
+  /// A fee a person cannot ask about is a fee they assume is padding, and the
+  /// delivery fee is the one number on this screen that changes with the address
+  /// he picks.
+  final String? infoKey;
+  final String? infoText;
 
   @override
   Widget build(BuildContext context) {
@@ -188,12 +197,39 @@ class GrocerySummaryRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Row(
         children: <Widget>[
-          Text(
-            label,
-            style: highlight
-                ? AppTextStyles.h4(color)
-                : AppTextStyles.body13(AppColors.textSecondary),
+          Flexible(
+            child: Text(
+              label,
+              style: highlight
+                  ? AppTextStyles.h4(color)
+                  : AppTextStyles.body13(AppColors.textSecondary),
+            ),
           ),
+          if (infoText != null) ...<Widget>[
+            SizedBox(width: AppSpacing.s4),
+            InkResponse(
+              key: infoKey == null ? null : ValueKey<String>(infoKey!),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (BuildContext context) => AlertDialog(
+                  title: Text(infoText!.isEmpty ? '' : label),
+                  content: Text(infoText!),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(MaterialLocalizations.of(context).okButtonLabel),
+                    ),
+                  ],
+                ),
+              ),
+              radius: 16,
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
           const Spacer(),
           Text(
             value,
