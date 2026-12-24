@@ -1,4 +1,5 @@
 import '../../../../core/utils/json_utils.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// One kitchen as a customer is allowed to see it.
 ///
@@ -621,7 +622,7 @@ class KitchenApplicationDraft {
   List<String> get problems {
     final List<String> out = <String>[];
     if (fullName.trim().length < 2) out.add('missing_name');
-    if (phone.replaceAll(RegExp('[^0-9]'), '').length < 10)
+    if (Digits.only(phone).length < 10)
       out.add('invalid_phone');
     if (area.trim().length < 2) out.add('missing_area');
     if (streetAddress.trim().length < 5) out.add('missing_address');

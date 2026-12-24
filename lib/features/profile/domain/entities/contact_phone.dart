@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/utils/json_utils.dart';
 import '../../../../core/l10n/app_ar_strings.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Arabic copy for the address book, read from the generated string map so no
 /// new literal enters the i18n baseline.
@@ -84,7 +85,7 @@ class ContactPhone {
   /// Digits only, so «010 1234 5678» and «01012345678» are the same number and
   /// a duplicate cannot slip in through a space.
   static String normalise(String raw) =>
-      raw.replaceAll(RegExp(r'[^0-9]'), '').trim();
+      Digits.only(raw).trim();
 
   /// The last four digits, for a list row that must not print the whole number.
   String get lastFour => number.length <= 4 ? number : number.substring(number.length - 4);

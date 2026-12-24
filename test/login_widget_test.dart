@@ -47,4 +47,29 @@ void main() {
     final FilledButton button = tester.widget<FilledButton>(find.byType(FilledButton).first);
     expect(button.onPressed, isNotNull);
   });
+
+  // An Arabic keyboard offers ٠١٢٣٤٥٦٧٨٩. The field used to strip them with
+  // `[^0-9]`, call itself empty and answer «أدخل رقم الهاتف», so a customer
+  // typing his number the way his keyboard offers it could not sign in at all.
+  testWidgets('a number typed in Arabic-Indic digits is the same number',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('ar', 'EG'),
+          home: const Directionality(textDirection: TextDirection.rtl, child: LoginScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField), '٠١٠١٢٣٤٥٦٧٨');
+    await tester.pump();
+
+    expect(find.text('\u206611 / 11\u2069 رقم'), findsOneWidget);
+    final FilledButton button = tester.widget<FilledButton>(find.byType(FilledButton).first);
+    expect(button.onPressed, isNotNull,
+        reason: 'Arabic-Indic digits must normalise, not be rejected');
+  });
 }

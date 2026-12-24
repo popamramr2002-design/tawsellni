@@ -10,6 +10,7 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../data/edge_function_probe.dart';
 import '../providers/setup_providers.dart';
+import '../../../core/utils/formatters.dart';
 
 /// `/diagnostics` — calls `request-otp` and `verify-otp` over raw HTTP and
 /// prints the status line and the untouched response body.
@@ -41,7 +42,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     super.dispose();
   }
 
-  String get _digits => _phone.text.replaceAll(RegExp(r'[^0-9]'), '');
+  String get _digits => Digits.only(_phone.text);
 
   Future<void> _run({required bool requestOtp, required bool verifyOtp}) async {
     FocusScope.of(context).unfocus();

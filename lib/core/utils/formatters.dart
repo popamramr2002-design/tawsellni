@@ -22,6 +22,37 @@ class Money {
   static num round(num value) => (value * 100).round() / 100;
 }
 
+/// What a person typed, as ASCII digits.
+///
+/// An Arabic keyboard offers ٠١٢٣٤٥٦٧٨٩. The phone field used to strip them
+/// with `[^0-9]` and then call the field empty, so a customer who typed his
+/// number the way his keyboard offered it was told «أدخل رقم الهاتف» and could
+/// not sign in at all. Persian digits (۰۱۲۳۴۵۶۷۸۹) map the same way.
+///
+/// Nothing here converts text *out*: phone numbers, OTP codes and ids stay
+/// Latin on purpose (see `core/format/numbers.dart`).
+abstract final class Digits {
+  const Digits._();
+
+  static String latin(String raw) {
+    final StringBuffer out = StringBuffer();
+    for (final int code in raw.runes) {
+      if (code >= 0x0660 && code <= 0x0669) {
+        out.writeCharCode(code - 0x0660 + 0x30);
+      } else if (code >= 0x06F0 && code <= 0x06F9) {
+        out.writeCharCode(code - 0x06F0 + 0x30);
+      } else {
+        out.writeCharCode(code);
+      }
+    }
+    return out.toString();
+  }
+
+  /// ASCII digits only, with the Arabic-Indic and Persian forms mapped first.
+  static String only(String raw) =>
+      latin(raw).replaceAll(RegExp(r'[^0-9]'), '');
+}
+
 class Dates {
   const Dates._();
 
@@ -158,7 +189,7 @@ class PhoneUtils {
 
   /// Returns an E.164 number without the leading "+" (e.g. 201012345678) or null.
   static String? normalise(String input) {
-    final String digits = input.replaceAll(RegExp(r'[^0-9]'), '');
+    final String digits = Digits.only(input);
     if (digits.startsWith('20') && digits.length == 12) return digits;
     if (digits.startsWith('0') && digits.length == 11) return '20${digits.substring(1)}';
     if (digits.length == 10) return '20$digits';
@@ -167,7 +198,7 @@ class PhoneUtils {
 
   /// Formats a local 11-digit number for display: 0101 234 5678.
   static String pretty(String local) {
-    final String digits = local.replaceAll(RegExp(r'[^0-9]'), '');
+    final String digits = Digits.only(local);
     final String local11 = digits.length == 12 ? '0${digits.substring(2)}' : digits;
     if (local11.length != 11) return local11;
     return '${local11.substring(0, 4)} ${local11.substring(4, 7)} ${local11.substring(7)}';

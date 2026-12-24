@@ -41,6 +41,8 @@ import '../../../core/services/location_service.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../auth/presentation/providers/auth_controller.dart' show guestModeProvider, guestInfoProvider, GuestInfo;
 import '../../../core/format/numbers.dart';
+import '../../../core/utils/phone_input.dart';
+import 'package:flutter/services.dart';
 
 /// `/ride` — the booking screen.
 class RideBookingScreen extends ConsumerStatefulWidget {
@@ -747,6 +749,7 @@ class _GuestSection extends StatelessWidget {
               key: const ValueKey<String>('ride-guest-phone'),
               controller: phoneController,
               keyboardType: TextInputType.phone,
+              inputFormatters: <TextInputFormatter>[const PhoneDigitsFormatter()],
               textDirection: TextDirection.ltr,
               onChanged: (_) => onChanged?.call(),
               decoration: InputDecoration(

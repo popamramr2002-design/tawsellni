@@ -2,6 +2,7 @@ import 'phonebook_service_stub.dart'
     if (dart.library.io) 'phonebook_service_io.dart'
     if (dart.library.js_interop) 'phonebook_service_web.dart' as platform;
 import 'phonebook_types.dart';
+import '../../core/utils/formatters.dart';
 
 export 'phonebook_types.dart';
 
@@ -33,7 +34,7 @@ class PhonebookService {
   /// Rewrites +20… / 0020… / 1xxxxxxxxx into the `01xxxxxxxxx` form the rest of
   /// the app validates, and leaves anything else untouched.
   static String normalizeEgyptian(String raw) {
-    final String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    final String digits = Digits.only(raw);
     if (digits.startsWith('0020')) return '0${digits.substring(4)}';
     if (digits.startsWith('20') && digits.length >= 12) {
       return '0${digits.substring(2)}';

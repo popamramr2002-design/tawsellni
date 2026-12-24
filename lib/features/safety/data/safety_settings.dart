@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/json_utils.dart';
+import '../../../core/utils/formatters.dart';
 
 /// The twelve switches stored in `public.user_safety_settings` (0024 + 0032).
 ///
@@ -189,7 +190,7 @@ class EmergencyContact {
 /// Eleven digits starting with `01` (010/011/012/015 …). Returns `null` when the
 /// number is acceptable, otherwise an Arabic message.
 String? egyptianPhoneError(String raw) {
-  final String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  final String digits = Digits.only(raw);
   if (digits.isEmpty) return 'أدخل رقم الهاتف';
   if (digits.length != 11) return 'الرقم لازم يكون 11 رقمًا';
   if (!digits.startsWith('01')) return 'الرقم يبدأ بـ 01';

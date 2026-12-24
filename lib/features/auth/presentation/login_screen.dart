@@ -21,6 +21,8 @@ import '../domain/entities/app_user.dart';
 import 'providers/auth_controller.dart';
 import 'providers/auth_controller.dart' show guestModeProvider, guestInfoProvider, GuestInfo;
 import 'providers/auth_flow_providers.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/utils/phone_input.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -73,7 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     super.dispose();
   }
 
-  String get _digits => _phone.text.replaceAll(RegExp(r'[^0-9]'), '');
+  String get _digits => Digits.only(_phone.text);
 
   bool get _isValid {
     if (_digits.length != AppConfig.phoneDigits) return false;
@@ -555,7 +557,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
             inputFormatters: <TextInputFormatter>[
-              FilteringTextInputFormatter.digitsOnly,
+              const PhoneDigitsFormatter(),
               LengthLimitingTextInputFormatter(AppConfig.phoneDigits),
             ],
             decoration: InputDecoration(
