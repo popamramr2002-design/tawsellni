@@ -490,11 +490,17 @@ class AuthRepository {
           .from('user_roles')
           .select('role, status')
           .eq('user_id', id);
+      // By `apiValue`, not by name: `user_roles.role` stores `delivery_agent`
+      // and the Dart name is `deliveryAgent`, so matching on the name turned an
+      // approved delivery-agent row into a rider and the role never appeared in
+      // the switcher.
       final List<UserRole> heldRoles = roleRows
-          .map((dynamic r) => enumByName(
-              UserRole.values,
-              (r as Map<String, dynamic>)['role'],
-              UserRole.rider))
+          .map((dynamic r) => enumByApiValue(
+                UserRole.values,
+                (r as Map<String, dynamic>)['role'],
+                UserRole.rider,
+                apiValueOf: (UserRole role) => role.apiValue,
+              ))
           .toList();
       final List<UserRole> roles = <UserRole>[user.role];
       for (final UserRole r in heldRoles) {

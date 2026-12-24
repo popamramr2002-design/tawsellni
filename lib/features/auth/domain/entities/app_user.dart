@@ -78,8 +78,33 @@ class AppUser {
   factory AppUser.fromMap(Map<String, dynamic> map) => AppUser(
         id: Json.str(map['id']),
         phone: Json.str(map['phone']),
-        role: enumByName(UserRole.values, map['role'], UserRole.rider),
-        roles: (map['roles'] as List<dynamic>?)?.map((e) => enumByName(UserRole.values, e, UserRole.rider)).toList() ?? [enumByName(UserRole.values, map['role'], UserRole.rider)],
+        // The same column, read the same way: `users.role` holds `delivery_agent`
+        // too, so a cold start of an account acting as the delivery agent used
+        // to come back as a rider.
+        role: enumByApiValue(
+          UserRole.values,
+          map['role'],
+          UserRole.rider,
+          apiValueOf: (UserRole role) => role.apiValue,
+        ),
+        // The `roles` column holds api values (`delivery_agent`), exactly what
+        // `toMap` writes; read it the same way it is written.
+        roles: (map['roles'] as List<dynamic>?)
+                ?.map((dynamic e) => enumByApiValue(
+                      UserRole.values,
+                      e,
+                      UserRole.rider,
+                      apiValueOf: (UserRole role) => role.apiValue,
+                    ))
+                .toList() ??
+            <UserRole>[
+              enumByApiValue(
+                UserRole.values,
+                map['role'],
+                UserRole.rider,
+                apiValueOf: (UserRole role) => role.apiValue,
+              ),
+            ],
         name: Json.strOrNull(map['name']),
         photoUrl: Json.strOrNull(map['photo_url']),
         nationality: Json.strOrNull(map['nationality']),

@@ -73,6 +73,32 @@ T enumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
   return fallback;
 }
 
+/// Parses an enum by the value it is *stored* as, with a safe fallback.
+///
+/// [enumByName] is right for a value that is spelled like the Dart name. It is
+/// wrong for a role: `UserRole.deliveryAgent` is stored as `delivery_agent`, so
+/// matching on `name` found nothing and fell back — and the fallback for a role
+/// is `rider`, which turned an approved delivery-agent row into a second rider
+/// on the account. Nothing threw; the role simply was not there.
+///
+/// [apiValueOf] is passed in rather than reached through `dynamic` so the call
+/// site stays typed, and so an enum without an api value cannot use this by
+/// accident.
+T enumByApiValue<T extends Enum>(
+  List<T> values,
+  Object? apiValue,
+  T fallback, {
+  required String Function(T value) apiValueOf,
+}) {
+  if (apiValue == null) return fallback;
+  final String raw = apiValue.toString();
+  for (final T value in values) {
+    if (apiValueOf(value) == raw) return value;
+  }
+  recordUnknownValue('$T', raw, fallback.name);
+  return fallback;
+}
+
 /// Values the app met but did not recognise, in debug builds only.
 ///
 /// A silent fallback is how a cook whose role the app does not know ends up on
