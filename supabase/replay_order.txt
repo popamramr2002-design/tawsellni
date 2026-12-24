@@ -172,12 +172,9 @@
 # and not edited: a guard inside the file would make history look like it worked.
 skip 20261223_clean_service_vehicle_scopes.sql
 
-# skip: creates dish_sections and dish_units, and production has neither. The app
-# side of per-unit pricing was never built — nothing in lib/ names either table —
-# so the migration is a record of work that stopped at the file. Skipped so the
-# replay matches production; whoever picks the work up will find this line where
-# they look for it.
-skip 20270138_dish_sections_and_units.sql
+# 20270138 used to be skipped here because nothing in lib/ named its tables. The
+# app asks for dish_units and dish_sections now (PGRST205 on production), so the
+# skip is gone and the file runs in its place at 20270138 above.
 
 
 # 20270161 is the client's half of the delivery gate: the trip-proofs bucket
@@ -233,3 +230,4 @@ skip 20270138_dish_sections_and_units.sql
 20270170_captain_gender.sql
 20270170_client_errors.sql
 20270171_expire_stale_requests.sql
+20270172_repair_admin_roles_and_grants.sql

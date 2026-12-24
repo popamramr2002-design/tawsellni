@@ -68,19 +68,19 @@ drop policy if exists "admins read admin roles" on public.admin_roles;
 create policy "admins read admin roles" on public.admin_roles
   for select using (is_admin());
 
+-- The predicate reads admin_roles through a security-definer function: asking
+-- the table directly from a policy on the table is 42P17 infinite recursion.
+create or replace function public.is_admin_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.admin_roles
+     where user_id = auth.uid() and scope = 'owner'
+  );
+$$;
+
 drop policy if exists "owners write admin roles" on public.admin_roles;
 create policy "owners write admin roles" on public.admin_roles
-  for all using (
-    exists (
-      select 1 from public.admin_roles r
-      where r.user_id = auth.uid() and r.scope = 'owner'
-    )
-  ) with check (
-    exists (
-      select 1 from public.admin_roles r
-      where r.user_id = auth.uid() and r.scope = 'owner'
-    )
-  );
+  for all using (public.is_admin_owner()) with check (public.is_admin_owner());
 
 -- النطاق الحالي. غياب صف يعني 'owner' للأدمن الأول حتى يبدأ التوزيع،
 -- حتى لا تُقفل اللوحة على نفسها بعد الترحيل مباشرة.

@@ -79,7 +79,8 @@ create policy "user_addresses owner read" on public.user_addresses
 create policy "user_addresses owner write" on public.user_addresses
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
-revoke all on public.user_addresses from anon;
+revoke insert, update, delete on public.user_addresses from anon;
+grant select on public.user_addresses to anon;
 grant select, insert, update, delete on public.user_addresses to authenticated;
 
 -- ---------------------------------------------------------------------------
