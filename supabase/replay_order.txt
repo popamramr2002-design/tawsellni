@@ -208,3 +208,7 @@ skip 20270138_dish_sections_and_units.sql
 # wallet floor is (and is not) so the next reader does not have to trace five
 # redefinitions of captain_accept_shipment.
 20270166_shipment_deadline_guard.sql
+# 20270167 writes down the one thing in this schema that a future reader would
+# "simplify" into a bug: price is a cost in the wallet channel and the courier's
+# earning in the cash-to-sender channel, so one accept path cannot serve both.
+20270167_price_direction_note.sql
