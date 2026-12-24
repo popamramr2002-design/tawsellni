@@ -101,6 +101,29 @@ update public.delivery_agent_profiles p
 -- ── 3. المندوب يشوف الطلبات المتاحة ───────────────────────────────────────
 -- نفس سياسة 0054، وبند واحد جديد: مندوب موثّق يشوف الطلب المفتوح زي الكابتن.
 
+-- is_captain_visible موجودة في الإنتاج، ومسجّلة في هذا المستودع في
+-- 20270142_record_three_more_drifted_functions.sql بنفس الجسم. ملف التسجيل ده
+-- مش داخل ترتيب الإعادة (replay_order.txt)، فقاعدة الإعادة مبتعرفش الدالة
+-- والسياسة اللي تحتها بتفشل. بنعرّفها هنا بنفس الجسم بالحرف: على الإنتاج
+-- create or replace مش بتغيّر حاجة، وعلى الإعادة بتبني الدالة اللي السياسة
+-- بتناديها.
+create or replace function public.is_captain_visible(p_user uuid)
+returns boolean
+language sql
+stable security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+  select coalesce((
+    select cp.docs_verified
+      from public.captain_profiles cp
+     where cp.user_id = p_user
+  ), false)
+  and exists (
+    select 1 from public.user_roles r
+     where r.user_id = p_user and r.role = 'captain' and r.status = 'approved'
+  );
+$function$;
+
 drop policy if exists "shipments captain read" on public.shipments;
 create policy "shipments captain read" on public.shipments
   for select to authenticated
