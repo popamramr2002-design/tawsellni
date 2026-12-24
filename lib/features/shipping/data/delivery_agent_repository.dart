@@ -6,10 +6,15 @@ import '../../../core/network/supabase_providers.dart';
 
 /// The «مندوب التوصيل» service switch, and nothing else.
 ///
-/// One boolean per account (`delivery_agent_profiles`), written through
-/// `set_delivery_service` — the table has no insert or update policy, so the
-/// client cannot write it any other way. Who may flip it is decided in the
-/// database: a captain or a delivery agent, nobody else.
+/// The switch is one predicate answered by the database. Both directions go
+/// through the functions and neither touches the table:
+///
+///   * read  — `my_delivery_service_on()` reads `delivery_agent_profiles.active`
+///     and falls back to the role when there is no row, so a client that never
+///     sees the table still gets one answer;
+///   * write — `set_delivery_service(p_enabled)`, which is also where "who may
+///     flip it" is decided: a verified captain or a verified delivery agent,
+///     nobody else.
 ///
 /// A missing row reads as: a delivery agent has the service on (his documents
 /// are approved; he should not have to find a switch before his first job), a
@@ -31,12 +36,12 @@ class DeliveryAgentRepository {
     final sb.SupabaseClient? db = _client;
     if (db == null) return true;
     try {
-      final Map<String, dynamic>? row = await db
-          .from('delivery_agent_profiles')
-          .select('available')
-          .maybeSingle();
-      if (row == null) return true;
-      return row['available'] as bool? ?? true;
+      // One predicate, answered where the column lives. Reading the table here
+      // would be a second source of truth for the same switch.
+      final Object? answer = await db.rpc('my_delivery_service_on');
+      if (answer is bool) return answer;
+      if (answer == null) return true;
+      return answer.toString() == 'true';
     } catch (_) {
       // A read that failed is not "off": hiding a courier's board because the
       // network blipped would stop him from working for no reason.

@@ -43,20 +43,13 @@ $$;
 grant execute on function public.my_delivery_agent_verified() to authenticated;
 
 -- ── 2. متاح للطلبات أم لا ─────────────────────────────────────────────────
--- صف واحد لكل مندوب، وغياب الصف معناه «متاح»: مندوب معتمد يقدر يشتغل من غير
--- ما يفتح مفتاح الأول. المفتاح بيوقف استلام طلبات جديدة، مش الطلب اللي معاه.
-
-create table if not exists public.delivery_agent_profiles (
-  user_id uuid primary key references public.users (id) on delete cascade,
-  available boolean not null default true,
-  updated_at timestamptz not null default now()
-);
-
-alter table public.delivery_agent_profiles enable row level security;
-
-drop policy if exists "read own delivery agent profile" on public.delivery_agent_profiles;
-create policy "read own delivery agent profile" on public.delivery_agent_profiles
-  for select using (user_id = auth.uid());
+-- الجدول public.delivery_agent_profiles موجود في 20261225، وهو اللي بيملك
+-- شكله: user_id, vehicle_type, active, docs_verified, rating, ratings_count,
+-- created_at, updated_at. مش بنعيد تعريفه هنا، ومفيش عمود جديد: المفتاح هو
+-- `active` الموجود، وغياب الصف معناه «شغّال» للمندوب.
+--
+-- سياسة القراءة في الإنتاج اسمها "read own delivery_agent_profile" (بشرطة
+-- سفلية) وفيها is_admin()، فهي مش بتتلمس ومفيش سياسة تانية بتتضاف.
 
 -- هل خدمة «مندوب التوصيل» مشغّلة عندي؟
 -- صف غايب: المندوب شغّال افتراضيًا (مستنداته معتمدة، مالوش لازمة يفتح مفتاح
@@ -65,7 +58,7 @@ create policy "read own delivery agent profile" on public.delivery_agent_profile
 create or replace function public.my_delivery_service_on()
 returns boolean language sql stable security definer set search_path = public as $$
   select coalesce(
-    (select available from public.delivery_agent_profiles where user_id = auth.uid()),
+    (select active from public.delivery_agent_profiles where user_id = auth.uid()),
     public.my_delivery_agent_verified()
   );
 $$;
@@ -80,14 +73,30 @@ begin
   if not (public.my_delivery_agent_verified() or public.my_captain_verified()) then
     raise exception 'not_eligible';
   end if;
-  insert into public.delivery_agent_profiles (user_id, available, updated_at)
+  insert into public.delivery_agent_profiles (user_id, active, updated_at)
   values (auth.uid(), coalesce(p_enabled, true), now())
   on conflict (user_id) do update
-    set available = coalesce(p_enabled, true),
+    set active = coalesce(p_enabled, true),
         updated_at = now();
 end $$;
 
 grant execute on function public.set_delivery_service(boolean) to authenticated;
+
+-- العمود `active` افتراضيًا false في 20261225، والخدمة للمندوب المفروض تبقى
+-- شغّالة من غير ما يفتح مفتاح الأول: مستنداته معتمدة، ومفتاح بيقفل الخدمة
+-- قرار بياخده هو، مش عقبة قبل أول طلب. فالافتراضي هنا true، والصفوف القديمة
+-- اللي اتقفلت بتتفتح للمندوب المعتمد مرة واحدة، وبعدها المفتاح بيلغي ويعيد.
+alter table public.delivery_agent_profiles alter column active set default true;
+
+update public.delivery_agent_profiles p
+   set active = true
+ where p.active = false
+   and exists (
+     select 1 from public.user_roles r
+      where r.user_id = p.user_id
+        and r.role = 'delivery_agent'
+        and r.status = 'approved'
+   );
 
 -- ── 3. المندوب يشوف الطلبات المتاحة ───────────────────────────────────────
 -- نفس سياسة 0054، وبند واحد جديد: مندوب موثّق يشوف الطلب المفتوح زي الكابتن.
@@ -102,10 +111,7 @@ create policy "shipments captain read" on public.shipments
       status = 'pending'
       and carrier_id is null
       and (
-        exists (
-          select 1 from public.users u
-          where u.id = auth.uid() and u.role = 'captain'
-        )
+        public.is_captain_visible(auth.uid())
         or (public.my_delivery_service_on() and public.my_delivery_agent_verified())
       )
     )

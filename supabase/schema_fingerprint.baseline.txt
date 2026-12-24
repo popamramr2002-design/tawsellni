@@ -185,12 +185,13 @@ function | place_kitchen_order(p_kitchen_id uuid, p_items jsonb, p_address jsonb
 ## expected fingerprint from a replay.
 function | rider_delivery_code(p_request_id uuid)
 
-## 20270162 adds delivery_agent_profiles (the courier's availability switch) and
-## the two predicates and the RPC that read it. Production gains the table when
-## he runs that file; until then the replay has it and production does not, so
-## its columns are a known difference rather than a divergence. Remove these
-## three lines after running 20270162 in production and regenerating the
-## expected fingerprint from a replay.
-column | delivery_agent_profiles..available :: boolean not null
-column | delivery_agent_profiles..updated_at :: timestamp with time zone not null
-column | delivery_agent_profiles..user_id :: uuid not null
+## 20270162 adds the courier half of the delivery gate: two predicates, the RPC
+## that writes the switch, and one extra branch on the shipments read policy.
+## Production gains them when he runs that file; until then the replay has them
+## and production does not, so they are known differences rather than
+## divergence. Remove these four lines after running 20270162 in production and
+## regenerating the expected fingerprint from a replay.
+function | my_delivery_agent_verified()
+function | my_delivery_service_on()
+function | set_delivery_service(p_enabled boolean)
+policy | shipments.shipments captain read
