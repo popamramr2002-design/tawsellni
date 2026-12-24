@@ -20,6 +20,7 @@ import {
   thCls,
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
+import { OrderChatPanel, type OrderChatKind } from '@/components/order-chat';
 import { OrderSupportPanel, type SupportPerson } from '@/components/order-support';
 import { useToast } from '@/components/toast';
 import { dateTime, errorText, isoDay, money } from '@/lib/format';
@@ -250,6 +251,22 @@ const orderPeople = (row: OrderRow): SupportPerson[] => {
     people.push({ id: courier, name: row.provider, party: 'courier' });
   }
   return people;
+};
+
+/**
+ * The parties of this order, for the chat between them. A grocery or school
+ * order has no courier recorded, so it has one party and no conversation.
+ */
+const orderParties = (
+  row: OrderRow,
+): { id: string; role: 'customer' | 'cook' | 'courier'; label: string }[] => {
+  const parties: { id: string; role: 'customer' | 'cook' | 'courier'; label: string }[] = [];
+  if (row.userId) parties.push({ id: row.userId, role: 'customer', label: row.user });
+  const courier = row.detail.captain_id ?? row.detail.carrier_id;
+  if (typeof courier === 'string') {
+    parties.push({ id: courier, role: 'courier', label: row.provider });
+  }
+  return parties;
 };
 
 export default function OrdersPage() {
@@ -588,6 +605,12 @@ export default function OrdersPage() {
                 ))}
               </ul>
             </div>
+
+            <OrderChatPanel
+              orderKind={detail.kind as OrderChatKind}
+              orderId={detail.id}
+              parties={orderParties(detail)}
+            />
 
             <OrderSupportPanel
               orderKind={detail.kind}

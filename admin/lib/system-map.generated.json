@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-24T23:30:49.733Z",
+  "generatedAt": "2026-12-24T23:33:29.443Z",
   "sources": {
     "dartFiles": 375,
-    "migrations": 162
+    "migrations": 163
   },
   "totals": {
-    "tables": 91,
-    "views": 5,
-    "readByNoScreen": 40,
+    "tables": 92,
+    "views": 6,
+    "readByNoScreen": 42,
     "missingFromSchema": 0,
     "screens": 105,
     "rpcs": 50
@@ -5469,6 +5469,24 @@
         "lib/features/wallet/presentation/wallet_screen.dart",
         "lib/features/wallet/presentation/withdraw_screen.dart"
       ]
+    },
+    {
+      "name": "order_chat_overview",
+      "kind": "view",
+      "migration": "20270178_order_chat.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
+    },
+    {
+      "name": "order_messages",
+      "kind": "table",
+      "migration": "20270178_order_chat.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
     },
     {
       "name": "otp_requests",
@@ -21798,6 +21816,7 @@
     "bus",
     "business",
     "cancel_fee",
+    "canceled",
     "cancellation",
     "cancelled",
     "cancelled_after_pickup",
@@ -21864,6 +21883,7 @@
     "credit_card",
     "critical",
     "currency",
+    "customer",
     "customer_name",
     "customer_phone",
     "dairy",
@@ -21951,6 +21971,7 @@
     "freight_decision",
     "fresh",
     "from",
+    "from_name",
     "front",
     "fruits",
     "gender_verification",
@@ -22163,6 +22184,8 @@
     "order",
     "order_id",
     "order_kind",
+    "order_label",
+    "order_message",
     "order_not_found",
     "other",
     "otp_requests_delivery_mode_check",
@@ -22336,6 +22359,7 @@
     "selfie",
     "sender",
     "sender_cancelled",
+    "sender_role",
     "service_art",
     "service_fee",
     "service_fees",
@@ -22347,6 +22371,7 @@
     "ship",
     "ship_booking_enabled",
     "ship_tracking_enabled",
+    "shipment",
     "shipment_addons",
     "shipment_auto_assign_deadline_minutes",
     "shipment_checkpoints",
