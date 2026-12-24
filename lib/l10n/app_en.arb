@@ -2114,5 +2114,9 @@
   "cookDishPrepHint": "How long the dish takes. Left empty, an order is estimated from its slowest timed dish.",
   "kitchenError_invalid_prep_minutes": "Prep time must be between 1 and 240 minutes.",
   "dishPrepTime": "{minutes} min",
-  "kitchenOrderReadyAt": "Ready around {time}"
+  "kitchenOrderReadyAt": "Ready around {time}",
+  "cookOrderEditTime": "Change time",
+  "cookOrderEditTimeTitle": "New time",
+  "cookOrderEditTimeLabel": "How many minutes from now?",
+  "cookOrderTimeChanged": "The time is now {time}, and the customer was told."
 }

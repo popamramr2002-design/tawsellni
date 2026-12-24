@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -161,6 +162,7 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
               busy: _busyOrderId == order.id,
               onStatus: (String status) => _setStatus(kitchen, order, status),
               onDispatch: () => _dispatch(kitchen, order),
+              onRevise: () => _revise(kitchen, order),
               onOpen: () => showCookOrderDetail(context, order),
             ),
           ),
@@ -195,6 +197,42 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
       refresh.invalidate(cookOrdersProvider(kitchen.id));
     } on KitchenException catch (error) {
       // `mounted` is the guard: the screen may be gone when the answer lands.
+      if (mounted) _say(kitchenErrorText(context, error.code));
+    } catch (_) {
+      if (mounted) _say(kitchenErrorText(context, 'offline'));
+    } finally {
+      if (mounted) setState(() => _busyOrderId = null);
+    }
+  }
+
+  /// «تعديل الوقت» — she moves the promise for one order.
+  ///
+  /// The dish is untouched: a house full of guests changes tonight, not her menu.
+  /// The dialog asks for minutes from now, and when it answers she is told the
+  /// clock time the customer was told, so the two of them are never holding
+  /// different numbers.
+  Future<void> _revise(CookKitchen kitchen, KitchenOrder order) async {
+    if (_busyOrderId != null) return;
+    final int? minutes = await showDialog<int>(
+      context: context,
+      builder: (BuildContext dialogContext) => _ReadyTimeDialog(
+        current: order.readyAt,
+      ),
+    );
+    if (minutes == null || !mounted) return;
+
+    setState(() => _busyOrderId = order.id);
+    final ProviderContainer refresh = refreshScope(context);
+    try {
+      final DateTime? readyAt =
+          await ref.read(kitchenRepositoryProvider).reviseReadyTime(order.id, minutes);
+      refresh.invalidate(cookOrdersProvider(kitchen.id));
+      if (mounted && readyAt != null) {
+        _say(context.l10n.t('cookOrderTimeChanged', <String, Object?>{
+          'time': kitchenClockTime(readyAt),
+        }));
+      }
+    } on KitchenException catch (error) {
       if (mounted) _say(kitchenErrorText(context, error.code));
     } catch (_) {
       if (mounted) _say(kitchenErrorText(context, 'offline'));
@@ -390,6 +428,7 @@ class _CookOrderCard extends StatelessWidget {
     required this.busy,
     required this.onStatus,
     required this.onDispatch,
+    this.onRevise,
     required this.onOpen,
   });
 
@@ -397,6 +436,10 @@ class _CookOrderCard extends StatelessWidget {
   final bool busy;
   final ValueChanged<String> onStatus;
   final VoidCallback onDispatch;
+
+  /// Null when this order cannot be revised: the promise belongs to the kitchen
+  /// only until a captain is carrying the food.
+  final VoidCallback? onRevise;
 
   /// Tapping the card opens the order. It did nothing before, which read as a
   /// card that had more to say and no way to say it.
@@ -450,13 +493,35 @@ class _CookOrderCard extends StatelessWidget {
               children: <Widget>[
                 Icon(Icons.schedule_rounded, size: 14, color: AppColors.textSecondary),
                 AppSpacing.w4,
-                Text(
-                  context.l10n.t('kitchenOrderReadyAt', <String, Object?>{
-                    'time': kitchenClockTime(order.readyAt!),
-                  }),
-                  key: ValueKey<String>('cook-order-ready-at-${order.id}'),
-                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                Expanded(
+                  child: Text(
+                    context.l10n.t('kitchenOrderReadyAt', <String, Object?>{
+                      'time': kitchenClockTime(order.readyAt!),
+                    }),
+                    key: ValueKey<String>('cook-order-ready-at-${order.id}'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
                 ),
+                // The one place she can move it, and only where the server allows
+                // it: accepted or preparing, before a captain is carrying it.
+                if (onRevise != null &&
+                    (order.status == KitchenOrderStatus.accepted ||
+                        order.status == KitchenOrderStatus.preparing))
+                  InkWell(
+                    key: ValueKey<String>('cook-order-revise-${order.id}'),
+                    onTap: busy ? null : onRevise,
+                    borderRadius: AppRadius.smAll,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s4,
+                        vertical: AppSpacing.s2,
+                      ),
+                      child: Text(
+                        context.l10n.t('cookOrderEditTime'),
+                        style: AppTextStyles.caption11Strong(AppColors.primary),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],
@@ -658,6 +723,83 @@ class _WalletDoor extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// «تعديل الوقت» — how long the order needs from now.
+///
+/// Minutes from now, not a clock time: she knows the food, not the arithmetic,
+/// and the server turns it into the instant. The field starts at what is left of
+/// the current promise so a small correction is one tap.
+class _ReadyTimeDialog extends StatefulWidget {
+  const _ReadyTimeDialog({this.current});
+
+  final DateTime? current;
+
+  @override
+  State<_ReadyTimeDialog> createState() => _ReadyTimeDialogState();
+}
+
+class _ReadyTimeDialogState extends State<_ReadyTimeDialog> {
+  late final TextEditingController _minutes;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final int left = widget.current == null
+        ? 30
+        : widget.current!.difference(DateTime.now()).inMinutes;
+    _minutes = TextEditingController(text: '${left < 1 ? 1 : left}');
+  }
+
+  @override
+  void dispose() {
+    _minutes.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final int? value = int.tryParse(_minutes.text.trim());
+    if (value == null || value < 1 || value > 240) {
+      setState(() => _error = context.l10n.t('kitchenError_invalid_prep_minutes'));
+      return;
+    }
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.t('cookOrderEditTimeTitle')),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          AppTextField(
+            fieldKey: const ValueKey<String>('cook-order-edit-time-field'),
+            controller: _minutes,
+            label: context.l10n.t('cookOrderEditTimeLabel'),
+            keyboardType: TextInputType.number,
+          ),
+          if (_error != null) ...<Widget>[
+            AppSpacing.h8,
+            Text(_error!, style: AppTextStyles.caption11(AppColors.danger)),
+          ],
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.l10n.t('cancel')),
+        ),
+        TextButton(
+          key: const ValueKey<String>('cook-order-edit-time-save'),
+          onPressed: _save,
+          child: Text(context.l10n.t('save')),
+        ),
+      ],
     );
   }
 }

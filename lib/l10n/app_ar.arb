@@ -2147,5 +2147,21 @@
   "kitchenOrderReadyAt": "جاهز حوالي {time}",
   "@kitchenOrderReadyAt": {
     "description": "On the order, to the customer and to her: the expected ready time. {time} is a clock time."
+  },
+  "cookOrderEditTime": "تعديل الوقت",
+  "@cookOrderEditTime": {
+    "description": "The action on her order card that moves the promise."
+  },
+  "cookOrderEditTimeTitle": "الوقت الجديد",
+  "@cookOrderEditTimeTitle": {
+    "description": "Dialog title for revising the ready time."
+  },
+  "cookOrderEditTimeLabel": "كام دقيقة من دلوقتي؟",
+  "@cookOrderEditTimeLabel": {
+    "description": "The field: minutes from now, not a clock time."
+  },
+  "cookOrderTimeChanged": "الوقت بقى {time}، والعميل اتبلّغ.",
+  "@cookOrderTimeChanged": {
+    "description": "After she moves it: what the customer was told. {time} is a clock time."
   }
 }

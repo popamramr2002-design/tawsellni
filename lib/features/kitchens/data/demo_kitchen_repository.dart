@@ -259,6 +259,10 @@ class DemoKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<DateTime?> reviseReadyTime(String orderId, int prepMinutes) async =>
+      DateTime.now().add(Duration(minutes: prepMinutes));
+
+  @override
   Future<String> dispatchOrder(String orderId) async {
     final int index = _cookOrders.indexWhere((KitchenOrder order) => order.id == orderId);
     if (index < 0) throw const KitchenException('order_not_found');

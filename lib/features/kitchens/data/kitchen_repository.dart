@@ -95,6 +95,11 @@ abstract class KitchenRepository {
   /// button calls — and returns the delivery request id.
   Future<String> dispatchOrder(String orderId);
 
+  /// Moves the promise for one order: how long it needs from now, in minutes
+  /// (migration 20270174). The dish is not touched, and the customer is told the
+  /// new time by the same call.
+  Future<DateTime?> reviseReadyTime(String orderId, int prepMinutes);
+
   /// Where this signed-in user stands with her own kitchen: none, under review,
   /// approved, or rejected with the operator's note. One call, one answer — the
   /// entry point on the storefront renders off this and nothing else.

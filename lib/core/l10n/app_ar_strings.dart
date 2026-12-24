@@ -1129,4 +1129,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenError_invalid_prep_minutes': 'وقت التحضير لازم يكون بين دقيقة و240 دقيقة.',
   'dishPrepTime': '{minutes} دقيقة',
   'kitchenOrderReadyAt': 'جاهز حوالي {time}',
+  'cookOrderEditTime': 'تعديل الوقت',
+  'cookOrderEditTimeTitle': 'الوقت الجديد',
+  'cookOrderEditTimeLabel': 'كام دقيقة من دلوقتي؟',
+  'cookOrderTimeChanged': 'الوقت بقى {time}، والعميل اتبلّغ.',
 };

@@ -483,6 +483,32 @@ class SupabaseKitchenRepository implements KitchenRepository {
     }
   }
 
+  @override
+  Future<DateTime?> reviseReadyTime(String orderId, int prepMinutes) async {
+    try {
+      final dynamic result = await client.rpc(
+        'revise_kitchen_order_ready_time',
+        params: <String, dynamic>{
+          'p_order_id': orderId,
+          'p_prep_minutes': prepMinutes,
+        },
+      );
+      final Map<String, dynamic> row =
+          result is List && result.isNotEmpty ? Json.map(result.first) : Json.map(result);
+      // A refusal is a sentence she can act on, never a silent success.
+      if (row.containsKey('error')) throw _fromRow(row);
+      return Json.dateOrNull(row['ready_at']);
+    } on KitchenException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+    } catch (error, stack) {
+      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
   /// Both status functions answer `{...}` on success and `{error: code}` when
   /// they refuse. A refusal is a sentence the cook can act on, so it becomes the
   /// exception the screen already knows how to read — never a silent success.
