@@ -11,6 +11,7 @@ import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/payment_preference.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../captain/presentation/providers/captain_providers.dart';
 import '../../../core/settings/service_fees.dart';
 import '../../rider_orders/data/service_fares.dart';
 import '../../rides/domain/entities/ride_models.dart';
@@ -19,6 +20,7 @@ import '../data/shipment_repository.dart';
 import '../data/supabase_shipment_repository.dart';
 import '../domain/entities/shipment_models.dart';
 import '../domain/ship_pricing.dart';
+import '../domain/ship_vehicle_fit.dart';
 
 /// Demo mode (or a signed-out session) keeps the in-memory repository; with
 /// credentials the rider-scoped Supabase one is used.
@@ -41,13 +43,31 @@ final Provider<ShipmentRepository> shipmentRepositoryProvider =
 ///
 /// Realtime when `realtime_enabled` is on, the 3-second poll otherwise, so a
 /// parcel another captain just accepted disappears from this list.
+///
+/// A parcel names the vehicle class it needs (`shipments.vehicle_type`), so the
+/// board keeps only the classes the vehicle he works with can carry — the same
+/// rule the rides feed applies to its own requests. Watching the active vehicle
+/// is what re-runs the feed when he switches it: the stream alone wakes only on
+/// a change to `shipments`, so a courier who moved from a motorcycle to a car
+/// would keep the motorcycle's parcels until some unrelated parcel moved.
 final StreamProvider<List<Shipment>> availableShipmentsProvider =
     StreamProvider<List<Shipment>>((ref) {
+  final String? activeVehicleType = ref.watch(activeVehicleTypeProvider).valueOrNull;
   final ShipmentRepository repository = ref.watch(shipmentRepositoryProvider);
-  if (!FeatureFlags.realtimeEnabled) return _pollAvailable(repository);
+
+  Stream<List<Shipment>> forThisVehicle(Stream<List<Shipment>> source) => source.map(
+        (List<Shipment> rows) => rows
+            .where((Shipment shipment) => shipmentFitsVehicle(
+                  shipmentVehicleKey: shipment.vehicleKey,
+                  activeVehicleType: activeVehicleType,
+                ))
+            .toList(growable: false),
+      );
+
+  if (!FeatureFlags.realtimeEnabled) return forThisVehicle(_pollAvailable(repository));
   return withPollFallback<List<Shipment>>(
-    repository.watchAvailableShipments(),
-    () => _pollAvailable(repository),
+    forThisVehicle(repository.watchAvailableShipments()),
+    () => forThisVehicle(_pollAvailable(repository)),
   );
 });
 
