@@ -280,7 +280,7 @@ export default function BrokenPage() {
           </Notice>
         ) : errors.length === 0 ? (
           <EmptyState
-            icon="✅"
+            icon="✓"
             title="مفيش أخطاء متسجّلة"
             message="مفيش فشل اتبلّغ بيه من التطبيق لحد دلوقتي."
           />
@@ -444,7 +444,7 @@ export default function BrokenPage() {
           اعرض المكسور بس
         </label>
         {list.length === 0 ? (
-          <EmptyState icon="🧪" title="مفيش فحوصات" message="اضغط «إعادة الفحص»." />
+          <EmptyState icon="…" title="مفيش فحوصات" message="اضغط «إعادة الفحص»." />
         ) : (
           <div className="table-wrap">
             <table className="table">

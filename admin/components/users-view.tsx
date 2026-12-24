@@ -55,6 +55,8 @@ type UserRow = {
   children: number;
   active_subs: number;
   roles: RoleAssignment[];
+  /** عمولة خاصة شغالة دلوقتي، لو فيه. انتهت خلاص يعني مش موجودة هنا. */
+  override?: { percentage: number; starts_at: string; ends_at: string | null } | null;
 };
 
 type Doc = {
@@ -403,10 +405,26 @@ const loadTab = async (
 
   if (tab === 'captain' && rows.length > 0) {
     const ids = rows.map((row) => row.id);
-    const [profiles, vehicles] = await Promise.all([
+    const [profiles, vehicles, overrides] = await Promise.all([
       sb.from('captain_profiles').select('user_id, docs_verified, is_female_verified').in('user_id', ids),
       sb.from('vehicles').select('captain_id, type, brand, model, plate').in('captain_id', ids),
+      // Only the windows that are open right now: an expired discount must
+      // disappear from the row, not linger greyed out.
+      sb
+        .from('captain_commission_overrides')
+        .select('captain_id, percentage, starts_at, ends_at')
+        .in('captain_id', ids)
+        .lte('starts_at', new Date().toISOString())
+        .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`),
     ]);
+    const overrideMap = new Map(
+      ((overrides.data ?? []) as {
+        captain_id: string;
+        percentage: number;
+        starts_at: string;
+        ends_at: string | null;
+      }[]).map((row) => [row.captain_id, row]),
+    );
     const profileMap = new Map(
       ((profiles.data ?? []) as {
         user_id: string;
@@ -428,6 +446,7 @@ const loadTab = async (
       ...row,
       docs_verified: Boolean(profileMap.get(row.id)?.docs_verified),
       female_verified: Boolean(profileMap.get(row.id)?.is_female_verified),
+      override: overrideMap.get(row.id) ?? null,
       vehicle: vehicleMap.get(row.id) ?? '—',
     }));
   }
@@ -701,6 +720,15 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const debounced = useDebounced(search, 300);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [roleDraft, setRoleDraft] = useState<{ user: UserRow; role: string } | null>(null);
+  // عمولة خاصة: نسبة، بداية، ونهاية — أو للعمر.
+  const [commissionDraft, setCommissionDraft] = useState<{
+    user: UserRow;
+    percentage: string;
+    start: string;
+    end: string;
+    lifetime: boolean;
+  } | null>(null);
+  const [commissionBusy, setCommissionBusy] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [addBusy, setAddBusy] = useState(false);
@@ -802,6 +830,70 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     if (detailId === user.id) reloadDetail();
   };
 
+  const saveCommission = async () => {
+    if (!commissionDraft) return;
+    const sb = requireClient();
+    const pct = Number(commissionDraft.percentage);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+      toast.error('النسبة لازم تكون رقم من ٠ لـ ١٠٠.');
+      return;
+    }
+    const start = commissionDraft.start || new Date().toISOString().slice(0, 10);
+    const startIso = new Date(`${start}T00:00:00`).toISOString();
+    const endIso =
+      commissionDraft.lifetime || !commissionDraft.end
+        ? null
+        : new Date(`${commissionDraft.end}T23:59:59`).toISOString();
+    if (endIso && endIso <= startIso) {
+      toast.error('تاريخ النهاية لازم يكون بعد البداية.');
+      return;
+    }
+    setCommissionBusy(true);
+    const { error } = await sb.from('captain_commission_overrides').upsert(
+      {
+        captain_id: commissionDraft.user.id,
+        percentage: pct,
+        starts_at: startIso,
+        ends_at: endIso,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'captain_id' },
+    );
+    setCommissionBusy(false);
+    if (error) {
+      // Say which field and why, never a bare failure.
+      toast.error(
+        `ماحفظتش عمولة «${commissionDraft.user.name}» — ${error.message} — النسبة القديمة لسه زي ما هي`,
+      );
+      return;
+    }
+    toast.success(
+      `عمولة «${commissionDraft.user.name}» بقت ${pct}٪ من ${dateOnly(startIso)} ${
+        endIso ? `لـ ${dateOnly(endIso)}` : 'للعمر'
+      }`,
+    );
+    setCommissionDraft(null);
+    reload();
+  };
+
+  const clearCommission = async () => {
+    if (!commissionDraft) return;
+    const sb = requireClient();
+    setCommissionBusy(true);
+    const { error } = await sb
+      .from('captain_commission_overrides')
+      .delete()
+      .eq('captain_id', commissionDraft.user.id);
+    setCommissionBusy(false);
+    if (error) {
+      toast.error(`ماتشالتش — ${error.message}`);
+      return;
+    }
+    toast.success(`اتشالت العمولة الخاصة عن «${commissionDraft.user.name}» ورجع لنسبة الشركة`);
+    setCommissionDraft(null);
+    reload();
+  };
+
   const changeRole = async () => {
     if (!roleDraft) return;
     const sb = requireClient();
@@ -839,6 +931,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     setRoleDraft(null);
     reload();
     if (detailId === roleDraft.user.id) reloadDetail();
+
   };
 
   const banRole = async (userId: string, role: string) => {
@@ -1331,6 +1424,17 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                               مراجعة
                             </span>
                           ) : null}
+                          {user.override ? (
+                            <span
+                              className="inline-flex items-center rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-2xs font-bold text-emerald-700"
+                              title="عمولة خاصة شغالة دلوقتي"
+                            >
+                              عمولة {user.override.percentage}٪{' '}
+                              {user.override.ends_at
+                                ? `لحد ${dateOnly(user.override.ends_at)}`
+                                : 'للعمر'}
+                            </span>
+                          ) : null}
                         </div>
                       </td>
                       <td className={cx(tdCls, 'whitespace-nowrap')} dir="ltr">
@@ -1376,9 +1480,28 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                             تفاصيل
                           </button>
                           {tab === 'captain' ? (
-                            <button type="button" className={ghostCls} onClick={() => void verify(user)}>
-                              تحقق
-                            </button>
+                            <>
+                              <button type="button" className={ghostCls} onClick={() => void verify(user)}>
+                                تحقق
+                              </button>
+                              <button
+                                type="button"
+                                className={ghostCls}
+                                onClick={() =>
+                                  setCommissionDraft({
+                                    user,
+                                    percentage: user.override ? String(user.override.percentage) : '',
+                                    start: new Date().toISOString().slice(0, 10),
+                                    end: user.override?.ends_at
+                                      ? user.override.ends_at.slice(0, 10)
+                                      : '',
+                                    lifetime: user.override ? user.override.ends_at == null : false,
+                                  })
+                                }
+                              >
+                                عمولة
+                              </button>
+                            </>
                           ) : null}
                           {tab !== 'parent' ? (
                             <button type="button" className={ghostCls} onClick={() => setRoleDraft({ user, role: user.role })}>
@@ -2140,6 +2263,106 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                 ))}
               </select>
             </Field>
+          </>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={commissionDraft != null}
+        title="عمولة خاصة"
+        onClose={() => setCommissionDraft(null)}
+        width="max-w-md"
+        footer={
+          <>
+            <button type="button" className={ghostCls} onClick={() => setCommissionDraft(null)}>
+              إلغاء
+            </button>
+            {commissionDraft?.user.override ? (
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={commissionBusy}
+                onClick={() => void clearCommission()}
+              >
+                شيل العمولة الخاصة
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={btnCls}
+              disabled={commissionBusy}
+              onClick={() => void saveCommission()}
+            >
+              {commissionBusy ? 'بيحفظ…' : 'حفظ'}
+            </button>
+          </>
+        }
+      >
+        {commissionDraft ? (
+          <>
+            <p className="m-0 mb-2 text-sm text-muted">
+              الحساب: <strong className="text-ink">{commissionDraft.user.name}</strong>
+            </p>
+            <p className="m-0 mb-3 text-2xs leading-relaxed text-muted">
+              النسبة دي بتحل مكان نسبة الشركة للمدة اللي تحددها. لما المدة تخلص، الكابتن بيرجع لنسبة
+              الشركة لوحده من غير أي إجراء. سيب تاريخ النهاية فاضي لو عايزها للعمر.
+            </p>
+            <div className="flex flex-col gap-3">
+              <Field label="النسبة ٪ *" hint="من ٠ لـ ١٠٠. ٠٪ يعني من غير عمولة.">
+                <input
+                  className={inputCls}
+                  dir="ltr"
+                  inputMode="decimal"
+                  value={commissionDraft.percentage}
+                  onChange={(event) =>
+                    setCommissionDraft({ ...commissionDraft, percentage: event.target.value })
+                  }
+                  placeholder="0"
+                />
+              </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="تبدأ من">
+                  <input
+                    type="date"
+                    className={inputCls}
+                    dir="ltr"
+                    value={commissionDraft.start}
+                    onChange={(event) =>
+                      setCommissionDraft({ ...commissionDraft, start: event.target.value })
+                    }
+                  />
+                </Field>
+                <Field
+                  label="تنتهي في"
+                  hint={commissionDraft.lifetime ? 'للعمر — من غير نهاية' : undefined}
+                >
+                  <input
+                    type="date"
+                    className={inputCls}
+                    dir="ltr"
+                    disabled={commissionDraft.lifetime}
+                    value={commissionDraft.end}
+                    onChange={(event) =>
+                      setCommissionDraft({ ...commissionDraft, end: event.target.value })
+                    }
+                  />
+                </Field>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={commissionDraft.lifetime}
+                  onChange={(event) =>
+                    setCommissionDraft({
+                      ...commissionDraft,
+                      lifetime: event.target.checked,
+                      end: event.target.checked ? '' : commissionDraft.end,
+                    })
+                  }
+                />
+                للعمر (من غير تاريخ انتهاء)
+              </label>
+            </div>
           </>
         ) : null}
       </Modal>

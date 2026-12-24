@@ -214,6 +214,13 @@ export default function PricesPage() {
     }
     setSaving(key);
     const num = (v: string) => (v.trim() === '' ? null : Number(v.trim()));
+    const vehicleName = vehicleByKey[fare.vehicle_type_key]?.name_ar ?? fare.vehicle_type_key;
+    const type = types.find((t) => t.id === fare.service_type_id);
+    const parentCode = (type?.service_id ? serviceById[type.service_id]?.code : null) ?? type?.code;
+    const serviceName = parentCode ? serviceByCode[parentCode]?.name_ar ?? parentCode : '';
+    const rowLabel = `${vehicleName}${serviceName ? ` · ${serviceName}` : ''}${
+      type ? ` · ${type.name}` : ''
+    }`;
     const { error: err } = await sb
       .from('service_vehicle_types')
       .update({
@@ -227,11 +234,39 @@ export default function PricesPage() {
       .eq('vehicle_type_key', fare.vehicle_type_key);
     setSaving(null);
     if (err) {
-      toast.error(`ماحفظش: ${err.message}`);
+      // A generic failure hides which row and which column, which is the same
+      // mistake that let a missing column sit in the app for a night.
+      const column =
+        err.code === '42703' || /column .* does not exist/i.test(err.message)
+          ? 'عمود في الصف مش موجود في الجدول'
+          : err.code === '23502'
+            ? 'عمود مطلوب فاضي'
+            : err.code === '22P02'
+              ? 'قيمة مش مقبولة في عمود'
+              : '';
+      toast.error(
+        `ماحفظش ${rowLabel}${column ? ` — ${column}` : ''}: ${err.message} — السعر القديم لسه زي ما هو`,
+      );
       return;
     }
+    // Say exactly what changed, on which row: «تم الحفظ» hides a wrong edit
+    // until a customer finds it.
+    const before = asDraft(fare);
+    const moved: string[] = [];
+    if (draft.base_fare !== before.base_fare) {
+      moved.push(`الأجرة الأساسية بقت ${money(num(draft.base_fare) ?? 0)}`);
+    }
+    if (draft.per_km !== before.per_km) {
+      moved.push(`سعر الكيلومتر بقى ${money(num(draft.per_km) ?? 0)}`);
+    }
+    if (draft.min_fare !== before.min_fare) {
+      moved.push(`أقل أجرة بقت ${money(num(draft.min_fare) ?? 0)}`);
+    }
+    if (draft.active !== before.active) {
+      moved.push(draft.active ? 'الفئة اتفعّلت' : 'الفئة اتقفلت');
+    }
     toast.success(
-      `اتحفظ سعر ${vehicleByKey[fare.vehicle_type_key]?.name_ar ?? fare.vehicle_type_key}`,
+      `${rowLabel}: ${moved.length > 0 ? moved.join('، ') : 'اتحفظ من غير تغيير في الأرقام'}`,
     );
     setFares((prev) =>
       prev.map((f) =>
@@ -307,6 +342,11 @@ export default function PricesPage() {
       />
 
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
+
+      <p className="panel-note" style={{ lineHeight: 1.9, marginBottom: 10 }}>
+        <strong>كل خدمة بأسعارها لوحدها:</strong> تغيير سعر الموتوسكيل في التوصيل مش بيغيّر سعره في
+        الشحن. كل صف تحت بيسري على نوع الخدمة اللي في كارته بس.
+      </p>
 
       <div className="row" style={{ gap: 10, alignItems: 'center', marginBottom: 12 }}>
         <input
