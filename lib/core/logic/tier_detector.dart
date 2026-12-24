@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../format/numbers.dart';
+import '../utils/formatters.dart';
+
 /// The ride tier, mirroring the `requests.tier` check constraint (migration
 /// 0025): `intra` inside one neighbourhood, `inter` between neighbourhoods of
 /// the same governorate, `travel` between governorates.
@@ -178,12 +181,28 @@ double getMultiplier(RideTier tier) => switch (tier) {
       RideTier.travel => 2.8,
     };
 
-/// Human ETA copy for the tier (a range, because traffic decides).
-String getEtaText(RideTier tier) => switch (tier) {
-      RideTier.intra => '١٠–٢٠ دقيقة',
-      RideTier.inter => '٤٥–٩٠ دقيقة',
-      RideTier.travel => '٢–٤ ساعات',
-    };
+/// Human ETA copy for the trip: a range around the same estimate the fare card
+/// prints, because traffic decides — but one estimate, not two.
+///
+/// This used to be a fixed sentence per tier («١٠–٢٠ دقيقة» for every in-city
+/// trip), which put two different answers about the same ride on one screen:
+/// the chip said ten to twenty while the card below it said twenty-three.
+/// With [distanceKm] the chip reads ±25% of [GeoMath.estimateMinutes]; the
+/// tier copy survives only for a caller with no distance yet, where there is
+/// nothing to estimate.
+String getEtaText(RideTier tier, {double distanceKm = 0}) {
+  if (distanceKm > 0) {
+    final double minutes = GeoMath.estimateMinutes(distanceKm);
+    final int low = math.max(1, (minutes * 0.75).round());
+    final int high = math.max(low + 1, (minutes * 1.25).round());
+    return '${Numbers.number(low)}–${Numbers.number(high)} دقيقة';
+  }
+  return switch (tier) {
+    RideTier.intra => '١٠–٢٠ دقيقة',
+    RideTier.inter => '٤٥–٩٠ دقيقة',
+    RideTier.travel => '٢–٤ ساعات',
+  };
+}
 
 /// Vehicle types allowed for the tier, matching the `vehicles.type` values.
 List<String> getVehicleFilter(RideTier tier) => switch (tier) {

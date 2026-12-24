@@ -320,7 +320,8 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                           AppSpacing.w12,
                           Expanded(
                             child: Text(
-                              getEtaText(tier),
+                              getEtaText(tier,
+                                  distanceKm: ref.watch(bookingDistanceProvider)),
                               key: const ValueKey<String>('ride-eta'),
                               style: AppTextStyles.caption11(AppColors.textSecondary),
                             ),

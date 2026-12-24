@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/core/logic/tier_detector.dart';
+import 'package:tawsellni/core/utils/formatters.dart';
 
 /// Phase A — Step 5: tier rules (the SQL check constraint is `intra|inter|travel`).
 void main() {
@@ -137,5 +138,18 @@ void main() {
       const RideLocation point = RideLocation(lat: 30, lng: 31);
       expect(distanceKm(point, point), closeTo(0, 0.0001));
     });
+  });
+
+  // The chip and the fare card used to disagree about the same trip: the chip
+  // said «١٠–٢٠ دقيقة» for every in-city ride while the card said ~23 minutes.
+  test('the ETA chip reads the same estimate the fare card prints', () {
+    final String text = getEtaText(RideTier.intra, distanceKm: 8.5);
+    expect(text, isNot(contains('١٠–٢٠')), reason: 'the fixed sentence must not survive a known distance');
+    expect(text, contains('دقيقة'));
+    final int low = int.parse(RegExp(r'^[0-9]+').firstMatch(text)!.group(0)!);
+    final int high = int.parse(RegExp(r'[0-9]+').allMatches(text).last.group(0)!);
+    final double minutes = GeoMath.estimateMinutes(8.5);
+    expect(low, lessThanOrEqualTo(minutes.round()));
+    expect(high, greaterThanOrEqualTo(minutes.round()));
   });
 }

@@ -184,7 +184,8 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
                     AppSpacing.w12,
                     Expanded(
                       child: Text(
-                        getEtaText(tier),
+                        getEtaText(tier,
+                            distanceKm: ref.watch(shipDistanceProvider)),
                         key: const ValueKey<String>('ship-eta'),
                         style: AppTextStyles.caption11(AppColors.textSecondary),
                       ),
