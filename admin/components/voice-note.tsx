@@ -74,7 +74,7 @@ export function VoiceNote({
         {busy ? 'بيفتح…' : label}
       </button>
       {error ? (
-        <span className="text-2xs" style={{ color: 'var(--danger)' }}>
+        <span className="text-2xs text-danger">
           {error}
         </span>
       ) : null}
