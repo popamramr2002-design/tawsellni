@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-24T23:06:21.711Z",
+  "generatedAt": "2026-12-24T23:12:06.372Z",
   "sources": {
     "dartFiles": 370,
-    "migrations": 159
+    "migrations": 160
   },
   "totals": {
     "tables": 89,
@@ -1401,7 +1401,7 @@
     {
       "name": "captain_commission_overrides",
       "kind": "table",
-      "migration": "20270174_captain_commission_overrides.sql",
+      "migration": "20270175_captain_commission_overrides.sql",
       "readers": [],
       "screenCount": 0,
       "directScreenCount": 0,
@@ -21226,6 +21226,7 @@
     "not_yours",
     "notes",
     "notifications",
+    "null",
     "number",
     "number_system",
     "nutrition",
@@ -21357,7 +21358,9 @@
     "request",
     "request_cancelled",
     "request_expired",
+    "request_expiry_last_sweep_at",
     "request_expiry_minutes",
+    "request_expiry_sweep_minutes",
     "request_id",
     "request_not_found",
     "requests",
@@ -21903,9 +21906,21 @@
       ]
     },
     {
+      "key": "request_expiry_last_sweep_at",
+      "files": [
+        "20270174_expiry_sweep_cadence.sql"
+      ]
+    },
+    {
       "key": "request_expiry_minutes",
       "files": [
         "20270173_expire_stale_requests.sql"
+      ]
+    },
+    {
+      "key": "request_expiry_sweep_minutes",
+      "files": [
+        "20270174_expiry_sweep_cadence.sql"
       ]
     },
     {
