@@ -135,12 +135,15 @@ void main() {
         ShipmentStatus.pending,
         ShipmentStatus.assigned,
         ShipmentStatus.pickedUp,
+        ShipmentStatus.inTransit,
+        ShipmentStatus.outForDelivery,
         ShipmentStatus.delivered,
       ],
     );
-    // A stage nothing sets is not a step on the timeline: an old row carrying it
-    // sits where the courier is, instead of blanking the whole track.
-    expect(ShipmentTimeline.indexOf(ShipmentStatus.inTransit, RideTier.intra), 2);
+    // in_transit is a real step now that 20270168 writes it: index 3, after
+    // picked_up and before out_for_delivery.
+    expect(ShipmentTimeline.indexOf(ShipmentStatus.inTransit, RideTier.intra), 3);
+    expect(ShipmentTimeline.indexOf(ShipmentStatus.outForDelivery, RideTier.intra), 4);
   });
 
   test('an RPC success fills payment_status, balance and cod amount', () {

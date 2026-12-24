@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.bySemanticsLabel('حالة الشحنة: خارج للتسليم'),
+      find.bySemanticsLabel('حالة الشحنة: قربت منك'),
       findsOneWidget,
     );
     // Must be released inside the test body: the tester verifies open handles
@@ -66,7 +66,7 @@ void main() {
   testWidgets('a parcel on the road carries its own label', (WidgetTester tester) async {
     await tester.pumpWidget(_wrap(const ShipStatusBadge(ShipmentStatus.inTransit)));
     await tester.pumpAndSettle();
-    expect(find.text('في الطريق'), findsOneWidget);
+    expect(find.text('في الطريق إليك'), findsOneWidget);
     expect(find.byIcon(Icons.local_shipping_rounded), findsOneWidget);
   });
 }

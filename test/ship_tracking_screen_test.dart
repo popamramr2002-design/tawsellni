@@ -114,7 +114,7 @@ void main() {
     final ProviderContainer container = shipContainer(repository: repository);
     await _pumpTracking(tester, container, intraShipmentId);
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 5; i++) {
       repository.advance(intraShipmentId);
     }
     await tester.pumpAndSettle();

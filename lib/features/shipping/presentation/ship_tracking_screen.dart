@@ -623,7 +623,7 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
             AppSpacing.h12,
             PrimaryButton(
               key: const ValueKey<String>('ship-pickup-now'),
-              label: 'تم استلام الطرد',
+              label: context.l10n.t('deliveryAgentNextPickup'),
               icon: Icons.inventory_2_rounded,
               onPressed: _busy ? null : () => _pickup(shipment),
             ),

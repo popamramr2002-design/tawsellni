@@ -33,8 +33,8 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.pending => 'بانتظار الناقل',
         ShipmentStatus.assigned => 'مع المندوب',
         ShipmentStatus.pickedUp => 'تم استلام الشحنة',
-        ShipmentStatus.inTransit => 'في الطريق',
-        ShipmentStatus.outForDelivery => 'خارج للتسليم',
+        ShipmentStatus.inTransit => 'في الطريق إليك',
+        ShipmentStatus.outForDelivery => 'قربت منك',
         ShipmentStatus.returning => 'راجع للراسل',
         ShipmentStatus.delivered => 'تم التسليم',
         ShipmentStatus.cancelled => 'ملغية',
@@ -44,8 +44,8 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.pending => 'نبحث عن ناقل مناسب لشحنتك',
         ShipmentStatus.assigned => 'قبل المندوب الطلب وهو في طريقه لاستلام الشحنة',
         ShipmentStatus.pickedUp => 'الناقل استلم الشحنة من نقطة الانطلاق',
-        ShipmentStatus.inTransit => 'الشحنة تتحرك نحو الوجهة',
-        ShipmentStatus.outForDelivery => 'مع المندوب في آخر خطوة',
+        ShipmentStatus.inTransit => 'المندوب مشي بالشحنة وهي في الطريق إليك',
+        ShipmentStatus.outForDelivery => 'المندوب قرب من عنوانك وبيسلّم الشحنة',
         ShipmentStatus.returning => 'المندوب بيرجّع الشحنة للراسل',
         ShipmentStatus.delivered => 'وصلت الشحنة إلى المستلم',
         ShipmentStatus.cancelled => 'أُلغيت الشحنة',
@@ -171,11 +171,17 @@ extension ShipmentPaymentChannelX on ShipmentPaymentChannel {
 class ShipmentTimeline {
   const ShipmentTimeline._();
 
-  /// The database's own four stages, the same for every tier.
+  /// The parcel's six stages, the same for every tier.
+  ///
+  /// Six, not four, since 20270168 gave `in_transit` and `out_for_delivery`
+  /// functions of their own: a timeline that skipped them would let a courier
+  /// move a parcel through stages the person waiting for it never sees.
   static List<ShipmentStatus> forTier(RideTier tier) => const <ShipmentStatus>[
         ShipmentStatus.pending,
         ShipmentStatus.assigned,
         ShipmentStatus.pickedUp,
+        ShipmentStatus.inTransit,
+        ShipmentStatus.outForDelivery,
         ShipmentStatus.delivered,
       ];
 
