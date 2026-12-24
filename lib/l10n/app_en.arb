@@ -1341,7 +1341,7 @@
   "@cookOrderAccept": {
     "description": "Accepts a new order (pending -> accepted)."
   },
-  "cookOrderReject": "Reject",
+  "cookOrderReject": "Reject order",
   "@cookOrderReject": {
     "description": "Rejects a new order (pending -> rejected)."
   },

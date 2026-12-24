@@ -1350,7 +1350,7 @@
   "@cookOrderAccept": {
     "description": "Accepts a new order (pending -> accepted)."
   },
-  "cookOrderReject": "ارفض",
+  "cookOrderReject": "ارفض الطلب",
   "@cookOrderReject": {
     "description": "Rejects a new order (pending -> rejected)."
   },

@@ -809,7 +809,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookOrderDetailNoAddress': 'الطلب ده مفيهوش عنوان.',
   'cookOrderDetailPlacedAt': 'وقت الطلب',
   'cookOrderAccept': 'اقبل الطلب',
-  'cookOrderReject': 'ارفض',
+  'cookOrderReject': 'ارفض الطلب',
   'cookOrderStartCooking': 'ابدأ الطبخ',
   'cookOrderReadyDispatch': 'جاهز — ابعت كابتن',
   'cookOrderDispatching': 'بندور على كابتن…',

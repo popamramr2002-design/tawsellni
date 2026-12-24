@@ -15,6 +15,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/manual_payment.dart';
 import '../domain/entities/wallet_models.dart';
 import '../../navigation/widgets/service_scaffold.dart';
+import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/format/numbers.dart';
@@ -72,6 +73,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         body: SignInRequired(title: context.l10n.t('signInRequiredTitle')),
       );
     }
+    // A cook does not ride and does not drive kilometres, so the trip metrics
+    // are not her figures: «رحلات 0» and a price per kilometre are numbers from
+    // a world she is not in. Her block carries what she earns and what the
+    // platform takes, and nothing about distance.
+    final bool isCook =
+        ref.watch(currentUserProvider)?.role == UserRole.cook;
     final AsyncValue<WalletSummary> summary = ref.watch(walletSummaryForProvider(_captain));
     final AsyncValue<WalletReport> month = ref.watch(walletMonthReportForProvider(_captain));
     final AsyncValue<List<WalletTransaction>> transactions =
@@ -274,22 +281,33 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           label: 'عمولة الشهر',
                           value: Money.format(data.monthCommission, compact: true),
                         ),
-                        _Metric(label: 'رحلات', value: Numbers.number(data.monthTrips)),
+                        // No count for her: `monthTrips` counts trips, and a
+                        // cook takes none. Relabelling a zero as «طلبات الشهر»
+                        // would be a figure that is always wrong; the wallet has
+                        // no order count to give her yet, and says nothing
+                        // rather than inventing one.
+                        if (!isCook)
+                          _Metric(
+                            label: 'رحلات',
+                            value: Numbers.number(data.monthTrips),
+                          ),
                       ],
                     ),
-                    AppSpacing.h12,
-                    Row(
-                      children: <Widget>[
-                        _Metric(
-                          label: 'كيلومترات الشهر',
-                          value: '${(month.valueOrNull?.distanceKm ?? 0).fmt(1)} كم',
-                        ),
-                        _Metric(
-                          label: 'متوسط سعر الكيلومتر',
-                          value: Money.format(month.valueOrNull?.avgPerKm ?? 0),
-                        ),
-                      ],
-                    ),
+                    if (!isCook) ...<Widget>[
+                      AppSpacing.h12,
+                      Row(
+                        children: <Widget>[
+                          _Metric(
+                            label: 'كيلومترات الشهر',
+                            value: '${(month.valueOrNull?.distanceKm ?? 0).fmt(1)} كم',
+                          ),
+                          _Metric(
+                            label: 'متوسط سعر الكيلومتر',
+                            value: Money.format(month.valueOrNull?.avgPerKm ?? 0),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
