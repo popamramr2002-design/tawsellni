@@ -371,7 +371,9 @@ class KitchenCheckoutState {
     this.address,
     this.contactPhone = '',
     this.notes = '',
-    this.paymentMethod = 'cash',
+    // Wallet, because it is the only payment the product takes: the customer
+    // pays food, service fee and delivery in the app before the order exists.
+    this.paymentMethod = 'wallet',
     this.submitting = false,
     this.error,
     this.lastOrderId,

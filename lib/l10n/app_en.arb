@@ -2042,5 +2042,8 @@
   "kitchenCheckoutFeeInfo": "About the fees",
   "kitchenCheckoutDeliveryInfo": "The delivery fee is computed from the distance between the kitchen and your address, and it is shown here before you pay.",
   "kitchenCheckoutServiceInfo": "The app service fee, added to every order.",
-  "kitchenTotalEstimated": "Estimated total including delivery"
+  "kitchenTotalEstimated": "Estimated total",
+  "kitchenTotalEstimatedIncluding": "including delivery",
+  "kitchenCheckoutWalletOnly": "Pay from your wallet",
+  "kitchenCheckoutNoCash": "Payment happens in the app before the order. There is no cash on delivery."
 }

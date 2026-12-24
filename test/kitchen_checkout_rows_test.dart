@@ -75,12 +75,14 @@ void main() {
     expect(kaware, 110);
     expect(mahshi + kaware, subtotal);
 
-    // And the total is the subtotal plus what the block itself says it added.
+    // And the total is the sum of the three lines the block prints — food,
+    // service, delivery. Three, not two: the model is food + service + delivery,
+    // and a block that skipped the service line left the customer unable to
+    // check the number he was paying.
     final double delivery = moneyOf(tester, 'kitchen-checkout-delivery');
-    final double service = find.byKey(const ValueKey<String>('kitchen-checkout-service')).evaluate().isEmpty
-        ? 0
-        : moneyOf(tester, 'kitchen-checkout-service');
+    final double service = moneyOf(tester, 'kitchen-checkout-service');
     final double total = moneyOf(tester, 'kitchen-checkout-total');
+    expect(find.byKey(const ValueKey<String>('kitchen-checkout-service')), findsOneWidget);
     expect(total, subtotal + delivery + service);
   });
 
@@ -134,7 +136,9 @@ void main() {
     // The selling point against the competitor: a known delivery fee, printed,
     // with the total already including it. Nothing to press to find out.
     expect(find.byKey(const ValueKey<String>('kitchen-checkout-delivery')), findsOneWidget);
-    expect(find.text('الإجمالي التقديري شامل التوصيل'), findsOneWidget);
+    expect(find.text('الإجمالي التقديري'), findsOneWidget);
+    // The caveat is a caption under the figure, not a second clause of the label.
+    expect(find.text('شامل التوصيل'), findsOneWidget);
   });
 
   testWidgets('each fee explains itself where it is printed',
@@ -157,6 +161,22 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('kitchen-notes-counter'))).data,
       '0/500',
+    );
+  });
+  testWidgets('there is no cash on this screen', (WidgetTester tester) async {
+    await pump(tester);
+
+    // The negative that holds the rule: the product takes payment in the app
+    // only, so an offer of cash at the door must not exist here at all.
+    expect(find.text('كاش عند التسليم'), findsNothing);
+    // No chip to choose, because there is no choice: the sentence below the
+    // wallet row is the only place the word «كاش» appears, and it appears to say
+    // there is none.
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.byKey(const ValueKey<String>('kitchen-payment-wallet')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey<String>('kitchen-payment-no-cash'))).data,
+      'الدفع بيتم في التطبيق قبل الطلب — مفيش كاش عند التسليم.',
     );
   });
 }

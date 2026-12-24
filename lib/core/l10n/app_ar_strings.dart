@@ -1081,5 +1081,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenCheckoutFeeInfo': 'عن الرسوم',
   'kitchenCheckoutDeliveryInfo': 'أجرة التوصيل بتتحسب على حسب المسافة من المطبخ لعنوانك، وبتظهر هنا قبل الدفع.',
   'kitchenCheckoutServiceInfo': 'رسوم خدمة التطبيق، بتتضاف على كل طلب.',
-  'kitchenTotalEstimated': 'الإجمالي التقديري شامل التوصيل',
+  'kitchenTotalEstimated': 'الإجمالي التقديري',
+  'kitchenTotalEstimatedIncluding': 'شامل التوصيل',
+  'kitchenCheckoutWalletOnly': 'الدفع من المحفظة',
+  'kitchenCheckoutNoCash': 'الدفع بيتم في التطبيق قبل الطلب — مفيش كاش عند التسليم.',
 };

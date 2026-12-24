@@ -398,25 +398,48 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     style: AppTextStyles.h4(AppColors.textPrimary),
                   ),
                   AppSpacing.h8,
-                  Wrap(
-                    spacing: AppSpacing.s8,
-                    runSpacing: AppSpacing.s8,
-                    children: <Widget>[
-                      for (final MapEntry<String, String> method
-                          in <String, String>{
-                        'cash': context.l10n.t('kitchenPaymentCash'),
-                        'wallet': context.l10n.t('kitchenPaymentWallet'),
-                      }.entries)
-                        ChoiceChip(
-                          key:
-                              ValueKey<String>('kitchen-payment-${method.key}'),
-                          label: Text(method.value),
-                          selected: checkout.paymentMethod == method.key,
-                          onSelected: (_) => ref
-                              .read(kitchenCheckoutProvider.notifier)
-                              .selectPayment(method.key),
+                  // There is no cash in this product. The customer pays food,
+                  // service fee and delivery in the app before the order exists,
+                  // and the captain collects nothing at the door — so a chip
+                  // offering «كاش عند التسليم» was offering a payment that the
+                  // rest of the app is built not to take.
+                  AppCard(
+                    key: const ValueKey<String>('kitchen-payment-wallet'),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            borderRadius: AppRadius.smAll,
+                          ),
+                          child: Icon(Icons.account_balance_wallet_rounded,
+                              size: 18, color: AppColors.primary),
                         ),
-                    ],
+                        AppSpacing.w8,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                context.l10n.t('kitchenCheckoutWalletOnly'),
+                                style: AppTextStyles.body13Strong(
+                                    AppColors.textPrimary),
+                              ),
+                              AppSpacing.h2,
+                              Text(
+                                context.l10n.t('kitchenCheckoutNoCash'),
+                                key: const ValueKey<String>(
+                                    'kitchen-payment-no-cash'),
+                                style: AppTextStyles.caption11(
+                                    AppColors.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   AppSpacing.h16,
                   _pickup(context, kitchen),
@@ -464,15 +487,17 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                           infoText:
                               context.l10n.t('kitchenCheckoutDeliveryInfo'),
                         ),
-                        if (totals.serviceFee > 0)
-                          GrocerySummaryRow(
-                            label: context.l10n.t('kitchenServiceFee'),
-                            value: kitchenMoney(totals.serviceFee),
-                            valueKey: 'kitchen-checkout-service',
-                            infoKey: 'kitchen-checkout-service-info',
-                            infoText:
-                                context.l10n.t('kitchenCheckoutServiceInfo'),
-                          ),
+                        // Always printed, even at zero: the model is food +
+                        // service + delivery, and a block that skips a line
+                        // leaves the customer unable to check the total. A zero
+                        // is a number he can verify.
+                        GrocerySummaryRow(
+                          label: context.l10n.t('kitchenServiceFee'),
+                          value: kitchenMoney(totals.serviceFee),
+                          valueKey: 'kitchen-checkout-service',
+                          infoKey: 'kitchen-checkout-service-info',
+                          infoText: context.l10n.t('kitchenCheckoutServiceInfo'),
+                        ),
                         if (totals.discount > 0)
                           GrocerySummaryRow(
                             label: context.l10n.t('kitchenDiscount'),
@@ -481,14 +506,40 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                             negative: true,
                           ),
                         const Divider(height: AppSpacing.s24),
-                        GrocerySummaryRow(
-                          // «التقديري» is not modesty: `place_kitchen_order`
-                          // recomputes the total from the kitchen's own menu, and
-                          // this screen's number is the client's arithmetic.
-                          label: context.l10n.t('kitchenTotalEstimated'),
-                          value: kitchenMoney(totals.total),
-                          valueKey: 'kitchen-checkout-total',
-                          highlight: true,
+                        // «التقديري» is not modesty: `place_kitchen_order`
+                        // recomputes the total from the kitchen's own menu, and
+                        // this screen's number is the client's arithmetic. It is
+                        // set as two lines on purpose — the caveat is the point,
+                        // and it is a caption under the figure, not a second
+                        // clause of the label.
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: <Widget>[
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    context.l10n.t('kitchenTotalEstimated'),
+                                    style: AppTextStyles.h4(AppColors.textPrimary),
+                                  ),
+                                  AppSpacing.h2,
+                                  Text(
+                                    context.l10n.t('kitchenTotalEstimatedIncluding'),
+                                    key: const ValueKey<String>(
+                                        'kitchen-checkout-total-caption'),
+                                    style: AppTextStyles.caption11(
+                                        AppColors.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              kitchenMoney(totals.total),
+                              key: const ValueKey<String>('kitchen-checkout-total'),
+                              style: AppTextStyles.h3(AppColors.textPrimary),
+                            ),
+                          ],
                         ),
                       ],
                     ),
