@@ -52,6 +52,12 @@ export const NAV: NavGroup[] = [
         badge: 'complaints',
       },
       {
+        href: '/support',
+        label: 'محادثات الدعم',
+        icon: 'message',
+        keywords: 'support chat دعم محادثات رسائل تواصل',
+      },
+      {
         href: '/notifications',
         label: 'الإشعارات',
         icon: 'bell',

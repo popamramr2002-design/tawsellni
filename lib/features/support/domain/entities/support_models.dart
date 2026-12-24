@@ -66,3 +66,64 @@ class AppNotification {
         payload: Json.map(map['payload']),
       );
 }
+
+/// One message in the person's single support conversation with the admin.
+///
+/// There is one conversation per account, for every role. A message may point
+/// at the order it is about (`orderKind`/`orderId`); that is a reference inside
+/// the thread, not a second thread.
+class SupportMessage {
+  const SupportMessage({
+    required this.id,
+    required this.body,
+    required this.createdAt,
+    required this.fromAdmin,
+    this.orderKind,
+    this.orderId,
+  });
+
+  final String id;
+  final String body;
+  final DateTime createdAt;
+  final bool fromAdmin;
+  final String? orderKind;
+  final String? orderId;
+
+  String? get orderLabel {
+    final String? kind = orderKind;
+    final String? id = orderId;
+    if (kind == null || id == null || id.isEmpty) return null;
+    final String name = switch (kind) {
+      'ride' => 'مشوار',
+      'shipment' => 'شحنة',
+      'grocery' => 'طازة',
+      'school' => 'مدرسة',
+      _ => kind,
+    };
+    return '$name ${id.length > 8 ? id.substring(0, 8) : id}';
+  }
+
+  factory SupportMessage.fromMap(Map<String, dynamic> map) => SupportMessage(
+        id: Json.str(map['id']),
+        body: Json.str(map['body']),
+        createdAt: Json.date(map['created_at']),
+        fromAdmin: Json.str(map['sender_role']) == 'admin',
+        orderKind: Json.strOrNull(map['order_kind']),
+        orderId: Json.strOrNull(map['order_id']),
+      );
+}
+
+/// The person's support thread header.
+class SupportThread {
+  const SupportThread({required this.id, this.status = 'open'});
+
+  final String id;
+  final String status;
+
+  bool get isOpen => status == 'open';
+
+  factory SupportThread.fromMap(Map<String, dynamic> map) => SupportThread(
+        id: Json.str(map['id']),
+        status: Json.str(map['status'], 'open'),
+      );
+}

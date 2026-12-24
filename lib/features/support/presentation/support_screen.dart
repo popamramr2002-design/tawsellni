@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/di/app_providers.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -94,6 +96,15 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 ),
               ],
             ),
+          ),
+          AppSpacing.h12,
+          // The person's one conversation with the admin. It does not need an
+          // order number, so anybody can open it and write.
+          FilledButton.icon(
+            key: const ValueKey<String>('support-open-chat'),
+            onPressed: () => context.push(AppRoutes.supportChat),
+            icon: const Icon(Icons.chat_rounded, size: 18),
+            label: const Text('محادثة مع الدعم'),
           ),
           AppSpacing.h16,
           Form(

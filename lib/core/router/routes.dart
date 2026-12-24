@@ -75,6 +75,8 @@ abstract final class AppRoutes {
   static const String walletWithdraw = '/wallet/withdraw';
   static const String walletReport = '/wallet/report';
   static const String support = '/support';
+  /// `/support/chat` — the person's one conversation with the admin.
+  static const String supportChat = '/support/chat';
   static const String notifications = '/notifications';
   static const String addresses = '/addresses';
   static const String myNumbers = '/my-numbers';

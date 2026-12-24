@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Badge,
   EmptyState,
@@ -23,6 +23,7 @@ import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
 import { dateOnly, dateTime, downloadCsv, isoStamp } from '@/lib/format';
 import { buildRoleDocumentGroups } from '@/lib/user-documents';
+import { SupportThread } from '@/components/support-thread';
 import { requireClient } from '@/lib/settings';
 import { useAsync, useDebounced } from '@/lib/use-async';
 
@@ -122,8 +123,27 @@ type AdminNote = {
   id: string;
   user_id: string;
   note: string;
+  tag: string | null;
+  order_kind: string | null;
+  order_id: string | null;
   created_by: string | null;
+  /** Resolved from created_by: which admin wrote it. */
+  author?: string | null;
   created_at: string;
+};
+
+const NOTE_TAG_LABEL: Record<string, string> = {
+  cancellations: 'إلغاءات متكررة',
+  dispute: 'نزاع',
+  warning: 'إنذار',
+  praise: 'شكر',
+};
+
+const NOTE_ORDER_LABEL: Record<string, string> = {
+  ride: 'مشوار',
+  shipment: 'شحنة',
+  grocery: 'طازة',
+  school: 'مدرسة',
 };
 
 type Trip = {
@@ -472,7 +492,7 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
       sb.from('ratings').select('id, trip_id, from_user, to_user, stars, comment, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
       sb.from('complaints').select('id, trip_id, from_user, subject, body, status, admin_reply, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
       sb.from('violations').select('id, captain_id, type, note, penalty_amount, block_days, created_at').eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
-      sb.from('admin_notes').select('id, user_id, note, created_by, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('admin_notes').select('id, user_id, note, tag, order_kind, order_id, created_by, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(50),
       sb.from('user_roles').select('role, status, active, blocked_until, block_reason').eq('user_id', id),
       sb.from('role_activation_requests').select('id, role, status, reject_reason, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(20),
       sb.from('role_required_documents').select('role, doc_kind, side, required, sort_order').order('sort_order', { ascending: true }),
@@ -529,6 +549,21 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
   const violations = ((violationsRes.data ?? []) as Violation[]);
 
   const notes = ((notesRes.data ?? []) as AdminNote[]);
+
+  // Which admin wrote each note. One extra read, and only when there are notes.
+  const noteAuthorIds = [...new Set(notes.map((note) => note.created_by).filter((id): id is string => Boolean(id)))];
+  if (noteAuthorIds.length > 0) {
+    const { data: authorRows } = await sb.from('users').select('id, name, phone').in('id', noteAuthorIds);
+    const authorNames = new Map(
+      ((authorRows ?? []) as { id: string; name: string | null; phone: string | null }[]).map((row) => [
+        row.id,
+        row.name ?? row.phone ?? '—',
+      ]),
+    );
+    for (const note of notes) {
+      note.author = note.created_by ? authorNames.get(note.created_by) ?? null : null;
+    }
+  }
 
   const roleRequests = ((roleRequestsRes.data ?? []) as RoleRequest[]);
 
@@ -719,6 +754,14 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const [search, setSearch] = useState('');
   const debounced = useDebounced(search, 300);
   const [detailId, setDetailId] = useState<string | null>(null);
+
+  // `/users?user=<id>` opens that account straight away, so an order detail can
+  // link to the person instead of being a separate record.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const target = new URLSearchParams(window.location.search).get('user');
+    if (target) setDetailId(target);
+  }, []);
   const [roleDraft, setRoleDraft] = useState<{ user: UserRow; role: string } | null>(null);
   // عمولة خاصة: نسبة، بداية، ونهاية — أو للعمر.
   const [commissionDraft, setCommissionDraft] = useState<{
@@ -1068,7 +1111,8 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     const { error: insertError } = await sb.from('admin_notes').insert({
       user_id: detailId,
       note: noteDraft.trim(),
-      created_by: null,
+      // created_by defaults to auth.uid() in the database, so every note says
+      // which admin wrote it.
     });
     if (insertError) {
       toast.error(`تعذّر حفظ الملاحظة: ${insertError.message}`);
@@ -2219,11 +2263,32 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                   {detail.notes.map((note) => (
                     <div key={note.id} className="rounded-md border border-line bg-surface2/60 p-2.5 text-xs">
                       <div className="text-ink">{note.note}</div>
-                      <div className="text-2xs text-muted">{dateOnly(note.created_at)}</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-muted">
+                        {note.tag && NOTE_TAG_LABEL[note.tag] ? (
+                          <Badge tone={note.tag === 'praise' ? 'ok' : note.tag === 'warning' ? 'danger' : 'info'}>
+                            {NOTE_TAG_LABEL[note.tag]}
+                          </Badge>
+                        ) : null}
+                        {note.order_kind && note.order_id ? (
+                          <span>
+                            {`من ${NOTE_ORDER_LABEL[note.order_kind] ?? note.order_kind} ${note.order_id.slice(0, 8)}`}
+                          </span>
+                        ) : null}
+                        <span>{dateOnly(note.created_at)}</span>
+                        {note.author ? <span>{`— ${note.author}`}</span> : null}
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
+            </Panel>
+
+            {/* One support conversation per account, and it is the only one. */}
+            <Panel
+              title="محادثة الدعم"
+              description="محادثة واحدة على الحساب — أي رسالة تقدر تشاور على الطلب اللي هي بخصوصه."
+            >
+              <SupportThread userId={detail.user.id} userName={detail.user.name} height={320} />
             </Panel>
           </div>
         ) : null}

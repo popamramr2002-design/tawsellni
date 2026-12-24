@@ -20,6 +20,7 @@ import {
   thCls,
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
+import { OrderSupportPanel, type SupportPerson } from '@/components/order-support';
 import { useToast } from '@/components/toast';
 import { dateTime, errorText, isoDay, money } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
@@ -238,6 +239,17 @@ const loadOrders = async (fromIso: string, toIso: string) => {
       })(),
     }))
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+};
+
+/** The people this order belongs to: the customer, and the courier once one is on it. */
+const orderPeople = (row: OrderRow): SupportPerson[] => {
+  const people: SupportPerson[] = [];
+  if (row.userId) people.push({ id: row.userId, name: row.user, party: 'customer' });
+  const courier = row.detail.captain_id ?? row.detail.carrier_id;
+  if (typeof courier === 'string') {
+    people.push({ id: courier, name: row.provider, party: 'courier' });
+  }
+  return people;
 };
 
 export default function OrdersPage() {
@@ -576,6 +588,12 @@ export default function OrdersPage() {
                 ))}
               </ul>
             </div>
+
+            <OrderSupportPanel
+              orderKind={detail.kind}
+              orderId={detail.id}
+              people={orderPeople(detail)}
+            />
 
             <div className="flex flex-wrap gap-2">
               {detail.userPhone ? (

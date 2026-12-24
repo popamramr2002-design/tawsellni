@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-24T23:12:06.372Z",
+  "generatedAt": "2026-12-24T23:27:31.767Z",
   "sources": {
-    "dartFiles": 370,
-    "migrations": 160
+    "dartFiles": 371,
+    "migrations": 161
   },
   "totals": {
-    "tables": 89,
-    "views": 4,
-    "readByNoScreen": 39,
+    "tables": 91,
+    "views": 5,
+    "readByNoScreen": 40,
     "missingFromSchema": 0,
-    "screens": 103,
+    "screens": 104,
     "rpcs": 50
   },
   "tables": [
@@ -336,6 +336,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -1253,6 +1254,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -1265,7 +1267,7 @@
           ]
         }
       ],
-      "screenCount": 101,
+      "screenCount": 102,
       "directScreenCount": 1,
       "screensReading": [
         "lib/core/router/not_found_screen.dart",
@@ -1363,6 +1365,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -1483,6 +1486,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -1568,6 +1572,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -1580,7 +1585,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -1649,6 +1654,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -1751,6 +1757,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -1761,7 +1768,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -1830,6 +1837,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -2084,6 +2092,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -2096,7 +2105,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2165,6 +2174,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -2441,6 +2451,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -2454,7 +2465,7 @@
           ]
         }
       ],
-      "screenCount": 91,
+      "screenCount": 92,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2542,6 +2553,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -3946,6 +3958,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -3961,7 +3974,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4030,6 +4043,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -4123,6 +4137,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -4135,7 +4150,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4204,6 +4219,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -4297,6 +4313,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -4379,6 +4396,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -4392,7 +4410,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4461,6 +4479,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -4545,6 +4564,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -4557,7 +4577,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4626,6 +4646,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5038,6 +5059,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5048,7 +5070,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5117,6 +5139,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5201,6 +5224,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5286,6 +5310,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5299,7 +5324,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5368,6 +5393,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5573,6 +5599,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5583,7 +5610,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5652,6 +5679,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5763,6 +5791,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5778,7 +5807,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5847,6 +5876,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -5940,6 +5970,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -6064,6 +6095,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -6162,7 +6194,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6231,6 +6263,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -6324,6 +6357,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -6336,7 +6370,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6405,6 +6439,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -6976,6 +7011,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -7304,7 +7340,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 77,
+      "screenCount": 78,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7378,6 +7414,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -7653,6 +7690,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -7791,7 +7829,7 @@
           ]
         }
       ],
-      "screenCount": 78,
+      "screenCount": 79,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7866,6 +7904,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8299,6 +8338,345 @@
       ]
     },
     {
+      "name": "support_messages",
+      "kind": "table",
+      "migration": "20270175_support_threads_and_person_notes.sql",
+      "readers": [
+        {
+          "file": "lib/features/support/data/support_repository.dart",
+          "feature": "support",
+          "screen": false,
+          "screens": [
+            "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/auth/presentation/login_screen.dart",
+            "lib/features/auth/presentation/otp_screen.dart",
+            "lib/features/auth/presentation/role_activation_screen.dart",
+            "lib/features/auth/presentation/role_selection_screen.dart",
+            "lib/features/captain/presentation/active_trip_screen.dart",
+            "lib/features/captain/presentation/captain_dashboard_screen.dart",
+            "lib/features/captain/presentation/captain_home_screen.dart",
+            "lib/features/captain/presentation/captain_mode_screen.dart",
+            "lib/features/captain/presentation/captain_profile_screen.dart",
+            "lib/features/captain/presentation/captain_stats_screen.dart",
+            "lib/features/captain/presentation/captain_vehicle_screen.dart",
+            "lib/features/captain/presentation/levels_screen.dart",
+            "lib/features/captain/presentation/pin_entry_screen.dart",
+            "lib/features/captain/presentation/route_preview_screen.dart",
+            "lib/features/captain/presentation/scheduled_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
+            "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
+            "lib/features/design/presentation/design_system_screen.dart",
+            "lib/features/docs/presentation/captain_registration_screen.dart",
+            "lib/features/docs/presentation/onboarding_flow_screen.dart",
+            "lib/features/grocery/presentation/checkout_screen.dart",
+            "lib/features/grocery/presentation/grocery_home_screen.dart",
+            "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/handyman/presentation/handyman_home_screen.dart",
+            "lib/features/handyman/presentation/handyman_profile_screen.dart",
+            "lib/features/handyman/presentation/handyman_provider_screen.dart",
+            "lib/features/handyman/presentation/handyman_request_screen.dart",
+            "lib/features/home/presentation/home_screen.dart",
+            "lib/features/kitchens/presentation/cook_menu_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/cook_settings_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_screen.dart",
+            "lib/features/kitchens/presentation/kitchens_home_screen.dart",
+            "lib/features/market/presentation/market_screen.dart",
+            "lib/features/news/presentation/news_screen.dart",
+            "lib/features/profile/presentation/account_screen.dart",
+            "lib/features/profile/presentation/edit_profile_screen.dart",
+            "lib/features/profile/presentation/more_screen.dart",
+            "lib/features/profile/presentation/my_numbers_screen.dart",
+            "lib/features/profile/presentation/payment_methods_screen.dart",
+            "lib/features/profile/presentation/saved_addresses_screen.dart",
+            "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/rider_orders/presentation/deliveries_screen.dart",
+            "lib/features/rider_orders/presentation/offers_screen.dart",
+            "lib/features/rider_orders/presentation/order_confirm_screen.dart",
+            "lib/features/rider_orders/presentation/rating_screen.dart",
+            "lib/features/rides/presentation/ride_booking_screen.dart",
+            "lib/features/rides/presentation/ride_chat_screen.dart",
+            "lib/features/rides/presentation/ride_rating_screen.dart",
+            "lib/features/rides/presentation/ride_tracking_screen.dart",
+            "lib/features/school/presentation/captain_school_screen.dart",
+            "lib/features/school/presentation/school_home_screen.dart",
+            "lib/features/school/presentation/school_transport_screen.dart",
+            "lib/features/setup/presentation/connect_project_screen.dart",
+            "lib/features/shipping/presentation/delivery_agent_screen.dart",
+            "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
+            "lib/features/shipping/presentation/ship_tracking_screen.dart",
+            "lib/features/shipping/presentation/shipping_booking_screen.dart",
+            "lib/features/shipping/presentation/shipping_parcels_screen.dart",
+            "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
+            "lib/features/support/presentation/support_screen.dart",
+            "lib/features/tracking/presentation/tracking_screen.dart",
+            "lib/features/wallet/presentation/top_up_screen.dart",
+            "lib/features/wallet/presentation/wallet_report_screen.dart",
+            "lib/features/wallet/presentation/wallet_screen.dart",
+            "lib/features/wallet/presentation/withdraw_screen.dart"
+          ],
+          "dynamic": []
+        }
+      ],
+      "screenCount": 73,
+      "directScreenCount": 0,
+      "screensReading": [
+        "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/auth/presentation/login_screen.dart",
+        "lib/features/auth/presentation/otp_screen.dart",
+        "lib/features/auth/presentation/role_activation_screen.dart",
+        "lib/features/auth/presentation/role_selection_screen.dart",
+        "lib/features/captain/presentation/active_trip_screen.dart",
+        "lib/features/captain/presentation/captain_dashboard_screen.dart",
+        "lib/features/captain/presentation/captain_home_screen.dart",
+        "lib/features/captain/presentation/captain_mode_screen.dart",
+        "lib/features/captain/presentation/captain_profile_screen.dart",
+        "lib/features/captain/presentation/captain_stats_screen.dart",
+        "lib/features/captain/presentation/captain_vehicle_screen.dart",
+        "lib/features/captain/presentation/levels_screen.dart",
+        "lib/features/captain/presentation/pin_entry_screen.dart",
+        "lib/features/captain/presentation/route_preview_screen.dart",
+        "lib/features/captain/presentation/scheduled_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
+        "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
+        "lib/features/design/presentation/design_system_screen.dart",
+        "lib/features/docs/presentation/captain_registration_screen.dart",
+        "lib/features/docs/presentation/onboarding_flow_screen.dart",
+        "lib/features/grocery/presentation/checkout_screen.dart",
+        "lib/features/grocery/presentation/grocery_home_screen.dart",
+        "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/handyman/presentation/handyman_home_screen.dart",
+        "lib/features/handyman/presentation/handyman_profile_screen.dart",
+        "lib/features/handyman/presentation/handyman_provider_screen.dart",
+        "lib/features/handyman/presentation/handyman_request_screen.dart",
+        "lib/features/home/presentation/home_screen.dart",
+        "lib/features/kitchens/presentation/cook_menu_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/cook_settings_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_screen.dart",
+        "lib/features/kitchens/presentation/kitchens_home_screen.dart",
+        "lib/features/market/presentation/market_screen.dart",
+        "lib/features/news/presentation/news_screen.dart",
+        "lib/features/profile/presentation/account_screen.dart",
+        "lib/features/profile/presentation/edit_profile_screen.dart",
+        "lib/features/profile/presentation/more_screen.dart",
+        "lib/features/profile/presentation/my_numbers_screen.dart",
+        "lib/features/profile/presentation/payment_methods_screen.dart",
+        "lib/features/profile/presentation/saved_addresses_screen.dart",
+        "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/rider_orders/presentation/deliveries_screen.dart",
+        "lib/features/rider_orders/presentation/offers_screen.dart",
+        "lib/features/rider_orders/presentation/order_confirm_screen.dart",
+        "lib/features/rider_orders/presentation/rating_screen.dart",
+        "lib/features/rides/presentation/ride_booking_screen.dart",
+        "lib/features/rides/presentation/ride_chat_screen.dart",
+        "lib/features/rides/presentation/ride_rating_screen.dart",
+        "lib/features/rides/presentation/ride_tracking_screen.dart",
+        "lib/features/school/presentation/captain_school_screen.dart",
+        "lib/features/school/presentation/school_home_screen.dart",
+        "lib/features/school/presentation/school_transport_screen.dart",
+        "lib/features/setup/presentation/connect_project_screen.dart",
+        "lib/features/shipping/presentation/delivery_agent_screen.dart",
+        "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
+        "lib/features/shipping/presentation/ship_tracking_screen.dart",
+        "lib/features/shipping/presentation/shipping_booking_screen.dart",
+        "lib/features/shipping/presentation/shipping_parcels_screen.dart",
+        "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
+        "lib/features/support/presentation/support_screen.dart",
+        "lib/features/tracking/presentation/tracking_screen.dart",
+        "lib/features/wallet/presentation/top_up_screen.dart",
+        "lib/features/wallet/presentation/wallet_report_screen.dart",
+        "lib/features/wallet/presentation/wallet_screen.dart",
+        "lib/features/wallet/presentation/withdraw_screen.dart"
+      ]
+    },
+    {
+      "name": "support_thread_overview",
+      "kind": "view",
+      "migration": "20270175_support_threads_and_person_notes.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
+    },
+    {
+      "name": "support_threads",
+      "kind": "table",
+      "migration": "20270175_support_threads_and_person_notes.sql",
+      "readers": [
+        {
+          "file": "lib/features/support/data/support_repository.dart",
+          "feature": "support",
+          "screen": false,
+          "screens": [
+            "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/auth/presentation/login_screen.dart",
+            "lib/features/auth/presentation/otp_screen.dart",
+            "lib/features/auth/presentation/role_activation_screen.dart",
+            "lib/features/auth/presentation/role_selection_screen.dart",
+            "lib/features/captain/presentation/active_trip_screen.dart",
+            "lib/features/captain/presentation/captain_dashboard_screen.dart",
+            "lib/features/captain/presentation/captain_home_screen.dart",
+            "lib/features/captain/presentation/captain_mode_screen.dart",
+            "lib/features/captain/presentation/captain_profile_screen.dart",
+            "lib/features/captain/presentation/captain_stats_screen.dart",
+            "lib/features/captain/presentation/captain_vehicle_screen.dart",
+            "lib/features/captain/presentation/levels_screen.dart",
+            "lib/features/captain/presentation/pin_entry_screen.dart",
+            "lib/features/captain/presentation/route_preview_screen.dart",
+            "lib/features/captain/presentation/scheduled_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
+            "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
+            "lib/features/design/presentation/design_system_screen.dart",
+            "lib/features/docs/presentation/captain_registration_screen.dart",
+            "lib/features/docs/presentation/onboarding_flow_screen.dart",
+            "lib/features/grocery/presentation/checkout_screen.dart",
+            "lib/features/grocery/presentation/grocery_home_screen.dart",
+            "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/handyman/presentation/handyman_home_screen.dart",
+            "lib/features/handyman/presentation/handyman_profile_screen.dart",
+            "lib/features/handyman/presentation/handyman_provider_screen.dart",
+            "lib/features/handyman/presentation/handyman_request_screen.dart",
+            "lib/features/home/presentation/home_screen.dart",
+            "lib/features/kitchens/presentation/cook_menu_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/cook_settings_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_screen.dart",
+            "lib/features/kitchens/presentation/kitchens_home_screen.dart",
+            "lib/features/market/presentation/market_screen.dart",
+            "lib/features/news/presentation/news_screen.dart",
+            "lib/features/profile/presentation/account_screen.dart",
+            "lib/features/profile/presentation/edit_profile_screen.dart",
+            "lib/features/profile/presentation/more_screen.dart",
+            "lib/features/profile/presentation/my_numbers_screen.dart",
+            "lib/features/profile/presentation/payment_methods_screen.dart",
+            "lib/features/profile/presentation/saved_addresses_screen.dart",
+            "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/rider_orders/presentation/deliveries_screen.dart",
+            "lib/features/rider_orders/presentation/offers_screen.dart",
+            "lib/features/rider_orders/presentation/order_confirm_screen.dart",
+            "lib/features/rider_orders/presentation/rating_screen.dart",
+            "lib/features/rides/presentation/ride_booking_screen.dart",
+            "lib/features/rides/presentation/ride_chat_screen.dart",
+            "lib/features/rides/presentation/ride_rating_screen.dart",
+            "lib/features/rides/presentation/ride_tracking_screen.dart",
+            "lib/features/school/presentation/captain_school_screen.dart",
+            "lib/features/school/presentation/school_home_screen.dart",
+            "lib/features/school/presentation/school_transport_screen.dart",
+            "lib/features/setup/presentation/connect_project_screen.dart",
+            "lib/features/shipping/presentation/delivery_agent_screen.dart",
+            "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
+            "lib/features/shipping/presentation/ship_tracking_screen.dart",
+            "lib/features/shipping/presentation/shipping_booking_screen.dart",
+            "lib/features/shipping/presentation/shipping_parcels_screen.dart",
+            "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
+            "lib/features/support/presentation/support_screen.dart",
+            "lib/features/tracking/presentation/tracking_screen.dart",
+            "lib/features/wallet/presentation/top_up_screen.dart",
+            "lib/features/wallet/presentation/wallet_report_screen.dart",
+            "lib/features/wallet/presentation/wallet_screen.dart",
+            "lib/features/wallet/presentation/withdraw_screen.dart"
+          ],
+          "dynamic": []
+        }
+      ],
+      "screenCount": 73,
+      "directScreenCount": 0,
+      "screensReading": [
+        "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/auth/presentation/login_screen.dart",
+        "lib/features/auth/presentation/otp_screen.dart",
+        "lib/features/auth/presentation/role_activation_screen.dart",
+        "lib/features/auth/presentation/role_selection_screen.dart",
+        "lib/features/captain/presentation/active_trip_screen.dart",
+        "lib/features/captain/presentation/captain_dashboard_screen.dart",
+        "lib/features/captain/presentation/captain_home_screen.dart",
+        "lib/features/captain/presentation/captain_mode_screen.dart",
+        "lib/features/captain/presentation/captain_profile_screen.dart",
+        "lib/features/captain/presentation/captain_stats_screen.dart",
+        "lib/features/captain/presentation/captain_vehicle_screen.dart",
+        "lib/features/captain/presentation/levels_screen.dart",
+        "lib/features/captain/presentation/pin_entry_screen.dart",
+        "lib/features/captain/presentation/route_preview_screen.dart",
+        "lib/features/captain/presentation/scheduled_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
+        "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
+        "lib/features/design/presentation/design_system_screen.dart",
+        "lib/features/docs/presentation/captain_registration_screen.dart",
+        "lib/features/docs/presentation/onboarding_flow_screen.dart",
+        "lib/features/grocery/presentation/checkout_screen.dart",
+        "lib/features/grocery/presentation/grocery_home_screen.dart",
+        "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/handyman/presentation/handyman_home_screen.dart",
+        "lib/features/handyman/presentation/handyman_profile_screen.dart",
+        "lib/features/handyman/presentation/handyman_provider_screen.dart",
+        "lib/features/handyman/presentation/handyman_request_screen.dart",
+        "lib/features/home/presentation/home_screen.dart",
+        "lib/features/kitchens/presentation/cook_menu_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/cook_settings_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_screen.dart",
+        "lib/features/kitchens/presentation/kitchens_home_screen.dart",
+        "lib/features/market/presentation/market_screen.dart",
+        "lib/features/news/presentation/news_screen.dart",
+        "lib/features/profile/presentation/account_screen.dart",
+        "lib/features/profile/presentation/edit_profile_screen.dart",
+        "lib/features/profile/presentation/more_screen.dart",
+        "lib/features/profile/presentation/my_numbers_screen.dart",
+        "lib/features/profile/presentation/payment_methods_screen.dart",
+        "lib/features/profile/presentation/saved_addresses_screen.dart",
+        "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/rider_orders/presentation/deliveries_screen.dart",
+        "lib/features/rider_orders/presentation/offers_screen.dart",
+        "lib/features/rider_orders/presentation/order_confirm_screen.dart",
+        "lib/features/rider_orders/presentation/rating_screen.dart",
+        "lib/features/rides/presentation/ride_booking_screen.dart",
+        "lib/features/rides/presentation/ride_chat_screen.dart",
+        "lib/features/rides/presentation/ride_rating_screen.dart",
+        "lib/features/rides/presentation/ride_tracking_screen.dart",
+        "lib/features/school/presentation/captain_school_screen.dart",
+        "lib/features/school/presentation/school_home_screen.dart",
+        "lib/features/school/presentation/school_transport_screen.dart",
+        "lib/features/setup/presentation/connect_project_screen.dart",
+        "lib/features/shipping/presentation/delivery_agent_screen.dart",
+        "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
+        "lib/features/shipping/presentation/ship_tracking_screen.dart",
+        "lib/features/shipping/presentation/shipping_booking_screen.dart",
+        "lib/features/shipping/presentation/shipping_parcels_screen.dart",
+        "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
+        "lib/features/support/presentation/support_screen.dart",
+        "lib/features/tracking/presentation/tracking_screen.dart",
+        "lib/features/wallet/presentation/top_up_screen.dart",
+        "lib/features/wallet/presentation/wallet_report_screen.dart",
+        "lib/features/wallet/presentation/wallet_screen.dart",
+        "lib/features/wallet/presentation/withdraw_screen.dart"
+      ]
+    },
+    {
       "name": "topup_requests",
       "kind": "table",
       "migration": "0018_wallet_manual_payments.sql",
@@ -8374,6 +8752,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8386,7 +8765,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -8455,6 +8834,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8539,6 +8919,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8551,7 +8932,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -8620,6 +9001,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8704,6 +9086,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8789,6 +9172,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8802,7 +9186,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -8871,6 +9255,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -8955,6 +9340,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -9079,6 +9465,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -9217,7 +9604,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 2,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9286,6 +9673,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -9695,6 +10083,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -9777,6 +10166,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -9789,7 +10179,7 @@
           ]
         }
       ],
-      "screenCount": 91,
+      "screenCount": 92,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9877,6 +10267,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -10198,6 +10589,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -10280,6 +10672,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -10362,6 +10755,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -10583,6 +10977,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -10595,7 +10990,7 @@
           ]
         }
       ],
-      "screenCount": 91,
+      "screenCount": 92,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10683,6 +11078,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -10910,6 +11306,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -10995,6 +11392,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11145,7 +11543,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11214,6 +11612,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11298,6 +11697,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11313,7 +11713,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11382,6 +11782,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11466,6 +11867,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11551,6 +11953,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11563,7 +11966,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11632,6 +12035,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11716,6 +12120,7 @@
             "lib/features/shipping/presentation/shipping_booking_screen.dart",
             "lib/features/shipping/presentation/shipping_parcels_screen.dart",
             "lib/features/support/presentation/notifications_screen.dart",
+            "lib/features/support/presentation/support_chat_screen.dart",
             "lib/features/support/presentation/support_screen.dart",
             "lib/features/tracking/presentation/tracking_screen.dart",
             "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11728,7 +12133,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11797,6 +12202,7 @@
         "lib/features/shipping/presentation/shipping_booking_screen.dart",
         "lib/features/shipping/presentation/shipping_parcels_screen.dart",
         "lib/features/support/presentation/notifications_screen.dart",
+        "lib/features/support/presentation/support_chat_screen.dart",
         "lib/features/support/presentation/support_screen.dart",
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/top_up_screen.dart",
@@ -11860,6 +12266,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12067,6 +12475,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12134,7 +12544,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -12181,6 +12591,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12248,7 +12660,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -12304,6 +12716,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12411,6 +12825,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12478,7 +12894,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -12525,6 +12941,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12592,7 +13010,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -12639,6 +13057,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12706,7 +13126,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -12753,6 +13173,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12820,7 +13242,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 346
+      "files": 347
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -12867,6 +13289,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -12934,7 +13358,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -12981,6 +13405,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13048,7 +13474,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -13077,6 +13503,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13152,6 +13580,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13227,6 +13657,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13320,6 +13752,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13387,7 +13821,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -13434,6 +13868,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13501,7 +13937,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -13548,6 +13984,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13615,7 +14053,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -13652,6 +14090,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13749,6 +14189,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13846,6 +14288,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -13950,6 +14394,8 @@
         "service_vehicle_types",
         "services",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14052,6 +14498,8 @@
         "shipment_checkpoints",
         "shipment_return_reasons",
         "shipments",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14151,6 +14599,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14258,6 +14708,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14325,7 +14777,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -14372,6 +14824,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14439,7 +14893,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -14486,6 +14940,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14553,7 +15009,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -14610,6 +15066,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14695,6 +15153,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14854,6 +15314,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -14921,7 +15383,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -14958,6 +15420,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15055,6 +15519,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15152,6 +15618,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15249,6 +15717,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15346,6 +15816,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15485,6 +15957,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15582,6 +16056,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15679,6 +16155,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15827,6 +16305,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -15965,6 +16445,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16062,6 +16544,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16169,6 +16653,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16236,7 +16722,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -16268,6 +16754,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16354,6 +16842,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16421,7 +16911,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -16468,6 +16958,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16535,7 +17027,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -16582,6 +17074,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16649,7 +17143,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -16696,6 +17190,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16763,7 +17259,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -16810,6 +17306,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16877,7 +17375,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -16924,6 +17422,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -16991,7 +17491,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -17028,6 +17528,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17137,6 +17639,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17204,7 +17708,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -17251,6 +17755,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17318,7 +17824,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -17365,6 +17871,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17432,7 +17940,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -17479,6 +17987,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17546,7 +18056,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -17583,6 +18093,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17671,6 +18183,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17744,6 +18258,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -17817,6 +18333,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18013,6 +18531,8 @@
         "service_types",
         "services",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18244,6 +18764,8 @@
         "service_vehicle_types",
         "services",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18353,6 +18875,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18420,7 +18944,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -18495,6 +19019,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18562,7 +19088,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -18614,6 +19140,8 @@
         "shipment_checkpoints",
         "shipment_return_reasons",
         "shipments",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18716,6 +19244,8 @@
         "shipment_checkpoints",
         "shipment_return_reasons",
         "shipments",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18812,6 +19342,8 @@
         "shipment_checkpoints",
         "shipment_return_reasons",
         "shipments",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -18900,6 +19432,8 @@
         "shipment_checkpoints",
         "shipment_return_reasons",
         "shipments",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19002,6 +19536,8 @@
         "shipment_checkpoints",
         "shipment_return_reasons",
         "shipments",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19101,6 +19637,8 @@
         "service_types",
         "service_vehicle_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19164,6 +19702,71 @@
       "files": 126
     },
     {
+      "file": "lib/features/support/presentation/support_chat_screen.dart",
+      "feature": "support",
+      "name": "support_chat_screen.dart",
+      "tables": [
+        "app_settings",
+        "captain_profiles",
+        "complaints",
+        "documents",
+        "gender_verifications",
+        "levels",
+        "market_categories",
+        "market_orders",
+        "market_products",
+        "notifications",
+        "offers",
+        "post_comments",
+        "ratings",
+        "requests",
+        "role_required_documents",
+        "service_types",
+        "services",
+        "support_messages",
+        "support_threads",
+        "topup_requests",
+        "transactions",
+        "trip_locations",
+        "trips",
+        "user_roles",
+        "users",
+        "vehicles",
+        "violations",
+        "wallets",
+        "withdrawal_requests"
+      ],
+      "rpcs": [
+        "accept_offer",
+        "activate_role",
+        "advance_trip",
+        "attach_trip_proof",
+        "cancel_request",
+        "captain_accept_request",
+        "captain_set_location",
+        "complete_trip",
+        "delete_my_account",
+        "log_client_error",
+        "monthly_report",
+        "news_feed",
+        "place_market_order",
+        "rate_trip",
+        "request_fare",
+        "rider_confirm_delivery",
+        "set_active_vehicle",
+        "set_captain_active",
+        "set_school_service",
+        "submit_gender_verification",
+        "switch_active_role",
+        "toggle_post_like",
+        "validate_promo",
+        "verify_delivery_code",
+        "verify_ride_pin",
+        "wallet_report"
+      ],
+      "files": 62
+    },
+    {
       "file": "lib/features/support/presentation/support_screen.dart",
       "feature": "support",
       "name": "support_screen.dart",
@@ -19208,6 +19811,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19275,7 +19880,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -19322,6 +19927,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19389,7 +19996,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -19413,6 +20020,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19476,6 +20085,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19562,6 +20173,8 @@
         "shipment_return_reasons",
         "shipments",
         "students",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -19629,7 +20242,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 344
+      "files": 345
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
@@ -19653,6 +20266,8 @@
         "role_required_documents",
         "service_types",
         "services",
+        "support_messages",
+        "support_threads",
         "topup_requests",
         "transactions",
         "trip_locations",
@@ -20299,6 +20914,16 @@
       "file": "lib/features/shipping/data/supabase_shipment_repository.dart"
     },
     {
+      "table": "support_threads",
+      "columns": "id, status",
+      "file": "lib/features/support/data/support_repository.dart"
+    },
+    {
+      "table": "support_threads",
+      "columns": "id, status",
+      "file": "lib/features/support/data/support_repository.dart"
+    },
+    {
       "table": "service_types",
       "columns": "id",
       "file": "lib/features/vehicles/data/vehicle_types_repository.dart"
@@ -20927,6 +21552,7 @@
     "cleaning",
     "cleaning_services",
     "close",
+    "closed",
     "closed_after_pickup",
     "cod",
     "cod_amount",
@@ -21248,6 +21874,7 @@
     "orange_cash",
     "order",
     "order_id",
+    "order_kind",
     "order_not_found",
     "other",
     "otp_requests_delivery_mode_check",
@@ -21469,6 +22096,7 @@
     "suggested_price",
     "supabase_realtime",
     "support",
+    "support_reply",
     "surface",
     "suspended",
     "suv",
@@ -21478,6 +22106,7 @@
     "text_primary",
     "text_secondary",
     "theme",
+    "thread_id",
     "tier",
     "tier_logic_enabled",
     "timeout_minutes",
@@ -21523,6 +22152,7 @@
     "unknown_key",
     "use_cod_collect",
     "use_new_shells",
+    "user",
     "user_id",
     "user_not_found",
     "user_role",

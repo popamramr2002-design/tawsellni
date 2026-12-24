@@ -57,6 +57,7 @@ import '../../features/school/presentation/school_booking_screen.dart';
 import '../../features/school/presentation/school_home_screen.dart';
 import '../../features/school/presentation/school_transport_screen.dart';
 import '../../features/support/presentation/notifications_screen.dart';
+import '../../features/support/presentation/support_chat_screen.dart';
 import '../../features/support/presentation/support_screen.dart';
 import '../../features/tracking/presentation/tracking_screen.dart';
 import '../../features/wallet/presentation/top_up_screen.dart';
@@ -377,6 +378,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.captainSchool, builder: (_, __) => const CaptainSchoolScreen()),
       GoRoute(path: AppRoutes.account, builder: (_, __) => const AccountScreen()),
       GoRoute(path: AppRoutes.support, builder: (_, __) => const SupportScreen()),
+      GoRoute(path: AppRoutes.supportChat, builder: (_, __) => const SupportChatScreen()),
       GoRoute(path: AppRoutes.notifications, builder: (_, __) => const NotificationsScreen()),
       GoRoute(path: AppRoutes.addresses, builder: (_, __) => const SavedAddressesScreen()),
       GoRoute(path: AppRoutes.myNumbers, builder: (_, __) => const MyNumbersScreen()),
