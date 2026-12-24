@@ -1105,6 +1105,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookDay_6': 'السبت',
   'timeSuffixAm': 'ص',
   'timeSuffixPm': 'م',
+  'kitchenOpensToday': 'يفتح النهاردة',
+  'kitchenOpensTomorrow': 'يفتح بكرة',
   'walletCookMonthOrders': 'طلبات الشهر',
   'walletCookPending': 'قيد التحصيل',
   'walletCookPendingOrders': 'طلبات قيد التحصيل',

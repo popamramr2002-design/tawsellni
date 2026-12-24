@@ -19,6 +19,8 @@ class Kitchen {
     this.cookPortraitUrl,
     this.photoUrls = const <String>[],
     this.isOpen = true,
+    this.isOpenNow,
+    this.opensNextAt,
     this.minOrder = 0,
     this.deliveryFee = 0,
     this.serviceFee = 0,
@@ -43,6 +45,18 @@ class Kitchen {
   final String? cookPortraitUrl;
   final List<String> photoUrls;
   final bool isOpen;
+
+  /// The clock, from `kitchen_cards.is_open_now` (migration 20270166).
+  ///
+  /// Null is the honest answer when the column is not there — demo mode, or a
+  /// database that has not had the migration applied — and every screen treats
+  /// it as "no clock", never as closed. `isOpen` remains her switch; this is her
+  /// switch **and** her week.
+  final bool? isOpenNow;
+
+  /// When she next opens, from `kitchen_cards.opens_next_at`. Null when she has
+  /// no week set, because then there is no next opening to name.
+  final DateTime? opensNextAt;
   final double minOrder;
   final double deliveryFee;
 
@@ -89,6 +103,8 @@ class Kitchen {
         cookPortraitUrl: Json.strOrNull(map['cook_portrait_url']),
         photoUrls: Json.strings(map['photo_urls']),
         isOpen: Json.boolean(map['is_open'], true),
+        isOpenNow: map['is_open_now'] == null ? null : Json.boolean(map['is_open_now']),
+        opensNextAt: Json.dateOrNull(map['opens_next_at']),
         minOrder: Json.dbl(map['min_order']),
         deliveryFee: Json.dbl(map['delivery_fee']),
         serviceFee: Json.dbl(map['service_fee']),
@@ -974,4 +990,33 @@ class TimeOfDayValue {
 
   @override
   int get hashCode => minutes.hashCode;
+}
+
+/// «يفتح بكرة 6:00 م» — when a closed kitchen opens next, in words a customer
+/// reads without doing calendar arithmetic.
+///
+/// Pure, and tested at each boundary, because the three cases that matter are the
+/// three that go wrong silently: today, tomorrow, and later this week. A kitchen
+/// that does not cook tomorrow must name the day it does, not "tomorrow".
+String kitchenOpeningLabel(DateTime opensAt, DateTime now) {
+  final DateTime openLocal = opensAt.toLocal();
+  final DateTime nowLocal = now.toLocal();
+  final int days = DateTime(openLocal.year, openLocal.month, openLocal.day)
+      .difference(DateTime(nowLocal.year, nowLocal.month, nowLocal.day))
+      .inDays;
+  final String time = TimeOfDayValue(openLocal.hour * 60 + openLocal.minute).display;
+
+  if (days <= 0) {
+    return '${kArabicStrings['kitchenOpensToday'] ?? ''} $time';
+  }
+  if (days == 1) {
+    return '${kArabicStrings['kitchenOpensTomorrow'] ?? ''} $time';
+  }
+  // A weekday name is enough inside the week; beyond it, a date is what is true.
+  if (days < 7) {
+    final String day = kArabicStrings['cookDay_${openLocal.weekday % 7}'] ?? '';
+    return '$day $time';
+  }
+  final String day = kArabicStrings['cookDay_${openLocal.weekday % 7}'] ?? '';
+  return '$day ${openLocal.day}/${openLocal.month} · $time';
 }
