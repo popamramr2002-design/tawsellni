@@ -36,6 +36,12 @@ const ORDER_LABEL: Record<string, string> = {
   school: 'مدرسة',
 };
 
+/** The two heights this thread is given. Whole class names so Tailwind keeps them. */
+const HEIGHT_CLASS: Record<number, string> = {
+  320: 'max-h-[320px]',
+  380: 'max-h-[380px]',
+};
+
 export type SupportThreadHandle = {
   reload: () => void;
 };
@@ -176,8 +182,9 @@ export function SupportThread({
       {error ? <EmptyState title="تعذّر تحميل المحادثة" message={error} /> : null}
       <div
         ref={listRef}
-        style={{ maxHeight: height }}
-        className="flex min-h-[140px] flex-col gap-2 overflow-y-auto rounded-lg border border-line p-3"
+        className={`flex min-h-[140px] flex-col gap-2 overflow-y-auto rounded-lg border border-line p-3 ${
+          HEIGHT_CLASS[height] ?? 'max-h-[320px]'
+        }`}
       >
         {loading ? (
           <p className="m-0 text-xs text-muted">جارٍ التحميل…</p>
@@ -209,7 +216,7 @@ export function SupportThread({
         )}
       </div>
       {sendError ? (
-        <p className="m-0 text-xs" style={{ color: 'var(--danger)' }}>
+        <p className="m-0 text-xs text-danger">
           {sendError}
         </p>
       ) : null}

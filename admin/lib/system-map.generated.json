@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T23:27:31.767Z",
+  "generatedAt": "2026-12-24T23:27:50.471Z",
   "sources": {
     "dartFiles": 371,
     "migrations": 161
@@ -8340,7 +8340,7 @@
     {
       "name": "support_messages",
       "kind": "table",
-      "migration": "20270175_support_threads_and_person_notes.sql",
+      "migration": "20270176_support_threads_and_person_notes.sql",
       "readers": [
         {
           "file": "lib/features/support/data/support_repository.dart",
@@ -8505,7 +8505,7 @@
     {
       "name": "support_thread_overview",
       "kind": "view",
-      "migration": "20270175_support_threads_and_person_notes.sql",
+      "migration": "20270176_support_threads_and_person_notes.sql",
       "readers": [],
       "screenCount": 0,
       "directScreenCount": 0,
@@ -8514,7 +8514,7 @@
     {
       "name": "support_threads",
       "kind": "table",
-      "migration": "20270175_support_threads_and_person_notes.sql",
+      "migration": "20270176_support_threads_and_person_notes.sql",
       "readers": [
         {
           "file": "lib/features/support/data/support_repository.dart",
