@@ -805,9 +805,24 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const changeRole = async () => {
     if (!roleDraft) return;
     const sb = requireClient();
-    const { error: updateError } = await sb.from('users').update({ role: roleDraft.role }).eq('id', roleDraft.user.id);
+    // `.select()` is not decoration: without it PostgREST answers 204 and no
+    // error whether it changed one row or none. A row the policy excludes is
+    // silently skipped, the panel said «أصبح مندوب توصيل», and nothing was
+    // written — the admin believed a write that never happened.
+    const { data: updated, error: updateError } = await sb
+      .from('users')
+      .update({ role: roleDraft.role })
+      .eq('id', roleDraft.user.id)
+      .select('id, role');
     if (updateError) {
       toast.error(`تعذّر تغيير الدور: ${updateError.message}`);
+      return;
+    }
+    if (!updated || updated.length === 0) {
+      toast.error(
+        `لم يتغيّر الدور: قاعدة البيانات لم تحدّث أي صف. الحساب إما غير موجود أو أن صلاحية لوحة الإدارة لا تسمح بتعديل هذا المستخدم.`,
+      );
+      reload();
       return;
     }
     // Keep the multi-role rows in step with the primary role the admin picked.
