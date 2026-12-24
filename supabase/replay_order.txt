@@ -163,6 +163,12 @@
 20270158_captain_profile_insert_guard.sql
 20270159_kitchens_hide_phone_from_roles.sql
 
+# 20270161 and 20270163 sort after 20270159. 20270161 came with the kitchen order
+# roles patch and was NOT named here when it was cut — the trap in
+# docs/REPO_TRAPS.md, caught before it shipped.
+20270161_kitchen_order_roles.sql
+20270163_request_withdrawal.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
