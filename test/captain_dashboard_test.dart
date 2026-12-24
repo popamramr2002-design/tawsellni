@@ -158,5 +158,6 @@ void main() {
 
 class _NoRequestsRepository extends RecordingCaptainRepository {
   @override
-  Future<List<RideRequest>> nearbyRequests() async => const <RideRequest>[];
+  Future<List<RideRequest>> nearbyRequests({Map<String, Set<String>>? serviceVehicles}) async =>
+      const <RideRequest>[];
 }

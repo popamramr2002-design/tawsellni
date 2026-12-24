@@ -252,6 +252,14 @@ class AppErrors {
     'weak_password': 'authPasswordShort',
     'signup_disabled': 'authEmailSignUpFailed',
     'wallet_attach_proof': 'walletAttachProof',
+    // The vehicle catalogue: a refusal that a parcel needs a vehicle, and the
+    // three reads that fill the pickers and the request feed. Their sentences
+    // live in the ARB alone; the repositories hand out the Arabic through
+    // `kArabicStrings` so no copy is duplicated in a data file.
+    'ship_vehicle_required': 'errorShipVehicleRequired',
+    'vehicle_types_load_failed': 'errorVehicleTypesLoad',
+    'service_vehicle_types_load_failed': 'errorServiceVehicleTypesLoad',
+    'services_vehicle_types_load_failed': 'errorServicesVehicleTypesLoad',
   };
 
   static const Map<String, String> _messages = <String, String>{

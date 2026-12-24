@@ -1055,4 +1055,12 @@ const Map<String, String> kArabicStrings = <String, String>{
   'servicesSection': 'خدماتي',
   'deliveryAgentServiceOffTitle': 'خدمة مندوب التوصيل مقفولة',
   'deliveryAgentServiceOffHint': 'شغّلها من الإعدادات › خدماتي لو عايز تستلم طلبات توصيل.',
+  'errorShipVehicleRequired': 'اختر مركبة الشحن قبل تأكيد الطلب.',
+  'errorVehicleTypesLoad': 'تعذّر تحميل أنواع المركبات.',
+  'errorServiceVehicleTypesLoad': 'تعذّر تحميل مركبات الخدمة.',
+  'errorServicesVehicleTypesLoad': 'تعذّر تحميل مركبات الخدمات.',
+  'shipChooseVehicle': 'اختر مركبة الشحن',
+  'shipChooseVehicleFirst': 'اختر مركبة الشحن أولًا — سعر الشحنة يختلف بحسب المركبة.',
+  'shipVehiclePrice': '{price} ج',
+  'shipPriceUnavailable': 'السعر غير متاح',
 };

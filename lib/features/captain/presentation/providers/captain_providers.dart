@@ -8,6 +8,7 @@ import '../../data/captain_repository.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../rides/providers/ride_providers.dart';
 import '../../../docs/domain/entities/captain_document.dart';
+import '../../../vehicles/presentation/providers/vehicle_type_providers.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/commission.dart';
@@ -37,16 +38,24 @@ final StreamProvider<List<RideRequest>> nearbyRequestsProvider =
   // change, and a captain who moved from motorcycle to car keeps staring at
   // motorcycle work.
   ref.watch(activeVehicleTypeProvider);
+  // Warms `VehicleTypeCache`, so a vehicle key is resolved before a card is
+  // built, and carries the service-to-vehicles map the filter reads.
+  ref.watch(vehicleTypeCatalogueProvider);
+  final Map<String, Set<String>>? serviceVehicles =
+      ref.watch(serviceVehicleMapProvider).valueOrNull;
   final CaptainRepository repository = ref.watch(captainRepositoryProvider);
   Stream<List<RideRequest>> poll() async* {
     while (true) {
-      yield await repository.nearbyRequests();
+      yield await repository.nearbyRequests(serviceVehicles: serviceVehicles);
       await Future<void>.delayed(captainFeedPollInterval);
     }
   }
 
   if (!FeatureFlags.realtimeEnabled) return poll();
-  return withPollFallback<List<RideRequest>>(repository.watchNearbyRequests(), poll);
+  return withPollFallback<List<RideRequest>>(
+    repository.watchNearbyRequests(serviceVehicles: serviceVehicles),
+    poll,
+  );
 });
 
 /// The same vehicle switch has to reach the scheduled list, which is filtered
@@ -54,7 +63,10 @@ final StreamProvider<List<RideRequest>> nearbyRequestsProvider =
 final FutureProvider<List<RideRequest>> scheduledRequestsProvider =
     FutureProvider<List<RideRequest>>((ref) {
   ref.watch(activeVehicleTypeProvider);
-  return ref.watch(captainRepositoryProvider).scheduledRequests();
+  ref.watch(vehicleTypeCatalogueProvider);
+  return ref.watch(captainRepositoryProvider).scheduledRequests(
+        serviceVehicles: ref.watch(serviceVehicleMapProvider).valueOrNull,
+      );
 });
 
 final FutureProvider<Trip?> activeTripProvider =

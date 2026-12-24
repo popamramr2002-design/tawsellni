@@ -44,7 +44,15 @@ void main() {
     'create → read → watch → cancel a shipment',
     () async {
       final ShipQuote quote = const ShipPricingCalculator().quote(
-        vehicle: ShipVehicleCatalog.motorcycle,
+        vehicle: ShipVehicle(
+          key: 'scooter',
+          label: 'موتوسكيل',
+          description: '',
+          icon: shipVehicleIcon('two_wheeler_rounded'),
+          baseFare: 10,
+          perKm: 4,
+          maxWeightKg: 20,
+        ),
         size: ShipmentSize.small,
         distanceKm: 5,
         tier: RideTier.intra,

@@ -189,3 +189,4 @@ skip 20270138_dish_sections_and_units.sql
 # It references only tables this repository creates (users, user_roles,
 # shipments, wallets, transactions, app_settings, shipment_checkpoints).
 20270162_delivery_agent_shipments.sql
+20270163_vehicle_types_single_source.sql

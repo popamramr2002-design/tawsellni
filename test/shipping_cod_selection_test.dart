@@ -51,6 +51,8 @@ void main() {
 
     pickRoute(container);
     await tester.pumpAndSettle();
+    chooseShipVehicle(container);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('ship-settlement-cod')));
     await tester.pumpAndSettle();
 
@@ -88,6 +90,8 @@ void main() {
     await tester.pumpAndSettle();
 
     pickRoute(container);
+    await tester.pumpAndSettle();
+    chooseShipVehicle(container);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('ship-settlement-cod')));
     await tester.pumpAndSettle();
@@ -147,6 +151,8 @@ void main() {
     await tester.pumpAndSettle();
 
     pickRoute(container);
+    await tester.pumpAndSettle();
+    chooseShipVehicle(container);
     await tester.pumpAndSettle();
     await pickPaymentMethod(tester, 'cash');
     await tester.tap(find.byKey(const ValueKey<String>('ship-cta')));

@@ -12,8 +12,9 @@ import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/services/payment_preference.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
+import '../../vehicles/domain/entities/vehicle_type.dart';
+import '../../vehicles/presentation/providers/vehicle_type_providers.dart';
 import '../../../core/settings/service_fees.dart';
-import '../../rider_orders/data/service_fares.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../data/demo_shipment_repository.dart';
 import '../data/shipment_repository.dart';
@@ -53,6 +54,9 @@ final Provider<ShipmentRepository> shipmentRepositoryProvider =
 final StreamProvider<List<Shipment>> availableShipmentsProvider =
     StreamProvider<List<Shipment>>((ref) {
   final String? activeVehicleType = ref.watch(activeVehicleTypeProvider).valueOrNull;
+  // Fills `VehicleTypeCache` before the cards are built: a parcel still holding
+  // a legacy key is read as the surviving one, and its label comes from the row.
+  ref.watch(vehicleTypeCatalogueProvider);
   final ShipmentRepository repository = ref.watch(shipmentRepositoryProvider);
 
   Stream<List<Shipment>> forThisVehicle(Stream<List<Shipment>> source) => source.map(
@@ -355,134 +359,37 @@ final Provider<double> shipDistanceProvider = Provider<double>((ref) {
 final StateProvider<String> shipServiceModeProvider =
     StateProvider<String>((ref) => 'shipping');
 
-/// Admin-managed variants for the freight service (safe read; empty on failure).
-final FutureProvider<List<String>> shipFreightVariantsProvider =
-    FutureProvider<List<String>>((ref) async {
-  final SupabaseClient? client = ref.watch(supabaseClientProvider);
-  if (client == null ||
-      !EnvironmentConfig.useBackend ||
-      AppConfig.demoMode) {
-    return const <String>[];
-  }
-  try {
-    final dynamic row = await client
-        .from('service_types')
-        .select('variants')
-        .eq('code', 'freight')
-        .maybeSingle();
-    if (row is Map) {
-      final dynamic v = row['variants'];
-      if (v is List) {
-        return <String>[for (final dynamic e in v) '$e'];
-      }
-    }
-  } catch (_) {
-    // Fall back to the catalog below.
-  }
-  return const <String>[];
-});
-
-/// Admin-managed variants for the inside-city service (safe read; empty on failure).
+/// The vehicles the current tab offers, from `service_vehicle_types`.
 ///
-/// The delivery-agent tab offers within-city vehicles (motorcycle/car), so it
-/// reads the `inside_city` service's variants instead of `parcel`.
-final FutureProvider<List<String>> shipInsideCityVariantsProvider =
-    FutureProvider<List<String>>((ref) async {
-  final SupabaseClient? client = ref.watch(supabaseClientProvider);
-  if (client == null ||
-      !EnvironmentConfig.useBackend ||
-      AppConfig.demoMode) {
-    return const <String>[];
-  }
-  try {
-    final dynamic row = await client
-        .from('service_types')
-        .select('variants')
-        .eq('code', 'inside_city')
-        .maybeSingle();
-    if (row is Map) {
-      final dynamic v = row['variants'];
-      if (v is List) {
-        return <String>[for (final dynamic e in v) '$e'];
-      }
-    }
-  } catch (_) {
-    // Fall back to the catalog below.
-  }
-  return const <String>[];
-});
-
-/// Maps admin variant labels to catalog vehicles; `null` when none resolve.
-List<ShipVehicle>? mapAdminVariants(List<String>? variants) {
-  if (variants == null || variants.isEmpty) return null;
-  final List<ShipVehicle> mapped = <ShipVehicle>[];
-  for (final String v in variants) {
-    final ShipVehicle? vehicle = ShipVehicleCatalog.fromVariantName(v);
-    if (vehicle != null && !mapped.contains(vehicle)) {
-      mapped.add(vehicle);
-    }
-  }
-  return mapped.isEmpty ? null : mapped;
-}
-
-/// Maps admin variants to catalog vehicles; `null` when admin provides none.
-final Provider<List<ShipVehicle>?> shipAdminShippingVehiclesProvider =
-    Provider<List<ShipVehicle>?>((ref) {
-  return mapAdminVariants(ref.watch(shipFreightVariantsProvider).valueOrNull);
-});
-
-final Provider<List<ShipVehicle>?> shipAdminDeliveryVehiclesProvider =
-    Provider<List<ShipVehicle>?>((ref) {
-  return mapAdminVariants(ref.watch(shipInsideCityVariantsProvider).valueOrNull);
-});
-
-/// Prices every freight card from the admin's fare rows.
-///
-/// The delivery-agent tab is priced from the `parcel` scope, the freight tab
-/// from `freight`; a vehicle the admin priced on its own in `vehicle_details`
-/// wins over the scope row (see `VehicleFareResolver`).
-List<ShipVehicle> _pricedShipVehicles(List<ShipVehicle> vehicles, String scope) {
-  final List<ShipVehicle> out = <ShipVehicle>[];
-  for (final ShipVehicle vehicle in vehicles) {
-    final FareLine fare = VehicleFareResolver.forShip(vehicle, scopeCode: scope);
-    out.add(vehicle.withFare(
-      baseFare: fare.baseFare,
-      perKm: fare.perKm,
-      minFare: fare.minFare,
-    ));
-  }
-  return List<ShipVehicle>.unmodifiable(out);
-}
-
-/// Freight vehicles allowed for the current tab and tier, with admin override.
+/// «مندوب توصيل» is the `inside_city` service, «شحن وطرود» the `freight` one.
+/// The admin owns both lists and the fare on each row, so a vehicle added there
+/// appears here without a deploy. A card whose row carries no fare is carried
+/// as unpriced and the form says «السعر غير متاح» rather than quoting a zero.
 final Provider<List<ShipVehicle>> shipVehiclesProvider =
     Provider<List<ShipVehicle>>((ref) {
   final String mode = ref.watch(shipServiceModeProvider);
-  if (mode == 'delivery') {
-    final List<ShipVehicle>? admin = ref.watch(shipAdminDeliveryVehiclesProvider);
-    if (admin != null && admin.isNotEmpty) {
-      return _pricedShipVehicles(admin, 'parcel');
-    }
-    return _pricedShipVehicles(ShipVehicleCatalog.deliveryVehicles, 'parcel');
-  }
-  final List<ShipVehicle>? admin = ref.watch(shipAdminShippingVehiclesProvider);
-  if (admin != null && admin.isNotEmpty) {
-    return _pricedShipVehicles(admin, 'freight');
-  }
-  final RideTier? tier = ref.watch(shipTierProvider);
-  if (tier == null) return const <ShipVehicle>[];
-  return _pricedShipVehicles(ShipVehicleCatalog.shippingVehicles, 'freight');
+  final String serviceCode = mode == 'delivery' ? 'inside_city' : 'freight';
+  final List<ServiceVehicleType> offers =
+      ref.watch(serviceVehicleTypesProvider(serviceCode)).valueOrNull ??
+          const <ServiceVehicleType>[];
+  return List<ShipVehicle>.unmodifiable(<ShipVehicle>[
+    for (final ServiceVehicleType offer in offers) ShipVehicle.fromServiceVehicle(offer),
+  ]);
 });
 
-/// The selected vehicle, defaulting to the first card of the tier.
+/// The vehicle the customer picked, or null until he picks one.
+///
+/// There is no default. A parcel is booked for a named vehicle and each card
+/// shows that vehicle's own price, so the choice has to be his: a preselected
+/// first card is a choice the app made for him, and a parcel that exists for a
+/// vehicle nobody chose is what left legacy rows with no vehicle at all.
 final Provider<ShipVehicle?> shipVehicleProvider = Provider<ShipVehicle?>((ref) {
   final List<ShipVehicle> vehicles = ref.watch(shipVehiclesProvider);
-  if (vehicles.isEmpty) return null;
   final String selected = ref.watch(shipBookingProvider).vehicleKey;
   for (final ShipVehicle vehicle in vehicles) {
     if (vehicle.key == selected) return vehicle;
   }
-  return vehicles.first;
+  return null;
 });
 
 /// Add-ons offered for the current tier.
@@ -497,7 +404,9 @@ final Provider<List<ShipmentAddOn>> shipAddOnsProvider =
 final Provider<ShipQuote?> shipQuoteProvider = Provider<ShipQuote?>((ref) {
   final RideTier? tier = ref.watch(shipTierProvider);
   final ShipVehicle? vehicle = ref.watch(shipVehicleProvider);
-  if (tier == null || vehicle == null) return null;
+  // No fare on the row means no price to show: the card says «السعر غير متاح»
+  // and the form cannot quote a number the admin never set.
+  if (tier == null || vehicle == null || !vehicle.priced) return null;
   return ref.watch(shipPricingProvider).quote(
         vehicle: vehicle,
         size: ref.watch(shipBookingProvider).size,

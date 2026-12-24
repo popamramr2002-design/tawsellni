@@ -2,18 +2,53 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/core/logic/tier_detector.dart';
 import 'package:tawsellni/features/shipping/domain/entities/shipment_models.dart';
 import 'package:tawsellni/features/shipping/domain/ship_pricing.dart';
+import 'package:tawsellni/features/vehicles/domain/entities/vehicle_type.dart';
 
 const ShipPricingCalculator _calculator = ShipPricingCalculator();
 
+/// The old «دراجة» card, built here rather than read from a catalogue: the
+/// calculator is what this file tests, and the catalogue now lives in the
+/// database.
+final ShipVehicle _bike = ShipVehicle(
+  key: 'bike',
+  label: 'دراجة',
+  description: 'مستندات وأكياس صغيرة داخل الحي',
+  icon: shipVehicleIcon('pedal_bike_rounded'),
+  baseFare: 12,
+  perKm: 3.5,
+  maxWeightKg: 5,
+);
+
+/// The old «تريلا» and «دينا» cards, as literals for the same reason.
+final ShipVehicle _trailer = ShipVehicle(
+  key: 'trailer',
+  label: 'تريلا',
+  description: '',
+  icon: shipVehicleIcon('fire_truck_rounded'),
+  baseFare: 120,
+  perKm: 22,
+  maxWeightKg: 20000,
+);
+
+final ShipVehicle _dyna = ShipVehicle(
+  key: 'dyna',
+  label: 'دينا',
+  description: '',
+  icon: shipVehicleIcon('fire_truck_rounded'),
+  baseFare: 70,
+  perKm: 15,
+  maxWeightKg: 3000,
+);
+
 ShipQuote _quote({
-  ShipVehicle vehicle = ShipVehicleCatalog.bike,
+  ShipVehicle? vehicle,
   ShipmentSize size = ShipmentSize.small,
   double km = 10,
   RideTier tier = RideTier.intra,
   Iterable<String> addOns = const <String>[],
 }) =>
     _calculator.quote(
-      vehicle: vehicle,
+      vehicle: vehicle ?? _bike,
       size: size,
       distanceKm: km,
       tier: tier,
@@ -21,35 +56,31 @@ ShipQuote _quote({
     );
 
 void main() {
-  group('vehicles per tier', () {
-    test('intra offers four freight vehicles', () {
-      expect(ShipVehicleCatalog.forTier(RideTier.intra).map((ShipVehicle v) => v.key), <String>[
-        'bike',
-        'tuk_tuk',
-        'quarter_ton',
-        'half_ton',
-      ]);
+  group('a card from a catalogue row', () {
+    VehicleType type(String icon) => VehicleType(key: 'half_ton', nameAr: 'نصف نقل', icon: icon);
+
+    test('a row with a fare is priced', () {
+      final ShipVehicle vehicle = ShipVehicle.fromServiceVehicle(
+        ServiceVehicleType(
+          serviceTypeId: 'svc',
+          vehicleType: type('local_shipping_rounded'),
+          baseFare: 45,
+          perKm: 11,
+          minFare: 60,
+        ),
+      );
+      expect(vehicle.priced, isTrue);
+      expect(vehicle.label, 'نصف نقل');
+      expect(vehicle.baseFare, 45);
+      expect(vehicle.perKm, 11);
+      expect(vehicle.icon, shipVehicleIcon('local_shipping_rounded'));
     });
 
-    test('inter offers four heavier vehicles', () {
-      expect(ShipVehicleCatalog.forTier(RideTier.inter).map((ShipVehicle v) => v.key), <String>[
-        'quarter_ton',
-        'half_ton',
-        'dyna',
-        'trailer',
-      ]);
-    });
-
-    test('travel offers three long-haul vehicles', () {
-      final List<ShipVehicle> vehicles = ShipVehicleCatalog.forTier(RideTier.travel);
-      expect(vehicles.length, 3);
-      expect(vehicles.map((ShipVehicle v) => v.key), <String>['half_ton', 'dyna', 'trailer']);
-    });
-
-    test('every key resolves through byKey', () {
-      for (final ShipVehicle vehicle in ShipVehicleCatalog.forTier(RideTier.intra)) {
-        expect(ShipVehicleCatalog.byKey(vehicle.key), isNotNull);
-      }
+    test('a row with no fare is not quoted', () {
+      final ShipVehicle vehicle = ShipVehicle.fromServiceVehicle(
+        ServiceVehicleType(serviceTypeId: 'svc', vehicleType: type('')),
+      );
+      expect(vehicle.priced, isFalse);
     });
   });
 
@@ -148,7 +179,7 @@ void main() {
     test('an insane geocode is clamped to maxKm', () {
       const ShipPricingCalculator calculator = ShipPricingCalculator(maxKm: 500);
       final ShipQuote quote = calculator.quote(
-        vehicle: ShipVehicleCatalog.trailer,
+        vehicle: _trailer,
         size: ShipmentSize.large,
         distanceKm: 9000,
         tier: RideTier.travel,
@@ -163,14 +194,14 @@ void main() {
 
     test('forShipment matches quote', () {
       final ShipQuote a = _calculator.forShipment(
-        vehicle: ShipVehicleCatalog.dyna,
+        vehicle: _dyna,
         size: ShipmentSize.medium,
         distanceKm: 12,
         tier: RideTier.inter,
         addOnKeys: <String>{'insurance'},
       );
       final ShipQuote b = _quote(
-        vehicle: ShipVehicleCatalog.dyna,
+        vehicle: _dyna,
         size: ShipmentSize.medium,
         km: 12,
         tier: RideTier.inter,

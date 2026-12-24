@@ -1964,5 +1964,37 @@
   "deliveryAgentServiceOffHint": "Turn it on in Settings › Services if you want delivery jobs.",
   "@deliveryAgentServiceOffHint": {
     "description": "Tells the user where the switch is."
+  },
+  "errorShipVehicleRequired": "Choose a shipping vehicle before confirming the order.",
+  "@errorShipVehicleRequired": {
+    "description": "A parcel is booked for one named vehicle; the repository refuses a draft without one."
+  },
+  "errorVehicleTypesLoad": "Couldn't load the vehicle types.",
+  "@errorVehicleTypesLoad": {
+    "description": "The vehicle catalogue (vehicle_types) could not be read."
+  },
+  "errorServiceVehicleTypesLoad": "Couldn't load this service's vehicles.",
+  "@errorServiceVehicleTypesLoad": {
+    "description": "The vehicles one service offers (service_vehicle_types) could not be read."
+  },
+  "errorServicesVehicleTypesLoad": "Couldn't load the services' vehicles.",
+  "@errorServicesVehicleTypesLoad": {
+    "description": "The service to vehicle map for the request feed could not be read."
+  },
+  "shipChooseVehicle": "Choose a shipping vehicle",
+  "@shipChooseVehicle": {
+    "description": "The section that picks the vehicle, and the CTA hint when none is chosen."
+  },
+  "shipChooseVehicleFirst": "Choose a shipping vehicle first. The price depends on the vehicle.",
+  "@shipChooseVehicleFirst": {
+    "description": "Snack when the person tries to continue before choosing a vehicle."
+  },
+  "shipVehiclePrice": "{price} EGP",
+  "@shipVehiclePrice": {
+    "description": "The price beside one vehicle card on the shipping booking screen."
+  },
+  "shipPriceUnavailable": "Price unavailable",
+  "@shipPriceUnavailable": {
+    "description": "A vehicle card whose price could not be quoted for this route yet."
   }
 }

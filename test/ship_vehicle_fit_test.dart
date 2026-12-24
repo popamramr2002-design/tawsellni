@@ -1,50 +1,51 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/features/shipping/domain/ship_vehicle_fit.dart';
 
-/// The rule he stated: «مش من الطبيعي إني طالب موتوسيكل يظهر لسيارة».
+/// His rule: «مش عايز سائق مركبة يشوف طلب مركبة أخرى» — one request, one
+/// vehicle, compared by key.
 void main() {
-  group('a parcel and the vehicle that would carry it', () {
-    test('a motorcycle parcel is not offered to a car', () {
+  group('a parcel is shown to the vehicle it was booked for', () {
+    test('the same key is a match', () {
+      for (final String key in <String>['motorcycle', 'car', 'quarter_ton', 'half_ton']) {
+        expect(
+          shipmentFitsVehicle(shipmentVehicleKey: key, activeVehicleType: key),
+          isTrue,
+          reason: key,
+        );
+      }
+    });
+
+    test('any other key is not', () {
       expect(
         shipmentFitsVehicle(shipmentVehicleKey: 'motorcycle', activeVehicleType: 'private'),
         isFalse,
       );
       expect(
-        shipmentFitsVehicle(shipmentVehicleKey: 'motorcycle', activeVehicleType: 'van'),
+        shipmentFitsVehicle(shipmentVehicleKey: 'car', activeVehicleType: 'quarter_ton'),
         isFalse,
       );
-    });
-
-    test('a motorcycle parcel is offered to a two-wheeler', () {
-      for (final String vehicle in <String>['scooter', 'tricycle', 'fine']) {
-        expect(
-          shipmentFitsVehicle(shipmentVehicleKey: 'motorcycle', activeVehicleType: vehicle),
-          isTrue,
-          reason: vehicle,
-        );
-        expect(
-          shipmentFitsVehicle(shipmentVehicleKey: 'bike', activeVehicleType: vehicle),
-          isTrue,
-          reason: vehicle,
-        );
-      }
-    });
-
-    test('a car parcel is not offered to a two-wheeler', () {
       expect(
-        shipmentFitsVehicle(shipmentVehicleKey: 'car', activeVehicleType: 'scooter'),
+        shipmentFitsVehicle(shipmentVehicleKey: 'quarter_ton', activeVehicleType: 'car'),
         isFalse,
       );
     });
 
-    test('a car parcel is offered to anything that is not a two-wheeler', () {
-      for (final String vehicle in <String>['private', 'van', 'quarter_ton', 'half_ton']) {
-        expect(
-          shipmentFitsVehicle(shipmentVehicleKey: 'car', activeVehicleType: vehicle),
-          isTrue,
-          reason: vehicle,
-        );
-      }
+    test('a class the app has never seen still matches by its own key', () {
+      expect(
+        shipmentFitsVehicle(shipmentVehicleKey: 'reefer_van', activeVehicleType: 'reefer_van'),
+        isTrue,
+      );
+      expect(
+        shipmentFitsVehicle(shipmentVehicleKey: 'reefer_van', activeVehicleType: 'car'),
+        isFalse,
+      );
+    });
+
+    test('the comparison ignores case and stray spaces', () {
+      expect(
+        shipmentFitsVehicle(shipmentVehicleKey: ' Car ', activeVehicleType: 'car'),
+        isTrue,
+      );
     });
   });
 
@@ -63,24 +64,6 @@ void main() {
       );
       expect(
         shipmentFitsVehicle(shipmentVehicleKey: 'motorcycle', activeVehicleType: ''),
-        isTrue,
-      );
-    });
-
-    test('a class outside the catalogue stays, on every board', () {
-      expect(
-        shipmentFitsVehicle(shipmentVehicleKey: 'future_van', activeVehicleType: 'scooter'),
-        isTrue,
-      );
-      expect(
-        shipmentFitsVehicle(shipmentVehicleKey: 'future_van', activeVehicleType: 'private'),
-        isTrue,
-      );
-    });
-
-    test('a vehicle type this rule does not classify keeps every heavy class', () {
-      expect(
-        shipmentFitsVehicle(shipmentVehicleKey: 'half_ton', activeVehicleType: 'bus'),
         isTrue,
       );
     });

@@ -107,9 +107,10 @@ class RecordingCaptainRepository extends CaptainRepository {
   }
 
   @override
-  Future<List<RideRequest>> nearbyRequests() => failNearby
-      ? Future<List<RideRequest>>.error(const AppException('تعذّر تحميل الطلبات القريبة.'))
-      : super.nearbyRequests();
+  Future<List<RideRequest>> nearbyRequests({Map<String, Set<String>>? serviceVehicles}) =>
+      failNearby
+          ? Future<List<RideRequest>>.error(const AppException('تعذّر تحميل الطلبات القريبة.'))
+          : super.nearbyRequests(serviceVehicles: serviceVehicles);
 
   @override
   Future<void> setActive(bool active) {

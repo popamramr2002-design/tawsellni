@@ -227,19 +227,23 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
           quote: quote,
           enabled: canOrder,
           loading: _submitting,
-          hint: _ctaHint(draft),
+          hint: _ctaHint(draft, vehicle),
           onPressed: canOrder ? _submit : null,
         ),
       ],
     );
   }
 
-  String? _ctaHint(ShipmentBookingState draft) {
+  String? _ctaHint(ShipmentBookingState draft, ShipVehicle? vehicle) {
     if (!draft.hasRoute) return 'اختر نقطة الانطلاق والوجهة أولًا';
     if (draft.scheduleMode == ShipScheduleMode.scheduled && draft.scheduledAt == null) {
       return 'اختر موعد الاستلام للشحنة المجدولة';
     }
     if (draft.paymentMethod == null) return 'اختر طريقة الدفع';
+    // A parcel is booked for one vehicle, and the price beside each card is
+    // that vehicle's price: the choice is the last thing between the draft and
+    // a row with no vehicle at all.
+    if (vehicle == null) return context.l10n.t('shipChooseVehicle');
     return null;
   }
 
@@ -317,7 +321,16 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
     final ShipQuote? quote = ref.read(shipQuoteProvider);
     final ShipVehicle? vehicle = ref.read(shipVehicleProvider);
     final RideTier? tier = ref.read(shipTierProvider);
-    if (quote == null || vehicle == null || tier == null || !draft.hasRoute) return;
+    if (vehicle == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          key: const ValueKey<String>('ship-booking-needs-vehicle'),
+          content: Text(context.l10n.t('shipChooseVehicleFirst')),
+        ),
+      );
+      return;
+    }
+    if (quote == null || tier == null || !draft.hasRoute) return;
 
     setState(() => _submitting = true);
     try {
@@ -718,6 +731,31 @@ class _VehicleSelector extends ConsumerWidget {
 
   final RideTier tier;
 
+  /// This card's own price, or null when it cannot be worked out — the tile
+  /// says so instead of showing a blank or a zero that reads as free.
+  static double? _priceOf(
+    ShipPricingCalculator calculator,
+    ShipVehicle vehicle,
+    ShipmentBookingState draft,
+    double km,
+    RideTier tier,
+  ) {
+    if (!vehicle.priced) return null;
+    try {
+      return calculator
+          .quote(
+            vehicle: vehicle,
+            size: draft.size,
+            distanceKm: km,
+            tier: tier,
+            addOnKeys: draft.addOnKeys,
+          )
+          .total;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final List<ShipVehicle> vehicles = ref.watch(shipVehiclesProvider);
@@ -729,21 +767,13 @@ class _VehicleSelector extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text('اختر مركبة الشحن', style: AppTextStyles.h4(AppColors.textPrimary)),
+        Text(context.l10n.t('shipChooseVehicle'), style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h8,
         for (final ShipVehicle vehicle in vehicles) ...<Widget>[
           _VehicleTile(
             vehicle: vehicle,
             selected: selected?.key == vehicle.key,
-            price: calculator
-                .quote(
-                  vehicle: vehicle,
-                  size: draft.size,
-                  distanceKm: km,
-                  tier: tier,
-                  addOnKeys: draft.addOnKeys,
-                )
-                .total,
+            price: _priceOf(calculator, vehicle, draft, km, tier),
             onTap: () => ref.read(shipBookingProvider.notifier).selectVehicle(vehicle.key),
           ),
           AppSpacing.h8,
@@ -763,7 +793,7 @@ class _VehicleTile extends StatelessWidget {
 
   final ShipVehicle vehicle;
   final bool selected;
-  final double price;
+  final double? price;
   final VoidCallback onTap;
 
   @override
@@ -812,10 +842,19 @@ class _VehicleTile extends StatelessWidget {
             ),
           ),
           AppSpacing.w12,
-          Text(
-            '${price.fmt(0)} ج',
-            style: AppTextStyles.h4(AppColors.primaryDeep),
-          ),
+          price == null
+              ? Text(
+                  context.l10n.t('shipPriceUnavailable'),
+                  key: ValueKey<String>('ship-vehicle-price-${vehicle.key}'),
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                )
+              : Text(
+                  context.l10n.t('shipVehiclePrice', <String, Object?>{
+                    'price': price!.fmt(0),
+                  }),
+                  key: ValueKey<String>('ship-vehicle-price-${vehicle.key}'),
+                  style: AppTextStyles.h4(AppColors.primaryDeep),
+                ),
         ],
       ),
     );

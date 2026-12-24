@@ -3,8 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../../../core/demo/demo_store.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/location_service.dart';
-import '../../../core/l10n/app_ar_strings.dart';
 import '../../../core/utils/json_utils.dart';
+import '../../vehicles/data/vehicle_type_cache.dart';
 import '../../rider_orders/domain/entities/offer_and_trip.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../wallet/domain/entities/wallet_models.dart';
@@ -91,7 +91,7 @@ class CaptainRepository {
   }
 
   // ---------- feed ----------
-  Future<List<RideRequest>> nearbyRequests() async {
+  Future<List<RideRequest>> nearbyRequests({Map<String, Set<String>>? serviceVehicles}) async {
     if (_demo) {
       DemoStore.instance.seedCaptainFeed();
       return DemoStore.instance.requests
@@ -135,7 +135,7 @@ class CaptainRepository {
       final String? vehicleType = await _activeVehicleType();
       return rows
           .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
-          .where((RideRequest request) => _matchesVehicle(request, vehicleType))
+          .where((RideRequest request) => _matchesVehicle(request, vehicleType, serviceVehicles))
           .toList();
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل الطلبات القريبة.');
@@ -150,11 +150,11 @@ class CaptainRepository {
   /// ignored and the server-side query (with its column list, ordering and
   /// limit) is replayed. That keeps one source of truth for the feed and means
   /// a channel that stays quiet costs nothing.
-  Stream<List<RideRequest>> watchNearbyRequests() async* {
-    yield await nearbyRequests();
+  Stream<List<RideRequest>> watchNearbyRequests({Map<String, Set<String>>? serviceVehicles}) async* {
+    yield await nearbyRequests(serviceVehicles: serviceVehicles);
     if (_demo) {
       await for (final _ in DemoStore.instance.requestStream) {
-        yield await nearbyRequests();
+        yield await nearbyRequests(serviceVehicles: serviceVehicles);
       }
       return;
     }
@@ -163,12 +163,12 @@ class CaptainRepository {
         .stream(primaryKey: <String>['id'])
         .inFilter('status', <String>['searching', 'offered']);
     await for (final _ in changes) {
-      yield await nearbyRequests();
+      yield await nearbyRequests(serviceVehicles: serviceVehicles);
     }
   }
 
   /// Requests already scheduled for a future slot within the next 24h.
-  Future<List<RideRequest>> scheduledRequests() async {
+  Future<List<RideRequest>> scheduledRequests({Map<String, Set<String>>? serviceVehicles}) async {
     if (_demo) {
       final DateTime now = DateTime.now();
       return <RideRequest>[
@@ -218,13 +218,14 @@ class CaptainRepository {
     final String? vehicleType = await _activeVehicleType();
     return rows
         .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
-        .where((RideRequest request) => _matchesVehicle(request, vehicleType))
+        .where((RideRequest request) => _matchesVehicle(request, vehicleType, serviceVehicles))
         .toList();
   }
 
-  /// Only requests that suit the vehicle chosen for work. Two-wheel vehicles
-  /// see motorcycle rides; cars/vans see everything else. No active vehicle
-  /// means the captain has not gone online yet, so nothing is hidden.
+  /// Only requests for the vehicle chosen for work: a request that names a
+  /// vehicle is shown to that vehicle alone, and a request that names none is
+  /// everyone's. No active vehicle means the captain has not gone online yet,
+  /// so nothing is shown.
   Future<String?> _activeVehicleType() async {
     if (_demo) return null;
     final List<dynamic> rows = await _db
@@ -237,36 +238,26 @@ class CaptainRepository {
     return rows.isEmpty ? null : Json.str(Json.map(rows.first)['type']);
   }
 
-  /// The vehicle words live in the ARB (`captainVehicleTwoWheelWords`,
-  /// `captainVehicleCarWords`). They are the Arabic service names the admin
-  /// catalogue stores, so they are translated text, not logic — and while they
-  /// sat here as literals the hard-coded guard counted them.
-  static List<String> _vehicleWords(String key) => (kArabicStrings[key] ?? '')
-      .split('،')
-      .map((String word) => word.trim())
-      .where((String word) => word.isNotEmpty)
-      .toList();
-
-  bool _matchesVehicle(RideRequest request, String? vehicleType) {
+  bool _matchesVehicle(
+    RideRequest request,
+    String? vehicleType,
+    Map<String, Set<String>>? serviceVehicles,
+  ) {
     // A captain with no (active) vehicle must not receive any request; in demo
     // mode a null type means "no filter" so the seeded feed still shows.
     if (vehicleType == null || vehicleType.isEmpty) return _demo;
 
-    final String text = '${request.serviceName} ${request.variant ?? ''}';
-    final bool twoWheelOnly =
-        _vehicleWords('captainVehicleTwoWheelWords').any(text.contains);
-    final bool carOnly =
-        _vehicleWords('captainVehicleCarWords').any(text.contains);
-    final bool twoWheel =
-        vehicleType == 'scooter' || vehicleType == 'tricycle' || vehicleType == 'fine';
+    // The service-to-vehicles map has not loaded yet. An empty board that fills
+    // in a moment is honest; a full board of another vehicle's work is the bug
+    // this replaced, so nothing is shown until the answer is in hand.
+    if (serviceVehicles == null) return false;
 
-    // A request that names no vehicle is for everyone. Before this, anything
-    // without a two-wheel word was treated as car-only, so a scooter captain was
-    // never shown a kitchen delivery — the order dispatched correctly and the
-    // board looked empty. Only a request that names a vehicle is restricted, and
-    // a restriction now has to be written down to exist.
-    if (!twoWheelOnly && !carOnly) return true;
-    return twoWheel ? twoWheelOnly : carOnly;
+    final Set<String> offered = serviceVehicles[request.serviceTypeId] ?? const <String>{};
+    // A service the admin has not tied to any vehicle is not another vehicle's
+    // request — a kitchen delivery, or a service added after the mapping — so
+    // it stays visible to everyone.
+    if (offered.isEmpty) return true;
+    return offered.contains(VehicleTypeCache.resolve(vehicleType));
   }
 
   Future<void> setSchoolServiceEnabled(bool enabled) async {

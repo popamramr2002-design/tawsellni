@@ -12,6 +12,7 @@ import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../docs/domain/entities/captain_document.dart';
+import '../../vehicles/data/vehicle_type_cache.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
 import 'providers/vehicle_type_providers.dart';
@@ -282,7 +283,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                           ),
                           AppSpacing.w8,
                           Text(
-                            VehicleInfo.typeLabels[entry.key] ?? entry.key,
+                            VehicleTypeCache.labelOf(entry.key),
                             style: Theme.of(context).textTheme.labelMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.textSecondary,
@@ -443,10 +444,9 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                   icon: Icons.category_rounded,
                   items: vehicleTypes,
                   labelOf: (VehicleTypeOption option) => option.label,
-                  value: vehicleTypes.firstWhere(
-                    (VehicleTypeOption option) => option.id == _type,
-                    orElse: () => vehicleTypes.first,
-                  ),
+                  value: vehicleTypes
+                      .where((VehicleTypeOption option) => option.id == _type)
+                      .firstOrNull,
                   enabled: !locked,
                   onChanged: (VehicleTypeOption? option) =>
                       setState(() => _type = option?.id ?? 'private'),

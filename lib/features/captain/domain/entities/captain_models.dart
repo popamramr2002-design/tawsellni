@@ -1,3 +1,4 @@
+import '../../../vehicles/data/vehicle_type_cache.dart';
 import '../../../../core/utils/json_utils.dart';
 
 /// Monthly level tier. `commissionDiscount` is subtracted from the company's base rate.
@@ -158,17 +159,10 @@ class VehicleInfo {
   /// Why the admin rejected this vehicle; null when pending or approved.
   final String? rejectReason;
 
-  static const Map<String, String> typeLabels = <String, String>{
-    'private': 'ملاكي',
-    'van': 'فان',
-    'fine': 'كيوت',
-    'scooter': 'سكوتر',
-    'tricycle': 'تروسيكل',
-    'quarter_ton': 'ربع نقل',
-    'half_ton': 'نص نقل',
-  };
-
-  String get typeLabel => typeLabels[type] ?? type;
+  /// The label comes from `vehicle_types` (see `VehicleTypeCache`), which the
+  /// admin owns; a key the catalogue has not loaded prints as itself rather
+  /// than as a label this file guessed.
+  String get typeLabel => VehicleTypeCache.labelOf(type);
   String get summary => '$brand $model • $plate';
 
   factory VehicleInfo.fromMap(Map<String, dynamic> map) => VehicleInfo(

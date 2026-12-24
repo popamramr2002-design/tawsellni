@@ -121,6 +121,8 @@ void main() {
     await _pumpScreen(tester, container);
     _pickRoute(container, to: maadiStreet());
     await tester.pumpAndSettle();
+    chooseShipVehicle(container);
+    await tester.pumpAndSettle();
 
     final double before = container.read(shipQuoteProvider)!.total;
     await tester.tap(find.byKey(const ValueKey<String>('ship-addon-cooling')));
@@ -164,6 +166,8 @@ void main() {
     await _pumpScreen(tester, container);
     _pickRoute(container, to: maadiStreet());
     await tester.pumpAndSettle();
+    chooseShipVehicle(container);
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('ship-price-card')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ship-total')), findsOneWidget);
@@ -173,7 +177,7 @@ void main() {
     expect(find.text('خدمات إضافية'), findsWidgets);
   });
 
-  testWidgets('cash is preselected after a route, so the CTA enables at once',
+  testWidgets('cash is preselected after a route, and the vehicle is not',
       (WidgetTester tester) async {
     final ProviderContainer container = shipContainer();
     await _pumpScreen(tester, container);
@@ -181,8 +185,16 @@ void main() {
     await tester.pumpAndSettle();
 
     // The controller never leaves the method empty: a parcel that was never
-    // touched still books.
+    // touched still books. The vehicle is the one thing it does not answer for.
     expect(container.read(shipBookingProvider).paymentMethod, isNotNull);
+    expect(_ctaEnabled(tester), isFalse);
+    expect(find.byKey(const ValueKey<String>('ship-cta-hint')), findsOneWidget);
+    final Text hint = tester.widget<Text>(find.byKey(const ValueKey<String>('ship-cta-hint')));
+    expect(hint.data, 'اختر مركبة الشحن');
+
+    chooseShipVehicle(container);
+    await tester.pumpAndSettle();
+
     expect(_ctaEnabled(tester), isTrue);
     expect(find.byKey(const ValueKey<String>('ship-cta-hint')), findsNothing);
 
@@ -197,6 +209,8 @@ void main() {
     final ProviderContainer container = shipContainer();
     await _pumpScreen(tester, container);
     _pickRoute(container, to: maadiStreet());
+    await tester.pumpAndSettle();
+    chooseShipVehicle(container);
     await tester.pumpAndSettle();
     await pickPaymentMethod(tester, 'cash');
 
@@ -254,6 +268,8 @@ void main() {
     await tester.pumpAndSettle();
 
     _pickRoute(container, to: maadiStreet());
+    await tester.pumpAndSettle();
+    chooseShipVehicle(container);
     await tester.pumpAndSettle();
     await pickPaymentMethod(tester, 'cash');
     await tester.tap(find.byKey(const ValueKey<String>('ship-cta')));

@@ -1,5 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/app_ar_strings.dart';
+import '../../vehicles/data/vehicle_type_cache.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/observability/app_logger.dart';
 import '../../rides/domain/entities/ride_models.dart';
@@ -65,6 +68,16 @@ class SupabaseShipmentRepository implements ShipmentRepository {
 
   @override
   Future<Shipment> createShipment(ShipmentBookingDraft draft) async {
+    // A parcel is booked for one named vehicle: the boards filter by it, the
+    // price beside each card is that vehicle's price, and a row with no vehicle
+    // is a row no board can match. Refused here as well as in the form, so no
+    // caller can write one.
+    if (draft.vehicleKey.trim().isEmpty) {
+      throw AppException(
+        kArabicStrings['errorShipVehicleRequired']!,
+        code: 'ship_vehicle_required',
+      );
+    }
     final Map<String, dynamic> row = await client
         .from('shipments')
         .insert(<String, dynamic>{
@@ -198,7 +211,10 @@ class SupabaseShipmentRepository implements ShipmentRepository {
     final RideTier tier = RideTierX.fromDb(row['tier']);
     // `shipments.vehicle_type` stores the catalogue key (`quarter_ton`); the
     // card must show the Arabic label the booking screen showed («ربع نقل»).
-    final String vehicleKey = '${row['vehicle_type'] ?? ''}';
+    // Resolved through the catalogue so a row still holding a legacy key
+    // (`car`, `motorcycle`) reads as the surviving one, and the boards can
+    // compare it with the vehicle the captain activated.
+    final String vehicleKey = VehicleTypeCache.resolve('${row['vehicle_type'] ?? ''}');
     final Map<ShipmentStatus, DateTime> transitions = await _transitionsOf(id, row, tier);
     final ShipmentCarrier? carrier = await _carrierFor(row['carrier_id']);
     return Shipment(
@@ -218,7 +234,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       ),
       stops: _stopsFrom(row['stops_json']),
       vehicleKey: vehicleKey,
-      vehicleLabel: ShipVehicleCatalog.byKey(vehicleKey)?.label ?? vehicleKey,
+      vehicleLabel: VehicleTypeCache.labelOf(vehicleKey),
       paymentMethod: '${row['payment_method'] ?? 'cash'}',
       price: _dbl(row['price']),
       declaredValue: _dbl(row['declared_value']),

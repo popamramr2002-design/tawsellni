@@ -70,6 +70,7 @@ void main() {
         container.read(shipBookingProvider.notifier);
     controller.setFrom(maadi());
     controller.setTo(maadiStreet());
+    chooseShipVehicle(container);
     final ShipQuote direct = container.read(shipQuoteProvider)!;
 
     // A stop in another governorate adds distance but must not change the tier

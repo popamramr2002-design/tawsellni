@@ -202,3 +202,43 @@ policy | shipments.shipments captain read
 ## one line is the whole difference. The replay is the half that is right.
 ## Remove this line when expected.txt is regenerated from production.
 column | delivery_agent_profiles..active  ## stale snapshot side; production already defaults to true
+
+## 20270163 creates the vehicle-type catalogue: public.vehicle_types and
+## public.service_vehicle_types. The replay builds them from the migration;
+## production gains the same objects when the hand copy of the same statements
+## runs there. expected.txt is the older snapshot, so every object those two
+## tables bring shows up as a known difference until it is regenerated from
+## production. Remove this block in the same commit that regenerates it.
+column | vehicle_types..key
+column | vehicle_types..name_ar
+column | vehicle_types..name_en
+column | vehicle_types..icon
+column | vehicle_types..description_ar
+column | vehicle_types..max_weight_kg
+column | vehicle_types..active
+column | vehicle_types..sort_order
+column | vehicle_types..legacy_key
+column | vehicle_types..created_at
+column | vehicle_types..updated_at
+column | service_vehicle_types..service_type_id
+column | service_vehicle_types..vehicle_type_key
+column | service_vehicle_types..base_fare
+column | service_vehicle_types..per_km
+column | service_vehicle_types..min_fare
+column | service_vehicle_types..sort_order
+column | service_vehicle_types..active
+column | service_vehicle_types..created_at
+column | service_vehicle_types..updated_at
+constraint | vehicle_types.vehicle_types_pkey
+constraint | service_vehicle_types.service_vehicle_types_pkey
+constraint | service_vehicle_types.service_vehicle_types_service_type_id_fkey
+constraint | service_vehicle_types.service_vehicle_types_vehicle_type_key_fkey
+index | vehicle_types.vehicle_types_pkey
+index | service_vehicle_types.service_vehicle_types_pkey
+index | service_vehicle_types.service_vehicle_types_vehicle_idx
+rls | vehicle_types
+rls | service_vehicle_types
+policy | vehicle_types.vehicle types readable
+policy | vehicle_types.admin writes vehicle_types
+policy | service_vehicle_types.service vehicle types readable
+policy | service_vehicle_types.admin writes service_vehicle_types

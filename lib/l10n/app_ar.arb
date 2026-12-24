@@ -1973,5 +1973,37 @@
   "deliveryAgentServiceOffHint": "شغّلها من الإعدادات › خدماتي لو عايز تستلم طلبات توصيل.",
   "@deliveryAgentServiceOffHint": {
     "description": "Tells the user where the switch is."
+  },
+  "errorShipVehicleRequired": "اختر مركبة الشحن قبل تأكيد الطلب.",
+  "@errorShipVehicleRequired": {
+    "description": "A parcel is booked for one named vehicle; the repository refuses a draft without one."
+  },
+  "errorVehicleTypesLoad": "تعذّر تحميل أنواع المركبات.",
+  "@errorVehicleTypesLoad": {
+    "description": "The vehicle catalogue (vehicle_types) could not be read."
+  },
+  "errorServiceVehicleTypesLoad": "تعذّر تحميل مركبات الخدمة.",
+  "@errorServiceVehicleTypesLoad": {
+    "description": "The vehicles one service offers (service_vehicle_types) could not be read."
+  },
+  "errorServicesVehicleTypesLoad": "تعذّر تحميل مركبات الخدمات.",
+  "@errorServicesVehicleTypesLoad": {
+    "description": "The service to vehicle map for the request feed could not be read."
+  },
+  "shipChooseVehicle": "اختر مركبة الشحن",
+  "@shipChooseVehicle": {
+    "description": "The section that picks the vehicle, and the CTA hint when none is chosen."
+  },
+  "shipChooseVehicleFirst": "اختر مركبة الشحن أولًا — سعر الشحنة يختلف بحسب المركبة.",
+  "@shipChooseVehicleFirst": {
+    "description": "Snack when the person tries to continue before choosing a vehicle."
+  },
+  "shipVehiclePrice": "{price} ج",
+  "@shipVehiclePrice": {
+    "description": "The price beside one vehicle card on the shipping booking screen."
+  },
+  "shipPriceUnavailable": "السعر غير متاح",
+  "@shipPriceUnavailable": {
+    "description": "A vehicle card whose price could not be quoted for this route yet."
   }
 }
