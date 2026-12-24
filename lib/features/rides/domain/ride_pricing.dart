@@ -29,6 +29,20 @@ class RideQuote {
   final double distanceKm;
 
   bool get hasSurge => surgeAmount > 0;
+
+  /// The pound the panel used to lose.
+  ///
+  /// The lines are printed whole and the total is `ceil`ed, so a fare of
+  /// 67.25 + 3 read «67 ج + 3 ج» above «71 ج» and a pound appeared from
+  /// nowhere. This is the difference between what the lines say and what the
+  /// total charges; the panel prints it as its own line whenever it is not
+  /// zero, so the column adds up to the number he pays.
+  double get displayGap {
+    final double shown = base.roundToDouble() +
+        surgeAmount.roundToDouble() +
+        serviceFee.roundToDouble();
+    return total - shown;
+  }
 }
 
 /// Fare rules for the booking screen.

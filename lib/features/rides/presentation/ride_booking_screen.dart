@@ -1359,6 +1359,12 @@ class _PriceCard extends StatelessWidget {
             null,
           ),
           _line(context, context.l10n.t('rideServiceFee'), quote.serviceFee),
+          if (quote.displayGap != 0)
+            _line(
+              context,
+              context.l10n.t('rideRounding'),
+              quote.displayGap,
+            ),
           _line(
             context,
             context.l10n.t('rideTripDuration', <String, Object?>{

@@ -138,6 +138,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'rideBaseFare': 'الأجرة الأساسية ({km} كم)',
   'ridePeak': 'ذروة الوقت',
   'rideTierMultiplier': 'معامل الفئة ×{multiplier}',
+  'rideRounding': 'تقريب للجنيه',
   'rideServiceFee': 'رسوم الخدمة',
   'rideTotal': 'الإجمالي',
   'rideRequest': 'اطلب الرحلة',

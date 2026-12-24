@@ -129,4 +129,30 @@ void main() {
       expect(discount.rateAt(DateTime(2026, 11, 26, 12)), 0);
     });
   });
+
+  // The panel showed «67 ج» base + «3 ج» fee above a «71 ج» total, and a pound
+  // appeared from nowhere. 12 + 6.5 × 8.5 is 67.25, the total ceils it, so the
+  // difference is the gap the panel now prints as its own line.
+  test('the fare card can add up: the gap between the lines and the total', () {
+    const RideVehicle ride = RideVehicle(
+      key: 'private',
+      label: 'ملاكي',
+      description: 'test',
+      icon: Icons.local_taxi_rounded,
+      baseFare: 12,
+      perKm: 6.5,
+    );
+    const RidePricingCalculator calculator = RidePricingCalculator(serviceFee: 3);
+    final RideQuote quote = calculator.quote(
+      vehicle: ride,
+      distanceKm: 8.5,
+      tier: RideTier.intra,
+    );
+
+    expect(quote.base, 67.25);
+    expect(quote.serviceFee, 3);
+    expect(quote.total, 71);
+    expect(quote.displayGap, 1,
+        reason: 'the lines read 67 + 3; the total is 71; the panel must show the 1');
+  });
 }
