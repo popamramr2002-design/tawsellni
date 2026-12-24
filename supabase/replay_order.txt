@@ -163,6 +163,54 @@
 20270158_captain_profile_insert_guard.sql
 20270159_kitchens_hide_phone_from_roles.sql
 
+# 20270161 and 20270163 sort after 20270159. 20270161 came with the kitchen order
+# roles patch and was NOT named here when it was cut — the trap in
+# docs/REPO_TRAPS.md, caught before it shipped.
+20270161_kitchen_order_roles.sql
+20270163_request_withdrawal.sql
+
+# 20270164 replaces `kitchen_delivery_view` from 20270161 to add the two map
+# pins and the priced distance. It must sort after 20270161, which creates the
+# function it replaces, and it is named here for the reason above: a file the
+# replay never reads is a file nobody applied.
+20270164_kitchen_delivery_pins.sql
+
+# 20270165 adds the trigger that makes a kitchen order follow its trip:
+# started_at -> on_the_way, completed_at -> delivered, forward only, and only
+# where the transition table in 20270110 already permits it. It must sort after
+# 20270108 (trips.request_id) and after 20270110 (the status values).
+20270165_kitchen_order_follows_trip.sql
+
+# 20270166 gives her a week. It must sort after 20270110 (set_kitchen_open)
+# and 20270139 (the kitchen_cards definition it recreates), and it restates
+# place_kitchen_order from 20270135 with the closed check pointed at the one
+# function the storefront reads.
+20270166_kitchen_hours.sql
+
+# 20270167 pays the cook. It listens for the `on_the_way` transition that
+# 20270165 produces, so it must sort after it. Its verification is a syntax
+# check; it is a money change and is applied on its own, never as a side
+# effect of a schedule change.
+20270167_kitchen_settlement.sql
+
+# 20270168 gives her wallet her own figures: orders this month, and what is
+# still on its way to her. It reads `kitchen_orders` and `kitchen_members`, so
+# it sorts after 20270107 and after 20270167 (which decides when money lands).
+20270168_kitchen_order_count.sql
+
+# 20270169 moves the dispatch trigger from `after insert` to the move into
+# `preparing`, so a captain is sent when the food is ready and not when the
+# customer pays. It restates `dispatch_kitchen_order_internal` to write the
+# drop pin, and adds the operator notification for orders nobody accepts.
+# It sorts after 20270136, whose trigger it replaces, and 20270108 (cron).
+20270169_kitchen_dispatch_when_ready.sql
+
+# 20270170 tells the operator twice: at her accept (early, so a captain can be
+# lined up) and when nobody came for the order (with the three moves). It also
+# narrows 20270169's awaiting-acceptance sweep to `pending`, so the two can
+# never fire for one order.
+20270170_kitchen_operator_notifications.sql
+
 # skip: reads services.variants, a column production does not have, so the
 # file never applied there and cannot apply anywhere. Recorded, not deleted,
 # and not edited: a guard inside the file would make history look like it worked.
@@ -175,3 +223,8 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # they look for it.
 skip 20270138_dish_sections_and_units.sql
 
+# 20270171 gives her panel the clock 20270166 gave the customer: the same two
+# functions, added to `my_kitchens()`. It must sort after 20270166, which
+# creates `kitchen_open_now` and `kitchen_opens_next_at`; without it the file
+# fails on a missing function. Its verification is a syntax check.
+20270171_my_kitchens_clock.sql
