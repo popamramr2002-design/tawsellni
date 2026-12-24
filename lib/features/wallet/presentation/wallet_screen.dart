@@ -306,7 +306,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           )
                         else if (figures != null)
                           _Metric(
-                            label: 'طلبات الشهر',
+                            label: context.l10n.t('walletCookMonthOrders'),
                             value: Numbers.number(figures.monthOrders),
                           ),
                       ],
@@ -333,11 +333,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           // when a captain takes the food, and she should be able
                           // to see it coming rather than wonder where it is.
                           _Metric(
-                            label: 'قيد التحصيل',
+                            label: context.l10n.t('walletCookPending'),
                             value: Money.format(figures.pendingAmount, compact: true),
                           ),
                           _Metric(
-                            label: 'طلبات قيد التحصيل',
+                            label: context.l10n.t('walletCookPendingOrders'),
                             value: Numbers.number(figures.pendingOrders),
                           ),
                         ],

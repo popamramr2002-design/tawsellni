@@ -32,6 +32,7 @@ import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/kitchens/presentation/cook_menu_screen.dart';
 import '../../features/kitchens/presentation/cook_settings_screen.dart';
+import '../../features/kitchens/presentation/kitchen_hours_screen.dart';
 import '../../features/kitchens/providers/kitchen_providers.dart';
 import '../../features/kitchens/presentation/cook_orders_screen.dart';
 import '../../features/kitchens/presentation/kitchens_home_screen.dart';
@@ -315,6 +316,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'settings',
             builder: (_, __) => const CookSettingsScreen(),
+          ),
+          // Her week. Its own screen rather than a block in the settings form:
+          // the form is a change request that waits for the operator, and a
+          // schedule she sets on a Tuesday night must not wait for an approval.
+          GoRoute(
+            path: 'hours',
+            builder: (_, __) => KitchenHoursScreen(
+              kitchenId: GoRouterState.of(_).uri.queryParameters['kitchen'] ?? '',
+            ),
           ),
         ],
       ),

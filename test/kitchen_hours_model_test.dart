@@ -22,6 +22,15 @@ void main() {
     expect(TimeOfDayValue.parse('09:05:00').minutes, 9 * 60 + 5);
   });
 
+  test('the time she reads is twelve-hour, the time we store is not', () {
+    expect(const TimeOfDayValue(18 * 60).display, '6:00 م');
+    expect(const TimeOfDayValue(18 * 60).wire, '18:00');
+    expect(const TimeOfDayValue(2 * 60).display, '2:00 ص');
+    expect(const TimeOfDayValue(12 * 60).display, '12:00 م');
+    expect(const TimeOfDayValue(0).display, '12:00 ص');
+    expect(const TimeOfDayValue(9 * 60 + 5).display, '9:05 ص');
+  });
+
   test('a day that closes after midnight says so', () {
     // 18:00 to 02:00 is the normal case for a home kitchen here, not an edge.
     final KitchenHoursDay overnight = KitchenHoursDay(

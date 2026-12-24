@@ -1,3 +1,4 @@
+import '../../../../core/l10n/app_ar_strings.dart';
 import '../../../../core/utils/json_utils.dart';
 
 /// One kitchen as a customer is allowed to see it.
@@ -949,6 +950,16 @@ class TimeOfDayValue {
   /// `HH:MM` — the shape `time` accepts, and the shape the app writes.
   String get wire =>
       '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+  /// `6:00 م` — how a time is said out loud here. The wire shape stays 24-hour
+  /// because that is what `time` accepts; this is what she reads.
+  String get display {
+    final int h12 = hour % 12 == 0 ? 12 : hour % 12;
+    final String suffix = hour < 12
+        ? (kArabicStrings['timeSuffixAm'] ?? '')
+        : (kArabicStrings['timeSuffixPm'] ?? '');
+    return '$h12:${minute.toString().padLeft(2, '0')} $suffix';
+  }
 
   static TimeOfDayValue parse(String raw) {
     final List<String> parts = raw.split(':');

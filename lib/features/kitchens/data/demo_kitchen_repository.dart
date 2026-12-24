@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../../core/l10n/app_ar_strings.dart';
 import '../domain/entities/kitchen_models.dart';
 import 'kitchen_repository.dart';
@@ -328,6 +330,12 @@ class DemoKitchenRepository implements KitchenRepository {
   /// existing kitchen is in: no schedule, so the open switch decides.
   static final Map<String, List<KitchenHoursDay>> _hours =
       <String, List<KitchenHoursDay>>{};
+
+  /// The week lives on the class, not the instance, for the same reason the
+  /// change requests do: the provider builds a fresh repository and a cook's
+  /// schedule must survive that. A test that wants a clean week says so here.
+  @visibleForTesting
+  static void clearDemoHours() => _hours.clear();
 
   @override
   Future<void> setKitchenHours(String kitchenId, List<KitchenHoursDay> days) async {

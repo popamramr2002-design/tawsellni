@@ -562,3 +562,10 @@ final FutureProvider<KitchenFigures?> kitchenFiguresProvider =
     return null;
   }
 });
+
+/// Her week as stored. Empty means she has not set one, and then the open switch
+/// alone decides — the same rule `kitchen_open_now` follows in the database.
+final FutureProviderFamily<List<KitchenHoursDay>, String> kitchenHoursProvider =
+    FutureProvider.family<List<KitchenHoursDay>, String>((ref, String kitchenId) {
+  return ref.watch(kitchenRepositoryProvider).kitchenHours(kitchenId);
+});

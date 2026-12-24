@@ -58,6 +58,14 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
       title: context.l10n.t('cookOrdersTitle'),
       actions: <Widget>[
           IconButton(
+            key: const ValueKey<String>('cook-open-hours'),
+            tooltip: context.l10n.t('cookHoursTitle'),
+            icon: const Icon(Icons.schedule_rounded),
+            onPressed: () => context.push(
+              '${AppRoutes.cookHours}?kitchen=${kitchens.valueOrNull?.firstOrNull?.id ?? ''}',
+            ),
+          ),
+          IconButton(
             key: const ValueKey<String>('cook-open-menu'),
             tooltip: context.l10n.t('cookMenuTitle'),
             icon: const Icon(Icons.restaurant_menu_rounded),
