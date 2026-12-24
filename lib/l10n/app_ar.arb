@@ -2115,5 +2115,17 @@
   "kitchenDeliveryDeliverTooSoon": "تقدر تسلّم بعد دقيقتين من الاستلام.",
   "@kitchenDeliveryDeliverTooSoon": {
     "description": "The server refuses a delivery inside two minutes of pickup."
+  },
+  "kitchenOpenUntil": "مفتوح لحد {time}",
+  "@kitchenOpenUntil": {
+    "description": "The open half of the clock, on the card and in her panel; {time} is the closing time, e.g. 11:00 م."
+  },
+  "kitchenDoorClosed": "مقفول دلوقتي — {when}",
+  "@kitchenDoorClosed": {
+    "description": "The order door's closed sentence; {when} comes from kitchenOpeningLabel, e.g. «بكرة 6:00 م»."
+  },
+  "kitchenDoorClosedBody": "الأكل معروض، والطلب لما يفتح.",
+  "@kitchenDoorClosedBody": {
+    "description": "Under the closed sentence on the order door."
   }
 }

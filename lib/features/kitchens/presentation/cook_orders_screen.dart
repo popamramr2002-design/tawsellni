@@ -317,6 +317,20 @@ class _KitchenStrip extends StatelessWidget {
                 style: AppTextStyles.caption11(AppColors.textSecondary),
               ),
             ),
+          // The other half, in the same place and the same words the customer
+          // reads: an open kitchen with no closing time told her nothing about
+          // how long she was on the clock.
+          if (open && kitchen.closesNextAt != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 28, top: 6),
+              child: Text(
+                context.l10n.t('kitchenOpenUntil', <String, Object?>{
+                  'time': kitchenClosingTime(kitchen.closesNextAt!),
+                }),
+                key: const ValueKey<String>('cook-kitchen-closes-at'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            ),
         ],
       ),
     );

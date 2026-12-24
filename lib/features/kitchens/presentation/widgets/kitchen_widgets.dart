@@ -377,6 +377,20 @@ class KitchenCard extends StatelessWidget {
                           '${context.l10n.t('kitchenDeliveryFee')} ${kitchenMoney(kitchen.deliveryFee)}',
                       valueKey: 'kitchen-fee-${kitchen.id}',
                     ),
+                    // The open half of the clock, and the reason it is a fact
+                    // beside the fee rather than a badge over the photo: what a
+                    // customer decides with is whether he has time to choose.
+                    // Only when the server says she is open and names a closing
+                    // time; an unknown clock prints nothing, the same rule the
+                    // closed badge follows.
+                    if (kitchen.isOpenNow == true && kitchen.closesNextAt != null)
+                      _Fact(
+                        icon: Icons.schedule_rounded,
+                        text: context.l10n.t('kitchenOpenUntil', <String, Object?>{
+                          'time': kitchenClosingTime(kitchen.closesNextAt!),
+                        }),
+                        valueKey: 'kitchen-until-${kitchen.id}',
+                      ),
                   ],
                 ),
                 // The food, before anyone taps: a strip that scrolls sideways
@@ -430,6 +444,54 @@ class KitchenCard extends StatelessWidget {
                 ],
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The order door, shut: the sentence a disabled plus cannot say.
+///
+/// The food stays on the page — a customer deciding whether to come back needs to
+/// see what he would be coming back for — so the note sits under the header and
+/// above the menu, where the eye already is when it reaches for a dish.
+class KitchenClosedDoorNote extends StatelessWidget {
+  const KitchenClosedDoorNote({super.key, required this.kitchen});
+
+  final Kitchen kitchen;
+
+  @override
+  Widget build(BuildContext context) {
+    final DateTime? opensAt = kitchen.opensNextAt;
+    return Container(
+      key: const ValueKey<String>('kitchen-door-closed'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: AppColors.warningBg,
+        borderRadius: AppRadius.mdAll,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            // With a week behind it the sentence names the day; without one it
+            // says only that she is shut, because inventing an opening time is
+            // worse than admitting there is none.
+            opensAt == null
+                ? context.l10n.t('kitchenClosed')
+                : context.l10n.t('kitchenDoorClosed', <String, Object?>{
+                    'when': kitchenOpeningLabel(opensAt, DateTime.now()),
+                  }),
+            key: const ValueKey<String>('kitchen-door-closed-title'),
+            style: AppTextStyles.body13Strong(AppColors.warning),
+          ),
+          AppSpacing.h4,
+          Text(
+            context.l10n.t('kitchenDoorClosedBody'),
+            key: const ValueKey<String>('kitchen-door-closed-body'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
           ),
         ],
       ),

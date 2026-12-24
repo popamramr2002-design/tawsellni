@@ -21,6 +21,7 @@ class Kitchen {
     this.isOpen = true,
     this.isOpenNow,
     this.opensNextAt,
+    this.closesNextAt,
     this.minOrder = 0,
     this.deliveryFee = 0,
     this.serviceFee = 0,
@@ -57,6 +58,16 @@ class Kitchen {
   /// When she next opens, from `kitchen_cards.opens_next_at`. Null when she has
   /// no week set, because then there is no next opening to name.
   final DateTime? opensNextAt;
+
+  /// When the window she is in shuts, from `kitchen_cards.closes_next_at`
+  /// (migration 20270173).
+  ///
+  /// The other half of the sentence: «مفتوح لحد 11:00 م» is what tells a
+  /// customer he has time to choose. Null when she is open with no week set (her
+  /// switch alone decides, and there is no closing time to name) and when the
+  /// column is not there yet — a card with no closing time reads exactly as it
+  /// does tonight.
+  final DateTime? closesNextAt;
   final double minOrder;
   final double deliveryFee;
 
@@ -105,6 +116,7 @@ class Kitchen {
         isOpen: Json.boolean(map['is_open'], true),
         isOpenNow: map['is_open_now'] == null ? null : Json.boolean(map['is_open_now']),
         opensNextAt: Json.dateOrNull(map['opens_next_at']),
+        closesNextAt: Json.dateOrNull(map['closes_next_at']),
         minOrder: Json.dbl(map['min_order']),
         deliveryFee: Json.dbl(map['delivery_fee']),
         serviceFee: Json.dbl(map['service_fee']),
@@ -248,6 +260,7 @@ class CookKitchen {
     this.memberRole = 'cook',
     this.isOpenNow,
     this.opensNextAt,
+    this.closesNextAt,
   });
 
   final String id;
@@ -270,6 +283,10 @@ class CookKitchen {
   /// when she is open, when no week is set, and when the column is absent.
   final DateTime? opensNextAt;
 
+  /// When her open window shuts (migration 20270173), so her own panel can say
+  /// «مفتوح لحد 11:00 م» with the same number the customer reads.
+  final DateTime? closesNextAt;
+
   factory CookKitchen.fromMap(Map<String, dynamic> map) => CookKitchen(
         id: Json.str(map['kitchen_id']),
         name: Json.str(map['name']),
@@ -278,9 +295,12 @@ class CookKitchen {
         memberRole: Json.str(map['member_role'], 'cook'),
         isOpenNow: map['is_open_now'] == null ? null : Json.boolean(map['is_open_now']),
         opensNextAt: Json.dateOrNull(map['opens_next_at']),
+        closesNextAt: Json.dateOrNull(map['closes_next_at']),
       );
 
-  CookKitchen copyWith({bool? isOpen, bool? isOpenNow, DateTime? opensNextAt}) => CookKitchen(
+  CookKitchen copyWith(
+          {bool? isOpen, bool? isOpenNow, DateTime? opensNextAt, DateTime? closesNextAt}) =>
+      CookKitchen(
         id: id,
         name: name,
         area: area,
@@ -288,6 +308,7 @@ class CookKitchen {
         memberRole: memberRole,
         isOpenNow: isOpenNow ?? this.isOpenNow,
         opensNextAt: opensNextAt ?? this.opensNextAt,
+        closesNextAt: closesNextAt ?? this.closesNextAt,
       );
 }
 
@@ -1010,6 +1031,18 @@ class TimeOfDayValue {
 
   @override
   int get hashCode => minutes.hashCode;
+}
+
+/// The clock time a window shuts, in the one format the app prints everywhere
+/// else («11:00 م»).
+///
+/// Pure, and separate from the sentence, because the sentence belongs in the ARB
+/// and the formatting belongs in a test: the closing time is read in a hurry, and
+/// a 24-hour «23:00» on a card that says «11:00 م» everywhere else is the kind of
+/// mismatch nobody reports and everybody notices.
+String kitchenClosingTime(DateTime closesAt) {
+  final DateTime local = closesAt.toLocal();
+  return TimeOfDayValue(local.hour * 60 + local.minute).display;
 }
 
 /// «يفتح بكرة 6:00 م» — when a closed kitchen opens next, in words a customer

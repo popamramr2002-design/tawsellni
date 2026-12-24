@@ -1121,4 +1121,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenDeliveryConfirmDelivered': 'أكّد إن الطلب وصل للعميل؟',
   'kitchenDeliveryDeliveredSnack': 'تم التسليم، وأجرة التوصيل في محفظتك.',
   'kitchenDeliveryDeliverTooSoon': 'تقدر تسلّم بعد دقيقتين من الاستلام.',
+  'kitchenOpenUntil': 'مفتوح لحد {time}',
+  'kitchenDoorClosed': 'مقفول دلوقتي — {when}',
+  'kitchenDoorClosedBody': 'الأكل معروض، والطلب لما يفتح.',
 };

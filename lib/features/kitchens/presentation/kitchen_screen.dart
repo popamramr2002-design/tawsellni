@@ -207,6 +207,14 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
             },
             children: <Widget>[
               _Header(kitchen: value),
+              // The door, when it is shut. Every plus beside a dish is disabled,
+              // and a disabled control with no reason beside it is what a
+              // customer reports as a bug. The page keeps the food on display;
+              // this says why ordering stops and when it starts again.
+              if (!value.orderable || value.isOpenNow == false) ...<Widget>[
+                AppSpacing.h12,
+                KitchenClosedDoorNote(kitchen: value),
+              ],
               AppSpacing.h16,
               ..._menu(context, ref, value, dishes),
               AppSpacing.h24,

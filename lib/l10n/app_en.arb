@@ -2106,5 +2106,8 @@
   "kitchenDeliveryDeliverTooSoon": "You can deliver two minutes after pickup.",
   "@kitchenDeliveryDeliverTooSoon": {
     "description": "The server refuses a delivery inside two minutes of pickup."
-  }
+  },
+  "kitchenOpenUntil": "Open until {time}",
+  "kitchenDoorClosed": "Closed right now — {when}",
+  "kitchenDoorClosedBody": "The food is on display; ordering opens with the kitchen."
 }
