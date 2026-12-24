@@ -1095,6 +1095,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'shipErrNotYours': 'الطلب ده مش معاك.',
   'shipErrInvalidStatus': 'حالة الطلب الحالية مش بتسمح بالخطوة دي.',
   'shipErrNotAvailable': 'الطلب اتاخد من مندوب تاني.',
+  'shipErrVehicleMismatch': 'الشحنة دي مش مناسبة للمركبة النشطة عندك. غيّر المركبة أو سيب الشحنة لحد تاني.',
   'shipErrInsufficient': 'رصيد المحفظة مش كافي. اشحنها وبعدين جرّب.',
   'shipErrWalletFloor': 'رصيد محفظتك تحت الحد المسموح. اشحنها الأول.',
   'shipErrNotEligible': 'حسابك مش مفعّل لاستلام طلبات التوصيل.',

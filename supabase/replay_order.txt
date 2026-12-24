@@ -216,3 +216,9 @@ skip 20270138_dish_sections_and_units.sql
 # in_transit and out_for_delivery — and takes at_hub out, because a hub is a
 # change of custody, not a status.
 20270168_courier_stages.sql
+# 20270169 makes the vehicle rule a rule of the database: captain_accept_shipment
+# refuses a parcel that does not fit the courier's active vehicle.
+20270169_accept_vehicle_gate.sql
+# 20270169 makes the vehicle rule a rule of the database: captain_accept_shipment
+# refuses a parcel that does not fit the courier's active vehicle.
+20270169_accept_vehicle_gate.sql

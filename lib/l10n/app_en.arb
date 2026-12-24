@@ -2029,6 +2029,7 @@
   "shipErrNotYours": "This job is not yours.",
   "shipErrInvalidStatus": "The job status does not allow this step.",
   "shipErrNotAvailable": "Another courier took this job.",
+  "shipErrVehicleMismatch": "This parcel does not fit your active vehicle. Switch vehicles or leave it for another courier.",
   "shipErrInsufficient": "Your wallet balance is too low. Top it up and try again.",
   "shipErrWalletFloor": "Your wallet is below the allowed floor. Top it up first.",
   "shipErrNotEligible": "Your account is not enabled for delivery jobs.",

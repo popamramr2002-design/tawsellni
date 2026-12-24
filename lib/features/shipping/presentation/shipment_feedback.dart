@@ -33,6 +33,8 @@ String shipmentRefusalMessage(AppLocalizations l10n, String? error) {
       return l10n.t('shipErrInvalidStatus');
     case 'shipment_not_available':
       return l10n.t('shipErrNotAvailable');
+    case 'vehicle_mismatch':
+      return l10n.t('shipErrVehicleMismatch');
     case 'insufficient_balance':
       return l10n.t('shipErrInsufficient');
     case 'wallet_below_limit':
