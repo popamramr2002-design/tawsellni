@@ -1131,5 +1131,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'courierCancelReasonTitle': 'ليه بترجّع الشحنة؟',
   'courierCancelReasonOutside': 'مش بإيدك — قيمة الشحن بتتقفل لحد ما الأدمن يوافق',
   'courierCancelReasonMine': 'بإيدك — مفيش قيمة شحن',
-  'courierCancelReasonSkip': 'كمّل من غير سبب',
+  'courierCancelReasonSkip': 'رجّع من غير سبب',
+  'courierCancelReasonOutsideTitle': 'مش بإيدك',
+  'courierCancelReasonMineTitle': 'بإيدك',
 };

@@ -123,31 +123,51 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
         error: (_, __) => _skipRow(l10n),
         data: (List<ShipmentReturnReason> list) {
           if (list.isEmpty) return _skipRow(l10n);
+          final List<ShipmentReturnReason> outside = <ShipmentReturnReason>[
+            for (final ShipmentReturnReason reason in list)
+              if (reason.isOutside) reason,
+          ];
+          final List<ShipmentReturnReason> mine = <ShipmentReturnReason>[
+            for (final ShipmentReturnReason reason in list)
+              if (!reason.isOutside) reason,
+          ];
           return Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final ShipmentReturnReason reason in list)
-                ListTile(
-                  key: ValueKey<String>('cancel-reason-${reason.code}'),
-                  title: Text(reason.label, style: AppTextStyles.h4()),
-                  // The fault is shown, because it is what decides whether the
-                  // freight comes to him: he should not have to guess.
-                  subtitle: Text(
-                    reason.isOutside
-                        ? l10n.t('courierCancelReasonOutside')
-                        : l10n.t('courierCancelReasonMine'),
-                    style: AppTextStyles.caption11(AppColors.textSecondary),
-                  ),
-                  trailing: const Icon(Icons.chevron_left_rounded),
-                  onTap: () => Navigator.of(context)
-                      .pop(CancelChoice('return', reason: reason.code)),
+              // The consequence is stated once under its heading, not repeated
+              // under five rows: the split is what he needs to see, and it reads
+              // at a glance as two groups rather than as nine lines of 9pt.
+              if (outside.isNotEmpty) ...<Widget>[
+                _ReasonHeading(
+                  title: l10n.t('courierCancelReasonOutsideTitle'),
+                  note: l10n.t('courierCancelReasonOutside'),
                 ),
+                for (final ShipmentReturnReason reason in outside) _reasonRow(reason),
+              ],
+              if (mine.isNotEmpty) ...<Widget>[
+                _ReasonHeading(
+                  title: l10n.t('courierCancelReasonMineTitle'),
+                  note: l10n.t('courierCancelReasonMine'),
+                ),
+                for (final ShipmentReturnReason reason in mine) _reasonRow(reason),
+              ],
               _skipRow(l10n),
             ],
           );
         },
       ),
     ];
+  }
+
+  Widget _reasonRow(ShipmentReturnReason reason) {
+    return ListTile(
+      key: ValueKey<String>('cancel-reason-${reason.code}'),
+      dense: true,
+      title: Text(reason.label, style: AppTextStyles.h4()),
+      trailing: Icon(Icons.chevron_left_rounded, color: AppColors.textSecondary),
+      onTap: () => Navigator.of(context).pop(CancelChoice('return', reason: reason.code)),
+    );
   }
 
   Widget _skipRow(AppLocalizations l10n) {
@@ -163,6 +183,34 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
         onPressed: () =>
             Navigator.of(context).pop(const CancelChoice('return')),
         child: Text(l10n.t('courierCancelReasonSkip')),
+      ),
+    );
+  }
+}
+
+/// «مش بإيدك» / «بإيدك»: the fault split, with its consequence said once.
+class _ReasonHeading extends StatelessWidget {
+  const _ReasonHeading({required this.title, required this.note});
+
+  final String title;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.md,
+        AppSpacing.s12,
+        AppSpacing.md,
+        AppSpacing.s4,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(title, style: AppTextStyles.h4(AppColors.primary)),
+          const SizedBox(height: 2),
+          Text(note, style: AppTextStyles.caption11(AppColors.textSecondary)),
+        ],
       ),
     );
   }

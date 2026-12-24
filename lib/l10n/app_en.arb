@@ -2065,5 +2065,7 @@
   "courierCancelReasonTitle": "Why are you returning it?",
   "courierCancelReasonOutside": "Not your fault — the freight waits for the admin to approve",
   "courierCancelReasonMine": "Your fault — no freight",
-  "courierCancelReasonSkip": "Continue without a reason"
+  "courierCancelReasonSkip": "Return without a reason",
+  "courierCancelReasonOutsideTitle": "Not your fault",
+  "courierCancelReasonMineTitle": "Your fault"
 }
