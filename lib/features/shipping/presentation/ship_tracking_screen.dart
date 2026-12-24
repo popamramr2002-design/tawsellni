@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/image_compressor.dart' as compressor;
 
@@ -246,18 +247,16 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
     ];
   }
 
+  /// Through [Dates], not `toString().padLeft`: the clock obeys the same number
+  /// setting as the price, so a screen cannot print ٥٥ beside 22:39.
   String? _time(DateTime? value) {
     if (value == null) return null;
-    final String hh = value.hour.toString().padLeft(2, '0');
-    final String mm = value.minute.toString().padLeft(2, '0');
-    return '$hh:$mm';
+    return Dates.clock24(value);
   }
 
   String _dateTime(DateTime? value) {
     if (value == null) return '—';
-    final String day = value.day.toString().padLeft(2, '0');
-    final String month = value.month.toString().padLeft(2, '0');
-    return '$day/$month/${value.year} — ${_time(value)}';
+    return '${Dates.dateShort(value)} — ${_time(value)}';
   }
 
   Future<void> _cancel(Shipment shipment) async {

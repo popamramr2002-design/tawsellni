@@ -58,6 +58,25 @@ class Dates {
   /// «3:30 م» / «3:30 PM», in the published digits.
   static String time(DateTime value) => _localized('h:mm a', value);
 
+  /// «22:39», 24-hour, in the published digits.
+  ///
+  /// A screen that builds its own `HH:mm` with `toString().padLeft` bypasses the
+  /// number setting and prints Latin digits beside a price printed in
+  /// Arabic-Indic ones — the split the owner saw on the tracking screen. Any
+  /// number a person reads goes through here, so the setting applies to all of
+  /// them or to none.
+  static String clock24(DateTime value) {
+    final DateTime v = value.toLocal();
+    return _inDigits('${v.hour.toString().padLeft(2, '0')}:${v.minute.toString().padLeft(2, '0')}');
+  }
+
+  /// «24/12/2026», day-first, in the published digits.
+  static String dateShort(DateTime value) {
+    final DateTime v = value.toLocal();
+    return _inDigits('${v.day.toString().padLeft(2, '0')}/'
+        '${v.month.toString().padLeft(2, '0')}/${v.year}');
+  }
+
   /// «الاثنين 21 ديسمبر»
   static String day(DateTime value) => _localized('EEEE d MMMM', value);
 
