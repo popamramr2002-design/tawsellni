@@ -2036,7 +2036,7 @@
   "kitchenDeliveryOpenMaps": "Open maps",
   "kitchenDeliveryMapFailed": "Could not open the maps app",
   "kitchenCheckoutItems": "Your dishes",
-  "kitchenCheckoutAddMore": "Add more dishes",
+  "kitchenCheckoutAddMore": "More dishes",
   "kitchenCheckoutPickup": "Pickup from the kitchen",
   "kitchenCheckoutPickupHint": "The food is cooked at home, and delivery brings it to your door.",
   "kitchenCheckoutFeeInfo": "About the fees",
@@ -2045,5 +2045,7 @@
   "kitchenTotalEstimated": "Estimated total",
   "kitchenTotalEstimatedIncluding": "including delivery",
   "kitchenCheckoutWalletOnly": "Pay from your wallet",
-  "kitchenCheckoutNoCash": "Payment happens in the app before the order. There is no cash on delivery."
+  "kitchenCheckoutNoCash": "Payment happens in the app before the order. There is no cash on delivery.",
+  "cookWalletDoor": "Your wallet",
+  "cookWalletDoorHint": "Your food money arrives here, and you can withdraw it any time."
 }

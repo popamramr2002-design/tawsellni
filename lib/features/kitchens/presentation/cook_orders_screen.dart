@@ -9,6 +9,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -112,6 +113,7 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
               children: <Widget>[
                 _KitchenStrip(kitchen: kitchen),
                 _ChannelLine(kitchenId: kitchen.id),
+                _WalletDoor(),
                 Expanded(child: _orders(kitchen)),
               ],
             );
@@ -429,11 +431,26 @@ class _CookOrderCard extends StatelessWidget {
             ),
           ],
           AppSpacing.h12,
+          // The food, and only the food. This row used to print `order.total`,
+          // which carries the delivery fee and the platform's service fee — two
+          // numbers she is not entitled to and is not paid on. The same rule the
+          // detail sheet follows, on the card that is read first.
           Row(
             children: <Widget>[
-              Text(context.l10n.t('kitchenTotal'), style: AppTextStyles.body13(AppColors.textSecondary)),
-              AppSpacing.w8,
-              Text(kitchenMoney(order.total), style: AppTextStyles.h4(AppColors.primaryDark)),
+              Expanded(
+                child: Text(
+                  context.l10n.t('cookOrderFoodTotal'),
+                  style: AppTextStyles.body13(AppColors.textSecondary),
+                ),
+              ),
+              Text(
+                kitchenMoney(
+                  order.items.fold<double>(
+                      0, (double sum, KitchenOrderItem i) => sum + i.total),
+                ),
+                key: ValueKey<String>('cook-order-card-food-total-${order.id}'),
+                style: AppTextStyles.h4(AppColors.primaryDark),
+              ),
             ],
           ),
           ..._actions(context),
@@ -522,4 +539,71 @@ class _Spinner extends StatelessWidget {
         width: 18,
         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
       );
+}
+
+/// Her money, one tap from her orders.
+///
+/// By the collection model the food money reaches her wallet and she withdraws
+/// it herself, but her panel had no door to it at all: she could see the orders
+/// she was owed for and had nowhere to go and look at what she had earned. The
+/// door is deliberately a card and not a figure — the balance belongs on the
+/// wallet screen, which reads it once, and a number copied onto this screen
+/// would be a second place for it to be wrong.
+class _WalletDoor extends StatelessWidget {
+  const _WalletDoor();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.s16,
+        0,
+        AppSpacing.s16,
+        AppSpacing.s8,
+      ),
+      child: AppCard(
+        key: const ValueKey<String>('cook-wallet-door'),
+        onTap: () => context.push(AppRoutes.wallet),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: AppRadius.smAll,
+              ),
+              child: Icon(
+                Icons.account_balance_wallet_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+            ),
+            AppSpacing.w8,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    context.l10n.t('cookWalletDoor'),
+                    style: AppTextStyles.body13Strong(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h2,
+                  Text(
+                    context.l10n.t('cookWalletDoorHint'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_left_rounded,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

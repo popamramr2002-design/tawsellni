@@ -1075,7 +1075,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenDeliveryOpenMaps': 'افتح الخرائط',
   'kitchenDeliveryMapFailed': 'تعذّر فتح تطبيق الخرائط',
   'kitchenCheckoutItems': 'أطباقك',
-  'kitchenCheckoutAddMore': 'أضف أطباق تانية',
+  'kitchenCheckoutAddMore': 'أطباق تانية',
   'kitchenCheckoutPickup': 'الاستلام من المطبخ',
   'kitchenCheckoutPickupHint': 'الأكل بيتعمل في البيت، والتوصيل بيوصلك لحد الباب.',
   'kitchenCheckoutFeeInfo': 'عن الرسوم',
@@ -1085,4 +1085,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenTotalEstimatedIncluding': 'شامل التوصيل',
   'kitchenCheckoutWalletOnly': 'الدفع من المحفظة',
   'kitchenCheckoutNoCash': 'الدفع بيتم في التطبيق قبل الطلب — مفيش كاش عند التسليم.',
+  'cookWalletDoor': 'محفظتك',
+  'cookWalletDoorHint': 'فلوس الأكل بتوصلك هنا، وتقدر تسحبها في أي وقت.',
 };
