@@ -35,8 +35,14 @@ class DeliveriesScreen extends ConsumerWidget {
         ref.watch(mySentShipmentsProvider).valueOrNull ?? const <Shipment>[];
     final List<Shipment> liveShipments =
         sentShipments.where((Shipment s) => s.status.isLive).toList();
-    final List<Shipment> doneShipments =
-        sentShipments.where((Shipment s) => !s.status.isLive).toList();
+    // A parcel cancelled before any courier took it leaves nothing to look back
+    // at: no captain, no money, no route. It stays in the database for the admin
+    // and for a dispute, but it does not sit in his own list. Once a courier
+    // carried it, it is a record and it stays.
+    final List<Shipment> doneShipments = sentShipments
+        .where((Shipment s) => !s.status.isLive)
+        .where((Shipment s) => !(s.status == ShipmentStatus.cancelled && s.carrierId.isEmpty))
+        .toList();
 
     return ServiceScaffold(
       serviceId: 'orders',

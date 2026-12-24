@@ -62,4 +62,32 @@ void main() {
     // And the cancel is reachable from the card, which is the path he described.
     expect(find.byKey(const ValueKey<String>('order-shipment-cancel-shp-1')), findsOneWidget);
   });
+
+  testWidgets('a parcel cancelled before a courier took it leaves his list', (WidgetTester tester) async {
+    await tester.pumpWidget(host(<Shipment>[
+      Shipment(
+        id: 'shp-never-taken',
+        status: ShipmentStatus.cancelled,
+        price: 71,
+        createdAt: DateTime(2026, 12, 24, 22),
+      ),
+      Shipment(
+        id: 'shp-taken',
+        status: ShipmentStatus.cancelled,
+        price: 55,
+        carrierId: 'courier-1',
+        createdAt: DateTime(2026, 12, 23, 20),
+      ),
+    ]));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.textContaining('المنتهية'));
+    await tester.pumpAndSettle();
+
+    // Nobody took it: no captain, no money, no journey — nothing to look back at.
+    expect(find.byKey(const ValueKey<String>('order-shipment-status-shp-never-taken')), findsNothing);
+    // A courier carried it, so it is a record and it stays.
+    expect(find.byKey(const ValueKey<String>('order-shipment-status-shp-taken')), findsOneWidget);
+  });
 }
