@@ -302,7 +302,10 @@ class KitchenCard extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                 child: KitchenImage(url: kitchen.coverUrl, height: 132, radius: 0),
               ),
-              if (!kitchen.orderable)
+              // Closed by the clock or by her switch — either way the card stays
+              // on the page and says when it opens. A kitchen that vanished
+              // because of a Tuesday would be a favourite that disappeared.
+              if (!kitchen.orderable || kitchen.isOpenNow == false)
                 PositionedDirectional(
                   top: AppSpacing.s8,
                   start: AppSpacing.s8,
@@ -316,7 +319,13 @@ class KitchenCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      context.l10n.t('kitchenClosed'),
+                      // The words, when the server has a clock: «مقفول — يفتح
+                      // بكرة 6:00 م». The plain badge is what is left when it
+                      // does not.
+                      kitchen.isOpenNow == false && kitchen.opensNextAt != null
+                          ? '${context.l10n.t('kitchenClosedNow')} — ${kitchenOpeningLabel(kitchen.opensNextAt!, DateTime.now())}'
+                          : context.l10n.t('kitchenClosed'),
+                      key: ValueKey<String>('kitchen-card-closed-${kitchen.id}'),
                       style: AppTextStyles.caption11(AppColors.danger),
                     ),
                   ),
