@@ -234,6 +234,51 @@ void main() {
     expect(repository.shipmentById('demo-ship-inter-1')?.status, ShipmentStatus.delivered);
   });
 
+  test('a picked-up parcel walks in_transit and then out_for_delivery', () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+
+    // advance: pending → assigned → picked_up (the timeline's first three steps)
+    repository.advance('demo-ship-intra-1');
+    repository.advance('demo-ship-intra-1');
+    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.pickedUp);
+
+    expect((await repository.markInTransit('demo-ship-intra-1')).ok, isTrue);
+    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.inTransit);
+
+    expect((await repository.markOutForDelivery('demo-ship-intra-1')).ok, isTrue);
+    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.outForDelivery);
+  });
+
+  test('a stage cannot be skipped', () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+
+    // Assigned, not picked up: out_for_delivery is two steps away and is refused.
+    repository.advance('demo-ship-intra-1');
+    final ShipmentActionOutcome skipped = await repository.markOutForDelivery('demo-ship-intra-1');
+    expect(skipped.ok, isFalse);
+    expect(skipped.error, 'invalid_status');
+    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.assigned);
+  });
+
+  test('asking for the stage the parcel is already in succeeds without moving it', () async {
+    final DemoShipmentRepository repository = DemoShipmentRepository();
+    addTearDown(repository.dispose);
+
+    repository.advance('demo-ship-intra-1');
+    repository.advance('demo-ship-intra-1');
+    await repository.markInTransit('demo-ship-intra-1');
+    final DateTime first = repository.shipmentById('demo-ship-intra-1')!.transitions[ShipmentStatus.inTransit]!;
+
+    expect((await repository.markInTransit('demo-ship-intra-1')).ok, isTrue);
+    expect(repository.shipmentById('demo-ship-intra-1')?.status, ShipmentStatus.inTransit);
+    expect(
+      repository.shipmentById('demo-ship-intra-1')!.transitions[ShipmentStatus.inTransit],
+      first,
+    );
+  });
+
   test('advancing a delivered shipment does nothing', () {
     final DemoShipmentRepository repository = DemoShipmentRepository();
     addTearDown(repository.dispose);

@@ -237,6 +237,14 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       _rpc('captain_pickup_shipment', shipmentId);
 
   @override
+  Future<ShipmentActionOutcome> markInTransit(String shipmentId) =>
+      _rpc('captain_mark_in_transit', shipmentId);
+
+  @override
+  Future<ShipmentActionOutcome> markOutForDelivery(String shipmentId) =>
+      _rpc('captain_mark_out_for_delivery', shipmentId);
+
+  @override
   Future<ShipmentActionOutcome> payShipment(String shipmentId) =>
       _rpc('captain_pay_shipment', shipmentId);
 

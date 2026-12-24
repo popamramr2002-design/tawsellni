@@ -212,3 +212,7 @@ skip 20270138_dish_sections_and_units.sql
 # "simplify" into a bug: price is a cost in the wallet channel and the courier's
 # earning in the cash-to-sender channel, so one accept path cannot serve both.
 20270167_price_direction_note.sql
+# 20270168 adds the two stages a parcel actually passes through on the way —
+# in_transit and out_for_delivery — and takes at_hub out, because a hub is a
+# change of custody, not a status.
+20270168_courier_stages.sql

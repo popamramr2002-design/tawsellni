@@ -29,7 +29,7 @@ void main() {
   });
 
   testWidgets('uses one stable widget key', (WidgetTester tester) async {
-    await tester.pumpWidget(_wrap(const ShipStatusBadge(ShipmentStatus.atHub)));
+    await tester.pumpWidget(_wrap(const ShipStatusBadge(ShipmentStatus.inTransit)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>(ShipStatusBadge.widgetKey)), findsOneWidget);
   });
@@ -63,10 +63,10 @@ void main() {
     }
   });
 
-  testWidgets('the hub status carries its own label', (WidgetTester tester) async {
-    await tester.pumpWidget(_wrap(const ShipStatusBadge(ShipmentStatus.atHub)));
+  testWidgets('a parcel on the road carries its own label', (WidgetTester tester) async {
+    await tester.pumpWidget(_wrap(const ShipStatusBadge(ShipmentStatus.inTransit)));
     await tester.pumpAndSettle();
-    expect(find.text('في مركز الفرز'), findsOneWidget);
-    expect(find.byIcon(Icons.warehouse_rounded), findsOneWidget);
+    expect(find.text('في الطريق'), findsOneWidget);
+    expect(find.byIcon(Icons.local_shipping_rounded), findsOneWidget);
   });
 }

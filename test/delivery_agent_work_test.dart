@@ -135,7 +135,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('delivery-agent-my-job-ship-carried')), findsOneWidget);
     final Finder next = find.byKey(const ValueKey<String>('delivery-agent-next-ship-carried'));
     expect(next, findsOneWidget);
-    expect(find.text('سجّل استلام الطرد'), findsOneWidget);
+    expect(find.text('استلمت'), findsOneWidget);
   });
 
   testWidgets('cancel is offered on a parcel he holds, and not while it is returning',

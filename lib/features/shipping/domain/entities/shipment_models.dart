@@ -11,17 +11,17 @@ import '../../../rides/domain/entities/ride_models.dart';
 /// tiers walk the same four steps, because a parcel has the same journey
 /// whatever its size.
 ///
-/// `inTransit`, `atHub` and `outForDelivery` stay in the enum because a row
-/// written before this change can still carry them, but **no function sets
-/// them**: they are not on the timeline, and [ShipmentTimeline.indexOf] places
-/// such a row at the pickup step rather than promising progress that will never
-/// happen.
+/// `inTransit` and `outForDelivery` are the two stages a parcel passes through
+/// after pickup, and 20270168 gives each of them its own function, so the
+/// courier moves a parcel along the line rather than jumping from «استلمت» to
+/// «سلّمت». A row written before that migration can still carry `at_hub`; it
+/// reads as `inTransit` in [ShipmentStatus.fromDb], because the parcel it
+/// describes is on the road and the state itself no longer exists.
 enum ShipmentStatus {
   pending,
   assigned,
   pickedUp,
   inTransit,
-  atHub,
   outForDelivery,
   returning,
   delivered,
@@ -34,7 +34,6 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.assigned => 'مع المندوب',
         ShipmentStatus.pickedUp => 'تم استلام الشحنة',
         ShipmentStatus.inTransit => 'في الطريق',
-        ShipmentStatus.atHub => 'في مركز الفرز',
         ShipmentStatus.outForDelivery => 'خارج للتسليم',
         ShipmentStatus.returning => 'راجع للراسل',
         ShipmentStatus.delivered => 'تم التسليم',
@@ -46,7 +45,6 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.assigned => 'قبل المندوب الطلب وهو في طريقه لاستلام الشحنة',
         ShipmentStatus.pickedUp => 'الناقل استلم الشحنة من نقطة الانطلاق',
         ShipmentStatus.inTransit => 'الشحنة تتحرك نحو الوجهة',
-        ShipmentStatus.atHub => 'الشحنة في مركز الفرز الرئيسي',
         ShipmentStatus.outForDelivery => 'مع المندوب في آخر خطوة',
         ShipmentStatus.returning => 'المندوب بيرجّع الشحنة للراسل',
         ShipmentStatus.delivered => 'وصلت الشحنة إلى المستلم',
@@ -59,7 +57,6 @@ extension ShipmentStatusX on ShipmentStatus {
         ShipmentStatus.assigned => 'assigned',
         ShipmentStatus.pickedUp => 'picked_up',
         ShipmentStatus.inTransit => 'in_transit',
-        ShipmentStatus.atHub => 'at_hub',
         ShipmentStatus.outForDelivery => 'out_for_delivery',
         ShipmentStatus.returning => 'returning',
         ShipmentStatus.delivered => 'delivered',
@@ -85,9 +82,13 @@ extension ShipmentStatusX on ShipmentStatus {
       case 'in_transit':
       case 'inTransit':
         return ShipmentStatus.inTransit;
+      // A row written before 20270168 can still say 'at_hub'. The state is
+      // gone from the model because a hub is a change of custody, not a
+      // status — but the parcel it describes is on the road, so it reads as
+      // in_transit rather than falling through to pending.
       case 'at_hub':
       case 'atHub':
-        return ShipmentStatus.atHub;
+        return ShipmentStatus.inTransit;
       case 'out_for_delivery':
       case 'outForDelivery':
         return ShipmentStatus.outForDelivery;
@@ -180,8 +181,8 @@ class ShipmentTimeline {
 
   /// Index of [status] on the tier's timeline; `-1` for a cancelled shipment.
   ///
-  /// A status the timeline does not carry (`in_transit`, `at_hub`,
-  /// `out_for_delivery`) sits at the pickup step: the parcel is with the courier
+  /// A status the timeline does not carry (`in_transit`, `out_for_delivery`)
+  /// sits at the pickup step: the parcel is with the courier
   /// either way, and returning `-1` would blank the whole timeline.
   static int indexOf(ShipmentStatus status, RideTier tier) {
     if (status == ShipmentStatus.cancelled) return -1;
@@ -544,7 +545,6 @@ class Shipment {
   bool get readyForHandover =>
       status == ShipmentStatus.pickedUp ||
       status == ShipmentStatus.inTransit ||
-      status == ShipmentStatus.atHub ||
       status == ShipmentStatus.outForDelivery;
 
   /// The amount the recipient hands over on delivery.

@@ -113,6 +113,12 @@ abstract class ShipmentRepository {
   /// Marks an assigned parcel as picked up by the captain.
   Future<ShipmentActionOutcome> pickupShipment(String shipmentId);
 
+  /// «في الطريق»: picked_up → in_transit. The courier says he is moving.
+  Future<ShipmentActionOutcome> markInTransit(String shipmentId);
+
+  /// «قربت أوصل»: in_transit → out_for_delivery. The last stage before the door.
+  Future<ShipmentActionOutcome> markOutForDelivery(String shipmentId);
+
   /// Pays the freight value from the captain's wallet after a grace period.
   Future<ShipmentActionOutcome> payShipment(String shipmentId);
 

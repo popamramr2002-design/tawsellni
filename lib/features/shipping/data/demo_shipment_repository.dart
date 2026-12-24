@@ -434,6 +434,42 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  Future<ShipmentActionOutcome> markInTransit(String shipmentId) =>
+      _advanceStage(shipmentId, from: ShipmentStatus.pickedUp, to: ShipmentStatus.inTransit);
+
+  @override
+  Future<ShipmentActionOutcome> markOutForDelivery(String shipmentId) =>
+      _advanceStage(shipmentId, from: ShipmentStatus.inTransit, to: ShipmentStatus.outForDelivery);
+
+  /// The two middle stages share one path: same ownership check, same closed
+  /// check, same "already there is a success", same single-step guard. Two
+  /// copies of this would drift the day one of them gained a rule.
+  Future<ShipmentActionOutcome> _advanceStage(
+    String shipmentId, {
+    required ShipmentStatus from,
+    required ShipmentStatus to,
+  }) async {
+    final Shipment? shipment = _shipments[shipmentId];
+    if (shipment == null || shipment.carrierId.isEmpty) {
+      return const ShipmentActionOutcome(error: 'not_yours');
+    }
+    if (shipment.status == ShipmentStatus.delivered ||
+        shipment.status == ShipmentStatus.cancelled) {
+      return const ShipmentActionOutcome(error: 'shipment_closed');
+    }
+    if (shipment.status == to) {
+      return const ShipmentActionOutcome(ok: true);
+    }
+    if (shipment.status != from) {
+      return ShipmentActionOutcome(error: 'invalid_status', message: from.name);
+    }
+    final Map<ShipmentStatus, DateTime> transitions =
+        Map<ShipmentStatus, DateTime>.from(shipment.transitions)..[to] = DateTime.now();
+    _put(shipment.copyWith(status: to, transitions: transitions));
+    return const ShipmentActionOutcome(ok: true);
+  }
+
+  @override
   Future<ShipmentActionOutcome> payShipment(String shipmentId) async {
     final Shipment? shipment = _shipments[shipmentId];
     if (shipment == null ||
@@ -575,6 +611,9 @@ class DemoShipmentRepository implements ShipmentRepository {
       status: next,
       transitions: transitions,
       carrier: shipment.carrier ?? demoCarrier,
+      // The id travels with the carrier: a parcel that has one but no id looks
+      // unassigned to every guard that asks `carrierId`, which is all of them.
+      carrierId: shipment.carrierId.isEmpty ? demoCarrier.id : shipment.carrierId,
       deliveredAt: next == ShipmentStatus.delivered ? now : null,
       proofPhotoUrl: next == ShipmentStatus.delivered ? 'demo://proof/${shipment.id}.jpg' : null,
       proofSignatureUrl: next == ShipmentStatus.delivered && shipment.tier != RideTier.intra

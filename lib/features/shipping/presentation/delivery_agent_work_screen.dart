@@ -159,6 +159,55 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
     }
   }
 
+  /// One button, one next step, decided by where the parcel is.
+  ///
+  /// Pickup asks for confirmation because it is the step a courier skips by
+  /// accident and the delivery function refuses without. The two stages after
+  /// it ask nothing: they say what he is doing, and he is doing it.
+  Future<void> _nextStep(Shipment shipment) async {
+    if (shipment.isReturning) {
+      await _openJob(shipment);
+      return;
+    }
+    if (shipment.awaitsPickup) {
+      if (shipment.awaitsWalletPayment) {
+        await _openJob(shipment);
+      } else {
+        await _pickup(shipment);
+      }
+      return;
+    }
+    final AppLocalizations l10n = context.l10n;
+    final ShipmentRepository repo = ref.read(shipmentRepositoryProvider);
+    final Future<ShipmentActionOutcome> Function() step = switch (shipment.status) {
+      ShipmentStatus.pickedUp => () => repo.markInTransit(shipment.id),
+      ShipmentStatus.inTransit => () => repo.markOutForDelivery(shipment.id),
+      _ => () async => const ShipmentActionOutcome(ok: true),
+    };
+    if (shipment.status != ShipmentStatus.pickedUp &&
+        shipment.status != ShipmentStatus.inTransit) {
+      await _openJob(shipment);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final ShipmentActionOutcome outcome = await step();
+      if (!mounted) return;
+      showAppSnack(
+        context,
+        outcome.ok
+            ? l10n.t('deliveryAgentStageDone')
+            : shipmentRefusalMessage(l10n, outcome.error),
+        error: !outcome.ok,
+      );
+      _refresh();
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// The cancel he already has, with the behaviour he asked for: «عند الغاء
   /// المندوب لطلب معين قبل تسليمة تلقائيا البرنامج ينزلة مرة اخرى فى العرض على
   /// الكباتن والمناديب».
@@ -312,11 +361,7 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
                               shipment: shipment,
                               busy: _busy,
                               onOpen: () => _openJob(shipment),
-                              onNext: () => shipment.awaitsPickup &&
-                                      !shipment.awaitsWalletPayment &&
-                                      !shipment.isReturning
-                                  ? _pickup(shipment)
-                                  : _openJob(shipment),
+                              onNext: () => _nextStep(shipment),
                               onCancelJob: () => _cancelJob(shipment),
                               onDetails: () => _showDetails(shipment, available: false),
                             ),
@@ -536,13 +581,20 @@ class _MyJobCard extends StatelessWidget {
     final AppLocalizations l10n = context.l10n;
     // A parcel on its way back has no next action of his: it waits for the
     // sender, so the card says that instead of offering a delivery.
+    // The four steps in the courier's own voice: «استلمت» → «في الطريق» →
+    // «قربت أوصل» → «سلّمت». Same words on the card and on the sheet, because a
+    // button that changes its name between two screens is two buttons to him.
     final String nextLabel = shipment.isReturning
         ? l10n.t('shipReturnTitle')
         : shipment.awaitsPickup
             ? (shipment.awaitsWalletPayment
                 ? l10n.t('deliveryAgentNextPay')
                 : l10n.t('deliveryAgentNextPickup'))
-            : l10n.t('deliveryAgentNextDeliver');
+            : switch (shipment.status) {
+                ShipmentStatus.pickedUp => l10n.t('deliveryAgentNextInTransit'),
+                ShipmentStatus.inTransit => l10n.t('deliveryAgentNextOutForDelivery'),
+                _ => l10n.t('deliveryAgentNextDeliver'),
+              };
     return AppCard(
       key: ValueKey<String>('delivery-agent-my-job-${shipment.id}'),
       onTap: onDetails,
@@ -842,7 +894,11 @@ class _JobDetailsSheet extends StatelessWidget {
                       key: ValueKey<String>('delivery-agent-sheet-open-${shipment.id}'),
                       label: shipment.awaitsPickup && !shipment.awaitsWalletPayment
                           ? l10n.t('deliveryAgentNextPickup')
-                          : l10n.t('deliveryAgentOpenJob'),
+                          : shipment.status == ShipmentStatus.pickedUp
+                              ? l10n.t('deliveryAgentNextInTransit')
+                              : shipment.status == ShipmentStatus.inTransit
+                                  ? l10n.t('deliveryAgentNextOutForDelivery')
+                                  : l10n.t('deliveryAgentOpenJob'),
                       onPressed: shipment.awaitsPickup && !shipment.awaitsWalletPayment
                           ? onPickup
                           : onOpen,
