@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../network/bounded_read.dart';
 import '../observability/app_logger.dart';
 import '../resilience/circuit_breaker.dart';
+import '../observability/client_error_log.dart';
 
 /// Typed application error. Every repository converts transport / backend errors into
 /// this type so the UI can show a meaningful message plus a retry action.
@@ -349,8 +350,24 @@ class AppErrors {
 
   /// User-facing text. Without [l10n] the Arabic fallback is returned, which is
   /// what non-UI callers (loggers, isolates) want.
-  static String message(Object error, [AppLocalizations? l10n]) {
+  static String message(
+    Object error, [
+    AppLocalizations? l10n,
+    String? screen,
+    String? target,
+  ]) {
     final String? code = codeOf(error);
+    // Every user-facing failure passes through here to get its sentence, so
+    // this is the funnel the error log needs: a screen that shows an error
+    // cannot forget to record it. `screen` and `target` are optional — an old
+    // call site still records the code and the kind, which is the part that
+    // names the defect.
+    ClientErrorLog.record(
+      screen: screen ?? 'unknown',
+      kind: error is AppException ? (error.code ?? 'unknown') : 'unknown',
+      target: target,
+      code: code,
+    );
     // A code we know names the failure precisely, so it wins over whatever a
     // repository wrapped it in. `backend` is not one of those: it is the label
     // for "it failed on the way to the server", and a repository's own sentence
