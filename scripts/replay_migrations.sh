@@ -91,6 +91,28 @@ for name in $(grep -v '^#' "$ORDER_FILE" | grep -v '^$' | grep -v '^skip '); do
   fi
 done
 
+# A migration that exists but is named nowhere is invisible: it never runs, it
+# never fails, and a fresh database comes up without it. That is how
+# 20270160_address_book.sql (the address book, 66 screens) and
+# 20270161_dish_units_as_rows.sql (the menu units) reached production missing
+# while this job stayed green. Naming a file in replay_order.txt — or skipping it
+# there with a reason — is the only way to be silent about it.
+unnamed=0
+if [[ "$ORDER_FILE" == "supabase/replay_order.txt" ]]; then
+  for f in supabase/migrations/*.sql; do
+    name="$(basename "$f")"
+    if grep -qxF "$name" "$ORDER_FILE"; then continue; fi
+    if grep -qxF "skip $name" "$ORDER_FILE"; then continue; fi
+    printf 'UNNAMED %s (in supabase/migrations, named nowhere in replay_order.txt)\n' "$name" >> "$REPORT"
+    failed=$((failed + 1))
+    failed_files+=("$f")
+    unnamed=$((unnamed + 1))
+  done
+fi
+if (( unnamed > 0 )); then
+  printf 'unnamed %s (in supabase/migrations, named nowhere in replay_order.txt)\n' "$unnamed" | tee -a "$REPORT"
+fi
+
 echo "" | tee -a "$REPORT"
 skipped=$(grep -c '^skip ' "$ORDER_FILE" || true)
 if (( skipped > 0 )); then
