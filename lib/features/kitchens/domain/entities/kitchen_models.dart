@@ -246,13 +246,29 @@ class CookKitchen {
     this.area = '',
     this.isOpen = true,
     this.memberRole = 'cook',
+    this.isOpenNow,
+    this.opensNextAt,
   });
 
   final String id;
   final String name;
   final String area;
+
+  /// Her switch. Her week never moves it.
   final bool isOpen;
   final String memberRole;
+
+  /// Her switch AND her week, as the server answered.
+  ///
+  /// Null when the database has no clock yet (20270171 unapplied) or no row
+  /// carried the column. Null must read as "no clock", never as closed: a
+  /// woman cooking right now must not be told «مقفولة» because a column is
+  /// missing. This is the same rule the storefront card follows.
+  final bool? isOpenNow;
+
+  /// When she next opens, when her week says she is closed right now. Null
+  /// when she is open, when no week is set, and when the column is absent.
+  final DateTime? opensNextAt;
 
   factory CookKitchen.fromMap(Map<String, dynamic> map) => CookKitchen(
         id: Json.str(map['kitchen_id']),
@@ -260,14 +276,18 @@ class CookKitchen {
         area: Json.str(map['area']),
         isOpen: Json.boolean(map['is_open']),
         memberRole: Json.str(map['member_role'], 'cook'),
+        isOpenNow: map['is_open_now'] == null ? null : Json.boolean(map['is_open_now']),
+        opensNextAt: Json.dateOrNull(map['opens_next_at']),
       );
 
-  CookKitchen copyWith({bool? isOpen}) => CookKitchen(
+  CookKitchen copyWith({bool? isOpen, bool? isOpenNow, DateTime? opensNextAt}) => CookKitchen(
         id: id,
         name: name,
         area: area,
         isOpen: isOpen ?? this.isOpen,
         memberRole: memberRole,
+        isOpenNow: isOpenNow ?? this.isOpenNow,
+        opensNextAt: opensNextAt ?? this.opensNextAt,
       );
 }
 

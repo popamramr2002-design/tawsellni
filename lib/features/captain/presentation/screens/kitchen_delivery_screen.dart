@@ -178,8 +178,11 @@ class KitchenDeliveryView extends StatelessWidget {
   String? get _pickupPoint => _point(delivery.pickupLat, delivery.pickupLng) ?? delivery.pickup;
   String? get _dropPoint => _point(delivery.dropLat, delivery.dropLng) ?? delivery.drop;
 
-  static String? _point(double? lat, double? lng) =>
-      (lat == null || lng == null) ? null : '${lat.toStringAsFixed(6)},${lng.toStringAsFixed(6)}';
+  static String? _point(double? lat, double? lng) {
+    if (lat == null || lng == null) return null;
+    // format-ok: map coordinates for the device's map app, never read by a person
+    return '${lat.toStringAsFixed(6)},${lng.toStringAsFixed(6)}';
+  }
 
   /// Hands the leg to the device's map app.
   ///

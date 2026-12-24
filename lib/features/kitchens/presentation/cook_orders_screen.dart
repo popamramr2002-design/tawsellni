@@ -258,7 +258,13 @@ class _ChannelLine extends ConsumerWidget {
   }
 }
 
-/// Her kitchen's name and whether she is taking orders today.
+/// Her kitchen's name, and whether she is taking orders right now.
+///
+/// Two different closed states, and telling them apart is the whole point: her
+/// switch off («مقفول النهارده», she closed early) and her own week saying not
+/// yet («مقفول دلوقتي — يفتح بكرة 6:00 م»). Before 20270171 this strip could only
+/// see the switch, so a kitchen that was outside its hours looked open to the
+/// one person who could have opened it, and no order arrived.
 class _KitchenStrip extends StatelessWidget {
   const _KitchenStrip({required this.kitchen});
 
@@ -266,29 +272,50 @@ class _KitchenStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No clock column means the switch alone decides, exactly as before.
+    final bool open = kitchen.isOpenNow ?? kitchen.isOpen;
+    final DateTime? opensAt = open ? null : kitchen.opensNextAt;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
       color: AppColors.primarySoft,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Icon(Icons.soup_kitchen_rounded, color: AppColors.primaryDark, size: 20),
-          AppSpacing.w8,
-          Expanded(
-            child: Text(
-              kitchen.name,
-              key: const ValueKey<String>('cook-kitchen-name'),
-              style: AppTextStyles.h3(AppColors.textPrimary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          Row(
+            children: <Widget>[
+              Icon(Icons.soup_kitchen_rounded, color: AppColors.primaryDark, size: 20),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  kitchen.name,
+                  key: const ValueKey<String>('cook-kitchen-name'),
+                  style: AppTextStyles.h3(AppColors.textPrimary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                context.l10n.t(open ? 'cookKitchenOpenToday' : 'cookKitchenClosedToday'),
+                key: const ValueKey<String>('cook-kitchen-state'),
+                style: AppTextStyles.caption11(
+                  open ? AppColors.success : AppColors.danger,
+                ),
+              ),
+            ],
           ),
-          Text(
-            context.l10n.t(kitchen.isOpen ? 'cookKitchenOpenToday' : 'cookKitchenClosedToday'),
-            style: AppTextStyles.caption11(
-              kitchen.isOpen ? AppColors.success : AppColors.danger,
+          // The time goes on its own line: it is the sentence she acts on, and
+          // squeezed beside her kitchen's name it would truncate to a day.
+          if (opensAt != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 28, top: 6),
+              child: Text(
+                '${context.l10n.t('kitchenClosedNow')} — '
+                '${kitchenOpeningLabel(opensAt, DateTime.now())}',
+                key: const ValueKey<String>('cook-kitchen-opens-next'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -223,3 +223,8 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # they look for it.
 skip 20270138_dish_sections_and_units.sql
 
+# 20270171 gives her panel the clock 20270166 gave the customer: the same two
+# functions, added to `my_kitchens()`. It must sort after 20270166, which
+# creates `kitchen_open_now` and `kitchen_opens_next_at`; without it the file
+# fails on a missing function. Its verification is a syntax check.
+20270171_my_kitchens_clock.sql
