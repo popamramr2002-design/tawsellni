@@ -1142,4 +1142,13 @@ const Map<String, String> kArabicStrings = <String, String>{
   'courierCancelReasonSkip': 'رجّع من غير سبب',
   'courierCancelReasonOutsideTitle': 'مش بإيدك',
   'courierCancelReasonMineTitle': 'بإيدك',
+  'ordersTabCurrent': 'الحالية ({count})',
+  'ordersTabFinished': 'المنتهية ({count})',
+  'shipmentKind': 'شحنة',
+  'shipmentCancelTitle': 'إلغاء الشحنة',
+  'shipmentCancelBody': 'هترجع الشحنة للراسل ولو مندوب قبلها بيتلغي الإسناد. تأكيد الإلغاء؟',
+  'vehicleMakeRequired': 'اكتب ماركة المركبة.',
+  'vehicleModelRequired': 'اكتب موديل المركبة.',
+  'vehiclePlateRequired': 'اكتب رقم لوحة المركبة.',
+  'vehicleColorRequired': 'اكتب لون المركبة.',
 };

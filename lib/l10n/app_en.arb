@@ -2075,5 +2075,14 @@
   "courierCancelReasonMine": "Your fault — no freight",
   "courierCancelReasonSkip": "Return without a reason",
   "courierCancelReasonOutsideTitle": "Not your fault",
-  "courierCancelReasonMineTitle": "Your fault"
+  "courierCancelReasonMineTitle": "Your fault",
+  "ordersTabCurrent": "Current ({count})",
+  "ordersTabFinished": "Finished ({count})",
+  "shipmentKind": "Shipment",
+  "shipmentCancelTitle": "Cancel shipment",
+  "shipmentCancelBody": "The parcel goes back to the sender; if a courier already took it, the assignment is cancelled. Cancel?",
+  "vehicleMakeRequired": "Enter the vehicle make.",
+  "vehicleModelRequired": "Enter the vehicle model.",
+  "vehiclePlateRequired": "Enter the plate number.",
+  "vehicleColorRequired": "Enter the vehicle colour."
 }

@@ -84,9 +84,9 @@ class DeliveriesScreen extends ConsumerWidget {
                           dividerColor: Colors.transparent,
                           labelStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700),
                           tabs: <Widget>[
-                            Tab(text: 'الحالية (${current.length + liveShipments.length})'),
+                            Tab(text: context.l10n.t('ordersTabCurrent', <String, Object?>{'count': current.length + liveShipments.length})),
                             Tab(text: 'المجدولة (${scheduled.length})'),
-                            Tab(text: 'المنتهية (${finished.length + doneShipments.length})'),
+                            Tab(text: context.l10n.t('ordersTabFinished', <String, Object?>{'count': finished.length + doneShipments.length})),
                             if (groceryTab) const Tab(text: 'البقالة'),
                           ],
                         ),
@@ -446,7 +446,7 @@ class _ShipmentCard extends ConsumerWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const _KindTag(text: 'شحنة'),
+              _KindTag(text: context.l10n.t('shipmentKind')),
               AppSpacing.w8,
               Expanded(
                 child: Text(
@@ -480,8 +480,8 @@ class _ShipmentCard extends ConsumerWidget {
                   final bool? confirmed = await showDialog<bool>(
                     context: context,
                     builder: (BuildContext context) => AlertDialog(
-                      title: const Text('إلغاء الشحنة'),
-                      content: const Text('هترجع الشحنة للراسل ولو مندوب قبلها بيتلغي الإسناد. تأكيد الإلغاء؟'),
+                      title: Text(context.l10n.t('shipmentCancelTitle')),
+                      content: Text(context.l10n.t('shipmentCancelBody')),
                       actions: <Widget>[
                         TextButton(
                           onPressed: () => Navigator.of(context).pop(false),
@@ -489,7 +489,7 @@ class _ShipmentCard extends ConsumerWidget {
                         ),
                         FilledButton(
                           onPressed: () => Navigator.of(context).pop(true),
-                          child: const Text('إلغاء الشحنة'),
+                          child: Text(context.l10n.t('shipmentCancelTitle')),
                         ),
                       ],
                     ),
@@ -508,7 +508,7 @@ class _ShipmentCard extends ConsumerWidget {
                   ref.invalidate(mySentShipmentsProvider);
                   await onRefresh();
                 },
-                child: const Text('إلغاء'),
+                child: Text(context.l10n.t('cancel')),
               ),
             ),
           ],

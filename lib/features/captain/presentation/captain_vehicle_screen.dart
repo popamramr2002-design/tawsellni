@@ -8,6 +8,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/format/field_validators.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -202,10 +203,10 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
     // its own field. The reported case was colour: everything else filled, save
     // pressed from the bottom, and nothing happened at all because the only
     // thing wrong was a field above the fold.
-    if (brand.isEmpty) return _refuse(_brandKey, 'اكتب ماركة المركبة.');
-    if (model.isEmpty) return _refuse(_modelKey, 'اكتب موديل المركبة.');
-    if (plate.isEmpty) return _refuse(_plateKey, 'اكتب رقم لوحة المركبة.');
-    if (color.isEmpty) return _refuse(_colorKey, 'اكتب لون المركبة.');
+    if (brand.isEmpty) return _refuse(_brandKey, context.l10n.t('vehicleMakeRequired'));
+    if (model.isEmpty) return _refuse(_modelKey, context.l10n.t('vehicleModelRequired'));
+    if (plate.isEmpty) return _refuse(_plateKey, context.l10n.t('vehiclePlateRequired'));
+    if (color.isEmpty) return _refuse(_colorKey, context.l10n.t('vehicleColorRequired'));
     final bool creating = _creating || vehicle == null;
     if (creating &&
         (_paths['front'] == null || _paths['back'] == null || _paths['plate'] == null)) {
