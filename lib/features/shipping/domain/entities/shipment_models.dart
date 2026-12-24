@@ -639,3 +639,29 @@ class Shipment {
 
   static const Object _sentinel = Object();
 }
+
+
+/// One entry of the return-reason list the admin owns. The `fault` is what the
+/// database decides the money by: a reason outside the courier's control raises
+/// an admin decision on the freight, his own fault raises nothing.
+class ShipmentReturnReason {
+  const ShipmentReturnReason({
+    required this.code,
+    required this.label,
+    required this.fault,
+  });
+
+  final String code;
+  final String label;
+
+  /// `outside` or `courier`, straight from `shipment_return_reasons.fault`.
+  final String fault;
+
+  bool get isOutside => fault == 'outside';
+
+  static ShipmentReturnReason fromMap(Map<String, dynamic> map) => ShipmentReturnReason(
+        code: '${map['code']}',
+        label: '${map['label_ar'] ?? map['code']}',
+        fault: '${map['fault'] ?? 'courier'}',
+      );
+}

@@ -266,6 +266,19 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  @override
+  Future<List<ShipmentReturnReason>> returnReasons() async =>
+      const <ShipmentReturnReason>[
+        ShipmentReturnReason(code: 'address_wrong', label: 'العنوان غلط أو مش موجود', fault: 'outside'),
+        ShipmentReturnReason(code: 'recipient_unreachable', label: 'المستلم مش بيرد أو رفض الاستلام', fault: 'outside'),
+        ShipmentReturnReason(code: 'sender_cancelled', label: 'الراسل طلب إلغاء الشحنة', fault: 'outside'),
+        ShipmentReturnReason(code: 'parcel_damaged', label: 'الطرد اتضرر قبل الاستلام', fault: 'outside'),
+        ShipmentReturnReason(code: 'vehicle_breakdown', label: 'عطل في المركبة', fault: 'outside'),
+        ShipmentReturnReason(code: 'courier_apology', label: 'ظرف شخصي طارئ', fault: 'courier'),
+        ShipmentReturnReason(code: 'courier_changed_mind', label: 'المندوب غيّر رأيه', fault: 'courier'),
+        ShipmentReturnReason(code: 'courier_late', label: 'المندوب اتأخر عن الموعد', fault: 'courier'),
+      ];
+
   Future<ShipmentActionOutcome> cancelAsCourier(
     String shipmentId, {
     String route = 'return',

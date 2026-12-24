@@ -174,13 +174,13 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
             shipment.paymentChannel == ShipmentPaymentChannel.wallet;
     // His shape (أ): two buttons at the moment he taps cancel, each one naming
     // what it costs him.
-    final String? route = await showCancelRouteSheet(context, l10n);
-    if (route == null || !mounted) return;
+    final CancelChoice? choice = await showCancelRouteSheet(context, l10n);
+    if (choice == null || !mounted) return;
     setState(() => _busy = true);
     try {
       final ShipmentActionOutcome outcome = await ref
           .read(shipmentRepositoryProvider)
-          .cancelAsCourier(shipment.id, route: route);
+          .cancelAsCourier(shipment.id, route: choice.route, reason: choice.reason);
       if (!mounted) return;
       if (!outcome.ok) {
         showAppSnack(context, shipmentRefusalMessage(l10n, outcome.error), error: true);

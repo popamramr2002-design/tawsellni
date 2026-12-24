@@ -294,13 +294,13 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
     final bool paidFromWallet =
         shipment.paymentStatus == ShipmentPaymentStatus.paidToPlatform &&
             shipment.paymentChannel == ShipmentPaymentChannel.wallet;
-    final String? route = await showCancelRouteSheet(context, l10n);
-    if (route == null || !mounted) return;
+    final CancelChoice? choice = await showCancelRouteSheet(context, l10n);
+    if (choice == null || !mounted) return;
     setState(() => _busy = true);
     try {
       final ShipmentActionOutcome outcome = await ref
           .read(shipmentRepositoryProvider)
-          .cancelAsCourier(shipment.id, route: route);
+          .cancelAsCourier(shipment.id, route: choice.route, reason: choice.reason);
       if (!mounted) return;
       if (!outcome.ok) {
         ScaffoldMessenger.of(context).showSnackBar(

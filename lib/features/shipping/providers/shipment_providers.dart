@@ -495,3 +495,9 @@ final Provider<ShipQuote?> shipQuoteProvider = Provider<ShipQuote?>((ref) {
         addOnKeys: ref.watch(shipBookingProvider).addOnKeys,
       );
 });
+
+/// The return-reason list, from the table the admin owns.
+final FutureProvider<List<ShipmentReturnReason>> returnReasonsProvider =
+    FutureProvider<List<ShipmentReturnReason>>((Ref ref) {
+  return ref.watch(shipmentRepositoryProvider).returnReasons();
+});

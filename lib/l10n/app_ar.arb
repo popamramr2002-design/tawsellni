@@ -2070,5 +2070,9 @@
   "courierCancelReturnRoute": "رجّع الشحنة",
   "courierCancelReturnRouteHint": "ترجع للراسل، ولما يأكد استلامها تنزل للقائمة تاني وقيمتك ترجع لك كاملة.",
   "courierCancelBearRoute": "ألغى وتحمّل القيمة",
-  "courierCancelBearRouteHint": "الطلب يتقفل وتتحمّل قيمة الشحنة: لو كنت دافعها مش هتستردها، ولو ما دفعتش هتتخصم من رصيدك."
+  "courierCancelBearRouteHint": "الطلب يتقفل وتتحمّل قيمة الشحنة: لو كنت دافعها مش هتستردها، ولو ما دفعتش هتتخصم من رصيدك.",
+  "courierCancelReasonTitle": "ليه بترجّع الشحنة؟",
+  "courierCancelReasonOutside": "مش بإيدك — قيمة الشحن بتتقفل لحد ما الأدمن يوافق",
+  "courierCancelReasonMine": "بإيدك — مفيش قيمة شحن",
+  "courierCancelReasonSkip": "كمّل من غير سبب"
 }

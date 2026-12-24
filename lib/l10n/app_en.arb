@@ -2061,5 +2061,9 @@
   "courierCancelReturnRoute": "Return the parcel",
   "courierCancelReturnRouteHint": "It goes back to the sender. When he confirms, it returns to the queue and your full amount comes back.",
   "courierCancelBearRoute": "Cancel and bear the value",
-  "courierCancelBearRouteHint": "The order closes and you bear the parcel value: if you paid it, it is not refunded; if you did not, it is taken from your balance."
+  "courierCancelBearRouteHint": "The order closes and you bear the parcel value: if you paid it, it is not refunded; if you did not, it is taken from your balance.",
+  "courierCancelReasonTitle": "Why are you returning it?",
+  "courierCancelReasonOutside": "Not your fault — the freight waits for the admin to approve",
+  "courierCancelReasonMine": "Your fault — no freight",
+  "courierCancelReasonSkip": "Continue without a reason"
 }

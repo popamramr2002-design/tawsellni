@@ -97,6 +97,9 @@ abstract class ShipmentRepository {
   /// * after pickup and unpaid — the order closes and he is charged its value.
   ///
   /// The caller reads [ShipmentActionOutcome.mode] to say which happened.
+  /// The reasons the admin owns, for the cancel sheet's second step.
+  Future<List<ShipmentReturnReason>> returnReasons();
+
   Future<ShipmentActionOutcome> cancelAsCourier(
     String shipmentId, {
     String route = 'return',

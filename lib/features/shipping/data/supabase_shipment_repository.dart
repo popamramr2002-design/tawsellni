@@ -195,6 +195,22 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       _rpc('captain_accept_shipment', shipmentId);
 
   @override
+  @override
+  Future<List<ShipmentReturnReason>> returnReasons() async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('shipment_return_reasons')
+          .select('code, label_ar, fault')
+          .eq('active', true)
+          .order('sort_order');
+      return rows.map(ShipmentReturnReason.fromMap).toList(growable: false);
+    } catch (_) {
+      // A courier who cannot load the list must still be able to cancel: the
+      // sheet falls back to a route with no reason rather than blocking.
+      return const <ShipmentReturnReason>[];
+    }
+  }
+
   Future<ShipmentActionOutcome> cancelAsCourier(
     String shipmentId, {
     String route = 'return',
