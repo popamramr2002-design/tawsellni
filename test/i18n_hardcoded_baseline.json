@@ -67,6 +67,7 @@
   "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart": 24,
   "lib/features/captain/presentation/widgets/active_vehicle_gate.dart": 4,
   "lib/features/captain/presentation/widgets/captain_widgets.dart": 23,
+  "lib/features/design/presentation/design_system_screen.dart": 96,
   "lib/features/docs/data/documents_repository.dart": 7,
   "lib/features/docs/domain/entities/captain_document.dart": 11,
   "lib/features/docs/domain/role_document_specs.dart": 2,
@@ -172,8 +173,8 @@
   "lib/features/shipping/presentation/shipping_booking_screen.dart": 78,
   "lib/features/shipping/presentation/shipping_parcels_screen.dart": 1,
   "lib/features/shipping/presentation/widgets/ship_status_badge.dart": 1,
-  "lib/features/support/data/support_repository.dart": 1,
-  "lib/features/support/domain/entities/support_models.dart": 4,
+  "lib/features/support/data/support_repository.dart": 5,
+  "lib/features/support/domain/entities/support_models.dart": 8,
   "lib/features/support/presentation/notification_center.dart": 1,
   "lib/features/support/presentation/notifications_screen.dart": 2,
   "lib/features/support/presentation/support_screen.dart": 13,
@@ -189,6 +190,5 @@
   "lib/features/wallet/presentation/widgets/payment_method_selector.dart": 20,
   "lib/features/wallet/presentation/widgets/payout_prompt.dart": 5,
   "lib/features/wallet/presentation/withdraw_screen.dart": 17,
-  "lib/main.dart": 1,
-  "lib/features/design/presentation/design_system_screen.dart": 96
+  "lib/main.dart": 1
 }

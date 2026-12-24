@@ -49,7 +49,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       _subject.clear();
       _body.clear();
       ref.invalidate(complaintsProvider);
-      if (mounted) showAppSnack(context, 'تم إرسال شكوتك — هنرد عليك في نفس اليوم');
+      if (mounted) showAppSnack(context, context.l10n.t('supportSentToast'));
     } catch (error) {
       if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
     } finally {
@@ -86,9 +86,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('فريق دعم عمهم', style: theme.textTheme.titleSmall),
+                      Text(context.l10n.t('supportTeamTitle'), style: theme.textTheme.titleSmall),
                       Text(
-                        'متاح من 9 صباحًا حتى 12 منتصف الليل — الرد في نفس اليوم.',
+                        context.l10n.t('supportHours'),
                         style: theme.textTheme.labelSmall,
                       ),
                     ],
@@ -104,7 +104,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             key: const ValueKey<String>('support-open-chat'),
             onPressed: () => context.push(AppRoutes.supportChat),
             icon: const Icon(Icons.chat_rounded, size: 18),
-            label: const Text('محادثة مع الدعم'),
+            label: Text(context.l10n.t('supportChatWith')),
           ),
           AppSpacing.h16,
           Form(
@@ -113,31 +113,31 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('شكوى جديدة', style: theme.textTheme.titleSmall),
+                  Text(context.l10n.t('supportNewComplaint'), style: theme.textTheme.titleSmall),
                   AppSpacing.h12,
                   TextFormField(
                     controller: _subject,
-                    decoration: const InputDecoration(
-                      labelText: 'الموضوع',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.t('supportSubject'),
                       prefixIcon: Icon(Icons.subject_rounded),
                     ),
                     validator: (String? value) =>
-                        (value ?? '').trim().length < 4 ? 'اكتب موضوعًا واضحًا' : null,
+                        (value ?? '').trim().length < 4 ? context.l10n.t('supportSubjectHint') : null,
                   ),
                   AppSpacing.h12,
                   TextFormField(
                     controller: _body,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      labelText: 'تفاصيل الشكوى',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.t('supportDetails'),
                       alignLabelWithHint: true,
                     ),
                     validator: (String? value) =>
-                        (value ?? '').trim().length < 10 ? 'اكتب تفاصيل كافية للمساعدة' : null,
+                        (value ?? '').trim().length < 10 ? context.l10n.t('supportDetailsHint') : null,
                   ),
                   AppSpacing.h16,
                   AppButton(
-                    label: 'إرسال الشكوى',
+                    label: context.l10n.t('supportSubmit'),
                     icon: Icons.send_rounded,
                     loading: _sending,
                     onPressed: _submit,
@@ -147,7 +147,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             ),
           ),
           AppSpacing.h16,
-          const SectionHeader(title: 'شكاويك السابقة'),
+          SectionHeader(title: context.l10n.t('supportPrevious')),
           complaints.when(
             loading: () => const SkeletonList(itemCount: 2, height: 80),
             error: (Object error, StackTrace stack) => ErrorView(
@@ -156,9 +156,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
             ),
             data: (List<Complaint> list) {
               if (list.isEmpty) {
-                return const EmptyView(
-                  title: 'لا توجد شكاوى',
-                  message: 'نتمنى أن تكون تجربتك ممتازة دائمًا.',
+                return EmptyView(
+                  title: context.l10n.t('supportNone'),
+                  message: context.l10n.t('supportNoneBody'),
                   icon: Icons.sentiment_satisfied_alt_rounded,
                 );
               }
@@ -193,7 +193,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                                     borderRadius: AppRadius.smAll,
                                   ),
                                   child: Text(
-                                    'رد الدعم: ${complaint.adminReply}',
+                                    context.l10n.t('supportReply', <String, Object?>{'reply': complaint.adminReply}),
                                     style: theme.textTheme.bodySmall,
                                   ),
                                 ),

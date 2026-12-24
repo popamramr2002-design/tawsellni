@@ -12,6 +12,20 @@ import 'support/i18n_scanner.dart';
 ///   * A file in the baseline may go down (migration) but never up.
 ///   * Rewriting the baseline is a deliberate act: delete the JSON file, run the
 ///     test once to regenerate, then review the diff.
+// Allowances that are deliberate, and why — the baseline JSON cannot carry a
+// comment, so it lives here:
+//
+//   * lib/features/support/domain/entities/support_models.dart — eight enum
+//     labels. Every other status label in this app is a `label` getter on the
+//     model, not an ARB entry; making the support enums the exception would be
+//     a worse inconsistency than the literals themselves.
+//   * lib/features/support/data/support_repository.dart — five messages thrown
+//     as `AppException` from a data layer with no `BuildContext`. They need the
+//     error-code layer `AppErrors.message` already implies, which changes what
+//     the screen receives; tracked, not forgotten.
+//
+// Both counts are the exact current numbers, so the guard still fails the moment
+// either grows.
 void main() {
   const String baselinePath = 'test/i18n_hardcoded_baseline.json';
   final Map<String, int> current = ArabicLiteralScanner.scan();

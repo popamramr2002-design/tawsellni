@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/locale_controller.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,11 +36,11 @@ class SupportChatScreen extends ConsumerStatefulWidget {
 }
 
 class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
-  static const List<String> _quickReplies = <String>[
-    'عندي مشكلة في حسابي',
-    'الطلب اتأخر',
-    'الدفع مش مظبوط',
-    'محتاج مساعدة',
+  List<String> _quickRepliesOf(AppLocalizations l10n) => <String>[
+    l10n.t('supportQuickAccount'),
+    l10n.t('supportQuickLate'),
+    l10n.t('supportQuickPayment'),
+    l10n.t('supportQuickHelp'),
   ];
 
   final TextEditingController _controller = TextEditingController();
@@ -135,7 +137,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       // The text stays in the box. Losing what somebody typed on a bad
       // connection is the one failure that is not allowed here.
       if (!mounted) return;
-      setState(() => _sendError = '${AppErrors.message(error)} — النص لسه مكانه، جرّب تاني.');
+      setState(() => _sendError = context.l10n.t('supportSendFailedKeepText', <String, Object?>{'error': AppErrors.message(error)}));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -147,7 +149,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       key: const ValueKey<String>(SupportChatScreen.screenKey),
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('دعم عمهم'),
+        title: Text(context.l10n.t('supportAppBarTitle')),
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
@@ -164,7 +166,9 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                   vertical: AppSpacing.s8,
                 ),
                 child: Text(
-                  'الرسالة الجاية هتشاور على الطلب ${widget.orderId!.length > 8 ? widget.orderId!.substring(0, 8) : widget.orderId}',
+                  context.l10n.t('supportOrderBanner', <String, Object?>{
+                    'id': widget.orderId!.length > 8 ? widget.orderId!.substring(0, 8) : widget.orderId,
+                  }),
                   style: AppTextStyles.caption11(AppColors.primaryDark),
                 ),
               ),
@@ -203,9 +207,9 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       return ErrorState(message: _loadError!, onRetry: _load);
     }
     if (_messages.isEmpty) {
-      return const EmptyState(
-        title: 'ابدأ المحادثة',
-        message: 'اكتب مشكلتك هنا، وفريق الدعم هيرد عليك في نفس المحادثة — مش لازم رقم طلب.',
+      return EmptyState(
+        title: context.l10n.t('supportEmptyTitle'),
+        message: context.l10n.t('supportEmptyBody'),
         icon: Icons.support_agent_rounded,
       );
     }
@@ -247,7 +251,7 @@ class _Bubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              mine ? 'أنا' : 'دعم عمهم',
+              mine ? context.l10n.t('supportMe') : context.l10n.t('supportAppBarTitle'),
               style: AppTextStyles.micro9(
                 mine ? Colors.white.withValues(alpha: 0.8) : AppColors.textTertiary,
               ),
@@ -281,22 +285,28 @@ class _QuickReplies extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final List<String> replies = <String>[
+      context.l10n.t('supportQuickAccount'),
+      context.l10n.t('supportQuickLate'),
+      context.l10n.t('supportQuickPayment'),
+      context.l10n.t('supportQuickHelp'),
+    ];
     return SizedBox(
       height: 44,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
         children: <Widget>[
-          for (int i = 0; i < _SupportChatScreenState._quickReplies.length; i++)
+          for (int i = 0; i < replies.length; i++)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSpacing.s8),
               child: ActionChip(
                 key: ValueKey<String>('support-quick-$i'),
                 label: Text(
-                  _SupportChatScreenState._quickReplies[i],
+                  replies[i],
                   style: AppTextStyles.caption11(AppColors.primary),
                 ),
-                onPressed: () => onPick(_SupportChatScreenState._quickReplies[i]),
+                onPressed: () => onPick(replies[i]),
               ),
             ),
         ],
@@ -329,7 +339,7 @@ class _Composer extends StatelessWidget {
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => onSend(),
               decoration: InputDecoration(
-                hintText: 'اكتب رسالة للدعم…',
+                hintText: context.l10n.t('supportHint'),
                 filled: true,
                 fillColor: AppColors.background,
                 contentPadding: const EdgeInsets.symmetric(
@@ -346,7 +356,7 @@ class _Composer extends StatelessWidget {
           AppSpacing.w8,
           Semantics(
             button: true,
-            label: 'إرسال',
+            label: context.l10n.t('supportSend'),
             child: IconButton.filled(
               key: const ValueKey<String>('support-send'),
               onPressed: sending ? null : onSend,
