@@ -22,11 +22,38 @@
 -- every statement here is written to run on top of it and to leave anything it
 -- already has alone. Running this file twice changes nothing the second time.
 --
--- Nothing here touches `delivery_codes` itself: production has that table and
--- this record does not (see the baseline's `delivery_codes` lines), which is why
--- `rider_delivery_code` is written in plpgsql, because a body that names a table is
--- only resolved when it runs, so this file still applies to a replay database
--- that has never had the table.
+-- Two things this file reads already exist in production and are created by no
+-- migration in this record: `trips.proof_photo_url`, which the read policy below
+-- and `attach_trip_proof` both name, and `delivery_codes`, which
+-- `rider_delivery_code` reads. Section 0 creates both with `if not exists`, so on
+-- production it changes nothing and on a replay it is the difference between
+-- applying this file and failing on a column that does not exist.
+
+-- ---------- 0. what production has and this record does not ----------
+-- `trips.proof_photo_url` is read by the policy below and written by
+-- `attach_trip_proof`. Production has the column; no migration here creates it,
+-- so a replay refuses the policy with `column t.proof_photo_url does not exist`.
+-- `if not exists` makes this the missing piece on a replay and a no-op on
+-- production.
+alter table public.trips add column if not exists proof_photo_url text;
+
+-- `delivery_codes` is the same story: production has the table, the record does
+-- not (the fingerprint baseline lists its columns, constraints, grants and
+-- policy). The shape below is production's, taken from
+-- `schema_fingerprint.expected.txt`, so a replay builds the table the function
+-- reads instead of the function naming a table that is not there.
+create table if not exists public.delivery_codes (
+  request_id uuid primary key,
+  code text not null,
+  attempts integer not null default 0,
+  locked_until timestamptz,
+  verified_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint delivery_codes_code_check check (code ~ '^[0-9]{4}$'),
+  constraint delivery_codes_attempts_check check (attempts >= 0 and attempts <= 10),
+  constraint delivery_codes_request_id_fkey foreign key (request_id)
+    references public.requests(id) on delete cascade
+);
 
 -- ---------- 1. the bucket ----------
 -- Private: the photo is evidence for one trip, not a public asset. Five
