@@ -35,7 +35,7 @@ the person talking to the admin.
 
 | Piece | Where |
 | --- | --- |
-| Tables, RLS, trigger, queue view | `supabase/migrations/20270176_support_threads_and_person_notes.sql` |
+| Tables, RLS, trigger, queue view | `supabase/migrations/20270177_support_threads_and_person_notes.sql` |
 | The conversation component (panel) | `admin/components/support-thread.tsx` |
 | The order detail block (panel) | `admin/components/order-support.tsx` |
 | The queue page (panel) | `admin/app/support/page.tsx` → `/support` |
