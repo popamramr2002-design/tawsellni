@@ -23,7 +23,7 @@ class AdminCatalogue {
 
   Future<List<AdminServiceCard>> loadServiceCards() async {
     try {
-      final res = await client.from('services').select('code, name_ar, name_en, description, category, pricing_model, active, requires_tracking, requires_approval, sort_order, image').order('sort_order', ascending: true);
+      final res = await client.from('services').select('code, name_ar, name_en, description, category, pricing_model, active, requires_tracking, requires_approval, sort_order, image_url').order('sort_order', ascending: true);
       return (res as List).map((e) => AdminServiceCard.fromMap(e as Map<String, dynamic>)).toList();
     } catch (_) { return const []; }
   }

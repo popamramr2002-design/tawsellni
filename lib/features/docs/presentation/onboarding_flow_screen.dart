@@ -229,7 +229,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     try {
       final List<dynamic> rows = await Supabase.instance.client
           .from('governorates')
-          .select('id, name_ar, active, service_active')
+          .select('id, name_ar, active')
           .order('sort_order', ascending: true);
       if (mounted) {
         setState(() => _governorates = rows.cast<Map<String, dynamic>>());
@@ -240,11 +240,11 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
   }
 
   List<DropdownMenuItem<String>> _governorateItems() {
+    // `governorates` has one flag, `active`: the row was selected with
+    // `service_active`, which no such column exists, so the whole read failed and
+    // the list came back empty every time. An active governorate is the service.
     final List<Map<String, dynamic>> active = _governorates
-        .where((Map<String, dynamic> g) => g['service_active'] == true)
-        .toList();
-    final List<Map<String, dynamic>> enabled = _governorates
-        .where((Map<String, dynamic> g) => g['active'] == true && g['service_active'] != true)
+        .where((Map<String, dynamic> g) => g['active'] == true)
         .toList();
     final List<Map<String, dynamic>> coming = _governorates
         .where((Map<String, dynamic> g) => g['active'] != true)
@@ -253,13 +253,6 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     if (active.isNotEmpty) {
       items.add(const DropdownMenuItem<String>(enabled: false, value: null, child: Text('خدمة نشطة')));
       items.addAll(active.map((Map<String, dynamic> g) => DropdownMenuItem<String>(
-            value: g['id'] as String,
-            child: Text(g['name_ar'] as String),
-          )));
-    }
-    if (enabled.isNotEmpty) {
-      items.add(const DropdownMenuItem<String>(enabled: false, value: null, child: Text('مفعلة من الإدارة')));
-      items.addAll(enabled.map((Map<String, dynamic> g) => DropdownMenuItem<String>(
             value: g['id'] as String,
             child: Text(g['name_ar'] as String),
           )));
