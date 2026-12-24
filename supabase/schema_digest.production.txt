@@ -2,12 +2,18 @@
 #
 # Read from the database that serves customers on 2026-12-24, through the
 # Supabase Management API (POST /v1/projects/myptlgscewojxsisulwt/database/query),
-# at repo head 51f08ea. The query is the one in
-# .github/workflows/migrations-replay.yml ("Digest, replay beside production"),
-# so the replay prints the same six rows beside these on every run.
+# at repo head 51f08ea.
 #
 # This file records what production IS. It is never regenerated from the replay:
 # a digest taken from the replay proves only that the replay equals itself.
+#
+# Every kind is scoped to the public schema. An unscoped trigger count spans
+# auth, storage and extensions, and can never match a replay that only builds
+# public — which is why triggers are keyed <table>.<trigger>.
+#
+# The query lives in scripts/check_schema_fingerprint.sh, which prints the
+# replay's six rows beside these on every replay run, with a SAME/DIFFERS
+# verdict per kind.
 #
 # format: kind  count  md5
 column    1066  db727f221983e113780a150b9de72e52
@@ -15,4 +21,4 @@ function  937   77db8d85f071678bc6e17cf203dc84fb
 index     223   fbe3d6781eee1fdadcbdc0cfc82e8aed
 policy    187   f37bb238afb13d5b9fc09455bfbebc39
 table     92    e46805b8b49da6f3fc6c50c109cac124
-trigger   72    df90542bdaa42bc0cd3cf79881de33de
+trigger   59    69df1d33d7a54790a68ad700f51bc1fe

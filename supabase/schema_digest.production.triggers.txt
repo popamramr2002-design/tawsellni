@@ -1,0 +1,65 @@
+# Production's public-schema triggers, by name, read 2026-12-24 through the
+# Management API at repo head 51f08ea. This is the list behind the trigger
+# count in schema_digest.production.txt: 59 of them.
+#
+# format: <table>  <trigger>  ->  <function>
+
+absence_reports  absence_reports_updated_at  ->  set_updated_at
+admin_push_secrets  admin_push_secrets_updated_at  ->  set_updated_at
+admin_push_subscriptions  admin_push_subscriptions_updated_at  ->  set_updated_at
+app_settings  app_settings_log_change_trg  ->  app_settings_log_change
+artisan_profiles  artisan_profiles_updated_at  ->  set_updated_at
+captain_profiles  captain_profiles_updated_at  ->  set_updated_at
+captain_profiles  captain_profiles_verification_guard  ->  guard_verification_flags
+captain_profiles  captain_profiles_verification_insert_guard  ->  guard_captain_profile_insert
+cities  cities_updated_at  ->  set_updated_at
+complaints  complaints_updated_at  ->  set_updated_at
+delivery_agent_profiles  delivery_agent_profiles_updated_at  ->  set_updated_at
+documents  documents_updated_at  ->  set_updated_at
+gender_verifications  gender_verifications_guard  ->  guard_gender_verification
+gender_verifications  gender_verifications_updated_at  ->  set_updated_at
+kitchen_dishes  kitchen_dishes_notify_admin  ->  kitchen_dish_published_notice
+kitchen_dishes  kitchen_dishes_notify_price  ->  kitchen_dish_price_changed_notice
+kitchen_dispatch_alerts  kitchen_dispatch_alerts_push  ->  kitchen_dispatch_alert_push
+kitchen_orders  trg_kitchen_order_dispatch  ->  trg_kitchen_order_dispatch
+kitchen_orders  trg_kitchen_orders_updated_at  ->  touch_kitchen_updated_at
+kitchens  trg_kitchens_updated_at  ->  touch_kitchen_updated_at
+levels  levels_updated_at  ->  set_updated_at
+market_categories  market_categories_updated_at  ->  set_updated_at
+market_orders  market_orders_updated_at  ->  set_updated_at
+market_products  market_products_updated_at  ->  set_updated_at
+offers  offers_female_only_guard  ->  enforce_female_only_offer
+offers  offers_updated_at  ->  set_updated_at
+offers  trg_offers_notify_rider  ->  trg_offers_notify_rider
+offers  trg_offers_price  ->  offers_price_within_bounds
+otp_requests  otp_requests_push  ->  notify_otp_request_push
+payment_methods  payment_methods_updated_at  ->  set_updated_at
+post_comments  post_comments_author  ->  fill_comment_author
+promo_codes  trg_audit_promo  ->  log_audit
+requests  requests_updated_at  ->  set_updated_at
+requests  trg_log_request_status  ->  log_request_status_change
+requests  trg_requests_delivery_code  ->  mint_delivery_code
+requests  trg_requests_notify_cancel  ->  trg_requests_notify_cancel
+requests  trg_requests_price  ->  requests_price_from_catalogue
+role_activation_requests  role_activation_requests_updated_at  ->  set_updated_at
+school_attendance  school_attendance_updated_at  ->  set_updated_at
+school_routes  school_routes_updated_at  ->  set_updated_at
+service_types  service_types_updated_at  ->  set_updated_at
+services  services_sync_active  ->  sync_service_type_active
+services  services_updated_at  ->  set_updated_at
+services  trg_audit_services  ->  log_audit
+shipments  shipments_updated_at  ->  set_updated_at
+students  students_updated_at  ->  set_updated_at
+transactions  transactions_updated_at  ->  set_updated_at
+trips  trg_trips_notify_stage  ->  trg_trips_notify_stage
+trips  trips_updated_at  ->  set_updated_at
+user_roles  guard_admin_role_user_roles  ->  guard_admin_role
+user_roles  user_roles_updated_at  ->  set_updated_at
+user_safety_settings  user_safety_settings_updated_at  ->  set_updated_at
+user_two_factor  user_two_factor_updated_at  ->  set_updated_at
+users  claim_kitchen_pending_on_phone  ->  trg_claim_kitchen_pending
+users  claim_kitchen_pending_on_signup  ->  trg_claim_kitchen_pending
+users  guard_admin_role_users  ->  guard_admin_role
+users  users_updated_at  ->  set_updated_at
+users  users_verification_guard  ->  guard_verification_flags
+vehicles  vehicles_updated_at  ->  set_updated_at
