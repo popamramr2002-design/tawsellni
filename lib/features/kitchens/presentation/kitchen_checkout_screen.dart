@@ -57,9 +57,10 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
     await context.pushKitchenOrder(order.id);
   }
 
-  /// A note the cook can read before it scrolls. Two lines at 13 px is roughly
-  /// this many characters, and the counter under the field says where he is.
-  static const int _notesLimit = 200;
+  /// The note's ceiling, and the reason the counter exists: a cook who has to
+  /// scroll a note before she can read it skips it, and a customer who cannot
+  /// see where the end is writes past it.
+  static const int _notesLimit = 500;
 
   /// The dishes he is buying — the editor, not the receipt.
   ///
