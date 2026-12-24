@@ -79,6 +79,14 @@ const SETTINGS_KEY_RE = /rowKey\s*=\s*'([a-z0-9_]+)'/g;
 // `commissionFood: n('commission_food', 15)`. Scanning only `rowKey = '...'`
 // missed every one of those and made live settings look dead.
 const SETTINGS_DECL_RE = /\b[a-zA-Z_]\w*:\s*[nistb]\(\s*'([a-z][a-z0-9_]{2,40})'/g;
+// The other way the app names a key: a named constant, `static const String
+// rideBookingEnabledKey = 'ride_booking_enabled';`. Missing this form made 24
+// live feature switches look like decoration.
+const SETTINGS_CONST_RE = /\b\w*[Kk]ey\s*=\s*'([a-z][a-z0-9_]{2,40})'/g;
+// And the third form: a key filter written inline,
+// `.inFilter('key', <String>['vehicle_min_years', 'vehicle_details'])`.
+const SETTINGS_FILTER_RE = /\.(?:eq|inFilter|neq)\(\s*'key'\s*,\s*[^)]*/g;
+const QUOTED_RE = /'([a-z][a-z0-9_]{2,40})'/g;
 
 /** `lib/features/rides/presentation/ride_tracking_screen.dart` -> `rides`. */
 const featureOf = (file) => {
@@ -128,7 +136,22 @@ for (const full of dartFiles) {
     if (columns === '*' || columns.includes('*') || columns.includes('$')) continue;
     selects.push({ table: m[1], columns, file });
   }
-  for (const m of [...text.matchAll(SETTINGS_KEY_RE), ...text.matchAll(SETTINGS_DECL_RE)]) {
+  // A `*Key = '...'` constant only names a settings key in a file that reads
+  // `app_settings`; elsewhere it is a SharedPreferences or cache key, and
+  // counting those invented 18 settings that do not exist.
+  const constMatches = /app_settings/.test(text) ? [...text.matchAll(SETTINGS_CONST_RE)] : [];
+  const filterMatches = [];
+  for (const m of text.matchAll(SETTINGS_FILTER_RE)) {
+    for (const q of m[0].matchAll(QUOTED_RE)) {
+      if (q[1] !== 'key') filterMatches.push([q[0], q[1]]);
+    }
+  }
+  for (const m of [
+    ...text.matchAll(SETTINGS_KEY_RE),
+    ...text.matchAll(SETTINGS_DECL_RE),
+    ...constMatches,
+    ...filterMatches,
+  ]) {
     if (!settingsKeys.has(m[1])) settingsKeys.set(m[1], new Set());
     settingsKeys.get(m[1]).add(file);
   }

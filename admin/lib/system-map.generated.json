@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T23:04:19.584Z",
+  "generatedAt": "2026-12-24T23:06:21.711Z",
   "sources": {
     "dartFiles": 370,
     "migrations": 159
@@ -20359,15 +20359,57 @@
       ]
     },
     {
+      "key": "captain_dashboard_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
       "key": "captain_location_validity_seconds",
       "files": [
         "lib/core/settings/app_settings.dart"
       ]
     },
     {
+      "key": "captain_pin_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
       "key": "captain_ready_minutes_before",
       "files": [
         "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "captain_stats_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "captain_trip_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "captain_vehicle_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "captain_withdraw_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "card_payments_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
       ]
     },
     {
@@ -20425,6 +20467,12 @@
       ]
     },
     {
+      "key": "font_customization_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
       "key": "food_delivery_minutes",
       "files": [
         "lib/core/settings/app_settings.dart"
@@ -20434,6 +20482,18 @@
       "key": "free_cancel_minutes",
       "files": [
         "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
+      "key": "grocery_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "grocery_tracking_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
       ]
     },
     {
@@ -20487,7 +20547,26 @@
     {
       "key": "min_withdrawal",
       "files": [
-        "lib/core/settings/app_settings.dart"
+        "lib/core/settings/app_settings.dart",
+        "lib/features/wallet/data/wallet_repository.dart"
+      ]
+    },
+    {
+      "key": "negotiation_enabled",
+      "files": [
+        "lib/features/rider_orders/data/negotiation_settings.dart"
+      ]
+    },
+    {
+      "key": "negotiation_max_percent",
+      "files": [
+        "lib/features/rider_orders/data/negotiation_settings.dart"
+      ]
+    },
+    {
+      "key": "negotiation_min_percent",
+      "files": [
+        "lib/features/rider_orders/data/negotiation_settings.dart"
       ]
     },
     {
@@ -20533,6 +20612,19 @@
       ]
     },
     {
+      "key": "payment_selector_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "payments",
+      "files": [
+        "lib/features/wallet/data/payment_settings_repository.dart",
+        "lib/features/wallet/data/wallet_repository.dart"
+      ]
+    },
+    {
       "key": "payout_delay_days",
       "files": [
         "lib/core/settings/app_settings.dart"
@@ -20569,6 +20661,18 @@
       ]
     },
     {
+      "key": "pricing_rules",
+      "files": [
+        "lib/features/rides/data/pricing_repository.dart"
+      ]
+    },
+    {
+      "key": "realtime_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
       "key": "redistribution_count",
       "files": [
         "lib/core/settings/app_settings.dart"
@@ -20581,9 +20685,57 @@
       ]
     },
     {
+      "key": "ride_booking_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "ride_chat_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "ride_rating_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "ride_tracking_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
       "key": "ride_zones",
       "files": [
         "lib/features/rides/data/ride_zone_settings.dart"
+      ]
+    },
+    {
+      "key": "safety_panel_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "school_captain_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "school_parent_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "school_tracking_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
       ]
     },
     {
@@ -20599,6 +20751,18 @@
       ]
     },
     {
+      "key": "ship_booking_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "ship_tracking_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
       "key": "shipment_addons",
       "files": [
         "lib/features/shipping/data/shipment_addons_settings.dart"
@@ -20607,7 +20771,20 @@
     {
       "key": "theme",
       "files": [
-        "lib/core/theme/theme_settings.dart"
+        "lib/core/theme/theme_settings.dart",
+        "lib/core/theme/tier_palette.dart"
+      ]
+    },
+    {
+      "key": "tier_logic_enabled",
+      "files": [
+        "lib/core/config/feature_flags.dart"
+      ]
+    },
+    {
+      "key": "use_new_shells",
+      "files": [
+        "lib/core/config/feature_flags.dart"
       ]
     },
     {
@@ -20619,7 +20796,14 @@
     {
       "key": "vehicle_details",
       "files": [
+        "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/rider_orders/data/vehicle_details.dart"
+      ]
+    },
+    {
+      "key": "vehicle_min_years",
+      "files": [
+        "lib/features/docs/presentation/onboarding_flow_screen.dart"
       ]
     },
     {
