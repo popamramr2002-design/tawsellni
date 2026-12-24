@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../format/numbers.dart';
+import '../l10n/app_ar_strings.dart';
 import '../utils/formatters.dart';
 
 /// The ride tier, mirroring the `requests.tier` check constraint (migration
@@ -195,7 +196,16 @@ String getEtaText(RideTier tier, {double distanceKm = 0}) {
     final double minutes = GeoMath.estimateMinutes(distanceKm);
     final int low = math.max(1, (minutes * 0.75).round());
     final int high = math.max(low + 1, (minutes * 1.25).round());
-    return '${Numbers.number(low)}–${Numbers.number(high)} دقيقة';
+    // The sentence comes from the ARB, like every other one the user reads.
+    // A new literal here would be a hard-coded Arabic string, and this file
+    // already carries the six the tier copy needed.
+    final String? template = kArabicStrings['etaRangeMinutes'];
+    if (template != null) {
+      return template
+          .replaceAll('{low}', Numbers.number(low))
+          .replaceAll('{high}', Numbers.number(high));
+    }
+    return '${Numbers.number(low)}–${Numbers.number(high)}';
   }
   return switch (tier) {
     RideTier.intra => '١٠–٢٠ دقيقة',
