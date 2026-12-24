@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-24T23:44:36.575Z",
+  "generatedAt": "2026-12-24T23:55:48.817Z",
   "sources": {
     "dartFiles": 375,
-    "migrations": 165
+    "migrations": 167
   },
   "totals": {
     "tables": 93,
@@ -21979,6 +21979,7 @@
     "food",
     "food_delivery_minutes",
     "forbidden",
+    "foreign_key_violation",
     "free_cancel_minutes",
     "freight",
     "freight_decision",
@@ -22553,6 +22554,12 @@
       ]
     },
     {
+      "key": "bicycle",
+      "files": [
+        "20270181_vehicle_class_list_admin_owned.sql"
+      ]
+    },
+    {
       "key": "booking_rules",
       "files": [
         "0016_vehicle_details_and_booking_rules.sql"
@@ -22570,6 +22577,12 @@
         "20270116_pending_role_switch.sql",
         "20270162_delivery_agent_shipments.sql",
         "20270169_accept_vehicle_gate.sql"
+      ]
+    },
+    {
+      "key": "car",
+      "files": [
+        "20270181_vehicle_class_list_admin_owned.sql"
       ]
     },
     {
@@ -22689,6 +22702,12 @@
       "key": "enabled",
       "files": [
         "0072_negotiation.sql"
+      ]
+    },
+    {
+      "key": "fine",
+      "files": [
+        "20270181_vehicle_class_list_admin_owned.sql"
       ]
     },
     {
@@ -23034,6 +23053,12 @@
       "key": "trip_mode",
       "files": [
         "20270120_guest_request_duration_default.sql"
+      ]
+    },
+    {
+      "key": "tuk_tuk",
+      "files": [
+        "20270181_vehicle_class_list_admin_owned.sql"
       ]
     },
     {
