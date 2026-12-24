@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Icon, type IconName } from './icons';
 import { useEffect, type ReactNode } from 'react';
 
 /**
@@ -91,7 +93,9 @@ export function PageHeader({
   return (
     <header className="page-head">
       <div>
-        <h1>{title}</h1>
+        {/* The app bar carries the title; printing it again here cost ~90px on
+            every screen and said the same thing twice. Kept for screen readers. */}
+        <h1 className="sr-only">{title}</h1>
         {subtitle ? <p>{subtitle}</p> : null}
         {meta ? <div className="page-head-meta">{meta}</div> : null}
       </div>
@@ -373,5 +377,210 @@ export function BackLink({ href, label }: { href: string; label: string }) {
     <Link href={href} className="back-link">
       ← {label}
     </Link>
+  );
+}
+
+/* =====================================================================
+ * Composition primitives
+ *
+ * The scale, the colours and the states already existed; what the screens
+ * lacked was a shared *shape*. Every one of these reads a class in
+ * app/globals.css (the "composition layer" at the end of that file), so a page
+ * built from them and a page that hand-rolls its own card cannot drift apart
+ * without the inline-style check failing.
+ *
+ * Rules they encode, measured on a 390px screen:
+ *   - a single number is a 64px tile, never a card  → KpiTile
+ *   - a list row is 64px, identity right, value and status left → ListRow
+ *   - a key/value row is 52px, explanation under the name → KvRow
+ *   - one section heading, with the one way out of it → SectionHead
+ * ===================================================================== */
+
+/** A section heading: what this block is, and the one way out of it. */
+export function SectionHead({
+  title,
+  hint,
+  action,
+}: {
+  title: string;
+  hint?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="block-head">
+      <div>
+        <h2>{title}</h2>
+        {hint ? <p>{hint}</p> : null}
+      </div>
+      {action ? <div className="block-head-actions">{action}</div> : null}
+    </div>
+  );
+}
+
+/** Two-up grid of compact number tiles. */
+export function KpiGrid({ children }: { children: ReactNode }) {
+  return <div className="metric-grid">{children}</div>;
+}
+
+/**
+ * One number. 64px tall, two to a row on a phone — the replacement for the
+ * 104px card that showed a single figure and swallowed the screen.
+ */
+export function KpiTile({
+  label,
+  value,
+  hint,
+  warn,
+  href,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: string;
+  /** Amber edge: this number is a thing to look at, not just a count. */
+  warn?: boolean;
+  href?: string;
+}) {
+  const body = (
+    <>
+      <span className="metric-label">{label}</span>
+      <span className="metric-value">{value}</span>
+      {hint ? <span className="metric-hint">{hint}</span> : null}
+    </>
+  );
+  const cls = cx('metric-tile', warn && 'is-warn');
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/** A white panel holding key/value rows. */
+export function KvPanel({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('kv-panel', className)}>{children}</div>;
+}
+
+/**
+ * One setting, stated as a sentence: what it is, what it does, and its value.
+ * The key name is optional and always the quietest line — he reads this to
+ * decide, not to look up a column.
+ */
+export function KvRow({
+  label,
+  note,
+  keyName,
+  value,
+  unit,
+  action,
+}: {
+  label: string;
+  note?: string;
+  keyName?: string;
+  value: ReactNode;
+  unit?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="kv-row">
+      <span className="kv-text">
+        <span className="kv-label">{label}</span>
+        {note ? <span className="kv-note">{note}</span> : null}
+        {keyName ? <span className="kv-key">{keyName}</span> : null}
+      </span>
+      <span className="kv-value">
+        {value}
+        {unit ? <small>{unit}</small> : null}
+      </span>
+      {action}
+    </div>
+  );
+}
+
+/** A list of records, separated by hairlines rather than by shadows. */
+export function ListRows({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('data-rows', className)}>{children}</div>;
+}
+
+/**
+ * One record in a list: identity on the reading side, money and state on the
+ * other, the whole row tappable. 64px — the shape an order, a user or a ride
+ * takes on a phone.
+ */
+export function ListRow({
+  title,
+  meta,
+  amount,
+  unit,
+  status,
+  href,
+  onClick,
+}: {
+  title: ReactNode;
+  meta?: ReactNode;
+  amount?: ReactNode;
+  unit?: string;
+  status?: ReactNode;
+  href?: string;
+  onClick?: () => void;
+}) {
+  const body = (
+    <>
+      <span className="data-main">
+        <span className="data-title">{title}</span>
+        {meta ? <span className="data-meta">{meta}</span> : null}
+      </span>
+      <span className="data-side">
+        {amount != null ? (
+          <span className="data-amount">
+            {amount}
+            {unit ? <small>{unit}</small> : null}
+          </span>
+        ) : null}
+        {status}
+      </span>
+    </>
+  );
+  if (href) {
+    return (
+      <Link href={href} className="data-row">
+        {body}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" className="data-row" onClick={onClick}>
+        {body}
+      </button>
+    );
+  }
+  return <div className="data-row">{body}</div>;
+}
+
+export type BottomNavItem = { href: string; label: string; icon: IconName };
+
+/**
+ * The four destinations he opens every day, within thumb reach.
+ *
+ * Not mounted anywhere yet: whether the panel gets a bottom bar at all is his
+ * call. The component and its styles are ready for the answer.
+ */
+export function BottomNav({ items }: { items: BottomNavItem[] }) {
+  const pathname = usePathname();
+  return (
+    <nav className="tabbar" aria-label="التنقل السريع">
+      {items.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={pathname === item.href ? 'page' : undefined}
+        >
+          <Icon name={item.icon} size={21} />
+          <span>{item.label}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }

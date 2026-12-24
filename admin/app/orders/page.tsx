@@ -24,6 +24,7 @@ import { useToast } from '@/components/toast';
 import { dateTime, errorText, isoDay, money } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
+import { statusOf } from '@/lib/status';
 
 type Kind = 'ride' | 'shipment' | 'grocery' | 'school';
 
@@ -481,7 +482,9 @@ export default function OrdersPage() {
                       </td>
                       <td className={tdCls}>{row.user}</td>
                       <td className={tdCls}>{row.provider}</td>
-                      <td className={tdCls}>{row.status}</td>
+                      <td className={tdCls}>
+                        <Badge tone={statusOf(row.status).tone}>{statusOf(row.status).label}</Badge>
+                      </td>
                       <td className={cx(tdCls, 'whitespace-nowrap')}>{money(row.total)}</td>
                       <td className={cx(tdCls, 'whitespace-nowrap text-2xs text-muted')}>
                         {dateTime(row.created_at)}
@@ -505,7 +508,7 @@ export default function OrdersPage() {
                     <span className="text-2xs text-muted">{dateTime(row.created_at)}</span>
                   </div>
                   <div className="mt-1 text-sm text-ink">{row.user}</div>
-                  <div className="text-2xs text-muted">{row.status} · {money(row.total)}</div>
+                  <div className="text-2xs text-muted">{statusOf(row.status).label} · {money(row.total)}</div>
                   <button type="button" className={cx(ghostCls, 'mt-2')} onClick={() => setDetail(row)}>
                     تفاصيل
                   </button>
@@ -531,7 +534,7 @@ export default function OrdersPage() {
               </div>
               <div>
                 <div className="text-2xs text-muted">الحالة</div>
-                <div className="text-ink">{detail.status}</div>
+                <div className="text-ink">{statusOf(detail.status).label}</div>
               </div>
               <div>
                 <div className="text-2xs text-muted">الإجمالي</div>

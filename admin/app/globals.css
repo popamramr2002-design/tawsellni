@@ -3535,68 +3535,288 @@ button.btn-danger-ghost:hover {
   box-shadow: var(--elev-1);
 }
 
-/* One settings row, read top to bottom: name, what it does, the value as a
-   sentence, and the key in small type underneath for the docs. */
-.setting-value-line {
+/* =====================================================================
+ * 10. Composition layer — the shapes the screens were inventing per page
+ *
+ * The tokens above say how big a step is; this says what a screen is made of.
+ * Every class here is used by a primitive in components/kit.tsx, and
+ * `npm run verify:inline-styles` keeps a screen from going back to writing its
+ * own margins instead of using one.
+ *
+ * Measured on a 390px screen: a number is 64px (not a 104px card), a list row
+ * is 64px, a key/value row is 52px, and the page gutters are 16px.
+ * ===================================================================== */
+
+/* --- section heading ------------------------------------------------- */
+.block-head {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin: var(--sp-2) 0;
-}
-
-.setting-value {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--fg);
-  overflow-wrap: anywhere;
-}
-
-.setting-detail {
-  margin: var(--sp-2) 0;
-  padding: var(--sp-2) var(--sp-3);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: var(--fs-sm);
-}
-
-.setting-detail div {
-  display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--sp-3);
-  padding: 2px 0;
-}
-
-.setting-detail dt {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.setting-detail dd {
-  margin: 0;
-  text-align: end;
-  overflow-wrap: anywhere;
-}
-
-.setting-foot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
   gap: var(--sp-2);
-  margin: var(--sp-2) 0 0;
+  margin: 0 0 var(--sp-2);
+  padding-inline: 2px;
+}
+
+.block-head h2 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.block-head p {
+  margin: 1px 0 0;
   font-size: var(--fs-2xs);
   color: var(--muted);
 }
 
-.setting-group-title {
-  font-size: var(--fs-md);
-  font-weight: 700;
-  margin: 0 0 2px;
+.block-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
 }
 
-.setting-group-title span {
+/* --- number tiles ---------------------------------------------------- */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-2);
+}
+
+.metric-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px var(--sp-3) 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.metric-tile .metric-label {
+  font-size: var(--fs-2xs);
+  line-height: 1.3;
   color: var(--muted);
-  font-weight: 500;
+}
+
+.metric-tile .metric-value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-tile .metric-hint {
+  font-size: var(--fs-2xs);
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.metric-tile.is-warn {
+  border-color: color-mix(in srgb, var(--warning) 35%, var(--border));
+  background: color-mix(in srgb, var(--warning) 6%, var(--surface));
+}
+
+.metric-tile.is-warn .metric-value {
+  color: var(--warning);
+}
+
+/* --- key / value rows ------------------------------------------------ */
+.kv-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.kv-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 10px var(--sp-4);
+  min-height: 52px;
+}
+
+.kv-row + .kv-row {
+  border-top: 1px solid var(--border);
+}
+
+.kv-row .kv-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.kv-row .kv-label {
+  display: block;
   font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.kv-row .kv-note {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.kv-row .kv-key {
+  display: block;
+  margin-top: 1px;
+  font-family: ui-monospace, monospace;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.kv-row .kv-value {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.kv-row .kv-value small {
+  margin-inline-start: 2px;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* --- record rows ----------------------------------------------------- */
+.data-rows {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.data-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: 11px var(--sp-4);
+  min-height: 64px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.data-row + .data-row {
+  border-top: 1px solid var(--border);
+}
+
+.data-row .data-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.data-row .data-title {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-row .data-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+
+.data-row .data-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  flex: none;
+}
+
+.data-row .data-amount {
+  font-size: var(--fs-base);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-row .data-amount small {
+  margin-inline-start: 2px;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* --- the thumb bar ---------------------------------------------------
+ * Only when the sidebar is gone (the panel's own mobile breakpoint). Not
+ * mounted yet: components/kit.tsx BottomNav renders it, and whether the panel
+ * gets one is his decision.
+ * ------------------------------------------------------------------- */
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .tabbar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: 60px;
+    padding-bottom: 4px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .tabbar a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: var(--fs-2xs);
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .tabbar a[aria-current='page'] {
+    color: var(--brand);
+  }
+
+  /* the bar must not sit on the last row of the page */
+  .shell-body {
+    padding-bottom: 68px;
+  }
+}
+
+/* --- the page heading ------------------------------------------------
+ * The app bar already says where he is. The heading keeps the sentence that
+ * adds something and the actions, and the title it used to repeat is now for
+ * screen readers only.
+ * ------------------------------------------------------------------- */
+.page-head {
+  padding-block: var(--sp-2) var(--sp-3);
+}
+
+.page-head h1.sr-only + p {
+  margin-top: 0;
 }
