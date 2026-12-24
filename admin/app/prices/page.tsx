@@ -522,7 +522,7 @@ export default function PricesPage() {
         );
       })}
 
-      <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+      <p className="panel-note">
         الحفظ بيكتب على صف واحد بس في <span className="mono">service_vehicle_types</span>. السعر العام
         للنوع في <span className="mono">service_types</span> بيتعدّل من صفحة التسعير.
       </p>

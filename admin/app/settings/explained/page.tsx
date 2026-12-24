@@ -6,7 +6,18 @@ import generated from '@/lib/system-map.generated.json';
 import { SETTINGS_CATALOGUE, type SettingDoc } from '@/lib/settings-catalogue';
 import { getSupabase } from '@/lib/supabase';
 import { dateTime, number } from '@/lib/format';
-import { Badge, EmptyState, ErrorState, PageHeader, Panel, Skeleton } from '@/components/kit';
+import {
+  Badge,
+  EmptyState,
+  ErrorState,
+  KpiGrid,
+  KpiTile,
+  KvPanel,
+  KvRow,
+  PageHeader,
+  SectionHead,
+  Skeleton,
+} from '@/components/kit';
 
 /**
  * الإعدادات — كل مفتاح، وشرحه، وقيمته بالكلام.
@@ -101,94 +112,82 @@ const viewValue = (value: unknown): { text: string; detail: DetailLine[] } => {
   return { text: scalar(value), detail: [] };
 };
 
-const SettingCard = ({
+/** The value the app falls back to when a key has no row, from the app's own settings file. */
+const BUILT_IN_DEFAULTS: Record<string, string> = {
+  number_system: '12345 (لاتيني)',
+  service_fees: 'مفيش رسوم خدمة — صفر لكل خدمة',
+  shipment_addons: 'مفيش إضافات شحن مسجّلة',
+};
+
+type ReadState = { readByApp: boolean; readBySql: boolean; mentioned: boolean };
+
+const unitFor = (key: string): string | undefined => {
+  if (/_minutes$/.test(key)) return 'دقيقة';
+  if (/_seconds$/.test(key)) return 'ثانية';
+  if (/_hours$/.test(key)) return 'ساعة';
+  if (/_days$/.test(key)) return 'يوم';
+  if (/_percent$|^commission_|_pct$/.test(key)) return '%';
+  return undefined;
+};
+
+/** Who reads this key, as one chip in the value column. */
+const ReadChip = ({ read }: { read: ReadState }) => {
+  if (read.readByApp) return <Badge tone="neutral">التطبيق بيقراها</Badge>;
+  if (read.readBySql) return <Badge tone="neutral">الداتا بتقراها</Badge>;
+  if (read.mentioned) return <Badge tone="warn">مذكورة بس</Badge>;
+  return <Badge tone="danger">مفيش حاجة بتقراها</Badge>;
+};
+
+/**
+ * One setting as a row: name and what it does on the reading side, the value at
+ * the far end with its unit, the key as the quietest line. A structured value is
+ * a count that opens into rows of its own — the page never prints a payload.
+ */
+const SettingRowView = ({
   row,
   doc,
-  readByApp,
-  readBySql,
-  mentioned,
+  read,
+  open,
+  onToggle,
 }: {
   row: SettingRow;
   doc: SettingDoc | undefined;
-  readByApp: boolean;
-  readBySql: boolean;
-  mentioned: boolean;
+  read: ReadState;
+  open: boolean;
+  onToggle: () => void;
 }) => {
-  const [open, setOpen] = useState(false);
   const label = doc?.label ?? row.label_ar ?? row.key;
   const view = viewValue(row.value);
-  const dead = !readByApp && !readBySql && !mentioned;
-  const intentOnly = !readByApp && !readBySql && mentioned;
-
+  const note = doc
+    ? `${doc.meaning} لو غيّرته: ${doc.effect}`
+    : 'مفيش شرح للمفتاح ده — محدش يعرف آمن إنه يتغيّر ولا لأ.';
+  const chips = (
+    <>
+      <ReadChip read={read} />
+      {row.is_public ? null : <Badge tone="warn">مقفولة على الأدمن</Badge>}
+      {view.detail.length > 0 ? (
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onToggle}>
+          {open ? 'اقفل' : 'التفاصيل'}
+        </button>
+      ) : null}
+    </>
+  );
   return (
-    <section className="card setting-card">
-      <div className="setting-label">
-        <div className="setting-title">
-          <strong>{label}</strong>
-          {readByApp ? (
-            <Badge tone="neutral">التطبيق بيقراها</Badge>
-          ) : readBySql ? (
-            <Badge tone="neutral">الداتا بتقراها</Badge>
-          ) : intentOnly ? (
-            <Badge tone="warn">مذكورة بس</Badge>
-          ) : (
-            <Badge tone="danger">مفيش حاجة بتقراها</Badge>
-          )}
-          {row.is_public ? null : <Badge tone="warn">مقفولة على الأدمن</Badge>}
-        </div>
-
-        {doc ? (
-          <p className="setting-desc">{doc.meaning}</p>
-        ) : (
-          <p className="setting-desc" style={{ color: 'var(--danger)' }}>
-            مفيش شرح للمفتاح ده. محدش يعرف آمن إنه يتغيّر ولا لأ.
-          </p>
-        )}
-
-        <div className="setting-value-line">
-          <span className="setting-value">{view.text}</span>
-          {view.detail.length > 0 ? (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen((v) => !v)}>
-              {open ? 'اقفل التفاصيل' : 'التفاصيل'}
-            </button>
-          ) : null}
-          {row.updated_at ? (
-            <span className="setting-range">آخر تعديل {dateTime(row.updated_at)}</span>
-          ) : null}
-        </div>
-
-        {open && view.detail.length > 0 ? (
-          <dl className="setting-detail">
-            {view.detail.map((line) => (
-              <div key={`${line.label}-${line.value}`}>
-                <dt>{line.label}</dt>
-                <dd>{line.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-
-        {doc ? (
-          <p className="setting-desc" style={{ color: 'var(--fg)' }}>
-            <strong>لو غيّرته: </strong>
-            {doc.effect}
-          </p>
-        ) : null}
-
-        <p className="setting-foot">
-          <code className="setting-key">{row.key}</code>
-          {readByApp ? <span>بيقراها التطبيق في كوده</span> : null}
-          {!readByApp && readBySql ? <span>بتتقرأ من دالة أو سياسة في الداتا</span> : null}
-          {!readBySql ? (
-            <span style={{ color: 'var(--warn, #B45309)' }}>
-              مفيش دالة ولا سياسة في الداتا بتقراها — الشاشة اللي بتقراها هي اللي شغّالة عليها
-            </span>
-          ) : null}
-          {intentOnly ? <span>مذكورة في migration ومفيش حاجة بتتقرأها — متحسبهاش شغّالة</span> : null}
-          {dead ? <span>مش مذكورة في كود التطبيق ولا في أي migration</span> : null}
-        </p>
-      </div>
-    </section>
+    <>
+      <KvRow
+        label={label}
+        note={note}
+        keyName={row.key}
+        value={view.text}
+        unit={unitFor(row.key)}
+        action={chips}
+      />
+      {open
+        ? view.detail.map((line) => (
+            <KvRow key={`${row.key}-${line.label}`} label={line.label} value={line.value} />
+          ))
+        : null}
+    </>
   );
 };
 
@@ -197,6 +196,7 @@ export default function SettingsExplainedPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -285,9 +285,7 @@ export default function SettingsExplainedPage() {
     return (
       <>
         <PageHeader title="شرح الإعدادات" subtitle="كل مفتاح في التطبيق ومعناه." />
-        <Panel>
-          <Skeleton className="h-32 w-full" />
-        </Panel>
+        <Skeleton className="h-32 w-full" />
       </>
     );
   }
@@ -304,98 +302,97 @@ export default function SettingsExplainedPage() {
             تعديل القيم
           </Link>
         }
-        meta={<Badge tone="neutral">{number(rows.length)} مفتاح</Badge>}
       />
 
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 
-      <div className="kpi-grid">
-        <div className="kpi">
-          <span className="kpi-label">إعدادات مشروحة</span>
-          <span className="kpi-value">{number(rows.length - undocumented.length)}</span>
-        </div>
-        <div className={`kpi ${undocumented.length > 0 ? 'alert' : 'ok'}`}>
-          <span className="kpi-label">إعدادات بلا شرح</span>
-          <span className="kpi-value">{number(undocumented.length)}</span>
-          <span className="kpi-hint">محدش يقدر يلمسها بأمان</span>
-        </div>
-        <div className={`kpi ${missingRows.length > 0 ? 'alert' : 'ok'}`}>
-          <span className="kpi-label">التطبيق بيقراها ومش في الجدول</span>
-          <span className="kpi-value">{number(missingRows.length)}</span>
-          <span className="kpi-hint">شغّالة على الافتراضي</span>
-        </div>
-        <div className={`kpi ${intentOnly.length + dead.length > 0 ? 'alert' : 'ok'}`}>
-          <span className="kpi-label">مذكورة ومحدش بيقراها</span>
-          <span className="kpi-value">{number(intentOnly.length + dead.length)}</span>
-          <span className="kpi-hint">
-            {number(intentOnly.length)} مذكورة في migration · {number(dead.length)} مش مذكورة خالص
-          </span>
-        </div>
-      </div>
+      <KpiGrid>
+        <KpiTile label="إعدادات مشروحة" value={number(rows.length - undocumented.length)} />
+        <KpiTile
+          label="إعدادات بلا شرح"
+          value={number(undocumented.length)}
+          hint="محدش يقدر يلمسها بأمان"
+          warn={undocumented.length > 0}
+        />
+        <KpiTile
+          label="التطبيق بيقراها ومش في الجدول"
+          value={number(missingRows.length)}
+          hint="شغّالة على الافتراضي"
+          warn={missingRows.length > 0}
+        />
+        <KpiTile
+          label="مذكورة ومحدش بيقراها"
+          value={number(intentOnly.length + dead.length)}
+          hint={`${number(intentOnly.length)} مذكورة في migration · ${number(dead.length)} مش مذكورة خالص`}
+          warn={intentOnly.length + dead.length > 0}
+        />
+      </KpiGrid>
 
       {missingRows.length > 0 ? (
-        <Panel
-          title="التطبيق بيقراها ومش موجودة في الجدول"
-          description="الكود بيدوّر على المفتاح ده، مش لاقيه، فبيستخدم القيمة اللي جوه التطبيق. مفيش شاشة تقدر تغيّرها."
-        >
-          {missingRows.map((k) => (
-            <div key={k.key} className="card setting-card">
-              <div className="setting-title">
-                <strong>{catalogue[k.key]?.label ?? k.key}</strong>
-                <Badge tone="danger">مش في الجدول</Badge>
-              </div>
-              {catalogue[k.key] ? <p className="setting-desc">{catalogue[k.key].meaning}</p> : null}
-              <p className="setting-foot">
-                <code className="setting-key">{k.key}</code>
-                <span>بيتقرأ في {k.files.length} ملف</span>
-              </p>
-            </div>
-          ))}
-        </Panel>
+        <>
+          <SectionHead
+            title="التطبيق بيقراها ومش موجودة في الجدول"
+            hint="الكود بيدوّر على المفتاح، مش لاقيه، فبيستخدم القيمة اللي جوه التطبيق. مفيش شاشة تقدر تغيّرها."
+          />
+          <KvPanel>
+            {missingRows.map((k) => (
+              <KvRow
+                key={k.key}
+                label={catalogue[k.key]?.label ?? k.key}
+                note={`${catalogue[k.key]?.meaning ?? 'مفيش شرح للمفتاح ده.'} · الافتراضي الشغّال: ${
+                  BUILT_IN_DEFAULTS[k.key] ?? 'جوه التطبيق'
+                }`}
+                keyName={k.key}
+                value="افتراضي"
+                action={<Badge tone="danger">مش في الجدول</Badge>}
+              />
+            ))}
+          </KvPanel>
+        </>
       ) : null}
 
-      <Panel
+      <SectionHead
         title="كل الإعدادات"
-        description="مجمّعة بالمهمة مش بالمفتاح: تلاقي اللي بتدوّر عليه في مجموعة، والقيمة مكتوبة بالكلام."
-      >
-        <input
-          type="search"
-          className="input"
-          placeholder="ابحث بالاسم العربي أو بالمفتاح…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="بحث في شرح الإعدادات"
-          style={{ maxWidth: 360, marginBottom: 12 }}
-        />
-        {shown === 0 ? (
-          <EmptyState icon="🔎" title="مفيش نتائج" message="جرّب كلمة تانية، أو ابحث باسم المفتاح." />
-        ) : (
-          GROUPS.map((group) => {
-            const list = byGroup[group.id] ?? [];
-            if (list.length === 0) return null;
-            return (
-              <section key={group.id} style={{ marginBottom: 20 }}>
-                <h2 className="setting-group-title">
-                  {group.label} <span>({number(list.length)})</span>
-                </h2>
-                <p className="setting-range" style={{ margin: '0 0 8px' }}>
-                  {group.hint}
-                </p>
+        hint="مجمّعة بالمهمة مش بالمفتاح — تلاقي اللي بتدوّر عليه في مجموعته."
+      />
+      <input
+        type="search"
+        className="input"
+        placeholder="ابحث بالاسم العربي أو بالمفتاح…"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        aria-label="بحث في شرح الإعدادات"
+      />
+
+      {shown === 0 ? (
+        <EmptyState icon="🔎" title="مفيش نتائج" message="جرّب كلمة تانية، أو ابحث باسم المفتاح." />
+      ) : (
+        GROUPS.map((group) => {
+          const list = byGroup[group.id] ?? [];
+          if (list.length === 0) return null;
+          return (
+            <section key={group.id}>
+              <SectionHead title={`${group.label} (${number(list.length)})`} hint={group.hint} />
+              <KvPanel>
                 {list.map((row) => (
-                  <SettingCard
+                  <SettingRowView
                     key={row.key}
                     row={row}
                     doc={catalogue[row.key]}
-                    readByApp={appKeys.has(row.key)}
-                    readBySql={sqlReadKeys.has(row.key)}
-                    mentioned={sqlLiterals.has(row.key)}
+                    read={{
+                      readByApp: appKeys.has(row.key),
+                      readBySql: sqlReadKeys.has(row.key),
+                      mentioned: sqlLiterals.has(row.key),
+                    }}
+                    open={openKey === row.key}
+                    onToggle={() => setOpenKey((k) => (k === row.key ? null : row.key))}
                   />
                 ))}
-              </section>
-            );
-          })
-        )}
-      </Panel>
+              </KvPanel>
+            </section>
+          );
+        })
+      )}
     </>
   );
 }
