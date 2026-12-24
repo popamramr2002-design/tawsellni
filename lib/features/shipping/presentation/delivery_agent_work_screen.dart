@@ -381,21 +381,11 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(child: Text(title, style: AppTextStyles.h3())),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 2),
-          decoration: BoxDecoration(
-            color: AppColors.primarySoft,
-            borderRadius: AppRadius.pillAll,
-          ),
-          child: Text(
-            Numbers.count(count),
-            style: AppTextStyles.caption11(AppColors.primaryDark),
-          ),
-        ),
-      ],
+    // The count belongs to the title, not to a pill floating at the outside
+    // edge of an RTL header: a bare «1» there read as a stray artifact.
+    return Text(
+      '$title (${Numbers.count(count)})',
+      style: AppTextStyles.h3(),
     );
   }
 }
@@ -566,9 +556,11 @@ class _MyJobCard extends StatelessWidget {
               AppSpacing.w4,
               _ServiceChip(shipment: shipment),
               const Spacer(),
+              // The price is the largest thing on the card: it is the reason he
+              // takes the job, and at h3 it sat at the same size as the button.
               Text(
                 Numbers.money(shipment.price),
-                style: AppTextStyles.h3(AppColors.success),
+                style: AppTextStyles.h2(AppColors.success),
               ),
             ],
           ),
@@ -654,13 +646,17 @@ class _PaymentChip extends StatelessWidget {
     final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 3),
+      // The same weight as the service chip beside it: a fact about the money
+      // is not a lesser fact than the service type, and on a pale wash it read
+      // as disabled next to it. Amber is the board's money colour.
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: AppColors.warningBg,
         borderRadius: AppRadius.pillAll,
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
       ),
       child: Text(
         cod ? context.l10n.t('deliveryAgentCashOnDelivery') : context.l10n.t('deliveryAgentWalletParcel'),
-        style: AppTextStyles.micro9(AppColors.textSecondary),
+        style: AppTextStyles.micro9Bold(AppColors.warning),
       ),
     );
   }
