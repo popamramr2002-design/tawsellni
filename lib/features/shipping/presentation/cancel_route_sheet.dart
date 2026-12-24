@@ -272,8 +272,7 @@ class _RouteRow extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         title,
-                        style: (primary ? AppTextStyles.h3(tone) : AppTextStyles.h4())
-                            .copyWith(fontWeight: FontWeight.w700),
+                        style: primary ? AppTextStyles.h3(tone) : AppTextStyles.h4(),
                       ),
                       AppSpacing.h4,
                       Text(

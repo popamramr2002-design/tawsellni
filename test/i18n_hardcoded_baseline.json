@@ -165,7 +165,7 @@
   "lib/features/setup/domain/project_credentials.dart": 12,
   "lib/features/setup/presentation/connect_project_screen.dart": 30,
   "lib/features/setup/presentation/diagnostics_screen.dart": 24,
-  "lib/features/shipping/data/demo_shipment_repository.dart": 13,
+  "lib/features/shipping/data/demo_shipment_repository.dart": 21,
   "lib/features/shipping/domain/entities/shipment_models.dart": 44,
   "lib/features/shipping/domain/ship_pricing.dart": 58,
   "lib/features/shipping/presentation/ship_tracking_screen.dart": 85,
