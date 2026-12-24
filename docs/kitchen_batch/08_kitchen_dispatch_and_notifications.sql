@@ -11,7 +11,8 @@
 --
 -- This file is those three files, verbatim and in dependency order:
 --
---   §1  20270169  dispatch when she starts cooking, not when the customer pays
+--   §1  20270169  the captain is called by her press, and two sweeps name the
+--                 orders nobody moved
 --   §2  20270170  the operator hears when she accepts, and again if no captain
 --   §3  20270171  her panel reads her own clock
 --
@@ -21,6 +22,17 @@
 --
 -- Order matters: §2 narrows a function §1 creates. Apply in this order.
 --
+-- ── What §1 changed, and why it is not the version you saw first ──────────
+--
+-- The first cut of `20270169` moved the dispatch trigger from insert to
+-- `preparing` — the moment she starts cooking. The owner rejected that: cooking
+-- here can take more than an hour, and a captain may already be near the
+-- customer, so an early call parks a man at a door while a nearby captain needs
+-- five minutes. **§1 now removes the dispatch trigger entirely.** Her «جاهز —
+-- ابعت كابتن» press is the moment, and `dispatch_kitchen_order` keeps every
+-- guard it had. What covers the orders nobody moves is a person: two sweeps, on
+-- the same every-minute cron, that notify the operator.
+--
 -- Verification: the same as every file in this chain — syntax check only, by the
 -- database owner. None of the three has been executed against a database.
 
@@ -28,87 +40,55 @@
 -- §1  20270169_kitchen_dispatch_when_ready.sql
 -- ==========================================================================
 
--- 20270169_kitchen_dispatch_when_ready.sql — a captain is sent when the food is
--- ready, not when the customer pays
+-- 20270169_kitchen_dispatch_when_ready.sql — the captain is called when the food
+-- is ready, and the food is ready when she says so
 --
--- The bug this fixes, found by walking the chain from her thumb to his screen:
--- `20270136` put the dispatch trigger on **`after insert`** of `kitchen_orders`,
--- so every kitchen order was dispatched at checkout — before she had accepted it
--- and before anything was cooked. `dispatch_kitchen_order_internal` set the order
--- to `dispatching` immediately, which meant:
+-- Two earlier versions of this file guessed the moment and both were wrong.
+-- `20270136` dispatched on **insert**, so every order was dispatched at checkout,
+-- before she accepted it: her card was born in `dispatching`, «اقبل الطلب» never
+-- rendered, and a captain could be sent to a kitchen where nothing was cooking.
+-- The first version of this file moved the trigger to `preparing`, which is the
+-- moment she **starts** cooking — better, but still a guess, and it made her
+-- «جاهز — ابعت كابتن» button unreachable, because the trigger fired in the same
+-- transaction and the order was already `dispatching` before anything could read
+-- it.
 --
---   * her card was born in `dispatching`, so «اقبل الطلب» and «جاهز — ابعت كابتن»
---     never rendered at all — the states they live in never happened;
---   * pressing «جاهز» would have done nothing, because the order already had a
---     `request_id` and the function answers `already_dispatched`;
---   * a captain could be sent to a kitchen where nothing was cooking.
+-- The owner settled it, and his reasoning is the one that counts: cooking here can
+-- take more than an hour, and a captain may already be near the customer. A
+-- captain called when she starts cooking stands at the door for an hour; a captain
+-- already nearby needs five minutes. So the call belongs at the food being ready,
+-- and the only thing that knows when the food is ready is her.
 --
--- `20270136` was written to fix a real failure — two orders on 2026-12-23 sat
--- `pending` with no request and were invisible to every captain, because nothing
--- called dispatch. The fix was in the wrong place: the missing caller became an
--- insert-time trigger, and her whole flow was bypassed. This file keeps the intent
--- and moves the moment.
+-- **So there is no dispatch trigger at all.** «جاهز — ابعت كابتن» calls
+-- `dispatch_kitchen_order`, which is what it was built to do, and the RPC keeps
+-- every guard it had: no pickup pin, zero delivery fee, no `kitchen_delivery`
+-- service type — each refused with a reason she can read.
 --
--- Four changes:
+-- What replaces the trigger is not another trigger, it is a person. Two sweeps run
+-- on the same every-minute cron and name the orders nobody moved:
 --
---   1. **The trigger moves to `after update of status`**, firing when the order
---      reaches `preparing` with no `request_id` yet. It fires for *every* writer
---      that reaches "ready" — her button, an admin, a screen that does not exist
---      yet — so the original failure cannot come back through a path that forgets
---      to call dispatch. A test asserts the trigger is on UPDATE and on the
---      transition, not on INSERT.
---   2. **The safety net points at a person, not at a rider.** An order that nobody
---      accepts past the kitchen's prep window notifies the operator, because an
---      order nobody cooked is not a delivery, and sending a captain to it is how a
---      rider learns to distrust the board.
---   3. **`drop_lat` / `drop_lng` are written on the `requests` row at dispatch**,
---      from the address snapshot the customer saved. A row that carries one of its
---      two pins is a trap for whoever writes the next screen.
---   4. **A cancelled or closed kitchen never dispatches**: the state machine
---      refuses the move into `preparing` first, and the trigger's `when` clause
---      makes the dispatch impossible from any other state.
+--   §3  an order nobody **accepted** past the kitchen's prep window;
+--   §4  an order she started cooking and never called a captain for.
+--
+-- Both windows are rows in `app_settings`, not constants in this file, because a
+-- deadline is something the operator tunes.
+--
+-- What removing the trigger changes for the two orders `20270136` was written for
+-- (b96effc8, 55131536 — pending, no request, invisible to every captain): they
+-- were invisible because nothing called dispatch and nothing watched. §3 watches
+-- now, and it watches `pending` as well as `accepted`.
 --
 -- Verification: syntax check only. Applied by the database owner, after `20270108`
--- (dispatch), `20270110` (the status table) and `20270136` (the trigger this file
--- replaces).
+-- (dispatch), `20270110` (the status table), `20270136` (the insert trigger this
+-- file removes) and `20270137` (the function restated in §2).
 
--- ── 1. Dispatch when she says the food is ready ────────────────────────────
-create or replace function public.trg_kitchen_order_dispatch()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, pg_temp
-as $$
-begin
-  -- Belt and braces: the trigger's `when` clause already restricts this to the
-  -- transition, and the function refuses anything else, so a future migration
-  -- that widens the trigger cannot widen the behaviour by accident.
-  if new.status <> 'preparing' or new.request_id is not null then
-    return new;
-  end if;
-
-  begin
-    perform public.dispatch_kitchen_order_internal(new.id);
-  exception when others then
-    -- A business refusal (no pickup pin, no delivery fee, no service type) leaves
-    -- the order where it is rather than failing her press. The missing
-    -- `request_id` is the signal, and `notify_kitchen_orders_awaiting_acceptance`
-    -- is what notices.
-    null;
-  end;
-
-  return new;
-end $$;
-
-revoke all on function public.trg_kitchen_order_dispatch() from public, anon, authenticated;
-
+-- ── 1. The trigger goes ────────────────────────────────────────────────────
+-- One name covers both versions: `20270136` created `trg_kitchen_order_dispatch`
+-- on insert, and the first cut of this file recreated it on update of status.
+-- Dropping the trigger first and the function second leaves no path that
+-- dispatches without her press.
 drop trigger if exists trg_kitchen_order_dispatch on public.kitchen_orders;
-create trigger trg_kitchen_order_dispatch
-  after update of status
-  on public.kitchen_orders
-  for each row
-  when (new.status = 'preparing' and new.request_id is null)
-  execute function public.trg_kitchen_order_dispatch();
+drop function if exists public.trg_kitchen_order_dispatch();
 
 -- ── 2. The pins on the request ─────────────────────────────────────────────
 -- Restated from `20270137` with the two drop coordinates written from the address
@@ -260,6 +240,89 @@ begin
       'kitchen-order-awaiting-acceptance',
       '* * * * *',
       'select public.notify_kitchen_orders_awaiting_acceptance()'
+    );
+  end if;
+end $$;
+
+-- ── 4. She started cooking and nobody called a captain ─────────────────────
+-- The one state the other sweep cannot see. `20270170`'s stage 2 looks for
+-- `dispatching` or `dispatch_stalled` **with a `request_id`** — an order that was
+-- dispatched and found no captain. An order still in `preparing` with no request
+-- has no `dispatched_at` and no request at all, so it is invisible to that sweep
+-- and to every captain. Before this file the trigger covered it by dispatching on
+-- entry; with the trigger gone this is the only order that can sit unseen, so it
+-- gets its own sweep.
+--
+-- The window is the same setting `20270170` reads, default five minutes: one knob
+-- for "how long before a person hears", not two that drift.
+create or replace function public.notify_kitchen_orders_never_dispatched()
+returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order record;
+  v_admin record;
+  v_count integer := 0;
+  v_minutes integer;
+  v_waited integer;
+begin
+  select coalesce(
+           (select value::integer from public.app_settings where key = 'kitchen_dispatch_timeout_minutes'),
+           5)
+    into v_minutes;
+
+  for v_order in
+    select o.id, o.kitchen_id, o.updated_at, k.name
+      from public.kitchen_orders o
+      join public.kitchens k on k.id = o.kitchen_id
+     where o.status = 'preparing'
+       and o.request_id is null
+       and o.updated_at < now() - make_interval(mins => v_minutes)
+       and not exists (
+         select 1 from public.notifications n
+          where n.payload->>'kitchen_order_id' = o.id::text
+            and n.payload->>'kind' = 'kitchen_order_never_dispatched'
+       )
+  loop
+    v_waited := greatest(0, floor(extract(epoch from (now() - v_order.updated_at)) / 60)::integer);
+
+    -- The operator, once per order. `dispatch_now` is first because it is the one
+    -- action that needs no decision from anybody: the order is real, it is
+    -- cooking, and it needs a captain.
+    for v_admin in select id from public.users where role = 'admin' loop
+      insert into public.notifications (user_id, title, body, payload)
+      values (
+        v_admin.id,
+        'طلب مطبخ في التحضير ومفيش كابتن اتبعتله',
+        'مطبخ ' || coalesce(v_order.name, '') || ': الطلب في التحضير من ' ||
+          v_waited::text || ' دقيقة ومحدش بعت كابتن. الطلب مش هيوصل لحد ما يتبعت.',
+        jsonb_build_object(
+          'kind', 'kitchen_order_never_dispatched',
+          'kitchen_order_id', v_order.id,
+          'kitchen_id', v_order.kitchen_id,
+          'waited_minutes', v_waited,
+          'actions', jsonb_build_array('dispatch_now', 'call_kitchen', 'cancel_and_refund')
+        )
+      );
+    end loop;
+
+    v_count := v_count + 1;
+  end loop;
+
+  return v_count;
+end $$;
+
+revoke all on function public.notify_kitchen_orders_never_dispatched() from public, anon, authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule(
+      'kitchen-order-never-dispatched',
+      '* * * * *',
+      'select public.notify_kitchen_orders_never_dispatched()'
     );
   end if;
 end $$;

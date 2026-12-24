@@ -4,11 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The dispatch moment, asserted on the SQL itself.
 ///
-/// The failure this file guards against is the one that was live tonight: an
-/// order dispatched at checkout, so the cook's accept and ready buttons never
-/// rendered and a captain could be sent to a cold kitchen. And the failure it
-/// must not bring back: the one `20270136` was written for, where an order sat
-/// `pending` with no request and was invisible to every captain.
+/// Three versions of this file have now existed, and this test has to hold the
+/// line between all three:
+///
+///   * `20270136` dispatched on **insert**, so every order was dispatched at
+///     checkout: her accept and ready buttons never rendered and a captain could
+///     be sent to a cold kitchen.
+///   * the first cut of `20270169` moved that to `preparing`, the moment she
+///     starts cooking — which made «جاهز — ابعت كابتن» unreachable, because the
+///     order was already `dispatching` before anything could read it.
+///   * this version removes the trigger entirely: her press is the moment, and
+///     what covers the orders nobody moves is a person, not a trigger.
+///
+/// The owner chose it for a reason that is not in any of the code: cooking here
+/// can take more than an hour, and a captain may already be near the customer.
 void main() {
   final String sql = File(
     'supabase/migrations/20270169_kitchen_dispatch_when_ready.sql',
@@ -22,61 +31,20 @@ void main() {
     expect(replay, contains('20270169_kitchen_dispatch_when_ready.sql'));
   });
 
-  test('the trigger fires on the move into preparing, not on insert', () {
-    expect(sql, contains('after update of status'));
-    expect(sql, contains('when (new.status = \'preparing\' and new.request_id is null)'));
-    // The negative that matters: the insert-time dispatch is gone.
-    final String trigger = sql.substring(sql.indexOf('drop trigger if exists trg_kitchen_order_dispatch'));
-    expect(trigger, isNot(contains('after insert')));
+  test('no dispatch trigger survives, on insert or on preparing', () {
+    // Both are removed by name, because both were created under the same name.
+    expect(sql, contains('drop trigger if exists trg_kitchen_order_dispatch on public.kitchen_orders;'));
+    expect(sql, contains('drop function if exists public.trg_kitchen_order_dispatch();'));
+    // And nothing puts one back. This is the assertion the previous version had
+    // backwards: it required the trigger, and the trigger was the bug.
+    expect(sql, isNot(contains('create trigger trg_kitchen_order_dispatch')));
+    expect(sql, isNot(contains('after insert on public.kitchen_orders')));
+    expect(sql, isNot(contains("when (new.status = 'preparing'")));
   });
 
-  test('it covers every route to "ready", not only her button', () {
-    // A trigger on the transition fires whoever moves the row — an admin, a
-    // future screen, a migration — which is what stops the original bug coming
-    // back through a path that forgets to call dispatch.
-    expect(sql, contains('for each row'));
-    expect(sql, contains('execute function public.trg_kitchen_order_dispatch();'));
-    // And the function refuses anything that is not that transition.
-    expect(sql, contains("if new.status <> 'preparing' or new.request_id is not null then"));
-  });
-
-  test('the original failure is still covered: no order sits invisible', () {
-    // 20270136 exists because two orders had no request and nobody was told. The
-    // replacement does not silently drop the case: an order nobody accepts is
-    // reported to the operator instead.
-    expect(old, contains('sat pending with request_id null'));
-    expect(sql, contains('notify_kitchen_orders_awaiting_acceptance'));
-    expect(sql, contains("where o.status in ('pending', 'accepted')"));
-    expect(sql, contains('o.request_id is null'));
-  });
-
-  test('the safety net tells a person, and tells them once', () {
-    expect(sql, contains("from public.users where role = 'admin'"));
-    // One notification per order: the payload names it and the insert is skipped
-    // when it already exists.
-    expect(sql, contains("n.payload->>'kind' = 'kitchen_order_unaccepted'"));
-    expect(sql, contains("'kitchen_order_unaccepted'"));
-    // It never dispatches a captain: no call to the dispatch function here.
-    final String notify = sql.substring(sql.indexOf('create or replace function public.notify_kitchen_orders_awaiting_acceptance'));
-    expect(notify, isNot(contains('dispatch_kitchen_order_internal')));
-  });
-
-  test('a cancelled or unaccepted order cannot reach the trigger', () {
-    // The state machine refuses the move into `preparing` from anything but
-    // `accepted` (20270110), and the trigger only fires on that transition.
-    expect(sql, contains("new.status = 'preparing'"));
-    expect(sql, isNot(contains("when (new.status = 'cancelled'")));
-  });
-
-  test('both pins are written on the request at dispatch', () {
-    expect(sql, contains('drop_lat, drop_lng, drop_address, notes'));
-    expect(sql, contains("v_order.address->>'lat'"));
-    expect(sql, contains("v_order.address->>'lng'"));
-    // A hand-typed address must not raise.
-    expect(sql, contains('exception when others then'));
-  });
-
-  test('the dispatch function keeps its guards', () {
+  test('her press is the only path, and the RPC keeps every guard', () {
+    // The button calls `dispatch_kitchen_order`, so the guards must all be there:
+    // each one is a refusal she can read instead of a silent no.
     for (final String guard in <String>[
       "if v_order.request_id is not null then",
       "if v_order.status not in ('pending', 'accepted', 'preparing') then",
@@ -86,5 +54,55 @@ void main() {
     ]) {
       expect(sql, contains(guard), reason: guard);
     }
+  });
+
+  test('the original failure is still covered: no order sits invisible', () {
+    // 20270136 exists because two orders had no request and nobody was told.
+    expect(old, contains('sat pending with request_id null'));
+    expect(sql, contains('notify_kitchen_orders_awaiting_acceptance'));
+    expect(sql, contains("where o.status in ('pending', 'accepted')"));
+    expect(sql, contains('o.request_id is null'));
+  });
+
+  test('the state the trigger used to cover now has its own sweep', () {
+    // `preparing` with no request: the order she started cooking and never sent a
+    // captain for. 20270170 cannot see it — that sweep requires a request_id.
+    expect(sql, contains('notify_kitchen_orders_never_dispatched'));
+    expect(sql, contains("where o.status = 'preparing'"));
+    expect(sql, contains("n.payload->>'kind' = 'kitchen_order_never_dispatched'"));
+    expect(sql, contains('kitchen-order-never-dispatched'));
+  });
+
+  test('both windows are settings, not constants', () {
+    // A deadline is the operator's to tune. Two sweeps, one knob each, read from
+    // the table rather than written into the migration.
+    expect(sql, contains("from public.app_settings where key = 'kitchen_prep_minutes'"));
+    expect(sql, contains("from public.app_settings where key = 'kitchen_dispatch_timeout_minutes'"));
+    // Each sweep measures its own window, from its own row: `v_window` for the
+    // order nobody accepted, `v_minutes` for the order nobody dispatched.
+    expect(sql, contains('make_interval(mins => v_window)'));
+    expect(sql, contains('make_interval(mins => v_minutes)'));
+    // The five minutes is a default beside the lookup, not the interval itself.
+    expect(sql, isNot(contains('make_interval(mins => 5)')));
+  });
+
+  test('neither sweep dispatches a captain', () {
+    // A notification that quietly dispatched would be the trigger again, with
+    // worse timing and no one to blame.
+    for (final String fn in <String>[
+      'notify_kitchen_orders_awaiting_acceptance',
+      'notify_kitchen_orders_never_dispatched',
+    ]) {
+      final String body = sql.substring(sql.indexOf('create or replace function public.$fn'));
+      expect(body, isNot(contains('dispatch_kitchen_order_internal')), reason: fn);
+    }
+  });
+
+  test('both pins are written on the request at dispatch', () {
+    expect(sql, contains('drop_lat, drop_lng, drop_address, notes'));
+    expect(sql, contains("v_order.address->>'lat'"));
+    expect(sql, contains("v_order.address->>'lng'"));
+    // A hand-typed address must not raise.
+    expect(sql, contains('exception when others then'));
   });
 }

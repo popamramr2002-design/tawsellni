@@ -198,11 +198,14 @@
 # it sorts after 20270107 and after 20270167 (which decides when money lands).
 20270168_kitchen_order_count.sql
 
-# 20270169 moves the dispatch trigger from `after insert` to the move into
-# `preparing`, so a captain is sent when the food is ready and not when the
-# customer pays. It restates `dispatch_kitchen_order_internal` to write the
-# drop pin, and adds the operator notification for orders nobody accepts.
-# It sorts after 20270136, whose trigger it replaces, and 20270108 (cron).
+# 20270169 removes the dispatch trigger altogether: `20270136` dispatched at
+# checkout and the first cut of this file dispatched when she started cooking,
+# and both guessed the moment. Her «جاهز — ابعت كابتن» press is the moment, and
+# the RPC keeps its guards. It restates `dispatch_kitchen_order_internal` to
+# write the drop pin, and adds two sweeps that name the orders nobody moved: one
+# for an order nobody accepts, one for an order she started cooking and never
+# sent a captain for. It sorts after 20270136, whose trigger it removes, and
+# 20270108 (cron).
 20270169_kitchen_dispatch_when_ready.sql
 
 # 20270170 tells the operator twice: at her accept (early, so a captain can be
@@ -228,3 +231,25 @@ skip 20270138_dish_sections_and_units.sql
 # creates `kitchen_open_now` and `kitchen_opens_next_at`; without it the file
 # fails on a missing function. Its verification is a syntax check.
 20270171_my_kitchens_clock.sql
+
+# 20270172 lets a kitchen order start without a ride PIN. `advance_trip('started')`
+# requires `ride_pin_verified_at` unless the request's `safety_snapshot` says
+# otherwise, and kitchen dispatch never writes that snapshot, so the captain could
+# arrive at the kitchen and never move the trip again. A `before insert` trigger
+# narrowed to `variant = 'kitchen'`, plus a repair of the kitchen rows already in
+# flight. Independent of 20270169-171; syntax check only.
+20270172_kitchen_no_ride_pin.sql
+
+# 20270173 gives the open half of the clock: «مفتوح لحد 11:00 م». One function,
+# carried through `kitchen_cards` and `my_kitchens`, so the card and her panel
+# cannot disagree. It must sort after 20270166 (the hours table and the two
+# functions it builds on) and after 20270171 (`my_kitchens` as it stands, which
+# it restates with one more column). Syntax check only.
+20270173_kitchen_closes_at.sql
+
+# 20270174 gives the food a clock: prep minutes per dish, the order's estimate as
+# the longest of them resolved at accept, and `ready_at` stored so the stall guard
+# compares against the promise instead of a flat window. It restates
+# `set_kitchen_order_status` (after 20270110) and the sweep 20270169 registers.
+# Syntax check only.
+20270174_kitchen_prep_time.sql
