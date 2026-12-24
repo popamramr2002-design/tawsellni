@@ -222,3 +222,6 @@ skip 20270138_dish_sections_and_units.sql
 # 20270169 makes the vehicle rule a rule of the database: captain_accept_shipment
 # refuses a parcel that does not fit the courier's active vehicle.
 20270169_accept_vehicle_gate.sql
+# 20270170 is the error log: one row per distinct failure, with the code and the
+# column or function, and no personal data in it.
+20270170_client_errors.sql

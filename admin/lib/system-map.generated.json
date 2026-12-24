@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-24T21:57:11.295Z",
+  "generatedAt": "2026-12-24T22:00:12.359Z",
   "sources": {
     "dartFiles": 369,
-    "migrations": 154
+    "migrations": 155
   },
   "totals": {
-    "tables": 87,
+    "tables": 88,
     "views": 4,
-    "readByNoScreen": 37,
+    "readByNoScreen": 38,
     "missingFromSchema": 0,
     "screens": 103,
     "rpcs": 49
@@ -1652,6 +1652,15 @@
       "name": "cities",
       "kind": "table",
       "migration": "0001_schema.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
+    },
+    {
+      "name": "client_errors",
+      "kind": "table",
+      "migration": "20270170_client_errors.sql",
       "readers": [],
       "screenCount": 0,
       "directScreenCount": 0,
