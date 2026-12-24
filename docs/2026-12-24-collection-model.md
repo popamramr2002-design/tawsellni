@@ -37,5 +37,25 @@ the order flow until the settlement side exists to support it.
   against delivery — not one undifferentiated total.
 - **The kitchen's wallet** shows the order amount as pending until collection,
   then available.
-- **The captain's card** shows the delivery fee as what he receives, and the
-  amount he collects as exactly that fee.
+- **The captain's card** shows the delivery fee as what he receives and nothing
+  else. It carries no collected-amount block: he collects 15, not 318, and a
+  large 318 on his card is exactly the confusion to remove.
+
+## Each party sees only its own number
+
+Refined by the owner the same night, and it overrides any earlier reading of the
+money block:
+
+| party | sees | does not see |
+|---|---|---|
+| **cook** | dish names, quantities, unit prices, and one total — what is owed to her for the food | delivery, the service fee, the order total |
+| **captain** | his delivery fee | food money, the service fee, any "collect this" figure |
+| **customer** | items, delivery, service fee, total | — |
+
+On the same order: the customer paid **318** in the app, the cook is owed **300**,
+the captain collects **15** at the door. Each screen shows its own number and
+nothing else.
+
+The cook's receipt used to carry «أجرة التوصيل» and «رسوم الخدمة» because delivery
+is added rather than included. That reasoning is true and it is not hers; a
+number she is not entitled to does not belong on her screen.
