@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-24T23:33:29.443Z",
+  "generatedAt": "2026-12-24T23:35:59.173Z",
   "sources": {
     "dartFiles": 375,
-    "migrations": 163
+    "migrations": 164
   },
   "totals": {
     "tables": 92,
@@ -22411,6 +22411,7 @@
     "suggested_price",
     "supabase_realtime",
     "support",
+    "support_messages",
     "support_reply",
     "surface",
     "suspended",
@@ -22418,6 +22419,7 @@
     "system_state",
     "table",
     "test",
+    "text",
     "text_primary",
     "text_secondary",
     "theme",
@@ -22496,6 +22498,7 @@
     "vodafone",
     "vodafone_cash",
     "vodafone_number",
+    "voice",
     "wait_at_door_minutes",
     "wallet",
     "wallet_balance",

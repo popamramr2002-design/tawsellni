@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Badge, EmptyState, Panel, Tabs, btnCls, cx, ghostCls, inputCls } from '@/components/kit';
+import { VoiceNote } from '@/components/voice-note';
 import { useToast } from '@/components/toast';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
@@ -28,6 +29,9 @@ type Message = {
   from_user: string | null;
   to_user: string;
   sender_role: 'customer' | 'cook' | 'courier' | 'support';
+  kind: 'text' | 'voice';
+  media_path: string | null;
+  duration_seconds: number | null;
   body: string;
   read_at: string | null;
   created_at: string;
@@ -90,7 +94,9 @@ export function OrderChatPanel({
       const [messagesRes, openRes] = await Promise.all([
         sb
           .from('order_messages')
-          .select('id, from_user, to_user, sender_role, body, read_at, created_at')
+          .select(
+            'id, from_user, to_user, sender_role, kind, media_path, duration_seconds, body, read_at, created_at',
+          )
           .eq('order_kind', orderKind)
           .eq('order_id', orderId)
           .order('created_at', { ascending: true })
@@ -215,7 +221,11 @@ export function OrderChatPanel({
                   )}
                 >
                   <div className="text-2xs text-muted">{labelFor(message.sender_role, message.from_user)}</div>
-                  <div className="whitespace-pre-wrap text-sm text-ink">{message.body}</div>
+                  {message.kind === 'voice' && message.media_path ? (
+                    <VoiceNote path={message.media_path} duration={message.duration_seconds} />
+                  ) : (
+                    <div className="whitespace-pre-wrap text-sm text-ink">{message.body}</div>
+                  )}
                   <div className="text-2xs text-muted">{dateTime(message.created_at)}</div>
                 </div>
               ))

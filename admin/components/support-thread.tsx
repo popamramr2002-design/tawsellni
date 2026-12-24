@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge, EmptyState, btnCls, cx, inputCls } from '@/components/kit';
+import { VoiceNote } from '@/components/voice-note';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 
@@ -22,6 +23,9 @@ export type SupportMessageRow = {
   thread_id: string;
   sender_id: string | null;
   sender_role: 'user' | 'admin';
+  kind: 'text' | 'voice';
+  media_path: string | null;
+  duration_seconds: number | null;
   body: string;
   order_kind: string | null;
   order_id: string | null;
@@ -92,7 +96,9 @@ export function SupportThread({
 
       const { data: rows, error: messagesError } = await sb
         .from('support_messages')
-        .select('id, thread_id, sender_id, sender_role, body, order_kind, order_id, read_at, created_at')
+        .select(
+          'id, thread_id, sender_id, sender_role, kind, media_path, duration_seconds, body, order_kind, order_id, read_at, created_at',
+        )
         .eq('thread_id', id)
         .order('created_at', { ascending: true })
         .limit(300);
@@ -204,7 +210,15 @@ export function SupportThread({
               )}
             >
               <div className="text-2xs opacity-70">{message.sender_role === 'admin' ? 'الدعم' : userName}</div>
-              <div className="whitespace-pre-wrap text-sm">{message.body}</div>
+              {message.kind === 'voice' && message.media_path ? (
+                <VoiceNote
+                  path={message.media_path}
+                  duration={message.duration_seconds}
+                  tone={message.sender_role === 'admin' ? 'onBrand' : 'light'}
+                />
+              ) : (
+                <div className="whitespace-pre-wrap text-sm">{message.body}</div>
+              )}
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-2xs opacity-60">
                 <span>{dateTime(message.created_at)}</span>
                 {message.order_kind && message.order_id ? (
