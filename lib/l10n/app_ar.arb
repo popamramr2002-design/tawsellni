@@ -2083,5 +2083,37 @@
   "walletCookPendingOrders": "طلبات قيد التحصيل",
   "walletEmptyTitle": "لسه مفيش فلوس في المحفظة",
   "walletEmptyWhatLands": "أي مبلغ ليك بيتضاف هنا بعد ما الطلب يتسلّم — مش قبل كده.",
-  "walletEmptyWithdraw": "لما يبقى فيه رصيد، تقدر تطلب سحبه في أي وقت، والطلب بيتراجع قبل التحويل."
+  "walletEmptyWithdraw": "لما يبقى فيه رصيد، تقدر تطلب سحبه في أي وقت، والطلب بيتراجع قبل التحويل.",
+  "kitchenDeliveryActionArrived": "وصلت المطبخ",
+  "@kitchenDeliveryActionArrived": {
+    "description": "The captain has reached the kitchen."
+  },
+  "kitchenDeliveryActionPickedUp": "استلمت الأكل",
+  "@kitchenDeliveryActionPickedUp": {
+    "description": "The food is on the bike; the trip starts."
+  },
+  "kitchenDeliveryActionDelivered": "تم التسليم",
+  "@kitchenDeliveryActionDelivered": {
+    "description": "The order is in the customer's hands; the trip is closed."
+  },
+  "kitchenDeliveryActionFrom": "من {name}",
+  "@kitchenDeliveryActionFrom": {
+    "description": "The door he is coming from; {name} is the kitchen."
+  },
+  "kitchenDeliveryActionTo": "إلى {name}",
+  "@kitchenDeliveryActionTo": {
+    "description": "The door he is going to; {name} is the customer."
+  },
+  "kitchenDeliveryConfirmDelivered": "أكّد إن الطلب وصل للعميل؟",
+  "@kitchenDeliveryConfirmDelivered": {
+    "description": "Confirmation before the trip is closed and his fee is credited."
+  },
+  "kitchenDeliveryDeliveredSnack": "تم التسليم، وأجرة التوصيل في محفظتك.",
+  "@kitchenDeliveryDeliveredSnack": {
+    "description": "After the delivery is recorded."
+  },
+  "kitchenDeliveryDeliverTooSoon": "تقدر تسلّم بعد دقيقتين من الاستلام.",
+  "@kitchenDeliveryDeliverTooSoon": {
+    "description": "The server refuses a delivery inside two minutes of pickup."
+  }
 }

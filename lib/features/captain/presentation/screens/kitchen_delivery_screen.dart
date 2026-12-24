@@ -6,6 +6,8 @@ import 'dart:ui' show FontFeature;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/di/app_providers.dart' show captainRepositoryProvider;
+import '../../../../core/errors/app_exception.dart' show AppErrors;
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/services/location_service.dart' show distanceBetween;
 import '../../../../core/format/numbers.dart';
@@ -14,11 +16,13 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_widgets.dart' show showAppSnack;
+import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/page_bar.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../kitchens/domain/entities/kitchen_order_roles.dart';
 import '../../../kitchens/presentation/widgets/kitchen_widgets.dart';
 import '../../../kitchens/providers/kitchen_order_roles_providers.dart';
+import '../../../rider_orders/domain/entities/offer_and_trip.dart' show Trip, TripStatus;
 import '../../../rider_orders/domain/entities/ride_request.dart' show GeoPoint;
 import '../providers/captain_providers.dart';
 
@@ -51,6 +55,10 @@ class KitchenDeliveryScreen extends ConsumerStatefulWidget {
 class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
   Timer? _poll;
 
+  /// One action at a time. A captain who taps twice must not write `started`
+  /// twice, and the second tap would also race the first one's invalidate.
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
@@ -66,10 +74,77 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
     super.dispose();
   }
 
+  /// One step forward, and the screen follows at once.
+  ///
+  /// The three moments are written in one place and one place only: `arrived_at`
+  /// when he reaches the kitchen, `started_at` when the food is on the bike,
+  /// `completed_at` when it is in the customer's hands. `kitchen_orders.status`
+  /// follows the trip by trigger (20270165), so there is nothing else to write
+  /// and nothing to write twice.
+  Future<void> _advance(String tripId, TripStatus status) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(captainRepositoryProvider).advanceTrip(tripId, status);
+      // Both reads are invalidated together: the chip at the top and the bar at
+      // the bottom describe the same trip, and a captain who presses a button
+      // and watches half the screen change presses it again.
+      ref.invalidate(kitchenDeliveryProvider(widget.requestId));
+      ref.invalidate(activeTripProvider);
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// «تم التسليم»: the one step that cannot be taken back.
+  ///
+  /// `completeTrip` advances the trip to `delivered` and then closes it, which
+  /// charges the commission and moves his fee into his wallet. Same two calls in
+  /// the same order as the ride flow, because a captain should not have to learn
+  /// two ways of finishing a delivery.
+  Future<void> _complete(String tripId) async {
+    if (_busy) return;
+    final bool confirmed = await ConfirmationDialog.show(
+      context,
+      title: context.l10n.t('confirm'),
+      message: context.l10n.t('kitchenDeliveryConfirmDelivered'),
+      confirmLabel: context.l10n.t('yes'),
+      cancelLabel: context.l10n.t('cancel'),
+      icon: Icons.check_circle_outline_rounded,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(captainRepositoryProvider).completeTrip(tripId);
+      ref.invalidate(kitchenDeliveryProvider(widget.requestId));
+      ref.invalidate(activeTripProvider);
+      if (mounted) {
+        showAppSnack(context, context.l10n.t('kitchenDeliveryDeliveredSnack'));
+      }
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<KitchenDelivery?> async =
         ref.watch(kitchenDeliveryProvider(widget.requestId));
+
+    // The trip this screen acts on, and only that one. The delivery view answers
+    // the request id, not the trip id, so the id comes from the captain's own
+    // active trip — and only when its `request_id` is this screen's request. No
+    // match means no bar: a missing button is recoverable, a wrong trip id
+    // writes someone else's delivery.
+    final Trip? activeTrip = ref.watch(activeTripProvider).valueOrNull;
+    final Trip? mine = activeTrip != null && activeTrip.requestId == widget.requestId
+        ? activeTrip
+        : null;
+    final KitchenDelivery? delivery = async.valueOrNull;
 
     return Scaffold(
       key: const ValueKey<String>(KitchenDeliveryScreen.screenKey),
@@ -97,6 +172,21 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
                 ),
         ),
       ),
+      // Outside the scroll view, in its own safe area: the one thing on this
+      // screen that must never be scrolled away is the next move.
+      bottomNavigationBar: delivery == null || mine == null
+          ? null
+          : SafeArea(
+              top: false,
+              child: KitchenDeliveryActionBar(
+                delivery: delivery,
+                busy: _busy,
+                startedAt: mine.startedAt,
+                onArrived: () => _advance(mine.id, TripStatus.arrived),
+                onPickedUp: () => _advance(mine.id, TripStatus.started),
+                onDelivered: () => _complete(mine.id),
+              ),
+            ),
     );
   }
 }
@@ -573,6 +663,146 @@ class _StageChip extends StatelessWidget {
       child: Text(
         context.l10n.t(stage.labelKey),
         style: AppTextStyles.caption11Strong(foreground),
+      ),
+    );
+  }
+}
+
+/// The captain's next move, on the screen where he is standing.
+///
+/// These three actions used to live on the trip screen only, so a captain on a
+/// kitchen order had to leave the two addresses he was driving between to press
+/// a button. The stage decides the button, because the stage is the trip's own
+/// clock read back to him: `toKitchen` means `arrived_at` is still null,
+/// `atKitchen` means he has arrived, `toCustomer` means the food is on the bike.
+/// There is no second source of truth for it to drift from.
+class KitchenDeliveryActionBar extends StatelessWidget {
+  const KitchenDeliveryActionBar({
+    super.key,
+    required this.delivery,
+    required this.busy,
+    this.startedAt,
+    this.onArrived,
+    this.onPickedUp,
+    this.onDelivered,
+  });
+
+  final KitchenDelivery delivery;
+  final bool busy;
+
+  /// When the food left the kitchen, when the app knows it.
+  ///
+  /// The server refuses a delivery inside two minutes of it
+  /// (`TOO_EARLY_TO_COMPLETE`, 20261217), so the button waits instead of failing
+  /// in his hand. The ride flow keeps the same guard and the same two minutes.
+  final DateTime? startedAt;
+
+  final VoidCallback? onArrived;
+  final VoidCallback? onPickedUp;
+  final VoidCallback? onDelivered;
+
+  static const String barKey = 'kitchen-delivery-action-bar';
+
+  static const Duration minRide = Duration(minutes: 2);
+
+  bool get _tooSoon {
+    final DateTime? started = startedAt;
+    if (started == null) return false;
+    return DateTime.now().difference(started) < minRide;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (String? labelKey, VoidCallback? action, String? who, String? whoKey) =
+        switch (delivery.stage) {
+      KitchenDeliveryStage.toKitchen => (
+          'kitchenDeliveryActionArrived',
+          onArrived,
+          delivery.kitchenName,
+          'kitchenDeliveryActionFrom',
+        ),
+      KitchenDeliveryStage.atKitchen => (
+          'kitchenDeliveryActionPickedUp',
+          onPickedUp,
+          delivery.kitchenName,
+          'kitchenDeliveryActionFrom',
+        ),
+      KitchenDeliveryStage.toCustomer => (
+          'kitchenDeliveryActionDelivered',
+          onDelivered,
+          delivery.customer,
+          'kitchenDeliveryActionTo',
+        ),
+      // Delivered and cancelled are closed. A bar with nothing in it is worse
+      // than no bar: this screen ends where the money does.
+      _ => (null, null, null, null),
+    };
+
+    if (labelKey == null || action == null) return const SizedBox.shrink();
+
+    final bool waiting = delivery.stage == KitchenDeliveryStage.toCustomer && _tooSoon;
+    final bool blocked = busy || waiting;
+
+    return Container(
+      key: const ValueKey<String>(KitchenDeliveryActionBar.barKey),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.s16,
+        AppSpacing.s12,
+        AppSpacing.s16,
+        AppSpacing.s12,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Who he is looking for, under the button he is about to press. He
+          // should never have to scroll up to remember the name at the door.
+          if (who != null && whoKey != null) ...<Widget>[
+            Text(
+              context.l10n.t(whoKey, <String, Object?>{'name': who}),
+              key: const ValueKey<String>('kitchen-delivery-action-who'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            AppSpacing.h8,
+          ],
+          if (waiting) ...<Widget>[
+            Text(
+              context.l10n.t('kitchenDeliveryDeliverTooSoon'),
+              key: const ValueKey<String>('kitchen-delivery-action-wait'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            AppSpacing.h8,
+          ],
+          // Text alone, no icon. `FilledButton.icon` puts the icon and the label
+          // in a Row and hands the label what is left over; in RTL that came to
+          // about 90 px for a 100 px label, and «وصلت المطبخ» rendered as
+          // «وصلت...». The caption above already says which door this is, so the
+          // icon was decoration that cost the only words the button has.
+          SizedBox(
+            height: 48,
+            child: FilledButton(
+              key: const ValueKey<String>('kitchen-delivery-action'),
+              onPressed: blocked ? null : action,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 48),
+                textStyle: AppTextStyles.body13Strong(Colors.white),
+              ),
+              child: Text(
+                busy ? '...' : context.l10n.t(labelKey),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

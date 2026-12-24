@@ -1113,4 +1113,12 @@ const Map<String, String> kArabicStrings = <String, String>{
   'walletEmptyTitle': 'لسه مفيش فلوس في المحفظة',
   'walletEmptyWhatLands': 'أي مبلغ ليك بيتضاف هنا بعد ما الطلب يتسلّم — مش قبل كده.',
   'walletEmptyWithdraw': 'لما يبقى فيه رصيد، تقدر تطلب سحبه في أي وقت، والطلب بيتراجع قبل التحويل.',
+  'kitchenDeliveryActionArrived': 'وصلت المطبخ',
+  'kitchenDeliveryActionPickedUp': 'استلمت الأكل',
+  'kitchenDeliveryActionDelivered': 'تم التسليم',
+  'kitchenDeliveryActionFrom': 'من {name}',
+  'kitchenDeliveryActionTo': 'إلى {name}',
+  'kitchenDeliveryConfirmDelivered': 'أكّد إن الطلب وصل للعميل؟',
+  'kitchenDeliveryDeliveredSnack': 'تم التسليم، وأجرة التوصيل في محفظتك.',
+  'kitchenDeliveryDeliverTooSoon': 'تقدر تسلّم بعد دقيقتين من الاستلام.',
 };

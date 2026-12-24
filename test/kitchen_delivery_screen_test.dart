@@ -87,6 +87,130 @@ KitchenDelivery delivery({
       distanceKm: distanceKm,
     );
 
+/// The action bar on its own, at the width the app runs at.
+///
+/// Pumped without the screen behind it so a test can press a button without a
+/// provider, a repository or a network: what is under test is which step the bar
+/// offers and what a press asks for, not how the screen loads.
+Future<void> _pumpBar(
+  WidgetTester tester,
+  KitchenDelivery d, {
+  DateTime? startedAt,
+  bool busy = false,
+  VoidCallback? onArrived,
+  VoidCallback? onPickedUp,
+  VoidCallback? onDelivered,
+}) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light(),
+      locale: const Locale('ar', 'EG'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: Scaffold(
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: KitchenDeliveryActionBar(
+            delivery: d,
+            busy: busy,
+            startedAt: startedAt,
+            onArrived: onArrived,
+            onPickedUp: onPickedUp,
+            onDelivered: onDelivered,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+void _barTests() {
+  testWidgets('on the way to the kitchen the bar offers arrival, and names the kitchen',
+      (WidgetTester tester) async {
+    int arrived = 0;
+    await _pumpBar(tester, delivery(), onArrived: () => arrived++);
+
+    expect(find.text('وصلت المطبخ'), findsOneWidget);
+    // The name under the button is the door he is looking for, not a repeat of
+    // the stage chip at the top of the screen.
+    expect(find.text('من مطبخ أم سلمى'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('kitchen-delivery-action')));
+    await tester.pump();
+    expect(arrived, 1);
+  });
+
+  testWidgets('at the kitchen the bar offers pickup, and still names the kitchen',
+      (WidgetTester tester) async {
+    int picked = 0;
+    await _pumpBar(tester, delivery(stage: KitchenDeliveryStage.atKitchen),
+        onPickedUp: () => picked++);
+
+    expect(find.text('استلمت الأكل'), findsOneWidget);
+    expect(find.text('من مطبخ أم سلمى'), findsOneWidget);
+    // Arriving is behind him: the arrival button must not still be there.
+    expect(find.text('وصلت المطبخ'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('kitchen-delivery-action')));
+    await tester.pump();
+    expect(picked, 1);
+  });
+
+  testWidgets('on the way to the customer the bar offers delivery, and names the customer',
+      (WidgetTester tester) async {
+    int delivered = 0;
+    await _pumpBar(
+      tester,
+      delivery(stage: KitchenDeliveryStage.toCustomer),
+      startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
+      onDelivered: () => delivered++,
+    );
+
+    expect(find.text('تم التسليم'), findsOneWidget);
+    expect(find.text('إلى منى إبراهيم'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('kitchen-delivery-action')));
+    await tester.pump();
+    expect(delivered, 1);
+  });
+
+  testWidgets('inside the two minutes the server enforces, the button waits instead of failing',
+      (WidgetTester tester) async {
+    await _pumpBar(
+      tester,
+      delivery(stage: KitchenDeliveryStage.toCustomer),
+      startedAt: DateTime.now(),
+      onDelivered: () {},
+    );
+
+    final FilledButton button = tester.widget<FilledButton>(
+      find.byKey(const ValueKey<String>('kitchen-delivery-action')),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.text('تقدر تسلّم بعد دقيقتين من الاستلام.'), findsOneWidget);
+  });
+
+  testWidgets('a closed order has no bar at all', (WidgetTester tester) async {
+    for (final KitchenDeliveryStage stage in <KitchenDeliveryStage>[
+      KitchenDeliveryStage.delivered,
+      KitchenDeliveryStage.cancelled,
+    ]) {
+      await _pumpBar(tester, delivery(stage: stage), onDelivered: () {});
+      expect(find.byKey(const ValueKey<String>(KitchenDeliveryActionBar.barKey)), findsNothing);
+      expect(find.byKey(const ValueKey<String>('kitchen-delivery-action')), findsNothing);
+    }
+  });
+}
+
 void main() {
   testWidgets('the pickup block carries the kitchen, its address and its number',
       (WidgetTester tester) async {
@@ -399,4 +523,6 @@ void main() {
     // missing instead of opening a map at an empty string.
     expect(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-navigate')), findsNothing);
   });
+
+  _barTests();
 }

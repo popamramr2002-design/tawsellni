@@ -2074,5 +2074,37 @@
   "walletCookPendingOrders": "Orders awaiting collection",
   "walletEmptyTitle": "No money in the wallet yet",
   "walletEmptyWhatLands": "Anything you are owed is added here after the order is delivered, not before.",
-  "walletEmptyWithdraw": "Once there is a balance you can request a withdrawal any time, and the request is reviewed before the transfer."
+  "walletEmptyWithdraw": "Once there is a balance you can request a withdrawal any time, and the request is reviewed before the transfer.",
+  "kitchenDeliveryActionArrived": "I've arrived at the kitchen",
+  "@kitchenDeliveryActionArrived": {
+    "description": "The captain has reached the kitchen."
+  },
+  "kitchenDeliveryActionPickedUp": "I've picked up the food",
+  "@kitchenDeliveryActionPickedUp": {
+    "description": "The food is on the bike; the trip starts."
+  },
+  "kitchenDeliveryActionDelivered": "Delivered",
+  "@kitchenDeliveryActionDelivered": {
+    "description": "The order is in the customer's hands; the trip is closed."
+  },
+  "kitchenDeliveryActionFrom": "From {name}",
+  "@kitchenDeliveryActionFrom": {
+    "description": "The door he is coming from; {name} is the kitchen."
+  },
+  "kitchenDeliveryActionTo": "To {name}",
+  "@kitchenDeliveryActionTo": {
+    "description": "The door he is going to; {name} is the customer."
+  },
+  "kitchenDeliveryConfirmDelivered": "Confirm the order reached the customer?",
+  "@kitchenDeliveryConfirmDelivered": {
+    "description": "Confirmation before the trip is closed and his fee is credited."
+  },
+  "kitchenDeliveryDeliveredSnack": "Delivered. The delivery fee is in your wallet.",
+  "@kitchenDeliveryDeliveredSnack": {
+    "description": "After the delivery is recorded."
+  },
+  "kitchenDeliveryDeliverTooSoon": "You can deliver two minutes after pickup.",
+  "@kitchenDeliveryDeliverTooSoon": {
+    "description": "The server refuses a delivery inside two minutes of pickup."
+  }
 }
