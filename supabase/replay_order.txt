@@ -240,3 +240,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270177_support_threads_and_person_notes.sql
 20270178_order_chat.sql
 20270179_voice_notes.sql
+20270180_masked_call_seam.sql
