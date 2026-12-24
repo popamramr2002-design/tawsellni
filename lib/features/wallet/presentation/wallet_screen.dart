@@ -225,6 +225,42 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         ],
                       ),
                     ],
+                    // A zero balance is the first thing a new cook sees, and
+                    // the most common. «0.00» over a disabled button says
+                    // nothing about whether the app works, so the card says what
+                    // will land and when it lands. No promise of instant money:
+                    // every withdrawal is reviewed by a person.
+                    if (data.balance <= 0 && data.pendingWithdrawals <= 0) ...<Widget>[
+                      AppSpacing.h12,
+                      Container(
+                        key: const ValueKey<String>('wallet-empty-state'),
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.s12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceMuted,
+                          borderRadius: AppRadius.mdAll,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              context.l10n.t('walletEmptyTitle'),
+                              style: AppTextStyles.body13Strong(AppColors.textPrimary),
+                            ),
+                            AppSpacing.h4,
+                            Text(
+                              context.l10n.t('walletEmptyWhatLands'),
+                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                            ),
+                            AppSpacing.h4,
+                            Text(
+                              context.l10n.t('walletEmptyWithdraw'),
+                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     AppSpacing.h16,
                     Divider(height: 1, color: AppColors.border),
                     AppSpacing.h12,

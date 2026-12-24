@@ -1087,4 +1087,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenCheckoutNoCash': 'الدفع بيتم في التطبيق قبل الطلب — مفيش كاش عند التسليم.',
   'cookWalletDoor': 'محفظتك',
   'cookWalletDoorHint': 'فلوس الأكل بتوصلك هنا، وتقدر تسحبها في أي وقت.',
+  'walletEmptyTitle': 'لسه مفيش فلوس في المحفظة',
+  'walletEmptyWhatLands': 'أي مبلغ ليك بيتضاف هنا بعد ما الطلب يتسلّم — مش قبل كده.',
+  'walletEmptyWithdraw': 'لما يبقى فيه رصيد، تقدر تطلب سحبه في أي وقت، والطلب بيتراجع قبل التحويل.',
 };
