@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../format/field_validators.dart';
+import '../utils/phone_input.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -139,6 +140,18 @@ class _AppTextFieldState extends State<AppTextField> {
     widget.onChanged?.call(value);
   }
 
+  /// A phone field converts Arabic-Indic and Persian digits as they are typed.
+  ///
+  /// Every phone input in the app is this widget, so the rule lives here once:
+  /// an Arabic keyboard offers ٠١٢٣٤٥٦٧٨٩, and a field that either drops them or
+  /// takes them and then fails its own check is a field that cannot be used.
+  /// A caller that brings its own formatters keeps them.
+  List<TextInputFormatter>? get _formatters {
+    if (widget.inputFormatters != null) return widget.inputFormatters;
+    if (widget.keyboardType != TextInputType.phone) return null;
+    return const <TextInputFormatter>[PhoneDigitsFormatter()];
+  }
+
   @override
   Widget build(BuildContext context) {
     // The label sits above the field, not on its border.
@@ -191,7 +204,7 @@ class _AppTextFieldState extends State<AppTextField> {
               _markTouched();
               widget.onTap?.call();
             },
-            inputFormatters: widget.inputFormatters,
+            inputFormatters: _formatters,
             textDirection: widget.textDirection,
             autofocus: widget.autofocus,
             maxLength: widget.maxLength,
