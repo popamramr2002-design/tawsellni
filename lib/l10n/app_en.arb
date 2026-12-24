@@ -1720,10 +1720,12 @@
   "@documentsRejectReason": {
     "description": "Why a document was rejected."
   },
+  "documentsUploadNamed": "Upload {document}",
   "documentsUpload": "Upload",
   "@documentsUpload": {
     "description": "Upload a document."
   },
+  "documentsReuploadNamed": "Upload {document} again",
   "documentsReupload": "Upload again",
   "@documentsReupload": {
     "description": "Upload a rejected document again."

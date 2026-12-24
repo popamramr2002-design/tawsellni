@@ -56,14 +56,16 @@ class RoleActivationScreen extends ConsumerStatefulWidget {
   final String? initialNext;
 
   @override
-  ConsumerState<RoleActivationScreen> createState() => _RoleActivationScreenState();
+  ConsumerState<RoleActivationScreen> createState() =>
+      _RoleActivationScreenState();
 }
 
 class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
   bool _loading = false;
   bool _opening = false;
   final ImagePicker _picker = ImagePicker();
-  final Map<UserRole, RoleActivationState> _states = <UserRole, RoleActivationState>{};
+  final Map<UserRole, RoleActivationState> _states =
+      <UserRole, RoleActivationState>{};
   final Map<UserRole, String> _errors = <UserRole, String>{};
   final Map<UserRole, bool> _roleLoading = <UserRole, bool>{};
   final Map<String, bool> _uploading = <String, bool>{};
@@ -80,7 +82,8 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
   void initState() {
     super.initState();
     _subject = widget.initialRole;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStates(showSpinner: true));
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _loadStates(showSpinner: true));
   }
 
   AppUser? get _user => ref.read(currentUserProvider);
@@ -88,7 +91,8 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
   List<UserRole> get _held {
     final AppUser? user = _user;
     if (user == null) return const <UserRole>[];
-    final List<UserRole> roles = user.roles.isEmpty ? <UserRole>[user.role] : user.roles;
+    final List<UserRole> roles =
+        user.roles.isEmpty ? <UserRole>[user.role] : user.roles;
     return roles;
   }
 
@@ -174,10 +178,12 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.s8),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16,
+                  AppSpacing.s20, AppSpacing.s8),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(l10n.t('activateNewRole'), style: AppTextStyles.h3()),
+                child:
+                    Text(l10n.t('activateNewRole'), style: AppTextStyles.h3()),
               ),
             ),
             for (final UserRole role in candidates)
@@ -202,12 +208,19 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
     try {
       if (_user?.role != role) {
         try {
-          await ref.read(authControllerProvider.notifier).switchActiveRole(role);
+          await ref
+              .read(authControllerProvider.notifier)
+              .switchActiveRole(role);
         } catch (error) {
           final String raw = error.toString();
-          if (raw.contains('role_not_held') || raw.contains('role_not_approved')) {
-            await ref.read(documentsRepositoryProvider).requestRoleActivation(role);
-            await ref.read(authControllerProvider.notifier).switchActiveRole(role);
+          if (raw.contains('role_not_held') ||
+              raw.contains('role_not_approved')) {
+            await ref
+                .read(documentsRepositoryProvider)
+                .requestRoleActivation(role);
+            await ref
+                .read(authControllerProvider.notifier)
+                .switchActiveRole(role);
           } else {
             rethrow;
           }
@@ -242,11 +255,12 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
         maxHeight: 1600,
       );
       if (picked == null) return;
-      final String path = await ref.read(documentsRepositoryProvider).uploadDocument(
-            kind: spec.kind,
-            side: spec.side,
-            file: picked,
-          );
+      final String path =
+          await ref.read(documentsRepositoryProvider).uploadDocument(
+                kind: spec.kind,
+                side: spec.side,
+                file: picked,
+              );
       await ref.read(documentsRepositoryProvider).saveDocument(
             kind: spec.kind,
             side: spec.side,
@@ -255,7 +269,10 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
           );
       await ref.read(documentsRepositoryProvider).requestRoleActivation(role);
       if (mounted) {
-        showAppSnack(context, context.l10n.t('documentUploaded', <String, Object?>{'title': spec.title}));
+        showAppSnack(
+            context,
+            context.l10n
+                .t('documentUploaded', <String, Object?>{'title': spec.title}));
       }
       await _loadStates(showSpinner: false);
     } catch (error) {
@@ -272,7 +289,8 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 
     ref.listen<AsyncValue<AppNotification>>(
       notificationCenterProvider,
-      (AsyncValue<AppNotification>? previous, AsyncValue<AppNotification> next) {
+      (AsyncValue<AppNotification>? previous,
+          AsyncValue<AppNotification> next) {
         if (next.hasValue) _loadStates(showSpinner: false);
       },
     );
@@ -321,7 +339,8 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                     AppSpacing.s32,
                   ),
                   children: <Widget>[
-                    Text(l10n.t('documentsSharedNote'), style: AppTextStyles.caption11()),
+                    Text(l10n.t('documentsSharedNote'),
+                        style: AppTextStyles.caption11()),
                     AppSpacing.h12,
                     _RoleChips(
                       held: _held,
@@ -333,7 +352,9 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                     ),
                     AppSpacing.h16,
                     if (_errors[subject] != null)
-                      _ErrorCard(message: _errors[subject]!, onRetry: () => _loadStates())
+                      _ErrorCard(
+                          message: _errors[subject]!,
+                          onRetry: () => _loadStates())
                     else
                       _RoleDocuments(
                         role: subject,
@@ -341,7 +362,8 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                         loading: _roleLoading[subject] ?? _loading,
                         activating: activating,
                         uploading: _uploading,
-                        onUpload: (RoleDocumentSpec spec) => _uploadSpec(subject, spec),
+                        onUpload: (RoleDocumentSpec spec) =>
+                            _uploadSpec(subject, spec),
                         onOpen: _opening ? null : () => _openRole(subject),
                         onRegister: () => _register(subject),
                         onRetry: () => _loadStates(showSpinner: false),
@@ -442,11 +464,17 @@ class _RoleDocuments extends StatelessWidget {
     // because it is not something the role still needs.
     final List<RoleDocumentSpec> required = <RoleDocumentSpec>[
       for (final RoleDocumentSpec spec in specs)
-        if (spec.required && !(activating && _statusOf(current, spec) == DocumentStatus.approved)) spec,
+        if (spec.required &&
+            !(activating &&
+                _statusOf(current, spec) == DocumentStatus.approved))
+          spec,
     ];
     final List<RoleDocumentSpec> optional = <RoleDocumentSpec>[
       for (final RoleDocumentSpec spec in specs)
-        if (!spec.required && !(activating && _statusOf(current, spec) == DocumentStatus.approved)) spec,
+        if (!spec.required &&
+            !(activating &&
+                _statusOf(current, spec) == DocumentStatus.approved))
+          spec,
     ];
     // The ones already done, shown read-only while activating so "counted once"
     // is something he can see rather than something the screen promises.
@@ -465,7 +493,10 @@ class _RoleDocuments extends StatelessWidget {
             Icon(roleIcon(role), color: AppColors.primary),
             AppSpacing.w8,
             Expanded(child: Text(role.label, style: AppTextStyles.h3())),
-            if (current != null) StatusBadge(label: _stageLabel(l10n, current), color: _stageColor(current)),
+            if (current != null)
+              StatusBadge(
+                  label: _stageLabel(l10n, current),
+                  color: _stageColor(current)),
           ],
         ),
         if (current != null) ...<Widget>[
@@ -480,7 +511,11 @@ class _RoleDocuments extends StatelessWidget {
         ],
         if (loading && current == null) ...<Widget>[
           AppSpacing.h24,
-          const Center(child: SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.2))),
+          const Center(
+              child: SizedBox(
+                  height: 22,
+                  width: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.2))),
         ],
         if (current?.stage == RoleActivationStage.suspended) ...<Widget>[
           AppSpacing.h12,
@@ -498,7 +533,9 @@ class _RoleDocuments extends StatelessWidget {
             color: AppColors.danger,
             icon: Icons.error_outline_rounded,
             text: l10n.t('documentsRejected', <String, Object?>{
-              'docs': current!.rejectedDocs.map((RoleRequiredDoc d) => d.label).join('، '),
+              'docs': current!.rejectedDocs
+                  .map((RoleRequiredDoc d) => d.label)
+                  .join('، '),
             }),
           ),
         ],
@@ -515,7 +552,8 @@ class _RoleDocuments extends StatelessWidget {
         if (required.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-            child: Text(l10n.t('documentsRequiredDone'), style: AppTextStyles.body13(AppColors.accent)),
+            child: Text(l10n.t('documentsRequiredDone'),
+                style: AppTextStyles.body13(AppColors.accent)),
           ),
         if (optional.isNotEmpty) ...<Widget>[
           AppSpacing.h16,
@@ -553,15 +591,18 @@ class _RoleDocuments extends StatelessWidget {
             icon: Icons.arrow_back_rounded,
             onPressed: onRegister,
           )
-        else if (current?.stage == RoleActivationStage.approved && role != UserRole.admin)
+        else if (current?.stage == RoleActivationStage.approved &&
+            role != UserRole.admin)
           AppButton(
             key: ValueKey<String>('role-open-${role.apiValue}'),
-            label: l10n.t('documentsOpenRole', <String, Object?>{'role': role.label}),
+            label: l10n
+                .t('documentsOpenRole', <String, Object?>{'role': role.label}),
             icon: Icons.arrow_back_rounded,
             onPressed: onOpen,
           )
         else if (current?.stage == RoleActivationStage.underReview)
-          Text(l10n.t('documentsUnderReview'), style: AppTextStyles.body13(AppColors.textSecondary))
+          Text(l10n.t('documentsUnderReview'),
+              style: AppTextStyles.body13(AppColors.textSecondary))
         else
           OutlinedButton.icon(
             key: ValueKey<String>('role-refresh-${role.apiValue}'),
@@ -576,11 +617,13 @@ class _RoleDocuments extends StatelessWidget {
   DocumentStatus _statusOf(RoleActivationState? state, RoleDocumentSpec spec) =>
       state?.find(spec.kind, spec.side)?.status ?? DocumentStatus.missing;
 
-  String _stageLabel(AppLocalizations l10n, RoleActivationState state) => switch (state.stage) {
+  String _stageLabel(AppLocalizations l10n, RoleActivationState state) =>
+      switch (state.stage) {
         RoleActivationStage.approved => l10n.t('documentsStageApproved'),
         RoleActivationStage.underReview => l10n.t('documentsStageUnderReview'),
-        RoleActivationStage.needsUpload =>
-          state.rejectedDocs.isNotEmpty ? l10n.t('documentsStageRejected') : l10n.t('documentsStageNeedsUpload'),
+        RoleActivationStage.needsUpload => state.rejectedDocs.isNotEmpty
+            ? l10n.t('documentsStageRejected')
+            : l10n.t('documentsStageNeedsUpload'),
         RoleActivationStage.suspended => l10n.t('documentsStageSuspended'),
       };
 
@@ -622,7 +665,8 @@ class _DocumentRow extends StatelessWidget {
     };
     // An approved or a pending document is not re-uploadable: the first is
     // done, and the second is in the reviewer's hands.
-    final bool locked = status == DocumentStatus.approved || status == DocumentStatus.pending;
+    final bool locked =
+        status == DocumentStatus.approved || status == DocumentStatus.pending;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
@@ -633,7 +677,9 @@ class _DocumentRow extends StatelessWidget {
           Icon(
             status == DocumentStatus.approved
                 ? Icons.verified_rounded
-                : (status == DocumentStatus.rejected ? Icons.error_rounded : Icons.circle_outlined),
+                : (status == DocumentStatus.rejected
+                    ? Icons.error_rounded
+                    : Icons.circle_outlined),
             size: 18,
             color: color,
           ),
@@ -644,11 +690,13 @@ class _DocumentRow extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Flexible(child: Text(spec.title, style: AppTextStyles.body13())),
+                    Flexible(
+                        child: Text(spec.title, style: AppTextStyles.body13())),
                     if (spec.required) ...<Widget>[
                       AppSpacing.w4,
                       _Tag(
-                        key: ValueKey<String>('documents-mandatory-${role.apiValue}-${spec.key}'),
+                        key: ValueKey<String>(
+                            'documents-mandatory-${role.apiValue}-${spec.key}'),
                         text: l10n.t('documentMandatory'),
                         color: AppColors.primary,
                       ),
@@ -658,7 +706,8 @@ class _DocumentRow extends StatelessWidget {
                 if (status != DocumentStatus.missing)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(status.label, style: AppTextStyles.caption11(color)),
+                    child: Text(status.label,
+                        style: AppTextStyles.caption11(color)),
                   ),
                 // The whole point of one documents tab: a shared document was
                 // approved once, under another role, and this role counts it
@@ -669,7 +718,9 @@ class _DocumentRow extends StatelessWidget {
                     child: Text(
                       l10n.t('documentsCountedFrom', <String, Object?>{
                         'role': UserRole.values
-                            .firstWhere((UserRole r) => r.apiValue == doc!.fromRole, orElse: () => role)
+                            .firstWhere(
+                                (UserRole r) => r.apiValue == doc!.fromRole,
+                                orElse: () => role)
                             .label,
                       }),
                       style: AppTextStyles.caption11(AppColors.accent),
@@ -679,7 +730,8 @@ class _DocumentRow extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      l10n.t('documentsRejectReason', <String, Object?>{'reason': doc!.rejectReason!}),
+                      l10n.t('documentsRejectReason',
+                          <String, Object?>{'reason': doc!.rejectReason!}),
                       style: AppTextStyles.caption11(AppColors.danger),
                     ),
                   ),
@@ -687,13 +739,29 @@ class _DocumentRow extends StatelessWidget {
             ),
           ),
           if (busy)
-            const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2))
           else if (!locked)
-            TextButton(
-              key: ValueKey<String>('role-upload-${role.apiValue}:${spec.key}'),
-              onPressed: onUpload,
-              child: Text(
-                status == DocumentStatus.rejected ? l10n.t('documentsReupload') : l10n.t('documentsUpload'),
+            Flexible(
+              child: TextButton(
+                key: ValueKey<String>(
+                    'role-upload-${role.apiValue}:${spec.key}'),
+                onPressed: onUpload,
+                // Named, not «رفع». Four buttons all reading «رفع» is the same
+                // confusion for a sighted user and for a screen reader, which
+                // read «رفع, رفع, رفع, رفع».
+                child: Text(
+                  status == DocumentStatus.rejected
+                      ? l10n.t('documentsReuploadNamed',
+                          <String, Object?>{'document': spec.title})
+                      : l10n.t('documentsUploadNamed',
+                          <String, Object?>{'document': spec.title}),
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  softWrap: true,
+                ),
               ),
             ),
         ],
@@ -730,13 +798,15 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s4),
-      child: Text(text, style: AppTextStyles.body13Strong(AppColors.textSecondary)),
+      child: Text(text,
+          style: AppTextStyles.body13Strong(AppColors.textSecondary)),
     );
   }
 }
 
 class _Notice extends StatelessWidget {
-  const _Notice({super.key, required this.color, required this.icon, required this.text});
+  const _Notice(
+      {super.key, required this.color, required this.icon, required this.text});
 
   final Color color;
   final IconData icon;

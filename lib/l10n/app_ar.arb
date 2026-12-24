@@ -1729,10 +1729,12 @@
   "@documentsRejectReason": {
     "description": "Why a document was rejected."
   },
+  "documentsUploadNamed": "رفع {document}",
   "documentsUpload": "رفع",
   "@documentsUpload": {
     "description": "Upload a document."
   },
+  "documentsReuploadNamed": "إعادة رفع {document}",
   "documentsReupload": "إعادة رفع",
   "@documentsReupload": {
     "description": "Upload a rejected document again."
