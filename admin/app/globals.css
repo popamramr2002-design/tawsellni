@@ -101,6 +101,11 @@ h4,
 code,
 .mono {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  /* A file path, a JSON value, a setting key: a token with no space in it runs
+     past the card and, on this RTL page, the overflow lands to the left and
+     drags the whole document sideways — the page then opens scrolled to a blank
+     strip on a phone. Wrap the token instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 .kpi-value,
@@ -2912,7 +2917,11 @@ summary {
   text-align: start;
 }
 
-.setting-number span {
+/* The unit that follows the input ("ج.م", "%") stays on one line. The value
+   itself does not: a JSON default has no space in it, and nowrap on it pushed
+   the document 985px wide on a phone. Only the span right after the input is
+   the unit. */
+.setting-number input + span {
   font-size: var(--fs-xs);
   color: var(--muted);
   white-space: nowrap;
