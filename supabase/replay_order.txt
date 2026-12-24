@@ -181,6 +181,12 @@
 # 20270108 (trips.request_id) and after 20270110 (the status values).
 20270165_kitchen_order_follows_trip.sql
 
+# 20270166 gives her a week. It must sort after 20270110 (set_kitchen_open)
+# and 20270139 (the kitchen_cards definition it recreates), and it restates
+# place_kitchen_order from 20270135 with the closed check pointed at the one
+# function the storefront reads.
+20270166_kitchen_hours.sql
+
 # 20270167 pays the cook. It listens for the `on_the_way` transition that
 # 20270165 produces, so it must sort after it. Its verification is a syntax
 # check; it is a money change and is applied on its own, never as a side
