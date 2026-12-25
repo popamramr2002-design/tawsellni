@@ -586,12 +586,19 @@ class _CustomerCard extends ConsumerWidget {
   }
 }
 
-/// What each side said about the other.
+/// The one rating this screen may show: his own.
 ///
-/// Two different columns, and they are easy to swap: `rider_rating` is the star
-/// the **customer** gave (on this captain), `captain_rating` is the star the
-/// **captain** gave. `rate_trip` writes them the other way round from how they
-/// read, so the labels here are the whole point.
+/// `rider_rating` is the star the **customer** gave (on this captain) and
+/// `captain_rating` is the star the **captain** gave; `rate_trip` writes them
+/// the other way round from how they read. Until 20270310 both were printed
+/// here, which handed him the customer's verdict on him the moment it was
+/// written.
+///
+/// A rating is blind now. His half stays, because a man is allowed to read what
+/// he wrote. The customer's half is gone twice over: the repository stopped
+/// selecting `rider_rating`, so it is not even in the payload this screen
+/// receives, and the line that explains the absence says where the approved
+/// ratings do appear.
 class _RatingsCard extends StatelessWidget {
   const _RatingsCard({required this.trip});
 
@@ -611,19 +618,16 @@ class _RatingsCard extends StatelessWidget {
           _ratingRow(
             context,
             theme,
-            key: const ValueKey<String>('trip-details-rating-received'),
-            label: l10n.t('tripDetailsRatingReceived'),
-            stars: trip.riderRating,
-            missing: l10n.t('tripDetailsNotRatedByCustomer'),
-          ),
-          AppSpacing.h12,
-          _ratingRow(
-            context,
-            theme,
             key: const ValueKey<String>('trip-details-rating-given'),
             label: l10n.t('tripDetailsRatingGiven'),
             stars: trip.captainRating,
             missing: l10n.t('tripDetailsNotRatedByYou'),
+          ),
+          AppSpacing.h8,
+          Text(
+            l10n.t('tripDetailsRatingsBlind'),
+            key: const ValueKey<String>('trip-details-ratings-blind'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
           ),
         ],
       ),

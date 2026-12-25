@@ -99,9 +99,10 @@ final FutureProviderFamily<TripLedger, String> tripLedgerProvider =
   (ref, String tripId) => ref.watch(captainRepositoryProvider).tripLedger(tripId),
 );
 
-final FutureProvider<List<({int stars, String? comment, DateTime? date, String? from})>>
-    ratingsArchiveProvider = FutureProvider<
-        List<({int stars, String? comment, DateTime? date, String? from})>>(
+/// Approved ratings about this captain, anonymous: stars, words, approval
+/// date. No author, no trip.
+final FutureProvider<List<RatingEntry>> ratingsArchiveProvider =
+    FutureProvider<List<RatingEntry>>(
   (ref) => ref.watch(captainRepositoryProvider).ratings(),
 );
 

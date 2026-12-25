@@ -29,12 +29,34 @@ enum CaptainPeriod {
 
 /// One star rating shown at the bottom of the stats screen.
 class RatingEntry {
-  const RatingEntry({required this.stars, this.comment, this.at, this.tripId});
+  const RatingEntry({required this.stars, this.comment, this.approvedAt});
+
+  /// One row of `my_approved_ratings`: the stars, the words, and the approval
+  /// date. There is no author field and no trip field to forget to hide.
+  factory RatingEntry.fromMap(Map<String, dynamic> map) {
+    final Object? rawComment = map['comment'];
+    final String? comment =
+        rawComment is String && rawComment.trim().isNotEmpty ? rawComment.trim() : null;
+    final Object? rawApproved = map['approved_at'];
+    return RatingEntry(
+      stars: map['stars'] is int
+          ? map['stars'] as int
+          : int.tryParse('${map['stars']}') ?? 5,
+      comment: comment,
+      approvedAt: rawApproved == null ? null : DateTime.tryParse('$rawApproved')?.toLocal(),
+    );
+  }
 
   final int stars;
   final String? comment;
-  final DateTime? at;
-  final String? tripId;
+
+  /// When a reviewer approved this rating — **not** when the trip ended.
+  ///
+  /// Since 20270310 the only ratings a person reads about themselves are the
+  /// approved ones, and they arrive without an author and without a trip. The
+  /// approval date is the one date the owner allowed, because it says nothing
+  /// about which trip produced it.
+  final DateTime? approvedAt;
 }
 
 /// Everything the stats screen renders for one [CaptainPeriod].

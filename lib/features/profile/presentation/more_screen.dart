@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/appearance_controls.dart';
+import '../../../core/widgets/approved_ratings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
@@ -113,6 +114,17 @@ class MoreScreen extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: <Widget>[
+                // The customer's own way into the ratings archive. Same sheet as
+                // the captain's: approved rows only, anonymous, with the date a
+                // reviewer approved each one.
+                _tile(
+                  theme,
+                  Icons.star_rounded,
+                  'التقييمات',
+                  'المعتمد بس، من غير اسم صاحبه ولا الرحلة',
+                  () => showApprovedRatingsSheet(context),
+                ),
+                const Divider(height: 1),
                 _tile(
                   theme,
                   Icons.account_balance_wallet_rounded,

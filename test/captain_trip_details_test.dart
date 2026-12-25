@@ -177,24 +177,29 @@ void main() {
     expect(trip.dropLat, 29.9876);
   });
 
-  testWidgets('both ratings are labelled by who gave them',
+  testWidgets('the record shows the rating he wrote and never the one about him',
       (WidgetTester tester) async {
     await pumpDetails(tester, trip: recordedTrip(riderRating: 4, captainRating: 3));
 
-    final String received = textOf(tester, 'trip-details-rating-received');
+    // His own half stays: a man may read what he wrote.
     final String given = textOf(tester, 'trip-details-rating-given');
-    expect(received, contains('تقييم العميل لك'));
-    expect(received, contains('4 من ${Numbers.number(5)}'));
     expect(given, contains('تقييمك للعميل'));
     expect(given, contains('3 من ${Numbers.number(5)}'));
+
+    // The customer's verdict on him is not on this screen at all — the row is
+    // gone, and the line under it says where approved ratings do appear.
+    expect(find.byKey(const ValueKey<String>('trip-details-rating-received')), findsNothing);
+    expect(find.textContaining('تقييم العميل لك'), findsNothing);
+    expect(textOf(tester, 'trip-details-ratings-blind'), contains('مش بيظهر هنا'));
   });
 
-  testWidgets('an unrated trip says so instead of showing zero stars',
+  testWidgets('a trip he has not rated says so instead of showing zero stars',
       (WidgetTester tester) async {
-    await pumpDetails(tester, trip: recordedTrip(riderRating: null, captainRating: null));
+    await pumpDetails(tester, trip: recordedTrip(riderRating: 4, captainRating: null));
 
-    expect(textOf(tester, 'trip-details-rating-received'), contains('العميل لسه ما قيّمش'));
     expect(textOf(tester, 'trip-details-rating-given'), contains('انت لسه ما قيّمتوش'));
+    // The customer did rate him; that number is still not here.
+    expect(find.textContaining('تقييم العميل لك'), findsNothing);
   });
 
   testWidgets('a trip with no ledger row admits the earning is unrecorded',
@@ -276,7 +281,7 @@ void main() {
     expect(find.text('marker-trip-record-t-1'), findsOneWidget);
   });
 
-  testWidgets('the card shows the star the customer gave, not the one he gave',
+  testWidgets('the history card carries no star — a rating is blind',
       (WidgetTester tester) async {
     useTallCaptainScreen(tester, height: 2000);
     final ProviderContainer container = captainDrawerContainer(
@@ -287,8 +292,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The card used to print the customer's star for him. Both numbers are off
+    // it now: his own verdict belongs to the customer, not to this list.
     final Finder card = find.byKey(const ValueKey<String>('captain-history-trip-t-1'));
-    expect(find.descendant(of: card, matching: find.text('3')), findsOneWidget);
+    expect(card, findsOneWidget);
+    expect(find.descendant(of: card, matching: find.byIcon(Icons.star_rounded)), findsNothing);
+    expect(find.descendant(of: card, matching: find.text('3')), findsNothing);
     expect(find.descendant(of: card, matching: find.text('5')), findsNothing);
   });
 }

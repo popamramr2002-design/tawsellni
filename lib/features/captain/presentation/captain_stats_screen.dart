@@ -244,8 +244,8 @@ class _StatsBody extends StatelessWidget {
         const SectionHeader(title: 'آخر التقييمات'),
         if (stats.recentRatings.isEmpty)
           const EmptyView(
-            title: 'لا توجد تقييمات بعد',
-            message: 'تقييمات الركاب تظهر هنا بعد أول رحلاتك.',
+            title: 'لا توجد تقييمات معتمدة بعد',
+            message: 'التقييم بيظهر هنا بعد ما الإدارة تراجعه، من غير اسم صاحبه.',
             icon: Icons.star_border_rounded,
           )
         else
@@ -279,10 +279,7 @@ class _StatsBody extends StatelessWidget {
                       ],
                     ),
                     subtitle: Text(
-                      stats.recentRatings[i].comment ??
-                          (stats.recentRatings[i].at == null
-                              ? 'بدون تعليق'
-                              : Dates.full(stats.recentRatings[i].at!)),
+                      stats.recentRatings[i].comment ?? 'بدون تعليق',
                       style: theme.textTheme.labelSmall,
                     ),
                   ),

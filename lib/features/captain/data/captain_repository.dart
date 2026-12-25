@@ -52,7 +52,11 @@ class CaptainRepository {
   static const String _tripColumns =
       'id, request_id, captain_id, accepted_at, arrived_at, started_at, completed_at, '
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '
-      'captain_rating, rider_rating, cancel_reason, created_at, updated_at';
+      // `rider_rating` — the customer's star for him — is deliberately absent.
+      // A rating is blind: the app never shows it, and since it is not in the
+      // payload it cannot be shown by accident either. His own star on the
+      // customer (`captain_rating`) is here because the record prints it.
+      'captain_rating, cancel_reason, created_at, updated_at';
 
   /// A trip with the three things a readable record needs: the request (both
   /// addresses, the payment method, the stops, the distance), the service's
@@ -893,28 +897,26 @@ class CaptainRepository {
     }
   }
 
-  /// Archived rider ratings (screen 17: أرشيف التقييمات).
-  Future<List<({int stars, String? comment, DateTime? date, String? from})>> ratings() async {
+  /// Archived ratings (screen 17: أرشيف التقييمات).
+  ///
+  /// Since 20270310 the table is not readable by the person it is about, and
+  /// this is the only way in: `my_approved_ratings` returns the approved stars
+  /// and words and nothing else — no author, no trip, no date. The row the
+  /// captain used to read straight from `ratings` carried the trip id, which is
+  /// a name, a place and a time in one string.
+  Future<List<RatingEntry>> ratings() async {
     if (_demo) {
-      return const <({int stars, String? comment, DateTime? date, String? from})>[
-        (stars: 5, comment: 'وصل بسرعة وبأمان', date: null, from: 'عميل'),
-        (stars: 4, comment: 'محترم لكن تأخر دقائق', date: null, from: 'عميل'),
+      return const <RatingEntry>[
+        RatingEntry(stars: 5, comment: 'وصل بسرعة وبأمان'),
+        RatingEntry(stars: 4, comment: 'محترم لكن تأخر دقائق'),
       ];
     }
-    final List<dynamic> rows = await _db
-        .from('ratings')
-        .select('stars, comment, created_at, trip_id')
-        .eq('to_user', _uid)
-        .order('created_at', ascending: false)
-        .limit(50);
-    return rows
-        .map((dynamic row) => Json.map(row))
-        .map((Map<String, dynamic> row) => (
-              stars: Json.integer(row['stars'], 5),
-              comment: Json.strOrNull(row['comment']),
-              date: Json.dateOrNull(row['created_at']),
-              from: Json.strOrNull(row['trip_id']),
-            ))
+    final dynamic reply = await _db.rpc(
+      'my_approved_ratings',
+      params: <String, dynamic>{'p_limit': 50},
+    );
+    return (reply is List ? reply : const <dynamic>[])
+        .map((dynamic row) => RatingEntry.fromMap(Json.map(row)))
         .toList();
   }
 
@@ -1194,26 +1196,21 @@ class CaptainRepository {
           .where((Map<String, dynamic> row) => Json.str(row['status']) == 'accepted')
           .length;
 
-      final List<dynamic> ratingRows = await _db
-          .from('ratings')
-          .select('stars, comment, created_at, trip_id')
-          .eq('to_user', _uid)
-          .order('created_at', ascending: false)
-          .limit(50);
+      // Approved only, and anonymous — the same read the archive makes. The
+      // stats screen used to print a date beside each star, which is a way back
+      // to the trip, and the trip is a way back to the person who said it.
+      final dynamic ratingReply = await _db.rpc(
+        'my_approved_ratings',
+        params: <String, dynamic>{'p_limit': 50},
+      );
+      final List<dynamic> ratingRows =
+          ratingReply is List ? ratingReply : const <dynamic>[];
       double starsTotal = 0;
       final List<RatingEntry> entries = <RatingEntry>[];
       for (final dynamic raw in ratingRows) {
-        final Map<String, dynamic> row = Json.map(raw);
-        final int stars = Json.integer(row['stars'], 5);
-        starsTotal += stars;
-        entries.add(
-          RatingEntry(
-            stars: stars,
-            comment: Json.strOrNull(row['comment']),
-            at: Json.dateOrNull(row['created_at']),
-            tripId: Json.strOrNull(row['trip_id']),
-          ),
-        );
+        final RatingEntry entry = RatingEntry.fromMap(Json.map(raw));
+        starsTotal += entry.stars;
+        entries.add(entry);
       }
 
       return CaptainStats(

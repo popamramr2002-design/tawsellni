@@ -43,7 +43,9 @@ class OrdersRepository {
   static const String _tripColumns =
       'id, request_id, captain_id, accepted_at, arrived_at, started_at, completed_at, '
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '
-      'captain_rating, rider_rating, cancel_reason, created_at, updated_at';
+      // `captain_rating` — the captain's star for the customer — is absent on
+      // purpose: a rating is blind, and the customer never reads it.
+      'rider_rating, cancel_reason, created_at, updated_at';
   static const String _marketOrderColumns =
       'id, user_id, subtotal, delivery_fee, total, request_id, status, created_at, promo_code, discount_amount';
   static const String _marketOrderItemColumns =

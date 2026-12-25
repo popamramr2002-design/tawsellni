@@ -10,7 +10,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/approved_ratings.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/appearance_controls.dart';
 import '../../../core/widgets/page_bar.dart';
@@ -296,56 +296,11 @@ class CaptainProfileScreen extends ConsumerWidget {
     );
   }
 
+  /// The archive: approved ratings only, anonymous, with the date a reviewer
+  /// approved each one. The sheet itself is shared with the customer's profile
+  /// so both sides read the same thing the same way.
   void _ratingsSheet(BuildContext context, WidgetRef ref) {
-    _showSheet(
-      context,
-      title: 'ارشيف التقييمات',
-      child: ref.watch(ratingsArchiveProvider).when(
-            loading: () => const Padding(
-              padding: EdgeInsets.all(12),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (Object error, StackTrace stack) => Text(AppErrors.message(error)),
-            data: (List<({int stars, String? comment, DateTime? date, String? from})> list) => list.isEmpty
-                ? const Text('لا توجد تقييمات بعد.')
-                : Column(
-                    children: list
-                        .map(
-                          (({int stars, String? comment, DateTime? date, String? from}) item) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Row(
-                              children: <Widget>[
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: List<Widget>.generate(
-                                    5,
-                                    (int i) => Icon(
-                                      i < item.stars ? Icons.star_rounded : Icons.star_border_rounded,
-                                      size: 13,
-                                      color: AppColors.warning,
-                                    ),
-                                  ),
-                                ),
-                                AppSpacing.w8,
-                                Expanded(
-                                  child: Text(
-                                    item.comment ?? 'بدون تعليق',
-                                    style: const TextStyle(fontSize: 12),
-                                  ),
-                                ),
-                                if (item.date != null)
-                                  Text(
-                                    Dates.dayShort(item.date!),
-                                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-          ),
-    );
+    showApprovedRatingsSheet(context);
   }
 
   void _violationsSheet(BuildContext context, WidgetRef ref) {

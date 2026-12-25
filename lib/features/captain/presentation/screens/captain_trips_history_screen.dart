@@ -135,10 +135,10 @@ class _CaptainTripsHistoryBodyState extends ConsumerState<CaptainTripsHistoryBod
   Widget _tripCard(AppLocalizations l10n, Trip trip) {
     final ThemeData theme = Theme.of(context);
     final DateTime at = trip.completedAt ?? trip.acceptedAt ?? DateTime.now();
-    // The star he was given, not the one he gave: `rider_rating` is the
-    // customer's verdict on him, `captain_rating` is his on the customer, and
-    // the card used to print whichever existed first.
-    final int? received = trip.riderRating;
+    // No star on this card any more. It printed `rider_rating` — the customer's
+    // verdict on him — the moment it was written, before anyone had read it and
+    // against a rule that a rating is blind. His approved ratings live in
+    // «أرشيف التقييمات», anonymous, and that is the only place they appear.
     final String place = (trip.dropAddress ?? trip.pickupAddress ?? '').trim();
     return AppCard(
       key: ValueKey<String>('captain-history-trip-${trip.id}'),
@@ -181,15 +181,8 @@ class _CaptainTripsHistoryBodyState extends ConsumerState<CaptainTripsHistoryBod
                 Dates.dayShort(at),
                 style: theme.textTheme.labelSmall,
               ),
-              if (received != null) ...<Widget>[
-                AppSpacing.w8,
-                Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
-                AppSpacing.w4,
-                Text(
-                  received.fmt(0),
-                  style: theme.textTheme.labelSmall,
-                ),
-              ],
+              // (the star that used to sit here was the customer's rating of
+              // him — removed with the blind-rating rule)
               const Spacer(),
               Text(
                 context.l10n.t('unitKm', <String, Object?>{'value': trip.distanceKm.fmt(1)}),
