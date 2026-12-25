@@ -1475,6 +1475,7 @@
   "@cookMenuTitle": {
     "description": "The cook's menu screen."
   },
+  "cookHoursOvernight": "يقفل تاني يوم",
   "cookHoursNone": "مفيش مواعيد لسه",
   "cookHoursTitle": "مواعيد المطبخ",
   "cookHoursHint": "حددي امتى بتفتحي وامتى بتقفلي. لو بتقفلي بعد نص الليل، وقت الختام يبقى بعد الفتح.",

@@ -281,9 +281,22 @@ class _HoursRow extends StatelessWidget {
               child: InkWell(
                 key: ValueKey<String>('cook-hours-close-$weekday'),
                 onTap: onClose,
-                child: Text(
-                  '${context.l10n.t('cookHoursTo')} ${Dates.minutesOfDay(hours.closesMinutes)}',
-                  style: AppTextStyles.body13(AppColors.textTitle),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '${context.l10n.t('cookHoursTo')} ${Dates.minutesOfDay(hours.closesMinutes)}',
+                      style: AppTextStyles.body13(AppColors.textTitle),
+                    ),
+                    // «من 2:00 م لحد 2:00 ص» scans backwards and a cook reading
+                    // it at a glance can take it for a shut day. The note sits
+                    // under the one row that needs it and nowhere else.
+                    if (hours.isOvernight)
+                      Text(
+                        context.l10n.t('cookHoursOvernight'),
+                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                      ),
+                  ],
                 ),
               ),
             ),

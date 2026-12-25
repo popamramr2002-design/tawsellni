@@ -856,6 +856,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'roleLabel_cook': 'طباخة',
   'roleLabel_admin': 'إدارة',
   'cookMenuTitle': 'منيو المطبخ',
+  'cookHoursOvernight': 'يقفل تاني يوم',
   'cookHoursNone': 'مفيش مواعيد لسه',
   'cookHoursTitle': 'مواعيد المطبخ',
   'cookHoursHint': 'حددي امتى بتفتحي وامتى بتقفلي. لو بتقفلي بعد نص الليل، وقت الختام يبقى بعد الفتح.',

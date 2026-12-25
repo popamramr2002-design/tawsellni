@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
+import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
 import 'package:tawsellni/features/kitchens/presentation/cook_settings_screen.dart';
 import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 
@@ -32,6 +33,21 @@ void main() {
       final ProviderContainer container = ProviderContainer(
         overrides: <Override>[
           kitchenRepositoryProvider.overrideWithValue(DemoKitchenRepository()),
+          // The hours row reads its own provider; a golden is for the pixels, so
+          // it gets a resolved week rather than starting a read and pumping at it.
+          myKitchenHoursProvider
+              .overrideWith((Ref ref, String kitchenId) => <KitchenHours>[
+                    for (int day = 0; day < 6; day++)
+                      if (day != 5)
+                        KitchenHours(
+                            weekday: day,
+                            opensMinutes: 10 * 60,
+                            closesMinutes: 23 * 60),
+                    const KitchenHours(
+                        weekday: 5,
+                        opensMinutes: 14 * 60,
+                        closesMinutes: 2 * 60),
+                  ]),
         ],
       );
       addTearDown(container.dispose);
