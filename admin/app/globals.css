@@ -971,8 +971,13 @@ tbody tr:hover td {
   background: color-mix(in srgb, var(--surface-2) 55%, transparent);
 }
 
-/* Stacked rows: each row becomes a small card with its labels on the side. */
+/* Stacked rows: each row becomes a small card with its labels on the side.
+   `display: table` is not redundant: `.stack` above means `display: grid`, and a
+   table that is a grid stops being a table at every width — the header row
+   detaches and the columns stop lining up. The phone block below puts it back
+   to blocks, and it comes later, so it still wins there. */
 table.stack {
+  display: table;
   border-spacing: 0;
 }
 

@@ -83,6 +83,20 @@ const SIDES: { value: string; label: string }[] = [
   { value: 'back', label: 'خلفي' },
 ];
 
+/**
+ * How many papers a role owes, in the count the number deserves.
+ *
+ * Arabic counts 3 to 10 with the plural and 11 and up with the singular, and a
+ * title that prints «3 ورقة» reads wrong to him every time he opens the screen.
+ */
+function paperCount(n: number): string {
+  if (n === 0) return 'مفيش ورق';
+  if (n === 1) return 'ورقة واحدة';
+  if (n === 2) return 'ورقتين';
+  if (n <= 10) return `${n} ورقات`;
+  return `${n} ورقة`;
+}
+
 const roleLabel = (value: string) => ROLES.find((r) => r.value === value)?.label ?? value;
 const kindLabel = (value: string) => KINDS.find((k) => k.value === value)?.label ?? value;
 const sideLabel = (value: string) => SIDES.find((s) => s.value === value)?.label ?? value;
@@ -247,7 +261,7 @@ export default function Page() {
             return (
               <Panel
                 key={role.value}
-                title={`${role.label} — ${list.length} ورقة`}
+                title={`${role.label} — ${paperCount(list.length)}`}
                 description={
                   list.length === 0
                     ? 'الدور ده مفيهوش ولا ورقة، يعني التطبيق مش بيطلب منه حاجة.'
