@@ -75,9 +75,34 @@ void main() {
     expect(find.byKey(const ValueKey<String>('receipt-total')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('receipt-due')), findsOneWidget);
 
+    // The QR is on the page; what it decodes to is checked by decoding the
+    // rendered image, not by reading a private field off the widget.
+    expect(find.byKey(const ValueKey<String>('receipt-qr')), findsOneWidget);
+    // The status chip sits with the order, not with the reference badge.
+    expect(find.byKey(const ValueKey<String>('receipt-status')), findsOneWidget);
+
     await expectLater(
       find.byType(KitchenReceiptPaper),
       matchesGoldenFile('baselines/kitchen_receipt_390.png'),
+    );
+  });
+  testWidgets('the receipt at 320 does not wrap its header', (WidgetTester tester) async {
+    useGoldenScreen(tester, width: 320, height: 900);
+    await tester.pumpWidget(
+      goldenApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: KitchenReceiptPaper(order: _order(), kitchenName: 'مطبخ أم ياسين'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await expectLater(
+      find.byType(KitchenReceiptPaper),
+      matchesGoldenFile('baselines/kitchen_receipt_320.png'),
     );
   });
 }

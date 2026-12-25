@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -206,17 +207,16 @@ class KitchenReceiptPaper extends StatelessWidget {
                 key: const ValueKey<String>('receipt-when'),
                 style: AppTextStyles.caption11(AppColors.textSecondary),
               ),
+              AppSpacing.h4,
+              // Under the kitchen's name, not under the reference: a chip
+              // attached to the badge reads as if it described the badge, and on
+              // a printed page nobody can hover to find out.
+              Align(alignment: AlignmentDirectional.centerStart, child: _statusChip(context)),
             ],
           ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            _pill(reference, key: 'receipt-reference', strong: true),
-            AppSpacing.h4,
-            _statusChip(context),
-          ],
-        ),
+        AppSpacing.w8,
+        _pill(reference, key: 'receipt-reference', strong: true),
       ],
     );
   }
@@ -256,6 +256,8 @@ class KitchenReceiptPaper extends StatelessWidget {
             Expanded(child: Text('الصنف', style: head)),
             SizedBox(
               width: 96,
+              // No currency in this heading: every money row below prints it,
+              // and «(ج.م)» wrapped the heading to two lines at 320.
               child: Text('الكمية × السعر', style: head, textAlign: TextAlign.end),
             ),
             SizedBox(
@@ -282,7 +284,9 @@ class KitchenReceiptPaper extends StatelessWidget {
               SizedBox(
                 width: 96,
                 child: Text(
-                  '${item.qty} × ${kitchenMoney(item.unitPrice)}',
+                  // The currency is in the heading, once, the way a printed
+                  // table does it; «2 × ج.م 60.00» reads awkwardly.
+                  '${item.qty} × ${item.unitPrice.toStringAsFixed(2)}',
                   style: AppTextStyles.caption11(AppColors.textSecondary),
                   textAlign: TextAlign.end,
                 ),
@@ -420,6 +424,26 @@ class KitchenReceiptPaper extends StatelessWidget {
             'عمهم · أكل بيتي · إيصال $reference',
             style: AppTextStyles.caption11(AppColors.textSecondary),
             textAlign: TextAlign.center,
+          ),
+          AppSpacing.h8,
+          // The captain scans this at the door: the payload is the reference
+          // itself, not a link that means nothing to anyone standing there.
+          Center(
+            child: QrImageView(
+              key: const ValueKey<String>('receipt-qr'),
+              data: reference,
+              size: 64,
+              padding: EdgeInsets.zero,
+              backgroundColor: AppColors.surface,
+              eyeStyle: const QrEyeStyle(
+                eyeShape: QrEyeShape.square,
+                color: Color(0xFF000000),
+              ),
+              dataModuleStyle: const QrDataModuleStyle(
+                dataModuleShape: QrDataModuleShape.square,
+                color: Color(0xFF000000),
+              ),
+            ),
           ),
         ],
       );
