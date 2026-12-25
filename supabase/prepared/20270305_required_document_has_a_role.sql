@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- PENDING_required_document_has_a_role.sql — a requirement names a role
+-- 20270305_required_document_has_a_role.sql — a requirement names a role
 -- ═══════════════════════════════════════════════════════════════════════════
 -- «الشهادة الصحية — مطلوب لدور .» — the hole in that sentence is a row in
 -- `role_required_documents` with no role. The app can only render what the row
