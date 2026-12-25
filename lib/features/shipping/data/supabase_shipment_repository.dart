@@ -29,8 +29,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
 
   /// Explicit column list (DEBT-042) — shared const per table.
   static const String _shipmentColumns =
-      'id, rider_id, status, tier, package_size, pickup_address, pickup_lat, pickup_lng, '
-      'drop_address, drop_lat, drop_lng, vehicle_type, payment_method, price, '
+      'id, rider_id, status, tier, package_size, package_description, pickup_address, pickup_lat, pickup_lng, '
+      'drop_address, drop_lat, drop_lng, distance_km, vehicle_type, payment_method, price, '
       'declared_value, add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
       'proof_signature_url, cancel_reason, updated_at, sender_name, '
       'sender_phone, recipient_name, recipient_phone, building, apartment, '
@@ -93,6 +93,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           'drop_address': draft.to.label,
           'stops_json': draft.stops.map((RidePlace p) => p.toMap()).toList(),
           'distance_km': draft.quote.distanceKm,
+          'package_description': draft.packageDescription.trim(),
           'vehicle_type': draft.vehicleKey,
           'add_ons': draft.addOnKeys.toList(),
           'price': draft.quote.total,
@@ -336,6 +337,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       vehicleLabel: VehicleTypeCache.labelOf(vehicleKey),
       paymentMethod: '${row['payment_method'] ?? 'cash'}',
       price: _dbl(row['price']),
+      distanceKm: _dbl(row['distance_km']),
+      packageDescription: '${row['package_description'] ?? ''}',
       declaredValue: _dbl(row['declared_value']),
       addOnKeys: _stringList(row['add_ons']),
       carrier: carrier,

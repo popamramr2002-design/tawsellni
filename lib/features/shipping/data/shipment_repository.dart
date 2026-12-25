@@ -27,6 +27,7 @@ class ShipmentBookingDraft {
     this.apartment = '',
     this.floor = '',
     this.deliveryNotes = '',
+    this.packageDescription = '',
     this.paymentChannel = ShipmentPaymentChannel.wallet,
     this.declaredValue = 0,
   });
@@ -50,6 +51,11 @@ class ShipmentBookingDraft {
   final String apartment;
   final String floor;
   final String deliveryNotes;
+
+  /// What the parcel is, in the sender's words. Written once, at booking, onto
+  /// `shipments.package_description`, because the captain decides on the parcel
+  /// before he accepts and the card reads that row.
+  final String packageDescription;
 
   /// Who settles the freight: the captain's wallet or the recipient on delivery.
   final ShipmentPaymentChannel paymentChannel;
