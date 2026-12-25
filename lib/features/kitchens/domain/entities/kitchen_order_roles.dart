@@ -65,7 +65,8 @@ enum KitchenHandoverStage {
 
   /// Nothing is going to change on this order any more.
   bool get isOver =>
-      this == KitchenHandoverStage.delivered || this == KitchenHandoverStage.cancelled;
+      this == KitchenHandoverStage.delivered ||
+      this == KitchenHandoverStage.cancelled;
 
   static KitchenHandoverStage parse(String raw) {
     for (final KitchenHandoverStage stage in KitchenHandoverStage.values) {
@@ -117,7 +118,9 @@ class KitchenHandover {
         stage: KitchenHandoverStage.parse(Json.str(map['stage'])),
         captainName: Json.strOrNull(map['captain_name']),
         captainPhone: Json.strOrNull(map['captain_phone']),
-        etaMinutes: map['eta_minutes'] == null ? null : Json.integer(map['eta_minutes']),
+        etaMinutes: map['eta_minutes'] == null
+            ? null
+            : Json.integer(map['eta_minutes']),
         assignedAt: Json.dateOrNull(map['assigned_at']),
       );
 }
@@ -182,14 +185,16 @@ class KitchenDelivery {
   final String? customerName;
   final String? customerPhone;
 
-  /// What the customer pays for the whole order — `kitchen_orders.total`, the
-  /// same number the cook's receipt ends on.
+  /// What the whole order was worth — `kitchen_orders.total`, the same number
+  /// the cook's receipt ends on.
   ///
-  /// On a cash order he collects all of it: the delivery fee is one of its
-  /// components, not an addition, which is why the card says «منه أجرة التوصيل».
-  /// There is no partial payment in this app — `place_kitchen_order` writes one
-  /// `payment_method` — so the two states are "collect this" and "collect
-  /// nothing", and a split would need a column, not a guess on this screen.
+  /// **This is not what the captain collects.** Since `20270216` a kitchen order
+  /// can be part paid up front (a deposit) and the rest is collected at the
+  /// door, so `total` and "money in his hand" are different numbers and only
+  /// `due_amount` is the second one. `KitchenDeliveryDue` is that read. Printing
+  /// this total as the amount to collect told a captain to ask a customer for
+  /// money she had already paid, and told him to ask for nothing when half was
+  /// still owed.
   final double collectTotal;
 
   /// The kitchen's delivery fee — the captain's fare for this run, before the
@@ -198,9 +203,10 @@ class KitchenDelivery {
   final String paymentMethod;
   final KitchenDeliveryStage stage;
 
-  /// True when the money is already in. Reading «هتحصّل 223» to a captain who
-  /// will collect nothing is how a delivery ends with him asking a customer for
-  /// money she already paid.
+  /// True when the order was paid by a method other than cash. It says the
+  /// method, not that nothing is owed: a wallet order with a deposit still owes
+  /// the rest at the door, and only [KitchenDeliveryDue.dueAmount] knows how
+  /// much.
   bool get paidUpfront => paymentMethod.trim().toLowerCase() != 'cash';
 
   String? get kitchenNumber => _trimmed(kitchenPhone);
@@ -228,4 +234,51 @@ class KitchenDelivery {
         paymentMethod: Json.str(map['payment_method'], 'cash'),
         stage: KitchenDeliveryStage.parse(Json.str(map['stage'])),
       );
+}
+
+/// What the captain actually collects: `kitchen_delivery_due(p_request_id)`.
+///
+/// The database wrote this function for this screen and nothing called it, so
+/// the screen printed `total` as the amount to collect. On a part-paid order
+/// that number is not money in his hand — it is the price of the food — and the
+/// captain either asks for money already paid or asks for nothing while half is
+/// still owed.
+///
+/// A null here means the amount could not be read (not his delivery, no order,
+/// a failed call). The screen says so and shows no amount: falling back to
+/// `total` is the bug this read exists to fix.
+class KitchenDeliveryDue {
+  const KitchenDeliveryDue({
+    required this.total,
+    required this.paidAmount,
+    required this.dueAmount,
+    required this.dueMethod,
+  });
+
+  /// The order's whole value, for context only.
+  final double total;
+
+  /// Taken before the delivery — a deposit, or the whole order.
+  final double paidAmount;
+
+  /// The money in his hand. Never `total`.
+  final double dueAmount;
+
+  /// How the due is collected: 'cash' at the door, or empty when nothing is due.
+  final String dueMethod;
+
+  bool get isFullyPaid => dueAmount <= 0.005;
+  bool get isPartPaid => paidAmount > 0.005 && dueAmount > 0.005;
+
+  /// Null when the server refused or failed: an error object is not a zero.
+  static KitchenDeliveryDue? fromMap(Map<String, dynamic> map) {
+    if (map['error'] != null) return null;
+    if (map['due_amount'] == null) return null;
+    return KitchenDeliveryDue(
+      total: Json.dbl(map['total']),
+      paidAmount: Json.dbl(map['paid_amount']),
+      dueAmount: Json.dbl(map['due_amount']),
+      dueMethod: Json.str(map['due_method']),
+    );
+  }
 }

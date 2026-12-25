@@ -24,15 +24,23 @@ import 'golden_harness.dart';
 /// address or number on the cook's sheet, and no dish, quantity or unit price on
 /// the captain's.
 class _FixedRoles implements KitchenOrderRolesReader {
-  _FixedRoles({this.handoverAnswer});
+  _FixedRoles({this.handoverAnswer, this.dueAnswer});
 
   final KitchenHandover? handoverAnswer;
+
+  /// The amount the captain collects. It is its own read, so a fake that only
+  /// answers the delivery leaves the money card in its "could not be read" state
+  /// — which is a real state and a baseline of its own, but not this one.
+  final KitchenDeliveryDue? dueAnswer;
 
   @override
   Future<KitchenHandover?> handover(String orderId) async => handoverAnswer;
 
   @override
   Future<KitchenDelivery?> delivery(String requestId) async => null;
+
+  @override
+  Future<KitchenDeliveryDue?> deliveryDue(String requestId) async => dueAnswer;
 }
 
 void main() {
@@ -55,8 +63,10 @@ void main() {
     serviceFee: 3,
     total: 318,
     items: <KitchenOrderItem>[
-      KitchenOrderItem(dishId: 'dish-mahshi', name: 'محشي ورق عنب', qty: 2, unitPrice: 95),
-      KitchenOrderItem(dishId: 'dish-kaware', name: 'كوارع', qty: 1, unitPrice: 110),
+      KitchenOrderItem(
+          dishId: 'dish-mahshi', name: 'محشي ورق عنب', qty: 2, unitPrice: 95),
+      KitchenOrderItem(
+          dishId: 'dish-kaware', name: 'كوارع', qty: 1, unitPrice: 110),
     ],
     address: KitchenAddress(id: 'demo-address', label: '', details: 'فيصل'),
     paymentMethod: 'cash',
@@ -117,22 +127,30 @@ void main() {
         backgroundColor: AppColors.background,
         appBar: AppPageBar(title: 'طلب مطبخ'),
         body: const KitchenDeliveryView(
-        delivery: KitchenDelivery(
-          orderId: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
-          requestId: 'b96effc8-0000-0000-0000-000000000001',
-          kitchenName: 'مطبخ أم سلمى',
-          pickupAddress: 'فيصل، شارع الملك فيصل، عمارة 12، الدور التالت',
-          dropAddress: 'الهرم، شارع ترسا، عمارة 8، جنب مسجد الرحمة',
-          kitchenPhone: '01000000001',
-          customerName: 'منى إبراهيم',
-          customerPhone: '01012345678',
-          // The same order the cook's sheet shows: 300 of food, 15 delivery,
-          // 3 service. He collects the total, and his 15 is inside it.
-          collectTotal: 318,
-          deliveryFee: 15,
-          paymentMethod: 'cash',
-          stage: KitchenDeliveryStage.toKitchen,
-        ),
+          delivery: KitchenDelivery(
+            orderId: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
+            requestId: 'b96effc8-0000-0000-0000-000000000001',
+            kitchenName: 'مطبخ أم سلمى',
+            pickupAddress: 'فيصل، شارع الملك فيصل، عمارة 12، الدور التالت',
+            dropAddress: 'الهرم، شارع ترسا، عمارة 8، جنب مسجد الرحمة',
+            kitchenPhone: '01000000001',
+            customerName: 'منى إبراهيم',
+            customerPhone: '01012345678',
+            // The same order the cook's sheet shows: 300 of food, 15 delivery,
+            // 3 service. He collects the total, and his 15 is inside it.
+            collectTotal: 318,
+            deliveryFee: 15,
+            paymentMethod: 'cash',
+            stage: KitchenDeliveryStage.toKitchen,
+          ),
+          // A cash order with nothing paid up front: the card shows the whole
+          // 318 as the amount to collect, and that is what this baseline is for.
+          due: KitchenDeliveryDue(
+            total: 318,
+            paidAmount: 0,
+            dueAmount: 318,
+            dueMethod: 'cash',
+          ),
         ),
       ),
     ));

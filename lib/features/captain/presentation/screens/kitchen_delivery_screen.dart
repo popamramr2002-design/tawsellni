@@ -38,7 +38,8 @@ class KitchenDeliveryScreen extends ConsumerStatefulWidget {
   final String requestId;
 
   @override
-  ConsumerState<KitchenDeliveryScreen> createState() => _KitchenDeliveryScreenState();
+  ConsumerState<KitchenDeliveryScreen> createState() =>
+      _KitchenDeliveryScreenState();
 }
 
 class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
@@ -63,6 +64,10 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
   Widget build(BuildContext context) {
     final AsyncValue<KitchenDelivery?> async =
         ref.watch(kitchenDeliveryProvider(widget.requestId));
+    // A separate read, because the view cannot answer it: the amount in his
+    // hand is `due_amount`, and a deposit makes it different from the total.
+    final AsyncValue<KitchenDeliveryDue?> due =
+        ref.watch(kitchenDeliveryDueProvider(widget.requestId));
 
     return Scaffold(
       key: const ValueKey<String>(KitchenDeliveryScreen.screenKey),
@@ -73,7 +78,8 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
           loading: () => const LoadingSkeleton(itemCount: 3, height: 96),
           error: (Object error, StackTrace stack) => ErrorState(
             message: context.l10n.t('kitchenDeliveryLoadError'),
-            onRetry: () => ref.invalidate(kitchenDeliveryProvider(widget.requestId)),
+            onRetry: () =>
+                ref.invalidate(kitchenDeliveryProvider(widget.requestId)),
           ),
           data: (KitchenDelivery? delivery) => delivery == null
               ? ErrorState(
@@ -81,7 +87,14 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
                   onRetry: () =>
                       ref.invalidate(kitchenDeliveryProvider(widget.requestId)),
                 )
-              : KitchenDeliveryView(delivery: delivery),
+              : KitchenDeliveryView(
+                  delivery: delivery,
+                  // `valueOrNull` and nothing cleverer: while it loads and when
+                  // it fails, the answer is "not known yet", and the card says
+                  // so instead of printing a total as if it were the due.
+                  due: due.valueOrNull,
+                  dueSettled: !due.isLoading,
+                ),
         ),
       ),
     );
@@ -94,12 +107,25 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
 /// delivery at 360 wide without a network, and so the layout can be read without
 /// the provider in the way.
 class KitchenDeliveryView extends StatelessWidget {
-  const KitchenDeliveryView({super.key, required this.delivery});
+  const KitchenDeliveryView({
+    super.key,
+    required this.delivery,
+    this.due,
+    this.dueSettled = true,
+  });
 
   final KitchenDelivery delivery;
 
-  String get _number =>
-      delivery.orderId.length > 6 ? delivery.orderId.substring(0, 6) : delivery.orderId;
+  /// What he collects. Null means the read did not answer.
+  final KitchenDeliveryDue? due;
+
+  /// False while the due is still being read, so a loading state is not shown
+  /// as a failure.
+  final bool dueSettled;
+
+  String get _number => delivery.orderId.length > 6
+      ? delivery.orderId.substring(0, 6)
+      : delivery.orderId;
 
   @override
   Widget build(BuildContext context) {
@@ -163,50 +189,102 @@ class KitchenDeliveryView extends StatelessWidget {
 
   /// What he collects, and the part of it that is his fare.
   ///
-  /// A wallet order is the case worth the extra branch: the customer has already
-  /// paid, so a screen that prints «هتحصّل 223» sends him to the door to ask for
-  /// money nobody owes. The total is still shown — he should know what the food
-  /// was worth if something is missing — but the line says what actually happens.
+  /// Three states, and only the first one has a number in it:
+  ///
+  /// * the due was read — «هتحصّل» shows `due_amount`, which is money in his
+  ///   hand, with the total named once underneath as context;
+  /// * the due is still being read — the card says nothing about money yet;
+  /// * the due could not be read — the card says exactly that and shows **no
+  ///   amount**. It does not fall back to the total: a captain told to collect
+  ///   a price he has already half-collected is how money goes missing, and a
+  ///   plausible default is worse than an empty card.
   Widget _money(BuildContext context) {
+    final KitchenDeliveryDue? money = due;
     return AppCard(
       key: const ValueKey<String>('kitchen-delivery-money'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            context.l10n.t('kitchenDeliveryCollect'),
-            style: AppTextStyles.caption11(AppColors.textSecondary),
-          ),
-          AppSpacing.h4,
-          Text(
-            kitchenMoney(delivery.collectTotal),
-            key: const ValueKey<String>('kitchen-delivery-collect'),
-            style: AppTextStyles.h1(delivery.paidUpfront ? AppColors.textSecondary : AppColors.primaryDark),
-          ),
-          AppSpacing.h8,
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  // «منه» is right here and only here: his 15 is inside the
-                  // total above it, not added to it.
-                  context.l10n.t('kitchenDeliveryFeeIncluded'),
-                  style: AppTextStyles.caption11(AppColors.textSecondary),
-                ),
+          if (money == null) ...<Widget>[
+            Text(
+              context.l10n.t(
+                dueSettled
+                    ? 'kitchenDeliveryDueUnreadable'
+                    : 'kitchenDeliveryLoadError',
               ),
+              key: const ValueKey<String>('kitchen-delivery-due-unreadable'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ] else ...<Widget>[
+            Text(
+              context.l10n.t('kitchenDeliveryCollect'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            AppSpacing.h4,
+            Text(
+              kitchenMoney(money.dueAmount),
+              key: const ValueKey<String>('kitchen-delivery-collect'),
+              // A fully paid order collects nothing: the number stays, greyed,
+              // because «0.00» is an answer and a missing line is a question.
+              style: AppTextStyles.h1(
+                money.isFullyPaid
+                    ? AppColors.textSecondary
+                    : AppColors.primaryDark,
+              ),
+            ),
+            if (money.isPartPaid) ...<Widget>[
+              AppSpacing.h4,
               Text(
-                kitchenMoney(delivery.deliveryFee),
-                key: const ValueKey<String>('kitchen-delivery-fee'),
-                style: AppTextStyles.body13(AppColors.textPrimary),
+                context.l10n.t('kitchenDeliveryPaidPart', <String, Object?>{
+                  'amount': kitchenMoney(money.paidAmount),
+                }),
+                key: const ValueKey<String>('kitchen-delivery-paid-part'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
               ),
             ],
-          ),
-          if (delivery.paidUpfront) ...<Widget>[
+            if (money.dueAmount > 0.005) ...<Widget>[
+              AppSpacing.h4,
+              Text(
+                money.dueMethod.trim().toLowerCase() == 'wallet'
+                    ? context.l10n.t('kitchenDeliveryPaidUpfront')
+                    : context.l10n.t('kitchenDeliveryDueCash'),
+                key: const ValueKey<String>('kitchen-delivery-due-method'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            ],
             AppSpacing.h8,
-            Text(
-              context.l10n.t('kitchenDeliveryPaidUpfront'),
-              key: const ValueKey<String>('kitchen-delivery-paid-upfront'),
-              style: AppTextStyles.caption11(AppColors.textSecondary),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    // «منه» is right here and only here: his 15 is inside the
+                    // total above it, not added to it.
+                    context.l10n.t('kitchenDeliveryFeeIncluded'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
+                Text(
+                  kitchenMoney(delivery.deliveryFee),
+                  key: const ValueKey<String>('kitchen-delivery-fee'),
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                ),
+              ],
+            ),
+            AppSpacing.h8,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    context.l10n.t('kitchenDeliveryOrderTotal'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
+                Text(
+                  kitchenMoney(money.total),
+                  key: const ValueKey<String>('kitchen-delivery-total'),
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                ),
+              ],
             ),
           ],
         ],
@@ -344,7 +422,10 @@ class _StageChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color background, Color foreground) = switch (stage) {
-      KitchenDeliveryStage.delivered => (AppColors.successBg, AppColors.success),
+      KitchenDeliveryStage.delivered => (
+          AppColors.successBg,
+          AppColors.success
+        ),
       KitchenDeliveryStage.cancelled => (AppColors.dangerBg, AppColors.danger),
       KitchenDeliveryStage.toCustomer => (AppColors.infoBg, AppColors.info),
       _ => (AppColors.warningBg, AppColors.warning),
@@ -355,7 +436,8 @@ class _StageChip extends StatelessWidget {
         horizontal: AppSpacing.s10,
         vertical: AppSpacing.s4,
       ),
-      decoration: BoxDecoration(color: background, borderRadius: AppRadius.pillAll),
+      decoration:
+          BoxDecoration(color: background, borderRadius: AppRadius.pillAll),
       child: Text(
         context.l10n.t(stage.labelKey),
         style: AppTextStyles.caption11Strong(foreground),

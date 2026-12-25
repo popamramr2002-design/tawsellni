@@ -26,12 +26,26 @@ final Provider<KitchenOrderRolesReader> kitchenOrderRolesApiProvider =
 final AutoDisposeFutureProviderFamily<KitchenHandover?, String>
     kitchenHandoverProvider =
     FutureProvider.autoDispose.family<KitchenHandover?, String>(
-  (ref, String orderId) => ref.watch(kitchenOrderRolesApiProvider).handover(orderId),
+  (ref, String orderId) =>
+      ref.watch(kitchenOrderRolesApiProvider).handover(orderId),
 );
 
 /// The captain's half, per request.
 final AutoDisposeFutureProviderFamily<KitchenDelivery?, String>
     kitchenDeliveryProvider =
     FutureProvider.autoDispose.family<KitchenDelivery?, String>(
-  (ref, String requestId) => ref.watch(kitchenOrderRolesApiProvider).delivery(requestId),
+  (ref, String requestId) =>
+      ref.watch(kitchenOrderRolesApiProvider).delivery(requestId),
+);
+
+/// What the captain collects, per request — the number, not the price.
+///
+/// Its own provider because it is its own read: `kitchen_delivery_view` cannot
+/// answer it, and a null here is a real answer ("could not be read") that the
+/// screen must show rather than paper over with the total.
+final AutoDisposeFutureProviderFamily<KitchenDeliveryDue?, String>
+    kitchenDeliveryDueProvider =
+    FutureProvider.autoDispose.family<KitchenDeliveryDue?, String>(
+  (ref, String requestId) =>
+      ref.watch(kitchenOrderRolesApiProvider).deliveryDue(requestId),
 );

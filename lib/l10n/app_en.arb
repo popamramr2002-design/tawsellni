@@ -2287,6 +2287,10 @@
     "description": "The delivery slot the customer picked at checkout, when the order carries one."
   },
   "kitchenDeliveryFeeIncluded": "Delivery fee, included above",
+  "kitchenDeliveryDueUnreadable": "The amount due could not be read. Do not collect anything until it can.",
+  "kitchenDeliveryPaidPart": "Paid up front: {amount}",
+  "kitchenDeliveryDueCash": "The rest is cash at the door",
+  "kitchenDeliveryOrderTotal": "Order total",
   "@kitchenDeliveryFeeIncluded": {
     "description": "A delivery fee that is already part of the total above it — the captain's card."
   },

@@ -2263,6 +2263,10 @@
     "description": "The delivery slot the customer picked at checkout, when the order carries one."
   },
   "kitchenDeliveryFeeIncluded": "منه أجرة التوصيل",
+  "kitchenDeliveryDueUnreadable": "تعذّر قراءة المبلغ المستحق، فتح المشرف. متحصّلش أي مبلغ قبل ما يتأكد.",
+  "kitchenDeliveryPaidPart": "مدفوع مقدمًا: {amount}",
+  "kitchenDeliveryDueCash": "الباقي كاش عند التسليم",
+  "kitchenDeliveryOrderTotal": "إجمالي الطلب",
   "@kitchenDeliveryFeeIncluded": {
     "description": "A delivery fee that is already part of the total above it — the captain's card."
   },

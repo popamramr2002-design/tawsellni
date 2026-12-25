@@ -9,6 +9,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// The fix is a branch in that function; this file is the contract it has to
 /// meet, written before the fix so it cannot be argued with afterwards.
 ///
+/// The debit is the deposit, because a partial payment landed in `20270216`:
+/// `v_paid := kitchen_deposit_for(v_total)`, and the rest is collected at the
+/// door. The assertion is that the amount comes from the server, not that any
+/// particular variable is named — pinning `v_total` is what made this file wrong
+/// the first time, and it will be wrong again in six months if it is put back.
+///
 /// There is no Postgres in this test environment, so the assertions are on the
 /// function's text — the same way `kitchen_rls_test.dart` states the scoping.
 /// Each one is a behaviour that would otherwise fail silently in her hands.

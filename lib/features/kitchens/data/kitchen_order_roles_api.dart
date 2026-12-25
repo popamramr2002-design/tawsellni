@@ -20,6 +20,11 @@ import '../domain/entities/kitchen_order_roles.dart';
 abstract interface class KitchenOrderRolesReader {
   Future<KitchenHandover?> handover(String orderId);
   Future<KitchenDelivery?> delivery(String requestId);
+
+  /// The money in the captain's hand. `kitchen_delivery_view` returns the
+  /// order's total, which is not the same number once a deposit exists;
+  /// `kitchen_delivery_due` returns the due, and this is the only caller.
+  Future<KitchenDeliveryDue?> deliveryDue(String requestId);
 }
 
 class KitchenOrderRolesApi implements KitchenOrderRolesReader {
@@ -47,6 +52,16 @@ class KitchenOrderRolesApi implements KitchenOrderRolesReader {
       <String, dynamic>{'p_request_id': requestId},
     );
     return row == null ? null : KitchenDelivery.fromMap(row);
+  }
+
+  @override
+  Future<KitchenDeliveryDue?> deliveryDue(String requestId) async {
+    if (requestId.trim().isEmpty) return null;
+    final Map<String, dynamic>? row = await _call(
+      'kitchen_delivery_due',
+      <String, dynamic>{'p_request_id': requestId},
+    );
+    return row == null ? null : KitchenDeliveryDue.fromMap(row);
   }
 
   Future<Map<String, dynamic>?> _call(
