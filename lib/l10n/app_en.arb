@@ -3373,5 +3373,7 @@
   "routeSamePrice": "Same price",
   "routeSendBid": "Send offer",
   "routeShipmentDetails": "Parcel details",
-  "routeTripDistance": "Trip distance"
+  "routeTripDistance": "Trip distance",
+  "docKind_food_safety_declaration": "Food safety declaration",
+  "documentFoodSafetyDeclaration": "Food safety declaration"
 }

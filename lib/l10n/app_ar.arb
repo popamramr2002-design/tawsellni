@@ -3335,5 +3335,7 @@
   "documentTaxCard": "بطاقة ضريبية",
   "deliveryDocsMissing": "مستنداتك ناقصة: {papers}. ارفعها الأول من «مستنداتي» عشان تقدر تستلم شحنات.",
   "roleDetailsVehicleKind": "نوع المركبة",
-  "roleDetailsStart": "يلا بينا"
+  "roleDetailsStart": "يلا بينا",
+  "docKind_food_safety_declaration": "إقرار السلامة الغذائية",
+  "documentFoodSafetyDeclaration": "إقرار السلامة الغذائية"
 }
