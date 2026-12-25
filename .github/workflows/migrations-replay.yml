@@ -14,15 +14,18 @@ name: Migrations replay
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/schema-fingerprint-hash]
     paths:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - 'supabase/replay_order.txt'
       - 'supabase/schema_fingerprint.expected.txt'
       - 'supabase/schema_fingerprint.baseline.txt'
+      - 'supabase/schema_fingerprint.changed.baseline.txt'
+      - 'supabase/schema_digest.production.txt'
       - 'scripts/replay_migrations.sh'
       - 'scripts/schema_fingerprint.sql'
+      - 'scripts/check_schema_fingerprint.sh'
       - '.github/workflows/migrations-replay.yml'
   workflow_dispatch:
 

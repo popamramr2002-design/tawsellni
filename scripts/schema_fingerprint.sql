@@ -13,7 +13,27 @@
 -- grant, a trigger, or the body of a function.
 -- ═══════════════════════════════════════════════════════════════════════════
 
-with objects as (
+-- Extension-owned objects are excluded on purpose. 775 of production's 1,006
+-- public functions and every PostGIS view, column and index belong to an
+-- extension, and the replay installs a different PostGIS build than the one
+-- running in production: comparing them makes the check red on every push for
+-- something nobody on this project controls. A gate whose red is mostly the
+-- platform is a gate everyone learns to ignore, which is worse than no gate.
+-- The exclusion is stated here, in one place, and the check prints the count it
+-- excluded so the number can never quietly grow.
+with ext_obj as (
+  select d.classid::regclass::text as class, d.objid
+  from pg_depend d
+  join pg_extension e on e.oid = d.refobjid
+  where d.deptype = 'e'
+),
+ext_rel as (
+  select d.objid as relid
+  from pg_depend d
+  join pg_extension e on e.oid = d.refobjid
+  where d.deptype = 'e' and d.classid = 'pg_class'::regclass
+),
+objects as (
   -- columns, with their type, nullability and default
   select 'column' as kind,
          format('%s.%s.%s :: %s%s%s',
@@ -23,6 +43,11 @@ with objects as (
                 coalesce(' default ' || c.column_default, '')) as def
   from information_schema.columns c
   where c.table_schema = 'public'
+    and not exists (
+      select 1 from ext_rel x
+      join pg_class rc on rc.oid = x.relid
+      where rc.relname = c.table_name
+    )
 
   union all
 
@@ -31,6 +56,11 @@ with objects as (
          format('%s.%s :: %s', tablename, indexname, indexdef)
   from pg_indexes
   where schemaname = 'public'
+    and not exists (
+      select 1 from ext_rel x
+      join pg_class rc on rc.oid = x.relid
+      where rc.relname = pg_indexes.indexname
+    )
 
   union all
 
@@ -43,6 +73,7 @@ with objects as (
   join pg_class rel on rel.oid = con.conrelid
   join pg_namespace n on n.oid = rel.relnamespace
   where n.nspname = 'public'
+    and not exists (select 1 from ext_rel x where x.relid = rel.oid)
 
   union all
 
@@ -53,6 +84,7 @@ with objects as (
   join pg_class rel on rel.oid = tg.tgrelid
   join pg_namespace n on n.oid = rel.relnamespace
   where n.nspname = 'public' and not tg.tgisinternal
+    and not exists (select 1 from ext_rel x where x.relid = rel.oid)
 
   union all
 
@@ -62,6 +94,7 @@ with objects as (
   from pg_class rel
   join pg_namespace n on n.oid = rel.relnamespace
   where n.nspname = 'public' and rel.relkind = 'r'
+    and not exists (select 1 from ext_rel x where x.relid = rel.oid)
 
   union all
 
@@ -71,6 +104,11 @@ with objects as (
                 coalesce(pol.qual, ''), coalesce(pol.with_check, ''), pol.permissive)
   from pg_policies pol
   where pol.schemaname = 'public'
+    and not exists (
+      select 1 from ext_rel x
+      join pg_class rc on rc.oid = x.relid
+      where rc.relname = pol.tablename
+    )
 
   union all
 
@@ -84,6 +122,7 @@ with objects as (
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('v', 'm')
+    and not exists (select 1 from ext_rel x where x.relid = c.oid)
 
   union all
 
@@ -134,9 +173,18 @@ with objects as (
   cross join lateral aclexplode(c.relacl) a
   where n.nspname = 'public'
     and c.relkind in ('r', 'v', 'm')
+    and not exists (select 1 from ext_rel x where x.relid = c.oid)
     -- An object with no explicit ACL has no row here; coalescing it to an empty
     -- array is what produced "ACL arrays must be one-dimensional".
     and c.relacl is not null
+  union all
+
+  -- The exclusion, as a line the check prints and never compares (it starts
+  -- with '#'). If this number grows, an extension was added or an extension
+  -- grew, and the fingerprint quietly stopped describing part of the database.
+  select '#excluded',
+         format('%s extension-owned objects not compared', count(*))
+  from ext_obj
 )
 select kind, def from objects
 -- Sorted by hash, not by the text: two databases with different collations sort

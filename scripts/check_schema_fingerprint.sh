@@ -13,13 +13,23 @@ fresh="${1:?fresh fingerprint path}"
 report="${2:?diff output path}"
 expected=supabase/schema_fingerprint.expected.txt
 baseline=supabase/schema_fingerprint.baseline.txt
+changed_baseline=supabase/schema_fingerprint.changed.baseline.txt
 
 if [[ ! -f "$expected" ]]; then
   echo "::notice::no $expected yet - nothing to compare"
   exit 0
 fi
 
-diff -u "$expected" "$fresh" > "$report" || true
+# Lines starting with '#' are the fingerprint's own header: what it excluded and
+# why. They are not objects, they differ between any two Postgres builds, and
+# they are printed rather than compared.
+grep '^#' "$fresh" || true
+tmp_expected="${report}.expected"
+tmp_fresh="${report}.fresh"
+grep -v '^#' "$expected" > "$tmp_expected" || true
+grep -v '^#' "$fresh" > "$tmp_fresh" || true
+
+diff -u "$tmp_expected" "$tmp_fresh" > "$report" || true
 
 python3 - "$report" "$baseline" <<'PY'
 import re
@@ -68,6 +78,70 @@ print(f"no new divergence: {len(now)} known difference(s) between the record and
 PY
 
 # ---------------------------------------------------------------------------
+# The second comparison: the same object, a different body.
+#
+# The presence check above keys on (kind, name) and throws away everything after
+# the '::'. That made it structurally incapable of noticing a function whose
+# body changed: the old line and the new line share a key, so the change can
+# never appear as a new divergence. `advance_trip` disagreed with the record for
+# a full day while this check was green.
+#
+# So every object present on both sides is compared by its whole line, and any
+# difference is a divergence unless supabase/schema_fingerprint.changed.baseline.txt
+# names it with a reason. That file starts empty on purpose.
+# ---------------------------------------------------------------------------
+python3 - "$tmp_expected" "$tmp_fresh" "$changed_baseline" <<'PY'
+import sys
+
+expected_path, fresh_path, changed_baseline = sys.argv[1], sys.argv[2], sys.argv[3]
+
+def load(path):
+    out = {}
+    for line in open(path, encoding='utf-8', errors='replace'):
+        line = line.rstrip('\n')
+        if not line.strip():
+            continue
+        key = line.split(' :: ', 1)[0].strip()
+        out[key] = line
+    return out
+
+expected = load(expected_path)
+fresh = load(fresh_path)
+
+changed = sorted(k for k in expected.keys() & fresh.keys() if expected[k] != fresh[k])
+
+known = set()
+try:
+    for line in open(changed_baseline, encoding='utf-8'):
+        if line.startswith('#') or not line.strip():
+            continue
+        head = line.split('  ## ')[0]
+        if '|' in head:
+            kind, name = head.split('|', 1)
+            known.add(f"{kind.strip()} | {name.strip()}")
+        else:
+            known.add(head.strip())
+except FileNotFoundError:
+    pass
+
+new = [k for k in changed if k not in known]
+
+if new:
+    print('::error::the replay produces a different definition for objects the record already has')
+    for key in new[:40]:
+        print(f'  CHANGED: {key}')
+        print(f'    production: {expected[key].split(" :: ", 1)[-1][:160]}')
+        print(f'    replay    : {fresh[key].split(" :: ", 1)[-1][:160]}')
+    print(f'{len(new)} changed definition(s) the baseline does not list')
+    sys.exit(1)
+
+if changed:
+    print(f'{len(changed)} known changed definition(s), all baselined')
+else:
+    print('no changed definitions: every object both databases share has the same body')
+PY
+
+# ---------------------------------------------------------------------------
 # The six-number digest.
 #
 # The comparison above is exact and unreadable: a divergence of one trigger and
@@ -80,20 +154,38 @@ PY
 # difference is understood.
 # ---------------------------------------------------------------------------
 digest_query="
+  with ext_rel as (
+    select d.objid as relid from pg_depend d join pg_extension e on e.oid = d.refobjid
+    where d.deptype = 'e' and d.classid = 'pg_class'::regclass
+  ),
+  own as (
+    select 'table' as kind, table_name as sig from information_schema.tables
+     where table_schema='public'
+       and not exists (select 1 from ext_rel x join pg_class rc on rc.oid=x.relid where rc.relname=information_schema.tables.table_name)
+    union all
+    select 'column', table_name||'.'||column_name||':'||data_type from information_schema.columns
+     where table_schema='public'
+       and not exists (select 1 from ext_rel x join pg_class rc on rc.oid=x.relid where rc.relname=information_schema.columns.table_name)
+    union all
+    select 'function', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' from pg_proc p
+     join pg_namespace n on n.oid=p.pronamespace
+     where n.nspname='public'
+       and not exists (select 1 from pg_depend d join pg_extension e on e.oid=d.refobjid where d.objid=p.oid and d.deptype='e')
+    union all
+    select 'trigger', tgname from pg_trigger tg
+     where not tgisinternal
+       and not exists (select 1 from ext_rel x where x.relid=tg.tgrelid)
+    union all
+    select 'policy', pol.schemaname||'.'||pol.tablename||'.'||pol.policyname from pg_policies pol
+     where pol.schemaname='public'
+       and not exists (select 1 from ext_rel x join pg_class rc on rc.oid=x.relid where rc.relname=pol.tablename)
+    union all
+    select 'index', i.indexname from pg_indexes i
+     where i.schemaname='public'
+       and not exists (select 1 from ext_rel x join pg_class rc on rc.oid=x.relid where rc.relname=i.indexname)
+  )
   select kind, count(*) as n, md5(string_agg(sig, '|' order by sig)) as digest
-  from (
-    select 'table' as kind, table_name as sig from information_schema.tables where table_schema='public'
-    union all
-    select 'column', table_name||'.'||column_name||':'||data_type from information_schema.columns where table_schema='public'
-    union all
-    select 'function', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'
-    union all
-    select 'trigger', tgname from pg_trigger where not tgisinternal
-    union all
-    select 'policy', schemaname||'.'||tablename||'.'||policyname from pg_policies where schemaname='public'
-    union all
-    select 'index', indexname from pg_indexes where schemaname='public'
-  ) x group by kind order by kind;"
+  from own group by kind order by kind;"
 
 if [[ -n "${DATABASE_URL:-}" ]] && command -v psql >/dev/null 2>&1; then
   replay_digest="$(psql "$DATABASE_URL" -At -F '  ' -c "$digest_query" 2>/dev/null || true)"
