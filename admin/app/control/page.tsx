@@ -6,6 +6,7 @@ import { getSupabase } from '@/lib/supabase';
 import { writeSetting } from '@/lib/settings';
 import { RIDE_VEHICLE_KEYS, RIDE_VEHICLE_LABELS } from '@/lib/catalogue';
 import { FEATURE_FLAGS, type FlagMeta } from '@/lib/constants';
+import { useServiceNames } from '@/lib/order-kinds';
 import { Badge, EmptyState, Panel, Tabs, Toggle, cx } from '@/components/kit';
 import { Icon } from '@/components/icons';
 import { Notice } from '@/components/ui';
@@ -72,6 +73,7 @@ const SCOOTER_FLAGS = [
 ];
 
 export default function ControlPage() {
+  const serviceNames = useServiceNames();
   const [serviceTab, setServiceTab] = useState('ride');
   const [tab, setTab] = useState('flags');
   const [loading, setLoading] = useState(true);
@@ -286,7 +288,7 @@ export default function ControlPage() {
 
       <Tabs
         items={[
-          { id: 'ride', label: 'توصيل الركاب' },
+          { id: 'ride', label: serviceNames.ride ?? 'الركاب' },
           { id: 'shared', label: 'مشتركة' },
         ]}
         active={serviceTab}

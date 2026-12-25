@@ -26,6 +26,7 @@ import { useToast } from '@/components/toast';
 import { dateTime, errorText, isoDay, money } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
+import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
 import { statusOf } from '@/lib/status';
 
 type Kind = 'ride' | 'shipment' | 'grocery' | 'school';
@@ -41,13 +42,6 @@ type OrderRow = {
   total: number;
   created_at: string;
   detail: Record<string, unknown>;
-};
-
-const KIND_LABEL: Record<Kind, string> = {
-  ride: 'مشوار',
-  shipment: 'شحنة',
-  grocery: 'طازة',
-  school: 'مدرسة',
 };
 
 const KIND_TONE: Record<Kind, 'info' | 'ok' | 'warn' | 'danger'> = {
@@ -271,6 +265,7 @@ const orderParties = (
 
 export default function OrdersPage() {
   const toast = useToast();
+  const serviceNames = useServiceNames();
   const [tab, setTab] = useState<'active' | 'completed' | 'cancelled'>('active');
   const [kind, setKind] = useState<'all' | Kind>('all');
   const [range, setRange] = useState<Range>('week');
@@ -382,7 +377,7 @@ export default function OrdersPage() {
       type: 'refund',
       amount: row.total,
       status: 'pending',
-      note: `استرداد ${KIND_LABEL[row.kind]} ${row.id.slice(0, 8)} — بانتظار الاعتماد المالي`,
+      note: `استرداد ${orderKindLabel(row.kind, serviceNames)} ${row.id.slice(0, 8)} — بانتظار الاعتماد المالي`,
     });
     if (insertError) {
       toast.error(`تعذّر تسجيل الاسترداد: ${insertError.message}`);
@@ -507,7 +502,7 @@ export default function OrdersPage() {
                     >
                       <td className={cx(tdCls, 'font-mono text-2xs text-muted')}>{row.id.slice(0, 8)}</td>
                       <td className={tdCls}>
-                        <Badge tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Badge>
+                        <Badge tone={KIND_TONE[row.kind]}>{orderKindLabel(row.kind, serviceNames)}</Badge>
                       </td>
                       <td className={tdCls}>{row.user}</td>
                       <td className={tdCls}>{row.provider}</td>
@@ -533,7 +528,7 @@ export default function OrdersPage() {
               {filtered.map((row) => (
                 <article key={`${row.kind}-${row.id}`} className="list-card">
                   <div className="flex items-center justify-between">
-                    <Badge tone={KIND_TONE[row.kind]}>{KIND_LABEL[row.kind]}</Badge>
+                    <Badge tone={KIND_TONE[row.kind]}>{orderKindLabel(row.kind, serviceNames)}</Badge>
                     <span className="text-2xs text-muted">{dateTime(row.created_at)}</span>
                   </div>
                   <div className="mt-1 text-sm text-ink">{row.user}</div>
@@ -550,7 +545,7 @@ export default function OrdersPage() {
 
       <Modal
         open={detail != null}
-        title={detail ? `${KIND_LABEL[detail.kind]} ${detail.id.slice(0, 8)}` : ''}
+        title={detail ? `${orderKindLabel(detail.kind, serviceNames)} ${detail.id.slice(0, 8)}` : ''}
         onClose={() => setDetail(null)}
         width="max-w-2xl"
       >

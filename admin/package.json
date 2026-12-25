@@ -21,7 +21,8 @@
     "verify:type-scale:built": "node scripts/verify-type-scale.mjs --built out",
     "system-map": "node scripts/build-system-map.mjs",
     "verify:system-map": "node scripts/build-system-map.mjs --check",
-    "verify:inline-styles": "node scripts/verify-inline-styles.mjs"
+    "verify:inline-styles": "node scripts/verify-inline-styles.mjs",
+    "verify:service-names": "node scripts/verify-service-names.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

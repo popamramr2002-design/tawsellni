@@ -6,6 +6,7 @@ import { Badge, EmptyState, Panel, btnCls, cx, ghostCls, inputCls } from '@/comp
 import { useToast } from '@/components/toast';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
 
 /**
  * What an order detail says about the people on it.
@@ -49,13 +50,6 @@ type ThreadSummary = {
   last_body: string | null;
 };
 
-const KIND_LABEL: Record<SupportOrderKind, string> = {
-  ride: 'مشوار',
-  shipment: 'شحنة',
-  grocery: 'طازة',
-  school: 'مدرسة',
-};
-
 const TAGS: { id: string; label: string }[] = [
   { id: '', label: 'بدون تصنيف' },
   { id: 'cancellations', label: 'إلغاءات متكررة' },
@@ -77,6 +71,7 @@ export function OrderSupportPanel({
   people: SupportPerson[];
 }) {
   const toast = useToast();
+  const serviceNames = useServiceNames();
   const parties = useMemo(
     () => people.filter((person): person is SupportPerson & { id: string } => Boolean(person.id)),
     [people],
@@ -197,7 +192,7 @@ export function OrderSupportPanel({
                         <span className="text-2xs text-muted">{dateTime(note.created_at)}</span>
                         {note.order_kind && note.order_id && note.order_id !== orderId ? (
                           <span className="text-2xs text-muted">
-                            {`من ${KIND_LABEL[(note.order_kind as SupportOrderKind)] ?? note.order_kind} ${note.order_id.slice(0, 8)}`}
+                            {`من ${orderKindLabel(note.order_kind, serviceNames)} ${note.order_id.slice(0, 8)}`}
                           </span>
                         ) : null}
                         {note.order_id === orderId ? (

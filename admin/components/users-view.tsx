@@ -26,6 +26,7 @@ import { buildRoleDocumentGroups } from '@/lib/user-documents';
 import { SupportThread } from '@/components/support-thread';
 import { requireClient } from '@/lib/settings';
 import { useAsync, useDebounced } from '@/lib/use-async';
+import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
 
 type Role = 'rider' | 'captain' | 'parent' | 'admin';
 type TabId = Role | 'docs' | 'gender';
@@ -137,13 +138,6 @@ const NOTE_TAG_LABEL: Record<string, string> = {
   dispute: 'نزاع',
   warning: 'إنذار',
   praise: 'شكر',
-};
-
-const NOTE_ORDER_LABEL: Record<string, string> = {
-  ride: 'مشوار',
-  shipment: 'شحنة',
-  grocery: 'طازة',
-  school: 'مدرسة',
 };
 
 type Trip = {
@@ -767,6 +761,7 @@ const loadPendingItems = async (): Promise<PendingItems> => {
 
 export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const toast = useToast();
+  const serviceNames = useServiceNames();
   const [tab, setTab] = useState<TabId>(initialTab ?? 'rider');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -2289,7 +2284,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                         ) : null}
                         {note.order_kind && note.order_id ? (
                           <span>
-                            {`من ${NOTE_ORDER_LABEL[note.order_kind] ?? note.order_kind} ${note.order_id.slice(0, 8)}`}
+                            {`من ${orderKindLabel(note.order_kind, serviceNames)} ${note.order_id.slice(0, 8)}`}
                           </span>
                         ) : null}
                         <span>{dateOnly(note.created_at)}</span>

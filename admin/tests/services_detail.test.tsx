@@ -37,6 +37,10 @@ const cards = [
   },
 ];
 
+/** The name the screen must show, taken from the card rather than typed again. */
+const RIDE_NAME = cards.find((row) => row.code === 'ride')?.name_ar ?? '';
+
+
 const types = [
   {
     id: 't1',
@@ -208,11 +212,11 @@ describe('مساحة الخدمة — المركبات والتسعير', () => 
   it('يعرض ملخص النطاقات والمركبات لكل خدمة في قائمة الخدمات', async () => {
     useSupabaseMock(mock());
     renderPage(<ServicesPage />);
-    await screen.findAllByText('توصيل الركاب');
+    await screen.findAllByText(RIDE_NAME);
     expect(screen.getAllByText('داخل المدينة').length).toBeGreaterThan(0);
     expect(screen.getAllByText('خارج المدينة').length).toBeGreaterThan(0);
     expect(screen.getAllByText('2/2 مركبة')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'إدارة توصيل الركاب' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: `إدارة ${RIDE_NAME}` })).toHaveAttribute(
       'href',
       '/services/detail?code=ride',
     );
