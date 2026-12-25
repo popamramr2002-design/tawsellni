@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/config/feature_flags.dart';
 import 'package:tawsellni/features/captain/data/captain_repository.dart';
+import 'package:tawsellni/features/auth/presentation/widgets/otp_input.dart';
 import 'package:tawsellni/features/captain/presentation/active_trip_screen.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/offer_and_trip.dart';
 
@@ -290,13 +291,10 @@ void main() {
       // (DELIVERY_CODE_NOT_VERIFIED, 0075), so the captain walks photo →
       // code → close. The photo is the demo path here; the code is the gate
       // this test is about, and the ride must still end up `completed`.
-      for (int i = 0; i < 4; i++) {
-        await tester.enterText(
-          find.byKey(ValueKey<String>('pin-digit-$i')),
-          CaptainRepository.demoDeliveryCode[i],
-        );
-      }
-      await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
+      await tester.enterText(
+        find.descendant(of: find.byType(OtpInput), matching: find.byType(TextField)),
+        CaptainRepository.demoDeliveryCode,
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();

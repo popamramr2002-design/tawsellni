@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/config/feature_flags.dart';
 import 'package:tawsellni/features/captain/data/captain_repository.dart';
+import 'package:tawsellni/features/auth/presentation/widgets/otp_input.dart';
 import 'package:tawsellni/features/captain/presentation/active_trip_screen.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/offer_and_trip.dart';
 
@@ -19,10 +20,10 @@ Future<void> pumpStartedTrip(WidgetTester tester, ProviderContainer container) a
 }
 
 Future<void> enterCode(WidgetTester tester, String digits) async {
-  for (int i = 0; i < 4; i++) {
-    await tester.enterText(find.byKey(ValueKey<String>('pin-digit-$i')), digits[i]);
-  }
-  await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
+  await tester.enterText(
+    find.descendant(of: find.byType(OtpInput), matching: find.byType(TextField)),
+    digits,
+  );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
 }
