@@ -12,8 +12,19 @@ on:
 # skipped itself - the live site fell four heads behind in one morning of three
 # agents pushing. Cancelling a superseded branch run costs nothing; cancelling a
 # main run costs the deploy its verdict.
+# `cancel-in-progress: false` protects a run that is already running. It does
+# not protect one that is still queued: GitHub keeps only the newest pending run
+# per group, so a push arriving while a main run waits for a runner cancels it
+# anyway. On 25 Dec that is what happened five times - the run showed
+# `completed cancelled` with `jobs: []`, no job ever started - and each of those
+# commits reached the deploy gate without a verdict.
+#
+# So on main the group carries the commit. Two pushes cannot share a group, a
+# queued run can never be dropped for a later commit, and every main commit gets
+# its own verdict. Branches keep the per-ref group, where cancelling a
+# superseded run is the point.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
