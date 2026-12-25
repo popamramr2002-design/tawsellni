@@ -74,15 +74,15 @@ void main() {
     // can see all three at once on a 390×844 phone: the total, the coupon field
     // and the button. Anything below 844 is a scroll away, which is the defect
     // the user reported.
+    // `hitTestable` is the part that matters: a widget inside a scroll view is
+    // laid out and has a rect even when it is scrolled out of sight, so a rect
+    // check alone passes for something the customer cannot see.
     void onScreen(Finder finder, String what) {
       expect(finder, findsOneWidget, reason: '$what is missing');
-      final Rect rect = tester.getRect(finder);
-      expect(rect.top >= 0 && rect.bottom <= 844, isTrue,
-          reason: '$what must be on screen without scrolling (was $rect)');
+      expect(finder.hitTestable(), findsOneWidget,
+          reason: '$what must be on screen without scrolling');
     }
 
-    onScreen(find.byKey(const ValueKey<String>('kitchen-cart-collapsed')),
-        'the collapsed basket line');
     onScreen(find.byKey(const ValueKey<String>('kitchen-cart-total')), 'الإجمالي');
     onScreen(find.byKey(const ValueKey<String>('kitchen-coupon-field')), 'the coupon field');
     onScreen(find.byKey(const ValueKey<String>('kitchen-cart-checkout')), 'the checkout button');

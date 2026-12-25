@@ -2472,5 +2472,49 @@
   "kitchenCartHideDetails": "اعرض أقل",
   "@kitchenCartHideDetails": {
     "description": "Collapse the basket lines again"
+  },
+  "kitchenReceiptItem": "الصنف",
+  "@kitchenReceiptItem": {
+    "description": "Receipt table header: the dish"
+  },
+  "kitchenReceiptUnit": "الوحدة",
+  "@kitchenReceiptUnit": {
+    "description": "Receipt table header: the unit"
+  },
+  "kitchenReceiptPrice": "السعر",
+  "@kitchenReceiptPrice": {
+    "description": "Receipt table header: unit price"
+  },
+  "kitchenReceiptQty": "العدد",
+  "@kitchenReceiptQty": {
+    "description": "Receipt table header: quantity"
+  },
+  "kitchenReceiptLineTotal": "الإجمالي",
+  "@kitchenReceiptLineTotal": {
+    "description": "Receipt table header: line total"
+  },
+  "kitchenReceiptMethod": "طريقة الدفع",
+  "@kitchenReceiptMethod": {
+    "description": "Payment block: the method"
+  },
+  "kitchenReceiptPaid": "المدفوع",
+  "@kitchenReceiptPaid": {
+    "description": "Payment block: what was paid"
+  },
+  "kitchenReceiptDue": "المتبقي",
+  "@kitchenReceiptDue": {
+    "description": "Payment block: what is left"
+  },
+  "kitchenPaymentVisa": "فيزا",
+  "@kitchenPaymentVisa": {
+    "description": "Payment method: card"
+  },
+  "kitchenPaymentInstapay": "إنستاباي",
+  "@kitchenPaymentInstapay": {
+    "description": "Payment method: InstaPay"
+  },
+  "kitchenReceiptTitle": "فاتورة الطلب",
+  "@kitchenReceiptTitle": {
+    "description": "Title of the receipt section"
   }
 }

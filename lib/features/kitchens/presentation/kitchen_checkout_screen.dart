@@ -21,6 +21,7 @@ import '../../profile/presentation/widgets/contact_phone_picker.dart';
 import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
+import 'widgets/kitchen_receipt.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// Arabic copy from the generated map, so no new i18n literal is added.
@@ -230,6 +231,13 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                         ref.read(kitchenCheckoutProvider.notifier).setNotes,
                   ),
                   AppSpacing.h12,
+                  Text(
+                    context.l10n.t('kitchenReceiptTitle'),
+                    style: AppTextStyles.h4(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h8,
+                  KitchenReceiptTable.fromCart(cart.items),
+                  AppSpacing.h12,
                   AppCard(
                     child: Column(
                       children: <Widget>[
@@ -281,6 +289,12 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                   const SizedBox(height: 80),
                 ],
               ),
+            ),
+            // The payment block sits above the button: what is paid, what is
+            // left and how, read before the order is placed rather than after.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              child: KitchenPaymentBlock(method: checkout.paymentMethod),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(

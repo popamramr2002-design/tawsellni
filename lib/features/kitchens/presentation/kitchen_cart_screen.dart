@@ -151,7 +151,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                           ),
                           AppSpacing.h8,
                         ],
-                        if (cart.items.length > 3 && !_showAllLines)
+                        if (cart.items.length > 8 && !_showAllLines)
                           AppCard(
                             key: const ValueKey<String>('kitchen-cart-collapsed'),
                             onTap: () => setState(() => _showAllLines = true),
@@ -174,7 +174,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                               ],
                             ),
                           ),
-                        if (cart.items.length > 3 && _showAllLines)
+                        if (cart.items.length > 8 && _showAllLines)
                           Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: TextButton(
@@ -183,61 +183,89 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                               child: Text(context.l10n.t('kitchenCartHideDetails')),
                             ),
                           ),
-                        if (!(cart.items.length > 3 && !_showAllLines))
-                        for (final KitchenCartLine line in cart.items) ...<Widget>[
-                          AppCard(
-                            key: ValueKey<String>('kitchen-cart-line-${line.dish.id}'),
-                            child: Row(
-                              children: <Widget>[
-                                KitchenImage(
-                                  url: line.dish.photoUrl,
-                                  height: 56,
-                                  width: 56,
-                                  icon: Icons.rice_bowl_rounded,
-                                ),
-                                AppSpacing.w12,
-                                Expanded(
+                        if (!(cart.items.length > 8 && !_showAllLines))
+                        AppCard(
+                          child: Column(
+                            children: <Widget>[
+                              for (int i = 0; i < cart.items.length; i++) ...<Widget>[
+                                if (i > 0) Divider(height: 1, color: Theme.of(context).dividerColor),
+                                Padding(
+                                  key: ValueKey<String>(
+                                    'kitchen-cart-line-${cart.items[i].dish.id}',
+                                  ),
+                                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: <Widget>[
-                                      Text(
-                                        line.dish.displayName,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTextStyles.body13(),
-                                      ),
-                                      AppSpacing.h4,
-                                      Text(
-                                        kitchenMoney(line.dish.price),
-                                        style: AppTextStyles.caption11(AppColors.textSecondary),
-                                      ),
-                                      AppSpacing.h8,
-                                      Wrap(
-                                        spacing: AppSpacing.s8,
-                                        runSpacing: AppSpacing.s4,
-                                        crossAxisAlignment: WrapCrossAlignment.center,
+                                      // The name gets the full width: a dish cut
+                                      // to «محشي ورق عنب …» is a row the
+                                      // customer has to guess at.
+                                      Row(
                                         children: <Widget>[
+                                          Expanded(
+                                            child: Text(
+                                              cart.items[i].dish.displayName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.body13(),
+                                            ),
+                                          ),
+                                          IconButton(
+                                            key: ValueKey<String>(
+                                              'kitchen-cart-remove-${cart.items[i].dish.id}',
+                                            ),
+                                            tooltip: cart.items[i].dish.displayName,
+                                            visualDensity: VisualDensity.compact,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 28,
+                                              minHeight: 28,
+                                            ),
+                                            onPressed: () => ref
+                                                .read(kitchenCartProvider.notifier)
+                                                .remove(cart.items[i].dish.id),
+                                            icon: Icon(
+                                              Icons.delete_outline_rounded,
+                                              color: AppColors.danger,
+                                              size: 18,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        children: <Widget>[
+                                          Expanded(
+                                            child: Text(
+                                              '${kitchenMoney(cart.items[i].dish.price)} · ${cart.items[i].dish.unit}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTextStyles.caption11(
+                                                AppColors.textSecondary,
+                                              ),
+                                            ),
+                                          ),
                                           QuantityStepper(
-                                            value: line.qty,
+                                            value: cart.items[i].qty,
                                             min: 1,
                                             max: 20,
                                             compact: true,
                                             onChanged: (int next) {
-                                              if (next >= line.qty) {
+                                              if (next >= cart.items[i].qty) {
                                                 ref
                                                     .read(kitchenCartProvider.notifier)
-                                                    .increment(line.dish.id);
+                                                    .increment(cart.items[i].dish.id);
                                               } else {
                                                 ref
                                                     .read(kitchenCartProvider.notifier)
-                                                    .decrement(line.dish.id);
+                                                    .decrement(cart.items[i].dish.id);
                                               }
                                             },
                                           ),
+                                          AppSpacing.w8,
                                           Text(
-                                            kitchenMoney(line.total),
+                                            kitchenMoney(cart.items[i].total),
                                             key: ValueKey<String>(
-                                              'kitchen-cart-line-total-${line.dish.id}',
+                                              'kitchen-cart-line-total-${cart.items[i].dish.id}',
                                             ),
                                             style: AppTextStyles.h4(AppColors.textPrimary),
                                           ),
@@ -246,18 +274,10 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                     ],
                                   ),
                                 ),
-                                IconButton(
-                                  key: ValueKey<String>('kitchen-cart-remove-${line.dish.id}'),
-                                  tooltip: line.dish.displayName,
-                                  onPressed: () =>
-                                      ref.read(kitchenCartProvider.notifier).remove(line.dish.id),
-                                  icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-                                ),
                               ],
-                            ),
+                            ],
                           ),
-                          AppSpacing.h8,
-                        ],
+                        ),
                         AppSpacing.h8,
                         _CouponCard(
                           controller: _couponField,

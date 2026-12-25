@@ -2404,5 +2404,49 @@
   "kitchenCartHideDetails": "Show less",
   "@kitchenCartHideDetails": {
     "description": "Collapse the basket lines again"
+  },
+  "kitchenReceiptItem": "Item",
+  "@kitchenReceiptItem": {
+    "description": "Receipt table header: the dish"
+  },
+  "kitchenReceiptUnit": "Unit",
+  "@kitchenReceiptUnit": {
+    "description": "Receipt table header: the unit"
+  },
+  "kitchenReceiptPrice": "Price",
+  "@kitchenReceiptPrice": {
+    "description": "Receipt table header: unit price"
+  },
+  "kitchenReceiptQty": "Qty",
+  "@kitchenReceiptQty": {
+    "description": "Receipt table header: quantity"
+  },
+  "kitchenReceiptLineTotal": "Total",
+  "@kitchenReceiptLineTotal": {
+    "description": "Receipt table header: line total"
+  },
+  "kitchenReceiptMethod": "Payment method",
+  "@kitchenReceiptMethod": {
+    "description": "Payment block: the method"
+  },
+  "kitchenReceiptPaid": "Paid",
+  "@kitchenReceiptPaid": {
+    "description": "Payment block: what was paid"
+  },
+  "kitchenReceiptDue": "Due",
+  "@kitchenReceiptDue": {
+    "description": "Payment block: what is left"
+  },
+  "kitchenPaymentVisa": "Card",
+  "@kitchenPaymentVisa": {
+    "description": "Payment method: card"
+  },
+  "kitchenPaymentInstapay": "InstaPay",
+  "@kitchenPaymentInstapay": {
+    "description": "Payment method: InstaPay"
+  },
+  "kitchenReceiptTitle": "Order receipt",
+  "@kitchenReceiptTitle": {
+    "description": "Title of the receipt section"
   }
 }
