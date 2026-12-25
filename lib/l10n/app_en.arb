@@ -2380,5 +2380,13 @@
   "marketUnavailableTitle": "طازة isn't available in your area",
   "@marketUnavailableTitle": {
     "description": "Title when طازة is not offered at the chosen point"
+  },
+  "marketOutsideAddressHint": "Tap to change the delivery point — the fee is measured by distance",
+  "@marketOutsideAddressHint": {
+    "description": "Address field hint outside every region"
+  },
+  "marketOutsideChangePoint": "Change the delivery point",
+  "@marketOutsideChangePoint": {
+    "description": "Button that opens the address picker outside every region"
   }
 }

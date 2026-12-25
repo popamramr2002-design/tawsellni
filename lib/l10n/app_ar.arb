@@ -2448,5 +2448,13 @@
   "marketUnavailableTitle": "طازة غير متاحة في منطقتك",
   "@marketUnavailableTitle": {
     "description": "Title when طازة is not offered at the chosen point"
+  },
+  "marketOutsideAddressHint": "اضغط لتغيير موقع التوصيل — التوصيل محسوب بالمسافة",
+  "@marketOutsideAddressHint": {
+    "description": "Address field hint outside every region"
+  },
+  "marketOutsideChangePoint": "تغيير موقع التوصيل",
+  "@marketOutsideChangePoint": {
+    "description": "Button that opens the address picker outside every region"
   }
 }

@@ -1264,4 +1264,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'marketDeliveryAddressInside': 'عنوان التوصيل داخل {zone}',
   'marketFeeInsideZone': 'مصاريف التوصيل ({zone})',
   'marketUnavailableTitle': 'طازة غير متاحة في منطقتك',
+  'marketOutsideAddressHint': 'اضغط لتغيير موقع التوصيل — التوصيل محسوب بالمسافة',
+  'marketOutsideChangePoint': 'تغيير موقع التوصيل',
 };

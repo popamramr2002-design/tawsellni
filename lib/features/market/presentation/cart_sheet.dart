@@ -26,6 +26,7 @@ class CartSheet extends ConsumerStatefulWidget {
     required this.zone,
     required this.fee,
     this.outsideRegion = false,
+    this.quote,
   });
 
   /// The region whose minimum basket applies. Outside every region this is the
@@ -37,6 +38,10 @@ class CartSheet extends ConsumerStatefulWidget {
 
   /// The point is outside every طازة region: the fee is measured by distance.
   final bool outsideRegion;
+
+  /// The quote the screen already holds for this point, so the sheet opens
+  /// showing the distance and the minutes instead of a bare number.
+  final DeliveryQuote? quote;
 
   @override
   ConsumerState<CartSheet> createState() => _CartSheetState();
@@ -62,6 +67,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
   @override
   void initState() {
     super.initState();
+    _quote = widget.quote;
     final OrderDraft draft = ref.read(orderDraftProvider);
     _point = draft.dropoff ?? draft.pickup;
     _address = TextEditingController(text: _point.address);
@@ -97,7 +103,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
         setState(() {
           _zoneError = context.l10n.t('marketBeyondMaxFee', <String, Object?>{
             'max': quote.maxKm?.fmt(0) ?? '',
-            'distance': quote.distanceKm?.fmt(1) ?? '',
+            'distance': quote.distanceKm?.fmt(2) ?? '',
           });
         });
         return;
@@ -143,7 +149,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
     if (quote?.beyondMax ?? false) {
       setState(() => _zoneError = context.l10n.t('marketBeyondMaxFee', <String, Object?>{
             'max': quote!.maxKm?.fmt(0) ?? '',
-            'distance': quote.distanceKm?.fmt(1) ?? '',
+            'distance': quote.distanceKm?.fmt(2) ?? '',
           }));
       return;
     }
@@ -245,7 +251,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                                 ? context.l10n.t('marketFeeByDistance')
                                 : context.l10n.t('marketFeeByDistanceDetail',
                                     <String, Object?>{
-                                      'km': _quote!.distanceKm!.fmt(1),
+                                      'km': _quote!.distanceKm!.fmt(2),
                                       'minutes': _quote?.minutes ?? '',
                                     }))
                             : context.l10n.t('marketFeeInsideZone',
@@ -278,7 +284,9 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                           labelText: context.l10n.t('marketDeliveryAddress'),
                           prefixIcon: const Icon(Icons.home_rounded),
                           suffixIcon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                          helperText: 'التوصيل داخل ${widget.zone.name} فقط — اضغط لتغيير الموقع',
+                          helperText: widget.outsideRegion
+                              ? context.l10n.t('marketOutsideAddressHint')
+                              : 'التوصيل داخل ${widget.zone.name} فقط — اضغط لتغيير الموقع',
                           helperMaxLines: 2,
                         ),
                       ),
@@ -288,10 +296,13 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                         child: OutlinedButton.icon(
                           onPressed: _pricing ? null : _pickPoint,
                           icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                          label: Text('تغيير موقع التوصيل داخل ${widget.zone.name}'),
+                          label: Text(widget.outsideRegion
+                              ? context.l10n.t('marketOutsideChangePoint')
+                              : 'تغيير موقع التوصيل داخل ${widget.zone.name}'),
                         ),
                       ),
-                      if (_zoneError != null) ...<Widget>[
+                      if (_zoneError != null || (_quote?.beyondMax ?? false))
+                        ...<Widget>[
                         AppSpacing.h8,
                         Container(
                           padding: const EdgeInsets.all(AppSpacing.sm),
@@ -307,7 +318,11 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                               AppSpacing.w8,
                               Expanded(
                                 child: Text(
-                                  _zoneError!,
+                                  _zoneError ??
+                                      context.l10n.t('marketBeyondMaxFee', <String, Object?>{
+                                        'max': _quote?.maxKm?.fmt(0) ?? '',
+                                        'distance': _quote?.distanceKm?.fmt(2) ?? '',
+                                      }),
                                   style: theme.textTheme.labelSmall
                                       ?.copyWith(color: AppColors.danger),
                                 ),
@@ -359,7 +374,9 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                     label: 'إتمام الطلب',
                     icon: Icons.check_rounded,
                     loading: _submitting,
-                    onPressed: meetsMinimum ? () => _checkout(cart) : null,
+                    onPressed: meetsMinimum && !(_quote?.beyondMax ?? false)
+                        ? () => _checkout(cart)
+                        : null,
                   ),
                 ),
               ],

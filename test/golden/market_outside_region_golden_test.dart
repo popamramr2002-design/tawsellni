@@ -1,0 +1,108 @@
+@Tags(<String>['golden'])
+library;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tawsellni/features/market/data/delivery_quote.dart';
+import 'package:tawsellni/features/market/data/market_zones.dart';
+import 'package:tawsellni/features/market/domain/entities/market_models.dart';
+import 'package:tawsellni/features/market/presentation/cart_sheet.dart';
+import 'package:tawsellni/features/market/presentation/providers/market_providers.dart';
+import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart' show GeoPoint;
+
+import '../support/grocery_harness.dart';
+import 'golden_harness.dart';
+
+/// The cart outside every طازة region: the fee the server returned, the
+/// distance and the minutes that explain it, and the refusal past the ceiling.
+///
+/// These are the strings that changed when the boundary moved, and they are the
+/// ones most likely to clip: a parenthesised distance and minutes in Arabic, and
+/// a sentence carrying two numbers.
+void main() {
+  setUpAll(loadGoldenFonts);
+
+  const MarketProduct tomato = MarketProduct(
+    id: 'gp-tomato',
+    categoryId: 'veg',
+    name: 'طماطم بلدي',
+    price: 25,
+    unit: 'كيلو',
+    stock: 20,
+  );
+
+  Future<void> pumpSheet(
+    WidgetTester tester,
+    ProviderContainer container,
+    CartSheet sheet,
+  ) async {
+    await tester.pumpWidget(
+      groceryRouterApp(Scaffold(body: sheet), container),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('market cart — outside every region', (WidgetTester tester) async {
+    useGoldenScreen(tester);
+    final ProviderContainer container = groceryContainer();
+    container.read(cartProvider.notifier).add(tomato);
+    container.read(cartProvider.notifier).add(tomato);
+    // Far south of المعادي: outside every region's radius.
+    final MarketZone zone = MarketZones.nearest(
+      const GeoPoint(lat: 29.8500, lng: 31.3300, address: 'خارج النطاق'),
+    )!;
+    await pumpSheet(
+      tester,
+      container,
+      CartSheet(
+        zone: zone,
+        fee: 41.75,
+        outsideRegion: true,
+        quote: const DeliveryQuote(
+          pricedBy: 'distance',
+          fee: 41.75,
+          distanceKm: 4.95,
+          minutes: 14,
+          maxKm: 15,
+        ),
+      ),
+    );
+    await expectLater(
+      find.byType(CartSheet),
+      matchesGoldenFile('baselines/market_cart_outside_region.png'),
+    );
+  });
+
+  testWidgets('market cart — past the ceiling', (WidgetTester tester) async {
+    useGoldenScreen(tester);
+    final ProviderContainer container = groceryContainer();
+    container.read(cartProvider.notifier).add(tomato);
+    // Far south of المعادي: outside every region's radius.
+    final MarketZone zone = MarketZones.nearest(
+      const GeoPoint(lat: 29.8500, lng: 31.3300, address: 'خارج النطاق'),
+    )!;
+    await pumpSheet(
+      tester,
+      container,
+      CartSheet(
+        zone: zone,
+        fee: 183.40,
+        outsideRegion: true,
+        quote: const DeliveryQuote(
+          pricedBy: 'distance',
+          fee: 183.40,
+          distanceKm: 27.28,
+          minutes: 74,
+          maxKm: 15,
+          beyondMax: true,
+        ),
+      ),
+    );
+    await expectLater(
+      find.byType(CartSheet),
+      matchesGoldenFile('baselines/market_cart_beyond_max.png'),
+    );
+  });
+}

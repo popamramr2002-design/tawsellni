@@ -52,13 +52,14 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
     MarketZone zone, {
     required double fee,
     required bool outside,
+    DeliveryQuote? quote,
   }) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (BuildContext context) =>
-          CartSheet(zone: zone, fee: fee, outsideRegion: outside),
+          CartSheet(zone: zone, fee: fee, outsideRegion: outside, quote: quote),
     );
   }
 
@@ -101,7 +102,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
               : beyondMax
                   ? '${context.l10n.t('marketBeyondMaxFee', <String, Object?>{
                         'max': quote?.maxKm?.fmt(0) ?? '',
-                        'distance': quote?.distanceKm?.fmt(1) ?? '',
+                        'distance': quote?.distanceKm?.fmt(2) ?? '',
                       })} ${context.l10n.t('marketBeyondMaxPick')}'
                   : 'خدمة طازة تعمل حاليًا داخل: ${MarketZones.activeNames}. '
                       'اختر نقطة التقاء داخل إحدى هذه المناطق من الرئيسية ثم افتح طازة.',
@@ -179,7 +180,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                   child: Text(
                                     outside
                                         ? '${context.l10n.t('marketOutsideHeader', <String, Object?>{'fee': fee.fmt(0)})}'
-                                            '${quote?.distanceKm != null ? ' • ${context.l10n.t('unitKm', <String, Object?>{'value': quote!.distanceKm!.fmt(1)})}' : ''}'
+                                            '${quote?.distanceKm != null ? ' • ${context.l10n.t('unitKm', <String, Object?>{'value': quote!.distanceKm!.fmt(2)})}' : ''}'
                                         : context.l10n.t('marketInsideHeader', <String, Object?>{
                                             'zone': zone.name,
                                             'fee': fee.fmt(0),
@@ -202,7 +203,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                         clipBehavior: Clip.none,
                         children: <Widget>[
                           IconButton.filledTonal(
-                            onPressed: () => _openCart(zone, fee: fee, outside: outside),
+                            onPressed: () => _openCart(zone, fee: fee, outside: outside, quote: quote),
                             // Follows the surface token: a hard-coded white button
                             // left a white-on-white icon in dark mode.
                             style: IconButton.styleFrom(backgroundColor: AppColors.surface),
@@ -335,7 +336,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
           ],
         ),
       ),
-      bottomSheet: cart.isEmpty ? null : _CartBar(cart: cart, onViewCart: () => _openCart(zone, fee: fee, outside: outside)),
+      bottomSheet: cart.isEmpty ? null : _CartBar(cart: cart, onViewCart: () => _openCart(zone, fee: fee, outside: outside, quote: quote)),
     );
   }
 
@@ -408,7 +409,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
           outside
               ? context.l10n.t('marketOutsideFooter', <String, Object?>{
                   'fee': fee.fmt(2),
-                  'km': quote?.distanceKm?.fmt(1) ?? '',
+                  'km': quote?.distanceKm?.fmt(2) ?? '',
                   'min': zone.minOrder.fmt(0),
                 })
               : context.l10n.t('marketInsideFooter', <String, Object?>{
