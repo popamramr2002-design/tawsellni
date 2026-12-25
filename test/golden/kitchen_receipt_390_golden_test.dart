@@ -70,7 +70,8 @@ void main() {
     // The date carries the time once, not twice.
     expect(find.textContaining('7:05'), findsOneWidget);
     // The sums and the two halves of the money.
-    expect(find.text('الإجمالي'), findsOneWidget);
+    // «الإجمالي» is the column heading and the total row: two, by design.
+    expect(find.text('الإجمالي'), findsNWidgets(2));
     expect(find.byKey(const ValueKey<String>('receipt-total')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('receipt-due')), findsOneWidget);
 

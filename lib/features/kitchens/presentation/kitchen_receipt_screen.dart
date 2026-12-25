@@ -11,31 +11,36 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/page_bar.dart';
-import 'widgets/kitchen_widgets.dart';
 import '../../kitchens/domain/entities/kitchen_models.dart';
+import 'widgets/kitchen_widgets.dart';
 
 /// The order as a piece of paper the cook can hand over, send or print.
 ///
-/// Everything on it is the row the order was placed with — the dish names, the
-/// unit each line was sold in, its price and quantity, the four sums, and the
-/// money that has and has not been paid. Nothing is read from the dish as it is
-/// today: changing a price tomorrow must not rewrite yesterday's receipt.
+/// Every value is the row the order was placed with — the dish names, the unit
+/// each line was sold in, its price and quantity, the four sums, and the money
+/// that has and has not been paid. Nothing is read from the dish as it is today
+/// and nothing is computed here: changing a price tomorrow must not rewrite
+/// yesterday's receipt.
 ///
-/// The share button is the point of the screen. A receipt nobody can send is a
-/// screen, not a receipt, so the page is drawn inside a `RepaintBoundary`, the
-/// boundary is rendered to a PNG, and the PNG goes to the system share sheet —
-/// WhatsApp, print, or a file.
+/// Two rules shape the design. **Colour never carries meaning**: the status, the
+/// total and the remaining line all read in black on white, because a receipt
+/// ends up on a thermal printer sooner or later. And **the share button is the
+/// point of the screen**: the paper is drawn inside a `RepaintBoundary`, rendered
+/// at 3× and handed to the system share sheet, because a receipt nobody can send
+/// is a screen, not a receipt.
 class KitchenReceiptScreen extends ConsumerStatefulWidget {
   const KitchenReceiptScreen({
     super.key,
     required this.order,
     this.kitchenName = '',
+    this.kitchenArea = '',
   });
 
   static const String screenKey = 'kitchen-receipt-screen';
 
   final KitchenOrder order;
   final String kitchenName;
+  final String kitchenArea;
 
   @override
   ConsumerState<KitchenReceiptScreen> createState() => _KitchenReceiptScreenState();
@@ -45,8 +50,6 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
   final GlobalKey _paper = GlobalKey();
   bool _sharing = false;
 
-  /// Renders the paper at 3× so the picture survives WhatsApp's re-compression
-  /// and a home printer.
   Future<void> _share() async {
     setState(() => _sharing = true);
     try {
@@ -77,7 +80,6 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final KitchenOrder order = widget.order;
     return Scaffold(
       appBar: const AppPageBar(title: 'الإيصال'),
       backgroundColor: AppColors.background,
@@ -88,7 +90,11 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
               padding: const EdgeInsets.all(AppSpacing.s16),
               child: RepaintBoundary(
                 key: _paper,
-                child: KitchenReceiptPaper(order: order, kitchenName: widget.kitchenName),
+                child: KitchenReceiptPaper(
+                  order: widget.order,
+                  kitchenName: widget.kitchenName,
+                  kitchenArea: widget.kitchenArea,
+                ),
               ),
             ),
           ),
@@ -117,208 +123,281 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
 /// The paper itself, separate from the screen so a test or a render can show it
 /// without a share button over it.
 class KitchenReceiptPaper extends StatelessWidget {
-  const KitchenReceiptPaper({super.key, required this.order, this.kitchenName = ''});
+  const KitchenReceiptPaper({
+    super.key,
+    required this.order,
+    this.kitchenName = '',
+    this.kitchenArea = '',
+  });
 
   final KitchenOrder order;
   final String kitchenName;
+  final String kitchenArea;
+
+  String get reference =>
+      (order.reference ?? '').trim().isEmpty ? order.id : order.reference!.trim();
+
+  /// What is still owed at the door. The order stores the two halves; on a row
+  /// that predates them the receipt says «غير معروف» rather than inventing one.
+  double? get due => order.dueAmount;
+
+  double? get paid => order.paidAmount;
 
   @override
   Widget build(BuildContext context) {
-    final String reference =
-        (order.reference ?? '').trim().isEmpty ? order.id : order.reference!.trim();
-    final double paid = (order.total - _due).clamp(0, order.total).toDouble();
     return Container(
-      color: AppColors.surface,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(4),
+      ),
       padding: const EdgeInsets.all(AppSpacing.s16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  kitchenName.trim().isEmpty ? 'الإيصال' : kitchenName.trim(),
-                  key: const ValueKey<String>('receipt-kitchen'),
-                  style: AppTextStyles.h3(AppColors.textPrimary),
-                ),
-              ),
-              Text(
-                reference,
-                key: const ValueKey<String>('receipt-reference'),
-                style: AppTextStyles.h3(AppColors.primaryDark),
-              ),
-            ],
-          ),
-          AppSpacing.h4,
-          Text(
-            // `Dates.full` is «d MMM yyyy، h:mm a» — the date *and* the time.
-            // Appending anything else printed the time twice.
-            order.createdAt == null ? '—' : Dates.full(order.createdAt!),
-            key: const ValueKey<String>('receipt-when'),
-            style: AppTextStyles.caption11(AppColors.textSecondary),
-          ),
-          AppSpacing.h12,
-          const Divider(height: 1),
-          AppSpacing.h12,
-          _itemsTable(context),
-          AppSpacing.h12,
-          const Divider(height: 1),
-          AppSpacing.h12,
+          _header(context),
+          _rule(),
+          _items(context),
+          _rule(),
           _sums(context),
-          AppSpacing.h12,
-          _payment(context, paid),
+          _rule(),
+          _payment(context),
+          _rule(),
+          _footer(context),
         ],
       ),
     );
   }
 
-  /// What is still owed at the door. The order stores the two halves; when the
-  /// row predates them, the deposit status is the only evidence and the receipt
-  /// says «غير معروف» rather than inventing a number.
-  double get _due {
-    if (order.dueAmount != null) return order.dueAmount!;
-    if (order.paidAmount != null) return (order.total - order.paidAmount!).clamp(0, order.total);
-    return 0;
+  // ---------------------------------------------------------------- sections
+
+  Widget _header(BuildContext context) {
+    final String name = kitchenName.trim().isEmpty ? 'عمهم' : kitchenName.trim();
+    final String initial = name.characters.first;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        // An outlined initial, not a filled disc: the same mark prints on paper.
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.textPrimary, width: 1.5),
+          ),
+          child: Text(initial, style: AppTextStyles.h3(AppColors.textPrimary)),
+        ),
+        AppSpacing.w8,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                name,
+                key: const ValueKey<String>('receipt-kitchen'),
+                style: AppTextStyles.h4(AppColors.textPrimary),
+              ),
+              if (kitchenArea.trim().isNotEmpty)
+                Text(kitchenArea.trim(), style: AppTextStyles.caption11(AppColors.textSecondary)),
+              AppSpacing.h4,
+              Text(
+                order.createdAt == null ? '—' : Dates.full(order.createdAt!),
+                key: const ValueKey<String>('receipt-when'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            _pill(reference, key: 'receipt-reference', strong: true),
+            AppSpacing.h4,
+            _statusChip(context),
+          ],
+        ),
+      ],
+    );
   }
 
-  double? get _paid => order.paidAmount;
+  /// The payment state belongs at the top, where someone looks first.
+  Widget _statusChip(BuildContext context) {
+    final (String label, bool filled) = switch ((paid, due)) {
+      (null, _) => ('غير معروف', false),
+      (_, final double d) when d <= 0 => ('مدفوع بالكامل', true),
+      (final double p, _) when p <= 0 => ('غير مدفوع', false),
+      _ => ('مدفوع جزئياً', false),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        // Filled for paid, outlined for everything else — and both carry the
+        // word, so black on white still says the same thing.
+        color: filled ? AppColors.textPrimary : null,
+        border: Border.all(color: AppColors.textPrimary),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        key: const ValueKey<String>('receipt-status'),
+        style: AppTextStyles.caption11(filled ? AppColors.surface : AppColors.textPrimary),
+      ),
+    );
+  }
 
-  Widget _itemsTable(BuildContext context) {
+  Widget _items(BuildContext context) {
     final TextStyle head = AppTextStyles.caption11(AppColors.textSecondary);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
           children: <Widget>[
-            Expanded(flex: 3, child: Text('الصنف', style: head)),
-            Expanded(flex: 2, child: Text('الوحدة', style: head, textAlign: TextAlign.center)),
-            Expanded(flex: 2, child: Text('السعر', style: head, textAlign: TextAlign.center)),
-            Expanded(flex: 2, child: Text('الكمية', style: head, textAlign: TextAlign.center)),
-            Expanded(flex: 3, child: Text('إجمالي الصنف', style: head, textAlign: TextAlign.end)),
+            Expanded(child: Text('الصنف', style: head)),
+            SizedBox(
+              width: 96,
+              child: Text('الكمية × السعر', style: head, textAlign: TextAlign.end),
+            ),
+            SizedBox(
+              width: 78,
+              child: Text('الإجمالي', style: head, textAlign: TextAlign.end),
+            ),
           ],
         ),
         AppSpacing.h8,
         for (final KitchenOrderItem item in order.items) ...<Widget>[
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  flex: 3,
-                  child: Text(item.name, style: AppTextStyles.body13(AppColors.textPrimary)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(item.name, style: AppTextStyles.body13Strong(AppColors.textPrimary)),
+                    AppSpacing.h2,
+                    _unitChip(item),
+                  ],
                 ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    // A blank unit cell reads as a missing feature. The unit is
-                    // the thing that stops the argument about whether a plate of
-                    // كشرى costs 60 or a kilo does, so it always says something.
-                    item.unit.trim().isEmpty ? 'وحدة غير محددة' : item.unit,
-                    key: ValueKey<String>('receipt-unit-${item.dishId}'),
-                    style: AppTextStyles.caption11(AppColors.textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
+              ),
+              SizedBox(
+                width: 96,
+                child: Text(
+                  '${item.qty} × ${kitchenMoney(item.unitPrice)}',
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                  textAlign: TextAlign.end,
                 ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    kitchenMoney(item.unitPrice),
-                    style: AppTextStyles.caption11(AppColors.textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
+              ),
+              SizedBox(
+                width: 78,
+                child: Text(
+                  kitchenMoney(item.unitPrice * item.qty),
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  textAlign: TextAlign.end,
                 ),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    '${item.qty}',
-                    style: AppTextStyles.caption11(AppColors.textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    kitchenMoney(item.unitPrice * item.qty),
-                    style: AppTextStyles.body13(AppColors.textPrimary),
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+          if (item != order.items.last) _dotted(),
         ],
       ],
     );
   }
 
+  /// The unit is the star of this receipt: it settles whether a plate of كشرى
+  /// costs 60 or a kilo does. It rides beside the dish as a chip rather than
+  /// taking a column from the name, and it never prints blank.
+  Widget _unitChip(KitchenOrderItem item) => Container(
+        key: ValueKey<String>('receipt-unit-${item.dishId}'),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: Text(
+          item.unit.trim().isEmpty ? 'وحدة غير محددة' : item.unit,
+          style: AppTextStyles.caption11(AppColors.textSecondary),
+        ),
+      );
+
   Widget _sums(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _row('الأكل', order.subtotal),
-          if (order.deliveryFee > 0) _row('التوصيل', order.deliveryFee),
-          if (order.serviceFee > 0) _row('خدمة المنصة', order.serviceFee),
-          if (order.discount > 0) _row('خصم', -order.discount),
+          _sumRow('الأكل', order.subtotal),
+          if (order.deliveryFee > 0) _sumRow('التوصيل', order.deliveryFee),
+          if (order.serviceFee > 0) _sumRow('خدمة المنصة', order.serviceFee),
+          if (order.discount > 0) _sumRow('خصم', -order.discount),
           AppSpacing.h8,
-          const Divider(height: 1),
-          AppSpacing.h8,
-          Row(
-            children: <Widget>[
-              Expanded(child: Text('الإجمالي', style: AppTextStyles.h4(AppColors.textPrimary))),
-              Text(
-                kitchenMoney(order.total),
-                key: const ValueKey<String>('receipt-total'),
-                style: AppTextStyles.h2(AppColors.primaryDark),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.only(top: AppSpacing.s8),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.textPrimary, width: 1.5)),
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(child: Text('الإجمالي', style: AppTextStyles.h4(AppColors.textPrimary))),
+                Text(
+                  kitchenMoney(order.total),
+                  key: const ValueKey<String>('receipt-total'),
+                  style: AppTextStyles.h2(AppColors.textPrimary),
+                ),
+              ],
+            ),
           ),
         ],
       );
 
-  Widget _payment(BuildContext context, double paid) {
-    final bool inFull = _due <= 0;
-    final String method = switch (order.paymentMethod) {
-      'cash' => 'كاش عند التسليم',
-      'wallet' => 'محفظة',
-      'instapay' => 'إنستا باي',
-      'visa' => 'بطاقة',
-      final String other => other,
+  Widget _payment(BuildContext context) {
+    final bool inFull = (due ?? 1) <= 0;
+    final (IconData icon, String method) = switch (order.paymentMethod) {
+      'cash' => (Icons.payments_outlined, 'كاش عند التسليم'),
+      'wallet' => (Icons.account_balance_wallet_outlined, 'محفظة'),
+      'instapay' => (Icons.bolt_outlined, 'إنستا باي'),
+      'visa' => (Icons.credit_card_outlined, 'بطاقة'),
+      (final String other) => (Icons.payments_outlined, other),
     };
     return Container(
-      width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: AppRadius.mdAll,
+        border: Border.all(color: AppColors.textPrimary),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _row('المدفوع', _paid),
+          Row(
+            children: <Widget>[
+              Icon(icon, size: 16, color: AppColors.textPrimary),
+              AppSpacing.w8,
+              Expanded(child: Text(method, style: AppTextStyles.body13(AppColors.textPrimary))),
+            ],
+          ),
+          AppSpacing.h8,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text('المدفوع', style: AppTextStyles.caption11(AppColors.textSecondary)),
+              ),
+              Text(
+                paid == null ? 'غير معروف' : kitchenMoney(paid!),
+                key: const ValueKey<String>('receipt-paid'),
+                style: AppTextStyles.body13(AppColors.textSecondary),
+              ),
+            ],
+          ),
           AppSpacing.h4,
+          // The loudest number in this block: it is what the captain collects.
           Row(
             children: <Widget>[
               Expanded(
                 child: Text(
                   inFull ? 'الباقي' : 'الباقي عند التسليم',
-                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                  style: AppTextStyles.body13Strong(AppColors.textPrimary),
                 ),
               ),
               Text(
-                inFull ? 'مدفوع بالكامل' : kitchenMoney(_due),
+                inFull ? 'مدفوع بالكامل' : (due == null ? 'غير معروف' : kitchenMoney(due!)),
                 key: const ValueKey<String>('receipt-due'),
-                style: AppTextStyles.body13Strong(
-                  inFull ? AppColors.success : AppColors.primaryDeep,
-                ),
-              ),
-            ],
-          ),
-          AppSpacing.h4,
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text('طريقة الدفع', style: AppTextStyles.caption11(AppColors.textSecondary)),
-              ),
-              Text(
-                method,
-                key: const ValueKey<String>('receipt-method'),
-                style: AppTextStyles.body13(AppColors.textPrimary),
+                style: AppTextStyles.h3(AppColors.textPrimary),
               ),
             ],
           ),
@@ -327,15 +406,72 @@ class KitchenReceiptPaper extends StatelessWidget {
     );
   }
 
-  Widget _row(String label, double? value) => Row(
+  Widget _footer(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Expanded(
-            child: Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
-          ),
           Text(
-            value == null ? 'غير معروف' : kitchenMoney(value.abs()),
-            style: AppTextStyles.body13(AppColors.textSecondary),
+            'شكراً لطلبك من عمهم',
+            key: const ValueKey<String>('receipt-thanks'),
+            style: AppTextStyles.body13(AppColors.textPrimary),
+            textAlign: TextAlign.center,
+          ),
+          AppSpacing.h4,
+          Text(
+            'عمهم · أكل بيتي · إيصال $reference',
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+            textAlign: TextAlign.center,
           ),
         ],
+      );
+
+  // ------------------------------------------------------------------ pieces
+
+  Widget _pill(String text, {required String key, bool strong = false}) => Container(
+        key: ValueKey<String>(key),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.textPrimary),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(
+          text,
+          style: strong
+              ? AppTextStyles.body13Strong(AppColors.textPrimary)
+              : AppTextStyles.caption11(AppColors.textPrimary),
+        ),
+      );
+
+  Widget _rule() => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+        child: Container(height: 1, color: AppColors.textPrimary),
+      );
+
+  Widget _dotted() => Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final int dashes = (constraints.maxWidth / 6).floor();
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List<Widget>.generate(
+                dashes,
+                (_) => Container(width: 3, height: 1, color: AppColors.border),
+              ),
+            );
+          },
+        ),
+      );
+
+  Widget _sumRow(String label, double value) => Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+        child: Row(
+          children: <Widget>[
+            Expanded(child: Text(label, style: AppTextStyles.caption11(AppColors.textSecondary))),
+            Text(
+              kitchenMoney(value.abs()),
+              style: AppTextStyles.body13(AppColors.textSecondary),
+            ),
+          ],
+        ),
       );
 }
