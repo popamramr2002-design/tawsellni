@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T15:51:03.518Z",
+  "generatedAt": "2026-12-25T16:16:17.452Z",
   "sources": {
     "dartFiles": 407,
     "migrations": 260
@@ -4243,7 +4243,7 @@
     {
       "name": "kitchen_dish_removals",
       "kind": "table",
-      "migration": "20270252_kitchen_dish_removal_reason.sql",
+      "migration": "20270279_kitchen_dish_removal_reason.sql",
       "readers": [],
       "screenCount": 0,
       "directScreenCount": 0,

@@ -373,3 +373,21 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270275_accept_refuses_an_expired_request.sql - a request past app_settings.request_expiry_minutes cannot be accepted.
 20270275_accept_refuses_an_expired_request.sql
+
+# 20270279_kitchen_dish_removal_reason.sql - a dish leaves the menu with a reason attached, not silently.
+20270279_kitchen_dish_removal_reason.sql
+
+# 20270280_kitchen_type.sql - a kitchen says what it cooks: food, sweets or drinks.
+20270280_kitchen_type.sql
+
+# 20270281_role_documents_kitchen_type.sql - the papers a kitchen needs depend on the kitchen's type.
+20270281_role_documents_kitchen_type.sql
+
+# 20270282_merchant_role.sql - the merchant role exists, so a shop owner is not a cook.
+20270282_merchant_role.sql
+
+# 20270283_merchant_papers.sql - a merchant's papers, and the shops that belong to her.
+20270283_merchant_papers.sql
+
+# 20270284_delivery_agent_opens_at_pick.sql - a delivery agent opens the order at the pick, not at the drop.
+20270284_delivery_agent_opens_at_pick.sql
