@@ -351,7 +351,7 @@ void main() {
       ],
     );
 
-    expect(find.text('عايز تفعّل كل الأدوار؟ ارفع المستندات دي'), findsOneWidget);
+    expect(find.text('عايز تفعّل كل الأدوار؟ كمّل المستندات دي'), findsOneWidget);
     // The strip counts the same groups the list shows.
     expect(find.text('1 معتمد'), findsOneWidget);
     // The strip names what closes the gap: a paper to upload, not a bare
