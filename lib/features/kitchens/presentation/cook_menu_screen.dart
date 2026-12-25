@@ -637,6 +637,10 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               items: <String>[
                 if (_section.isNotEmpty && !_sections.contains(_section)) _section,
                 ..._sections,
+                // The database list first; the ARB's copy of it when the read gave
+                // nothing (demo mode, or a failed read). One key, one place.
+                if (_sections.isEmpty)
+                  ...context.l10n.t('dishSectionsFallback').split('|'),
               ],
               labelOf: (String section) => section,
               onChanged: (String? section) =>

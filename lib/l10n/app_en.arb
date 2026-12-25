@@ -105,6 +105,7 @@
   "docOptional": "Optional",
   "documentsRejectedLine": "Some documents were rejected: {docs}. Upload them again for review.",
   "docUploadedSnack": "{document} uploaded — under review",
+  "dishSectionsFallback": "Ready home food|Oriental sweets|Cooked vegetables|Fish|Soups|Meat and poultry|Mahshi and vine leaves|Bakery and pies|Drinks|Ketchup",
   "authRoleCookDesc": "Cook from home, set your dishes and your prices, and we deliver to the customer.",
   "authRoleCookBullet1": "Your kitchen, your dishes",
   "authRoleCookBullet2": "The prices are yours to set",

@@ -169,18 +169,10 @@ class DemoKitchenRepository implements KitchenRepository {
     return 'demo-application';
   }
   @override
-  Future<List<String>> dishSections() async => const <String>[
-        'أكل بيتي جاهز',
-        'حلويات شرقية',
-        'خضار مطبوخة',
-        'سمك',
-        'شوربات',
-        'لحوم وطيور',
-        'محشي وورق عنب',
-        'مخبوزات وفطير',
-        'مشروبات',
-        'كاتشنج',
-      ];
+  // Demo mode has no `dish_sections` table to read. The editor falls back to the
+  // list the ARB carries, so the names stay in one place instead of being copied
+  // into a repository.
+  Future<List<String>> dishSections() async => const <String>[];
 
 
   @override

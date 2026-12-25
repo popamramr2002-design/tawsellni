@@ -105,6 +105,7 @@
   "docOptional": "اختياري",
   "documentsRejectedLine": "بعض المستندات مرفوضة: {docs}. أعد رفعها للمراجعة.",
   "docUploadedSnack": "تم رفع {document} — قيد المراجعة",
+  "dishSectionsFallback": "أكل بيتي جاهز|حلويات شرقية|خضار مطبوخة|سمك|شوربات|لحوم وطيور|محشي وورق عنب|مخبوزات وفطير|مشروبات|كاتشنج",
   "authRoleCookDesc": "اطبخي من بيتك، حددي أكلاتك وأسعارك، وإحنا نوصلها للعميل.",
   "authRoleCookBullet1": "مطبخك باسمك وأكلاتك",
   "authRoleCookBullet2": "أسعارك انتي اللي تحطيها",
