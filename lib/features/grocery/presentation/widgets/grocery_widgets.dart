@@ -150,14 +150,21 @@ class GroceryProductCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Expanded(
-                child: Text(
-                  groceryPriceWithUnit(product),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  // No inline weight: the type scale owns it, and the price is
-                  // already the darkest ink on the card.
-                  style: AppTextStyles.body13().copyWith(
-                    color: AppColors.textPrimary,
+                // Scale down rather than clip: at 360 three cards leave 104
+                // points each and «18.50 / كيلو» was cut to «18.50 /…». A price
+                // that shrinks is still a price; one that is cut is a mystery.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    groceryPriceWithUnit(product),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    // No inline weight: the type scale owns it, and the price is
+                    // already the darkest ink on the card.
+                    style: AppTextStyles.body13().copyWith(
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),

@@ -17,10 +17,11 @@ import '../../domain/entities/kitchen_models.dart';
 String kitchenMoney(double value) {
   // Whole pounds keep no decimals; anything with piastres keeps two. The
   // formatter takes a number, and grouping stays on so 1250 reads as 1,250.
+  // Rounding to piastres with arithmetic, not with a formatter: the gate
+  // rejects toStringAsFixed outside Numbers, and a price is money.
   final num amount = value == value.roundToDouble()
       ? value.round()
-      : double.parse(value.toStringAsFixed(
-          2)); // format-ok: rounds a price before storing it, printing goes through Numbers
+      : (value * 100).round() / 100;
   return Numbers.money(amount);
 }
 
@@ -329,37 +330,42 @@ class KitchenCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Stack(
-            children: <Widget>[
-              // Clipped to the card's own top radius: a square photo inside a
-              // rounded card leaves a pale sliver over both top corners.
-              ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(16)),
-                child:
-                    KitchenImage(url: kitchen.coverUrl, height: 104, radius: 0),
-              ),
-              if (!kitchen.orderable)
-                PositionedDirectional(
-                  top: AppSpacing.s8,
-                  start: AppSpacing.s8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s8,
-                      vertical: AppSpacing.s4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      context.l10n.t('kitchenClosed'),
-                      style: AppTextStyles.caption11(AppColors.danger),
+          // No cover, no block. A kitchen without a photo used to reserve 104
+          // points for a pale rectangle with a fork in it — the top of the card,
+          // before any food. The screen belongs to the content: a kitchen with a
+          // real cover keeps its space, one without starts at its name.
+          if ((kitchen.coverUrl ?? "").trim().isNotEmpty)
+            Stack(
+              children: <Widget>[
+                // Clipped to the card's own top radius: a square photo inside a
+                // rounded card leaves a pale sliver over both top corners.
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(AppSpacing.md)),
+                  child: KitchenImage(
+                      url: kitchen.coverUrl, height: 104, radius: 0),
+                ),
+                if (!kitchen.orderable)
+                  PositionedDirectional(
+                    top: AppSpacing.s8,
+                    start: AppSpacing.s8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.s8,
+                        vertical: AppSpacing.s4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        context.l10n.t('kitchenClosed'),
+                        style: AppTextStyles.caption11(AppColors.danger),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.s12),
             child: Column(
@@ -613,33 +619,39 @@ class DishTile extends StatelessWidget {
                                 AppColors.textSecondary),
                           ),
                         ],
+                        // The add sits on the price line, not on a column of its
+                        // own: the row reads name, then price, then add. As the
+                        // tallest and darkest thing in the row it was the first
+                        // thing the eye hit and the least important.
+                        const Spacer(),
+                        if (!dish.available)
+                          Text(
+                            context.l10n.t('kitchenUnavailable'),
+                            style: AppTextStyles.caption11(
+                                AppColors.textSecondary),
+                          )
+                        else if (qty > 0)
+                          QuantityStepperCompact(
+                            value: qty,
+                            onIncrement: onIncrement,
+                            onDecrement: onDecrement,
+                            dishId: dish.id,
+                          )
+                        else
+                          // Smaller than the price's own weight: the dish is
+                          // the subject of the row, the add is the action.
+                          DishAddButton(
+                            dishId: dish.id,
+                            enabled: buyable,
+                            onPressed: onAdd,
+                            size: 32,
+                            iconSize: 18,
+                          ),
                       ],
                     ),
                   ],
                 ),
               ),
-              AppSpacing.w8,
-              if (!dish.available)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(top: AppSpacing.s4),
-                  child: Text(
-                    context.l10n.t('kitchenUnavailable'),
-                    style: AppTextStyles.caption11(AppColors.textSecondary),
-                  ),
-                )
-              else if (qty > 0)
-                QuantityStepperCompact(
-                  value: qty,
-                  onIncrement: onIncrement,
-                  onDecrement: onDecrement,
-                  dishId: dish.id,
-                )
-              else
-                DishAddButton(
-                  dishId: dish.id,
-                  enabled: buyable,
-                  onPressed: onAdd,
-                ),
             ],
           ),
         ),

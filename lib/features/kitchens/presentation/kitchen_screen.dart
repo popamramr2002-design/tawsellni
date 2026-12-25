@@ -275,11 +275,14 @@ class _Header extends StatelessWidget {
       children: <Widget>[
         // Her face, not a plate: the portrait takes the cover's place when she
         // has one, and the cover is the fallback rather than a hole.
-        KitchenImage(
-          url: kitchen.cookPortraitUrl ?? kitchen.coverUrl,
-          height: 180,
-          key: const ValueKey<String>('kitchen-portrait'),
-        ),
+        // Same rule as the card: no photo, no 180-point hole. A kitchen with
+        // neither a portrait nor a cover starts at its status and its name.
+        if ((kitchen.cookPortraitUrl ?? kitchen.coverUrl ?? '').trim().isNotEmpty)
+          KitchenImage(
+            url: kitchen.cookPortraitUrl ?? kitchen.coverUrl,
+            height: 180,
+            key: const ValueKey<String>('kitchen-portrait'),
+          ),
         AppSpacing.h12,
         // The name is the app bar's, once. Printing it again 200 pixels lower
         // read as a template that forgot to delete a heading, and the app bar is
