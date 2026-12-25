@@ -83,6 +83,40 @@ grant execute on function public.captain_cash_warning_balance() to authenticated
 revoke all on function public.captain_cash_block_balance() from public, anon;
 grant execute on function public.captain_cash_block_balance() to authenticated;
 
+-- ── The other ceiling: cash in his hand, not debt in his wallet ─────────────
+-- A 1000 order means 500 in cash, which would blow a -100 block on the first
+-- delivery and stop a working captain. So the gate on a cash order is a separate
+-- number: how much cash he may be carrying at once, admin-set, 1000 to start.
+-- The debt thresholds stay on the wallet; this one stays on the cash.
+
+insert into public.app_settings (key, value)
+select 'captain_cash_in_hand_cap', to_jsonb(1000)
+where not exists (select 1 from public.app_settings where key = 'captain_cash_in_hand_cap');
+
+create or replace function public.captain_cash_in_hand_cap()
+returns numeric
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(
+    (select (value #>> '{}')::numeric
+       from public.app_settings
+      where key = 'captain_cash_in_hand_cap'
+        and jsonb_typeof(value) = 'number'),
+    1000
+  );
+$$;
+
+revoke all on function public.captain_cash_in_hand_cap() from public, anon;
+grant execute on function public.captain_cash_in_hand_cap() to authenticated;
+
+-- What he is carrying. Separate from `balance` on purpose: the wallet is a debt
+-- and this is cash, and a single number cannot answer both questions.
+alter table public.wallets
+  add column if not exists cash_in_hand numeric(12, 2) not null default 0;
+
 create or replace function public.captain_collect_kitchen_cash(p_order_id uuid)
 returns jsonb
 language plpgsql
@@ -97,6 +131,8 @@ declare
   v_kitchen_user   uuid;
   v_balance_now    numeric(12, 2);
   v_block          numeric(12, 2);
+  v_cap            numeric(12, 2);
+  v_cash_now       numeric(12, 2);
   v_captain_balance numeric(12, 2);
   v_kitchen_balance numeric(12, 2);
 begin
@@ -139,16 +175,22 @@ begin
     return jsonb_build_object('error', 'not_yours');
   end if;
 
-  -- He is already past the block threshold: settle first. The debt is what makes
-  -- him hand the money over, and a man who can keep collecting while his balance
-  -- sinks has no reason to.
-  v_block := public.captain_cash_block_balance();
-  select balance into v_balance_now from public.wallets where user_id = v_captain;
-  if v_balance_now is not null and v_balance_now <= v_block then
+  -- The gate on a cash order is how much cash he may be carrying, not how deep
+  -- his wallet is: a 1000 order means 500 in hand, and a -100 debt block would
+  -- stop a working captain on his first delivery. At the cap he must settle
+  -- before the next cash order, and the platform's exposure stays bounded.
+  v_cap := public.captain_cash_in_hand_cap();
+  select coalesce(w.cash_in_hand, 0), w.balance
+    into v_cash_now, v_balance_now
+    from public.wallets w
+   where w.user_id = v_captain;
+
+  if coalesce(v_cash_now, 0) + v_order.due_amount > v_cap then
     return jsonb_build_object(
-      'error', 'settle_first',
-      'balance', v_balance_now,
-      'block_at', v_block
+      'error', 'cash_cap_reached',
+      'cash_in_hand', coalesce(v_cash_now, 0),
+      'due_amount', v_order.due_amount,
+      'cap', v_cap
     );
   end if;
 
@@ -178,11 +220,14 @@ begin
   values (v_kitchen_user, 0)
   on conflict (user_id) do nothing;
 
-  -- The captain is holding the cash, so his wallet goes down by exactly that.
+  -- The captain is holding the cash, so his wallet goes down by exactly that,
+  -- and the amount joins what he is carrying until he hands it over.
   update public.wallets
-     set balance = balance - v_order.due_amount, updated_at = now()
+     set balance = balance - v_order.due_amount,
+         cash_in_hand = coalesce(cash_in_hand, 0) + v_order.due_amount,
+         updated_at = now()
    where user_id = v_captain
-   returning balance into v_captain_balance;
+   returning balance, cash_in_hand into v_captain_balance, v_cash_now;
 
   insert into public.transactions (user_id, type, amount, status, ref, note)
   values (
@@ -217,9 +262,71 @@ begin
     'captain_balance', v_captain_balance,
     'warning', v_captain_balance <= public.captain_cash_warning_balance(),
     'block_at', v_block,
+    'cash_in_hand', v_cash_now,
+    'cash_cap', v_cap,
     'idempotent', false
   );
 end $$;
 
 revoke all on function public.captain_collect_kitchen_cash(uuid) from public, anon;
 grant execute on function public.captain_collect_kitchen_cash(uuid) to authenticated;
+
+
+-- ── Handing the money over ─────────────────────────────────────────────────
+-- Without this the cap is a trap: at 1000 he could never take another cash order,
+-- because nothing would ever lower the number. Settling credits his wallet (he is
+-- paying down what the collection debited) and takes the same amount out of what
+-- he is carrying. The operator confirms the cash; the function does the
+-- arithmetic in one transaction.
+
+create or replace function public.captain_settle_cash(p_amount numeric)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_captain uuid := auth.uid();
+  v_holding numeric(12, 2);
+  v_take    numeric(12, 2);
+  v_balance numeric(12, 2);
+begin
+  if v_captain is null then
+    return jsonb_build_object('error', 'not_signed_in');
+  end if;
+
+  select coalesce(cash_in_hand, 0) into v_holding
+    from public.wallets where user_id = v_captain for update;
+
+  if v_holding is null or v_holding <= 0 then
+    return jsonb_build_object('error', 'nothing_to_settle');
+  end if;
+
+  v_take := least(coalesce(p_amount, v_holding), v_holding);
+  if v_take <= 0 then
+    return jsonb_build_object('error', 'nothing_to_settle');
+  end if;
+
+  update public.wallets
+     set balance = balance + v_take,
+         cash_in_hand = cash_in_hand - v_take,
+         updated_at = now()
+   where user_id = v_captain
+   returning balance into v_balance;
+
+  insert into public.transactions (user_id, type, amount, status, ref, note)
+  values (
+    v_captain, 'adjustment', v_take, 'completed',
+    'cash_settlement:' || v_captain::text,
+    'تسليم كاش المحفظة'
+  );
+
+  return jsonb_build_object(
+    'settled', v_take,
+    'cash_in_hand', v_holding - v_take,
+    'balance', v_balance
+  );
+end $$;
+
+revoke all on function public.captain_settle_cash(numeric) from public, anon;
+grant execute on function public.captain_settle_cash(numeric) to authenticated;
