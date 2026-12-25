@@ -20,6 +20,7 @@ import '../../features/handyman/presentation/handyman_profile_screen.dart';
 import '../../features/handyman/presentation/handyman_provider_screen.dart';
 import '../../features/handyman/presentation/handyman_request_screen.dart';
 import '../../features/rides/presentation/ride_booking_screen.dart';
+import '../../features/order_chat/presentation/order_chat_screen.dart';
 import '../../features/rides/presentation/ride_chat_screen.dart';
 import '../../features/rides/presentation/ride_rating_screen.dart';
 import '../../features/rides/presentation/ride_tracking_screen.dart';
@@ -217,6 +218,16 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
         path: AppRoutes.kitchenOrderPattern,
         builder: (_, GoRouterState state) =>
             KitchenOrderScreen(orderId: state.pathParameters['id'] ?? ''),
+      ),
+
+      // ---- The conversation on one order ----
+      // Declared before any `:id` route that could swallow `/order-chat`.
+      GoRoute(
+        path: AppRoutes.orderChatPattern,
+        builder: (_, GoRouterState state) => OrderChatScreen.fromRoute(
+          kind: state.pathParameters['kind'],
+          id: state.pathParameters['id'],
+        ),
       ),
 
       // ---- School (the `/school` root already exists) ----

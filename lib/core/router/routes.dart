@@ -260,6 +260,14 @@ abstract final class AppRoutes {
   static const String groceryProductPattern = '$groceryProductBase/:id';
   static const String groceryOrderPattern = '$groceryOrderBase/:id';
   static const String kitchenPattern = '$kitchenBase/:id';
+
+  // ---- One conversation per order ----
+  // A route, not a sheet: the conversation is part of the order's record and
+  // is reachable from more than one screen (customer, cook, captain, courier),
+  // so it needs an address of its own rather than a fourth copy of the sheet.
+  static const String orderChatBase = '/order-chat';
+  static String orderChat(String kind, String id) => '$orderChatBase/$kind/$id';
+  static const String orderChatPattern = '$orderChatBase/:kind/:id';
   static const String kitchenOrderPattern = '$kitchenOrderBase/:id';
   static const String schoolTrackingPattern = '$schoolTrackingBase/:id';
   static const String parentStudentPattern = '$parentStudentBase/:id';

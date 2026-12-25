@@ -2758,5 +2758,69 @@
   "kitchenDepositNow": "You pay {paid} now; the rest, {due}, in cash at the door",
   "kitchenDepositAwaiting": "Your transfer is waiting for the kitchen to confirm it. Not paid until then.",
   "kitchenDepositRefund": "If the kitchen declines, the deposit comes back in full. If the order is cancelled after it is accepted, half comes back to you and half goes to the kitchen.",
-  "kitchenDepositUnpriced": "We cannot read the deposit right now; it will be set before the order is confirmed."
+  "kitchenDepositUnpriced": "We cannot read the deposit right now; it will be set before the order is confirmed.",
+  "orderChatTitle": "Order conversation",
+  "@orderChatTitle": {
+    "description": "Order chat: app bar title for the conversation on one order"
+  },
+  "orderChatWith": "Chat with {name}",
+  "@orderChatWith": {
+    "description": "Order chat: app bar title when the thread is with one named counterpart"
+  },
+  "orderChatEmptyTitle": "No messages yet",
+  "@orderChatEmptyTitle": {
+    "description": "Order chat: empty thread title"
+  },
+  "orderChatEmptyBody": "Send the first message and the other side will see it on the order.",
+  "@orderChatEmptyBody": {
+    "description": "Order chat: empty thread body"
+  },
+  "orderChatHint": "Write a message…",
+  "@orderChatHint": {
+    "description": "Order chat: composer placeholder"
+  },
+  "orderChatClosed": "The order is finished, so this conversation is read-only now.",
+  "@orderChatClosed": {
+    "description": "Order chat: banner when the order is closed and the thread is read-only"
+  },
+  "orderChatLoadFailed": "Could not load the conversation.",
+  "@orderChatLoadFailed": {
+    "description": "Order chat: load error"
+  },
+  "orderChatSendFailed": "Could not send the message.",
+  "@orderChatSendFailed": {
+    "description": "Order chat: send error"
+  },
+  "orderChatVoice": "Voice message ({seconds} seconds)",
+  "@orderChatVoice": {
+    "description": "Order chat: a voice message row, before a player exists"
+  },
+  "orderChatSupport": "Talk to support",
+  "@orderChatSupport": {
+    "description": "Order chat: support entry beside the conversation"
+  },
+  "orderChatOpen": "Order conversation",
+  "@orderChatOpen": {
+    "description": "Order chat: the button that opens the conversation from an order screen"
+  },
+  "orderChatNoParty": "There is no conversation on this order yet.",
+  "@orderChatNoParty": {
+    "description": "Order chat: nobody else on the order to talk to"
+  },
+  "orderChatRoleCook": "The cook",
+  "@orderChatRoleCook": {
+    "description": "Order chat: the cook, when the row carries no name"
+  },
+  "orderChatRoleCourier": "The courier",
+  "@orderChatRoleCourier": {
+    "description": "Order chat: the courier, when the row carries no name"
+  },
+  "orderChatRoleCustomer": "The customer",
+  "@orderChatRoleCustomer": {
+    "description": "Order chat: the customer, when the row carries no name"
+  },
+  "orderChatRoleSupport": "Support",
+  "@orderChatRoleSupport": {
+    "description": "Order chat: the admin's voice in a thread"
+  }
 }

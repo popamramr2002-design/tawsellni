@@ -2889,5 +2889,69 @@
   "kitchenDepositUnpriced": "مش قادرين نقرا العربون دلوقتي، وهيتحدد قبل تأكيد الأوردر.",
   "@kitchenDepositUnpriced": {
     "description": "Shown when the deposit cannot be read"
+  },
+  "orderChatTitle": "المحادثة على الطلب",
+  "@orderChatTitle": {
+    "description": "Order chat: app bar title for the conversation on one order"
+  },
+  "orderChatWith": "محادثة {name}",
+  "@orderChatWith": {
+    "description": "Order chat: app bar title when the thread is with one named counterpart"
+  },
+  "orderChatEmptyTitle": "مفيش رسائل لسه",
+  "@orderChatEmptyTitle": {
+    "description": "Order chat: empty thread title"
+  },
+  "orderChatEmptyBody": "ابعت أول رسالة، والطرف التاني هيشوفها على الطلب.",
+  "@orderChatEmptyBody": {
+    "description": "Order chat: empty thread body"
+  },
+  "orderChatHint": "اكتب رسالة…",
+  "@orderChatHint": {
+    "description": "Order chat: composer placeholder"
+  },
+  "orderChatClosed": "الطلب خلص، فالمحادثة بقت للقراءة بس.",
+  "@orderChatClosed": {
+    "description": "Order chat: banner when the order is closed and the thread is read-only"
+  },
+  "orderChatLoadFailed": "تعذّر تحميل المحادثة.",
+  "@orderChatLoadFailed": {
+    "description": "Order chat: load error"
+  },
+  "orderChatSendFailed": "تعذّر إرسال الرسالة.",
+  "@orderChatSendFailed": {
+    "description": "Order chat: send error"
+  },
+  "orderChatVoice": "رسالة صوتية ({seconds} ثانية)",
+  "@orderChatVoice": {
+    "description": "Order chat: a voice message row, before a player exists"
+  },
+  "orderChatSupport": "كلّم الدعم",
+  "@orderChatSupport": {
+    "description": "Order chat: support entry beside the conversation"
+  },
+  "orderChatOpen": "محادثة الطلب",
+  "@orderChatOpen": {
+    "description": "Order chat: the button that opens the conversation from an order screen"
+  },
+  "orderChatNoParty": "مفيش محادثة على الطلب ده لسه.",
+  "@orderChatNoParty": {
+    "description": "Order chat: nobody else on the order to talk to"
+  },
+  "orderChatRoleCook": "الطباخة",
+  "@orderChatRoleCook": {
+    "description": "Order chat: the cook, when the row carries no name"
+  },
+  "orderChatRoleCourier": "المندوب",
+  "@orderChatRoleCourier": {
+    "description": "Order chat: the courier, when the row carries no name"
+  },
+  "orderChatRoleCustomer": "العميل",
+  "@orderChatRoleCustomer": {
+    "description": "Order chat: the customer, when the row carries no name"
+  },
+  "orderChatRoleSupport": "الدعم",
+  "@orderChatRoleSupport": {
+    "description": "Order chat: the admin's voice in a thread"
   }
 }

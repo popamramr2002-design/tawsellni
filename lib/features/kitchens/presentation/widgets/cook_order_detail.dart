@@ -9,6 +9,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../order_chat/domain/order_chat_models.dart';
+import '../../../order_chat/presentation/order_chat_screen.dart';
+import '../../../support/presentation/support_chat_screen.dart';
 import '../../domain/entities/kitchen_models.dart';
 import '../../domain/entities/kitchen_order_roles.dart';
 import '../../providers/kitchen_order_roles_providers.dart';
@@ -171,6 +174,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
                   ],
                   AppSpacing.h16,
                   _handover(context, handover.value),
+                  AppSpacing.h16,
+                  _talk(context),
                   AppSpacing.h16,
                   _receipt(context),
                   AppSpacing.h16,
@@ -345,6 +350,48 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
         context.l10n.t('kitchenHandover_cancelled'),
     };
   }
+
+  /// The two things she needs when something goes wrong with an order: the
+  /// conversation on the order itself, and the operator.
+  ///
+  /// Until now this sheet had neither. A cook whose order went wrong had one
+  /// button, and it dialled the captain's real number; the customer had no way
+  /// to reach her at all, and the operator was unreachable from the one screen
+  /// where the trouble shows up first.
+  ///
+  /// Pushed as routes over the sheet rather than replacing it: closing the
+  /// conversation puts her back on the order she was reading.
+  Widget _talk(BuildContext context) => Row(
+        children: <Widget>[
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('cook-order-chat'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OrderChatScreen(
+                    kind: OrderChatKind.kitchen,
+                    orderId: order.id,
+                    reference: order.reference,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.forum_rounded, size: 18),
+              label: Text(context.l10n.t('orderChatOpen')),
+            ),
+          ),
+          AppSpacing.w8,
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('cook-order-support'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SupportChatScreen()),
+              ),
+              icon: const Icon(Icons.support_agent_rounded, size: 18),
+              label: Text(context.l10n.t('orderChatSupport')),
+            ),
+          ),
+        ],
+      );
 
   /// His number, in Latin digits, with the one action it exists for.
   ///

@@ -113,6 +113,18 @@ class KitchenOrderScreen extends ConsumerWidget {
                   ),
                 ),
                 AppSpacing.h12,
+                // The conversation with the cook and the courier, on the order
+                // the customer is already looking at. The button is always
+                // here, not only while the order is live: a delivered order
+                // keeps its conversation, and the chat screen says it is
+                // read-only rather than the entry point disappearing.
+                SecondaryButton(
+                  key: const ValueKey<String>('kitchen-order-chat'),
+                  label: context.l10n.t('orderChatOpen'),
+                  icon: Icons.forum_rounded,
+                  onPressed: () => context.push(AppRoutes.orderChat('kitchen', order.id)),
+                ),
+                AppSpacing.h12,
                 // A receipt has to say which kitchen, when, and where. Without
                 // those three it cannot settle an argument, which is the only
                 // thing a receipt is for.
