@@ -16,6 +16,7 @@ import '../../domain/entities/kitchen_models.dart';
 import '../../domain/entities/kitchen_order_roles.dart';
 import '../../providers/kitchen_order_roles_providers.dart';
 import 'kitchen_widgets.dart';
+import '../kitchen_receipt_screen.dart';
 
 /// Opens one order as a sheet over her list.
 ///
@@ -178,6 +179,22 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
                   _talk(context),
                   AppSpacing.h16,
                   _receipt(context),
+                  AppSpacing.h8,
+                  // The receipt as a page she can send or print, not just the
+                  // four sums on this card.
+                  OutlinedButton.icon(
+                    key: const ValueKey<String>('cook-order-receipt-open'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        // The sheet does not carry the kitchen's name; the
+                        // receipt prints the order's reference instead of an
+                        // empty line.
+                        builder: (_) => KitchenReceiptScreen(order: order),
+                      ),
+                    ),
+                    icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                    label: const Text('الإيصال'),
+                  ),
                   AppSpacing.h16,
                   _placedAt(context),
                 ],

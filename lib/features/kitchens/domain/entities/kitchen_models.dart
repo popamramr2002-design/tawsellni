@@ -563,6 +563,8 @@ class KitchenOrder {
     this.notes,
     this.customerName,
     this.reference,
+    this.paidAmount,
+    this.dueAmount,
     this.depositStatus = 'none',
     this.depositProofUrl,
   });
@@ -573,6 +575,12 @@ class KitchenOrder {
   /// `claimed` until an admin looks at the screenshot and confirms it — the
   /// owner's rule, and the reason this is a column and not a flag on
   /// `paymentMethod`.
+  /// What was paid online and what is still owed at the door, frozen with the
+  /// order (20270216). Null on a row placed before the split existed: the
+  /// receipt says «غير معروف» rather than guessing.
+  final double? paidAmount;
+  final double? dueAmount;
+
   final String depositStatus;
 
   /// The screenshot the customer attached for a transfer, when there is one.
@@ -656,6 +664,8 @@ class KitchenOrder {
         notes: Json.strOrNull(map['notes']),
         customerName: Json.strOrNull(map['customer_name']),
         reference: Json.strOrNull(map['reference']),
+        paidAmount: map['paid_amount'] == null ? null : Json.dbl(map['paid_amount']),
+        dueAmount: map['due_amount'] == null ? null : Json.dbl(map['due_amount']),
         depositStatus: Json.str(map['deposit_status'], 'none'),
         depositProofUrl: Json.strOrNull(map['deposit_proof_url']),
       );
