@@ -36,3 +36,4 @@
 2026-12-25  20270292  20270292_kitchen_request_summary.sql            requests.items_count/items_summary/order_total/paid_amount/due_amount + kitchen_request_summary() + trg_kitchen_request_summary; file reconstructed from production
 2026-12-25  20270296  20270296_shipment_dismissals.sql                table shipment_dismissals + 3 policies + RLS + dismiss_shipment(uuid); 0 rows; file reconstructed from production
 2026-12-25  20270302  20270302_an_order_is_not_cancelled_on_timeout.sql  expire_stale_requests no longer cancels and escalate_stale_kitchen_dispatches no longer writes dispatch_stalled; rolled-back test left the request 'searching', one alert per admin, a second sweep wrote none
+2026-12-25  20270301  20270301_artisan_service_row.sql                 services gained artisan (quote, active) and the order is now ride 1, delivery_agent 2, ship 3, kitchens 4, grocery 5, artisan 6, school 7; read back inside the transaction
