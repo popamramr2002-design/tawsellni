@@ -94,7 +94,7 @@ void main() {
     await pumpForm(tester, captain, repo);
 
     // A driver owes papers, so the button is the papers step.
-    expect(find.text('كمّل للمستندات'), findsOneWidget);
+    expect(find.text('كمل للمستندات'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey<String>('role-details-vehicle-0-scooter')));
     await tester.pumpAndSettle();
@@ -183,7 +183,7 @@ void main() {
 
     // The requirement has not answered: no word to press, and nothing happens.
     expect(find.text('يلا بينا'), findsNothing);
-    expect(find.text('كمّل للمستندات'), findsNothing);
+    expect(find.text('كمل للمستندات'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsWidgets);
     await tester.tap(find.byKey(const ValueKey<String>('role-details-continue')));
     await tester.pump();
@@ -193,7 +193,7 @@ void main() {
     repo.gate.complete(false);
     await tester.pumpAndSettle();
     expect(find.text('يلا بينا'), findsOneWidget);
-    expect(find.text('كمّل للمستندات'), findsNothing);
+    expect(find.text('كمل للمستندات'), findsNothing);
   });
 
   testWidgets('a rider’s form asks nothing about vehicles',
@@ -208,7 +208,7 @@ void main() {
     // A passenger owes nothing: the button does not promise a papers step, and
     // the sentence about «الخطوة اللي بعدها» is gone with it.
     expect(find.text('يلا بينا'), findsOneWidget);
-    expect(find.text('كمّل للمستندات'), findsNothing);
+    expect(find.text('كمل للمستندات'), findsNothing);
     expect(find.textContaining('المستندات اللي بترفعها'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey<String>('role-details-continue')));

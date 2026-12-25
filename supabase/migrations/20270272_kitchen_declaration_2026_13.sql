@@ -5,10 +5,11 @@
 -- «مطبخى / مطعمى» and kept it where it matters, with «مطبخي» as the generic word
 -- for the rest of the sentence.
 --
--- **One further difference he did not list:** the second clause reads
--- «وبالتزام بنظافة المكان والمواد» where `2026-12` read «وبالتزم». It is his
--- sentence, so it is kept as written; the assertion at the end of this file
--- counts it, so nobody can later claim the text drifted by accident.
+-- The second clause reads «وبالتزام بنظافة المكان والمواد» where `2026-12` read
+-- «وبالتزم». That is the main agent's transcription of the sentence as it was put
+-- to him, and he read the sentence and corrected only the two things above — so
+-- it stays. The assertion at the end counts it, so nobody can later claim the
+-- text drifted by accident.
 --
 -- `2026-12` stays intact and stays returned, because every row already accepted
 -- carries the words that person actually agreed to. A new version is a new
