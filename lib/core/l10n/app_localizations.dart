@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
 import 'app_ar_strings.dart';
 import '../format/numbers.dart';
