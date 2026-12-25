@@ -10,6 +10,7 @@ import '../domain/entities/shipment_models.dart';
 import '../domain/ship_pricing.dart';
 import 'shipment_repository.dart';
 import '../../../core/network/realtime.dart';
+import '../../captain/domain/dismissals.dart';
 
 /// The real freight repository: `shipments` and `shipment_checkpoints`
 /// (migration 0033), plus `users`/`vehicles` for the carrier card.
@@ -183,10 +184,13 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           // what the board did before the button existed.
         }
         open.removeWhere((Map<String, dynamic> row) {
-          final DateTime? saidAt = dismissedAt['${row['id']}'];
-          if (saidAt == null) return false;
-          final DateTime? changedAt = _dateOrNull(row['updated_at']);
-          return changedAt == null || !changedAt.isAfter(saidAt);
+          // The same rule the request board uses, from one function: the two
+          // dismissal tables must expire together or a captain sees work he
+          // already put away.
+          return stillDismissed(
+            dismissedAt: dismissedAt['${row['id']}'],
+            changedAt: _dateOrNull(row['updated_at']),
+          );
         });
 
         return <Shipment>[

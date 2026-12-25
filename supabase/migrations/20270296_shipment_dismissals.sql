@@ -19,7 +19,12 @@ create table if not exists public.shipment_dismissals (
 );
 
 comment on table public.shipment_dismissals is
-  'One row per (shipment, captain) the captain has put away. The parcel stays live for the sender and every other captain, and the dismissal stops applying when shipments.updated_at moves past shipment_updated_at.';
+  'One row per (shipment, captain) the captain has put away. The parcel stays live for the sender and every other captain, and the dismissal stops applying when shipments.updated_at moves past shipment_updated_at. Twin of captain_request_dismissals (20270196): same shape, same rule, different subject, because a parcel is a shipments row and that table''s key refuses it. Change one, change the other.';
+
+-- The pair, said from the other side too, so a reader who finds the older table
+-- first learns that a second one exists instead of discovering it by accident.
+comment on table public.captain_request_dismissals is
+  'One row per (request, captain) the captain has dismissed. The request stays live for the rider and every other captain. A dismissal stops applying when requests.updated_at moves past request_updated_at. Twin of shipment_dismissals (20270296): same shape, same rule, different subject. The shared read rule is `stillDismissed` in the app, and a test holds the two together.';
 
 create index if not exists shipment_dismissals_captain_idx
   on public.shipment_dismissals (captain_id, shipment_id);
