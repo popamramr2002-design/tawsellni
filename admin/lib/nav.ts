@@ -46,7 +46,7 @@ export const NAV: NavGroup[] = [
       { href: '/emergency', label: 'طوارئ SOS', icon: 'siren', keywords: 'sos emergency طوارئ نجدة' },
       {
         href: '/complaints',
-        label: 'الشكاوى والرسائل',
+        label: 'الشكاوى',
         icon: 'message',
         keywords: 'complaints شكاوى رسائل رد',
         badge: 'complaints',
@@ -56,13 +56,6 @@ export const NAV: NavGroup[] = [
         label: 'محادثات الدعم',
         icon: 'message',
         keywords: 'support chat دعم محادثات رسائل تواصل',
-      },
-      {
-        href: '/notifications',
-        label: 'الإشعارات',
-        icon: 'bell',
-        keywords: 'notifications إشعارات تنبيهات unread',
-        badge: 'notifications',
       },
     ],
   },
@@ -141,7 +134,6 @@ export const NAV: NavGroup[] = [
         label: 'ماركت طازة',
         icon: 'box',
         keywords: 'market طازة ماركت',
-        children: [{ href: '/market-zones', label: 'مناطق طازة', keywords: 'market zones مناطق طازة' }],
       },
       {
         // Home food: a sibling of طازة because both are the two catalogue
@@ -156,10 +148,10 @@ export const NAV: NavGroup[] = [
         ],
       },
       {
-        // Promo codes apply to طازة orders only, so they sit with طازة
-        // instead of next to the price list.
+        // A promo code is not a طازة object: the table is not grocery-only,
+        // so the name must not claim it is.
         href: '/coupons',
-        label: 'كوبونات طازة',
+        label: 'الكوبونات',
         icon: 'tag',
         keywords: 'coupons كوبون خصم طازة promo',
       },
@@ -182,14 +174,7 @@ export const NAV: NavGroup[] = [
         href: '/reports',
         label: 'التقارير',
         icon: 'chart',
-        keywords: 'reports تقارير تصدير csv رسوم بيانية',
-        children: [
-          {
-            href: '/finance',
-            label: 'ملخص الشهر',
-            keywords: 'finance مالي إيراد عمولة شهر',
-          },
-        ],
+        keywords: 'reports تقارير تصدير csv رسوم بيانية مالي شهر',
       },
     ],
   },
