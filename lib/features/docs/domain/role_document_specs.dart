@@ -46,6 +46,16 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
   ],
+  // A home cook, and nothing more than that: her ID, and a health certificate
+  // she is asked for but not stopped for (20270218 seeds both; this map is what
+  // the screen renders, so without this entry a cook was shown no documents at
+  // all while the database said two were required).
+  UserRole.cook: <RoleDocumentSpec>[
+    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
+    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
+    RoleDocumentSpec(DocumentKind.healthCertificate, DocumentSide.single,
+        required: false),
+  ],
   UserRole.deliveryAgent: <RoleDocumentSpec>[
     RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),

@@ -8,6 +8,10 @@ enum DocumentKind {
   drivingLicense,
   vehicleLicense,
   vehiclePhoto,
+  // 20270218 seeds this for a cook and does not require it: a home cook often
+  // has none yet, so it is asked for with a deadline rather than a door. It was
+  // in the database and nowhere in the app, so no screen could ever show it.
+  healthCertificate,
 }
 
 enum DocumentSide { front, back, single }
@@ -23,6 +27,7 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.drivingLicense => 'رخصة القيادة',
         DocumentKind.vehicleLicense => 'رخصة المركبة',
         DocumentKind.vehiclePhoto => 'صورة المركبة ولوحة الأرقام',
+        DocumentKind.healthCertificate => 'الشهادة الصحية',
       };
 
   String get apiValue => switch (this) {
@@ -33,6 +38,7 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.drivingLicense => 'driving_license',
         DocumentKind.vehicleLicense => 'vehicle_license',
         DocumentKind.vehiclePhoto => 'vehicle_photo',
+        DocumentKind.healthCertificate => 'health_certificate',
       };
 
   bool get isRequired => this != DocumentKind.policeRecord && this != DocumentKind.passport;
