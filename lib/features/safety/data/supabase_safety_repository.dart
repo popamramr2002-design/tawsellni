@@ -80,16 +80,34 @@ class SupabaseSafetyRepository implements SafetyRepository {
   @override
   Stream<SafetySettings> watch() async* {
     yield await load();
-    try {
-      final Stream<List<Map<String, dynamic>>> rows =
-          _client.from(_table).stream(primaryKey: <String>['user_id']).eq('user_id', _userId);
-      yield* rows.map(
-        (List<Map<String, dynamic>> list) =>
-            list.isEmpty ? SafetySettings.defaults() : SafetySettings.fromJson(Json.map(list.first)),
-      );
-    } catch (_) {
-      // Realtime unavailable (offline, RLS, project not configured): the value
-      // loaded above stays authoritative for this session.
-    }
+    // Live updates. A realtime failure must never take away the row the read
+    // above just returned: the channel authenticates with the session token, and
+    // a token that expired while the app was closed is refused on join
+    // (`JwtSignatureError`) even though the REST read succeeded with a refreshed
+    // one. `yield*` forwards a stream error instead of throwing it at a `try`,
+    // which is why the catch that used to be here never fired and the error
+    // reached the screen — the contact appeared, then vanished, under a sentence
+    // about the connection.
+    yield* liveSettings(
+      _client.from(_table).stream(primaryKey: <String>['user_id']).eq('user_id', _userId),
+    );
+  }
+
+  /// Rows to settings, with a realtime failure swallowed.
+  ///
+  /// Public so a test can prove the thing that went wrong in the field: an
+  /// error from the channel arrives *after* a successful value, and must leave
+  /// that value on screen instead of replacing it.
+  static Stream<SafetySettings> liveSettings(Stream<List<Map<String, dynamic>>> rows) {
+    return rows
+        .map(
+          (List<Map<String, dynamic>> list) => list.isEmpty
+              ? SafetySettings.defaults()
+              : SafetySettings.fromJson(Json.map(list.first)),
+        )
+        .handleError((Object _) {
+          // Keep what is already on screen; the next event, or the next open of
+          // the screen, catches up.
+        });
   }
 }
