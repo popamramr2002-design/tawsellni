@@ -6,7 +6,7 @@
 -- was of that second kind: a function that exists, compiles, and either writes
 -- the wrong amount or refuses the wrong thing.
 --
--- Four assertions, chosen because each one is a bug that was live:
+-- Seven assertions, chosen because each one is a bug that was live:
 --
 --   1. A wallet debit lands the exact amount. The ledger, the wallet row and
 --      the ride's own price must agree, to the pound.
@@ -235,5 +235,350 @@ begin
     v_km, v_min, v_fee;
 end
 $delivery$;
+-- ASSERTION 5: the cash gate is wired to the accept path, reads the order's
+-- frozen due, and lets through a captain who is near the cap but under it.
+-- The numbers are the owner's: cap 2000, settle-now half of it, settle hour 22.
+do $cashgate$
+declare
+  v_captain uuid := '00000000-0000-4000-8000-0000000000c1';
+  v_cook    uuid := '00000000-0000-4000-8000-0000000000c3';
+  v_kitchen uuid := '00000000-0000-4000-8000-0000000000c2';
+  v_service uuid;
+  v_req     uuid;
+  v_gate    jsonb;
+  v_detail  text;
+begin
+  insert into public.app_settings (key, value, value_type, category, is_public)
+  values ('captain_cash_in_hand_cap', '2000'::jsonb, 'number', 'pricing', false)
+  on conflict (key) do update set value = excluded.value;
+  insert into public.app_settings (key, value, value_type, category, is_public)
+  values ('captain_cash_settle_hour', '22'::jsonb, 'number', 'pricing', false)
+  on conflict (key) do update set value = excluded.value;
+
+  insert into auth.users (id, phone) values (v_captain, '+2010000000c1'), (v_cook, '+2010000000c3')
+    on conflict (id) do nothing;
+  insert into public.users (id, role, phone, name) values
+    (v_captain, 'captain', '+2010000000c1', 'cash gate captain'),
+    (v_cook, 'cook', '+2010000000c3', 'cash gate cook')
+    on conflict (id) do update set role = excluded.role;
+
+  -- service_fee is not null with no default once 20270216 removes it: a kitchen
+  -- created without one would ship a fee nobody chose, which is the whole point
+  -- of that migration. The test supplies it explicitly.
+  insert into public.kitchens (id, name, cook_name, phone, area, city, status, service_fee)
+  values (v_kitchen, 'cash gate kitchen', 'cook', '+2010000000c3', 'فيصل', 'الجيزة', 'active', 3)
+  on conflict (id) do update set service_fee = 3;
+
+  select id into v_service from public.service_types order by id limit 1;
+
+  -- 1. The rule itself: holding 1900 against a 150 due is over the settle-now
+  --    line of 1000, and it says so before it looks at the due at all.
+  insert into public.wallets (user_id, balance, cash_in_hand)
+  values (v_captain, 0, 1900)
+  on conflict (user_id) do update set cash_in_hand = 1900;
+
+  v_gate := public.captain_can_take_cash_order(v_captain, 150);
+  if coalesce((v_gate ->> 'ok')::boolean, true) is not false
+     or v_gate ->> 'reason' is distinct from 'settle_first' then
+    raise exception 'ASSERTION 5 FAILED: holding 1900 against a due of 150 must be settle_first, got %', v_gate;
+  end if;
+
+  -- 2. The guard is on the accept path at all. It lives in a before-insert
+  --    trigger on trips, not in accept_offer, so the only way to prove it is to
+  --    take a trip the way the accept does and require the refusal.
+  insert into public.requests
+    (rider_id, service_type_id, pickup_lat, pickup_lng, pickup_address,
+     payment_method, status)
+  values
+    (v_cook, v_service, 30.00, 31.00, 'cash gate', 'cash', 'accepted')
+  returning id into v_req;
+
+  -- `20270216` added a check: the paid part and the due add back to the total,
+  -- so a row written here has to carry both halves.
+  insert into public.kitchen_orders
+    (user_id, kitchen_id, request_id, total, paid_amount, due_amount, status)
+  values
+    (v_cook, v_kitchen, v_req, 300.00, 150.00, 150.00, 'on_the_way');
+
+  begin
+    insert into public.trips (request_id, captain_id) values (v_req, v_captain);
+    raise exception 'ASSERTION 5 FAILED: a trip was created for a captain the cash gate refused';
+  exception
+    when others then
+      if sqlerrm not like 'CASH_GATE_REFUSED%' then raise; end if;
+      get stacked diagnostics v_detail = pg_exception_detail;
+      if v_detail not like '%settle_first%' then
+        raise exception 'ASSERTION 5 FAILED: the refusal did not carry settle_first, detail was %', v_detail;
+      end if;
+  end;
+
+  -- 3. The trigger reads the order's frozen due_amount, never a recomputed one.
+  --    This order's total is 300 and its frozen due is 2500 — impossible in
+  --    practice, and exactly why it is the right probe: a guard that recomputed
+  --    the due from the total would allow it, and the cap would leak silently.
+  update public.wallets set cash_in_hand = 0 where user_id = v_captain;
+
+  insert into public.requests
+    (rider_id, service_type_id, pickup_lat, pickup_lng, pickup_address,
+     payment_method, status)
+  values
+    (v_cook, v_service, 30.00, 31.00, 'cash gate frozen due', 'cash', 'accepted')
+  returning id into v_req;
+
+  -- The frozen due is what the guard reads, and it is larger than the cap. The
+  -- total carries it because the split has to add up.
+  insert into public.kitchen_orders
+    (user_id, kitchen_id, request_id, total, paid_amount, due_amount, status)
+  values
+    (v_cook, v_kitchen, v_req, 2500.00, 0.00, 2500.00, 'on_the_way');
+
+  begin
+    insert into public.trips (request_id, captain_id) values (v_req, v_captain);
+    raise exception 'ASSERTION 5 FAILED: a frozen due of 2500 over a 2000 cap was accepted - the guard is recomputing the due';
+  exception
+    when others then
+      if sqlerrm not like 'CASH_GATE_REFUSED%' then raise; end if;
+      get stacked diagnostics v_detail = pg_exception_detail;
+      if v_detail not like '%over_cap%' then
+        raise exception 'ASSERTION 5 FAILED: the frozen due of 2500 should be over_cap, detail was %', v_detail;
+      end if;
+  end;
+
+  -- 4. Near the cap is not over it. Holding 900 with a due of 1000 projects to
+  --    1900 against a 2000 cap, so he is allowed - the guard must not be
+  --    satisfied by refusing everyone who is close.
+  update public.wallets set cash_in_hand = 900 where user_id = v_captain;
+
+  insert into public.requests
+    (rider_id, service_type_id, pickup_lat, pickup_lng, pickup_address,
+     payment_method, status)
+  values
+    (v_cook, v_service, 30.00, 31.00, 'cash gate near cap', 'cash', 'accepted')
+  returning id into v_req;
+
+  insert into public.kitchen_orders
+    (user_id, kitchen_id, request_id, total, paid_amount, due_amount, status)
+  values
+    (v_cook, v_kitchen, v_req, 2000.00, 1000.00, 1000.00, 'on_the_way');
+
+  insert into public.trips (request_id, captain_id) values (v_req, v_captain);
+
+  raise notice 'ASSERTION 5 PASS: the cash gate refuses on the accept path, reads the frozen due, and allows a captain at 1900 of a 2000 cap';
+end
+$cashgate$;
+
+-- ASSERTION 6: a kitchen order still prices its delivery through
+-- `delivery_quote`. The kitchen's own flat `kitchens.delivery_fee` was one
+-- number for the whole country, and a later `create or replace` of this
+-- function that quietly went back to it would compile, succeed, and misprice
+-- every order. So this compares the order's fee with the quote itself rather
+-- than with a number written here.
+do $kitchenfee$
+declare
+  v_customer uuid := '00000000-0000-4000-8000-0000000000d1';
+  v_kitchen  uuid := '00000000-0000-4000-8000-0000000000d2';
+  v_dish     uuid := '00000000-0000-4000-8000-0000000000d3';
+  v_items    jsonb;
+  v_in       jsonb;
+  v_out      jsonb;
+  v_quote    jsonb;
+  v_row      public.kitchen_orders%rowtype;
+begin
+  insert into public.app_settings (key, value, value_type, category, is_public)
+  values ('market_zones',
+    '{"zones":[{"name":"zone-a","lat":30.0000,"lng":31.0000,"radius_km":5,"delivery_fee":25,"active":true}]}'::jsonb,
+    'json', 'general', false)
+  on conflict (key) do update set value = excluded.value;
+  insert into public.app_settings (key, value, value_type, category, is_public)
+  values ('delivery_pricing',
+    '{"base":10,"per_km":5,"per_minute":0.5,"avg_kmh":22}'::jsonb,
+    'json', 'pricing', true)
+  on conflict (key) do update set value = excluded.value;
+
+  insert into auth.users (id, phone) values (v_customer, '+2010000000d1')
+    on conflict (id) do nothing;
+  insert into public.users (id, role, phone, name)
+  values (v_customer, 'rider', '+2010000000d1', 'kitchen fee customer')
+  on conflict (id) do update set role = excluded.role;
+
+  insert into public.kitchens (id, name, cook_name, phone, area, city, status, is_open, min_order, commission_pct, service_fee)
+  values (v_kitchen, 'fee kitchen', 'cook', '+2010000000d9', 'فيصل', 'الجيزة', 'active', true, 0, 0, 3)
+  on conflict (id) do update set is_open = true, min_order = 0, commission_pct = 0, service_fee = 3;
+
+  insert into public.kitchen_pickup (kitchen_id, street_address, lat, lng)
+  values (v_kitchen, 'her door', 30.0000, 31.0000)
+  on conflict (kitchen_id) do update set lat = 30.0000, lng = 31.0000;
+
+  -- `20270223` took the default off the unit: a published dish has to say how it
+  -- is sold, so the fixture says it.
+  insert into public.kitchen_dishes (id, kitchen_id, name, unit, section, price, available)
+  values (v_dish, v_kitchen, 'dish', 'طبق', 'أكل بيتي جاهز', 100.00, true)
+  on conflict (id) do update set unit = 'طبق', section = 'أكل بيتي جاهز', price = 100.00, available = true;
+
+  v_items := jsonb_build_array(jsonb_build_object('dish_id', v_dish, 'qty', 1));
+
+  perform set_config('request.jwt.claim.sub', v_customer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_customer)::text, true);
+
+  -- Inside the region: the region's fixed fee, and the region's name stored.
+  v_in := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','a1','label','home','details','inside','lat',30.0100,'lng',31.0100),
+    'cash', null, null, 'assert6-in-' || gen_random_uuid()::text, null, null, 100);
+  if not (v_in ? 'order_id') then
+    raise exception 'ASSERTION 6 FAILED: the inside-region kitchen order was refused: %', v_in;
+  end if;
+  select * into v_row from public.kitchen_orders where id = (v_in ->> 'order_id')::uuid;
+  if v_row.delivery_fee <> 25 or v_row.delivery_zone is distinct from 'zone-a' then
+    raise exception 'ASSERTION 6 FAILED: inside a 25 region the order charged % in region %',
+      v_row.delivery_fee, coalesce(v_row.delivery_zone, 'nothing');
+  end if;
+
+  -- Outside every region: the measured fee, the same number `delivery_quote`
+  -- gives for that point measured from her own pin.
+  v_out := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','a2','label','home','details','outside','lat',30.2000,'lng',31.0000),
+    'cash', null, null, 'assert6-out-' || gen_random_uuid()::text, null, null, 100);
+  if not (v_out ? 'order_id') then
+    raise exception 'ASSERTION 6 FAILED: the outside-region kitchen order was refused: %', v_out;
+  end if;
+  v_quote := public.delivery_quote(30.2000, 31.0000, 30.0000, 31.0000);
+  select * into v_row from public.kitchen_orders where id = (v_out ->> 'order_id')::uuid;
+  if v_row.delivery_fee <> (v_quote ->> 'fee')::numeric then
+    raise exception 'ASSERTION 6 FAILED: outside every region the order charged %, but delivery_quote says % - the function is not pricing through the quote',
+      v_row.delivery_fee, v_quote ->> 'fee';
+  end if;
+  if v_row.delivery_zone is not null or v_row.delivery_distance_km is null then
+    raise exception 'ASSERTION 6 FAILED: a measured fee must store its distance and no region, got region % and distance %',
+      coalesce(v_row.delivery_zone, 'nothing'), coalesce(v_row.delivery_distance_km::text, 'nothing');
+  end if;
+
+  -- The deposit (20270230): what is paid now is the panel's number, deducted
+  -- from the total, and the two parts add back to it exactly. Also its two
+  -- clamps: never above the ceiling, and never more than the order itself.
+  if v_row.paid_amount is distinct from public.kitchen_deposit_for(v_row.total) then
+    raise exception 'ASSERTION 6 FAILED: paid now is %, but kitchen_deposit_for(%) says %',
+      v_row.paid_amount, v_row.total, public.kitchen_deposit_for(v_row.total);
+  end if;
+  if v_row.paid_amount + v_row.due_amount <> v_row.total then
+    raise exception 'ASSERTION 6 FAILED: the deposit % and the remainder % do not add back to the total %',
+      v_row.paid_amount, v_row.due_amount, v_row.total;
+  end if;
+  if public.kitchen_deposit_for(1000) <> 200 or public.kitchen_deposit_for(50) <> 20
+     or public.kitchen_deposit_for(1) <> 1 then
+    raise exception 'ASSERTION 6 FAILED: the deposit is not clamped as the panel says: % of 1000, % of 50, % of 1',
+      public.kitchen_deposit_for(1000), public.kitchen_deposit_for(50), public.kitchen_deposit_for(1);
+  end if;
+
+  raise notice 'ASSERTION 6 PASS: a kitchen order charges the region fee (%) inside a region and the quoted % outside it',
+    25, v_quote ->> 'fee';
+end
+$kitchenfee$;
+
+-- ASSERTION 7: `place_kitchen_order` has exactly one signature and its current
+-- arity still resolves. Adding a parameter with a default without dropping the
+-- old function leaves two candidates and makes every call at the old arity fail
+-- with "function is not unique" - which compiles, replays green, and breaks the
+-- app. This is the assertion that would have caught it.
+do $arity$
+declare
+  v_count int;
+  v_call  jsonb;
+begin
+  select count(*) into v_count
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.proname = 'place_kitchen_order';
+  if v_count <> 1 then
+    raise exception 'ASSERTION 7 FAILED: % functions are named place_kitchen_order; a defaulted parameter without dropping the old one leaves the old arity ambiguous', v_count;
+  end if;
+
+  begin
+    v_call := public.place_kitchen_order(
+      '00000000-0000-4000-8000-00000000dead'::uuid,
+      '[{"dish_id":"00000000-0000-4000-8000-00000000beef","qty":1}]'::jsonb,
+      '{"lat":30.0,"lng":31.0}'::jsonb, 'cash');
+  exception
+    when others then
+      if sqlerrm like '%is not unique%' then
+        raise exception 'ASSERTION 7 FAILED: a call at the old arity is ambiguous: %', sqlerrm;
+      end if;
+      raise;
+  end;
+  if v_call is null then
+    raise exception 'ASSERTION 7 FAILED: a call at the old arity resolved to nothing';
+  end if;
+
+  raise notice 'ASSERTION 7 PASS: one place_kitchen_order, and a call at the old arity still resolves';
+end
+$arity$;
+-- ASSERTION 8: the settings are not writable by the public. `app_settings` holds
+-- the theme, the fees, the delivery cap and the deposit, and the app bundle that
+-- ships the anon key is public, so a write policy that does not go through
+-- `is_admin()` is a hole in the prices themselves. This reads the catalog rather
+-- than trusting a policy name, and then, where the `anon` role exists, it tries
+-- the write and counts the rows it touched.
+do $settings$
+declare
+  v_bad text;
+  v_n integer;
+begin
+  if not (select c.relrowsecurity from pg_class c where c.oid = 'public.app_settings'::regclass) then
+    raise exception 'ASSERTION 8 FAILED: app_settings has RLS switched off, so the anon key can rewrite every fee';
+  end if;
+
+  select string_agg(p.policyname || ' (' || p.cmd || ' to ' || array_to_string(p.roles, ',') || ')', ', ')
+    into v_bad
+  from pg_policies p
+  where p.schemaname = 'public'
+    and p.tablename = 'app_settings'
+    and p.cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE')
+    and p.roles && array['anon', 'authenticated', 'public']::name[]
+    and coalesce(p.qual, 'true') not in ('false')
+    and coalesce(p.qual, 'true') not like '%is_admin()%'
+    and coalesce(p.with_check, 'true') not in ('false')
+    and coalesce(p.with_check, 'true') not like '%is_admin()%';
+  if v_bad is not null then
+    raise exception 'ASSERTION 8 FAILED: app_settings has a write policy that never asks is_admin(): %', v_bad;
+  end if;
+
+  -- The error log: insert stays open for a crashing client, rewrite does not.
+  select string_agg(p.policyname, ', ')
+    into v_bad
+  from pg_policies p
+  where p.schemaname = 'public'
+    and p.tablename = 'client_errors'
+    and p.cmd in ('ALL', 'UPDATE')
+    and p.roles && array['anon', 'authenticated', 'public']::name[]
+    and coalesce(p.qual, 'true') not in ('false')
+    and coalesce(p.qual, 'true') not like '%is_admin()%'
+    and coalesce(p.with_check, 'true') not in ('false')
+    and coalesce(p.with_check, 'true') not like '%is_admin()%';
+  if v_bad is not null then
+    raise exception 'ASSERTION 8 FAILED: client_errors can be rewritten by anyone: %', v_bad;
+  end if;
+
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    begin
+      set local role anon;
+      update public.app_settings set value = value where key = (select key from public.app_settings order by key limit 1);
+      get diagnostics v_n = row_count;
+      reset role;
+      if v_n <> 0 then
+        raise exception 'ASSERTION 8 FAILED: a write as anon touched % app_settings row(s)', v_n;
+      end if;
+    exception
+      when insufficient_privilege then
+        reset role;
+      when others then
+        reset role;
+        raise;
+    end;
+    raise notice 'ASSERTION 8 PASS: app_settings refuses the anon write (0 rows), only an admin policy writes it, and the error log cannot be rewritten by anyone';
+  else
+    raise notice 'ASSERTION 8 PASS: only an admin policy writes app_settings or the error log (no anon role here to try it)';
+  end if;
+end
+$settings$;
 
 rollback;
