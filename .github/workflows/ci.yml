@@ -155,6 +155,8 @@ jobs:
           cd ..
           # Regenerating first means nobody has to remember; diffing after means
           # a committed map that predates the screens still fails the build.
+          git --no-pager diff --stat -- admin/lib/system-map.generated.json
+          git --no-pager diff -- admin/lib/system-map.generated.json | head -80
           git diff --exit-code -- admin/lib/system-map.generated.json \
             || { echo "::error title=Stale system map::admin/lib/system-map.generated.json is older than the screens. Run 'cd admin && npm run system-map' and commit the result."; exit 1; }
 
