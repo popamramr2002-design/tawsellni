@@ -582,7 +582,6 @@ export default function OrdersPage() {
             </ListRows>
           </>
         )}
-      </div>
 
       <Modal
         open={detail != null}
