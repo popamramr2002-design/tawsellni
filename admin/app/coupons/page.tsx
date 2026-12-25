@@ -29,6 +29,7 @@ import { useToast } from '@/components/toast';
 import { dateOnly, errorText, money, toLocalInput, fromLocalInput } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
+import { useServiceNames } from '@/lib/order-kinds';
 
 type Coupon = {
   id: string;
@@ -51,10 +52,12 @@ type Coupon = {
  * that was refused with «الكود لا ينطبق على هذه الخدمة». Add a service here when
  * its checkout starts sending the code.
  */
-const APPLICABLE_OPTIONS = [
-  { value: 'all', label: 'كل الخدمات' },
-  { value: 'grocery', label: 'طازة' },
-];
+/**
+ * The services a coupon can apply to, named by their rows.
+ *
+ * «طازة» used to be typed here; a second service would have meant editing this
+ * file, and a renamed one would have left the old word on the screen.
+ */
 
 const schema = z
   .object({
@@ -135,6 +138,11 @@ export default function CouponsPage() {
   const [editor, setEditor] = useState<{ id: string | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const { data, loading, error, reload } = useAsync(loadCoupons, []);
+  const serviceNames = useServiceNames();
+  const applicableOptions = [
+    { value: 'all', label: 'كل الخدمات' },
+    ...Object.entries(serviceNames).map(([value, label]) => ({ value, label })),
+  ];
 
   const coupons = useMemo(() => data ?? [], [data]);
 
@@ -311,7 +319,7 @@ export default function CouponsPage() {
                       </td>
                       <td className={tdCls}>{coupon.usage_limit ?? 'بلا حد'}</td>
                       <td className={tdCls}>
-                        {APPLICABLE_OPTIONS.find((option) => option.value === coupon.applicable_to)?.label ?? 'الكل'}
+                        {applicableOptions.find((option) => option.value === coupon.applicable_to)?.label ?? 'الكل'}
                       </td>
                       <td className={cx(tdCls, 'whitespace-nowrap')}>{coupon.expires_at ? dateOnly(coupon.expires_at) : 'بلا حد'}</td>
                       <td className={tdCls}>
@@ -410,7 +418,7 @@ export default function CouponsPage() {
           </Field>
           <Field label="ينطبق على">
             <select className={inputCls} {...register('applicable_to')}>
-              {APPLICABLE_OPTIONS.map((option) => (
+              {applicableOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

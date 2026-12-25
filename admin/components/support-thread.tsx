@@ -5,6 +5,7 @@ import { Badge, EmptyState, btnCls, cx, inputCls } from '@/components/kit';
 import { VoiceNote } from '@/components/voice-note';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
 
 /**
  * The support conversation with one person.
@@ -33,13 +34,6 @@ export type SupportMessageRow = {
   created_at: string;
 };
 
-const ORDER_LABEL: Record<string, string> = {
-  ride: 'مشوار',
-  shipment: 'شحنة',
-  grocery: 'طازة',
-  school: 'مدرسة',
-};
-
 /** The two heights this thread is given. Whole class names so Tailwind keeps them. */
 const HEIGHT_CLASS: Record<number, string> = {
   320: 'max-h-[320px]',
@@ -62,9 +56,13 @@ export function SupportThread({
   /** Height of the message list, in px. */
   height?: number;
   /** When opened from an order, the order the next message is about. */
-  orderRef?: { kind: string; id: string } | null;
+  orderRef?: {
+    kind: string;
+    id: string;
+  } | null;
   onActivity?: () => void;
 }) {
+  const serviceNames = useServiceNames();
   const [threadId, setThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<SupportMessageRow[]>([]);
   const [draft, setDraft] = useState('');
@@ -222,7 +220,7 @@ export function SupportThread({
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-2xs opacity-60">
                 <span>{dateTime(message.created_at)}</span>
                 {message.order_kind && message.order_id ? (
-                  <span>{`· بخصوص ${ORDER_LABEL[message.order_kind] ?? message.order_kind} ${message.order_id.slice(0, 8)}`}</span>
+                  <span>{`· بخصوص ${orderKindLabel(message.order_kind, serviceNames)} ${message.order_id.slice(0, 8)}`}</span>
                 ) : null}
               </div>
             </div>
@@ -236,7 +234,7 @@ export function SupportThread({
       ) : null}
       {orderRef ? (
         <p className="m-0 text-2xs text-muted">
-          <Badge tone="info">{`الرسالة الجاية بتشاور على ${ORDER_LABEL[orderRef.kind] ?? orderRef.kind} ${orderRef.id.slice(0, 8)}`}</Badge>
+          <Badge tone="info">{`الرسالة الجاية بتشاور على ${orderKindLabel(orderRef.kind, serviceNames)} ${orderRef.id.slice(0, 8)}`}</Badge>
         </p>
       ) : null}
       <div className="flex items-end gap-2">

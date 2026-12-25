@@ -6,6 +6,7 @@ import { Badge, EmptyState, ErrorState, PageHeader, Panel, SkeletonTable, Tabs, 
 import { SupportThread } from '@/components/support-thread';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
 
 /**
  * The support queue: one row per person who has a conversation with the admin.
@@ -42,14 +43,8 @@ const ROLE_LABEL: Record<string, string> = {
   admin: 'أدمن',
 };
 
-const ORDER_LABEL: Record<string, string> = {
-  ride: 'مشوار',
-  shipment: 'شحنة',
-  grocery: 'طازة',
-  school: 'مدرسة',
-};
-
 export default function SupportPage() {
+  const serviceNames = useServiceNames();
   const [rows, setRows] = useState<ThreadRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -185,7 +180,7 @@ export default function SupportPage() {
                   <span>{row.last_message_at ? dateTime(row.last_message_at) : '—'}</span>
                   {row.last_message_role === 'admin' ? <span>· آخر رسالة من الدعم</span> : <span>· آخر رسالة من المستخدم</span>}
                   {row.last_order_kind && row.last_order_id ? (
-                    <span>{`· ${ORDER_LABEL[row.last_order_kind] ?? row.last_order_kind} ${row.last_order_id.slice(0, 8)}`}</span>
+                    <span>{`· ${orderKindLabel(row.last_order_kind, serviceNames)} ${row.last_order_id.slice(0, 8)}`}</span>
                   ) : null}
                 </div>
               </button>

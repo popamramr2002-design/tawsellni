@@ -23,6 +23,7 @@ import { useToast } from '@/components/toast';
 import { dateOnly, downloadCsv, isoDay, money, number } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
+import { useServiceNames } from '@/lib/order-kinds';
 
 type Day = {
   day: string;
@@ -138,6 +139,7 @@ export default function ReportsPage() {
   const toIso = useMemo(() => new Date(`${to}T23:59:59`).toISOString(), [to]);
 
   const { data, loading, error, reload } = useAsync(() => loadReports(fromIso, toIso), [fromIso, toIso]);
+  const serviceNames = useServiceNames();
 
   const days = useMemo(() => data?.days ?? [], [data]);
 
@@ -179,7 +181,7 @@ export default function ReportsPage() {
     return [
       { label: 'مشاوير', value: Math.round(totals.rides), color: 'var(--brand)' },
       { label: 'شحن', value: Math.round(totals.shipping), color: '#2D9CDB' },
-      { label: 'طازة', value: Math.round(totals.grocery), color: 'var(--accent)' },
+      { label: serviceNames.grocery ?? 'بقالة', value: Math.round(totals.grocery), color: 'var(--accent)' },
       { label: 'مدارس', value: Math.round(totals.school), color: 'var(--warning)' },
     ];
   }, [data]);

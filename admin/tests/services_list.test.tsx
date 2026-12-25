@@ -54,6 +54,10 @@ const services = [
   },
 ];
 
+/** The name the screen must show, taken from the row rather than typed again. */
+const SHIP_NAME = services.find((row) => row.code === 'ship')?.name_ar ?? '';
+
+
 describe('صفحة الخدمات', () => {
   beforeEach(() => {
     useSupabaseMock(createSupabaseMock({ tables: { services: { data: services, error: null } } }));
@@ -62,7 +66,7 @@ describe('صفحة الخدمات', () => {
   it('يعرض الخدمات مع أسمائها العربية والإنجليزية', async () => {
     renderPage(<ServicesPage />);
     expect((await screen.findAllByText('مشوار')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('شحن وطرود').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(SHIP_NAME).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Ride').length).toBeGreaterThan(0);
     expect(screen.getByText('2 من 2 خدمة — الخدمات والمركبات في قائمة واحدة')).toBeInTheDocument();
   });
@@ -75,7 +79,7 @@ describe('صفحة الخدمات', () => {
     await user.type(screen.getByPlaceholderText('بالاسم العربي أو الإنجليزي'), 'شحن');
 
     await waitFor(() => expect(screen.queryAllByText('مشوار')).toHaveLength(0));
-    expect(screen.getAllByText('شحن وطرود').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(SHIP_NAME).length).toBeGreaterThan(0);
   });
 
   it('يفلتر بالتصنيف', async () => {
@@ -86,7 +90,7 @@ describe('صفحة الخدمات', () => {
     await user.selectOptions(screen.getByLabelText('التصنيف'), 'logistics');
 
     await waitFor(() => expect(screen.queryAllByText('مشوار')).toHaveLength(0));
-    expect(screen.getAllByText('شحن وطرود').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(SHIP_NAME).length).toBeGreaterThan(0);
   });
 
   it('يبدّل حالة الظهور ويحدّث الصف', async () => {

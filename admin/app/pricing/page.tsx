@@ -142,14 +142,6 @@ const DEFAULT_SERVICE_FEES: Record<string, number> = {
   school: 0,
 };
 
-const SERVICE_FEE_LABELS: Record<string, string> = {
-  ride: 'توصيل الركاب',
-  delivery_agent: 'مندوب توصيل',
-  ship: 'شحن وطرود',
-  grocery: 'طازة',
-  school: 'المدارس',
-};
-
 const DEFAULT_SHIPMENT_ADDONS: Record<string, ShipmentAddOnFees> = {
   insurance: { fixed_fee: 15, percent_fee: 0 },
   express: { fixed_fee: 25, percent_fee: 0 },
@@ -275,7 +267,7 @@ export default function PricingPage() {
     const known = new Set(fromCatalogue.map((row) => row.code));
     for (const code of Object.keys(serviceFeeDraft)) {
       if (known.has(code)) continue;
-      fromCatalogue.push({ code, name: SERVICE_FEE_LABELS[code] ?? code });
+      fromCatalogue.push({ code, name: code });
     }
     return fromCatalogue;
   }, [cards, serviceFeeDraft]);

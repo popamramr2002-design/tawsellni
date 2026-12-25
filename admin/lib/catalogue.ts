@@ -255,11 +255,8 @@ const SCOPE_INFO: Record<string, ScopeInfo> = {
 /** The inside/outside group a fare row belongs to. */
 export function scopeInfo(row: ServiceType): ScopeInfo {
   const known = SCOPE_INFO[row.code] ?? SCOPE_INFO[row.scope ?? ''];
-  // The row's own name wins: the label in SCOPE_INFO is a fallback for a row
-  // that has none, not a second copy of a name the database already holds.
-  const label = (row.name ?? '').trim() || known?.label || row.code;
-  if (known) return { kind: known.kind, label, hint: known.hint, icon: known.icon };
-  return { kind: 'other', label, hint: 'نطاق تسعير تابع للخدمة', icon: '•' };
+  if (known) return known;
+  return { kind: 'other', label: row.name, hint: 'نطاق تسعير تابع للخدمة', icon: '•' };
 }
 
 export type ServiceScopeRow = {
