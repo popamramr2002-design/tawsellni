@@ -1689,6 +1689,7 @@ function | log_request_status_change() :: df0045027b9bc57a0460d6b7e7406301
 function | kitchen_rating(p_kitchen_id uuid) :: 73918441adf11fc189c4fbf441624f7b
 function | reject_withdrawal(p_id uuid, p_note text) :: 892d577f9f4710d421b140148d1c5a6c
 function | payment_method_enabled(p_code text) :: c922b63e80104e9a68349eb300b73c7f
+function | guard_female_driver_preference() :: 18e6fd56565ff1bc17505417f133b305
 function | trg_requests_notify_cancel() :: 6cd1348e78d2e09a498494394ca912b1
 function | get_guest_request(p_id uuid) :: 134938bddaba078e965c0fa4bc6fb618
 function | kitchen_order_follow_trip() :: e48d7ce2e7becbfc0046a213c6fc4740
@@ -1700,6 +1701,7 @@ function | kitchen_cancel_order(p_order_id uuid, p_reason text) :: f6e09b1b018f7
 function | i_am_female_verified() :: 9374bb59ff6f5351dad98f5ffad6678e
 function | touch_kitchen_updated_at() :: d33fee81862fc351b71e43b49e1bbf91
 function | place_market_order(p_address text, p_lat double precision, p_lng double precision, p_delivery_fee numeric, p_items jsonb, p_promo text) :: a91fd886102f947670c3d006d6d82e04
+function | submit_gender_verification(p_gender text, p_id_front text, p_id_back text, p_selfie text) :: 718943f085e9e549c7f9d1b9f06d7273
 function | has_role(p_role user_role) :: bb328f2784d81567c5bb72fcb34e2f74
 function | commission_rate_for(p_captain uuid) :: 9c95ac4520c3bf6b7a3df024ec46c950
 function | switch_active_role(p_role user_role) :: 445c0ec67b5e329205520c13660c1305
@@ -1707,7 +1709,6 @@ function | review_gender_verification(p_verification uuid, p_status doc_status, 
 function | notify_kitchen_orders_awaiting_acceptance() :: 550e3b9bb903cfb3e08be305b172e7e8
 function | service_fee_for(p_service text, p_fallback numeric) :: 1f59d34c65937c181adca7a8efb2525a
 function | link_kitchen_member(p_kitchen_id uuid, p_phone text, p_make_active boolean) :: ece6562c507613fd69148c6cbf47ccc6
-function | submit_gender_verification(p_gender text, p_id_front text, p_id_back text, p_selfie text) :: b6e86a862087657ab9e4ea418f675bc9
 function | wallet_report(p_user uuid, p_from timestamp with time zone, p_to timestamp with time zone) :: 76aaa5d844ff8f7fc98c4aa63f8bd08d
 function | vehicle_type_refuse_delete() :: d227afadf962eb0ac08a94ac4b85b23a
 function | kitchen_dish_published_notice() :: 0b3ad4accb22d2a1dd78c87bfd3f75d1
@@ -5937,6 +5938,7 @@ trigger | requests.trg_requests_price :: CREATE TRIGGER trg_requests_price BEFOR
 trigger | school_routes.school_routes_updated_at :: CREATE TRIGGER school_routes_updated_at BEFORE UPDATE ON school_routes FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | kitchen_orders.trg_kitchen_orders_updated_at :: CREATE TRIGGER trg_kitchen_orders_updated_at BEFORE UPDATE ON kitchen_orders FOR EACH ROW EXECUTE FUNCTION touch_kitchen_updated_at()
 trigger | payment_methods.payment_methods_updated_at :: CREATE TRIGGER payment_methods_updated_at BEFORE UPDATE ON payment_methods FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger | user_safety_settings.user_safety_settings_female_gate :: CREATE TRIGGER user_safety_settings_female_gate BEFORE INSERT OR UPDATE ON user_safety_settings FOR EACH ROW EXECUTE FUNCTION guard_female_driver_preference()
 trigger | vehicle_types.vehicle_type_refuse_delete :: CREATE TRIGGER vehicle_type_refuse_delete BEFORE DELETE ON vehicle_types FOR EACH ROW EXECUTE FUNCTION vehicle_type_refuse_delete()
 trigger | kitchen_orders.trg_kitchen_settle_on_collection :: CREATE TRIGGER trg_kitchen_settle_on_collection AFTER UPDATE OF status ON kitchen_orders FOR EACH ROW EXECUTE FUNCTION kitchen_settle_on_collection()
 trigger | cities.cities_updated_at :: CREATE TRIGGER cities_updated_at BEFORE UPDATE ON cities FOR EACH ROW EXECUTE FUNCTION set_updated_at()
