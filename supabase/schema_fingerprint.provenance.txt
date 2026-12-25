@@ -3,11 +3,10 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head b308852, after 20270264 and 20270265 were applied
+source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head 15466f9, after 20270270 was applied
 generated_from: production
 reason: >-
-  The in-app call landed in production: start_order_call, answer_order_call and
-  end_order_call on call_records, call_records added to supabase_realtime, and
-  the call_signals table with its two party-only policies. This baseline is
-  production read back after that apply, so the replay is graded against the
-  database that serves customers rather than against itself.
+  20270270 replaced refresh_docs_verified so captain_profiles.docs_verified is
+  role_docs_complete's answer rather than a five-name list in SQL, and
+  recomputed every captain once. This baseline is production read back after
+  that apply.

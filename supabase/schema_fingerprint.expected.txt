@@ -1732,7 +1732,6 @@ function | approve_topup(p_id uuid, p_note text) :: a5b0db0da0044a24cb65d9235515
 function | dispatch_kitchen_order(p_order_id uuid) :: 95b181b30a61ace6b50448bed6bab35d
 function | submit_kitchen_change(p_kitchen_id uuid, p_payload jsonb) :: 598e82394a4aabefc2bccdf74c6bec20
 function | my_delivery_service_on() :: 37be2432e0a03904bedc2e8707a82082
-function | refresh_docs_verified(p_captain uuid) :: 7e4481fdf16edd2ef29f8921ba734b7d
 function | captain_set_location(p_lat double precision, p_lng double precision, p_online boolean) :: 3d56e8316b65dfe953867a8eae60bd8c
 function | is_admin_role() :: e24597a7e00fcb59c96259bc37b5eb60
 function | captain_cash_warning_balance() :: 5a24413c84057db5ee52d2de4aec84c3
@@ -1887,6 +1886,7 @@ function | kitchen_order_deposit_status() :: 8201f54c95677f130c55718a3a2fc59a
 function | _recovery_code() :: 2cb9293b30f75e77177514f6064f334f
 function | sync_service_type_active() :: 932cc1d9fa3e8834fd2fb730348444d8
 function | revise_kitchen_order_ready_time(p_order_id uuid, p_prep_minutes integer) :: e767d626456a42ca57530cfd3157bcc9
+function | refresh_docs_verified(p_captain uuid) :: b207a31b0b246bfa90c7b6b3a616e6ab
 function | dismiss_request(p_request_id uuid) :: 29434e62cabf36a93902f3bd3e74017a
 function | kitchen_request_has_no_ride_pin() :: a4ccf9fb2e6225ed7d1fc55700c6d03a
 function | captain_collect_kitchen_cash(p_order_id uuid) :: 9cf64c16f5fc017a3f3e40789a52cb50
