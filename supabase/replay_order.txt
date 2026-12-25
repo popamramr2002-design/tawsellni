@@ -346,3 +346,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270262_kitchen_deposit_proof_and_confirmation.sql - the customer uploads the transfer, the admin confirms it.
 20270262_kitchen_deposit_proof_and_confirmation.sql
+
+# 20270263_rider_papers_optional.sql - a rider needs no papers, except to ask for a female captain.
+20270263_rider_papers_optional.sql
