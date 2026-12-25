@@ -124,6 +124,15 @@ class DemoKitchenRepository implements KitchenRepository {
   ];
 
   @override
+  Future<double?> depositFor(double total) async {
+    // The demo shop uses the same shape the panel seeds: 20% clamped to 20..200.
+    final double pct = total * 0.2;
+    if (pct < 20) return 20;
+    if (pct > 200) return 200;
+    return pct;
+  }
+
+  @override
   Future<List<Kitchen>> kitchens({String? area}) async {
     if (area == null || area.isEmpty)
       return List<Kitchen>.unmodifiable(_kitchens);

@@ -30,6 +30,18 @@ abstract class KitchenRepository {
   /// kitchen the operator has published.
   Future<List<Kitchen>> kitchens({String? area});
 
+  /// What the customer pays now for an order of this total: the عربون.
+  ///
+  /// Asked of the server rather than computed here, because the number the
+  /// screen prints has to be the number the order is charged. `null` means the
+  /// panel has not priced a deposit (or the read failed), and the checkout then
+  /// shows no amount at all: a money figure that cannot be read must say so
+  /// rather than fall back to a plausible one.
+  ///
+  /// Zero means the owner has switched the deposit off, and the checkout draws
+  /// no payment step.
+  Future<double?> depositFor(double total);
+
   /// `null` when the id does not exist or the kitchen is no longer published.
   Future<Kitchen?> kitchenById(String id);
 
@@ -106,7 +118,8 @@ abstract class KitchenRepository {
   /// refuses a second request while one is pending (`already_pending`); this
   /// side only ever sends [kKitchenChangeFields], so an unknown key is not
   /// something the screen can produce.
-  Future<KitchenChangeRequest> submitKitchenChange(String kitchenId, KitchenChangeDraft draft);
+  Future<KitchenChangeRequest> submitKitchenChange(
+      String kitchenId, KitchenChangeDraft draft);
 
   /// Takes a pending request back, so a mistyped price does not wait for an
   /// operator.

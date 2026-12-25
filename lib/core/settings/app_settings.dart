@@ -27,9 +27,11 @@ class AppSettings {
     this.insuranceRequired = false,
     this.insuranceMinTrips = 50,
     this.insurancePaidBy = 'platform',
-    this.depositPct = 20,
-    this.depositMin = 5000,
-    this.depositMax = 50000,
+    this.kitchenDepositPercent = 0,
+    this.kitchenDepositMin = 0,
+    this.kitchenDepositMax = 0,
+    this.instaPayAddress = '',
+    this.paymentInstaPay = false,
     this.foodDeliveryMinutes = 45,
     this.defaultLessons = 1,
     this.captainReadyMinutesBefore = 15,
@@ -82,9 +84,35 @@ class AppSettings {
   final bool insuranceRequired;
   final int insuranceMinTrips;
   final String insurancePaidBy;
-  final double depositPct;
-  final double depositMin;
-  final double depositMax;
+
+  /// The kitchen deposit, as the owner sets it in the panel: a percentage of
+  /// the order total, clamped between a floor and a ceiling in pounds.
+  ///
+  /// Read from `kitchen_deposit_percent`, `kitchen_deposit_min` and
+  /// `kitchen_deposit_max`, which are the same three rows
+  /// `kitchen_deposit_for(total)` reads on the server — so the number the
+  /// checkout shows and the number the order is charged cannot drift.
+  ///
+  /// **Zero means the deposit is switched off**, and the checkout then draws no
+  /// payment step at all. Zero is also what an unreadable setting looks like,
+  /// which is why the checkout asks the server for the amount rather than
+  /// pricing it here.
+  final double kitchenDepositPercent;
+  final double kitchenDepositMin;
+  final double kitchenDepositMax;
+
+  /// The InstaPay address the customer transfers to. **Empty means the owner
+  /// has not set one**, and the checkout hides InstaPay entirely: a placeholder
+  /// address is money sent to nobody. It is never filled in from a constant, a
+  /// phone number or a default.
+  final String instaPayAddress;
+
+  /// Whether InstaPay is offered at all: the owner's toggle AND a real address.
+  bool get instaPayAvailable =>
+      instaPayAddress.trim().isNotEmpty && paymentInstaPay;
+
+  /// The owner's per-method switch from the panel's payments row.
+  final bool paymentInstaPay;
   final int foodDeliveryMinutes;
   final int defaultLessons;
   final int captainReadyMinutesBefore;
@@ -137,6 +165,17 @@ class AppSettings {
       return fallback;
     }
 
+    /// The `payments` row is one jsonb object, not one row per method, so its
+    /// keys are read through this rather than through `flat`.
+    Map<String, dynamic> payments = const <String, dynamic>{};
+    final dynamic rawPayments = flat['payments'];
+    if (rawPayments is Map) {
+      payments = Map<String, dynamic>.from(rawPayments);
+    }
+    final List<dynamic> enabled = payments['enabled'] is List
+        ? payments['enabled'] as List<dynamic>
+        : const <dynamic>[];
+
     String s(String key, String fallback) {
       final dynamic v = flat[key];
       if (v is String) return v;
@@ -167,14 +206,23 @@ class AppSettings {
       offerCountdownSeconds: i('offer_countdown_seconds', 25),
       redistributionCount: i('redistribution_count', 3),
       maxDispatchDistanceKm: n('max_dispatch_distance_km', 10),
-      captainLocationValiditySeconds: i('captain_location_validity_seconds', 60),
+      captainLocationValiditySeconds:
+          i('captain_location_validity_seconds', 60),
       minRatingToReceive: n('min_rating_to_receive', 4),
       insuranceRequired: b('insurance_required', false),
       insuranceMinTrips: i('insurance_min_trips', 50),
       insurancePaidBy: s('insurance_paid_by', 'platform'),
-      depositPct: n('deposit_pct', 20),
-      depositMin: n('deposit_min', 5000),
-      depositMax: n('deposit_max', 50000),
+      // No fallback percentage and no fallback address: a deposit the panel has
+      // not priced is priced by the server, and an address the panel has not
+      // set hides the option. Both zeros here mean «not known», never «free».
+      kitchenDepositPercent: n('kitchen_deposit_percent', 0),
+      kitchenDepositMin: n('kitchen_deposit_min', 0),
+      kitchenDepositMax: n('kitchen_deposit_max', 0),
+      instaPayAddress: (payments['instapay_address'] ?? '').toString().trim(),
+      // A payments row with no `enabled` list predates the switch; the panel
+      // writes one, and 0021 backfilled instapay into it. No list means the
+      // method is not offered rather than offered by default.
+      paymentInstaPay: enabled.contains('instapay'),
       foodDeliveryMinutes: i('food_delivery_minutes', 45),
       defaultLessons: i('default_lessons', 1),
       captainReadyMinutesBefore: i('captain_ready_minutes_before', 15),

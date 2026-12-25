@@ -381,7 +381,11 @@ class KitchenCheckoutState {
     this.address,
     this.contactPhone = '',
     this.notes = '',
-    this.paymentMethod = 'cash',
+    // The عربون is mandatory on every order, so «pay cash» is no longer a way
+    // to pay: the choice is how the deposit is paid, and the wallet is the only
+    // one that completes in a tap. Cash still exists as a value for a shop whose
+    // owner has switched the deposit off, and the screen offers it only then.
+    this.paymentMethod = 'wallet',
     this.submitting = false,
     this.error,
     this.lastOrderId,
@@ -422,6 +426,19 @@ class KitchenCheckoutState {
         lastOrderId: lastOrderId ?? this.lastOrderId,
       );
 }
+
+/// The عربون the server will charge for an order of this size.
+///
+/// Asked of the server, never computed here: the number on the screen has to be
+/// the number the order is charged, and the app has no business re-implementing
+/// a percentage that the panel can change at any time. Null means the deposit
+/// could not be priced, and the checkout then shows no amount rather than a
+/// plausible one.
+final AutoDisposeFutureProviderFamily<double?, double> kitchenDepositProvider =
+    FutureProvider.autoDispose.family<double?, double>(
+  (Ref ref, double total) =>
+      ref.watch(kitchenRepositoryProvider).depositFor(total),
+);
 
 final NotifierProvider<KitchenCheckoutController, KitchenCheckoutState>
     kitchenCheckoutProvider =

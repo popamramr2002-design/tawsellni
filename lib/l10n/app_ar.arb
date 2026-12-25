@@ -125,8 +125,8 @@
   "homeLocationSet": "تم تحديد موقعك: {address}",
   "homeMaxStops": "الحد الأقصى {count} محطات إضافية في الرحلة الواحدة",
   "@homeMaxStops": {
-      "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
-    },
+    "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
+  },
   "homeSetStop": "حدّد المحطة {ordinal}",
   "homeEditStop": "عدّل المحطة {ordinal}",
   "homePickServiceFirst": "اختر الخدمة والوجهة أولًا",
@@ -1126,33 +1126,66 @@
   "kitchenListEmptyHint": "بنضيف مطابخ جديدة كل أسبوع.",
   "kitchenListError": "تعذّر تحميل المطابخ.",
   "cookAddressFetching": "بنجيب العنوان…",
-  "@cookAddressFetching": {"description": "Shown under the address field while the pin's address is being looked up."},
+  "@cookAddressFetching": {
+    "description": "Shown under the address field while the pin's address is being looked up."
+  },
   "cookAddressLookupFailed": "مش قادرين نجيب عنوان المكان ده. اكتبي العنوان بنفسك.",
-  "@cookAddressLookupFailed": {"description": "Shown under the address field when the reverse geocode fails or returns nothing."},
+  "@cookAddressLookupFailed": {
+    "description": "Shown under the address field when the reverse geocode fails or returns nothing."
+  },
   "cookFormMissing": "كمّلي: {fields}.",
-  "@cookFormMissing": {"description": "Under the disabled submit button: the fields still missing, in form order.", "placeholders": {"fields": {"type": "String"}}},
+  "@cookFormMissing": {
+    "description": "Under the disabled submit button: the fields still missing, in form order.",
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
   "cookFieldCooks": "الأكلات",
-  "@cookFieldCooks": {"description": "Short label for the dishes field, used inside a sentence."},
+  "@cookFieldCooks": {
+    "description": "Short label for the dishes field, used inside a sentence."
+  },
   "kitchenOwnerPendingTitle": "طلبك تحت المراجعة",
-  "@kitchenOwnerPendingTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerPendingBody": "استني، اتقدم في {date}. هنكلمك على واتساب أول ما نخلص.",
-  "@kitchenOwnerPendingBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerApproved": "روحي لمطبخك",
-  "@kitchenOwnerApproved": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerApproved": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenApprovedUnlinkedTitle": "مطبخك اتقبل",
-  "@kitchenApprovedUnlinkedTitle": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedTitle": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenApprovedUnlinkedBody": "كمّلي معانا على واتساب عشان نربط المطبخ بحسابك، وبعدها تديري طلباتك من هنا.",
-  "@kitchenApprovedUnlinkedBody": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedBody": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenOwnerRejectedTitle": "طلبك اترفض",
-  "@kitchenOwnerRejectedTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRejectedBody": "{note}",
-  "@kitchenOwnerRejectedBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerResubmit": "عدّلي وابعتيه تاني",
-  "@kitchenOwnerResubmit": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerResubmit": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerUnavailable": "مش قادرين نعرف حالة مطبخك دلوقتي.",
-  "@kitchenOwnerUnavailable": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerUnavailable": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRetry": "إعادة المحاولة",
-  "@kitchenOwnerRetry": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRetry": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOpenKitchen": "مطبخك على أكل بيتي",
   "kitchenInviteTitle": "مطبخك يستاهل يوصل",
   "@kitchenInviteTitle": {
@@ -2420,7 +2453,6 @@
   "@requestShow": {
     "description": "Arabic copy for the captain dashboard rework"
   },
-  "walletAvailable": "المتاح",
   "@walletAvailable": {
     "description": "Arabic copy for the captain dashboard rework"
   },
@@ -2456,7 +2488,6 @@
   "@requestShowSubtitle": {
     "description": "Swipe action subtitle"
   },
-  "unitKm": "{value} كم",
   "@unitKm": {
     "description": "The kilometre unit, Arabic"
   },
@@ -2677,7 +2708,7 @@
   "@walletTotalsUnreadable": {
     "description": "Customer wallet: the two totals could not be read"
   },
-"walletMovementsCaptain": "آخر {count} حركة — إيداع، سحب، أرباح وعمولات",
+  "walletMovementsCaptain": "آخر {count} حركة — إيداع، سحب، أرباح وعمولات",
   "@walletMovementsCaptain": {
     "description": "Captain wallet: what the movements list holds"
   },
@@ -2701,7 +2732,6 @@
   "@settingsThemeNoBackend": {
     "description": "Settings: the theme could not be published because this build has no backend"
   },
-
   "captainGoOnlineDocsUnderReview": "وثائقك لسه في مراجعة الإدارة. أول ما تتعتمد تقدر تنزل تشتغل.",
   "@captainGoOnlineDocsUnderReview": {
     "description": "Captain switch: documents are uploaded and the admin has not approved them yet"
@@ -2734,8 +2764,12 @@
   "@captainGoOnlineWalletLow": {
     "description": "Captain switch: balance at or below the panel's floor",
     "placeholders": {
-      "balance": { "type": "String" },
-      "floor": { "type": "String" }
+      "balance": {
+        "type": "String"
+      },
+      "floor": {
+        "type": "String"
+      }
     }
   },
   "captainGoOnlineTopUp": "روح اشحن",
@@ -2757,7 +2791,11 @@
   "captainAlertNewMany": "وصلك {count} طلبات جديدة.",
   "@captainAlertNewMany": {
     "description": "Browser notification body for several new requests",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "captainAlertStillWaitingTitle": "الطلب لسه مستني",
   "@captainAlertStillWaitingTitle": {
@@ -2766,7 +2804,11 @@
   "captainAlertStillWaiting": "فيه {count} طلب على اللوحة مستني ردك.",
   "@captainAlertStillWaiting": {
     "description": "Re-alert body while requests are still unanswered",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "captainAlertBlocked": "المتصفح رافض إشعارات عمهم، فهتسمع الصوت وتشوف الطلب في الشاشة بس، ومش هتشوف إشعار بره التاب. اسمح بالإشعارات من إعدادات الموقع في المتصفح واضغط «جرّب تاني».",
   "@captainAlertBlocked": {
@@ -2777,27 +2819,75 @@
     "description": "Button that asks the browser for notification permission again"
   },
   "documentSelfie": "صورة شخصية",
-  "@documentSelfie": { "description": "Document name: a photo of the person" },
+  "@documentSelfie": {
+    "description": "Document name: a photo of the person"
+  },
   "documentNationalId": "بطاقة الرقم القومي",
-  "@documentNationalId": { "description": "Document name: national ID" },
+  "@documentNationalId": {
+    "description": "Document name: national ID"
+  },
   "documentPassport": "جواز السفر",
-  "@documentPassport": { "description": "Document name: passport" },
+  "@documentPassport": {
+    "description": "Document name: passport"
+  },
   "documentPoliceRecord": "شهادة حسن السير والسلوك",
-  "@documentPoliceRecord": { "description": "Document name: police record" },
+  "@documentPoliceRecord": {
+    "description": "Document name: police record"
+  },
   "documentDrivingLicense": "رخصة القيادة",
-  "@documentDrivingLicense": { "description": "Document name: driving licence" },
+  "@documentDrivingLicense": {
+    "description": "Document name: driving licence"
+  },
   "documentVehicleLicense": "رخصة المركبة",
-  "@documentVehicleLicense": { "description": "Document name: vehicle licence" },
+  "@documentVehicleLicense": {
+    "description": "Document name: vehicle licence"
+  },
   "documentVehiclePhoto": "صورة المركبة ولوحة الأرقام",
-  "@documentVehiclePhoto": { "description": "Document name: the vehicle with its plates" },
+  "@documentVehiclePhoto": {
+    "description": "Document name: the vehicle with its plates"
+  },
   "documentHealthCertificate": "الشهادة الصحية",
-  "@documentHealthCertificate": { "description": "Document name: health certificate" },
+  "@documentHealthCertificate": {
+    "description": "Document name: health certificate"
+  },
   "documentCommercialLicense": "السجل التجاري",
-  "@documentCommercialLicense": { "description": "Document name: commercial register" },
+  "@documentCommercialLicense": {
+    "description": "Document name: commercial register"
+  },
   "documentLicenseGrade": "درجة الرخصة",
-  "@documentLicenseGrade": { "description": "Document name: licence grade" },
+  "@documentLicenseGrade": {
+    "description": "Document name: licence grade"
+  },
   "documentSideFront": "أمامي",
-  "@documentSideFront": { "description": "Document side: front" },
+  "@documentSideFront": {
+    "description": "Document side: front"
+  },
   "documentSideBack": "خلفي",
-  "@documentSideBack": { "description": "Document side: back" }
+  "@documentSideBack": {
+    "description": "Document side: back"
+  },
+  "kitchenDepositNow": "هتدفع دلوقتي {paid}، والباقي {due} كاش عند الباب",
+  "@kitchenDepositNow": {
+    "description": "The deposit the customer pays now, and the rest at the door",
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "kitchenDepositAwaiting": "التحويل مستني تأكيد المطبخ. مش مدفوع غير لما يتأكد.",
+  "@kitchenDepositAwaiting": {
+    "description": "A transfer is not paid until the kitchen confirms it"
+  },
+  "kitchenDepositRefund": "لو المطبخ رفض الأوردر، العربون بيرجع كامل. لو اتلغى بعد القبول، نصه بيرجعلك ونصه للمطبخ.",
+  "@kitchenDepositRefund": {
+    "description": "What a cancellation does to the deposit"
+  },
+  "kitchenDepositUnpriced": "مش قادرين نقرا العربون دلوقتي، وهيتحدد قبل تأكيد الأوردر.",
+  "@kitchenDepositUnpriced": {
+    "description": "Shown when the deposit cannot be read"
+  }
 }

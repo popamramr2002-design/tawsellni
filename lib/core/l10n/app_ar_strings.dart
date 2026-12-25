@@ -1398,4 +1398,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentLicenseGrade': 'درجة الرخصة',
   'documentSideFront': 'أمامي',
   'documentSideBack': 'خلفي',
+  'kitchenDepositNow': 'هتدفع دلوقتي {paid}، والباقي {due} كاش عند الباب',
+  'kitchenDepositAwaiting': 'التحويل مستني تأكيد المطبخ. مش مدفوع غير لما يتأكد.',
+  'kitchenDepositRefund': 'لو المطبخ رفض الأوردر، العربون بيرجع كامل. لو اتلغى بعد القبول، نصه بيرجعلك ونصه للمطبخ.',
+  'kitchenDepositUnpriced': 'مش قادرين نقرا العربون دلوقتي، وهيتحدد قبل تأكيد الأوردر.',
 };

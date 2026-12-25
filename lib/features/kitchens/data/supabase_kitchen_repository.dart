@@ -113,6 +113,24 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<double?> depositFor(double total) async {
+    try {
+      final dynamic result = await client.rpc('kitchen_deposit_for',
+          params: <String, dynamic>{'p_total': total});
+      // The function returns numeric; PostgREST hands it back as a number.
+      if (result is num) return result.toDouble();
+      if (result is String) return double.tryParse(result);
+      return null;
+    } catch (_) {
+      // A deposit that cannot be priced is not a deposit of zero: the screen
+      // shows no amount, and the order is priced by the server when it is
+      // placed. Swallowing the error here is what keeps a failed read from
+      // becoming a number the customer plans around.
+      return null;
+    }
+  }
+
+  @override
   Future<List<Kitchen>> kitchens({String? area}) async {
     try {
       PostgrestFilterBuilder<List<Map<String, dynamic>>> query =

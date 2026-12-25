@@ -2597,7 +2597,7 @@
   "@walletTotalsUnreadable": {
     "description": "Customer wallet: the two totals could not be read"
   },
-"walletMovementsCaptain": "Last {count} movements — top-ups, withdrawals, earnings and commission",
+  "walletMovementsCaptain": "Last {count} movements — top-ups, withdrawals, earnings and commission",
   "@walletMovementsCaptain": {
     "description": "Captain wallet: what the movements list holds"
   },
@@ -2621,7 +2621,6 @@
   "@settingsThemeNoBackend": {
     "description": "Settings: the theme could not be published because this build has no backend"
   },
-
   "captainGoOnlineDocsUnderReview": "Your documents are still with the admin. You can go online as soon as they are approved.",
   "@captainGoOnlineDocsUnderReview": {
     "description": "Captain switch: documents are uploaded and the admin has not approved them yet"
@@ -2654,8 +2653,12 @@
   "@captainGoOnlineWalletLow": {
     "description": "Captain switch: balance at or below the panel's floor",
     "placeholders": {
-      "balance": { "type": "String" },
-      "floor": { "type": "String" }
+      "balance": {
+        "type": "String"
+      },
+      "floor": {
+        "type": "String"
+      }
     }
   },
   "captainGoOnlineTopUp": "Top up",
@@ -2677,7 +2680,11 @@
   "captainAlertNewMany": "{count} new requests arrived.",
   "@captainAlertNewMany": {
     "description": "Browser notification body for several new requests",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "captainAlertStillWaitingTitle": "The request is still waiting",
   "@captainAlertStillWaitingTitle": {
@@ -2686,7 +2693,11 @@
   "captainAlertStillWaiting": "{count} requests on the board are waiting for your answer.",
   "@captainAlertStillWaiting": {
     "description": "Re-alert body while requests are still unanswered",
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "captainAlertBlocked": "The browser is refusing عمهم notifications, so you will hear the sound and see the request on screen only, with no notification outside this tab. Allow notifications from the site settings in your browser, then press Retry.",
   "@captainAlertBlocked": {
@@ -2697,27 +2708,55 @@
     "description": "Button that asks the browser for notification permission again"
   },
   "documentSelfie": "Selfie",
-  "@documentSelfie": { "description": "Document name: a photo of the person" },
+  "@documentSelfie": {
+    "description": "Document name: a photo of the person"
+  },
   "documentNationalId": "National ID",
-  "@documentNationalId": { "description": "Document name: national ID" },
+  "@documentNationalId": {
+    "description": "Document name: national ID"
+  },
   "documentPassport": "Passport",
-  "@documentPassport": { "description": "Document name: passport" },
+  "@documentPassport": {
+    "description": "Document name: passport"
+  },
   "documentPoliceRecord": "Police record",
-  "@documentPoliceRecord": { "description": "Document name: police record" },
+  "@documentPoliceRecord": {
+    "description": "Document name: police record"
+  },
   "documentDrivingLicense": "Driving licence",
-  "@documentDrivingLicense": { "description": "Document name: driving licence" },
+  "@documentDrivingLicense": {
+    "description": "Document name: driving licence"
+  },
   "documentVehicleLicense": "Vehicle licence",
-  "@documentVehicleLicense": { "description": "Document name: vehicle licence" },
+  "@documentVehicleLicense": {
+    "description": "Document name: vehicle licence"
+  },
   "documentVehiclePhoto": "The vehicle and its plates",
-  "@documentVehiclePhoto": { "description": "Document name: the vehicle with its plates" },
+  "@documentVehiclePhoto": {
+    "description": "Document name: the vehicle with its plates"
+  },
   "documentHealthCertificate": "Health certificate",
-  "@documentHealthCertificate": { "description": "Document name: health certificate" },
+  "@documentHealthCertificate": {
+    "description": "Document name: health certificate"
+  },
   "documentCommercialLicense": "Commercial register",
-  "@documentCommercialLicense": { "description": "Document name: commercial register" },
+  "@documentCommercialLicense": {
+    "description": "Document name: commercial register"
+  },
   "documentLicenseGrade": "Licence grade",
-  "@documentLicenseGrade": { "description": "Document name: licence grade" },
+  "@documentLicenseGrade": {
+    "description": "Document name: licence grade"
+  },
   "documentSideFront": "front",
-  "@documentSideFront": { "description": "Document side: front" },
+  "@documentSideFront": {
+    "description": "Document side: front"
+  },
   "documentSideBack": "back",
-  "@documentSideBack": { "description": "Document side: back" }
+  "@documentSideBack": {
+    "description": "Document side: back"
+  },
+  "kitchenDepositNow": "You pay {paid} now; the rest, {due}, in cash at the door",
+  "kitchenDepositAwaiting": "Your transfer is waiting for the kitchen to confirm it. Not paid until then.",
+  "kitchenDepositRefund": "If the kitchen declines, the deposit comes back in full. If the order is cancelled after it is accepted, half comes back to you and half goes to the kitchen.",
+  "kitchenDepositUnpriced": "We cannot read the deposit right now; it will be set before the order is confirmed."
 }

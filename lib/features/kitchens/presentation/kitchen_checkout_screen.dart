@@ -6,6 +6,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/l10n/app_ar_strings.dart';
 import '../../../core/format/numbers.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -20,6 +21,7 @@ import '../../auth/presentation/providers/auth_controller.dart'
 import '../../grocery/presentation/widgets/grocery_widgets.dart';
 import '../../profile/presentation/widgets/address_choice_sheet.dart';
 import '../../profile/presentation/widgets/contact_phone_picker.dart';
+import '../../rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
@@ -81,6 +83,30 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
         ? KitchenTotals(subtotal: cart.subtotal)
         : KitchenTotals.of(kitchen, cart.subtotal,
             discount: coupon?.discountFor(cart.subtotal) ?? 0);
+    // The عربون: what is paid now, and what is left for the door. The number
+    // comes from the server (`kitchen_deposit_for`), because the amount the
+    // customer plans around has to be the amount the order is charged. While it
+    // is loading or unreadable there is no amount on the screen — a money
+    // figure that cannot be read must say so, never fall back to a plausible
+    // one.
+    final AsyncValue<double?> depositRead =
+        ref.watch(kitchenDepositProvider(totals.total));
+    final double? deposit = depositRead.valueOrNull;
+    final AppSettings settings =
+        ref.watch(appSettingsProvider).valueOrNull ?? const AppSettings();
+    // Zero (or a deposit the size of the whole order) is the owner switching it
+    // off; nothing is prepaid and the payment step is what it always was.
+    // Only a method that actually moves money now can prepay a deposit. A cash
+    // order pays nothing at the tap: printing «هتدفع دلوقتي» over a cash order
+    // would tell the customer she has paid when the captain is the one who will
+    // collect, and would make the screen agree with an order row that says a
+    // deposit was received.
+    // The deposit is mandatory: `kitchen_deposit_for` clamps it to the order
+    // total, so it is never more than the food. Zero means the owner has
+    // switched it off, and only then is the whole total payable in cash.
+    final bool depositOn =
+        deposit != null && deposit > 0 && deposit < totals.total;
+    final double dueAtDoor = depositOn ? totals.total - deposit : 0;
 
     return Scaffold(
       key: const ValueKey<String>(KitchenCheckoutScreen.screenKey),
@@ -204,31 +230,6 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                         .selectContactPhone,
                   ),
                   AppSpacing.h12,
-                  Text(
-                    context.l10n.t('kitchenPaymentLabel'),
-                    style: AppTextStyles.h4(AppColors.textPrimary),
-                  ),
-                  AppSpacing.h8,
-                  Wrap(
-                    spacing: AppSpacing.s8,
-                    runSpacing: AppSpacing.s8,
-                    children: <Widget>[
-                      for (final MapEntry<String, String> method
-                          in <String, String>{
-                        'cash': context.l10n.t('kitchenPaymentCash'),
-                        'wallet': context.l10n.t('kitchenPaymentWallet'),
-                      }.entries)
-                        ChoiceChip(
-                          key:
-                              ValueKey<String>('kitchen-payment-${method.key}'),
-                          label: Text(method.value),
-                          selected: checkout.paymentMethod == method.key,
-                          onSelected: (_) => ref
-                              .read(kitchenCheckoutProvider.notifier)
-                              .selectPayment(method.key),
-                        ),
-                    ],
-                  ),
                   AppSpacing.h12,
                   AppCard(
                     child: Column(
@@ -352,8 +353,98 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
             ),
             // The payment block sits above the button: what is paid, what is
             // left and how, read before the order is placed rather than after.
+            // The method chips live here, with the amounts, and not in the
+            // scrolling list. They were in the list until the deposit notice
+            // pushed the fold up and cut them in the InstaPay state: a control
+            // the customer must be able to see and change at the moment of
+            // paying cannot depend on how much text the notice above it happens
+            // to carry.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    context.l10n.t('kitchenPaymentLabel'),
+                    style: AppTextStyles.h4(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h8,
+                  Wrap(
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
+                    children: <Widget>[
+                      for (final MapEntry<String, String> method
+                          in <String, String>{
+                        // With the deposit on, the choice is how the deposit is
+                        // paid, not whether anything is paid: wallet or a
+                        // transfer, and the rest is cash at the door either
+                        // way. Cash as a full method returns only when the
+                        // owner has switched the deposit off.
+                        if (!depositOn)
+                          'cash': context.l10n.t('kitchenPaymentCash'),
+                        'wallet': context.l10n.t('kitchenPaymentWallet'),
+                        if (depositOn && settings.instaPayAvailable)
+                          'instapay': context.l10n.t('kitchenPaymentInstapay'),
+                      }.entries)
+                        ChoiceChip(
+                          key:
+                              ValueKey<String>('kitchen-payment-${method.key}'),
+                          label: Text(method.value),
+                          selected: checkout.paymentMethod == method.key,
+                          onSelected: (_) => ref
+                              .read(kitchenCheckoutProvider.notifier)
+                              .selectPayment(method.key),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            AppSpacing.h8,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s8),
+              child: depositOn
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        _DepositNotice(
+                          paid: deposit!,
+                          due: dueAtDoor,
+                          claimed: checkout.paymentMethod == 'instapay',
+                        ),
+                        AppSpacing.h4,
+                        // The refund rule is printed, not discovered: the owner
+                        // splits a cancelled deposit once the kitchen has
+                        // accepted, and a customer who learns that by
+                        // cancelling has been misled by the screen that took
+                        // her money.
+                        Text(
+                          context.l10n.t('kitchenDepositRefund'),
+                          key: const ValueKey<String>('kitchen-deposit-refund'),
+                          style:
+                              AppTextStyles.caption11(AppColors.textSecondary),
+                        ),
+                      ],
+                    )
+                  : (depositRead.hasError ||
+                          (!depositRead.isLoading && deposit == null))
+                      ? Text(
+                          context.l10n.t('kitchenDepositUnpriced'),
+                          key: const ValueKey<String>(
+                              'kitchen-deposit-unpriced'),
+                          style:
+                              AppTextStyles.caption11(AppColors.textSecondary),
+                        )
+                      : const SizedBox.shrink(),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              // The amounts live in the notice above when there is a deposit,
+              // so the block shows the method alone. Repeating them here grew
+              // the sticky area enough to push the method chips under it, and a
+              // customer who cannot see the chips cannot change her mind.
               child: KitchenPaymentBlock(method: checkout.paymentMethod),
             ),
             Padding(
@@ -384,6 +475,65 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// «هتدفع دلوقتي 20 ج.م، والباقي 180 كاش عند الباب» — the one number the
+/// customer is deciding on, and nothing else.
+///
+/// It is deliberately a single sentence with no method-dependent line: this
+/// sits above the method chips in the sticky area, and every extra line here
+/// takes its height out of the list above it. The InstaPay state grew by one
+/// sentence and cut the chips it was meant to explain, so the rules that
+/// explain the deposit live in the flow under the chips and this box can never
+/// grow.
+class _DepositNotice extends StatelessWidget {
+  const _DepositNotice({
+    required this.paid,
+    required this.due,
+    this.claimed = false,
+  });
+
+  final double paid;
+  final double due;
+
+  /// A transfer is not money until the kitchen confirms it, and the sentence
+  /// says so rather than letting the customer believe the order is paid.
+  final bool claimed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey<String>('kitchen-deposit-notice'),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            context.l10n.t('kitchenDepositNow', <String, Object?>{
+              'paid': kitchenMoney(paid),
+              'due': kitchenMoney(due),
+            }),
+            key: const ValueKey<String>('kitchen-deposit-now'),
+            style: AppTextStyles.body13Strong(AppColors.textPrimary),
+          ),
+          if (claimed) ...<Widget>[
+            AppSpacing.h4,
+            Text(
+              context.l10n.t('kitchenDepositAwaiting'),
+              key: const ValueKey<String>('kitchen-deposit-awaiting'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ],
+        ],
       ),
     );
   }
