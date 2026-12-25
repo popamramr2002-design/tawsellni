@@ -10,6 +10,7 @@ import '../../../core/services/image_compressor.dart' as compressor;
 import '../../../core/utils/json_utils.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../captain/domain/entities/captain_models.dart';
+import '../domain/document_matrix.dart';
 import '../domain/entities/captain_document.dart';
 import '../domain/role_document_specs.dart';
 
@@ -150,6 +151,61 @@ class DocumentsRepository {
         message: 'تعذّر تحميل حالة المستندات. ${AppException.from(error).message}',
       );
     }
+  }
+
+  /// Every paper the platform can ask for, with the roles that need it.
+  ///
+  /// «مستنداتي» stopped being about one role: he asked to see the whole matrix,
+  /// with the roles beside each paper, so a person can weigh what another role
+  /// would cost him. This reads every `role_required_documents` row — not just
+  /// the required ones, and not just [heldRoles] — and the account's own
+  /// document rows, and hands both to [buildDocumentMatrix], which is where the
+  /// collapsing and the ordering live and are tested.
+  Future<List<MatrixPaper>> documentMatrix(List<UserRole> heldRoles) async {
+    final List<MatrixRow> rows = <MatrixRow>[];
+    final List<RoleDocumentRow> documents = <RoleDocumentRow>[];
+    try {
+      final List<dynamic> raw = await _db
+          .from('role_required_documents')
+          .select('role, doc_kind, side, required, sort_order')
+          .order('sort_order', ascending: true);
+      for (final dynamic item in raw) {
+        final Map<String, dynamic> row = Json.map(item);
+        final UserRole? role = UserRole.values
+            .where((UserRole r) => r.apiValue == Json.str(row['role']))
+            .firstOrNull;
+        final DocumentKind? kind = DocumentKind.values
+            .where((DocumentKind k) => k.apiValue == Json.str(row['doc_kind']))
+            .firstOrNull;
+        if (role == null || kind == null) continue;
+        rows.add(MatrixRow(
+          role: role,
+          kind: kind,
+          side: enumByName(DocumentSide.values, Json.str(row['side']), DocumentSide.single),
+          required: (row['required'] as bool?) ?? true,
+          sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
+        ));
+      }
+      final List<dynamic> rawDocs = await _db
+          .from('documents')
+          .select('role, type, side, status')
+          .eq('user_id', _uid);
+      for (final dynamic item in rawDocs) {
+        final Map<String, dynamic> row = Json.map(item);
+        documents.add(RoleDocumentRow(
+          type: Json.str(row['type']),
+          side: Json.str(row['side']),
+          role: Json.strOrNull(row['role']),
+          status: enumByName(DocumentStatus.values, row['status'], DocumentStatus.missing),
+        ));
+      }
+    } catch (error) {
+      throw AppException.backend(
+        error,
+        message: 'تعذّر تحميل مصفوفة المستندات. ${AppException.from(error).message}',
+      );
+    }
+    return buildDocumentMatrix(rows: rows, documents: documents, heldRoles: heldRoles);
   }
 
   /// Captain flow entry point kept for the onboarding screen.
