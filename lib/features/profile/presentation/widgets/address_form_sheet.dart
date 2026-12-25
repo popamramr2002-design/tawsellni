@@ -280,7 +280,15 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
   @override
   Widget build(BuildContext context) {
     final List<ContactPhone> phones = ref.watch(contactPhonesProvider.notifier).all;
-    if (_phone.isEmpty && phones.isNotEmpty) _phone = phones.first.number;
+    // The chip's value must be the number as a person writes it, because the
+    // sheet validates and stores the local shape: `user_addresses_phone_shape`
+    // in the database accepts `01[0125]xxxxxxxx` and nothing else, and
+    // `DeliveryAddress.validatePhone` holds the same rule. The account number is
+    // stored internationally (`201000000000`), so handing `phone.number` to the
+    // field made every save fail with «رقم الموبايل 11 رقم…» while the chip right
+    // above it printed `01000000000` — the same value in two shapes, and the
+    // field was comparing against the wrong one.
+    if (_phone.isEmpty && phones.isNotEmpty) _phone = phones.first.displayNumber;
     final ThemeData theme = Theme.of(context);
 
     return Padding(
@@ -472,8 +480,9 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
                           ChoiceChip(
                             key: ValueKey<String>('address-form-phone-${phone.number}'),
                             label: Text('${phone.label} · ${phone.displayNumber}'),
-                            selected: _phone == phone.number,
-                            onSelected: (_) => setState(() => _phone = phone.number),
+                            selected: _phone == phone.displayNumber,
+                            onSelected: (_) =>
+                                setState(() => _phone = phone.displayNumber),
                           ),
                       ],
                     ),
