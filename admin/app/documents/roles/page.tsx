@@ -230,7 +230,7 @@ export default function Page() {
 
       {notice ? (
         <Panel>
-          <p style={{ margin: 0 }}>{notice}</p>
+          <p className="matrix-note">{notice}</p>
         </Panel>
       ) : null}
 
@@ -254,7 +254,7 @@ export default function Page() {
                     : undefined
                 }
               >
-                <table className="table">
+                <table className="table matrix">
                   <thead>
                     <tr>
                       <th>الورقة</th>
@@ -269,22 +269,34 @@ export default function Page() {
                   <tbody>
                     {list.map((row) => (
                       <tr key={row.id}>
-                        <td>{kindLabel(row.doc_kind)}</td>
-                        <td>{sideLabel(row.side)}</td>
-                        <td>{row.vehicle_class ?? '—'}</td>
-                        <td>{kitchenLabel(row.kitchen_type)}</td>
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={row.required}
-                            disabled={busy === row.id}
-                            onChange={(e) => saveRequired(row, e.target.checked)}
-                            aria-label={`${kindLabel(row.doc_kind)} ${sideLabel(row.side)} إلزامي`}
-                          />
-                          {row.required ? <Badge tone="ok">إلزامي</Badge> : <Badge tone="neutral">اختياري</Badge>}
+                        {/* On a phone the paper is the card's title, so its own
+                            label is suppressed and the cell carries the weight. */}
+                        <td data-label="" className="cell-paper">
+                          {kindLabel(row.doc_kind)}
                         </td>
-                        <td>
-                          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                        <td data-label="الجهة">{sideLabel(row.side)}</td>
+                        <td data-label="الفئة">{row.vehicle_class ?? '—'}</td>
+                        <td data-label="المطبخ">{kitchenLabel(row.kitchen_type)}</td>
+                        <td data-label="إلزامي؟">
+                          {/* The box and its word stay one unit, so the phone card
+                              reads «إلزامي؟ [x] إلزامي» on one line. */}
+                          <span className="matrix-toggle">
+                            <input
+                              type="checkbox"
+                              checked={row.required}
+                              disabled={busy === row.id}
+                              onChange={(e) => saveRequired(row, e.target.checked)}
+                              aria-label={`${kindLabel(row.doc_kind)} ${sideLabel(row.side)} إلزامي`}
+                            />
+                            {row.required ? (
+                              <Badge tone="ok">إلزامي</Badge>
+                            ) : (
+                              <Badge tone="neutral">اختياري</Badge>
+                            )}
+                          </span>
+                        </td>
+                        <td data-label="الترتيب" className="cell-order">
+                          <span className="matrix-order">
                             <button
                               type="button"
                               className={quietCls}
@@ -306,7 +318,7 @@ export default function Page() {
                             </button>
                           </span>
                         </td>
-                        <td>
+                        <td data-label="" className="cell-delete">
                           <button
                             type="button"
                             className={quietCls}
@@ -372,7 +384,7 @@ function AddRow({
   }
 
   return (
-    <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap', marginTop: 12 }}>
+    <div className="matrix-add">
       <Field label="الورقة">
         <select value={kind} onChange={(e) => setKind(e.target.value)}>
           {KINDS.map((k) => (
