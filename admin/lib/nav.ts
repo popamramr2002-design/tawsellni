@@ -80,6 +80,14 @@ export const NAV: NavGroup[] = [
         keywords: 'documents roles matrix مستندات أدوار ورق مطلوب اختياري أمامي خلفي',
       },
       {
+        // Which roles the picker offers. Turning one off stops offering it; it
+        // does not take it from anyone who already holds it.
+        href: '/settings/roles',
+        label: 'الأدوار المتاحة',
+        icon: 'shield',
+        keywords: 'roles available settings أدوار متاحة تشغيل إيقاف',
+      },
+      {
         href: '/vehicles/review',
         label: 'مراجعة مركبات الكباتن',
         icon: 'box',
