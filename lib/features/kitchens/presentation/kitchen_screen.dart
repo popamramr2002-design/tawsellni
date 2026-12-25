@@ -91,7 +91,8 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
   /// The sheet and the cart behind it belong to `kitchen_dish_actions.dart`: the
   /// strip inside a kitchen card opens the same sheet and adds the same way, and
   /// two copies of that rule would drift apart.
-  Future<void> _openDish(Kitchen kitchen, KitchenDish dish, {bool fromLink = false}) async {
+  Future<void> _openDish(Kitchen kitchen, KitchenDish dish,
+      {bool fromLink = false}) async {
     await openKitchenDish(context, ref, kitchen, dish);
     if (!mounted) return;
     if (fromLink) context.go(AppRoutes.kitchen(kitchenId));
@@ -108,7 +109,8 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
   @override
   Widget build(BuildContext context) {
     final AsyncValue<Kitchen?> kitchen = ref.watch(kitchenProvider(kitchenId));
-    final AsyncValue<List<KitchenDish>> dishes = ref.watch(kitchenDishesProvider(kitchenId));
+    final AsyncValue<List<KitchenDish>> dishes =
+        ref.watch(kitchenDishesProvider(kitchenId));
 
     return ServiceScaffold(
       serviceId: 'kitchens',
@@ -182,7 +184,8 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
       loading: () => <Widget>[const LoadingSkeleton(itemCount: 4, height: 76)],
       error: (Object error, _) => <Widget>[
         ErrorState(
-          message: kitchenErrorText(context, kitchenReadErrorCode(error, oneKitchen: true)),
+          message: kitchenErrorText(
+              context, kitchenReadErrorCode(error, oneKitchen: true)),
           onRetry: () => ref.invalidate(kitchenDishesProvider(kitchenId)),
         ),
       ],
@@ -200,8 +203,9 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
         // keeps the rest for the choice behind it.
         final List<KitchenDish> heads = headDishes(list);
         final Map<String, List<KitchenDish>> all = groupDishes(heads);
-        final List<String> sections =
-            all.keys.where((String key) => key.isNotEmpty).toList(growable: false);
+        final List<String> sections = all.keys
+            .where((String key) => key.isNotEmpty)
+            .toList(growable: false);
         // A section that is no longer on the menu cannot stay selected.
         final String? selected =
             _section != null && all.containsKey(_section) ? _section : null;
@@ -220,7 +224,8 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
             ),
             AppSpacing.h12,
           ],
-          for (final MapEntry<String, List<KitchenDish>> section in grouped.entries) ...<Widget>[
+          for (final MapEntry<String, List<KitchenDish>> section
+              in grouped.entries) ...<Widget>[
             if (section.key.isNotEmpty) ...<Widget>[
               Text(
                 section.key,
@@ -244,12 +249,15 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                     // ordering is gone.
                     onOpen: () => _openDish(kitchen, dish),
                     onAdd: kitchen.orderable
-                        ? () => addKitchenDishFromCard(context, ref, kitchen, dish)
+                        ? () =>
+                            addKitchenDishFromCard(context, ref, kitchen, dish)
                         : null,
-                    onIncrement: () =>
-                        ref.read(kitchenCartProvider.notifier).increment(dish.id),
-                    onDecrement: () =>
-                        ref.read(kitchenCartProvider.notifier).decrement(dish.id),
+                    onIncrement: () => ref
+                        .read(kitchenCartProvider.notifier)
+                        .increment(dish.id),
+                    onDecrement: () => ref
+                        .read(kitchenCartProvider.notifier)
+                        .decrement(dish.id),
                   );
                 },
               ),
@@ -277,7 +285,9 @@ class _Header extends StatelessWidget {
         // has one, and the cover is the fallback rather than a hole.
         // Same rule as the card: no photo, no 180-point hole. A kitchen with
         // neither a portrait nor a cover starts at its status and its name.
-        if ((kitchen.cookPortraitUrl ?? kitchen.coverUrl ?? '').trim().isNotEmpty)
+        if ((kitchen.cookPortraitUrl ?? kitchen.coverUrl ?? '')
+            .trim()
+            .isNotEmpty)
           KitchenImage(
             url: kitchen.cookPortraitUrl ?? kitchen.coverUrl,
             height: 180,
@@ -303,6 +313,9 @@ class _Header extends StatelessWidget {
           ),
         ],
         AppSpacing.h12,
+        // The facts read as four separate facts, not as one paragraph. The
+        // pairs keep their own alignment (label one side, value the other);
+        // what changed is only the room between them.
         AppCard(
           child: Column(
             children: <Widget>[
@@ -315,24 +328,25 @@ class _Header extends StatelessWidget {
               // on every kitchen that has none, which reads as a rule that is not
               // there. Same rule as the service fee: a zero line is hidden.
               if (kitchen.minOrder > 0) ...<Widget>[
-                AppSpacing.h8,
+                AppSpacing.h12,
                 _Row(
                   label: context.l10n.t('kitchenMinOrder'),
                   value: kitchenMoney(kitchen.minOrder),
                   valueKey: 'kitchen-header-min',
                 ),
               ],
-              AppSpacing.h8,
+              AppSpacing.h12,
               _Row(
                 label: context.l10n.t('kitchenDeliveryFee'),
                 value: kitchenMoney(kitchen.deliveryFee),
                 valueKey: 'kitchen-header-fee',
               ),
               if (kitchen.prepMinutes > 0) ...<Widget>[
-                AppSpacing.h8,
+                AppSpacing.h12,
                 _Row(
                   label: context.l10n.t('kitchenPrep'),
-                  value: '${kitchen.prepMinutes} ${context.l10n.t('kitchenMinutes')}',
+                  value:
+                      '${kitchen.prepMinutes} ${context.l10n.t('kitchenMinutes')}',
                   valueKey: 'kitchen-header-prep',
                 ),
               ],
@@ -359,7 +373,8 @@ class _RatingRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<KitchenRating> rating = ref.watch(kitchenRatingProvider(kitchenId));
+    final AsyncValue<KitchenRating> rating =
+        ref.watch(kitchenRatingProvider(kitchenId));
     final KitchenRating? value = rating.valueOrNull;
     if (rating.hasError || value == null) return const SizedBox.shrink();
     if (!value.hasRatings) {
@@ -452,7 +467,8 @@ class _SectionChips extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value, required this.valueKey});
+  const _Row(
+      {required this.label, required this.value, required this.valueKey});
 
   final String label;
   final String value;
@@ -463,7 +479,8 @@ class _Row extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(
-          child: Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
+          child: Text(label,
+              style: AppTextStyles.caption11(AppColors.textSecondary)),
         ),
         Text(
           value,
