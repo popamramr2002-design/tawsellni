@@ -42,6 +42,17 @@ abstract class KitchenRepository {
   /// no payment step.
   Future<double?> depositFor(double total);
 
+  /// Attaches the customer's transfer screenshot to an order and asks the
+  /// server to record it as a claim.
+  ///
+  /// The order's `deposit_status` stays `claimed` until an admin confirms it —
+  /// this call cannot pay anything, which is the point.
+  Future<void> submitDepositProof({
+    required String orderId,
+    required Uint8List bytes,
+    required String extension,
+  });
+
   /// `null` when the id does not exist or the kitchen is no longer published.
   Future<Kitchen?> kitchenById(String id);
 

@@ -3020,5 +3020,30 @@
       }
     }
   },
-  "documentsOtherRolesShort": "أدوار تانية"
+  "documentsOtherRolesShort": "أدوار تانية",
+  "@@locale": "ar",
+  "kitchenDepositProofTitle": "حوّلت العربون؟ ارفع صورة التحويل",
+  "@kitchenDepositProofTitle": {
+    "description": "Title of the card that asks the customer for the transfer screenshot"
+  },
+  "kitchenDepositProofBody": "الإدارة بتراجع التحويل وبتأكده. لحد ساعتها الأوردر مستني، والعربون مش مدفوع.",
+  "@kitchenDepositProofBody": {
+    "description": "What happens after the screenshot is uploaded"
+  },
+  "kitchenDepositProofUpload": "ارفع صورة التحويل",
+  "@kitchenDepositProofUpload": {
+    "description": "Button: attach the transfer screenshot"
+  },
+  "kitchenDepositProofReplace": "استبدل الصورة",
+  "@kitchenDepositProofReplace": {
+    "description": "Button: replace the attached screenshot"
+  },
+  "kitchenDepositProofDone": "وصلت الصورة، ومستنية تأكيد الإدارة.",
+  "@kitchenDepositProofDone": {
+    "description": "After a successful upload"
+  },
+  "kitchenDepositProofFailed": "الصورة ما وصلتش. جرّب تاني.",
+  "@kitchenDepositProofFailed": {
+    "description": "Upload failed"
+  }
 }

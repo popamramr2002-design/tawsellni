@@ -2756,7 +2756,7 @@
     "description": "Document side: back"
   },
   "kitchenDepositNow": "You pay {paid} now; the rest, {due}, in cash at the door",
-  "kitchenDepositAwaiting": "Your transfer is waiting for the kitchen to confirm it. Not paid until then.",
+  "kitchenDepositAwaiting": "Your transfer is waiting for the admin to confirm it. Not paid until then.",
   "kitchenDepositRefund": "If the kitchen declines, the deposit comes back in full. If the order is cancelled after it is accepted, half comes back to you and half goes to the kitchen.",
   "kitchenDepositUnpriced": "We cannot read the deposit right now; it will be set before the order is confirmed.",
   "orderChatTitle": "Order conversation",
@@ -2830,5 +2830,11 @@
   "orderChatDemoCook": "Umm Khaled",
   "@orderChatDemoCook": {
     "description": "Order chat demo mode: the counterpart's name in a demo thread"
-  }
+  },
+  "kitchenDepositProofTitle": "Sent the deposit? Attach the transfer screenshot",
+  "kitchenDepositProofBody": "The admin reviews the transfer and confirms it. Until then the order waits and the deposit is not paid.",
+  "kitchenDepositProofUpload": "Attach the transfer screenshot",
+  "kitchenDepositProofReplace": "Replace the screenshot",
+  "kitchenDepositProofDone": "Screenshot received, waiting for the admin to confirm.",
+  "kitchenDepositProofFailed": "The screenshot did not upload. Try again."
 }

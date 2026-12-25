@@ -133,6 +133,15 @@ class DemoKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<void> submitDepositProof({
+    required String orderId,
+    required Uint8List bytes,
+    required String extension,
+  }) async {
+    // Nothing to upload against and nothing to confirm: the demo has no admin.
+  }
+
+  @override
   Future<List<Kitchen>> kitchens({String? area}) async {
     if (area == null || area.isEmpty)
       return List<Kitchen>.unmodifiable(_kitchens);
@@ -177,12 +186,12 @@ class DemoKitchenRepository implements KitchenRepository {
     if (problem != null) throw KitchenException(problem);
     return 'demo-application';
   }
+
   @override
   // Demo mode has no `dish_sections` table to read. The editor falls back to the
   // list the ARB carries, so the names stay in one place instead of being copied
   // into a repository.
   Future<List<String>> dishSections() async => const <String>[];
-
 
   @override
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft) async {

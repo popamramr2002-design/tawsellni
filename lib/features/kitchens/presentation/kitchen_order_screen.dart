@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,7 +25,8 @@ import 'widgets/kitchen_widgets.dart';
 ///
 /// The status is the kitchen's answer, streamed from `kitchen_orders` when
 /// realtime is on and polled otherwise; the screen never invents a step.
-Widget _headerLine(BuildContext context, String labelKey, String value) => Padding(
+Widget _headerLine(BuildContext context, String labelKey, String value) =>
+    Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,7 +56,8 @@ class KitchenOrderScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<KitchenOrder?> async = ref.watch(kitchenOrderProvider(orderId));
+    final AsyncValue<KitchenOrder?> async =
+        ref.watch(kitchenOrderProvider(orderId));
     // The order carries the kitchen's id, not its name: the name lives on the
     // kitchen row and can change after the order, which is right — the receipt
     // names the kitchen the customer actually ordered from.
@@ -122,7 +127,8 @@ class KitchenOrderScreen extends ConsumerWidget {
                   key: const ValueKey<String>('kitchen-order-chat'),
                   label: context.l10n.t('orderChatOpen'),
                   icon: Icons.forum_rounded,
-                  onPressed: () => context.push(AppRoutes.orderChat('kitchen', order.id)),
+                  onPressed: () =>
+                      context.push(AppRoutes.orderChat('kitchen', order.id)),
                 ),
                 AppSpacing.h12,
                 // A receipt has to say which kitchen, when, and where. Without
@@ -141,7 +147,9 @@ class KitchenOrderScreen extends ConsumerWidget {
                       _headerLine(
                         context,
                         'kitchenReceiptWhen',
-                        order.createdAt == null ? '—' : Dates.full(order.createdAt!),
+                        order.createdAt == null
+                            ? '—'
+                            : Dates.full(order.createdAt!),
                       ),
                       _headerLine(
                         context,
@@ -206,6 +214,14 @@ class KitchenOrderScreen extends ConsumerWidget {
                 // them. A database without the partial-payment columns shows the
                 // method alone rather than an invented paid amount.
                 KitchenPaymentBlock(method: order.paymentMethod),
+                // A transfer is a claim until an admin looks at it, so the
+                // order carries the place to send the proof and the sentence
+                // that says nothing is paid yet. The card disappears when the
+                // deposit is confirmed or when the order is not a transfer.
+                if (order.depositAwaitingConfirmation) ...<Widget>[
+                  AppSpacing.h12,
+                  _DepositProofCard(order: order),
+                ],
                 AppSpacing.h24,
                 PrimaryButton(
                   key: const ValueKey<String>('kitchen-order-back'),
@@ -218,6 +234,115 @@ class KitchenOrderScreen extends ConsumerWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// The transfer screenshot, on the order that is waiting for it.
+///
+/// It uploads to the same private bucket the wallet's manual payments use and
+/// calls one RPC that records the claim. It cannot make the deposit paid: only
+/// an admin's confirmation does that, which is the owner's rule and the reason
+/// the sentence on this card says so.
+class _DepositProofCard extends ConsumerStatefulWidget {
+  const _DepositProofCard({required this.order});
+
+  final KitchenOrder order;
+
+  @override
+  ConsumerState<_DepositProofCard> createState() => _DepositProofCardState();
+}
+
+class _DepositProofCardState extends ConsumerState<_DepositProofCard> {
+  bool _busy = false;
+  bool _done = false;
+  bool _failed = false;
+
+  Future<void> _pick() async {
+    final XFile? picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (picked == null) return;
+    final Uint8List bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final String raw = picked.name.contains('.')
+        ? picked.name.split('.').last.toLowerCase()
+        : 'jpg';
+    try {
+      await ref.read(kitchenRepositoryProvider).submitDepositProof(
+            orderId: widget.order.id,
+            bytes: bytes,
+            extension: raw,
+          );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _done = true;
+      });
+      ref.invalidate(kitchenOrderProvider(widget.order.id));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _failed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasProof =
+        (widget.order.depositProofUrl ?? '').trim().isNotEmpty || _done;
+    return Container(
+      key: const ValueKey<String>('kitchen-deposit-proof'),
+      padding: const EdgeInsets.all(AppSpacing.s12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.inputBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            hasProof
+                ? context.l10n.t('kitchenDepositProofDone')
+                : context.l10n.t('kitchenDepositProofTitle'),
+            key: const ValueKey<String>('kitchen-deposit-proof-title'),
+            style: AppTextStyles.body13Strong(AppColors.textPrimary),
+          ),
+          AppSpacing.h4,
+          Text(
+            context.l10n.t('kitchenDepositProofBody'),
+            key: const ValueKey<String>('kitchen-deposit-proof-body'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          if (_failed) ...<Widget>[
+            AppSpacing.h4,
+            Text(
+              context.l10n.t('kitchenDepositProofFailed'),
+              key: const ValueKey<String>('kitchen-deposit-proof-failed'),
+              style: AppTextStyles.caption11(AppColors.danger),
+            ),
+          ],
+          AppSpacing.h8,
+          OutlinedButton.icon(
+            key: const ValueKey<String>('kitchen-deposit-proof-upload'),
+            onPressed: _busy ? null : _pick,
+            icon: Icon(
+                hasProof ? Icons.refresh_rounded : Icons.upload_file_rounded),
+            label: Text(context.l10n.t(hasProof
+                ? 'kitchenDepositProofReplace'
+                : 'kitchenDepositProofUpload')),
+          ),
+        ],
       ),
     );
   }

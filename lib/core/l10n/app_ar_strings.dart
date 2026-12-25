@@ -1442,4 +1442,10 @@ const Map<String, String> kArabicStrings = <String, String>{
   'docSidesBoth': 'أمامي وخلفي',
   'docSharedExcept': 'مشترك في كل الأدوار ما عدا {roles}.',
   'documentsOtherRolesShort': 'أدوار تانية',
+  'kitchenDepositProofTitle': 'حوّلت العربون؟ ارفع صورة التحويل',
+  'kitchenDepositProofBody': 'الإدارة بتراجع التحويل وبتأكده. لحد ساعتها الأوردر مستني، والعربون مش مدفوع.',
+  'kitchenDepositProofUpload': 'ارفع صورة التحويل',
+  'kitchenDepositProofReplace': 'استبدل الصورة',
+  'kitchenDepositProofDone': 'وصلت الصورة، ومستنية تأكيد الإدارة.',
+  'kitchenDepositProofFailed': 'الصورة ما وصلتش. جرّب تاني.',
 };

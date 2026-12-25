@@ -169,7 +169,8 @@ class KitchenHours {
     if (day == null || day < 0 || day > 6 || opens == null || closes == null) {
       return null;
     }
-    return KitchenHours(weekday: day, opensMinutes: opens, closesMinutes: closes);
+    return KitchenHours(
+        weekday: day, opensMinutes: opens, closesMinutes: closes);
   }
 
   /// `HH:MM[:SS]` to minutes after midnight. Null for anything else.
@@ -185,7 +186,8 @@ class KitchenHours {
     return h * 60 + m;
   }
 
-  KitchenHours copyWith({int? opensMinutes, int? closesMinutes}) => KitchenHours(
+  KitchenHours copyWith({int? opensMinutes, int? closesMinutes}) =>
+      KitchenHours(
         weekday: weekday,
         opensMinutes: opensMinutes ?? this.opensMinutes,
         closesMinutes: closesMinutes ?? this.closesMinutes,
@@ -561,7 +563,26 @@ class KitchenOrder {
     this.notes,
     this.customerName,
     this.reference,
+    this.depositStatus = 'none',
+    this.depositProofUrl,
   });
+
+  /// Whether the prepaid part has arrived: `none`, `paid` or `claimed`.
+  ///
+  /// Only `paid` is money. A transfer the customer says they made is
+  /// `claimed` until an admin looks at the screenshot and confirms it — the
+  /// owner's rule, and the reason this is a column and not a flag on
+  /// `paymentMethod`.
+  final String depositStatus;
+
+  /// The screenshot the customer attached for a transfer, when there is one.
+  /// A path in the private `payment-proofs` bucket, not a public URL.
+  final String? depositProofUrl;
+
+  /// A transfer whose deposit has not been confirmed yet: the state that shows
+  /// the upload card and the «مش مدفوع غير لما يتأكد» sentence.
+  bool get depositAwaitingConfirmation =>
+      depositStatus == 'claimed' && paymentMethod == 'instapay';
 
   /// The number a customer, a cook and a captain all say out loud: `K-0008`.
   /// Null on an order written before the column existed, and the screens say so
@@ -635,6 +656,8 @@ class KitchenOrder {
         notes: Json.strOrNull(map['notes']),
         customerName: Json.strOrNull(map['customer_name']),
         reference: Json.strOrNull(map['reference']),
+        depositStatus: Json.str(map['deposit_status'], 'none'),
+        depositProofUrl: Json.strOrNull(map['deposit_proof_url']),
       );
 }
 

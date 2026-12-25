@@ -131,6 +131,37 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<void> submitDepositProof({
+    required String orderId,
+    required Uint8List bytes,
+    required String extension,
+  }) async {
+    final String safe =
+        <String>['jpg', 'jpeg', 'png', 'webp'].contains(extension)
+            ? extension
+            : 'jpg';
+    final String path = 'deposits/$orderId/${const Uuid().v4()}.$safe';
+    // The private bucket the wallet's manual payments already use: one place
+    // for a screenshot of a transfer, not a second upload path beside it.
+    await client.storage.from('payment-proofs').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            upsert: false,
+            contentType: switch (safe) {
+              'png' => 'image/png',
+              'webp' => 'image/webp',
+              _ => 'image/jpeg',
+            },
+          ),
+        );
+    await client.rpc('submit_kitchen_deposit_proof', params: <String, dynamic>{
+      'p_order_id': orderId,
+      'p_proof_url': path,
+    });
+  }
+
+  @override
   Future<List<Kitchen>> kitchens({String? area}) async {
     try {
       PostgrestFilterBuilder<List<Map<String, dynamic>>> query =
@@ -853,11 +884,11 @@ class SupabaseKitchenRepository implements KitchenRepository {
   Future<int> saveKitchenHours(
       String kitchenId, List<KitchenHours> hours) async {
     try {
-      final dynamic result = await client.rpc('set_kitchen_hours',
-          params: <String, dynamic>{
-            'p_kitchen_id': kitchenId,
-            'p_hours': hours.map((KitchenHours h) => h.toRow()).toList(),
-          });
+      final dynamic result =
+          await client.rpc('set_kitchen_hours', params: <String, dynamic>{
+        'p_kitchen_id': kitchenId,
+        'p_hours': hours.map((KitchenHours h) => h.toRow()).toList(),
+      });
       // The function answers the number of days it wrote. Discarding it is how a
       // save that wrote nothing looked exactly like a save that worked.
       return result is int ? result : int.tryParse('$result') ?? 0;
