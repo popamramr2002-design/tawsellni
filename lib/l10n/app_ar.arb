@@ -3105,5 +3105,7 @@
   "roleDetailsKindsEmpty": "أنواع المركبات بتتحدد من الإدارة، ومفيش نوع متاح دلوقتي.",
   "roleDetailsLicencesOnce": "الرخص بتتسجل مرة واحدة على المركبة الأولى.",
   "settingsVehiclesTitle": "مركباتي",
-  "settingsVehiclesSubtitle": "المركبات المسجلة، وإضافة مركبة تانية"
+  "settingsVehiclesSubtitle": "المركبات المسجلة، وإضافة مركبة تانية",
+  "docKind_tax_card": "بطاقة ضريبية",
+  "documentTaxCard": "بطاقة ضريبية"
 }

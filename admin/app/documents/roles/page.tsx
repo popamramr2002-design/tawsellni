@@ -49,6 +49,7 @@ const ROLES: { value: string; label: string }[] = [
   { value: 'artisan', label: 'صنايعي' },
   { value: 'guardian', label: 'ولي أمر' },
   { value: 'cook', label: 'شيف بيتي' },
+  { value: 'merchant', label: 'تاجر' },
   { value: 'admin', label: 'إدارة' },
 ];
 
@@ -62,6 +63,7 @@ const KINDS: { value: string; label: string }[] = [
   { value: 'license_grade', label: 'درجة الرخصة' },
   { value: 'police_record', label: 'الفيش والتشبيه' },
   { value: 'health_certificate', label: 'شهادة الصحة' },
+  { value: 'tax_card', label: 'بطاقة ضريبية' },
 ];
 
 const SIDES: { value: string; label: string }[] = [

@@ -33,6 +33,7 @@ const ROLES: { value: string; label: string; note: string }[] = [
   { value: 'artisan', label: 'صنايعي', note: 'خدمات منزلية' },
   { value: 'delivery_agent', label: 'مندوب', note: 'توصيل الطلبات والطرود' },
   { value: 'guardian', label: 'ولي أمر', note: 'متابعة نقل المدرسة' },
+  { value: 'merchant', label: 'تاجر', note: 'صاحب سوبر ماركت أو أي محل' },
 ];
 
 const SETTING_KEY = 'roles_offered';

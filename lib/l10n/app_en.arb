@@ -3143,5 +3143,7 @@
   "roleDetailsKindsEmpty": "Vehicle types come from the admin, and none is available right now.",
   "roleDetailsLicencesOnce": "Licences are recorded once, on the first vehicle.",
   "settingsVehiclesTitle": "My vehicles",
-  "settingsVehiclesSubtitle": "Registered vehicles, and adding another"
+  "settingsVehiclesSubtitle": "Registered vehicles, and adding another",
+  "docKind_tax_card": "Tax card",
+  "documentTaxCard": "Tax card"
 }

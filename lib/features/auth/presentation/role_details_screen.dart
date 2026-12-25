@@ -116,14 +116,18 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
         await docs.saveCaptainBasics(fullName: name);
       }
       if (_drives) {
+        // Each vehicle gets its own row, and the paper that belongs to a vehicle
+        // is filed against that vehicle — a second car brings its own licence.
+        final List<String?> vehicleIds = <String?>[];
         for (final _VehicleDraft vehicle in _vehicles) {
-          await docs.saveVehicle(<String, dynamic>{
+          vehicleIds.add(await docs.saveVehicle(<String, dynamic>{
             'type': vehicle.kind,
             'plate': vehicle.plate.text.trim(),
-          }, create: true);
+          }, create: true));
         }
         final String driving = _drivingLicence.text.trim();
         final String vehicleLicence = _vehicleLicence.text.trim();
+        // His licence is his, not the vehicle's: no vehicle on that row.
         if (driving.isNotEmpty || _expiry != null) {
           await docs.saveDocument(
             kind: DocumentKind.drivingLicense,
@@ -133,6 +137,10 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
             status: 'missing',
           );
         }
+        // The vehicle licence belongs to the vehicle it was typed on: the first
+        // card, which is the vehicle he works with.
+        final String? firstVehicleId =
+            vehicleIds.isEmpty ? null : vehicleIds.first;
         if (vehicleLicence.isNotEmpty || _expiry != null) {
           await docs.saveDocument(
             kind: DocumentKind.vehicleLicense,
@@ -140,6 +148,7 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
             number: vehicleLicence.isEmpty ? null : vehicleLicence,
             expiresAt: _expiry,
             status: 'missing',
+            vehicleId: firstVehicleId,
           );
         }
       }

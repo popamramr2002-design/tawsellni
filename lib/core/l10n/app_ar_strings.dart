@@ -1509,4 +1509,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'roleDetailsLicencesOnce': 'الرخص بتتسجل مرة واحدة على المركبة الأولى.',
   'settingsVehiclesTitle': 'مركباتي',
   'settingsVehiclesSubtitle': 'المركبات المسجلة، وإضافة مركبة تانية',
+  'docKind_tax_card': 'بطاقة ضريبية',
+  'documentTaxCard': 'بطاقة ضريبية',
 };

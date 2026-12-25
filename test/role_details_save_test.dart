@@ -105,6 +105,9 @@ void main() {
         containsAll(<String>['driving_license', 'vehicle_license']));
     expect(repo.documents['driving_license']!.number, '7712345');
     expect(repo.documents['vehicle_license']!.number, '9931002');
+    // The vehicle's paper is filed against the vehicle; his own licence is not.
+    expect(repo.documents['vehicle_license']!.vehicleId, 'vehicle-1');
+    expect(repo.documents['driving_license']!.vehicleId, isNull);
     // No paper was uploaded, so nothing may claim to be submitted.
     expect(repo.documents['driving_license']!.status, 'missing');
     expect(find.text('activation'), findsOneWidget);
@@ -182,12 +185,15 @@ class _RecordingDocuments extends DocumentsRepository {
   _RecordingDocuments() : super(client: null, demo: true, userId: 'test-user');
 
   final List<Map<String, dynamic>> savedVehicles = <Map<String, dynamic>>[];
-  final Map<String, ({String? number, DateTime? expiresAt, String status})> documents =
-      <String, ({String? number, DateTime? expiresAt, String status})>{};
+  final Map<String, ({String? number, DateTime? expiresAt, String status, String? vehicleId})>
+      documents = <String,
+          ({String? number, DateTime? expiresAt, String status, String? vehicleId})>{};
 
   @override
-  Future<void> saveVehicle(Map<String, dynamic> payload, {String? vehicleId, bool create = false}) async {
+  Future<String?> saveVehicle(Map<String, dynamic> payload,
+      {String? vehicleId, bool create = false}) async {
     savedVehicles.add(payload);
+    return 'vehicle-${savedVehicles.length}';
   }
 
   @override
@@ -208,9 +214,11 @@ class _RecordingDocuments extends DocumentsRepository {
     String? number,
     DateTime? expiresAt,
     UserRole role = UserRole.captain,
+    String? vehicleId,
     String status = 'pending',
   }) async {
-    documents[kind.apiValue] = (number: number, expiresAt: expiresAt, status: status);
+    documents[kind.apiValue] =
+        (number: number, expiresAt: expiresAt, status: status, vehicleId: vehicleId);
     return CaptainDocument(
       id: 'doc-${kind.apiValue}',
       kind: kind,
