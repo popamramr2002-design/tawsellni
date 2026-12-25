@@ -52,6 +52,14 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
     RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.front, required: false),
   ],
+  // A cook cooks at home and a shop owner runs a counter; both are one role,
+  // and the honest minimum for either is that a person is behind the account:
+  // a selfie and her national ID, the same two the rider and the guardian give.
+  UserRole.cook: <RoleDocumentSpec>[
+    RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
+    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
+    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
+  ],
   UserRole.admin: <RoleDocumentSpec>[],
 };
 

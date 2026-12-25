@@ -396,8 +396,25 @@ class SupabaseKitchenRepository implements KitchenRepository {
     final String? uid = userId;
     if (uid == null || uid.isEmpty) return const <CookKitchen>[];
     try {
-      final dynamic result = await client.rpc('my_kitchens');
-      final List<dynamic> rows = result is List<dynamic> ? result : const <dynamic>[];
+      dynamic result = await client.rpc('my_kitchens');
+      List<dynamic> rows = result is List<dynamic> ? result : const <dynamic>[];
+
+      // Empty is ambiguous on purpose: it can mean "no kitchen" or "a kitchen
+      // whose member row the operator has not written yet", and the second is
+      // what a cook sees on the morning her application is approved. So ask the
+      // database to link her by her own phone (20270175) and read again. The
+      // call is idempotent and returns {linked:false, reason:...} when it is not
+      // hers to make, so a customer who opens /cook costs one round trip and
+      // nothing else.
+      if (rows.isEmpty) {
+        final dynamic claim = await client.rpc('claim_my_kitchen');
+        final bool linked = claim is Map && claim['linked'] == true;
+        if (linked) {
+          final dynamic again = await client.rpc('my_kitchens');
+          rows = again is List<dynamic> ? again : const <dynamic>[];
+        }
+      }
+
       return rows
           .map((dynamic row) => CookKitchen.fromMap(Json.map(row)))
           .toList(growable: false);

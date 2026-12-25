@@ -12,6 +12,7 @@ import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/rider_registration_screen.dart';
 import 'package:tawsellni/features/auth/presentation/role_activation_screen.dart';
 import 'package:tawsellni/features/auth/presentation/role_selection_screen.dart';
+import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
 import 'package:tawsellni/features/docs/presentation/captain_registration_screen.dart';
 
 void main() {
@@ -84,6 +85,36 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(RoleActivationScreen), findsOneWidget);
+  });
+
+  testWidgets('the cook door exists, and it reads what she has', (WidgetTester tester) async {
+    // The live picker offered five tiles and no cook, so no new cook could join
+    // the platform at all - with kitchen menus, kitchen orders and pending
+    // applications already built. The tile is the door.
+    await tester.pumpWidget(appFor(tester));
+    await tester.pumpAndSettle();
+
+    expect(find.text('عندي مطبخ أو متجر'), findsOneWidget,
+        reason: 'the tile asks what she has, not what she is called');
+    expect(find.text('طباخة'), findsNothing,
+        reason: 'a role noun genders; «بائعة» on a signup screen is worse');
+
+    // Sixth tile in a scrolling list: it is built but below the fold, and a tap
+    // on an offscreen widget is silently a tap on nothing.
+    await tester.ensureVisible(find.text('عندي مطبخ أو متجر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('عندي مطبخ أو متجر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('role-continue')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(RoleActivationScreen), findsOneWidget);
+    // And the activation screen knows her: it only draws roles that appear in
+    // kRoleDocumentSpecs, so a cook with no spec would have vanished from the
+    // one screen that is supposed to register her.
+    expect(roleDocumentSpecs(UserRole.cook), isNotEmpty,
+        reason: 'a role with no document spec never appears on the activation screen');
   });
 
   testWidgets('choosing rider opens rider registration', (WidgetTester tester) async {

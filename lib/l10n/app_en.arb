@@ -2118,5 +2118,6 @@
   "cookOrderEditTime": "Change time",
   "cookOrderEditTimeTitle": "New time",
   "cookOrderEditTimeLabel": "How many minutes from now?",
-  "cookOrderTimeChanged": "The time is now {time}, and the customer was told."
+  "cookOrderTimeChanged": "The time is now {time}, and the customer was told.",
+  "roleDoorCook": "I have a kitchen or a shop"
 }

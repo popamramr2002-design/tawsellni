@@ -2163,5 +2163,9 @@
   "cookOrderTimeChanged": "الوقت بقى {time}، والعميل اتبلّغ.",
   "@cookOrderTimeChanged": {
     "description": "After she moves it: what the customer was told. {time} is a clock time."
+  },
+  "roleDoorCook": "عندي مطبخ أو متجر",
+  "@roleDoorCook": {
+    "description": "The role tile's title: what she has, not what she is called."
   }
 }

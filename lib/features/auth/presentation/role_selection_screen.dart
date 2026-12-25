@@ -169,6 +169,31 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                         }
                       }),
                     ),
+                    AppSpacing.h16,
+                    _RoleCard(
+                      // The door asks what she has, not what she is called.
+                      // «بائع» is a role noun and it genders, and «بائعة» on a
+                      // signup screen is worse. One entry serves a mother's
+                      // kitchen, a shop and a supermarket; the operator sets the
+                      // kind when the application is approved, so she never
+                      // meets the word «vendor».
+                      title: context.l10n.t('roleDoorCook'),
+                      subtitle: 'اعرض أكل البيت أو منتجات متجرك، والعميل يطلب منك مباشرة.',
+                      icon: Icons.storefront_rounded,
+                      bullets: const <String>[
+                        'أطباق البيت',
+                        'منتجات المتجر',
+                        'المنشور يظهر فورًا',
+                      ],
+                      selected: _selected.contains(UserRole.cook),
+                      onTap: () => setState(() {
+                        if (_selected.contains(UserRole.cook)) {
+                          _selected.remove(UserRole.cook);
+                        } else {
+                          _selected.add(UserRole.cook);
+                        }
+                      }),
+                    ),
                     AppSpacing.h20,
                     Text(
                       context.l10n.t('authRoleTerms'),
