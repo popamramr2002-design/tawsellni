@@ -21,6 +21,7 @@ import {
 } from '@/components/kit';
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
+import { statusOf } from '@/lib/status';
 import { dateOnly, dateTime, downloadCsv, isoStamp } from '@/lib/format';
 import { buildRoleDocumentGroups } from '@/lib/user-documents';
 import { SupportThread } from '@/components/support-thread';
@@ -498,8 +499,8 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
       sb.from('vehicles').select('id, captain_id, type, brand, model, plate, color, year, verified, reject_reason, is_active, photo_front_url, photo_back_url, photo_plate_url').eq('captain_id', id),
       sb.from('documents').select('id, user_id, role, type, side, file_url, status, reject_reason, expires_at, created_at, number').eq('user_id', id).order('created_at', { ascending: false }),
       sb.from('gender_verifications').select('id, user_id, role, declared_gender, id_front_path, id_back_path, selfie_path, status, reject_reason, created_at, reviewed_at').eq('user_id', id).order('created_at', { ascending: false }),
-      sb.from('requests').select('id, rider_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('rider_id', id).eq('rider_id', id).order('created_at', { ascending: false }).limit(50),
-      sb.from('trips').select('request_id').eq('captain_id', id).order('created_at', { ascending: false }).limit(50).eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('requests').select('id, rider_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('rider_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('trips').select('request_id').eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
       sb.from('ratings').select('id, trip_id, from_user, to_user, stars, comment, created_at').eq('to_user', id).order('created_at', { ascending: false }).limit(50),
       sb.from('ratings').select('id, trip_id, from_user, to_user, stars, comment, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
       sb.from('complaints').select('id, trip_id, from_user, subject, body, status, admin_reply, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
@@ -2180,9 +2181,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge tone={trip.status === 'completed' ? 'ok' : trip.status === 'cancelled' ? 'danger' : 'warn'}>
-                          {trip.status}
-                        </Badge>
+                        <Badge tone={statusOf(trip.status).tone}>{statusOf(trip.status).label}</Badge>
                         <span className="text-2xs text-muted">{dateOnly(trip.created_at)}</span>
                       </div>
                     </div>
