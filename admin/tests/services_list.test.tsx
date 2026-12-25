@@ -63,12 +63,13 @@ describe('صفحة الخدمات', () => {
     useSupabaseMock(createSupabaseMock({ tables: { services: { data: services, error: null } } }));
   });
 
-  it('يعرض الخدمات مع أسمائها العربية والإنجليزية', async () => {
+  it('يعرض كل خدمة باسمها من صفها، وبلا اسم إنجليزي على الشاشة', async () => {
     renderPage(<ServicesPage />);
     expect((await screen.findAllByText('مشوار')).length).toBeGreaterThan(0);
     expect(screen.getAllByText(SHIP_NAME).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Ride').length).toBeGreaterThan(0);
-    expect(screen.getByText('2 من 2 خدمة — الخدمات والمركبات في قائمة واحدة')).toBeInTheDocument();
+    // §5: the only Latin a person reads is a digit or an order code.
+    expect(screen.queryByText('Ride')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /فتح / }).length).toBe(2);
   });
 
   it('يفلتر بالبحث النصي', async () => {
@@ -76,7 +77,7 @@ describe('صفحة الخدمات', () => {
     renderPage(<ServicesPage />);
     await screen.findAllByText('مشوار');
 
-    await user.type(screen.getByPlaceholderText('بالاسم العربي أو الإنجليزي'), 'شحن');
+    await user.type(screen.getByPlaceholderText('بالاسم العربي'), 'شحن');
 
     await waitFor(() => expect(screen.queryAllByText('مشوار')).toHaveLength(0));
     expect(screen.getAllByText(SHIP_NAME).length).toBeGreaterThan(0);
@@ -111,37 +112,25 @@ describe('صفحة الخدمات', () => {
       expect(update).toBeTruthy();
       expect(update?.payload).toMatchObject({ active: false });
     });
-    expect(await screen.findByText('تم إخفاء «مشوار» من التطبيق')).toBeInTheDocument();
+    expect(await screen.findByText('«مشوار» اتخفت من التطبيق')).toBeInTheDocument();
   });
 
-  it('يطلب تأكيد الحذف قبل تنفيذه', async () => {
-    const user = userEvent.setup();
-    const mock = useSupabaseMock(
-      createSupabaseMock({ tables: { services: { data: services, error: null } } }),
-    );
+  it('البطاقة تفتح الخدمة، ومفيش حذف أو تعديل عليها', async () => {
     renderPage(<ServicesPage />);
     await screen.findAllByText('مشوار');
-    const card = screen.getByRole('heading', { name: 'مشوار' }).closest('article');
-    expect(card).not.toBeNull();
 
-    await user.click(within(card as HTMLElement).getByRole('button', { name: 'حذف' }));
-    expect(screen.getByRole('dialog', { name: 'حذف «مشوار»' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'تأكيد' }));
-
-    await waitFor(() => {
-      const deletion = mock.calls.find((call) => call.table === 'services' && call.action === 'delete');
-      expect(deletion).toBeTruthy();
-      expect(deletion?.filters).toContainEqual({ kind: 'eq', column: 'id', value: 's1' });
-    });
-    expect(await screen.findByText('تم حذف «مشوار»')).toBeInTheDocument();
+    // §9: deleting and editing the card live on the detail page. The card has
+    // one job — it opens the service.
+    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
+    const open = screen.getAllByRole('link', { name: /فتح / })[0];
+    expect(open).toHaveAttribute('href', expect.stringContaining('/services/detail?code='));
   });
 
   it('يعرض حالة فراغ مع دعوة لإضافة خدمة', async () => {
     useSupabaseMock(createSupabaseMock({ tables: { services: { data: [], error: null } } }));
     renderPage(<ServicesPage />);
 
-    expect(await screen.findByText('لا توجد خدمات بعد')).toBeInTheDocument();
+    expect(await screen.findByText('مفيش خدمات لسه')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: '+ إضافة خدمة' }).length).toBeGreaterThan(0);
   });
 

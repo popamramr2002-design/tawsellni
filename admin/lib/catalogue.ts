@@ -715,3 +715,92 @@ export type ServiceScope = 'ride' | 'shared';
 export function serviceScope(code: string): ServiceScope {
   return isRideServiceCode(code) ? 'ride' : 'shared';
 }
+// ---------- a class's own price (`service_vehicle_types`) ----------
+
+/**
+ * One vehicle class inside one scope.
+ *
+ * Every number is nullable on purpose: NULL means «this class has no price of
+ * its own — the scope's row applies». That is the whole inheritance rule, and
+ * it is why a blank box in the panel must be saved as NULL, never as zero.
+ */
+export type ClassFare = {
+  service_type_id: string;
+  vehicle_type_key: string;
+  base_fare: number | null;
+  per_km: number | null;
+  per_min: number | null;
+  min_fare: number | null;
+  hourly_rate: number | null;
+};
+
+export const CLASS_FARE_FIELDS = [
+  'base_fare',
+  'per_km',
+  'per_min',
+  'min_fare',
+  'hourly_rate',
+] as const;
+
+export type ClassFareField = (typeof CLASS_FARE_FIELDS)[number];
+export type ClassFareDraft = Record<ClassFareField, string>;
+
+export const CLASS_FARE_LABELS: Record<ClassFareField, string> = {
+  base_fare: 'أساسي',
+  per_km: 'للكيلومتر',
+  per_min: 'للدقيقة',
+  min_fare: 'أقل سعر',
+  hourly_rate: 'بالساعة',
+};
+
+export async function loadClassFares(): Promise<ClassFare[]> {
+  const sb = requireClient();
+  const { data, error } = await sb
+    .from('service_vehicle_types')
+    .select('service_type_id, vehicle_type_key, base_fare, per_km, per_min, min_fare, hourly_rate');
+  if (error) throw new Error(`تعذّر تحميل أسعار الفئات: ${error.message}`);
+  return (data ?? []) as ClassFare[];
+}
+
+/** The key `service_vehicle_types` stores for a name the panel shows. */
+export const classKeyForName = (name: string): string | null =>
+  rideKeyForName(name) ?? legacyVehicleTypeForName(name);
+
+export const classFareKey = (row: ServiceType, name: string): string => `${row.id}:${name}`;
+
+/** A stored row as the editable text the panel shows; blank means «inherit». */
+export const classFareDraftOf = (row: ClassFare | undefined): ClassFareDraft =>
+  Object.fromEntries(
+    CLASS_FARE_FIELDS.map((field) => [field, row?.[field] == null ? '' : String(row[field])]),
+  ) as ClassFareDraft;
+
+export type ResolvedClassFare = {
+  values: Record<ClassFareField, number>;
+  source: Record<ClassFareField, 'class' | 'zone'>;
+};
+
+/**
+ * What this class actually pays, and where each number came from.
+ *
+ * The class's own value wins; a blank box falls back to the scope row. This is
+ * the same order the app must use — until it does, the panel says so on the row
+ * instead of letting the numbers look live.
+ */
+export function resolveClassFare(
+  draft: ClassFareDraft,
+  zone: Record<ClassFareField, number | string>,
+): ResolvedClassFare {
+  const values = {} as Record<ClassFareField, number>;
+  const source = {} as Record<ClassFareField, 'class' | 'zone'>;
+  for (const field of CLASS_FARE_FIELDS) {
+    const own = (draft[field] ?? '').trim();
+    if (own !== '' && Number.isFinite(Number(own))) {
+      values[field] = Number(own);
+      source[field] = 'class';
+    } else {
+      values[field] = Number(zone[field]) || 0;
+      source[field] = 'zone';
+    }
+  }
+  return { values, source };
+}
