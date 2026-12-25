@@ -69,6 +69,26 @@ void main() {
     expect(zone.covers(const GeoPoint(lat: 30.02, lng: 30.99, address: 'قريب')), isTrue);
   });
 
+  test('a zone row with no delivery_fee charges the default, never zero', () {
+    final MarketZone bare = MarketZone.fromMap(<String, dynamic>{
+      'name': 'حدائق أكتوبر',
+      'lat': 29.9290,
+      'lng': 30.9130,
+      'radius_km': '5',
+    });
+    expect(bare.deliveryFee, MarketZone.defaultDeliveryFee);
+    expect(bare.minOrder, MarketZone.defaultMinOrder);
+
+    final MarketZone junk = MarketZone.fromMap(<String, dynamic>{
+      'name': 'حدائق أكتوبر',
+      'lat': 29.9290,
+      'lng': 30.9130,
+      'radius_km': '5',
+      'delivery_fee': 'غير محدد',
+    });
+    expect(junk.deliveryFee, MarketZone.defaultDeliveryFee);
+  });
+
   test('the market order charges the region delivery fee', () {
     const MarketProduct tomato = MarketProduct(
       id: 'zone-tomato',

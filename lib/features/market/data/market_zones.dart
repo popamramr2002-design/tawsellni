@@ -14,10 +14,14 @@ class MarketZone {
     required this.lat,
     required this.lng,
     this.radiusKm = 4,
-    this.deliveryFee = 15,
-    this.minOrder = 50,
+    this.deliveryFee = defaultDeliveryFee,
+    this.minOrder = defaultMinOrder,
     this.active = true,
   });
+
+  /// What a region costs when the admin row does not say. Absent is not zero.
+  static const double defaultDeliveryFee = 15;
+  static const double defaultMinOrder = 50;
 
   final String name;
   final double lat;
@@ -45,8 +49,14 @@ class MarketZone {
         lat: _num(map['lat']),
         lng: _num(map['lng']),
         radiusKm: _num(map['radius_km'] ?? map['radiusKm']),
-        deliveryFee: _num(map['delivery_fee'] ?? map['deliveryFee']),
-        minOrder: _num(map['min_order'] ?? map['minOrder']),
+        // A missing price is not a free price. A row saved without
+        // `delivery_fee` keeps the model's 15, and one saved without
+        // `min_order` keeps its 50, instead of selling free delivery.
+        deliveryFee: _money(
+          map['delivery_fee'] ?? map['deliveryFee'],
+          defaultDeliveryFee,
+        ),
+        minOrder: _money(map['min_order'] ?? map['minOrder'], defaultMinOrder),
         active: map['active'] != false,
       );
 
@@ -63,6 +73,15 @@ class MarketZone {
   static double _num(Object? raw) {
     if (raw is num) return raw.toDouble();
     return double.tryParse('$raw') ?? 0;
+  }
+
+  /// A money field: an absent or unreadable value keeps [fallback] rather than
+  /// collapsing to zero. Only money uses this — `lat`, `lng` and `radius_km`
+  /// keep `_num`, where 0 is the "not a usable region" signal.
+  static double _money(Object? raw, double fallback) {
+    if (raw == null) return fallback;
+    if (raw is num) return raw.toDouble();
+    return double.tryParse('$raw') ?? fallback;
   }
 }
 

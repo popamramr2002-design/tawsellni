@@ -11,6 +11,7 @@ import '../../market/data/market_zones.dart';
 import '../../profile/data/address_book_store.dart';
 import '../../profile/data/contact_phones_store.dart';
 import '../../profile/domain/entities/delivery_address.dart';
+import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../data/cart_storage.dart';
 import '../data/demo_grocery_repository.dart';
 import '../data/grocery_repository.dart';
@@ -223,9 +224,11 @@ final Provider<GroceryTotals> cartTotalsProvider =
   // `app_settings.service_fee`. The constants in `cart_model.dart` only apply
   // when neither has been saved, and `place_grocery_order` applies the same
   // rule on the server so the cart and the receipt agree.
-  final List<MarketZone> zones = MarketZones.activeZones;
-  final double deliveryFee =
-      zones.isEmpty ? groceryDeliveryFee : zones.first.deliveryFee;
+  // One rule, and it is the customer's zone: the region that covers the
+  // pickup point the order is being placed from. Taking `zones.first` charged
+  // the first region in the list while the screen showed the covering one.
+  final MarketZone? zone = MarketZones.zoneFor(ref.watch(orderDraftProvider).pickup);
+  final double deliveryFee = zone?.deliveryFee ?? groceryDeliveryFee;
   return GroceryTotals.of(
     cart,
     discount: discount,
