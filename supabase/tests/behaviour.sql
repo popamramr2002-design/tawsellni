@@ -375,6 +375,8 @@ $cashgate$;
 -- than with a number written here.
 do $kitchenfee$
 declare
+  v_before numeric;
+  v_after numeric;
   v_customer uuid := '00000000-0000-4000-8000-0000000000d1';
   v_kitchen  uuid := '00000000-0000-4000-8000-0000000000d2';
   v_dish     uuid := '00000000-0000-4000-8000-0000000000d3';
@@ -470,6 +472,53 @@ begin
     raise exception 'ASSERTION 6 FAILED: the deposit is not clamped as the panel says: % of 1000, % of 50, % of 1',
       public.kitchen_deposit_for(1000), public.kitchen_deposit_for(50), public.kitchen_deposit_for(1);
   end if;
+
+  -- ASSERTION 9 (20270235): the money split adds up, and the kitchen is paid
+  -- the goods less her commission — never the total, which would hand her the
+  -- delivery fee and the service fee as well. The settle trigger fires on the
+  -- move to `on_the_way`, so that move is made here and her wallet read before
+  -- and after.
+  insert into public.kitchen_members (kitchen_id, user_id, role)
+  values (v_kitchen, v_customer, 'owner')
+  on conflict do nothing;
+
+  select coalesce((select balance from public.wallets where user_id = v_customer), 0)
+    into v_before;
+
+  update public.kitchen_orders set status = 'on_the_way' where id = (v_out ->> 'order_id')::uuid;
+  select * into v_row from public.kitchen_orders where id = (v_out ->> 'order_id')::uuid;
+
+  select coalesce((select balance from public.wallets where user_id = v_customer), 0)
+    into v_after;
+
+  if round(v_after - v_before, 2) <> round(v_row.subtotal - v_row.commission_amount, 2) then
+    raise exception 'ASSERTION 9 FAILED: the kitchen was credited % on dispatch, expected the goods less her commission (% - %)',
+      round(v_after - v_before, 2), v_row.subtotal, v_row.commission_amount;
+  end if;
+
+  if v_row.delivery_fee + v_row.service_fee > 0
+     and round(v_after - v_before, 2) >= round(v_row.total - v_row.commission_amount, 2) then
+    raise exception 'ASSERTION 9 FAILED: the kitchen credit % still carries the delivery and the service fee (total - commission is %)',
+      round(v_after - v_before, 2), round(v_row.total - v_row.commission_amount, 2);
+  end if;
+
+  -- The three parts, and the two commissions, add back to the customer's total.
+  if round((v_row.subtotal - v_row.commission_amount)
+           + (v_row.delivery_fee - round(v_row.delivery_fee * 10 / 100.0, 2))
+           + v_row.service_fee
+           + v_row.commission_amount
+           + round(v_row.delivery_fee * 10 / 100.0, 2), 2)
+     <> round(v_row.total - v_row.discount, 2) then
+    raise exception 'ASSERTION 9 FAILED: goods % + delivery % + service % + commissions % do not add back to the total %',
+      v_row.subtotal - v_row.commission_amount,
+      v_row.delivery_fee - round(v_row.delivery_fee * 10 / 100.0, 2),
+      v_row.service_fee,
+      v_row.commission_amount + round(v_row.delivery_fee * 10 / 100.0, 2),
+      v_row.total - v_row.discount;
+  end if;
+
+  raise notice 'ASSERTION 9 PASS: the kitchen got % (goods less commission), the split adds back to %',
+    round(v_after - v_before, 2), v_row.total;
 
   raise notice 'ASSERTION 6 PASS: a kitchen order charges the region fee (%) inside a region and the quoted % outside it',
     25, v_quote ->> 'fee';
