@@ -159,8 +159,8 @@ export default function ControlPage() {
       setMessage({
         tone: 'ok',
         text: proofPhoto && proofCode
-          ? 'تم الحفظ: الصورة والكود مطلوبين زي ما هما، إلا لو المستخدم قافل حاجة منهم في إعدادات الأمان.'
-          : 'تم الحفظ: اللي قافلته هنا مش هيتطلب من أي حد، حتى لو المستخدم مختار إنه مطلوب.',
+          ? 'تم الحفظ: صورة التسليم والكود مطلوبين.'
+          : 'تم الحفظ: اللي مش مطلوب هنا مش هيتطلب من أي حد.',
       });
     } catch (err) {
       setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'تعذّر حفظ إثبات التسليم.' });
@@ -319,7 +319,7 @@ export default function ControlPage() {
                 <div className="split-2">
                   <Toggle
                     label="صورة التسليم"
-                    hint="لما تتقفل، مفيش مندوب بيتطلب منه صورة عند التسليم — حتى لو المستخدم مختار إنها مطلوبة."
+                    hint="لما مش مطلوبة، مفيش مندوب بيتطلب منه صورة عند التسليم."
                     checked={proofPhoto}
                     onChange={setProofPhoto}
                     testId="proof-photo"
@@ -327,7 +327,7 @@ export default function ControlPage() {
                   />
                   <Toggle
                     label="كود التسليم"
-                    hint="لما تتقفل، مفيش كود بيتطلب من العميل عند التسليم — حتى لو المستخدم مختار إنه مطلوب."
+                    hint="لما مش مطلوب، مفيش كود بيتطلب من العميل عند التسليم."
                     checked={proofCode}
                     onChange={setProofCode}
                     testId="proof-code"

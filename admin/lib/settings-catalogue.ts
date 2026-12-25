@@ -566,13 +566,13 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
   },
   delivery_photo_required: {
     label: 'صورة التسليم مطلوبة',
-    meaning: 'مفتاح الأدمن: هل مندوب لازم يصوّر التسليم قبل ما يقفل الطلب. لما يتقفل، مفيش صورة بتتطلب من أي حد.',
-    effect: 'بيقراه advance_trip عن طريق delivery_photo_required(). الإغلاق هنا بيلغي اختيار المستخدم كمان، مش العكس.',
+    meaning: 'مفتاح الأدمن: هل مندوب لازم يصوّر التسليم قبل ما يقفل الطلب.',
+    effect: 'بيقراه advance_trip عن طريق delivery_photo_required().',
   },
   delivery_code_required: {
     label: 'كود التسليم مطلوب',
-    meaning: 'مفتاح الأدمن: هل العميل لازم يدّي كود للمندوب عند التسليم. لما يتقفل، مفيش كود بيتطلب من أي حد.',
-    effect: 'بيقراه advance_trip عن طريق delivery_code_required(). الإغلاق هنا بيلغي اختيار المستخدم كمان، مش العكس.',
+    meaning: 'مفتاح الأدمن: هل العميل لازم يدّي كود للمندوب عند التسليم.',
+    effect: 'بيقراه advance_trip عن طريق delivery_code_required().',
   },
   payments: {
     label: 'طرق الدفع',
