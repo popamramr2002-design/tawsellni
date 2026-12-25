@@ -231,60 +231,73 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                           onApply: () => _applyCoupon(cart.subtotal),
                           onRemove: _clearCoupon,
                         ),
-                        AppSpacing.h12,
-                        AppCard(
-                          child: Column(
-                            children: <Widget>[
-                              GrocerySummaryRow(
-                                label: context.l10n.t('kitchenSubtotal'),
-                                value: kitchenMoney(totals.subtotal),
-                                valueKey: 'kitchen-cart-subtotal',
-                              ),
-                              GrocerySummaryRow(
-                                label: context.l10n.t('kitchenDeliveryFee'),
-                                value: kitchenMoney(totals.deliveryFee),
-                                valueKey: 'kitchen-cart-delivery',
-                              ),
-                              if (totals.serviceFee > 0)
-                                GrocerySummaryRow(
-                                  label: context.l10n.t('kitchenServiceFee'),
-                                  value: kitchenMoney(totals.serviceFee),
-                                  valueKey: 'kitchen-cart-service',
-                                ),
-                              if (totals.discount > 0)
-                                GrocerySummaryRow(
-                                  label: context.l10n.t('kitchenDiscount'),
-                                  value: '- ${kitchenMoney(totals.discount)}',
-                                  valueKey: 'kitchen-cart-discount',
-                                  negative: true,
-                                ),
-                              const Divider(height: AppSpacing.s24),
-                              GrocerySummaryRow(
-                                label: context.l10n.t('kitchenTotal'),
-                                value: kitchenMoney(totals.total),
-                                valueKey: 'kitchen-cart-total',
-                                highlight: true,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (!totals.meetsMinimum) ...<Widget>[
-                          AppSpacing.h8,
-                          Text(
-                            context.l10n.t(
-                              'kitchenMissingForMinimum',
-                              <String, Object?>{
-                                'amount': kitchenMoney(totals.missingForMinimum),
-                              },
-                            ),
-                            key: const ValueKey<String>('kitchen-cart-minimum-warning'),
-                            style: AppTextStyles.caption11(AppColors.danger),
-                          ),
-                        ],
-                        const SizedBox(height: 80),
+                      const SizedBox(height: AppSpacing.s16),
                       ],
                     ),
                   ),
+                  // The totals are pinned above the button, not inside the
+                  // scroll. With four lines in the basket the card sat below
+                  // the fold: the customer could reach «إتمام الطلب» without
+                  // ever seeing what he would pay, which is the same failure as
+                  // a total that does not exist.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                    child: AppCard(
+                        child: Column(
+                          children: <Widget>[
+                            GrocerySummaryRow(
+                              label: context.l10n.t('kitchenSubtotal'),
+                              value: kitchenMoney(totals.subtotal),
+                              valueKey: 'kitchen-cart-subtotal',
+                            ),
+                            GrocerySummaryRow(
+                              label: context.l10n.t('kitchenDeliveryFee'),
+                              value: kitchenMoney(totals.deliveryFee),
+                              valueKey: 'kitchen-cart-delivery',
+                            ),
+                            if (totals.serviceFee > 0)
+                              GrocerySummaryRow(
+                                label: context.l10n.t('kitchenServiceFee'),
+                                value: kitchenMoney(totals.serviceFee),
+                                valueKey: 'kitchen-cart-service',
+                              ),
+                            if (totals.discount > 0)
+                              GrocerySummaryRow(
+                                label: context.l10n.t('kitchenDiscount'),
+                                value: '- ${kitchenMoney(totals.discount)}',
+                                valueKey: 'kitchen-cart-discount',
+                                negative: true,
+                              ),
+                            const Divider(height: AppSpacing.s24),
+                            GrocerySummaryRow(
+                              label: context.l10n.t('kitchenTotal'),
+                              value: kitchenMoney(totals.total),
+                              valueKey: 'kitchen-cart-total',
+                              highlight: true,
+                            ),
+                          ],
+                        ),
+                    ),
+                  ),
+                  if (!totals.meetsMinimum)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.s16,
+                        AppSpacing.s8,
+                        AppSpacing.s16,
+                        0,
+                      ),
+                      child: Text(
+                        context.l10n.t(
+                          'kitchenMissingForMinimum',
+                          <String, Object?>{
+                            'amount': kitchenMoney(totals.missingForMinimum),
+                          },
+                        ),
+                        key: const ValueKey<String>('kitchen-cart-minimum-warning'),
+                        style: AppTextStyles.caption11(AppColors.danger),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.s16,
@@ -352,8 +365,11 @@ class _CouponCard extends StatelessWidget {
                 Expanded(
                   // The height is explicit: inside a ListView the Row has no
                   // bounded height, and a bare field fills the whole card.
+                  // 56, not 48: at 390 the field's own column overflows a 48
+                  // box by a few pixels, and the button beside it has to match
+                  // the field it sits next to.
                   child: SizedBox(
-                    height: 48,
+                    height: 56,
                     child: AppTextField(
                       controller: controller,
                       hint: context.l10n.t('kitchenCouponHint'),
@@ -366,7 +382,7 @@ class _CouponCard extends StatelessWidget {
                 AppSpacing.w8,
                 SizedBox(
                   width: 92,
-                  height: 48,
+                  height: 56,
                   // Outlined, not filled: applying a coupon is a secondary
                   // action and a filled button at the primary's height read as
                   // a second way to pay. Same height as the field it sits
