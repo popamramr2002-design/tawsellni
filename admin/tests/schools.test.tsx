@@ -137,12 +137,13 @@ describe('صفحة المدارس', () => {
 
     const monthly = await screen.findByLabelText('اشتراك شهري');
     await waitFor(() => expect(monthly).toHaveValue('900'));
-    // Select what is there and type over it. `clear()` does not survive here:
-    // the form is uncontrolled through react-hook-form and the field comes back
-    // with its loaded value on the re-render the clear causes, so the next
-    // keystrokes appended and the assertion read «900950».
-    await user.tripleClick(monthly);
-    await user.type(monthly, '950');
+    // Select the loaded value and type over it, in one action. Neither
+    // `clear()` nor `tripleClick` moves the caret in jsdom for this field, so the
+    // keystrokes appended and the payload read «900950» — the page is an
+    // uncontrolled react-hook-form input whose value is set once by `reset`, and
+    // nothing in it rewrites the field while the operator types.
+    await user.type(monthly, '950', { initialSelectionStart: 0, initialSelectionEnd: 3 });
+    expect(monthly).toHaveValue('950');
     await user.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);
 
     await waitFor(() => {
