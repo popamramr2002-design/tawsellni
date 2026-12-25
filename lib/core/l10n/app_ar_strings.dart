@@ -1428,7 +1428,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentsHaveSection': 'مرفوع بالفعل',
   'documentsOtherRolesSection': 'لأدوار تانية',
   'documentsGroupMissing': 'ناقص ترفعه',
-  'documentsGroupPending': 'مستني موافقة',
+  'documentsGroupPending': 'قيد المراجعة',
   'documentsGroupApproved': 'معتمد',
   'documentsGroupOther': 'لو فعّلت دور تاني',
   'documentsMatrixInviteTitle': 'عايز تفعّل كل الأدوار؟ ارفع المستندات دي',

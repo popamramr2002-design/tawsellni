@@ -3000,7 +3000,7 @@
     "description": "Papers only roles the person does not hold need."
   },
   "documentsGroupMissing": "ناقص ترفعه",
-  "documentsGroupPending": "مستني موافقة",
+  "documentsGroupPending": "قيد المراجعة",
   "documentsGroupApproved": "معتمد",
   "documentsGroupOther": "لو فعّلت دور تاني",
   "documentsMatrixInviteTitle": "عايز تفعّل كل الأدوار؟ ارفع المستندات دي",
