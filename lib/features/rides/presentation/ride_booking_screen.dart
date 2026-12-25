@@ -35,6 +35,8 @@ import '../domain/entities/ride_models.dart';
 import '../domain/ride_pricing.dart';
 import '../domain/ride_vehicles.dart';
 import '../providers/ride_providers.dart';
+import '../../vehicles/domain/entities/vehicle_type.dart';
+import '../../vehicles/presentation/providers/vehicle_type_providers.dart';
 import 'widgets/location_picker_sheet.dart';
 import 'widgets/ride_map.dart';
 import '../../../core/services/location_service.dart';
@@ -147,10 +149,18 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final List<RideVehicle> modeVehicles = ref.watch(bookingModeVehiclesProvider(_mode));
     // «خارج المدينة» appears only when its fleet exists, so a switch that
     // hides it cannot claim it. «داخل المدينة» is always shown first.
+    // The switch is a product choice, not a claim about the data: it stays while
+    // the panel's rows are still loading, and disappears only when the panel
+    // genuinely offers nothing for that zone. Reading the cards instead would
+    // hide the switch on every cold start, which is what the golden caught.
+    final AsyncValue<List<ServiceVehicleType>> interOffers =
+        ref.watch(serviceVehicleTypesProvider('intercity'));
+    final AsyncValue<List<ServiceVehicleType>> intraOffers =
+        ref.watch(serviceVehicleTypesProvider('inside_city'));
     final bool hasInterVehicles =
-        ref.watch(bookingModeVehiclesProvider(RideMode.inter)).isNotEmpty;
+        !interOffers.hasValue || (interOffers.valueOrNull ?? const <ServiceVehicleType>[]).isNotEmpty;
     final bool hasIntraVehicles =
-        ref.watch(bookingModeVehiclesProvider(RideMode.intra)).isNotEmpty;
+        !intraOffers.hasValue || (intraOffers.valueOrNull ?? const <ServiceVehicleType>[]).isNotEmpty;
 
     final bool forSomeoneElse = _forSomeoneElse || isGuest;
     final String guestName = _guestNameController.text.trim();
