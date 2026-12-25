@@ -239,6 +239,7 @@ export default function MarketPage() {
         ) : products.length === 0 ? (
           <Empty>لا توجد منتجات بعد.</Empty>
         ) : (
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -340,6 +341,7 @@ export default function MarketPage() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </>
