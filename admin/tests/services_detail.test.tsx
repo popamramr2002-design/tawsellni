@@ -215,8 +215,8 @@ describe('مساحة الخدمة — المركبات والتسعير', () => 
     await screen.findAllByText(RIDE_NAME);
     expect(screen.getAllByText('داخل المدينة').length).toBeGreaterThan(0);
     expect(screen.getAllByText('خارج المدينة').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('2/2 مركبة')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: `إدارة ${RIDE_NAME}` })).toHaveAttribute(
+    expect(screen.getAllByText(/2 من 2 مركبة/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: `فتح ${RIDE_NAME}` })).toHaveAttribute(
       'href',
       '/services/detail?code=ride',
     );

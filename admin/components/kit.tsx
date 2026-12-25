@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from './icons';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 /**
  * The panel's building blocks.
@@ -44,6 +44,7 @@ export function Switch({
   size = 'md',
   showState = true,
   testId,
+  stateWords,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
@@ -53,6 +54,13 @@ export function Switch({
   size?: 'sm' | 'md';
   showState?: boolean;
   testId?: string;
+  /**
+   * The two words printed beside the track, `[on, off]`.
+   *
+   * Settings screens keep «مفعّلة» / «مقفولة». الخدمات says «ظاهرة» /
+   * «مخفية», because there the switch is about what the app shows.
+   */
+  stateWords?: [string, string];
 }) {
   return (
     <button
@@ -72,7 +80,9 @@ export function Switch({
         <span className="switch-knob">{checked ? '✓' : '–'}</span>
       </span>
       {showState ? (
-        <span className="switch-state">{checked ? 'مفعّلة' : 'مقفولة'}</span>
+        <span className="switch-state">
+          {stateWords ? stateWords[checked ? 0 : 1] : checked ? 'مفعّلة' : 'مقفولة'}
+        </span>
       ) : null}
     </button>
   );
@@ -582,5 +592,206 @@ export function BottomNav({ items }: { items: BottomNavItem[] }) {
         </Link>
       ))}
     </nav>
+  );
+}
+
+/* --- one service is one unit -------------------------------------------- */
+
+/**
+ * One class inside one scope: its name, whether the app shows it, and the price
+ * it carries on its own — or nothing, when it inherits the scope's.
+ *
+ * A number appears once on the screen: on the scope head when the class
+ * inherits, here when it is set.
+ */
+export function ClassRow({
+  name,
+  visible,
+  price,
+  onEdit,
+}: {
+  name: string;
+  visible: boolean;
+  price: number | null;
+  onEdit: () => void;
+}) {
+  return (
+    <div className="class-row">
+      <div className="class-id">
+        <b>{name}</b>
+        <span>{visible ? 'ظاهرة في التطبيق' : 'مخفية من التطبيق'}</span>
+      </div>
+      <div className="class-price">
+        {price === null ? (
+          <>
+            <span className="price-ref">سعر النطاق</span>
+            <span className="tag is-inherit">يورث</span>
+          </>
+        ) : (
+          <>
+            <span className="price-set">
+              {price} <small>ج.م</small>
+            </span>
+            <span className="tag is-set">معدّل</span>
+          </>
+        )}
+      </div>
+      <button type="button" className="class-edit" aria-label={`تعديل سعر ${name}`} onClick={onEdit}>
+        <svg viewBox="0 0 24 24" aria-hidden>
+          <path d="M4 20h4l10-10-4-4L4 16v4z" />
+          <path d="M14 6l4 4" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+/** One pricing scope inside a unit: its head, then its classes. */
+export function ScopeBlock({
+  scope,
+  visibleOf,
+  priceOf,
+  onEditPrice,
+  defaultOpen = false,
+}: {
+  scope: {
+    rowId: string;
+    label: string;
+    rowActive: boolean;
+    sharedWith: string | null;
+    classes: string[];
+    visible: number;
+    minFare: number;
+  };
+  visibleOf: (name: string) => boolean;
+  priceOf: (name: string) => number | null;
+  onEditPrice: (name: string) => void;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const [all, setAll] = useState(false);
+  const shown = all ? scope.classes : scope.classes.slice(0, 3);
+  const inheriting = scope.classes.filter((name) => priceOf(name) === null).length;
+
+  return (
+    <div className="scope-block">
+      <button
+        type="button"
+        className="scope-head"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <b>{scope.label}</b>
+        {scope.sharedWith ? <span className="tag is-inherit">مشترك</span> : null}
+        {!scope.rowActive ? <span className="tag is-inherit">النطاق مخفي</span> : null}
+        <span className="scope-def">
+          {scope.classes.length === 0 ? (
+            <b className="is-warn">0 مركبة</b>
+          ) : (
+            <>
+              {scope.visible} من {scope.classes.length} مركبة
+            </>
+          )}
+          {' · '}
+          <b>من {scope.minFare} ج.م</b>
+        </span>
+        <svg className="scope-chev" viewBox="0 0 24 24" aria-hidden>
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+
+      {open ? (
+        <>
+          {shown.map((name) => (
+            <ClassRow
+              key={name}
+              name={name}
+              visible={visibleOf(name)}
+              price={priceOf(name)}
+              onEdit={() => onEditPrice(name)}
+            />
+          ))}
+          {scope.classes.length === 0 ? (
+            <p className="unit-hint">مفيش مركبات في النطاق ده. ضيفها من صفحة الخدمة.</p>
+          ) : null}
+          {!all && scope.classes.length > 3 ? (
+            <button type="button" className="more-classes" onClick={() => setAll(true)}>
+              كل الفئات <b>{scope.classes.length}</b>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          ) : null}
+          {inheriting > 0 ? (
+            <p className="unit-hint">
+              {inheriting} كلهم بيورثوا سعر النطاق. أول ما تحط سعر لفئة، بتتحول لـ«معدّل».
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * One service, whole: its state and its word, its numbers, its scopes.
+ *
+ * The unit is the target — `.unit-veil` is a sibling anchor covering it at
+ * z-index 1 — while the switch, the scope heads, the pencils and «كل الفئات»
+ * sit above it at z-index 2. Nothing here calls stopPropagation: the controls
+ * are not inside the link, they are on top of it.
+ */
+export function ServiceUnit({
+  name,
+  icon,
+  active,
+  busy,
+  sub,
+  facts,
+  onToggle,
+  href,
+  children,
+}: {
+  name: string;
+  icon: string;
+  active: boolean;
+  busy?: boolean;
+  sub: string;
+  facts: ReactNode;
+  onToggle: (next: boolean) => void;
+  href: string;
+  children?: ReactNode;
+}) {
+  return (
+    <article className={cx('service-unit', !active && 'is-hidden')}>
+      <div className="unit-head">
+        <span className="unit-icon" aria-hidden>
+          {icon.length <= 2 ? icon : '🧩'}
+        </span>
+        <div className="unit-id">
+          <div className="unit-name">
+            <b>{name}</b>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </div>
+          <div className="unit-sub">{active ? sub : `${sub} · مش ظاهرة في التطبيق`}</div>
+        </div>
+        <Switch
+          checked={active}
+          onChange={onToggle}
+          label={name}
+          disabled={busy}
+          size="sm"
+          stateWords={['ظاهرة', 'مخفية']}
+        />
+      </div>
+
+      <div className="unit-facts">{facts}</div>
+
+      {children}
+
+      <a className="unit-veil" href={href} aria-label={`فتح ${name}`} />
+    </article>
   );
 }

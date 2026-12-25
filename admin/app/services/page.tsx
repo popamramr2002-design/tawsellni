@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
-  Badge,
   EmptyState,
   ErrorState,
   Field,
+  Modal,
   PageHeader,
   Panel,
+  ScopeBlock,
+  ServiceUnit,
   SkeletonTable,
-  Switch,
   Tabs,
   btnCls,
   cx,
@@ -23,13 +24,17 @@ import { ConfirmButton } from '@/components/confirm';
 import { CATEGORY_OPTIONS, PRICING_OPTIONS, labelOf } from '@/lib/constants';
 import {
   CARD_ALIASES,
+  classKeyForName,
   cleanVariants,
+  estimatedScopeFare,
+  loadClassFares,
   loadServiceCards,
   loadServiceTypes,
   loadSettingsBundle,
   scopesForCard,
   splitCards,
   vehicleOptionVisible,
+  type ClassFare,
   type ServiceCard,
   type ServiceType,
   type VehicleOption,
@@ -37,31 +42,48 @@ import {
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
+/**
+ * الخدمات — one service is one unit.
+ *
+ * The screen answers «إيه اللي شغال» without opening anything: every service
+ * shows its state in words, its numbers, and the scopes it prices. Opening a
+ * unit shows its classes; the pencil sets a class's own price without leaving
+ * the page, and the card itself opens the service.
+ *
+ * The layering is the interaction: `.unit-veil` covers the unit at z-index 1,
+ * and the switch, the scope heads and the pencils sit above it at z-index 2.
+ * Nothing here calls stopPropagation — the controls are not inside the link.
+ */
+
 type ScopeSummary = {
   rowId: string;
+  code: string;
   label: string;
   icon: string;
   rowName: string;
   rowActive: boolean;
   sharedWith: string | null;
-  count: number;
+  classes: string[];
   visible: number;
   minFare: number;
+  sample: number;
 };
 
 type Catalog = {
   cards: ServiceCard[];
   types: ServiceType[];
   options: Record<string, VehicleOption>;
+  classFares: ClassFare[];
 };
 
 const loadCatalog = async (): Promise<Catalog> => {
-  const [cards, types, settings] = await Promise.all([
+  const [cards, types, settings, classFares] = await Promise.all([
     loadServiceCards(),
     loadServiceTypes(),
     loadSettingsBundle(),
+    loadClassFares(),
   ]);
-  return { cards, types, options: settings.options };
+  return { cards, types, options: settings.options, classFares };
 };
 
 const summarize = (
@@ -71,17 +93,19 @@ const summarize = (
   options: Record<string, VehicleOption>,
 ): ScopeSummary[] =>
   scopesForCard(card, cards, types).map(({ row, scope, sharedWith }) => {
-    const names = cleanVariants(row.variants);
+    const classes = cleanVariants(row.variants);
     return {
       rowId: row.id,
+      code: row.code,
       label: scope.label,
       icon: scope.icon,
       rowName: row.name,
       rowActive: row.active,
       sharedWith: sharedWith?.name_ar ?? null,
-      count: names.length,
-      visible: names.filter((name) => vehicleOptionVisible(row, name, options)).length,
+      classes,
+      visible: classes.filter((name) => vehicleOptionVisible(row, name, options)).length,
       minFare: Number(row.min_fare ?? 0),
+      sample: estimatedScopeFare(row),
     };
   });
 
@@ -91,10 +115,12 @@ export default function ServicesPage() {
   const [category, setCategory] = useState('all');
   const [status, setStatus] = useState('all');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [editor, setEditor] = useState<{ rowId: string; scopeLabel: string; name: string } | null>(null);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const { data: catalog, loading, error, reload } = useAsync(loadCatalog, []);
 
-  /** Real services only. Duplicated cards are folded out and listed apart. */
   const { rows, duplicates } = useMemo(() => {
     const split = splitCards(catalog?.cards ?? []);
     return { rows: split.cards, duplicates: split.duplicates };
@@ -102,24 +128,20 @@ export default function ServicesPage() {
   const allCards = useMemo(() => catalog?.cards ?? [], [catalog]);
   const types = useMemo(() => catalog?.types ?? [], [catalog]);
   const options = useMemo(() => catalog?.options ?? {}, [catalog]);
+  const classFares = useMemo(() => catalog?.classFares ?? [], [catalog]);
 
   const summaries = useMemo(
-    () =>
-      Object.fromEntries(
-        rows.map((card) => [card.id, summarize(card, allCards, types, options)]),
-      ) as Record<string, ScopeSummary[]>,
+    () => Object.fromEntries(rows.map((card) => [card.id, summarize(card, allCards, types, options)])),
     [rows, allCards, types, options],
-  );
+  ) as Record<string, ScopeSummary[]>;
 
-  const stats = useMemo(() => {
-    const list = Object.values(summaries);
-    return {
-      total: rows.length,
-      active: rows.filter((row) => row.active).length,
-      scopes: list.reduce((sum, items) => sum + items.length, 0),
-      vehicles: list.reduce((sum, items) => sum + items.reduce((n, item) => n + item.count, 0), 0),
-    };
-  }, [rows, summaries]);
+  /** The class's own price, or null when the scope's applies. */
+  const priceOf = (rowId: string, name: string): number | null => {
+    const key = classKeyForName(name);
+    if (!key) return null;
+    const row = classFares.find((item) => item.service_type_id === rowId && item.vehicle_type_key === key);
+    return row?.base_fare == null ? null : Number(row.base_fare);
+  };
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -128,11 +150,7 @@ export default function ServicesPage() {
       if (status === 'active' && !row.active) return false;
       if (status === 'hidden' && row.active) return false;
       if (!q) return true;
-      return (
-        row.name_ar.toLowerCase().includes(q) ||
-        row.name_en.toLowerCase().includes(q) ||
-        row.code.toLowerCase().includes(q)
-      );
+      return row.name_ar.toLowerCase().includes(q) || row.code.toLowerCase().includes(q);
     });
   }, [rows, search, category, status]);
 
@@ -146,29 +164,75 @@ export default function ServicesPage() {
       .eq('id', row.id);
     setBusyId(null);
     if (updateError) {
-      toast.error(`تعذّر تحديث «${row.name_ar}»: ${updateError.message}`);
+      toast.error(`«${row.name_ar}» ما اتغيّرتش: ${updateError.message}. الحالة القديمة لسه زي ما هي.`);
       return;
     }
     reload();
-    toast.success(next ? `تم تفعيل «${row.name_ar}»` : `تم إخفاء «${row.name_ar}» من التطبيق`);
+    toast.success(next ? `«${row.name_ar}» بقت ظاهرة في التطبيق` : `«${row.name_ar}» اتخفت من التطبيق`);
   };
 
   const remove = async (row: ServiceCard) => {
     const sb = requireClient();
     const { error: deleteError } = await sb.from('services').delete().eq('id', row.id);
     if (deleteError) {
-      toast.error(`تعذّر حذف «${row.name_ar}»: ${deleteError.message}`);
+      toast.error(`«${row.name_ar}» ما اتحذفتش: ${deleteError.message}`);
       return;
     }
     reload();
-    toast.success(`تم حذف «${row.name_ar}»`);
+    toast.success(`«${row.name_ar}» اتحذفت`);
   };
+
+  const openEditor = (scope: ScopeSummary, name: string) => {
+    const own = priceOf(scope.rowId, name);
+    setEditor({ rowId: scope.rowId, scopeLabel: scope.label, name });
+    setDraft(own === null ? '' : String(own));
+  };
+
+  const savePrice = async (inherit: boolean) => {
+    if (!editor) return;
+    const sb = requireClient();
+    const key = classKeyForName(editor.name);
+    if (!key) {
+      toast.error(`«${editor.name}» مش مربوطة بفئة مركبة، فمفيش مكان لسعرها.`);
+      return;
+    }
+    const raw = draft.trim();
+    if (!inherit && (raw === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0)) {
+      toast.error('السعر لازم يكون رقم موجب. السعر القديم لسه زي ما هو.');
+      return;
+    }
+    setSaving(true);
+    const { error: saveError } = await sb.from('service_vehicle_types').upsert(
+      {
+        service_type_id: editor.rowId,
+        vehicle_type_key: key,
+        base_fare: inherit ? null : Number(raw),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'service_type_id,vehicle_type_key' },
+    );
+    setSaving(false);
+    if (saveError) {
+      toast.error(
+        `سعر «${editor.name}» ما اتحفظش: ${saveError.message} — السعر القديم لسه زي ما هو.`,
+      );
+      return;
+    }
+    toast.success(
+      inherit
+        ? `«${editor.name}» بقت بتورث سعر النطاق.`
+        : `«${editor.name}» بقى عليها ${raw} ج.م في «${editor.scopeLabel}».`,
+    );
+    setEditor(null);
+    reload();
+  };
+
+  const activeCount = rows.filter((row) => row.active).length;
 
   return (
     <>
       <PageHeader
         title="الخدمات"
-        subtitle="كل خدمة في مكان واحد: فعّل الخدمة أو أخفِها، ثم افتحها لإدارة نطاقاتها ومركباتها وتسعير كل مركبة."
         actions={
           <>
             <Link href="/services/edit" className={btnCls}>
@@ -185,19 +249,9 @@ export default function ServicesPage() {
 
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="إجمالي الخدمات" value={stats.total} hint="خدمات مستقلة في القائمة" tone="brand" />
-        <StatTile label="خدمات ظاهرة" value={stats.active} hint="يراها الراكب الآن" tone="ok" />
-        <StatTile label="نطاقات التسعير" value={stats.scopes} hint="داخل وخارج المدينة لكل خدمة" tone="info" />
-        <StatTile label="مركبات مُدارة" value={stats.vehicles} hint="على مستوى كل نطاق" tone="warn" />
-      </div>
-
       {duplicates.length > 0 ? (
         <div className="mb-4">
-          <Panel
-            title="بطاقات مكررة"
-            description="بطاقات خدمات لها نفس كود خدمة أخرى. احذفها حتى لا تظهر الخدمة مرتين."
-          >
+          <Panel title="بطاقات مكررة" description="بطاقات لها نفس كود خدمة أخرى. احذفها حتى لا تظهر الخدمة مرتين.">
             <div className="flex flex-col gap-2">
               {duplicates.map((dup) => (
                 <div
@@ -207,8 +261,7 @@ export default function ServicesPage() {
                   <div>
                     <div className="text-sm font-semibold text-ink">{dup.name_ar}</div>
                     <div className="text-2xs text-muted">
-                      {dup.name_en} · <span className="font-mono">{dup.code}</span> — مكررة لخدمة «
-                      {allCards.find((row) => row.code === CARD_ALIASES[dup.code])?.name_ar ?? 'خدمة أخرى'}»
+                      مكررة لخدمة «{allCards.find((row) => row.code === CARD_ALIASES[dup.code])?.name_ar ?? 'خدمة أخرى'}»
                     </div>
                   </div>
                   <ConfirmButton
@@ -224,180 +277,154 @@ export default function ServicesPage() {
         </div>
       ) : null}
 
-      <Panel
-        title="قائمة الخدمات"
-        description={`${visible.length} من ${rows.length} خدمة — الخدمات والمركبات في قائمة واحدة`}
-        actions={
-          <div className="flex flex-wrap items-end gap-2">
-            <Field label="بحث" className="w-52">
-              <input
-                className={inputCls}
-                placeholder="بالاسم العربي أو الإنجليزي"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </Field>
-            <Field label="التصنيف" className="w-36">
-              <select className={inputCls} value={category} onChange={(event) => setCategory(event.target.value)}>
-                <option value="all">كل التصنيفات</option>
-                {CATEGORY_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
+      <div className="mb-4 flex flex-wrap items-end gap-2">
+        <Field label="بحث" className="w-52">
+          <input
+            className={inputCls}
+            placeholder="بالاسم العربي"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </Field>
+        <Field label="التصنيف" className="w-36">
+          <select className={inputCls} value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="all">كل التصنيفات</option>
+            {CATEGORY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <Tabs
+        active={status}
+        onChange={setStatus}
+        items={[
+          { id: 'all', label: 'الكل', count: rows.length },
+          { id: 'active', label: 'ظاهرة', count: activeCount },
+          { id: 'hidden', label: 'مخفية', count: rows.length - activeCount },
+        ]}
+      />
+
+      {loading ? (
+        <SkeletonTable rows={4} cols={3} />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          title={rows.length === 0 ? 'مفيش خدمات لسه' : 'مفيش نتائج مطابقة'}
+          message={rows.length === 0 ? 'أول خدمة تضيفها هتظهر هنا.' : 'جرّب تعديل البحث أو التصنيف.'}
+          action={
+            rows.length === 0 ? (
+              <Link href="/services/edit" className={btnCls}>
+                + إضافة خدمة
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className={ghostCls}
+                onClick={() => {
+                  setSearch('');
+                  setCategory('all');
+                  setStatus('all');
+                }}
+              >
+                مسح المرشّحات
+              </button>
+            )
+          }
+        />
+      ) : (
+        <div className="service-list">
+          {visible.map((card, index) => {
+            const scopes = summaries[card.id] ?? [];
+            const classes = scopes.reduce((sum, scope) => sum + scope.classes.length, 0);
+            const lowest = scopes.length > 0 ? Math.min(...scopes.map((scope) => scope.minFare)) : 0;
+            const broken = scopes.length === 0 || scopes.some((scope) => scope.rowActive && scope.classes.length === 0);
+            return (
+              <ServiceUnit
+                key={card.id}
+                name={card.name_ar}
+                icon={card.icon}
+                active={card.active}
+                busy={busyId === card.id}
+                sub={`${labelOf(CATEGORY_OPTIONS, card.category)} · ${labelOf(PRICING_OPTIONS, card.pricing_model)}`}
+                onToggle={() => void toggleActive(card)}
+                href={`/services/detail?code=${encodeURIComponent(card.code)}`}
+                facts={
+                  scopes.length === 0 ? (
+                    <span className="fact is-warn">0 نطاق تسعير</span>
+                  ) : (
+                    <>
+                      <span className={cx('fact', broken && 'is-warn')}>
+                        <b>{scopes.length}</b> {scopes.some((scope) => scope.sharedWith) ? 'نطاق مشترك' : 'نطاق'}
+                      </span>
+                      <span className="fact-sep" aria-hidden />
+                      <span className={cx('fact', classes === 0 && 'is-warn')}>
+                        <b>{classes}</b> مركبة
+                      </span>
+                      <span className="fact-sep" aria-hidden />
+                      <span className={cx('fact', lowest === 0 && 'is-warn')}>
+                        من <b>{lowest}</b> ج.م
+                      </span>
+                    </>
+                  )
+                }
+              >
+                {scopes.map((scope, scopeIndex) => (
+                  <ScopeBlock
+                    key={scope.rowId}
+                    scope={scope}
+                    defaultOpen={index === 0 && scopeIndex === 0}
+                    visibleOf={(name) => {
+                      const row = types.find((item) => item.id === scope.rowId);
+                      return row ? vehicleOptionVisible(row, name, options) : false;
+                    }}
+                    priceOf={(name) => priceOf(scope.rowId, name)}
+                    onEditPrice={(name) => openEditor(scope, name)}
+                  />
                 ))}
-              </select>
-            </Field>
-          </div>
+              </ServiceUnit>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={editor !== null}
+        title={editor ? `سعر ${editor.name} في ${editor.scopeLabel}` : ''}
+        onClose={() => setEditor(null)}
+        footer={
+          <>
+            <button
+              type="button"
+              className={btnCls}
+              disabled={saving}
+              onClick={() => void savePrice(false)}
+            >
+              {saving ? 'جارٍ الحفظ…' : 'حفظ'}
+            </button>
+            {editor && priceOf(editor.rowId, editor.name) !== null ? (
+              <button type="button" className={ghostCls} disabled={saving} onClick={() => void savePrice(true)}>
+                ورّث سعر النطاق
+              </button>
+            ) : null}
+            <button type="button" className={ghostCls} onClick={() => setEditor(null)}>
+              إلغاء
+            </button>
+          </>
         }
       >
-        <Tabs
-          active={status}
-          onChange={setStatus}
-          items={[
-            { id: 'all', label: 'الكل', count: rows.length },
-            { id: 'active', label: 'ظاهرة', count: rows.filter((row) => row.active).length },
-            { id: 'hidden', label: 'مخفية', count: rows.filter((row) => !row.active).length },
-          ]}
-        />
-
-        {loading ? (
-          <SkeletonTable rows={4} cols={4} />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            title={rows.length === 0 ? 'لا توجد خدمات بعد' : 'لا نتائج مطابقة'}
-            message={rows.length === 0 ? 'ابدأ بإضافة أول خدمة لتظهر في التطبيق.' : 'جرّب تعديل البحث أو التصنيف.'}
-            action={
-              rows.length === 0 ? (
-                <Link href="/services/edit" className={btnCls}>
-                  + إضافة خدمة
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  className={ghostCls}
-                  onClick={() => {
-                    setSearch('');
-                    setCategory('all');
-                    setStatus('all');
-                  }}
-                >
-                  مسح المرشّحات
-                </button>
-              )
-            }
+        <Field label="السعر" hint="لو سيبتها فاضية، الفئة بتاخد سعر النطاق.">
+          <input
+            className={inputCls}
+            inputMode="decimal"
+            dir="ltr"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
           />
-        ) : (
-          <div className="svc-grid">
-            {visible.map((row) => {
-              const scopes = summaries[row.id] ?? [];
-              return (
-                <article key={row.id} className={cx('svc-card', !row.active && 'is-hidden')}>
-                  <div className="flex items-start gap-3">
-                    <span
-                      className="svc-card-icon"
-                      style={{ backgroundColor: `${row.color_theme}1f`, color: row.color_theme }}
-                      aria-hidden
-                    >
-                      {row.icon.length <= 2 ? row.icon : '🧩'}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="m-0 text-md font-bold text-ink">{row.name_ar}</h3>
-                        <span className="font-mono text-2xs text-muted">{row.code}</span>
-                      </div>
-                      <div className="text-2xs text-muted">{row.name_en}</div>
-                    </div>
-                    <Switch
-                      checked={row.active}
-                      onChange={() => void toggleActive(row)}
-                      label={row.name_ar}
-                      disabled={busyId === row.id}
-                      size="sm"
-                    />
-                  </div>
-
-                  <p className="svc-card-desc">
-                    {row.description || 'خدمة في كتالوج عمهم.'}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    <Badge tone="info">{labelOf(CATEGORY_OPTIONS, row.category)}</Badge>
-                    <Badge tone="neutral">{labelOf(PRICING_OPTIONS, row.pricing_model)}</Badge>
-                    <Badge tone={row.active ? 'ok' : 'warn'}>{row.active ? 'ظاهرة في التطبيق' : 'مخفية'}</Badge>
-                  </div>
-
-                  <div className="svc-card-scopes">
-                    {scopes.length === 0 ? (
-                      <div className="svc-card-empty">لا توجد نطاقات تسعير لهذه الخدمة</div>
-                    ) : (
-                      scopes.map((scope) => (
-                        <div key={scope.rowId} className="svc-card-scope">
-                          <span className="svc-card-scope-icon" aria-hidden>
-                            {scope.icon}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-semibold text-ink">{scope.label}</span>
-                              {scope.sharedWith ? (
-                                <span className="svc-shared-tag">مشترك مع {scope.sharedWith}</span>
-                              ) : null}
-                            </div>
-                            <div className="text-2xs text-muted">
-                              {scope.rowName} · {scope.rowActive ? 'النطاق مفعّل' : 'النطاق مخفي'} · من {scope.minFare} ج.م
-                            </div>
-                          </div>
-                          <span className="svc-count" title={`${scope.visible} من ${scope.count} مركبة ظاهرة`}>
-                            {scope.visible}/{scope.count} مركبة
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="svc-card-actions">
-                    <Link
-                      href={`/services/detail?code=${encodeURIComponent(row.code)}`}
-                      className={btnCls}
-                      aria-label={`إدارة ${row.name_ar}`}
-                    >
-                      فتح الخدمة
-                    </Link>
-                    <Link href={`/services/edit?id=${row.id}`} className={ghostCls}>
-                      تعديل البطاقة
-                    </Link>
-                    <ConfirmButton
-                      label="حذف"
-                      title={`حذف «${row.name_ar}»`}
-                      message="سيُحذف صف الخدمة نهائيًا. إن كانت مستخدمة سابقًا فالأفضل إخفاؤها بدل الحذف."
-                      onConfirm={() => remove(row)}
-                    />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </Panel>
+        </Field>
+      </Modal>
     </>
-  );
-}
-
-function StatTile({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  tone: 'brand' | 'ok' | 'info' | 'warn';
-}) {
-  return (
-    <div className={cx('svc-stat', `tone-${tone}`)}>
-      <div className="text-2xs font-semibold text-muted">{label}</div>
-      <div className="svc-stat-value">{value}</div>
-      <div className="text-2xs text-muted">{hint}</div>
-    </div>
   );
 }
