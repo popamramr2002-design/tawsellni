@@ -218,6 +218,7 @@
   "rideTripDuration": "Estimated trip time: ~{minutes} min",
   "rideEtaTitle": "Expected arrival",
   "rideEtaSearching": "Looking for a nearby captain…",
+  "rideEtaCaptainAssigned": "Your captain accepted and is on the way…",
   "rideEtaToPickup": "Captain is {km} km away • arrives in ~{minutes} min",
   "rideEtaToDropoff": "Trip in progress • destination in ~{minutes} min",
   "rideEtaArrived": "Captain is at the pickup point — waiting to start",
