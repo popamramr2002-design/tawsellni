@@ -1514,4 +1514,11 @@ const Map<String, String> kArabicStrings = <String, String>{
   'deliveryDocsMissing': 'مستنداتك ناقصة: {papers}. ارفعها الأول من «مستنداتي» عشان تقدر تستلم شحنات.',
   'roleDetailsVehicleKind': 'نوع المركبة',
   'roleDetailsStart': 'يلا بينا',
+  'cookIdSection': 'بطاقة الرقم القومي',
+  'cookIdHint': 'الورق اللي دور «مطبخ» بيطلبه. مطبخك يظهر للعملاء بعد ما البطاقة تتعتمد، ولو مش جاهزة دلوقتي كمّل وسجّلها بعدين.',
+  'cookIdFront': 'البطاقة — أمامي',
+  'cookIdBack': 'البطاقة — خلفي',
+  'cookIdUploaded': 'اترفعت',
+  'cookIdTap': 'ارفعها',
+  'declarationRequired': 'وافق على الإقرار الأول عشان نستلم الطلب.',
 };

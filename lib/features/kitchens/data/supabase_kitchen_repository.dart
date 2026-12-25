@@ -330,6 +330,47 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<String?> declarationText(String version) async {
+    try {
+      final dynamic result = await client.rpc(
+        'kitchen_declaration_text',
+        params: <String, dynamic>{'p_version': version},
+      );
+      final String text = result is String ? result : '${result ?? ''}';
+      return text.trim().isEmpty ? null : text;
+    } catch (_) {
+      // No words, no checkbox: the form still works, it just cannot ask for an
+      // agreement it cannot show.
+      return null;
+    }
+  }
+
+  @override
+  Future<void> recordDeclaration({
+    required String applicationId,
+    required String version,
+  }) async {
+    try {
+      final dynamic result = await client.rpc(
+        'record_kitchen_declaration',
+        params: <String, dynamic>{
+          'p_application_id': applicationId,
+          'p_version': version,
+        },
+      );
+      if (result is Map && result['error'] != null) {
+        throw const KitchenException('generic');
+      }
+    } on KitchenException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+    } catch (error) {
+      throw const KitchenException('generic');
+    }
+  }
+
+  @override
   Future<String> submitApplication(KitchenApplicationDraft draft) async {
     final String? problem = draft.firstProblem;
     if (problem != null) throw KitchenException(problem);

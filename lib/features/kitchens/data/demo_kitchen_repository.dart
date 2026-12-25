@@ -187,6 +187,18 @@ class DemoKitchenRepository implements KitchenRepository {
     return 'demo-application';
   }
 
+  /// A demo build has no database, and the declaration's words live there. No
+  /// words means no checkbox: a demo must not invent a sentence somebody is
+  /// asked to agree to.
+  @override
+  Future<String?> declarationText(String version) async => null;
+
+  @override
+  Future<void> recordDeclaration({
+    required String applicationId,
+    required String version,
+  }) async {}
+
   @override
   // Demo mode has no `dish_sections` table to read. The editor falls back to the
   // list the ARB carries, so the names stay in one place instead of being copied

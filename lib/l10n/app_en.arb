@@ -3148,5 +3148,12 @@
   "documentTaxCard": "Tax card",
   "deliveryDocsMissing": "Your papers are incomplete: {papers}. Upload them from «My documents» before you can take parcels.",
   "roleDetailsVehicleKind": "Vehicle type",
-  "roleDetailsStart": "Let's go"
+  "roleDetailsStart": "Let's go",
+  "cookIdSection": "National ID",
+  "cookIdHint": "The papers the kitchen role asks for. Your kitchen goes live once the ID is approved; if it is not ready now, finish the form and add it later.",
+  "cookIdFront": "ID — front",
+  "cookIdBack": "ID — back",
+  "cookIdUploaded": "Uploaded",
+  "cookIdTap": "Upload",
+  "declarationRequired": "Accept the declaration first, then we can take the application."
 }

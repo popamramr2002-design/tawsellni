@@ -80,6 +80,29 @@ abstract class KitchenRepository {
   /// code when it refuses.
   Future<String> submitApplication(KitchenApplicationDraft draft);
 
+  /// The version of the food-safety declaration this build shows.
+  ///
+  /// The words themselves are not in the app: they come from
+  /// `kitchen_declaration_text(version)` in the database, so the sentence a cook
+  /// ticks and the sentence stored on her accepted row are the same string. A
+  /// new wording is a new version, and rows already accepted keep the words they
+  /// agreed to.
+  static const String declarationVersion = '2026-12';
+
+  /// The declaration's words for [version], or null when there are none to show
+  /// (the database refused, or a demo build with no database behind it). The
+  /// screen shows the checkbox only when it has the words: nobody is asked to
+  /// agree to a sentence that could not be loaded.
+  Future<String?> declarationText(String version);
+
+  /// Records that the cook accepted [version] on [applicationId]. The server
+  /// checks the application belongs to her number; the app cannot record an
+  /// acceptance on anyone else's kitchen.
+  Future<void> recordDeclaration({
+    required String applicationId,
+    required String version,
+  });
+
   /// Creates the order and returns the stored row, with the server's receipt.
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft);
 
