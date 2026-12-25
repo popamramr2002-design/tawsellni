@@ -1558,6 +1558,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'docSharedAll': 'مشترك في كل الأدوار — بيترفع مرة واحدة.',
   'docSharedSome': 'مشترك بين {roles}.',
   'docRequiredFor': 'مطلوب لدور {roles}.',
+  'docRequiredGeneral': 'مطلوب',
   'documentsHaveSection': 'مرفوع بالفعل',
   'documentsOtherRolesSection': 'لأدوار تانية',
   'documentsGroupMissing': 'ناقص ترفعه',

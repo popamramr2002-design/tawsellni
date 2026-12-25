@@ -3116,6 +3116,7 @@
     }
   },
   "docRequiredFor": "مطلوب لدور {roles}.",
+  "docRequiredGeneral": "مطلوب",
   "@docRequiredFor": {
     "description": "A paper one or more roles need, not shared.",
     "placeholders": {

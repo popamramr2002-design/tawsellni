@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/config/roles_offered.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../docs/data/document_matrix_provider.dart';
 import '../../docs/domain/document_matrix.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../../docs/domain/role_document_specs.dart';
@@ -313,9 +314,12 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
     );
 
     final List<MatrixPaper> matrix =
-        ref.watch(_documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
-    final int missingPapers = missingPaperCount(matrix);
+        ref.watch(documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
     final UserRole subject = _activeRole;
+    // The count belongs to the role this screen is about: the strip, the role
+    // card and this button are one answer, so a rider whose own papers are all
+    // approved is never asked to upload two more for a role he has not opened.
+    final int missingPapers = missingPaperCount(matrix, subject);
     final RoleActivationState? state = _states[subject];
     final bool held = _held.contains(subject);
     final bool activating = _activating || !held;
@@ -412,6 +416,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                     ),
                     AppSpacing.h16,
                     _MatrixSection(
+                        role: subject,
                         onUpload: (UserRole role, RoleDocumentSpec spec) =>
                             _uploadSpec(role, spec)),
                     AppSpacing.h16,
@@ -454,15 +459,18 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 /// person to upload something he cannot upload is a screen lying about what it
 /// wants from him.
 class _MatrixSection extends ConsumerWidget {
-  const _MatrixSection({required this.onUpload});
+  const _MatrixSection({required this.onUpload, required this.role});
 
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+
+  /// The role the numbers describe.
+  final UserRole role;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
     final List<MatrixPaper> papers =
-        ref.watch(_documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
+        ref.watch(documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
     if (papers.isEmpty) return const SizedBox.shrink();
     final AppUser? user = ref.watch(currentUserProvider);
     final List<UserRole> held = <UserRole>{
@@ -470,8 +478,9 @@ class _MatrixSection extends ConsumerWidget {
       if (user != null) user.role,
     }.toList();
     final List<_PaperRow> rows = _PaperRow.merge(papers);
-    int countIn(MatrixGroup group) =>
-        rows.where((_PaperRow r) => r.group == group).length;
+    // One function: the strip reads the same progress the sticky button and the
+    // role card read, scoped to the role on screen.
+    final RoleProgress? progress = roleProgressOf(papers, role);
     final Set<UserRole> everyRole = <UserRole>{
       for (final MatrixPaper paper in papers) ...paper.roles,
     };
@@ -494,8 +503,8 @@ class _MatrixSection extends ConsumerWidget {
             ),
             AppSpacing.h8,
             _ProgressStrip(
-              approved: countIn(MatrixGroup.haveIt),
-              missing: countIn(MatrixGroup.mustUpload),
+              approved: progress?.approved ?? 0,
+              missing: progress?.missing ?? 0,
               readyRoles: readyToActivateCount(papers, held),
             ),
           ],
@@ -756,6 +765,10 @@ class _MatrixRow extends StatelessWidget {
       return l10n.t('docSharedExcept',
           <String, Object?>{'roles': missing.single.label});
     }
+    // A requirement row the panel saved with no role at all. The sentence used
+    // to read «مطلوب لدور .» — a hole where the name should be, which is worse
+    // than saying less. It says «مطلوب» and stops.
+    if (paper.roles.isEmpty) return l10n.t('docRequiredGeneral');
     final String names = _names(paper.roles.map((UserRole r) => r.label).toList());
     if (paper.roles.length > 1) {
       return l10n.t('docSharedSome', <String, Object?>{'roles': names});
@@ -1030,16 +1043,6 @@ class _PaperThumb extends StatelessWidget {
     );
   }
 }
-
-final FutureProvider<List<MatrixPaper>> _documentMatrixProvider =
-    FutureProvider<List<MatrixPaper>>((Ref ref) async {
-  final AppUser? user = ref.watch(currentUserProvider);
-  final List<UserRole> held = <UserRole>{
-    if (user != null) ...user.roles,
-    if (user != null) user.role,
-  }.toList();
-  return ref.read(documentsRepositoryProvider).documentMatrix(held);
-});
 
 /// The role selector: one chip per role the account holds, plus «فعّل دور جديد».
 class _RoleChips extends StatelessWidget {
