@@ -22,6 +22,7 @@ import {
 } from '@/components/kit';
 import { useToast } from '@/components/toast';
 import { dateOnly, money } from '@/lib/format';
+import { statusOf } from '@/lib/status';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
@@ -181,7 +182,7 @@ export default function SchoolsPage() {
               <td className={tdCls}>{money(invoice.total)}</td>
               <td className={tdCls}>{dateOnly(invoice.due_date)}</td>
               <td className={tdCls}>
-                <Badge tone="warn">{invoice.status}</Badge>
+                <Badge tone={statusOf(invoice.status).tone}>{statusOf(invoice.status).label}</Badge>
               </td>
             </tr>
           ))}
