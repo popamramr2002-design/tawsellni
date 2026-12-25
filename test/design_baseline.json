@@ -209,7 +209,7 @@
     "sheet": 1
   },
   "lib/features/kitchens/presentation/kitchen_cart_screen.dart": {
-    "space": 2,
+    "space": 1,
     "button": 3
   },
   "lib/features/kitchens/presentation/kitchen_checkout_screen.dart": {

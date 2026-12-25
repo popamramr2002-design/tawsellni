@@ -34,7 +34,14 @@ abstract class GroceryRepository {
   /// the discount it allowed (DEBT-017). Throws [GroceryException] carrying the
   /// backend's Arabic reason when the code is unknown, expired, below its
   /// minimum, not meant for grocery, or out of uses.
-  Future<Coupon> validateCoupon(String code, {required double subtotal});
+  /// [service] is what the code is being spent on — 'grocery' or 'kitchen'.
+  /// A promo scoped to one service must not pay for another, and the database
+  /// cannot judge that from a code and a subtotal alone.
+  Future<Coupon> validateCoupon(
+    String code, {
+    required double subtotal,
+    String service = 'grocery',
+  });
 
   /// Creates the order and returns the stored row (with its real id).
   Future<GroceryOrder> placeOrder(GroceryOrderDraft draft);

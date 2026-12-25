@@ -59,10 +59,13 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
     });
     try {
       // The same `validate_promo` function the grocery cart calls: one promo
-      // system, one set of rules, judged by the database.
+      // system, one set of rules, judged by the database — and asked for the
+      // kitchen, because a promo scoped to grocery must not pay for a home
+      // kitchen's food. It used to say 'grocery' here, and the function had no
+      // parameter to hear it.
       final Coupon coupon = await ref
           .read(groceryRepositoryProvider)
-          .validateCoupon(code, subtotal: subtotal);
+          .validateCoupon(code, subtotal: subtotal, service: 'kitchen');
       if (!mounted) return;
       ref.read(kitchenCouponProvider.notifier).apply(coupon.code);
       ref.read(kitchenCouponDiscountProvider.notifier).state = coupon;
@@ -106,7 +109,8 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
     final Kitchen? loaded = kitchen.valueOrNull;
     final KitchenTotals totals = loaded == null
         ? KitchenTotals(subtotal: cart.subtotal)
-        : KitchenTotals.of(loaded, cart.subtotal, discount: coupon?.discountFor(cart.subtotal) ?? 0);
+        : KitchenTotals.of(loaded, cart.subtotal,
+            discount: coupon?.discountFor(cart.subtotal) ?? 0);
 
     return Scaffold(
       key: const ValueKey<String>(KitchenCartScreen.screenKey),
@@ -146,30 +150,36 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                         if (cart.kitchenName.isNotEmpty) ...<Widget>[
                           Text(
                             cart.kitchenName,
-                            key: const ValueKey<String>('kitchen-cart-kitchen-name'),
+                            key: const ValueKey<String>(
+                                'kitchen-cart-kitchen-name'),
                             style: AppTextStyles.h3(AppColors.textPrimary),
                           ),
                           AppSpacing.h8,
                         ],
                         if (cart.items.length > 8 && !_showAllLines)
                           AppCard(
-                            key: const ValueKey<String>('kitchen-cart-collapsed'),
+                            key: const ValueKey<String>(
+                                'kitchen-cart-collapsed'),
                             onTap: () => setState(() => _showAllLines = true),
                             child: Row(
                               children: <Widget>[
-                                const Icon(Icons.receipt_long_rounded, size: 18),
+                                const Icon(Icons.receipt_long_rounded,
+                                    size: 18),
                                 AppSpacing.w8,
                                 Expanded(
                                   child: Text(
-                                    context.l10n.t('kitchenCartShowDetails', <String, Object?>{
-                                      'count': cart.items.length,
-                                    }),
+                                    context.l10n.t(
+                                        'kitchenCartShowDetails',
+                                        <String, Object?>{
+                                          'count': cart.items.length,
+                                        }),
                                     style: AppTextStyles.body13(),
                                   ),
                                 ),
                                 Text(
                                   kitchenMoney(cart.subtotal),
-                                  style: AppTextStyles.h4(AppColors.textPrimary),
+                                  style:
+                                      AppTextStyles.h4(AppColors.textPrimary),
                                 ),
                               ],
                             ),
@@ -178,106 +188,125 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                           Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: TextButton(
-                              key: const ValueKey<String>('kitchen-cart-collapse'),
-                              onPressed: () => setState(() => _showAllLines = false),
-                              child: Text(context.l10n.t('kitchenCartHideDetails')),
+                              key: const ValueKey<String>(
+                                  'kitchen-cart-collapse'),
+                              onPressed: () =>
+                                  setState(() => _showAllLines = false),
+                              child: Text(
+                                  context.l10n.t('kitchenCartHideDetails')),
                             ),
                           ),
                         if (!(cart.items.length > 8 && !_showAllLines))
-                        AppCard(
-                          child: Column(
-                            children: <Widget>[
-                              for (int i = 0; i < cart.items.length; i++) ...<Widget>[
-                                if (i > 0) Divider(height: 1, color: Theme.of(context).dividerColor),
-                                Padding(
-                                  key: ValueKey<String>(
-                                    'kitchen-cart-line-${cart.items[i].dish.id}',
-                                  ),
-                                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s6),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      // The name gets the full width: a dish cut
-                                      // to «محشي ورق عنب …» is a row the
-                                      // customer has to guess at.
-                                      Row(
-                                        children: <Widget>[
-                                          Expanded(
-                                            child: Text(
-                                              cart.items[i].dish.displayName,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTextStyles.body13(),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            key: ValueKey<String>(
-                                              'kitchen-cart-remove-${cart.items[i].dish.id}',
-                                            ),
-                                            tooltip: cart.items[i].dish.displayName,
-                                            visualDensity: VisualDensity.compact,
-                                            padding: EdgeInsets.zero,
-                                            constraints: const BoxConstraints(
-                                              minWidth: 28,
-                                              minHeight: 28,
-                                            ),
-                                            onPressed: () => ref
-                                                .read(kitchenCartProvider.notifier)
-                                                .remove(cart.items[i].dish.id),
-                                            icon: Icon(
-                                              Icons.delete_outline_rounded,
-                                              color: AppColors.danger,
-                                              size: 18,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      Row(
-                                        children: <Widget>[
-                                          Expanded(
-                                            child: Text(
-                                              '${kitchenMoney(cart.items[i].dish.price)} · ${cart.items[i].dish.unit}',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: AppTextStyles.caption11(
-                                                AppColors.textSecondary,
+                          AppCard(
+                            child: Column(
+                              children: <Widget>[
+                                for (int i = 0;
+                                    i < cart.items.length;
+                                    i++) ...<Widget>[
+                                  if (i > 0)
+                                    Divider(
+                                        height: 1,
+                                        color: Theme.of(context).dividerColor),
+                                  Padding(
+                                    key: ValueKey<String>(
+                                      'kitchen-cart-line-${cart.items[i].dish.id}',
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: AppSpacing.s6),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        // The name gets the full width: a dish cut
+                                        // to «محشي ورق عنب …» is a row the
+                                        // customer has to guess at.
+                                        Row(
+                                          children: <Widget>[
+                                            Expanded(
+                                              child: Text(
+                                                cart.items[i].dish.displayName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTextStyles.body13(),
                                               ),
                                             ),
-                                          ),
-                                          QuantityStepper(
-                                            value: cart.items[i].qty,
-                                            min: 1,
-                                            max: 20,
-                                            compact: true,
-                                            onChanged: (int next) {
-                                              if (next >= cart.items[i].qty) {
-                                                ref
-                                                    .read(kitchenCartProvider.notifier)
-                                                    .increment(cart.items[i].dish.id);
-                                              } else {
-                                                ref
-                                                    .read(kitchenCartProvider.notifier)
-                                                    .decrement(cart.items[i].dish.id);
-                                              }
-                                            },
-                                          ),
-                                          AppSpacing.w8,
-                                          Text(
-                                            kitchenMoney(cart.items[i].total),
-                                            key: ValueKey<String>(
-                                              'kitchen-cart-line-total-${cart.items[i].dish.id}',
+                                            IconButton(
+                                              key: ValueKey<String>(
+                                                'kitchen-cart-remove-${cart.items[i].dish.id}',
+                                              ),
+                                              tooltip: cart
+                                                  .items[i].dish.displayName,
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              padding: EdgeInsets.zero,
+                                              constraints: const BoxConstraints(
+                                                minWidth: 28,
+                                                minHeight: 28,
+                                              ),
+                                              onPressed: () => ref
+                                                  .read(kitchenCartProvider
+                                                      .notifier)
+                                                  .remove(
+                                                      cart.items[i].dish.id),
+                                              icon: Icon(
+                                                Icons.delete_outline_rounded,
+                                                color: AppColors.danger,
+                                                size: 18,
+                                              ),
                                             ),
-                                            style: AppTextStyles.h4(AppColors.textPrimary),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
+                                          ],
+                                        ),
+                                        Row(
+                                          children: <Widget>[
+                                            Expanded(
+                                              child: Text(
+                                                '${kitchenMoney(cart.items[i].dish.price)} · ${cart.items[i].dish.unit}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTextStyles.caption11(
+                                                  AppColors.textSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                            QuantityStepper(
+                                              value: cart.items[i].qty,
+                                              min: 1,
+                                              max: 20,
+                                              compact: true,
+                                              onChanged: (int next) {
+                                                if (next >= cart.items[i].qty) {
+                                                  ref
+                                                      .read(kitchenCartProvider
+                                                          .notifier)
+                                                      .increment(cart
+                                                          .items[i].dish.id);
+                                                } else {
+                                                  ref
+                                                      .read(kitchenCartProvider
+                                                          .notifier)
+                                                      .decrement(cart
+                                                          .items[i].dish.id);
+                                                }
+                                              },
+                                            ),
+                                            AppSpacing.w8,
+                                            Text(
+                                              kitchenMoney(cart.items[i].total),
+                                              key: ValueKey<String>(
+                                                'kitchen-cart-line-total-${cart.items[i].dish.id}',
+                                              ),
+                                              style: AppTextStyles.h4(
+                                                  AppColors.textPrimary),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
                         AppSpacing.h8,
                         _CouponCard(
                           controller: _couponField,
@@ -288,7 +317,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                           onApply: () => _applyCoupon(cart.subtotal),
                           onRemove: _clearCoupon,
                         ),
-                      const SizedBox(height: AppSpacing.s16),
+                        const SizedBox(height: AppSpacing.s16),
                       ],
                     ),
                   ),
@@ -298,42 +327,43 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                   // ever seeing what he would pay, which is the same failure as
                   // a total that does not exist.
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
                     child: AppCard(
-                        child: Column(
-                          children: <Widget>[
+                      child: Column(
+                        children: <Widget>[
+                          GrocerySummaryRow(
+                            label: context.l10n.t('kitchenSubtotal'),
+                            value: kitchenMoney(totals.subtotal),
+                            valueKey: 'kitchen-cart-subtotal',
+                          ),
+                          GrocerySummaryRow(
+                            label: context.l10n.t('kitchenDeliveryFee'),
+                            value: kitchenMoney(totals.deliveryFee),
+                            valueKey: 'kitchen-cart-delivery',
+                          ),
+                          if (totals.serviceFee > 0)
                             GrocerySummaryRow(
-                              label: context.l10n.t('kitchenSubtotal'),
-                              value: kitchenMoney(totals.subtotal),
-                              valueKey: 'kitchen-cart-subtotal',
+                              label: context.l10n.t('kitchenServiceFee'),
+                              value: kitchenMoney(totals.serviceFee),
+                              valueKey: 'kitchen-cart-service',
                             ),
+                          if (totals.discount > 0)
                             GrocerySummaryRow(
-                              label: context.l10n.t('kitchenDeliveryFee'),
-                              value: kitchenMoney(totals.deliveryFee),
-                              valueKey: 'kitchen-cart-delivery',
+                              label: context.l10n.t('kitchenDiscount'),
+                              value: '- ${kitchenMoney(totals.discount)}',
+                              valueKey: 'kitchen-cart-discount',
+                              negative: true,
                             ),
-                            if (totals.serviceFee > 0)
-                              GrocerySummaryRow(
-                                label: context.l10n.t('kitchenServiceFee'),
-                                value: kitchenMoney(totals.serviceFee),
-                                valueKey: 'kitchen-cart-service',
-                              ),
-                            if (totals.discount > 0)
-                              GrocerySummaryRow(
-                                label: context.l10n.t('kitchenDiscount'),
-                                value: '- ${kitchenMoney(totals.discount)}',
-                                valueKey: 'kitchen-cart-discount',
-                                negative: true,
-                              ),
-                            const Divider(height: AppSpacing.s24),
-                            GrocerySummaryRow(
-                              label: context.l10n.t('kitchenTotal'),
-                              value: kitchenMoney(totals.total),
-                              valueKey: 'kitchen-cart-total',
-                              highlight: true,
-                            ),
-                          ],
-                        ),
+                          const Divider(height: AppSpacing.s24),
+                          GrocerySummaryRow(
+                            label: context.l10n.t('kitchenTotal'),
+                            value: kitchenMoney(totals.total),
+                            valueKey: 'kitchen-cart-total',
+                            highlight: true,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (!totals.meetsMinimum)
@@ -351,7 +381,8 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                             'amount': kitchenMoney(totals.missingForMinimum),
                           },
                         ),
-                        key: const ValueKey<String>('kitchen-cart-minimum-warning'),
+                        key: const ValueKey<String>(
+                            'kitchen-cart-minimum-warning'),
                         style: AppTextStyles.caption11(AppColors.danger),
                       ),
                     ),

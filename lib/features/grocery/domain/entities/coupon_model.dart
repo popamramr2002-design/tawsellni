@@ -7,7 +7,7 @@ import '../../../../core/format/numbers.dart';
 /// came back from the backend is a *quote*: [Coupon.quoted] carries the exact
 /// amount the server allowed for one subtotal. The catalogue fields
 /// ([percentOff] / [amountOff] / [minSubtotal]) are only used by the demo
-/// repository, which answers from [localPromoCodes] offline.
+/// repository, which answers from its own demo catalogue offline.
 class Coupon {
   const Coupon({
     required this.code,
@@ -55,12 +55,3 @@ class Coupon {
     return null;
   }
 }
-
-/// The demo catalogue: what `DemoGroceryRepository` answers from when there is
-/// no project. The real repository never reads it (DEBT-017 closed) — it calls
-/// `validate_promo` so admin-created codes, expiry and usage limits all apply.
-const List<Coupon> localPromoCodes = <Coupon>[
-  Coupon(code: 'TAWSEL10', percentOff: 10, minSubtotal: 100),
-  Coupon(code: 'SAVE25', amountOff: 25, minSubtotal: 150),
-  Coupon(code: 'WELCOME15', amountOff: 15, minSubtotal: 50),
-];

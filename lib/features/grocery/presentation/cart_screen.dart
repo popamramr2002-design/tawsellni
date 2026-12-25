@@ -62,7 +62,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       // the app only shows its answer (DEBT-017).
       final Coupon coupon = await ref
           .read(groceryRepositoryProvider)
-          .validateCoupon(code, subtotal: ref.read(groceryCartProvider).subtotal);
+          .validateCoupon(code,
+              subtotal: ref.read(groceryCartProvider).subtotal);
       if (!mounted) return;
       ref.read(appliedCouponProvider.notifier).apply(coupon);
       _couponField.clear();
@@ -70,7 +71,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     } on GroceryException catch (error) {
       if (mounted) _showMessage(error.message, error: true);
     } catch (_) {
-      if (mounted) _showMessage('تعذّر التحقق من الكود، حاول مرة أخرى.', error: true);
+      if (mounted)
+        _showMessage('تعذّر التحقق من الكود، حاول مرة أخرى.', error: true);
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -126,7 +128,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     child: ListView(
                       padding: AppSpacing.page,
                       children: <Widget>[
-                        for (final GroceryCartLine line in cart.items) ...<Widget>[
+                        for (final GroceryCartLine line
+                            in cart.items) ...<Widget>[
                           _CartLineTile(line: line),
                           AppSpacing.h8,
                         ],
@@ -157,36 +160,64 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                               ),
                               GrocerySummaryRow(
                                 label: quote?.byDistance == true
-                                    ? context.l10n.t('groceryDeliveryByDistance',
+                                    ? context.l10n.t(
+                                        'groceryDeliveryByDistance',
                                         <String, Object?>{
-                                          'km': Numbers.number(quote!.distanceKm!, decimals: 2),
-                                        })
+                                            'km': Numbers.number(
+                                                quote!.distanceKm!,
+                                                decimals: 2),
+                                          })
                                     : 'التوصيل',
                                 value: groceryMoney(totals.deliveryFee),
                                 valueKey: 'cart-delivery',
                               ),
-                              if (quote?.byDistance == true && quote?.minutes != null)
+                              if (quote?.byDistance == true &&
+                                  quote?.minutes != null)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.sm),
                                   child: Text(
-                                    context.l10n.t('groceryDeliveryMinutes',
-                                        <String, Object?>{'minutes': quote!.minutes}),
-                                    key: const ValueKey<String>('cart-delivery-minutes'),
-                                    style: Theme.of(context).textTheme.labelSmall
-                                        ?.copyWith(color: Theme.of(context).colorScheme.outline),
+                                    context.l10n.t(
+                                        'groceryDeliveryMinutes',
+                                        <String, Object?>{
+                                          'minutes': quote!.minutes
+                                        }),
+                                    key: const ValueKey<String>(
+                                        'cart-delivery-minutes'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .outline),
                                   ),
                                 ),
                               if (beyondMax)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.sm),
                                   child: Text(
-                                    context.l10n.t('marketBeyondMaxFee', <String, Object?>{
-                                      'max': quote?.maxKm == null ? '' : Numbers.number(quote!.maxKm!, decimals: 0),
-                                      'distance': quote?.distanceKm == null ? '' : Numbers.number(quote!.distanceKm!, decimals: 2),
+                                    context.l10n.t(
+                                        'marketBeyondMaxFee', <String, Object?>{
+                                      'max': quote?.maxKm == null
+                                          ? ''
+                                          : Numbers.number(quote!.maxKm!,
+                                              decimals: 0),
+                                      'distance': quote?.distanceKm == null
+                                          ? ''
+                                          : Numbers.number(quote!.distanceKm!,
+                                              decimals: 2),
                                     }),
-                                    key: const ValueKey<String>('cart-beyond-max'),
-                                    style: Theme.of(context).textTheme.labelSmall
-                                        ?.copyWith(color: Theme.of(context).colorScheme.error),
+                                    key: const ValueKey<String>(
+                                        'cart-beyond-max'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error),
                                   ),
                                 ),
                               // A fee nobody could price is not a quote. The
@@ -194,12 +225,20 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                               // says so, rather than presenting it as the price.
                               if (totals.pricingFailed)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.sm),
                                   child: Text(
-                                    context.l10n.t('groceryDeliveryPricingFailed'),
-                                    key: const ValueKey<String>('cart-pricing-failed'),
-                                    style: Theme.of(context).textTheme.labelSmall
-                                        ?.copyWith(color: Theme.of(context).colorScheme.error),
+                                    context.l10n
+                                        .t('groceryDeliveryPricingFailed'),
+                                    key: const ValueKey<String>(
+                                        'cart-pricing-failed'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error),
                                   ),
                                 ),
                               GrocerySummaryRow(
@@ -228,7 +267,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         TextButton.icon(
                           key: const ValueKey<String>('cart-continue'),
                           onPressed: () => context.pushGrocery(),
-                          icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                          icon:
+                              const Icon(Icons.arrow_forward_rounded, size: 18),
                           label: const Text('متابعة التسوق'),
                         ),
                         const SizedBox(height: 80),
@@ -246,7 +286,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       key: const ValueKey<String>('cart-checkout'),
                       label: 'اذهب للدفع ${groceryMoney(totals.total)}',
                       icon: Icons.payments_rounded,
-                      onPressed: beyondMax ? null : () => context.pushCheckout(),
+                      onPressed:
+                          beyondMax ? null : () => context.pushCheckout(),
                     ),
                   ),
                 ],
@@ -263,14 +304,18 @@ class _CartLineTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final int max = line.product.maxQuantity <= 0 ? 99 : line.product.maxQuantity;
+    final int max =
+        line.product.maxQuantity <= 0 ? 99 : line.product.maxQuantity;
     return AppCard(
       key: ValueKey<String>('cart-line-${line.product.id}'),
       child: Row(
         children: <Widget>[
           SizedBox(
             width: 56,
-            child: GroceryImage(url: line.product.imageUrl, height: 56, icon: Icons.eco_rounded),
+            child: GroceryImage(
+                url: line.product.imageUrl,
+                height: 56,
+                icon: Icons.eco_rounded),
           ),
           AppSpacing.w12,
           Expanded(
@@ -304,9 +349,13 @@ class _CartLineTile extends ConsumerWidget {
                       compact: true,
                       onChanged: (int next) {
                         if (next >= line.qty) {
-                          ref.read(groceryCartProvider.notifier).increment(line.product.id);
+                          ref
+                              .read(groceryCartProvider.notifier)
+                              .increment(line.product.id);
                         } else {
-                          ref.read(groceryCartProvider.notifier).decrement(line.product.id);
+                          ref
+                              .read(groceryCartProvider.notifier)
+                              .decrement(line.product.id);
                         }
                       },
                     ),
@@ -317,7 +366,8 @@ class _CartLineTile extends ConsumerWidget {
                     if (line.qty > 1)
                       Text(
                         groceryMoney(line.total),
-                        key: ValueKey<String>('cart-line-total-${line.product.id}'),
+                        key: ValueKey<String>(
+                            'cart-line-total-${line.product.id}'),
                         style: AppTextStyles.h4(AppColors.textPrimary),
                       ),
                   ],
@@ -381,7 +431,7 @@ class _CouponCard extends StatelessWidget {
                 Expanded(
                   child: AppTextField(
                     controller: controller,
-                    hint: 'مثال: TAWSEL10',
+                    hint: context.l10n.t('couponHintOptional'),
                     fieldKey: const ValueKey<String>('cart-coupon-field'),
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => onApply(),
@@ -398,7 +448,8 @@ class _CouponCard extends StatelessWidget {
                         ? const SizedBox(
                             height: 18,
                             width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
                           )
                         : const Text('تطبيق'),
                   ),
