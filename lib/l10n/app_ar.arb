@@ -3109,5 +3109,6 @@
   "docKind_tax_card": "بطاقة ضريبية",
   "documentTaxCard": "بطاقة ضريبية",
   "deliveryDocsMissing": "مستنداتك ناقصة: {papers}. ارفعها الأول من «مستنداتي» عشان تقدر تستلم شحنات.",
-  "roleDetailsVehicleKind": "نوع المركبة"
+  "roleDetailsVehicleKind": "نوع المركبة",
+  "roleDetailsStart": "يلا بينا"
 }

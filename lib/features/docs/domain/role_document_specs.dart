@@ -25,10 +25,14 @@ class RoleDocumentSpec {
 /// or offline). The database table stays the source of truth in production.
 const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
     <UserRole, List<RoleDocumentSpec>>{
+  // A passenger owes nothing: `20270263` flipped the rider's three rows to
+  // optional, because nothing needs them except asking for a female captain. The
+  // fallback has to agree, or an offline rider is handed a papers step the table
+  // does not ask for.
   UserRole.rider: <RoleDocumentSpec>[
-    RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
-    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
-    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
+    RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single, required: false),
+    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front, required: false),
+    RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back, required: false),
   ],
   UserRole.captain: <RoleDocumentSpec>[
     RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),

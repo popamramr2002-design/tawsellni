@@ -84,6 +84,9 @@ void main() {
     final _RecordingDocuments repo = _RecordingDocuments();
     await pumpForm(tester, captain, repo);
 
+    // A driver owes papers, so the button is the papers step.
+    expect(find.text('كمّل للمستندات'), findsOneWidget);
+
     await tester.tap(find.byKey(const ValueKey<String>('role-details-vehicle-0-scooter')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -172,10 +175,15 @@ void main() {
         findsNothing);
     expect(find.byKey(const ValueKey<String>('role-details-add-vehicle')), findsNothing);
 
+    // A passenger owes nothing: the button does not promise a papers step, and
+    // the sentence about «الخطوة اللي بعدها» is gone with it.
+    expect(find.text('يلا بينا'), findsOneWidget);
+    expect(find.text('كمّل للمستندات'), findsNothing);
+    expect(find.textContaining('المستندات اللي بترفعها'), findsNothing);
+
     await tester.tap(find.byKey(const ValueKey<String>('role-details-continue')));
     await tester.pumpAndSettle();
     expect(repo.savedVehicles, isEmpty);
-    expect(find.text('activation'), findsOneWidget);
   });
 }
 

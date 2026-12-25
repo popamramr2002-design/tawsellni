@@ -23,7 +23,13 @@ RoleDocumentRow _row(
 void main() {
   group('role document specs', () {
     test('only required rows gate a role; optional rows are excluded', () {
-      expect(requiredRoleDocs(UserRole.rider).length, 3);
+      // A passenger owes nothing: 20270263 made the rider's papers optional, and
+      // the fallback list agrees with the table.
+      expect(requiredRoleDocs(UserRole.rider), isEmpty);
+      expect(
+        roleDocumentSpecs(UserRole.rider).every((RoleDocumentSpec s) => !s.required),
+        isTrue,
+      );
       expect(requiredRoleDocs(UserRole.guardian).length, 3);
       // Both licences have two sides, so the captain owes eight papers and the
       // delivery agent owes five: his licence is required now, front and back.
@@ -68,14 +74,30 @@ void main() {
       ]) {
         final RoleActivationState state = resolveRoleActivation(
           role: role.apiValue,
-          requiredDocs: requiredRoleDocs(role),
+          // Every row the role lists, optional ones included: the point here is
+          // that a shared paper satisfies a row whichever role it was uploaded
+          // under.
+          requiredDocs: <(DocumentKind, DocumentSide, bool)>[
+            for (final RoleDocumentSpec spec in roleDocumentSpecs(role))
+              (spec.kind, spec.side, spec.required),
+          ],
           documents: approvedCaptainDocs,
           roleStatus: 'approved',
         );
         expect(state.stage, RoleActivationStage.approved, reason: role.label);
-        expect(state.docs.every((RoleRequiredDoc d) => d.status == DocumentStatus.approved), isTrue);
+        // Every paper the role requires is approved, and it was the captain's
+        // upload that approved it. An optional row may still be empty.
         expect(
-          state.docs.every((RoleRequiredDoc d) => d.fromRole == 'captain'),
+          state.docs
+              .where((RoleRequiredDoc d) => d.required)
+              .every((RoleRequiredDoc d) => d.status == DocumentStatus.approved),
+          isTrue,
+        );
+        expect(
+          state.docs
+              .where((RoleRequiredDoc d) =>
+                  d.required && d.status == DocumentStatus.approved)
+              .every((RoleRequiredDoc d) => d.fromRole == 'captain'),
           isTrue,
           reason: '${role.label} should show the docs are fulfilled by captain',
         );
@@ -95,9 +117,11 @@ void main() {
     });
 
     test('shared docs pending under another role put the role under review', () {
+      // A role that does owe these papers — a passenger owes none, so he is not
+      // the case this test is about.
       final RoleActivationState state = resolveRoleActivation(
-        role: 'rider',
-        requiredDocs: requiredRoleDocs(UserRole.rider),
+        role: 'guardian',
+        requiredDocs: requiredRoleDocs(UserRole.guardian),
         documents: <RoleDocumentRow>[
           _row('selfie', 'single', 'captain', DocumentStatus.approved),
           _row('national_id', 'front', 'captain', DocumentStatus.pending),

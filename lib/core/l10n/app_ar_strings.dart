@@ -1513,4 +1513,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentTaxCard': 'بطاقة ضريبية',
   'deliveryDocsMissing': 'مستنداتك ناقصة: {papers}. ارفعها الأول من «مستنداتي» عشان تقدر تستلم شحنات.',
   'roleDetailsVehicleKind': 'نوع المركبة',
+  'roleDetailsStart': 'يلا بينا',
 };

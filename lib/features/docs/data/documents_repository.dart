@@ -286,6 +286,35 @@ class DocumentsRepository {
     return out;
   }
 
+  /// Whether the roles this person just picked owe a paper at all.
+  ///
+  /// The form's primary button asks this before it promises «كمّل المستندات»: a
+  /// passenger owes nothing, and sending him to a papers screen is a dead end.
+  /// Read from `role_required_documents` with `required = true`, so a role whose
+  /// papers the admin removed stops seeing the documents step.
+  ///
+  /// Null when the table could not be read — the caller keeps the documents step
+  /// rather than promising a door nobody checked.
+  Future<bool?> rolesOwePapers(List<UserRole> roles) async {
+    if (roles.isEmpty) return null;
+    if (_demo) {
+      return roles.any((UserRole role) =>
+          (kRoleDocumentSpecs[role] ?? const <RoleDocumentSpec>[])
+              .any((RoleDocumentSpec spec) => spec.required));
+    }
+    try {
+      final List<dynamic> rows = await _db
+          .from('role_required_documents')
+          .select('role')
+          .eq('required', true)
+          .inFilter('role', roles.map((UserRole r) => r.apiValue).toList())
+          .limit(1);
+      return rows.isNotEmpty;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Captain flow entry point kept for the onboarding screen.
   Future<RoleActivationState> captainActivation() => roleActivation(UserRole.captain);
 

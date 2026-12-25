@@ -16,6 +16,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../docs/data/documents_repository.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../../kitchens/presentation/widgets/kitchen_widgets.dart';
+import '../../navigation/role_navigation.dart';
 import '../../vehicles/domain/entities/vehicle_type.dart';
 import '../../vehicles/presentation/providers/vehicle_type_providers.dart';
 import '../domain/entities/app_user.dart';
@@ -57,6 +58,11 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
 
   bool _saving = false;
 
+  /// Whether the picked roles owe a paper. Null until the requirement table
+  /// answers; the button keeps the documents wording until then, because a door
+  /// promised and then withdrawn is worse than one step too many.
+  bool? _owePapers;
+
   /// The roles this person holds. The picker saves them on the account before it
   /// opens this screen, so the route needs no argument: a role that was just
   /// picked is already his, which is the rule he set. Read from the account on
@@ -75,6 +81,7 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
     final AppUser? user = ref.read(currentUserProvider);
     _name = TextEditingController(text: user?.name ?? '');
     if (_drivesIn(_rolesOf(user))) _vehicles.add(_VehicleDraft());
+    _loadPapers();
   }
 
   @override
@@ -86,6 +93,14 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
       vehicle.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _loadPapers() async {
+    final bool? owes = await ref
+        .read(documentsRepositoryProvider)
+        .rolesOwePapers(_rolesOf(ref.read(currentUserProvider)));
+    if (!mounted || owes == null) return;
+    setState(() => _owePapers = owes);
   }
 
   void _addVehicle() => setState(() => _vehicles.add(_VehicleDraft()));
@@ -167,7 +182,25 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
         }
       }
       if (!mounted) return;
-      context.go(AppRoutes.roleActivation);
+      if (_owePapers ?? true) {
+        context.go(AppRoutes.roleActivation);
+      } else {
+        // Nothing to photograph: the role opens and he goes to its screen. A
+        // passenger is most of the app and must not be handed a papers step he
+        // can do nothing with.
+        final UserRole landing = _rolesOf(ref.read(currentUserProvider)).firstOrNull ??
+            UserRole.rider;
+        try {
+          await ref
+              .read(authControllerProvider.notifier)
+              .switchActiveRole(landing);
+        } catch (_) {
+          // The role is already active, or the switch is not his to make yet;
+          // either way the landing screen is still the right place to be.
+        }
+        if (!mounted) return;
+        context.go(roleLanding(landing));
+      }
     } catch (error) {
       if (!mounted) return;
       showAppSnack(context, AppErrors.message(error), error: true);
@@ -284,17 +317,24 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               l10n.t('roleDetailsAddressDeferred'),
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
-            AppSpacing.h8,
-            Text(
-              l10n.t('roleDetailsPapersNote'),
-              style: AppTextStyles.caption11(AppColors.textSecondary),
-            ),
+            // Only when there is a papers step to talk about: telling a
+            // passenger about «الخطوة اللي بعدها» that does not exist is the same
+            // dead end as the button was.
+            if (_owePapers ?? true) ...<Widget>[
+              AppSpacing.h8,
+              Text(
+                l10n.t('roleDetailsPapersNote'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            ],
             AppSpacing.h12,
             AppButton(
               key: const ValueKey<String>('role-details-continue'),
               label: _saving
                   ? l10n.t('roleDetailsSaving')
-                  : l10n.t('roleDetailsContinue'),
+                  : (_owePapers ?? true)
+                      ? l10n.t('roleDetailsContinue')
+                      : l10n.t('roleDetailsStart'),
               icon: Icons.arrow_back_rounded,
               onPressed: _saving ? null : _continue,
             ),
