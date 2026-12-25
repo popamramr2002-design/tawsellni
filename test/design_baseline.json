@@ -302,7 +302,7 @@
     "sheet": 1
   },
   "lib/features/captain/presentation/pin_entry_screen.dart": {
-    "space": 2,
+    "space": 1,
     "type": 1,
     "textField": 1,
     "button": 1
