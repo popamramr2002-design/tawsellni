@@ -327,6 +327,14 @@ class ServiceDrawer extends ConsumerWidget {
   static const List<DrawerEntry> account = <DrawerEntry>[
     DrawerEntry('wallet', Icons.account_balance_wallet_rounded, 'drawer_wallet', AppRoutes.wallet),
     DrawerEntry('orders', Icons.receipt_long_rounded, 'drawer_orders', AppRoutes.orders),
+    // The door I promised him for the parcels screen: under orders, opening the
+    // same screen on its «شحناتى» tab.
+    DrawerEntry(
+      'shipments',
+      Icons.local_shipping_outlined,
+      'drawer_shipments',
+      '${AppRoutes.orders}?tab=shipments',
+    ),
     DrawerEntry(
       'notifications',
       Icons.notifications_none_rounded,

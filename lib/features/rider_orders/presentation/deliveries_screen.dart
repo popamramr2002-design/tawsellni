@@ -71,8 +71,13 @@ class DeliveriesScreen extends ConsumerWidget {
                 // is on, so the default screen keeps its three tabs exactly.
                 final bool groceryTab = FeatureFlags.groceryTrackingEnabled;
 
+                // The drawer opens this screen straight on «شحناتى».
+                final bool openShipments =
+                    GoRouterState.of(context).uri.queryParameters['tab'] ==
+                        'shipments';
                 return DefaultTabController(
                   length: groceryTab ? 5 : 4,
+                  initialIndex: openShipments ? (groceryTab ? 4 : 3) : 0,
                   child: Column(
                     children: <Widget>[
                       Padding(

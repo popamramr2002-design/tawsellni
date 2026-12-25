@@ -2388,5 +2388,9 @@
   "walletTripsMany": "رحلات",
   "@walletTripsMany": {
     "description": "More than one trip"
+  },
+  "drawer_shipments": "شحناتى",
+  "@drawer_shipments": {
+    "description": "Drawer row under orders: the parcels the rider sent"
   }
 }

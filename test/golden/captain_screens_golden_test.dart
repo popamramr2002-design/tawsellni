@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/features/captain/domain/entities/captain_stats.dart';
+import 'package:tawsellni/features/captain/domain/entities/captain_models.dart';
+import 'package:tawsellni/features/captain/presentation/captain_dashboard_screen.dart';
 import 'package:tawsellni/features/captain/presentation/screens/captain_earnings_screen.dart';
 import 'package:tawsellni/features/captain/presentation/screens/captain_ride_requests_screen.dart';
 import 'package:tawsellni/features/captain/presentation/screens/captain_ship_requests_screen.dart';
@@ -99,6 +101,61 @@ void main() {
     await expectLater(
       find.byType(CaptainEarningsScreen),
       matchesGoldenFile('baselines/captain_earnings.png'),
+    );
+  });
+
+  // The screen he looks at most, and the one that changed four times in a night.
+  // A baseline now means the next change has to argue with a picture.
+  testWidgets('captain dashboard', (WidgetTester tester) async {
+    useGoldenScreen(tester);
+    final ProviderContainer container = captainDrawerContainer(
+      captainProfile: const CaptainProfile(
+        userId: 'captain-1',
+        name: 'كريم',
+        active: true,
+        lat: 30.02,
+        lng: 31.21,
+        vehicle: VehicleInfo(
+          id: 'v-1',
+          type: 'private',
+          brand: 'تويوتا',
+          model: 'كورولا',
+          plate: 'أ ب ج 123',
+          verified: true,
+          isActive: true,
+        ),
+        vehicles: <VehicleInfo>[
+          VehicleInfo(
+            id: 'v-1',
+            type: 'private',
+            brand: 'تويوتا',
+            model: 'كورولا',
+            plate: 'أ ب ج 123',
+            verified: true,
+            isActive: true,
+          ),
+        ],
+      ),
+      pending: <RideRequest>[
+        RideRequest(
+          id: 'r-golden-1',
+          riderId: 'rider-1',
+          serviceTypeId: 'intra',
+          pickup: const GeoPoint(lat: 30.01, lng: 31.20, address: 'المعادي، القاهرة'),
+          dropoff: const GeoPoint(lat: 30.05, lng: 31.24, address: 'مدينة نصر، القاهرة'),
+          distanceKm: 8.4,
+          durationMin: 24,
+          suggestedPrice: 60,
+          riderPrice: 65,
+          status: RequestStatus.searching,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      ],
+    );
+    await pump(tester, const CaptainDashboardScreen(), container);
+    await expectLater(
+      find.byType(CaptainDashboardScreen),
+      matchesGoldenFile('baselines/captain_dashboard.png'),
     );
   });
 }

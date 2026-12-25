@@ -1249,4 +1249,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'requestShowSubtitle': 'تفاصيل الطلب',
   'walletTripsOne': 'رحلة',
   'walletTripsMany': 'رحلات',
+  'drawer_shipments': 'شحناتى',
 };

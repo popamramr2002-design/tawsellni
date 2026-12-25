@@ -144,35 +144,39 @@ class CaptainRequestCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    '${request.offeredPrice.fmt(0)} ${context.l10n.t('requestPrice')}',
-                    key: const ValueKey<String>('request-price'),
-                    style: theme.textTheme.headlineSmall
-                        ?.copyWith(color: AppColors.primaryDark),
-                  ),
-                  Text(
-                    tripKm > 0
-                        ? context.l10n.t('requestTripDistance', <String, Object?>{'km': tripKm.fmt(1)})
-                        : context.l10n.t('requestTripDistanceUnknown'),
-                    key: const ValueKey<String>('request-trip-km'),
-                    style: theme.textTheme.labelSmall,
-                  ),
-                ],
-              ),
-              if (tripKm > 0) ...<Widget>[
-                AppSpacing.w8,
-                Text(
-                  context.l10n.t('requestPerKm',
-                      <String, Object?>{'price': (request.offeredPrice / tripKm).fmt(1)}),
-                  key: const ValueKey<String>('request-per-km'),
-                  style: theme.textTheme.labelSmall,
+              // The price block takes what is left after the two buttons, so a
+              // long line wraps instead of pushing them off the card.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      '${request.offeredPrice.fmt(0)} ${context.l10n.t('requestPrice')}',
+                      key: const ValueKey<String>('request-price'),
+                      style: theme.textTheme.headlineSmall
+                          ?.copyWith(color: AppColors.primaryDark),
+                    ),
+                    Text(
+                      <String>[
+                        if (tripKm > 0)
+                          context.l10n.t('requestTripDistance',
+                              <String, Object?>{'km': tripKm.fmt(1)})
+                        else
+                          context.l10n.t('requestTripDistanceUnknown'),
+                        if (tripKm > 0)
+                          context.l10n.t('requestPerKm', <String, Object?>{
+                            'price': (request.offeredPrice / tripKm).fmt(1),
+                          }),
+                      ].join(' · '),
+                      key: const ValueKey<String>('request-trip-km'),
+                      style: theme.textTheme.labelSmall,
+                      maxLines: 2,
+                    ),
+                  ],
                 ),
-              ],
-              const Spacer(),
+              ),
+              AppSpacing.w8,
               if (onBid != null)
                 OutlinedButton(
                   onPressed: onBid,
@@ -191,7 +195,8 @@ class CaptainRequestCard extends StatelessWidget {
                   key: ValueKey<String>('request-reject-${request.id}'),
                   onPressed: onHide,
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(64, 36),
+                    minimumSize: const Size(56, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     visualDensity: VisualDensity.compact,
                     foregroundColor: AppColors.danger,
                   ),
@@ -202,7 +207,8 @@ class CaptainRequestCard extends StatelessWidget {
                 FilledButton(
                   onPressed: onAccept,
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(80, 36),
+                    minimumSize: const Size(72, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: Text(context.l10n.t('requestAccept')),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,9 @@ import 'package:tawsellni/core/theme/app_theme.dart';
 /// `flutter test --update-goldens test/golden` after an intentional UI change and
 /// review the new images in the diff.
 Future<void> loadGoldenFonts() async {
+  // The app initializes the Arabic date data at startup; a golden that renders a
+  // date needs the same, or the first card with a timestamp throws.
+  await initializeDateFormatting('ar', null);
   // Only the four weights the app actually styles with; ExtraBold/Black are
   // unused by `AppTextStyles` but cheap to keep for display sizes.
   const Map<String, List<String>> families = <String, List<String>>{

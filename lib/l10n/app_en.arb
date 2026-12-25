@@ -2320,5 +2320,9 @@
   "requestComplaintSubtitle": "Goes to the admin with the request; the request stays available",
   "requestShowSubtitle": "Request details",
   "walletTripsOne": "trip",
-  "walletTripsMany": "trips"
+  "walletTripsMany": "trips",
+  "drawer_shipments": "My shipments",
+  "@drawer_shipments": {
+    "description": "Drawer row under orders: the parcels the rider sent"
+  }
 }
