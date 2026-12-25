@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/config/feature_flags.dart';
 import 'package:tawsellni/core/widgets/app_widgets.dart';
+import 'package:tawsellni/features/auth/presentation/widgets/otp_input.dart';
 import 'package:tawsellni/features/captain/data/captain_repository.dart';
 import 'package:tawsellni/features/captain/domain/entities/pin_verification.dart';
 import 'package:tawsellni/features/captain/presentation/pin_entry_screen.dart';
@@ -22,11 +23,15 @@ Future<void> pumpPin(
   await tester.pump();
 }
 
+/// The ride code is one hidden input behind four painted boxes, the same
+/// widget the login code screen uses. The old `pin-digit-$i` finders are gone
+/// with the four TextFields: there is one field, and typing the fourth digit
+/// submits by itself.
+Finder pinField() => find.descendant(of: find.byType(OtpInput), matching: find.byType(TextField));
+
 Future<void> enterCode(WidgetTester tester, String code) async {
-  for (int i = 0; i < code.length; i++) {
-    await tester.enterText(find.byKey(ValueKey<String>('pin-digit-$i')), code[i]);
-    await tester.pump();
-  }
+  await tester.enterText(pinField(), code);
+  await tester.pump();
 }
 
 Future<void> disposePin(WidgetTester tester) async {
@@ -51,30 +56,26 @@ void main() {
     await pumpPin(tester, container);
 
     expect(find.byKey(const ValueKey<String>(PinEntryScreen.screenKey)), findsOneWidget);
-    for (int i = 0; i < 4; i++) {
-      expect(find.byKey(ValueKey<String>('pin-digit-$i')), findsOneWidget);
-    }
+    expect(find.byType(OtpInput), findsOneWidget);
+    expect(tester.widget<OtpInput>(find.byType(OtpInput)).length, 4);
+    // One input for four boxes. Four real inputs in the web build was the bug.
+    expect(find.byType(TextField), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('pin-verify')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('pin-remaining')), findsOneWidget);
     expect(find.text('باقي 3 محاولة'), findsOneWidget);
     await disposePin(tester);
   });
 
-  testWidgets('typing a digit moves focus to the next box', (WidgetTester tester) async {
+  testWidgets('the digits land in the one input behind the boxes',
+      (WidgetTester tester) async {
     final ProviderContainer container = captainContainer();
     await pumpPin(tester, container);
 
-    await tester.enterText(find.byKey(const ValueKey<String>('pin-digit-0')), '1');
+    await tester.enterText(pinField(), '12');
     await tester.pump();
 
-    final TextField first = tester.widget<TextField>(
-      find.byKey(const ValueKey<String>('pin-digit-0')),
-    );
-    final TextField second = tester.widget<TextField>(
-      find.byKey(const ValueKey<String>('pin-digit-1')),
-    );
-    expect(first.controller!.text, '1');
-    expect(second.focusNode!.hasFocus, isTrue);
+    final TextField input = tester.widget<TextField>(pinField());
+    expect(input.controller!.text, '12');
     await disposePin(tester);
   });
 
@@ -82,12 +83,10 @@ void main() {
     final ProviderContainer container = captainContainer();
     await pumpPin(tester, container);
 
-    await tester.enterText(find.byKey(const ValueKey<String>('pin-digit-0')), 'a');
+    await tester.enterText(pinField(), 'a');
     await tester.pump();
 
-    final TextField box = tester.widget<TextField>(
-      find.byKey(const ValueKey<String>('pin-digit-0')),
-    );
+    final TextField box = tester.widget<TextField>(pinField());
     expect(box.controller!.text, isEmpty);
     await disposePin(tester);
   });
@@ -112,7 +111,6 @@ void main() {
     await pumpPin(tester, container);
 
     await enterCode(tester, '9999');
-    await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
@@ -128,14 +126,12 @@ void main() {
     final ProviderContainer container = captainContainer();
     await pumpPin(tester, container);
 
-    for (int attempt = 0; attempt < 3; attempt++) {
-      await enterCode(tester, '9999');
-      await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
+    // Three wrong codes, each one different so the field actually changes;
+    // the fourth digit submits by itself.
+    for (final String wrong in <String>['9999', '8888', '7777']) {
+      await enterCode(tester, wrong);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      for (int i = 0; i < 4; i++) {
-        await tester.enterText(find.byKey(ValueKey<String>('pin-digit-$i')), '');
-      }
     }
 
     expect(find.byKey(const ValueKey<String>('pin-lockout')), findsOneWidget);
@@ -151,14 +147,12 @@ void main() {
       (WidgetTester tester) async {
     final ProviderContainer container = captainContainer();
     await pumpPin(tester, container);
-    for (int attempt = 0; attempt < 3; attempt++) {
-      await enterCode(tester, '9999');
-      await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
+    // Three wrong codes, each one different so the field actually changes;
+    // the fourth digit submits by itself.
+    for (final String wrong in <String>['9999', '8888', '7777']) {
+      await enterCode(tester, wrong);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      for (int i = 0; i < 4; i++) {
-        await tester.enterText(find.byKey(ValueKey<String>('pin-digit-$i')), '');
-      }
     }
 
     expect(find.text('أعد المحاولة بعد 60 ثانية'), findsOneWidget);
@@ -172,7 +166,6 @@ void main() {
     await pumpPin(tester, container, tripId: 't-pin-ok');
 
     await enterCode(tester, '1234');
-    await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
     await tester.pumpAndSettle();
 
     expect(find.text('trip-marker-t-pin-ok'), findsOneWidget);
@@ -205,7 +198,6 @@ void main() {
     await tester.pumpAndSettle();
 
     await enterCode(tester, '1234');
-    await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
     await tester.pumpAndSettle();
 
     expect(popped, isTrue);
@@ -213,12 +205,15 @@ void main() {
     await disposePin(tester);
   });
 
-  testWidgets('every box carries an Arabic semantic label', (WidgetTester tester) async {
+  testWidgets('the four boxes are one input, so a screen reader reads one field',
+      (WidgetTester tester) async {
     final ProviderContainer container = captainContainer();
     await pumpPin(tester, container);
 
-    expect(find.bySemanticsLabel('خانة 1 من 4'), findsOneWidget);
-    expect(find.bySemanticsLabel('خانة 4 من 4'), findsOneWidget);
+    // The per-box labels went with the per-box fields. The code is now one
+    // input behind four painted boxes, the widget the login screen uses.
+    expect(find.byType(OtpInput), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
     await disposePin(tester);
   });
 
@@ -229,7 +224,6 @@ void main() {
     await pumpPin(tester, container);
 
     await enterCode(tester, '1234');
-    await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 

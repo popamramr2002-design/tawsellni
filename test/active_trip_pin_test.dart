@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/settings/app_settings.dart';
 import 'package:tawsellni/core/config/feature_flags.dart';
 import 'package:tawsellni/features/captain/data/captain_repository.dart';
+import 'package:tawsellni/features/auth/presentation/widgets/otp_input.dart';
 import 'package:tawsellni/features/captain/presentation/active_trip_screen.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/offer_and_trip.dart';
 
@@ -17,6 +18,14 @@ Future<void> pumpTrip(
   useTallCaptainScreen(tester, height: 2400);
   await tester.pumpWidget(captainRouterApp(ActiveTripScreen(tripId: tripId), container));
   await tester.pump();
+  await tester.pump();
+}
+
+Future<void> enterCode(WidgetTester tester, String code) async {
+  await tester.enterText(
+    find.descendant(of: find.byType(OtpInput), matching: find.byType(TextField)),
+    code,
+  );
   await tester.pump();
 }
 
@@ -87,10 +96,7 @@ void main() {
 
     await tester.tap(find.text('ابدأ التوصيلة'));
     await tester.pumpAndSettle();
-    for (int i = 0; i < 4; i++) {
-      await tester.enterText(find.byKey(ValueKey<String>('pin-digit-$i')), '9');
-    }
-    await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
+    await enterCode(tester, '9999');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
@@ -108,10 +114,7 @@ void main() {
 
     await tester.tap(find.text('ابدأ التوصيلة'));
     await tester.pumpAndSettle();
-    for (int i = 0; i < 4; i++) {
-      await tester.enterText(find.byKey(ValueKey<String>('pin-digit-$i')), '1234'[i]);
-    }
-    await tester.tap(find.byKey(const ValueKey<String>('pin-verify')));
+    await enterCode(tester, '1234');
     await tester.pumpAndSettle();
 
     expect(find.text('الرحلة الجارية'), findsOneWidget);
