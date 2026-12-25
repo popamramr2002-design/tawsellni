@@ -1,5 +1,4 @@
 {
-  "@@locale": "ar",
   "appName": "عمهم",
   "@appName": {
     "description": "اسم التطبيق"
@@ -1023,9 +1022,6 @@
   "farePerHour": "سعر الساعة",
   "fareComputed": "الأجرة المحسوبة",
   "fareMinFareNote": "رُفعت للحد الأدنى للخدمة ({min} ج.م)",
-  "fareTotal": "الإجمالي",
-  "fareYourPrice": "سعرك",
-  "fareSuggested": "السعر المقترح",
   "@fareMinFareNote": {
     "description": "الحد الأدنى للخدمة رفع الأجرة",
     "placeholders": {
@@ -1034,6 +1030,9 @@
       }
     }
   },
+  "fareTotal": "الإجمالي",
+  "fareYourPrice": "سعرك",
+  "fareSuggested": "السعر المقترح",
   "handymanIntro": "صنايعي ييجي لحد عندك: سباكة، كهرباء، تكييف ونجارة. تشوف شغله وسعره قبل ما تطلب.",
   "handymanAllTrades": "الكل",
   "handymanAvailable": "متاح دلوقتي",
@@ -1326,6 +1325,9 @@
   "kitchenNotFoundTitle": "المطبخ مش موجود",
   "walletWithdrawPending": "سحب قيد المراجعة",
   "walletAvailable": "المتاح",
+  "@walletAvailable": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "routeNotAllowed": "الصفحة دي مش متاحة لحسابك.",
   "kitchenNotFoundBody": "يمكن اللينك قديم أو المطبخ اتشال. باقي المطابخ في القائمة.",
   "kitchenError_kitchen_closed": "المطبخ مقفول دلوقتي.",
@@ -1401,11 +1403,11 @@
     "description": "Explains the empty state."
   },
   "cookOrderNumber": "طلب رقم {number}",
-  "cookOrderNoNumber": "طلب جديد",
-  "cookOrderNoNumberAt": "طلب · {time}",
   "@cookOrderNumber": {
     "description": "Order card header; {number} is the first six characters of the order id."
   },
+  "cookOrderNoNumber": "طلب جديد",
+  "cookOrderNoNumberAt": "طلب · {time}",
   "cookOrderNotes": "ملاحظات العميل: {notes}",
   "@cookOrderNotes": {
     "description": "The customer's note on her order card."
@@ -1660,10 +1662,10 @@
     "description": "The cook's menu screen."
   },
   "kitchenError_invalid_price": "السعر مش صح.",
-  "kitchenError_missing_unit": "اختاري الوحدة — كيلو، نص كيلو، أو الطبق. من غيرها الطبق مش هيتحفظ.",
   "@kitchenError_invalid_price": {
     "description": "The cook's menu screen."
   },
+  "kitchenError_missing_unit": "اختاري الوحدة — كيلو، نص كيلو، أو الطبق. من غيرها الطبق مش هيتحفظ.",
   "kitchenError_upload_failed": "الصورة مطلعش ترفع. جرّبي تاني.",
   "@kitchenError_upload_failed": {
     "description": "The cook's menu screen."
@@ -2207,6 +2209,9 @@
   "vehicleColorRequired": "اكتب لون المركبة.",
   "requestExpiredNoCaptain": "انتهت مدة الطلب",
   "unitKm": "{value} كم",
+  "@unitKm": {
+    "description": "The kilometre unit, Arabic"
+  },
   "serviceUnavailableTitle": "الخدمة غير متاحة",
   "serviceUnavailableBody": "الخدمة دي مش متاحة دلوقتي. ارجع للرئيسية، وهتلاقيها أول ما تتفتح تاني.",
   "serviceUnavailableBack": "رجوع للرئيسية",
@@ -2369,14 +2374,14 @@
     "description": "The delivery slot the customer picked at checkout, when the order carries one."
   },
   "kitchenDeliveryFeeIncluded": "منه أجرة التوصيل",
+  "@kitchenDeliveryFeeIncluded": {
+    "description": "A delivery fee that is already part of the total above it — the captain's card."
+  },
   "kitchenDeliveryDueUnreadable": "تعذّر قراءة المبلغ المستحق، فتح المشرف. متحصّلش أي مبلغ قبل ما يتأكد.",
   "kitchenDeliveryPaidPart": "مدفوع مقدمًا: {amount}",
   "kitchenDeliveryDueCash": "الباقي كاش عند التسليم",
   "kitchenDeliveryOrderTotal": "إجمالي الطلب",
   "kitchenDeliveryOrderDay": "طلب {kitchen} — {date}",
-  "@kitchenDeliveryFeeIncluded": {
-    "description": "A delivery fee that is already part of the total above it — the captain's card."
-  },
   "captainKitchenOrderDetails": "تفاصيل الطلب",
   "@captainKitchenOrderDetails": {
     "description": "Button on the captain's trip screen, shown only for a kitchen delivery: opens the two addresses, the two numbers and the total to collect."
@@ -2453,9 +2458,6 @@
   "@requestShow": {
     "description": "Arabic copy for the captain dashboard rework"
   },
-  "@walletAvailable": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
   "walletPending": "المعلّق",
   "@walletPending": {
     "description": "Arabic copy for the captain dashboard rework"
@@ -2487,9 +2489,6 @@
   "requestShowSubtitle": "تفاصيل الطلب",
   "@requestShowSubtitle": {
     "description": "Swipe action subtitle"
-  },
-  "@unitKm": {
-    "description": "The kilometre unit, Arabic"
   },
   "walletTripsOne": "رحلة",
   "@walletTripsOne": {
@@ -2624,10 +2623,10 @@
     "description": "Payment method: InstaPay"
   },
   "kitchenReceiptTitle": "فاتورة الطلب",
-  "kitchenReceiptSummary": "{items} أصناف · {total}",
   "@kitchenReceiptTitle": {
     "description": "Title of the receipt section"
   },
+  "kitchenReceiptSummary": "{items} أصناف · {total}",
   "kitchenReceiptPriceEgp": "السعر (ج.م)",
   "@kitchenReceiptPriceEgp": {
     "description": "Receipt column header: unit price, currency in the header so the cell stays one line"
@@ -2961,5 +2960,56 @@
   "orderChatDemoCook": "أم خالد",
   "@orderChatDemoCook": {
     "description": "Order chat demo mode: the counterpart's name in a demo thread"
-  }
+  },
+  "documentsMatrixTitle": "كل المستندات",
+  "@documentsMatrixTitle": {
+    "description": "Header of the whole-matrix list on the documents screen."
+  },
+  "documentsMatrixInvite": "للتمتع بكل الأدوار، ارفع المستندات اللي لسه ناقصة.",
+  "@documentsMatrixInvite": {
+    "description": "The line inviting the person to unlock every role."
+  },
+  "docSharedAll": "مشترك في كل الأدوار — بيترفع مرة واحدة.",
+  "@docSharedAll": {
+    "description": "A paper every role needs; uploaded once."
+  },
+  "docSharedSome": "مشترك بين {roles}.",
+  "@docSharedSome": {
+    "description": "A paper shared by some roles.",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "docRequiredFor": "مطلوب لدور {roles}.",
+  "@docRequiredFor": {
+    "description": "A paper one or more roles need, not shared.",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsHaveSection": "مرفوع بالفعل",
+  "@documentsHaveSection": {
+    "description": "Papers already uploaded."
+  },
+  "documentsOtherRolesSection": "لأدوار تانية",
+  "@documentsOtherRolesSection": {
+    "description": "Papers only roles the person does not hold need."
+  },
+  "documentsGroupMissing": "ناقص ترفعه",
+  "documentsGroupPending": "مستني موافقة",
+  "documentsGroupApproved": "معتمد",
+  "documentsGroupOther": "لو فعّلت دور تاني",
+  "documentsMatrixInviteTitle": "عايز تفعّل كل الأدوار؟ ارفع المستندات دي",
+  "documentsUploadMissing": "ارفع الناقص ({count})",
+  "documentsUploadBoth": "ارفع الصورتين",
+  "documentsUploadOne": "ارفع الصورة",
+  "documentsProgressStrip": "معتمد {approved} · ناقص {missing} · أدوار لسه مقفولة {roles}",
+  "documentsRoleOnly": "لدور {roles} بس",
+  "documentsOptionalPill": "اختياري",
+  "documentsRequiredPill": "إلزامي",
+  "docSidesBoth": "أمامي وخلفي"
 }

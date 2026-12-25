@@ -10,6 +10,7 @@ import 'package:tawsellni/features/auth/presentation/providers/auth_controller.d
 import 'package:tawsellni/features/auth/presentation/role_activation_screen.dart';
 import 'package:tawsellni/features/docs/data/documents_repository.dart';
 import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
+import 'package:tawsellni/features/docs/domain/document_matrix.dart';
 import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
 
 /// «مستنداتي» — one screen, one role as its subject.
@@ -34,6 +35,13 @@ class _FakeDocs extends DocumentsRepository {
 
   final Map<UserRole, RoleActivationState> byRole;
   final List<UserRole> asked = <UserRole>[];
+
+  /// The whole-matrix list the screen shows above the role card. Empty by
+  /// default so the role-card tests see the card, not a scrolled list.
+  List<MatrixPaper> matrix = const <MatrixPaper>[];
+
+  @override
+  Future<List<MatrixPaper>> documentMatrix(List<UserRole> heldRoles) async => matrix;
 
   @override
   Future<RoleActivationState> roleActivation(UserRole role, {List<RoleDocumentSpec>? specs}) async {
@@ -64,8 +72,10 @@ Future<_FakeDocs> pumpDocuments(
   UserRole? initialRole,
   required Map<UserRole, RoleActivationState> byRole,
   AppUser user = _captain,
+  List<MatrixPaper> matrix = const <MatrixPaper>[],
 }) async {
   final _FakeDocs docs = _FakeDocs(byRole);
+  docs.matrix = matrix;
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       currentUserProvider.overrideWithValue(user),
@@ -299,5 +309,61 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('documents-register-delivery_agent')));
     await tester.pumpAndSettle();
     expect(find.text('marker-role-picker'), findsOneWidget);
+  });
+
+  testWidgets('the whole matrix lists every paper with the roles that need it',
+      (WidgetTester tester) async {
+    await pumpDocuments(
+      tester,
+      initialRole: UserRole.captain,
+      byRole: <UserRole, RoleActivationState>{},
+      matrix: <MatrixPaper>[
+        MatrixPaper(
+          kind: DocumentKind.nationalId,
+          side: DocumentSide.front,
+          status: DocumentStatus.approved,
+          roles: <UserRole>[UserRole.captain, UserRole.rider, UserRole.cook],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.haveIt,
+          order: 2,
+          sharedByEveryRole: true,
+        ),
+        MatrixPaper(
+          kind: DocumentKind.drivingLicense,
+          side: DocumentSide.back,
+          status: DocumentStatus.missing,
+          roles: <UserRole>[UserRole.captain, UserRole.deliveryAgent],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.mustUpload,
+          order: 4,
+          sharedByEveryRole: false,
+        ),
+        MatrixPaper(
+          kind: DocumentKind.healthCertificate,
+          side: DocumentSide.single,
+          status: DocumentStatus.missing,
+          roles: <UserRole>[UserRole.cook],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.otherRole,
+          order: 9,
+          sharedByEveryRole: false,
+        ),
+      ],
+    );
+
+    expect(find.text('عايز تفعّل كل الأدوار؟ ارفع المستندات دي'), findsOneWidget);
+    // The strip counts the same groups the list shows.
+    expect(find.text('معتمد 1 · ناقص 1 · أدوار لسه مقفولة 1'), findsOneWidget);
+    // A paper under review is not «ناقص ترفعه»: it has its own group.
+    expect(find.text('ناقص ترفعه'), findsOneWidget);
+    expect(find.text('لو فعّلت دور تاني'), findsOneWidget);
+    // Every paper is listed, not only the current role's.
+    expect(find.byKey(const ValueKey<String>('documents-matrix-national_id')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('documents-matrix-driving_license')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('documents-matrix-health_certificate')), findsOneWidget);
+    // The sentence beside each paper is derived from its roles.
+    expect(find.text('مشترك في كل الأدوار — بيترفع مرة واحدة.'), findsOneWidget);
+    expect(find.text('مشترك بين كابتن ومندوب.'), findsOneWidget);
+    expect(find.text('مطلوب لدور طباخة.'), findsOneWidget);
   });
 }

@@ -164,6 +164,25 @@ class DocumentsRepository {
   Future<List<MatrixPaper>> documentMatrix(List<UserRole> heldRoles) async {
     final List<MatrixRow> rows = <MatrixRow>[];
     final List<RoleDocumentRow> documents = <RoleDocumentRow>[];
+    if (_demo) {
+      // Demo mode has no table: the constant map is the matrix, which is what
+      // the offline fallback is for.
+      for (final MapEntry<UserRole, List<RoleDocumentSpec>> entry
+          in kRoleDocumentSpecs.entries) {
+        for (int i = 0; i < entry.value.length; i++) {
+          final RoleDocumentSpec spec = entry.value[i];
+          rows.add(MatrixRow(
+            role: entry.key,
+            kind: spec.kind,
+            side: spec.side,
+            required: spec.required,
+            sortOrder: i + 1,
+          ));
+        }
+      }
+      return buildDocumentMatrix(
+          rows: rows, documents: documents, heldRoles: heldRoles);
+    }
     try {
       final List<dynamic> raw = await _db
           .from('role_required_documents')

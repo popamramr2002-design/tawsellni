@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_localizations.dart';
 import '../../auth/domain/entities/app_user.dart';
 import 'entities/captain_document.dart';
 
@@ -44,6 +45,12 @@ class MatrixPaper {
 
   String get key => '${kind.apiValue}:${side.name}';
 
+  /// The paper's name in his language: the kind, and which side of it when it
+  /// has two. Both come from the ARB, through the caller's localizations.
+  String titleOf(AppLocalizations l10n) => side == DocumentSide.single
+      ? l10n.t(kind.labelKey)
+      : '${l10n.t(kind.labelKey)} — ${l10n.t('docSide_${side.name}')}';
+
   /// True when every role that has any papers at all requires this one: the
   /// licence between two driving roles is shared by some, the national ID by
   /// all. Derived, never written down — a hardcoded «مشترك في كل الأدوار» turns
@@ -56,7 +63,12 @@ enum MatrixGroup {
   /// Required by a role he holds and not uploaded yet: the first thing he sees.
   mustUpload,
 
-  /// Already approved, or waiting for review.
+  /// Uploaded and waiting for the admin. It is not something he can do, so it
+  /// is not in «ناقص ترفعه»: telling a person to upload a paper that is already
+  /// in review is a screen lying about what it wants from him.
+  pendingReview,
+
+  /// Approved: done, and shown so «مرة واحدة» is something he can see.
   haveIt,
 
   /// Only a role he does not hold needs it: what a new role would cost.
@@ -119,8 +131,10 @@ List<MatrixPaper> buildDocumentMatrix({
     final bool owedByHeldRole = requiredIn.any(heldRoles.contains);
 
     final MatrixGroup group_;
-    if (status == DocumentStatus.approved || status == DocumentStatus.pending) {
+    if (status == DocumentStatus.approved) {
       group_ = MatrixGroup.haveIt;
+    } else if (status == DocumentStatus.pending) {
+      group_ = MatrixGroup.pendingReview;
     } else if (owedByHeldRole) {
       group_ = MatrixGroup.mustUpload;
     } else {
@@ -172,4 +186,48 @@ DocumentStatus _statusOf(
     if (matches.any((RoleDocumentRow d) => d.status == status)) return status;
   }
   return DocumentStatus.missing;
+}
+
+/// The numbers the invitation card and the bottom action show.
+///
+/// Counted from the same list the screen renders, in the same groups, so the
+/// number on the button and the number of rows above it cannot disagree — two
+/// different counts for one thing is how a person stops trusting a screen.
+class MatrixSummary {
+  const MatrixSummary({
+    required this.missing,
+    required this.pending,
+    required this.approved,
+    required this.closedRoles,
+  });
+
+  final int missing;
+  final int pending;
+  final int approved;
+
+  /// Roles that have papers the account does not hold: what unlocking would add.
+  final int closedRoles;
+
+  static MatrixSummary of(List<MatrixPaper> papers, List<UserRole> heldRoles) {
+    int missing = 0, pending = 0, approved = 0;
+    final Set<UserRole> closed = <UserRole>{};
+    for (final MatrixPaper paper in papers) {
+      switch (paper.group) {
+        case MatrixGroup.mustUpload:
+          missing++;
+        case MatrixGroup.pendingReview:
+          pending++;
+        case MatrixGroup.haveIt:
+          approved++;
+        case MatrixGroup.otherRole:
+          closed.addAll(paper.roles.where((UserRole r) => !heldRoles.contains(r)));
+      }
+    }
+    return MatrixSummary(
+      missing: missing,
+      pending: pending,
+      approved: approved,
+      closedRoles: closed.length,
+    );
+  }
 }
