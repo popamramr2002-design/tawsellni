@@ -317,3 +317,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270251_kitchens_service_is_food.sql
 20270252_kitchen_deposit_claim_status.sql
 20270253_no_placeholder_instapay.sql
+
+# 20270254_captain_request_nudge.sql — the rider is told once that his price is holding the request.
+20270254_captain_request_nudge.sql
