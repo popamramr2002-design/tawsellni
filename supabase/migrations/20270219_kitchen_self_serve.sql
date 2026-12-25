@@ -92,6 +92,23 @@ end $$;
 
 grant execute on function public.activate_role(public.user_role) to authenticated;
 
+-- The rule, applied to the people who are already waiting on it. Anyone sitting
+-- at `pending` for a role that is granted at pick is stuck behind a queue this
+-- migration stops writing: no admin will ever see them again. `suspended` is
+-- left exactly where it is — that is a decision, not a queue.
+--
+-- Safe to re-run: it only moves rows still at `pending`, and it closes the
+-- requests those rows were waiting on so the panel's count matches reality.
+update public.user_roles
+   set status = 'approved', updated_at = now()
+ where status = 'pending'
+   and role <> 'delivery_agent';
+
+update public.role_activation_requests
+   set status = 'approved', reviewed_at = coalesce(reviewed_at, now()), updated_at = now()
+ where status = 'pending'
+   and role <> 'delivery_agent';
+
 -- ── 3. One rule for public: her papers ─────────────────────────────────────
 -- A kitchen is public exactly when her required documents are approved. One
 -- rule, answered in one place, so nobody can add a second door to the same
