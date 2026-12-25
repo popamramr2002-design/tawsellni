@@ -3134,6 +3134,7 @@
     "description": "Papers only roles the person does not hold need."
   },
   "documentsGroupMissing": "ناقص ترفعه",
+  "documentsGroupMissingFor": "مطلوب كمان لـ{roles}",
   "documentsGroupPending": "قيد المراجعة",
   "documentsGroupApproved": "معتمد",
   "documentsGroupOther": "لو فعّلت دور تاني",
@@ -3188,6 +3189,7 @@
   "documentsLockedRole": "مقفول",
   "documentsReadyToActivate": "جاهز للتفعيل",
   "documentsRolesReadyShort": "أدوار جاهزة",
+  "documentsRolesCanActivate": "أدوار تقدر تفعلها دلوقتي",
   "contactWithoutNumber": "كلّمه من هنا",
   "@contactWithoutNumber": {
     "description": "Shown where a party's phone number used to be printed: the action reaches them without the number appearing"

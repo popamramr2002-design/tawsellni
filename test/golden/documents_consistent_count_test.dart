@@ -116,9 +116,38 @@ void main() {
     // bill.
     expect(find.text('2 معتمد'), findsOneWidget);
     expect(find.text('0 ناقص ترفعه'), findsOneWidget);
+    // …and the strip says whose numbers they are.
+    expect(find.text('راكب'), findsWidgets);
     // And the button that used to contradict it — «ارفع الناقص (2)» for papers a
     // captain owes — is gone.
     expect(find.byKey(const ValueKey<String>('documents-upload-missing')), findsNothing);
+
+    // The gate he asked for: one word, one number. The per-role progress card is
+    // the one place several numbers belong, because each line names its own
+    // role; everywhere else on the page a word carries a single number, and
+    // «ناقص» printed as 0 above a heading saying 2 is exactly what this catches.
+    final Finder progressCard = find.byKey(const ValueKey<String>('documents-progress-card'));
+    final Set<Element> inCard = tester.elementList(
+      find.descendant(of: progressCard, matching: find.byType(Text)),
+    ).toSet();
+
+    final Map<String, Set<int>> seen = <String, Set<int>>{};
+    final RegExp pair = RegExp(r'(\d+)\s+(معتمد|ناقص ترفعه|أدوار تقدر تفعلها دلوقتي)');
+    for (final Element element in tester.elementList(find.byType(Text))) {
+      if (inCard.contains(element)) continue;
+      final Text text = element.widget as Text;
+      for (final RegExpMatch m in pair.allMatches(text.data ?? '')) {
+        seen.putIfAbsent(m.group(2)!, () => <int>{}).add(int.parse(m.group(1)!));
+      }
+    }
+    for (final MapEntry<String, Set<int>> entry in seen.entries) {
+      expect(
+        entry.value.length,
+        1,
+        reason: '«${entry.key}» appears with more than one number on this screen: '
+            '${entry.value.join(', ')}',
+      );
+    }
 
     await expectLater(
       find.byType(RoleActivationScreen),
