@@ -1447,7 +1447,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenDepositProofUpload': 'ارفع صورة التحويل',
   'kitchenDepositProofReplace': 'استبدل الصورة',
   'kitchenDepositProofDone': 'وصلت الصورة، ومستنية تأكيد الإدارة.',
-  'kitchenDepositProofFailed': 'الصورة ما وصلتش. جرّب تاني.',
+  'kitchenDepositProofFailed': 'الصورة ما وصلتش.',
   'documentsProgressTitle': 'تقدّمك في كل دور',
   'documentsProgressHint': 'الأخضر معتمد، والبرتقالي قيد المراجعة، والفاضي لسه.',
   'documentsCurrentRole': 'الحالي',

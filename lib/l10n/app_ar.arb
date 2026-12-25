@@ -3041,7 +3041,7 @@
   "@kitchenDepositProofDone": {
     "description": "After a successful upload"
   },
-  "kitchenDepositProofFailed": "الصورة ما وصلتش. جرّب تاني.",
+  "kitchenDepositProofFailed": "الصورة ما وصلتش.",
   "@kitchenDepositProofFailed": {
     "description": "Upload failed"
   },

@@ -2836,5 +2836,192 @@
   "kitchenDepositProofUpload": "Attach the transfer screenshot",
   "kitchenDepositProofReplace": "Replace the screenshot",
   "kitchenDepositProofDone": "Screenshot received, waiting for the admin to confirm.",
-  "kitchenDepositProofFailed": "The screenshot did not upload. Try again."
+  "kitchenDepositProofFailed": "The screenshot did not upload.",
+  "@kitchenInviteTitle": {
+    "description": "عنوان بطاقة الدعوة لأي حد عنده مطبخ، بتظهر تحت المطابخ في صفحة أكل بيتي."
+  },
+  "@kitchenInviteBody": {
+    "description": "سطر تحت عنوان الدعوة، بيقول اللي هيكسبه صاحب المطبخ من غير ما يطلب منه حاجة."
+  },
+  "@kitchenStoryTitle": {
+    "description": "عنوان كلام صاحبة المطبخ على صفحة المطبخ، مكتوب بكلامها هي."
+  },
+  "@cookSubmittedTitle": {
+    "description": "Shown right after a cook applies. Her kitchen exists at that moment (20270250), so the words say so instead of promising a call."
+  },
+  "@cookSubmittedBody": {
+    "description": "The second line: the panel is hers now, the papers are the only thing left, and what approval changes is customers and orders."
+  },
+  "@walletAvailable": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@cookNeverAppliedTitle": {
+    "description": "Shown to a cook who has never applied. Not the same as an application under review."
+  },
+  "@cookNeverAppliedBody": {
+    "description": "The body of the never-applied state: what the form asks for and what approval changes."
+  },
+  "@unitKm": {
+    "description": "The kilometre unit, Arabic"
+  },
+  "@captainDashboardOnline": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@captainDashboardOffline": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@captainDashboardNoVehicleReason": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@captainDashboardOrdersTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@captainDashboardTripsTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@captainDashboardWalletTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestPrice": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestTripDistance": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestTripDistanceUnknown": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestPerKm": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestFromCaptain": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestDistanceUnknown": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestScheduledAt": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestReject": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestAccept": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestHide": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestComplaint": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestShow": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@walletPending": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@walletTotal": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@shipmentsTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@shipmentsEmptyTitle": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@shipmentsEmptyMessage": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "@requestHideSubtitle": {
+    "description": "Swipe action subtitle"
+  },
+  "@requestComplaintSubtitle": {
+    "description": "Swipe action subtitle"
+  },
+  "@requestShowSubtitle": {
+    "description": "Swipe action subtitle"
+  },
+  "@walletTripsOne": {
+    "description": "One trip, singular"
+  },
+  "@walletTripsMany": {
+    "description": "More than one trip"
+  },
+  "@kitchenDepositNow": {
+    "description": "The deposit the customer pays now, and the rest at the door",
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
+  "@kitchenDepositAwaiting": {
+    "description": "A transfer is not paid until the kitchen confirms it"
+  },
+  "@kitchenDepositRefund": {
+    "description": "What a cancellation does to the deposit"
+  },
+  "@kitchenDepositUnpriced": {
+    "description": "Shown when the deposit cannot be read"
+  },
+  "@documentsMatrixTitle": {
+    "description": "Header of the whole-matrix list on the documents screen."
+  },
+  "@documentsMatrixInvite": {
+    "description": "The line inviting the person to unlock every role."
+  },
+  "@docSharedAll": {
+    "description": "A paper every role needs; uploaded once."
+  },
+  "@docSharedSome": {
+    "description": "A paper shared by some roles.",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "@docRequiredFor": {
+    "description": "A paper one or more roles need, not shared.",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "@documentsHaveSection": {
+    "description": "Papers already uploaded."
+  },
+  "@documentsOtherRolesSection": {
+    "description": "Papers only roles the person does not hold need."
+  },
+  "@docSharedExcept": {
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "@kitchenDepositProofTitle": {
+    "description": "Title of the card that asks the customer for the transfer screenshot"
+  },
+  "@kitchenDepositProofBody": {
+    "description": "What happens after the screenshot is uploaded"
+  },
+  "@kitchenDepositProofUpload": {
+    "description": "Button: attach the transfer screenshot"
+  },
+  "@kitchenDepositProofReplace": {
+    "description": "Button: replace the attached screenshot"
+  },
+  "@kitchenDepositProofDone": {
+    "description": "After a successful upload"
+  },
+  "@kitchenDepositProofFailed": {
+    "description": "Upload failed"
+  }
 }
