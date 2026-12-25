@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -43,8 +45,9 @@ void main() {
   Future<GoRouter> pumpForm(
     WidgetTester tester,
     AppUser user,
-    _RecordingDocuments repo, {
+    DocumentsRepository repo, {
     List<UserRole> roles = const <UserRole>[UserRole.captain, UserRole.deliveryAgent],
+    bool settle = true,
   }) async {
     final GoRouter router = GoRouter(
       initialLocation: AppRoutes.roleDetails,
@@ -74,7 +77,13 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      // A waiting button spins, and a spinner never settles: pump frames instead.
+      await tester.pump();
+      await tester.pump();
+    }
     expect(find.byType(RoleDetailsScreen), findsOneWidget);
     return router;
   }
@@ -166,6 +175,27 @@ void main() {
     expect(find.text('اكتب رقم اللوحة'), findsOneWidget);
   });
 
+  testWidgets('the button waits for the papers answer instead of changing its word',
+      (WidgetTester tester) async {
+    final _SlowPapers repo = _SlowPapers();
+    await pumpForm(tester, rider, repo,
+        roles: const <UserRole>[UserRole.rider], settle: false);
+
+    // The requirement has not answered: no word to press, and nothing happens.
+    expect(find.text('يلا بينا'), findsNothing);
+    expect(find.text('كمّل للمستندات'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey<String>('role-details-continue')));
+    await tester.pump();
+    expect(find.text('activation'), findsNothing);
+
+    // The answer lands once, and the button settles on one word.
+    repo.gate.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.text('يلا بينا'), findsOneWidget);
+    expect(find.text('كمّل للمستندات'), findsNothing);
+  });
+
   testWidgets('a rider’s form asks nothing about vehicles',
       (WidgetTester tester) async {
     final _RecordingDocuments repo = _RecordingDocuments();
@@ -185,6 +215,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.savedVehicles, isEmpty);
   });
+}
+
+/// A requirement read that has not answered yet: the button must wait rather
+/// than show one word and then another.
+class _SlowPapers extends DocumentsRepository {
+  _SlowPapers() : super(client: null, demo: true, userId: 'test-user');
+
+  final Completer<bool?> gate = Completer<bool?>();
+
+  @override
+  Future<bool?> rolesOwePapers(List<UserRole> roles) => gate.future;
 }
 
 /// Records what the screen asked to save. The network write is the repository's

@@ -124,7 +124,7 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   /// (`vehicles.type` is the catalogue key), so a kind the admin switched off
   /// can never reach it.
   Future<void> _continue() async {
-    if (_saving) return;
+    if (_saving || _owePapers == null) return;
     final AppLocalizations l10n = context.l10n;
     for (final _VehicleDraft vehicle in _vehicles) {
       if (vehicle.kind.isEmpty) {
@@ -328,6 +328,10 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               ),
             ],
             AppSpacing.h12,
+            // The word and the destination both depend on whether the picked
+            // roles owe a paper, so the button waits for that answer instead of
+            // showing one word and then the other under his thumb. A spinner
+            // cannot be misread and cannot be pressed.
             AppButton(
               key: const ValueKey<String>('role-details-continue'),
               label: _saving
@@ -336,7 +340,8 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
                       ? l10n.t('roleDetailsContinue')
                       : l10n.t('roleDetailsStart'),
               icon: Icons.arrow_back_rounded,
-              onPressed: _saving ? null : _continue,
+              loading: _saving || _owePapers == null,
+              onPressed: (_saving || _owePapers == null) ? null : _continue,
             ),
           ],
         ),
