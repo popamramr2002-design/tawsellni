@@ -50,7 +50,7 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
-      'غير متصل',
+      'غير متاح',
     );
     // One message, and it names the reason rather than pointing at a control.
     expect(find.textContaining('فعّل الاستقبال'), findsNothing);
@@ -68,10 +68,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('dashboard-toggle')));
     await tester.pumpAndSettle();
 
-    expect(repository.availability, <bool>[true]);
+    expect(repository.availabilityCalls, <bool>[true]);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
-      'متصل',
+      'متاح',
     );
     await disposeDashboard(tester);
   });
@@ -90,7 +90,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('dashboard-availability-reason')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
-      'غير متصل',
+      'غير متاح',
     );
     await disposeDashboard(tester);
   });
@@ -103,7 +103,7 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
-      'متصل',
+      'متاح',
     );
     expect(find.byKey(const ValueKey<String>('dashboard-request-r-nearby-1')), findsOneWidget);
     await disposeDashboard(tester);

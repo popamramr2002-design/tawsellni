@@ -88,7 +88,7 @@ class RecordingCaptainRepository extends CaptainRepository {
 
   final List<PinVerification> pins = <PinVerification>[];
   final List<CaptainPeriod> periods = <CaptainPeriod>[];
-  final List<bool> availability = <bool>[];
+  final List<bool> availabilityCalls = <bool>[];
 
   @override
   Future<PinVerification> verifyRidePin(
@@ -119,7 +119,7 @@ class RecordingCaptainRepository extends CaptainRepository {
   Future<void> setActive(bool active) {
     if (failAvailability)
       throw const AppException('تعذّر تحديث حالة الاستقبال.');
-    availability.add(active);
+    availabilityCalls.add(active);
     return super.setActive(active);
   }
 }
