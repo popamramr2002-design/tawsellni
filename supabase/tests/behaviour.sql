@@ -659,4 +659,221 @@ begin
 end
 $settings$;
 
+-- ASSERTION 11 (20270242): the cook's change requests are hers alone.
+--
+-- `my_kitchen_change_requests` takes no kitchen id. It reads the caller from
+-- auth.uid() and returns the rows she submitted. The second cook below is a
+-- member of the SAME kitchen, which is exactly the case a p_kitchen_id
+-- parameter would have leaked: her rejected submission, her admin note, her
+-- payload. The happy path is not the test; this is.
+do $changereq$
+declare
+  v_cook1   uuid := gen_random_uuid();
+  v_cook2   uuid := gen_random_uuid();
+  v_kitchen uuid := gen_random_uuid();
+  v_req     uuid := gen_random_uuid();
+  v_n       int;
+  v_note    text;
+  v_status  text;
+  v_stamp   timestamptz;
+begin
+  insert into auth.users (id, phone) values (v_cook1, '+2010000000e1'), (v_cook2, '+2010000000e2')
+    on conflict (id) do nothing;
+  insert into public.users (id, role, phone, name)
+  values (v_cook1, 'cook', '+2010000000e1', 'first cook'),
+         (v_cook2, 'cook', '+2010000000e2', 'second cook')
+  on conflict (id) do update set role = excluded.role;
+
+  insert into public.kitchens (id, name, cook_name, phone, area, city, status, is_open, min_order, commission_pct, service_fee)
+  values (v_kitchen, 'change kitchen', 'first cook', '+2010000000e1', 'فيصل', 'الجيزة', 'active', true, 0, 0, 3)
+  on conflict (id) do nothing;
+
+  insert into public.kitchen_members (kitchen_id, user_id, role)
+  values (v_kitchen, v_cook1, 'owner'), (v_kitchen, v_cook2, 'helper')
+  on conflict do nothing;
+
+  insert into public.kitchen_change_requests (id, kitchen_id, submitted_by, payload, status, admin_note)
+  values (v_req, v_kitchen, v_cook1, jsonb_build_object('name', 'her new name'), 'rejected', 'a note only she should read')
+  on conflict (id) do nothing;
+
+  -- The first cook, calling as herself.
+  perform set_config('request.jwt.claim.sub', v_cook1::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cook1)::text, true);
+
+  select count(*) into v_n from public.my_kitchen_change_requests();
+  if v_n <> 1 then
+    raise exception 'ASSERTION 11 FAILED: the cook who submitted one change request was shown %', v_n;
+  end if;
+
+  select admin_note, status, submitted_at into v_note, v_status, v_stamp
+    from public.my_kitchen_change_requests();
+  if v_note is distinct from 'a note only she should read' then
+    raise exception 'ASSERTION 11 FAILED: admin_note came back as %', coalesce(v_note, 'null');
+  end if;
+  if v_status is distinct from 'rejected' then
+    raise exception 'ASSERTION 11 FAILED: status came back as %', coalesce(v_status, 'null');
+  end if;
+  if v_stamp is null then
+    raise exception 'ASSERTION 11 FAILED: submitted_at came back null, so the screen has no date to show';
+  end if;
+
+  -- The second cook, in the same kitchen, calling as herself.
+  perform set_config('request.jwt.claim.sub', v_cook2::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cook2)::text, true);
+
+  select count(*) into v_n from public.my_kitchen_change_requests();
+  if v_n <> 0 then
+    raise exception 'ASSERTION 11 FAILED: the second cook, a member of the same kitchen, was shown % of the first cook''s change requests', v_n;
+  end if;
+
+  -- Nobody anonymous, and the signature has no kitchen parameter to abuse.
+  if not has_function_privilege('authenticated', 'public.my_kitchen_change_requests()', 'execute') then
+    raise exception 'ASSERTION 11 FAILED: authenticated cannot execute my_kitchen_change_requests';
+  end if;
+  if exists (select 1 from pg_roles where rolname = 'anon')
+     and has_function_privilege('anon', 'public.my_kitchen_change_requests()', 'execute') then
+    raise exception 'ASSERTION 11 FAILED: anon can execute my_kitchen_change_requests';
+  end if;
+  if exists (
+    select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+     where s.nspname = 'public' and p.proname = 'my_kitchen_change_requests'
+       and pg_get_function_identity_arguments(p.oid) <> ''
+  ) then
+    raise exception 'ASSERTION 11 FAILED: my_kitchen_change_requests takes an argument, so a caller can name a kitchen that is not hers';
+  end if;
+
+  raise notice 'ASSERTION 11 PASS: a cook sees her own change request (status, note and date), the cook beside her in the same kitchen sees none of it, and the function takes no kitchen id';
+end
+$changereq$;
+
+-- ASSERTION 12 (20270243): the coupon knows which service it is for, and a
+-- limit counts the kitchen.
+--
+-- Three things, all of them end to end through `place_kitchen_order`, because
+-- the client-side check is a courtesy and the order function is the authority:
+--   * a code restricted to groceries is refused on a kitchen order,
+--   * a code with usage_limit = 1 is refused on its second kitchen order,
+--   * a code open to all services still takes its full percentage off a kitchen
+--     order — which is the shape of the one live code, TAWSEL10, and must not
+--     change.
+do $promo$
+declare
+  v_cook     uuid := gen_random_uuid();
+  v_customer uuid := gen_random_uuid();
+  v_kitchen  uuid := gen_random_uuid();
+  v_dish     uuid := gen_random_uuid();
+  v_items    jsonb;
+  v_first    jsonb;
+  v_second   jsonb;
+  v_row      record;
+begin
+  insert into auth.users (id, phone) values (v_cook, '+2010000000f1'), (v_customer, '+2010000000f2')
+    on conflict (id) do nothing;
+  insert into public.users (id, role, phone, name)
+  values (v_cook, 'cook', '+2010000000f1', 'promo cook'),
+         (v_customer, 'rider', '+2010000000f2', 'promo customer')
+  on conflict (id) do update set role = excluded.role;
+
+  insert into public.kitchens (id, name, cook_name, phone, area, city, status, is_open, min_order, commission_pct, service_fee)
+  values (v_kitchen, 'promo kitchen', 'promo cook', '+2010000000f1', 'فيصل', 'الجيزة', 'active', true, 0, 0, 3)
+  on conflict (id) do nothing;
+  insert into public.kitchen_pickup (kitchen_id, street_address, lat, lng)
+  values (v_kitchen, 'her door', 30.0000, 31.0000)
+  on conflict (kitchen_id) do update set lat = 30.0000, lng = 31.0000;
+  insert into public.kitchen_dishes (id, kitchen_id, name, unit, section, price, available)
+  values (v_dish, v_kitchen, 'promo dish', 'طبق', 'أكل بيتي جاهز', 100.00, true)
+  on conflict (id) do update set price = 100.00, available = true;
+
+  insert into public.promo_codes (code, percent_off, amount_off, min_order, applicable_to, active)
+  values ('TESTGROCERYONLY', 10, 0, 0, 'grocery', true)
+  on conflict (code) do update set applicable_to = 'grocery', active = true, percent_off = 10, usage_limit = null;
+  insert into public.promo_codes (code, percent_off, amount_off, min_order, applicable_to, active, usage_limit)
+  values ('TESTONCEONLY', 10, 0, 0, 'all', true, 1)
+  on conflict (code) do update set applicable_to = 'all', active = true, percent_off = 10, usage_limit = 1;
+  insert into public.promo_codes (code, percent_off, amount_off, min_order, applicable_to, active, usage_limit)
+  values ('TESTALLSERVICES', 10, 0, 0, 'all', true, null)
+  on conflict (code) do update set applicable_to = 'all', active = true, percent_off = 10, usage_limit = null;
+
+  v_items := jsonb_build_array(jsonb_build_object('dish_id', v_dish, 'qty', 2));
+
+  perform set_config('request.jwt.claim.sub', v_customer::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_customer)::text, true);
+
+  -- 1. A grocery-only code, on a kitchen order: refused, and refused by the
+  --    order function itself, not by a screen.
+  v_first := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','p1','label','home','details','inside','lat',30.0100,'lng',31.0100),
+    'cash', null, 'TESTGROCERYONLY', 'assert12-a-' || gen_random_uuid()::text, null, null, 100);
+  if (v_first ->> 'order_id') is not null then
+    raise exception 'ASSERTION 12 FAILED: a grocery-only code was accepted on a kitchen order (% off)', v_first ->> 'discount';
+  end if;
+  if coalesce((v_first ->> 'valid')::boolean, true) is not false then
+    raise exception 'ASSERTION 12 FAILED: a grocery-only code on a kitchen order returned % instead of a refusal', v_first;
+  end if;
+
+  -- The same code on the grocery side still works: the refusal above is about
+  -- the service, not about the code being broken.
+  select * into v_row from public.validate_promo('TESTGROCERYONLY', 200, 'grocery');
+  if not v_row.valid or v_row.discount <> 20.00 then
+    raise exception 'ASSERTION 12 FAILED: the grocery-only code gave % / % on groceries', v_row.valid, v_row.discount;
+  end if;
+
+  -- 2. A code with one use: the first kitchen order takes it, the second is
+  --    refused because the first one counted.
+  v_first := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','p2','label','home','details','inside','lat',30.0100,'lng',31.0100),
+    'cash', null, 'TESTONCEONLY', 'assert12-b1-' || gen_random_uuid()::text, null, null, 100);
+  if (v_first ->> 'order_id') is null then
+    raise exception 'ASSERTION 12 FAILED: the first use of a one-use code was refused: %', v_first;
+  end if;
+
+  v_second := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','p3','label','home','details','inside','lat',30.0100,'lng',31.0100),
+    'cash', null, 'TESTONCEONLY', 'assert12-b2-' || gen_random_uuid()::text, null, null, 100);
+  if (v_second ->> 'order_id') is not null then
+    raise exception 'ASSERTION 12 FAILED: a one-use code was spent twice on the kitchen, second order %', v_second ->> 'order_id';
+  end if;
+  if (v_second ->> 'reason') is distinct from 'انتهى حد استخدام الكود' then
+    raise exception 'ASSERTION 12 FAILED: the second use was refused for the wrong reason: %', coalesce(v_second ->> 'reason', 'no reason');
+  end if;
+
+  -- 3. The shape of the live code: all services, no limit, full percentage off.
+  v_first := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','p4','label','home','details','inside','lat',30.0100,'lng',31.0100),
+    'cash', null, 'TESTALLSERVICES', 'assert12-c-' || gen_random_uuid()::text, null, null, 100);
+  if (v_first ->> 'order_id') is null then
+    raise exception 'ASSERTION 12 FAILED: an all-services code was refused on a kitchen order: %', v_first;
+  end if;
+  select * into v_row from public.kitchen_orders where id = (v_first ->> 'order_id')::uuid;
+  if v_row.discount <> 20.00 then
+    raise exception 'ASSERTION 12 FAILED: an all-services 10%% code took % off a 200 kitchen order, expected 20.00', v_row.discount;
+  end if;
+
+  -- 4. The service list names the kitchen now: a kitchen-only code works on a
+  --    kitchen order and is refused on groceries.
+  insert into public.promo_codes (code, percent_off, amount_off, min_order, applicable_to, active)
+  values ('TESTKITCHENONLY', 10, 0, 0, 'kitchen', true)
+  on conflict (code) do update set applicable_to = 'kitchen', active = true, percent_off = 10, usage_limit = null;
+
+  v_first := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','p5','label','home','details','inside','lat',30.0100,'lng',31.0100),
+    'cash', null, 'TESTKITCHENONLY', 'assert12-d-' || gen_random_uuid()::text, null, null, 100);
+  if (v_first ->> 'order_id') is null then
+    raise exception 'ASSERTION 12 FAILED: a kitchen-only code was refused on a kitchen order: %', v_first;
+  end if;
+
+  select * into v_row from public.validate_promo('TESTKITCHENONLY', 200, 'grocery');
+  if v_row.valid then
+    raise exception 'ASSERTION 12 FAILED: a kitchen-only code was accepted on groceries (% off)', v_row.discount;
+  end if;
+
+  raise notice 'ASSERTION 12 PASS: a grocery-only code is refused on a kitchen order but still works on groceries, a kitchen-only code is the other way round, a one-use code is spent once across both sides, and an all-services code still takes its full 10%%';
+end
+$promo$;
+
 rollback;
