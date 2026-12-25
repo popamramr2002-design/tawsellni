@@ -19,7 +19,8 @@ String kitchenMoney(double value) {
   // formatter takes a number, and grouping stays on so 1250 reads as 1,250.
   final num amount = value == value.roundToDouble()
       ? value.round()
-      : double.parse(value.toStringAsFixed(2)); // format-ok: rounds a price before storing it, printing goes through Numbers
+      : double.parse(value.toStringAsFixed(
+          2)); // format-ok: rounds a price before storing it, printing goes through Numbers
   return Numbers.money(amount);
 }
 
@@ -117,20 +118,25 @@ class KitchenPhotoTile extends StatelessWidget {
             fit: StackFit.expand,
             children: <Widget>[
               if (hasPhoto)
-                KitchenImage(url: url, height: height, width: width, radius: radius)
+                KitchenImage(
+                    url: url, height: height, width: width, radius: radius)
               else
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: AppColors.surfaceMuted,
                     borderRadius: BorderRadius.circular(radius),
-                    border: Border.all(color: AppColors.inputBorder, width: 1.2),
+                    border:
+                        Border.all(color: AppColors.inputBorder, width: 1.2),
                   ),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Icon(icon, size: height * 0.28, color: AppColors.textSecondary),
-                        if (label != null && label!.trim().isNotEmpty) ...<Widget>[
+                        Icon(icon,
+                            size: height * 0.28,
+                            color: AppColors.textSecondary),
+                        if (label != null &&
+                            label!.trim().isNotEmpty) ...<Widget>[
                           const SizedBox(height: 4),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -139,7 +145,8 @@ class KitchenPhotoTile extends StatelessWidget {
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                              style: AppTextStyles.caption11(
+                                  AppColors.textSecondary),
                             ),
                           ),
                         ],
@@ -152,7 +159,8 @@ class KitchenPhotoTile extends StatelessWidget {
                   alignment: AlignmentDirectional.bottomStart,
                   child: Container(
                     margin: const EdgeInsets.all(AppSpacing.s8),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       // A scrim under the words: a white label on a white dish
                       // photo is invisible, and this text sits on the picture.
@@ -162,7 +170,8 @@ class KitchenPhotoTile extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        const Icon(Icons.photo_camera_rounded, size: 15, color: Colors.white),
+                        const Icon(Icons.photo_camera_rounded,
+                            size: 15, color: Colors.white),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
@@ -183,7 +192,8 @@ class KitchenPhotoTile extends StatelessWidget {
                     child: SizedBox(
                       height: 24,
                       width: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2.4, color: Colors.white),
                     ),
                   ),
                 ),
@@ -249,9 +259,11 @@ class KitchenImage extends StatelessWidget {
                 height: height,
                 width: width,
                 fit: BoxFit.cover,
-                errorBuilder: (BuildContext _, Object __, StackTrace? ___) => placeholder,
-                frameBuilder: (BuildContext context, Widget child, int? frame, bool _) =>
-                    frame == null ? waiting : child,
+                errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+                    placeholder,
+                frameBuilder:
+                    (BuildContext context, Widget child, int? frame, bool _) =>
+                        frame == null ? waiting : child,
               ),
       ),
     );
@@ -322,8 +334,10 @@ class KitchenCard extends StatelessWidget {
               // Clipped to the card's own top radius: a square photo inside a
               // rounded card leaves a pale sliver over both top corners.
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                child: KitchenImage(url: kitchen.coverUrl, height: 132, radius: 0),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
+                child:
+                    KitchenImage(url: kitchen.coverUrl, height: 104, radius: 0),
               ),
               if (!kitchen.orderable)
                 PositionedDirectional(
@@ -402,12 +416,13 @@ class KitchenCard extends StatelessWidget {
                   AppSpacing.h8,
                   SizedBox(
                     key: ValueKey<String>('kitchen-dishes-${kitchen.id}'),
-                    height: 138,
+                    height: 136,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: EdgeInsets.zero,
                       itemCount: dishes.length,
-                      separatorBuilder: (BuildContext _, int __) => AppSpacing.w8,
+                      separatorBuilder: (BuildContext _, int __) =>
+                          AppSpacing.w8,
                       itemBuilder: (BuildContext context, int index) {
                         final KitchenDish dish = dishes[index];
                         final List<KitchenDish> units = menu.isEmpty
@@ -417,14 +432,25 @@ class KitchenCard extends StatelessWidget {
                         // shape: one widget owns the tap, the add, and the rule
                         // that a sold-out dish keeps its place and loses only
                         // the control.
-                        return DishTile(
-                          layout: DishTileLayout.strip,
-                          dish: dish,
-                          qty: dishQty?.call(dish.id) ?? 0,
-                          unitCount: units.length,
-                          fromPrice: units.length > 1 ? lowestPrice(units) : null,
-                          onOpen: onDishOpen == null ? null : () => onDishOpen!(dish),
-                          onAdd: onDishAdd == null ? null : () => onDishAdd!(dish),
+                        // A fixed width so three fit across at 390: the strip
+                        // used to size to its content and the third dish was
+                        // cut mid-card with nothing saying there was more.
+                        return SizedBox(
+                          width: 106,
+                          child: DishTile(
+                            layout: DishTileLayout.strip,
+                            dish: dish,
+                            qty: dishQty?.call(dish.id) ?? 0,
+                            unitCount: units.length,
+                            fromPrice:
+                                units.length > 1 ? lowestPrice(units) : null,
+                            onOpen: onDishOpen == null
+                                ? null
+                                : () => onDishOpen!(dish),
+                            onAdd: onDishAdd == null
+                                ? null
+                                : () => onDishAdd!(dish),
+                          ),
                         );
                       },
                     ),
@@ -570,7 +596,8 @@ class DishTile extends StatelessWidget {
                       children: <Widget>[
                         Text(
                           unitCount > 1 && fromPrice != null
-                              ? context.l10n.t('kitchenFromPrice', <String, Object?>{
+                              ? context.l10n
+                                  .t('kitchenFromPrice', <String, Object?>{
                                   'price': kitchenMoney(fromPrice!),
                                 })
                               : kitchenMoney(dish.price),
@@ -582,7 +609,8 @@ class DishTile extends StatelessWidget {
                           Text(
                             context.l10n.plural('kitchenUnitCount', unitCount),
                             key: ValueKey<String>('dish-units-${dish.id}'),
-                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                            style: AppTextStyles.caption11(
+                                AppColors.textSecondary),
                           ),
                         ],
                       ],
@@ -851,15 +879,22 @@ class KitchenOrderStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = switch (status) {
       KitchenOrderStatus.pending => AppColors.warning,
-      KitchenOrderStatus.accepted || KitchenOrderStatus.preparing => AppColors.primary,
-      KitchenOrderStatus.dispatching || KitchenOrderStatus.dispatchStalled => AppColors.info,
+      KitchenOrderStatus.accepted ||
+      KitchenOrderStatus.preparing =>
+        AppColors.primary,
+      KitchenOrderStatus.dispatching ||
+      KitchenOrderStatus.dispatchStalled =>
+        AppColors.info,
       KitchenOrderStatus.onTheWay => AppColors.success,
       KitchenOrderStatus.delivered => AppColors.success,
-      KitchenOrderStatus.cancelled || KitchenOrderStatus.rejected => AppColors.danger,
+      KitchenOrderStatus.cancelled ||
+      KitchenOrderStatus.rejected =>
+        AppColors.danger,
     };
     return Container(
       key: ValueKey<String>('order-status-${status.wire}'),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: AppRadius.pillAll,
