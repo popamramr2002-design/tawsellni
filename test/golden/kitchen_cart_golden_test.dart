@@ -29,7 +29,8 @@ void main() {
     serviceFee: 3,
   );
 
-  KitchenDish dish(String id, String name, double price, String unit) => KitchenDish(
+  KitchenDish dish(String id, String name, double price, String unit) =>
+      KitchenDish(
         id: id,
         kitchenId: 'k-1',
         name: name,
@@ -44,7 +45,8 @@ void main() {
         kitchenProvider.overrideWith((Ref ref, String id) async => kitchen),
       ],
     );
-    final KitchenCartController cart = container.read(kitchenCartProvider.notifier);
+    final KitchenCartController cart =
+        container.read(kitchenCartProvider.notifier);
     final List<KitchenDish> dishes = <KitchenDish>[
       dish('d-1', 'محشي ورق عنب', 120, 'كيلو'),
       dish('d-2', 'بامية باللحمة', 95, 'كيلو'),
@@ -54,7 +56,8 @@ void main() {
     for (int i = 0; i < lines; i++) {
       cart.add(dishes[i], kitchenName: kitchen.name, qty: i == 0 ? 2 : 1);
     }
-    await tester.pumpWidget(groceryRouterApp(const KitchenCartScreen(), container));
+    await tester
+        .pumpWidget(groceryRouterApp(const KitchenCartScreen(), container));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     return container;
@@ -83,9 +86,12 @@ void main() {
           reason: '$what must be on screen without scrolling');
     }
 
-    onScreen(find.byKey(const ValueKey<String>('kitchen-cart-total')), 'الإجمالي');
-    onScreen(find.byKey(const ValueKey<String>('kitchen-coupon-field')), 'the coupon field');
-    onScreen(find.byKey(const ValueKey<String>('kitchen-cart-checkout')), 'the checkout button');
+    onScreen(
+        find.byKey(const ValueKey<String>('kitchen-cart-total')), 'الإجمالي');
+    onScreen(find.byKey(const ValueKey<String>('kitchen-coupon-field')),
+        'the coupon field');
+    onScreen(find.byKey(const ValueKey<String>('kitchen-cart-checkout')),
+        'the checkout button');
 
     await expectLater(
       find.byType(KitchenCartScreen),

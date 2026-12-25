@@ -13,7 +13,8 @@ import 'package:tawsellni/features/grocery/domain/entities/product_model.dart';
 import 'package:tawsellni/features/grocery/presentation/cart_screen.dart';
 import 'package:tawsellni/features/grocery/providers/grocery_providers.dart';
 import 'package:tawsellni/features/market/presentation/providers/market_providers.dart';
-import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart' show GeoPoint;
+import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart'
+    show GeoPoint;
 
 import '../support/grocery_harness.dart';
 import 'golden_harness.dart';
@@ -48,7 +49,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('market cart — outside every region', (WidgetTester tester) async {
+  testWidgets('market cart — outside every region',
+      (WidgetTester tester) async {
     useGoldenScreen(tester);
     final ProviderContainer container = groceryContainer();
     container.read(cartProvider.notifier).add(tomato);
@@ -110,7 +112,8 @@ void main() {
     );
   });
 
-  testWidgets('grocery cart — the delivery could not be priced', (WidgetTester tester) async {
+  testWidgets('grocery cart — the delivery could not be priced',
+      (WidgetTester tester) async {
     useGoldenScreen(tester);
     final ProviderContainer container = groceryContainer(
       extraOverrides: <Override>[
@@ -140,7 +143,8 @@ void main() {
     );
   });
 
-  testWidgets('grocery cart — past the delivery ceiling', (WidgetTester tester) async {
+  testWidgets('grocery cart — past the delivery ceiling',
+      (WidgetTester tester) async {
     useGoldenScreen(tester);
     final ProviderContainer container = groceryContainer(
       extraOverrides: <Override>[
@@ -174,9 +178,10 @@ void main() {
         findsOneWidget);
     // A disabled button that still looks pressable is the same fault as a
     // wrong number: assert the control itself, not only the message.
-    final PrimaryButton checkout =
-        tester.widget<PrimaryButton>(find.byKey(const ValueKey<String>('cart-checkout')));
-    expect(checkout.onPressed, isNull, reason: 'checkout must be dead past the ceiling');
+    final PrimaryButton checkout = tester.widget<PrimaryButton>(
+        find.byKey(const ValueKey<String>('cart-checkout')));
+    expect(checkout.onPressed, isNull,
+        reason: 'checkout must be dead past the ceiling');
     await expectLater(
       find.byType(CartScreen),
       matchesGoldenFile('baselines/grocery_cart_beyond_max.png'),

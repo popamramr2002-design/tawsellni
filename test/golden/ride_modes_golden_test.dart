@@ -26,7 +26,9 @@ void main() {
       initialLocation: '/',
       routes: <RouteBase>[
         GoRoute(path: '/', builder: (_, __) => RideBookingScreen(mode: mode)),
-        GoRoute(path: '/:rest', builder: (_, __) => const Scaffold(body: Text('marker'))),
+        GoRoute(
+            path: '/:rest',
+            builder: (_, __) => const Scaffold(body: Text('marker'))),
       ],
     );
     await tester.pumpWidget(goldenRouterApp(router, container: container));

@@ -47,10 +47,10 @@ Widget _board() {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       currentUserProvider.overrideWithValue(_courier),
-      availableShipmentsProvider
-          .overrideWith((Ref ref) => Stream<List<Shipment>>.value(const <Shipment>[])),
-      myShipmentsProvider
-          .overrideWith((Ref ref) => Stream<List<Shipment>>.value(<Shipment>[_carried()])),
+      availableShipmentsProvider.overrideWith(
+          (Ref ref) => Stream<List<Shipment>>.value(const <Shipment>[])),
+      myShipmentsProvider.overrideWith(
+          (Ref ref) => Stream<List<Shipment>>.value(<Shipment>[_carried()])),
       shipmentRepositoryProvider.overrideWithValue(_Demo()),
       deliveryServiceOnProvider.overrideWith((Ref ref) async => true),
     ],
@@ -62,7 +62,8 @@ Widget _board() {
       GoRoute(path: '/', builder: (_, __) => const DeliveryAgentWorkScreen()),
       GoRoute(
         path: '/ship/tracking/:id',
-        builder: (_, GoRouterState state) => const Scaffold(body: Text('marker')),
+        builder: (_, GoRouterState state) =>
+            const Scaffold(body: Text('marker')),
       ),
     ],
   );
@@ -82,19 +83,25 @@ void main() {
 
       await tester.pumpWidget(_board());
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey<String>('delivery-agent-cancel-ship-carried')));
+      await tester.tap(find
+          .byKey(const ValueKey<String>('delivery-agent-cancel-ship-carried')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey<String>('cancel-route-return')), findsOneWidget);
-      expect(find.byKey(const ValueKey<String>('cancel-route-bear')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('cancel-route-return')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('cancel-route-bear')),
+          findsOneWidget);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('baselines/courier_cancel_routes_$id.png'),
       );
 
-      await tester.tap(find.byKey(const ValueKey<String>('cancel-route-return')));
+      await tester
+          .tap(find.byKey(const ValueKey<String>('cancel-route-return')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey<String>('cancel-reason-recipient_unreachable')),
+      expect(
+          find.byKey(
+              const ValueKey<String>('cancel-reason-recipient_unreachable')),
           findsOneWidget);
       await expectLater(
         find.byType(MaterialApp),

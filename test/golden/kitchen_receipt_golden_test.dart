@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
@@ -76,7 +77,8 @@ void main() {
     ],
   );
 
-  testWidgets('kitchen receipt — the order at 390', (WidgetTester tester) async {
+  testWidgets('kitchen receipt — the order at 390',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -96,6 +98,10 @@ void main() {
         ),
       ],
     );
+    // The only golden that builds its tree through `groceryRouterApp` rather
+    // than `useGoldenScreen`, so it sets the shadow flag itself.
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = true);
     await tester.pumpWidget(
       groceryRouterApp(KitchenOrderScreen(orderId: order.id), container),
     );

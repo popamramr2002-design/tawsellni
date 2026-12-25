@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,7 +85,15 @@ Future<void> loadGoldenFonts() async {
 /// [width] is a parameter because the wallet's two role layouts were reviewed at
 /// 390 — the width the phone in the owner's hand actually has — and a baseline
 /// that claims to show a screen at 390 has to have been rendered at 390.
-void useGoldenScreen(WidgetTester tester, {double width = 360, double height = 800}) {
+void useGoldenScreen(WidgetTester tester,
+    {double width = 360, double height = 800}) {
+  // The binding paints every elevation shadow as OPAQUE BLACK unless told
+  // otherwise: a baseline of the cook's add button carried a hard black ring the
+  // app never draws, and a review called a defect on it. Shadows are part of what
+  // a baseline is for. Restored in an `addTearDown`, not a `tearDown`, because
+  // the binding asserts before package:test's teardowns run.
+  debugDisableShadows = false;
+  addTearDown(() => debugDisableShadows = true);
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(() {

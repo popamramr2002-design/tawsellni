@@ -38,7 +38,9 @@ void main() {
       initialLocation: '/',
       routes: <RouteBase>[
         GoRoute(path: '/', builder: (_, __) => screen),
-        GoRoute(path: '/:rest', builder: (_, __) => const Scaffold(body: Text('marker'))),
+        GoRoute(
+            path: '/:rest',
+            builder: (_, __) => const Scaffold(body: Text('marker'))),
       ],
     );
     await tester.pumpWidget(goldenRouterApp(router, container: container));
@@ -55,8 +57,10 @@ void main() {
           id: 'r-golden-1',
           riderId: 'rider-1',
           serviceTypeId: 'intra',
-          pickup: const GeoPoint(lat: 30.01, lng: 31.20, address: 'المعادي، القاهرة'),
-          dropoff: const GeoPoint(lat: 30.05, lng: 31.24, address: 'مدينة نصر، القاهرة'),
+          pickup: const GeoPoint(
+              lat: 30.01, lng: 31.20, address: 'المعادي، القاهرة'),
+          dropoff: const GeoPoint(
+              lat: 30.05, lng: 31.24, address: 'مدينة نصر، القاهرة'),
           distanceKm: 8.4,
           durationMin: 24,
           suggestedPrice: 60,
@@ -75,7 +79,8 @@ void main() {
 
   testWidgets('captain ship requests', (WidgetTester tester) async {
     useGoldenScreen(tester);
-    await pump(tester, const CaptainShipRequestsScreen(), captainDrawerContainer());
+    await pump(
+        tester, const CaptainShipRequestsScreen(), captainDrawerContainer());
     await expectLater(
       find.byType(CaptainShipRequestsScreen),
       matchesGoldenFile('baselines/captain_ship_requests.png'),
@@ -101,7 +106,8 @@ void main() {
         ),
       ],
       stats: <CaptainPeriod, CaptainStats>{
-        CaptainPeriod.today: statsOf(CaptainPeriod.today, trips: 2, gross: 100, commission: 10),
+        CaptainPeriod.today:
+            statsOf(CaptainPeriod.today, trips: 2, gross: 100, commission: 10),
       },
     );
     await pump(tester, const CaptainEarningsScreen(), container);
@@ -148,8 +154,10 @@ void main() {
           id: 'r-golden-1',
           riderId: 'rider-1',
           serviceTypeId: 'intra',
-          pickup: const GeoPoint(lat: 30.01, lng: 31.20, address: 'المعادي، القاهرة'),
-          dropoff: const GeoPoint(lat: 30.05, lng: 31.24, address: 'مدينة نصر، القاهرة'),
+          pickup: const GeoPoint(
+              lat: 30.01, lng: 31.20, address: 'المعادي، القاهرة'),
+          dropoff: const GeoPoint(
+              lat: 30.05, lng: 31.24, address: 'مدينة نصر، القاهرة'),
           distanceKm: 8.4,
           durationMin: 24,
           suggestedPrice: 60,

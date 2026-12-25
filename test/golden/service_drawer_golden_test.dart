@@ -17,7 +17,8 @@ import 'golden_harness.dart';
 void main() {
   setUpAll(loadGoldenFonts);
 
-  testWidgets('service drawer — open (Arabic, RTL)', (WidgetTester tester) async {
+  testWidgets('service drawer — open (Arabic, RTL)',
+      (WidgetTester tester) async {
     useGoldenScreen(tester);
     final GoRouter router = GoRouter(
       initialLocation: '/',
@@ -30,12 +31,15 @@ void main() {
             body: SizedBox.shrink(),
           ),
         ),
-        GoRoute(path: '/:rest', builder: (_, __) => const Scaffold(body: Text('marker'))),
+        GoRoute(
+            path: '/:rest',
+            builder: (_, __) => const Scaffold(body: Text('marker'))),
       ],
     );
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
-        notificationsProvider.overrideWith((Ref ref) async => const <AppNotification>[]),
+        notificationsProvider
+            .overrideWith((Ref ref) async => const <AppNotification>[]),
       ],
     );
     addTearDown(container.dispose);

@@ -21,7 +21,8 @@ import 'golden_harness.dart';
 void main() {
   setUpAll(loadGoldenFonts);
 
-  Future<void> pump(WidgetTester tester, Widget child, ProviderContainer container) async {
+  Future<void> pump(
+      WidgetTester tester, Widget child, ProviderContainer container) async {
     await tester.pumpWidget(groceryRouterApp(child, container));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -37,7 +38,8 @@ void main() {
     );
   });
 
-  testWidgets('grocery — catalogue without products', (WidgetTester tester) async {
+  testWidgets('grocery — catalogue without products',
+      (WidgetTester tester) async {
     useGoldenScreen(tester);
     final ProviderContainer container = groceryContainer(
       repository: FixedGroceryRepository(),
@@ -51,11 +53,14 @@ void main() {
 
   testWidgets('grocery — filled cart', (WidgetTester tester) async {
     useGoldenScreen(tester);
-    final ProviderContainer container = groceryContainer(storage: MemoryCartStorage());
+    final ProviderContainer container =
+        groceryContainer(storage: MemoryCartStorage());
     GroceryProduct product(String id) => DemoGroceryRepository.demoProducts
         .firstWhere((GroceryProduct p) => p.id == id);
     container.read(groceryCartProvider.notifier).add(product(tomatoId), qty: 2);
-    container.read(groceryCartProvider.notifier).add(product('gp-baladi-bread'));
+    container
+        .read(groceryCartProvider.notifier)
+        .add(product('gp-baladi-bread'));
     await pump(tester, const CartScreen(), container);
     await expectLater(
       find.byType(CartScreen),

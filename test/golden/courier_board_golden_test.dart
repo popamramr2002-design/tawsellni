@@ -31,7 +31,8 @@ const AppUser _courier = AppUser(
   roleSelected: true,
 );
 
-Shipment _parcel(String id, {String from = 'شارع الجمهورية', String to = 'كورنيش النيل'}) {
+Shipment _parcel(String id,
+    {String from = 'شارع الجمهورية', String to = 'كورنيش النيل'}) {
   return Shipment(
     id: id,
     size: ShipmentSize.small,
@@ -42,12 +43,15 @@ Shipment _parcel(String id, {String from = 'شارع الجمهورية', String
   );
 }
 
-Widget _app({required List<Shipment> jobs, List<Shipment> mine = const <Shipment>[]}) {
+Widget _app(
+    {required List<Shipment> jobs, List<Shipment> mine = const <Shipment>[]}) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       currentUserProvider.overrideWithValue(_courier),
-      availableShipmentsProvider.overrideWith((Ref ref) => Stream<List<Shipment>>.value(jobs)),
-      myShipmentsProvider.overrideWith((Ref ref) => Stream<List<Shipment>>.value(mine)),
+      availableShipmentsProvider
+          .overrideWith((Ref ref) => Stream<List<Shipment>>.value(jobs)),
+      myShipmentsProvider
+          .overrideWith((Ref ref) => Stream<List<Shipment>>.value(mine)),
       shipmentRepositoryProvider.overrideWithValue(_NoopRepository()),
       deliveryServiceOnProvider.overrideWith((Ref ref) async => true),
     ],
@@ -59,7 +63,8 @@ Widget _app({required List<Shipment> jobs, List<Shipment> mine = const <Shipment
       GoRoute(path: '/', builder: (_, __) => const DeliveryAgentWorkScreen()),
       GoRoute(
         path: '/ship/tracking/:id',
-        builder: (_, GoRouterState state) => const Scaffold(body: Text('marker')),
+        builder: (_, GoRouterState state) =>
+            const Scaffold(body: Text('marker')),
       ),
     ],
   );
@@ -75,8 +80,8 @@ void main() {
       addTearDown(() => ThemeRegistry.select('green'));
       useGoldenScreen(tester);
 
-      final Shipment carried = _parcel('ship-carried', from: '٦ أكتوبر', to: 'المهندسين')
-          .copyWith(
+      final Shipment carried =
+          _parcel('ship-carried', from: '٦ أكتوبر', to: 'المهندسين').copyWith(
         status: ShipmentStatus.assigned,
         carrierId: 'courier-1',
         paymentStatus: ShipmentPaymentStatus.codToCarrier,

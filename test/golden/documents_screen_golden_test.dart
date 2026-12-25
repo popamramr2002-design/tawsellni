@@ -26,20 +26,24 @@ class _Docs extends DocumentsRepository {
   final RoleActivationState state;
 
   @override
-  Future<RoleActivationState> roleActivation(UserRole role, {List<RoleDocumentSpec>? specs}) async =>
+  Future<RoleActivationState> roleActivation(UserRole role,
+          {List<RoleDocumentSpec>? specs}) async =>
       state;
 
   @override
-  Future<DocumentSummary> summary() async => DocumentSummary.from(const <CaptainDocument>[]);
+  Future<DocumentSummary> summary() async =>
+      DocumentSummary.from(const <CaptainDocument>[]);
 
   @override
-  Future<void> requestRoleActivation([UserRole role = UserRole.captain]) async {}
+  Future<void> requestRoleActivation(
+      [UserRole role = UserRole.captain]) async {}
 }
 
 void main() {
   setUpAll(loadGoldenFonts);
 
-  testWidgets('documents — one role, approved, at 360x800', (WidgetTester tester) async {
+  testWidgets('documents — one role, approved, at 360x800',
+      (WidgetTester tester) async {
     useGoldenScreen(tester);
     AppColors.setDark(false);
     const AppUser user = AppUser(
@@ -55,12 +59,18 @@ void main() {
       stage: RoleActivationStage.approved,
       roleStatus: 'approved',
       docs: <RoleRequiredDoc>[
-        const RoleRequiredDoc(DocumentKind.selfie, DocumentSide.single, DocumentStatus.approved),
-        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front, DocumentStatus.approved),
-        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.back, DocumentStatus.approved),
-        const RoleRequiredDoc(DocumentKind.drivingLicense, DocumentSide.front, DocumentStatus.approved),
-        const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.front, DocumentStatus.approved),
-        const RoleRequiredDoc(DocumentKind.vehiclePhoto, DocumentSide.single, DocumentStatus.approved),
+        const RoleRequiredDoc(
+            DocumentKind.selfie, DocumentSide.single, DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front,
+            DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.back,
+            DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.drivingLicense, DocumentSide.front,
+            DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.front,
+            DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.vehiclePhoto, DocumentSide.single,
+            DocumentStatus.approved),
       ],
     );
     final ProviderContainer container = ProviderContainer(
@@ -118,8 +128,10 @@ void main() {
           DocumentStatus.approved,
           fromRole: 'captain',
         ),
-        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front, DocumentStatus.missing),
-        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.back, DocumentStatus.rejected,
+        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front,
+            DocumentStatus.missing),
+        const RoleRequiredDoc(
+            DocumentKind.nationalId, DocumentSide.back, DocumentStatus.rejected,
             rejectReason: 'الصورة غير واضحة'),
       ],
     );

@@ -22,21 +22,27 @@ import 'golden_harness.dart';
 void main() {
   setUpAll(loadGoldenFonts);
 
-  testWidgets('grocery shelf at 390 with a basket', (WidgetTester tester) async {
+  testWidgets('grocery shelf at 390 with a basket',
+      (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390, height: 844);
-    final ProviderContainer container = groceryContainer(storage: MemoryCartStorage());
-    GroceryProduct product(String id) =>
-        DemoGroceryRepository.demoProducts.firstWhere((GroceryProduct p) => p.id == id);
+    final ProviderContainer container =
+        groceryContainer(storage: MemoryCartStorage());
+    GroceryProduct product(String id) => DemoGroceryRepository.demoProducts
+        .firstWhere((GroceryProduct p) => p.id == id);
     container.read(groceryCartProvider.notifier).add(product(tomatoId), qty: 2);
-    container.read(groceryCartProvider.notifier).add(product('gp-baladi-bread'));
+    container
+        .read(groceryCartProvider.notifier)
+        .add(product('gp-baladi-bread'));
 
-    await tester.pumpWidget(groceryRouterApp(const GroceryHomeScreen(), container));
+    await tester
+        .pumpWidget(groceryRouterApp(const GroceryHomeScreen(), container));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
     // The count is the point of the baseline, so it is asserted, not eyeballed.
     final Finder cards = find.byWidgetPredicate(
-      (Widget w) => w.key is ValueKey<String> &&
+      (Widget w) =>
+          w.key is ValueKey<String> &&
           (w.key! as ValueKey<String>).value.startsWith('grocery-product-'),
     );
     expect(cards.evaluate().length, greaterThanOrEqualTo(6));

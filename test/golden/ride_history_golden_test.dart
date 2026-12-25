@@ -46,12 +46,16 @@ void main() {
       'created_at': '2026-12-20T09:15:00Z',
     });
     final ProviderContainer container = ProviderContainer(overrides: <Override>[
-      myRequestsProvider.overrideWith((Ref ref) => Stream<List<RideRequest>>.value(<RideRequest>[ride])),
-      groceryOrdersProvider.overrideWith((Ref ref) async => const <GroceryOrder>[]),
-      mySentShipmentsProvider.overrideWith((Ref ref) => Stream<List<Shipment>>.value(const <Shipment>[])),
+      myRequestsProvider.overrideWith(
+          (Ref ref) => Stream<List<RideRequest>>.value(<RideRequest>[ride])),
+      groceryOrdersProvider
+          .overrideWith((Ref ref) async => const <GroceryOrder>[]),
+      mySentShipmentsProvider.overrideWith(
+          (Ref ref) => Stream<List<Shipment>>.value(const <Shipment>[])),
     ]);
     addTearDown(container.dispose);
-    await tester.pumpWidget(goldenApp(const DeliveriesScreen(), container: container));
+    await tester
+        .pumpWidget(goldenApp(const DeliveriesScreen(), container: container));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(seconds: 1));

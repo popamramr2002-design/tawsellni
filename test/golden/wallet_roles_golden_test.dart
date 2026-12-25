@@ -170,7 +170,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('captain wallet carries the cash in hand', (WidgetTester tester) async {
+  testWidgets('captain wallet carries the cash in hand',
+      (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390);
     await pump(
       tester,
@@ -188,8 +189,10 @@ void main() {
 
     // What the baseline is evidence for, asserted here so a layout that quietly
     // drops the card cannot still produce a matching image.
-    expect(find.byKey(const ValueKey<String>('wallet-cash-in-hand')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('wallet-cash-amount')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('wallet-cash-in-hand')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('wallet-cash-amount')),
+        findsOneWidget);
     expect(find.text('الكاش اللي في إيدك'), findsOneWidget);
 
     await expectLater(
@@ -198,7 +201,8 @@ void main() {
     );
   });
 
-  testWidgets('captain wallet says it cannot read the cash', (WidgetTester tester) async {
+  testWidgets('captain wallet says it cannot read the cash',
+      (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390);
     await pump(
       tester,
@@ -208,8 +212,10 @@ void main() {
 
     // A number here would be a lie on a captain's phone: no amount, an explicit
     // sentence, and a retry.
-    expect(find.byKey(const ValueKey<String>('wallet-cash-unreadable')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('wallet-cash-amount')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('wallet-cash-unreadable')),
+        findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('wallet-cash-amount')), findsNothing);
 
     await expectLater(
       find.byType(Scaffold),
@@ -217,7 +223,8 @@ void main() {
     );
   });
 
-  testWidgets('customer wallet has no captain row', (WidgetTester tester) async {
+  testWidgets('customer wallet has no captain row',
+      (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390);
     await pump(
       tester,
@@ -228,8 +235,10 @@ void main() {
       ),
     );
 
-    expect(find.byKey(const ValueKey<String>('wallet-customer-totals')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('wallet-cash-in-hand')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('wallet-customer-totals')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('wallet-cash-in-hand')),
+        findsNothing);
     expect(find.byKey(const ValueKey<String>('wallet-month')), findsNothing);
     expect(find.text('أرباح الشهر'), findsNothing);
     expect(find.text('عمولة الشهر'), findsNothing);

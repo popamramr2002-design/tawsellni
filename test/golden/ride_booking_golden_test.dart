@@ -22,7 +22,7 @@ void main() {
     WidgetTester tester,
     ProviderContainer container, {
     ThemeData? theme,
-  }  ) async {
+  }) async {
     final ThemeData resolved = theme ?? AppTheme.light();
     // Same switch the app sets from its resolved theme, so the dark baseline
     // renders the palette a user actually gets.

@@ -25,7 +25,8 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    await tester.pumpWidget(goldenApp(const KitchensHomeScreen(), container: container));
+    await tester.pumpWidget(
+        goldenApp(const KitchensHomeScreen(), container: container));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await expectLater(

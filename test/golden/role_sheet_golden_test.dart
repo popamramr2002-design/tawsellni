@@ -45,9 +45,11 @@ void main() {
       overrides: <Override>[
         currentUserProvider.overrideWithValue(cookCaptain),
         captainProfileProvider.overrideWith(
-          (Ref ref) async => const CaptainProfile(userId: 'golden-captain', name: 'كريم'),
+          (Ref ref) async =>
+              const CaptainProfile(userId: 'golden-captain', name: 'كريم'),
         ),
-        notificationsProvider.overrideWith((Ref ref) async => const <AppNotification>[]),
+        notificationsProvider
+            .overrideWith((Ref ref) async => const <AppNotification>[]),
       ],
     );
   }
@@ -63,7 +65,9 @@ void main() {
               body: SizedBox.shrink(),
             ),
           ),
-          GoRoute(path: '/:rest', builder: (_, __) => const Scaffold(body: Text('marker'))),
+          GoRoute(
+              path: '/:rest',
+              builder: (_, __) => const Scaffold(body: Text('marker'))),
         ],
       );
 
@@ -94,7 +98,8 @@ void main() {
     await tester.pumpWidget(app(scope));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-btn-home')));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('captain-drawer-btn-home')));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
 
@@ -112,9 +117,11 @@ void main() {
     await tester.pumpWidget(app(scope));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-btn-home')));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('captain-drawer-btn-home')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-item-switch-role')));
+    await tester.tap(
+        find.byKey(const ValueKey<String>('captain-drawer-item-switch-role')));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
 

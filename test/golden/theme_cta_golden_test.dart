@@ -29,8 +29,10 @@ void main() {
 
   for (final ThemeSpec spec in ThemeRegistry.all) {
     for (final ThemeTokens tokens in <ThemeTokens>[spec.light, spec.dark]) {
-      final String mode = tokens.brightness == Brightness.dark ? 'dark' : 'light';
-      testWidgets('calls to action — ${spec.id} $mode', (WidgetTester tester) async {
+      final String mode =
+          tokens.brightness == Brightness.dark ? 'dark' : 'light';
+      testWidgets('calls to action — ${spec.id} $mode',
+          (WidgetTester tester) async {
         useGoldenScreen(tester);
         ThemeRegistry.select(spec.id);
         addTearDown(() {
@@ -79,13 +81,15 @@ class _CheckoutScreen extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Text('إتمام الطلب', style: AppTextStyles.h2(AppColors.textPrimary)),
+                Text('إتمام الطلب',
+                    style: AppTextStyles.h2(AppColors.textPrimary)),
                 const Spacer(),
                 Badge(
                   label: const Text('2'),
                   backgroundColor: AppColors.primary,
                   textColor: AppColors.onPrimary,
-                  child: Icon(Icons.shopping_bag_outlined, color: AppColors.textPrimary),
+                  child: Icon(Icons.shopping_bag_outlined,
+                      color: AppColors.textPrimary),
                 ),
               ],
             ),
@@ -102,9 +106,11 @@ class _CheckoutScreen extends StatelessWidget {
                 children: <Widget>[
                   Text('طلبك', style: AppTextStyles.h4(AppColors.textPrimary)),
                   AppSpacing.h4,
-                  Text('٢ كيلو طماطم · ١ كيلو موز', style: AppTextStyles.body13(AppColors.textPrimary)),
+                  Text('٢ كيلو طماطم · ١ كيلو موز',
+                      style: AppTextStyles.body13(AppColors.textPrimary)),
                   AppSpacing.h4,
-                  Text('الدقي — مدينة نصر', style: AppTextStyles.caption11(AppColors.textSecondary)),
+                  Text('الدقي — مدينة نصر',
+                      style: AppTextStyles.caption11(AppColors.textSecondary)),
                 ],
               ),
             ),
@@ -123,7 +129,10 @@ class _CheckoutScreen extends StatelessWidget {
             AppSpacing.h12,
             SecondaryButton(label: 'تعديل العنوان', onPressed: () {}),
             AppSpacing.h12,
-            AppButton(label: 'تأكيد الدفع', tone: AppButtonTone.primary, onPressed: () {}),
+            AppButton(
+                label: 'تأكيد الدفع',
+                tone: AppButtonTone.primary,
+                onPressed: () {}),
             AppSpacing.h8,
             GhostButton(label: 'لاحقًا', onPressed: () {}),
           ],
@@ -146,7 +155,8 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+          color: background, borderRadius: BorderRadius.circular(999)),
       child: Text(
         label,
         style: AppTextStyles.h4(foreground),

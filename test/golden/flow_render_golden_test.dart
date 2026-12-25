@@ -24,11 +24,18 @@ void main() {
     serviceFee: 3,
   );
 
-  KitchenDish dish(String id, String name, double price, String unit) => KitchenDish(
-        id: id, kitchenId: 'k-1', name: name, price: price, unit: unit, section: 'أكل بيتي',
+  KitchenDish dish(String id, String name, double price, String unit) =>
+      KitchenDish(
+        id: id,
+        kitchenId: 'k-1',
+        name: name,
+        price: price,
+        unit: unit,
+        section: 'أكل بيتي',
       );
 
-  Future<ProviderContainer> pump(WidgetTester tester, Widget screen, double width) async {
+  Future<ProviderContainer> pump(
+      WidgetTester tester, Widget screen, double width) async {
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
@@ -40,7 +47,8 @@ void main() {
         kitchenProvider.overrideWith((Ref ref, String id) async => kitchen),
       ],
     );
-    final KitchenCartController cart = container.read(kitchenCartProvider.notifier);
+    final KitchenCartController cart =
+        container.read(kitchenCartProvider.notifier);
     final List<KitchenDish> dishes = <KitchenDish>[
       dish('d-1', 'محشي ورق عنب', 120, 'كيلو'),
       dish('d-2', 'بامية باللحمة', 95, 'كيلو'),

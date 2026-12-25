@@ -45,7 +45,8 @@ void main() {
     await tester.pumpWidget(goldenApp(const SavedAddressesScreen()));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.byKey(const ValueKey<String>('address-book-add')).first);
+    await tester
+        .tap(find.byKey(const ValueKey<String>('address-book-add')).first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
@@ -70,7 +71,8 @@ void main() {
     );
   });
 
-  testWidgets('address form — bottom, after a save with required fields empty', (WidgetTester tester) async {
+  testWidgets('address form — bottom, after a save with required fields empty',
+      (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390, height: 844);
     await openForm(tester);
     await scrollToEnd(tester);
