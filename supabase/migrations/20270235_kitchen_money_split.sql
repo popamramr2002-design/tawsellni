@@ -27,7 +27,7 @@ CREATE OR REPLACE FUNCTION public.kitchen_settle_on_collection()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$;
+AS $function$
 declare
   v_owner    uuid;
   v_amount   numeric;
@@ -107,7 +107,7 @@ CREATE OR REPLACE FUNCTION public.captain_collect_kitchen_cash(p_order_id uuid)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$;
+AS $function$
 declare
   v_captain        uuid := auth.uid();
   v_order          public.kitchen_orders%rowtype;
