@@ -55,8 +55,17 @@ extension DocumentKindX on DocumentKind {
       this == DocumentKind.vehicleLicense;
 
   /// Shared identity documents count for every role of the same user.
+  /// Papers that belong to the person, not to one of his roles: they are
+  /// uploaded once and count everywhere.
+  ///
+  /// The driving licence belongs here. It did not, so a captain's approved
+  /// licence was invisible to his مندوب role and «مستنداتي» asked him to upload
+  /// a paper he had already had approved — while the photo and the national ID
+  /// next to it were correctly marked as counted from the captain role.
   bool get isSharedAcrossRoles =>
-      this == DocumentKind.selfie || this == DocumentKind.nationalId;
+      this == DocumentKind.selfie ||
+      this == DocumentKind.nationalId ||
+      this == DocumentKind.drivingLicense;
 }
 
 extension DocumentStatusX on DocumentStatus {
@@ -252,7 +261,9 @@ class RoleActivationState {
     (DocumentKind.nationalId, DocumentSide.front),
     (DocumentKind.nationalId, DocumentSide.back),
     (DocumentKind.drivingLicense, DocumentSide.front),
+    (DocumentKind.drivingLicense, DocumentSide.back),
     (DocumentKind.vehicleLicense, DocumentSide.front),
+    (DocumentKind.vehicleLicense, DocumentSide.back),
     (DocumentKind.vehiclePhoto, DocumentSide.single),
   ];
 

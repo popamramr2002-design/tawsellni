@@ -464,14 +464,22 @@ class _RoleDocuments extends StatelessWidget {
     // captain was told his documents were pending and shown a list that did not
     // include the ones missing. What the database requires is the list; the map
     // is the offline fallback.
-    final List<RoleDocumentSpec> specs = <RoleDocumentSpec>[
+    //
+    // Deduplicated by (kind, side), which is the part that was missing: the
+    // database returns a row per vehicle class, so a captain with four classes
+    // had four identical «رخصة القيادة» rows — and the union turned a hidden
+    // requirement into a list nobody could read. One paper is one upload,
+    // however many classes owe it.
+    final List<RoleDocumentSpec> specs = <RoleDocumentSpec>[];
+    final Set<String> seen = <String>{};
+    for (final RoleDocumentSpec spec in <RoleDocumentSpec>[
       ...known,
       if (current != null)
         for (final RoleRequiredDoc doc in current.docs)
-          if (!known.any((RoleDocumentSpec spec) =>
-              spec.kind == doc.kind && spec.side == doc.side))
-            RoleDocumentSpec(doc.kind, doc.side),
-    ];
+          RoleDocumentSpec(doc.kind, doc.side),
+    ]) {
+      if (seen.add(spec.key)) specs.add(spec);
+    }
 
     // The two lists this screen exists for. An approved document is done: it is
     // never asked for again, and while activating it is not shown at all,

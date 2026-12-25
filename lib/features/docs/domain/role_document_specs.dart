@@ -35,7 +35,9 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
     RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.front),
+    RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.back),
     RoleDocumentSpec(DocumentKind.vehicleLicense, DocumentSide.front),
+    RoleDocumentSpec(DocumentKind.vehicleLicense, DocumentSide.back),
     RoleDocumentSpec(DocumentKind.vehiclePhoto, DocumentSide.single),
   ],
   UserRole.artisan: <RoleDocumentSpec>[
@@ -63,7 +65,12 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
     RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
-    RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.front, required: false),
+    // A courier drives: the licence is required here exactly as it is for a
+    // captain, and a licence has two sides. The map used to list one side of it
+    // as optional, which is what «مستنداتي» rendered for مندوب while the same
+    // paper sat approved under his captain role.
+    RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.front),
+    RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.back),
   ],
   UserRole.admin: <RoleDocumentSpec>[],
 };
