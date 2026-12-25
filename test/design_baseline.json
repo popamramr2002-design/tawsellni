@@ -358,7 +358,7 @@
     "button": 2
   },
   "lib/features/captain/presentation/screens/captain_trips_history_screen.dart": {
-    "space": 2
+    "space": 1
   },
   "lib/features/captain/presentation/screens/captain_school_trips_screen.dart": {
     "space": 2,
