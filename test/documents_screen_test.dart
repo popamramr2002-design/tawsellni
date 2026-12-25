@@ -367,6 +367,6 @@ void main() {
     // The sentence beside each paper is derived from its roles.
     expect(find.text('مشترك في كل الأدوار — بيترفع مرة واحدة.'), findsOneWidget);
     expect(find.text('مشترك بين كابتن ومندوب.'), findsOneWidget);
-    expect(find.text('مطلوب لدور طباخة.'), findsOneWidget);
+    expect(find.text('مطلوب لدور مطبخ.'), findsOneWidget);
   });
 }
