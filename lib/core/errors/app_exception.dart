@@ -216,6 +216,12 @@ class AppErrors {
   /// (0057's lifecycle gates) rely on the ARB alone and reach Arabic through
   /// `kArabicStrings`, so no duplicate sentence lives in this file.
   static const Map<String, String> _keys = <String, String>{
+    // The kitchen gate's own codes (20270250). `set_kitchen_open` answers with
+    // one of these, so the cook's switch says what is missing instead of
+    // «حصلت مشكلة».
+    'documents_pending': 'kitchenError_documents_pending',
+    'kitchen_not_public': 'kitchenError_kitchen_not_public',
+    'kitchen_closed': 'kitchenError_kitchen_closed',
     'OFFER_NOT_FOUND': 'errorOfferNotFound',
     'OFFER_NOT_PENDING': 'errorOfferNotPending',
     'REQUEST_CLOSED': 'errorRequestClosed',

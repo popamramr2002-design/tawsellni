@@ -123,7 +123,7 @@ export default function ManualOtpPage() {
     <div className="otp-page">
       <PageHeader
         title="أكواد الدخول"
-        subtitle="كل سواق طلب كود دخول بيظهر هنا. اضغط واتساب، ابعت الرسالة، وعلّم الطلب كمُرسل."
+        subtitle="كل دور طلب كود دخول بيظهر هنا — عميل، كابتن، طباخة، أو مندوب. اضغط واتساب، ابعت الرسالة، وعلّم الطلب كمُرسل."
         actions={
           <button type="button" className={ghostCls} onClick={refresh} disabled={loading}>
             <Icon name="chart" size={15} /> {loading ? 'جارٍ التحديث…' : 'تحديث'}
