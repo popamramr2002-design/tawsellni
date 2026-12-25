@@ -253,3 +253,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270188_class_rows_copy_role_set.sql
 20270189_vehicle_class_default_fares.sql
 20270190_wallet_ride_refused_at_creation.sql
+20270191_transactions_say_what_moved.sql
