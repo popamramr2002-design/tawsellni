@@ -399,10 +399,28 @@ const loadTab = async (
     return { rows: rows.slice(from, to + 1), total: rows.length };
   }
 
+  // A person is one row, whatever roles they hold.
+  //
+  // This used to filter on `users.role`, the *primary* role, so a captain who
+  // also rides appeared only under whichever one was primary — and the tab
+  // totals counted memberships. The tab is now a filter over every role the
+  // person holds (`user_roles`), unioned with the primary role for the accounts
+  // that have no `user_roles` rows yet. One person, one row, one count.
+  const roleIds = new Set<string>();
+  {
+    const [assignments, primaries] = await Promise.all([
+      sb.from('user_roles').select('user_id').eq('role', tab),
+      sb.from('users').select('id').eq('role', tab),
+    ]);
+    for (const row of (assignments.data ?? []) as { user_id: string }[]) roleIds.add(row.user_id);
+    for (const row of (primaries.data ?? []) as { id: string }[]) roleIds.add(row.id);
+  }
+  if (roleIds.size === 0) return { rows: [], total: 0 };
+
   let query = sb
     .from('users')
     .select('id, name, phone, role, status, rating, created_at', { count: 'exact' })
-    .eq('role', tab)
+    .in('id', [...roleIds])
     .order('created_at', { ascending: false })
     .range(from, to);
   if (term) query = query.or(`name.ilike.%${term}%,phone.ilike.%${term}%`);
