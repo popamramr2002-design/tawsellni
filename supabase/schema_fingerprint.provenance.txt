@@ -1,12 +1,8 @@
 # Where supabase/schema_fingerprint.expected.txt came from
-#
-# Read this before believing a red replay run: a stale baseline reports
-# a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head eddd9d2, after 20270266 was applied
+source: production, after 20270269 was applied, at repo head 4d00d85
 generated_from: production
 reason: >-
-  20270266 added the trigger that refuses female_driver_only = true unless the
-  account is a verified female, and replaced submit_gender_verification with the
-  same body plus a SELFIE_REQUIRED guard. This baseline is production read back
-  after that apply.
+  20270269 added documents.vehicle_id with its foreign key and ownership trigger,
+  replaced the one unique key with two partial indexes, and left every existing
+  row on the person.
