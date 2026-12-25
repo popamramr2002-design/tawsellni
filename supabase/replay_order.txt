@@ -243,3 +243,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270180_masked_call_seam.sql
 20270181_vehicle_class_list_admin_owned.sql
 20270182_vehicle_class_document_requirements.sql
+20270189_vehicle_class_default_fares.sql
