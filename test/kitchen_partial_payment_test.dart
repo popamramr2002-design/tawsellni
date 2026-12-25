@@ -78,7 +78,7 @@ void main() {
     expect(order(percent: 100, paid: 88, due: 0).dueAmount, 0);
     // An order written before the columns existed carries nulls, and the screens
     // then show the total alone rather than inventing a split.
-    final KitchenOrder legacy = KitchenOrder(
+    const KitchenOrder legacy = KitchenOrder(
       id: 'o2',
       userId: 'u1',
       kitchenId: 'k1',
@@ -87,8 +87,8 @@ void main() {
       deliveryFee: 15,
       serviceFee: 3,
       total: 88,
-      items: const <KitchenOrderItem>[],
-      address: const KitchenAddress(
+      items: <KitchenOrderItem>[],
+      address: KitchenAddress(
         id: 'a1',
         label: 'البيت',
         details: 'فيصل',

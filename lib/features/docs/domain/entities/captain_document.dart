@@ -8,6 +8,10 @@ enum DocumentKind {
   drivingLicense,
   vehicleLicense,
   vehiclePhoto,
+  // 20270206: Egypt requires a health certificate of anyone handling food, valid
+  // two years. Optional at signup for a home cook - she often does not have one
+  // yet - and asked for again when its deadline passes.
+  healthCertificate,
 }
 
 enum DocumentSide { front, back, single }
@@ -23,6 +27,7 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.drivingLicense => 'رخصة القيادة',
         DocumentKind.vehicleLicense => 'رخصة المركبة',
         DocumentKind.vehiclePhoto => 'صورة المركبة ولوحة الأرقام',
+        DocumentKind.healthCertificate => 'الشهادة الصحية',
       };
 
   String get apiValue => switch (this) {
@@ -33,6 +38,7 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.drivingLicense => 'driving_license',
         DocumentKind.vehicleLicense => 'vehicle_license',
         DocumentKind.vehiclePhoto => 'vehicle_photo',
+        DocumentKind.healthCertificate => 'health_certificate',
       };
 
   bool get isRequired => this != DocumentKind.policeRecord && this != DocumentKind.passport;

@@ -283,3 +283,9 @@ skip 20270138_dish_sections_and_units.sql
 # its own transaction because PostgreSQL will not use an enum value added in the
 # same one (the 20270109/20270110 pattern). Optional at signup, by design.
 20270206_kitchen_health_certificate.sql
+# 20270207_kitchen_health_certificate_deadline.sql — approval writes the
+# certificate deadline, and the number of days is an app_settings row (30 to
+# start) rather than a constant. Backfills approved applications from today, so
+# nobody inherits a deadline that had already passed. Refuses nothing: lateness is
+# visible, and whether it stops a kitchen is the owner's decision.
+20270207_kitchen_health_certificate_deadline.sql

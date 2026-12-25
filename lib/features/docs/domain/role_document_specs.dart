@@ -59,6 +59,9 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
     RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
+    // Asked for, never a door: a home cook often has no certificate yet, and the
+    // deadline on the application is where lateness is handled (20270205/6).
+    RoleDocumentSpec(DocumentKind.healthCertificate, DocumentSide.single, required: false),
   ],
   UserRole.admin: <RoleDocumentSpec>[],
 };
