@@ -340,3 +340,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270260_ride_chat_moves_to_order_messages.sql - one ride, one conversation: the old rows move into order_messages.
 20270260_ride_chat_moves_to_order_messages.sql
+
+# 20270261_delivery_agent_licence_both_sides.sql - the مندوب licence is two sides, and both are required.
+20270261_delivery_agent_licence_both_sides.sql
