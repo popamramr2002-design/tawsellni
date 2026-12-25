@@ -188,33 +188,58 @@ export default function AppSettingsPage() {
     return g;
   }, [rows]);
 
+  /**
+   * Words that name a unit also find the settings measured in that unit.
+   *
+   * Someone looking for the kitchen dispatch wait types «وقت» or «دقيقة», not
+   * the setting's name. Without this, a setting whose label never says
+   * «دقيقة» answers «مفيش إعداد» even though it is a number of minutes.
+   */
+  const UNIT_SUFFIXES: Record<string, string[]> = {
+    وقت: ['_minutes', '_seconds', '_days', '_hours'],
+    دقيقة: ['_minutes'],
+    دقيقه: ['_minutes'],
+    دقايق: ['_minutes'],
+    دقائق: ['_minutes'],
+    ثانية: ['_seconds'],
+    ثواني: ['_seconds'],
+    يوم: ['_days'],
+    أيام: ['_days'],
+    ايام: ['_days'],
+    ساعة: ['_hours'],
+    ساعات: ['_hours'],
+  };
+
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return null;
+    const suffixes = UNIT_SUFFIXES[q] ?? [];
     return rows.filter((r) => {
       const name = (r.label_ar ?? r.key).toLowerCase();
-      return name.includes(q) || r.key.toLowerCase().includes(q);
+      const meaning = (r.description_ar ?? '').toLowerCase();
+      const key = r.key.toLowerCase();
+      return (
+        name.includes(q) ||
+        key.includes(q) ||
+        meaning.includes(q) ||
+        suffixes.some((suffix) => key.endsWith(suffix))
+      );
     });
   }, [rows, search]);
 
-  // when searching, jump to first match's section
-  useEffect(() => {
-    if (filteredRows && filteredRows.length > 0) {
-      const sec = filteredRows[0].category || 'general';
-      if (sec !== activeSection) setSection(sec);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  const searching = search.trim().length > 0;
 
+  /**
+   * A search looks through every setting, not only the open section.
+   *
+   * It used to filter the open section alone, so a key that lived in another
+   * section answered «مفيش إعدادات» — which is how «مهلة إرسال طلب المطبخ» stayed
+   * unfindable even after it had a name.
+   */
   const displayRows = useMemo(() => {
-    const base = grouped[activeSection] ?? [];
-    if (!search.trim()) return base;
-    const q = search.trim().toLowerCase();
-    return base.filter((r) => {
-      const name = (r.label_ar ?? r.key).toLowerCase();
-      return name.includes(q) || r.key.toLowerCase().includes(q);
-    });
-  }, [grouped, activeSection, search]);
+    if (searching) return filteredRows ?? [];
+    return grouped[activeSection] ?? [];
+  }, [grouped, activeSection, filteredRows, searching]);
 
   const isModified = (row: SettingRow): boolean => {
     const d = DEFAULTS[row.key];
@@ -262,7 +287,7 @@ export default function AppSettingsPage() {
   };
 
   const changedKeys = useMemo(() => {
-    return displayRows.filter((row) => {
+    return rows.filter((row) => {
       const d = getDraft(row);
       const original = row.value_type === 'boolean'
         ? (row.value ? 'true' : 'false')
@@ -271,7 +296,7 @@ export default function AppSettingsPage() {
         : typeof row.value === 'string' ? row.value.replace(/^"|"$/g, '') : String(row.value ?? '');
       return d !== original;
     }).map((r) => r.key);
-  }, [displayRows, drafts]);
+  }, [rows, drafts]);
 
   const hasErrors = changedKeys.some((k) => errors[k]);
 
@@ -282,21 +307,34 @@ export default function AppSettingsPage() {
       setErrors((p) => ({ ...p, [row.key]: e }));
       return;
     }
-    let parsed: unknown;
-    const vt = row.value_type;
-    if (vt === 'number' || vt === 'percentage' || vt === 'money' || vt === 'duration_seconds') {
-      parsed = Number(val);
-    } else if (vt === 'boolean') {
-      parsed = val === 'true';
-    } else if (vt === 'string') {
-      parsed = val;
-    } else {
-      try { parsed = JSON.parse(val); } catch { return; }
-    }
+    const parsed = parseValue(row, val);
+    if (parsed === undefined) return;
     const original = row.value;
     setConfirmKey(row.key);
     setConfirmOld(original);
     setConfirmNew(parsed);
+  };
+
+  /** The typed value a draft string means, or undefined when it is not valid JSON. */
+  const parseValue = (row: SettingRow, val: string): unknown => {
+    const vt = row.value_type;
+    if (vt === 'number' || vt === 'percentage' || vt === 'money' || vt === 'duration_seconds') {
+      return Number(val);
+    }
+    if (vt === 'boolean') return val === 'true';
+    if (vt === 'string') return val;
+    try {
+      return JSON.parse(val);
+    } catch {
+      return undefined;
+    }
+  };
+
+  /** «إعداد واحد» / «إعدادين» / «٥ إعدادات» — a count that reads as Arabic, not as a counter. */
+  const countAr = (n: number): string => {
+    if (n === 1) return 'إعداد واحد';
+    if (n === 2) return 'إعدادين';
+    return `${n} إعدادات`;
   };
 
   const doSave = async () => {
@@ -318,11 +356,50 @@ export default function AppSettingsPage() {
     void load();
   };
 
-  const saveAll = () => {
-    // save first changed valid row's confirmation? We'll confirm per change not bulk; instead open confirm for first
-    if (changedKeys.length === 0) return;
-    const first = rowByKey.get(changedKeys[0]);
-    if (first) requestSave(first);
+  /**
+   * Saves every changed row, not only the first.
+   *
+   * The button said «حفظ ٣ تغييرات» and wrote one of them: the other two stayed
+   * dirty, the badge stayed up, and the screen said nothing had happened. One
+   * button, one confirm, one result that names how many rows were written.
+   */
+  const saveAll = async () => {
+    if (changedKeys.length === 0 || busy) return;
+    const invalid = changedKeys.filter((key) => {
+      const row = rowByKey.get(key);
+      return row ? validate(row, drafts[key] ?? '') !== null : true;
+    });
+    if (invalid.length > 0) {
+      setMessage(`فيه ${invalid.length} قيمة مش صالحة — صلّحها الأول.`);
+      return;
+    }
+    const sb = getSupabase();
+    if (!sb) return;
+    setBusy(true);
+    const written: string[] = [];
+    const failed: string[] = [];
+    for (const key of changedKeys) {
+      const row = rowByKey.get(key);
+      if (!row) continue;
+      const parsed = parseValue(row, drafts[key] ?? '');
+      const { error } = await sb.rpc('admin_update_setting', { p_key: key, p_value: parsed });
+      if (error) failed.push(row.label_ar ?? key);
+      else written.push(key);
+    }
+    setBusy(false);
+    if (written.length > 0) {
+      setDrafts((prev) => {
+        const next = { ...prev };
+        for (const key of written) delete next[key];
+        return next;
+      });
+    }
+    if (failed.length > 0) {
+      setMessage(`اتحفظ ${countAr(written.length)}، وفشل ${failed.length}: ${failed.join('، ')} — القيمة القديمة لسه شغّالة.`);
+    } else {
+      setMessage(`اتحفظ ${countAr(written.length)}. ده بيسري على كل طلب جديد من دلوقتي.`);
+    }
+    void load();
   };
 
   const revertToDefault = async (key: string) => {
@@ -400,7 +477,7 @@ export default function AppSettingsPage() {
             </Link>
             <button
               type="button"
-              onClick={saveAll}
+              onClick={() => void saveAll()}
               disabled={changedKeys.length === 0 || hasErrors || busy}
             >
               {busy
@@ -414,6 +491,8 @@ export default function AppSettingsPage() {
         meta={
           changedKeys.length > 0 ? (
             <Badge tone="warn">{changedKeys.length} تغييرات مش محفوظة</Badge>
+          ) : searching ? (
+            <Badge tone="neutral">{displayRows.length} نتيجة في كل الأقسام</Badge>
           ) : (
             <Badge tone="neutral">
               {displayRows.length} إعداد في قسم «{activeLabel}»
@@ -428,13 +507,13 @@ export default function AppSettingsPage() {
         <aside className="settings-sidebar" aria-label="أقسام الإعدادات">
           <input
             type="search"
+            className="settings-search"
             placeholder="ابحث في الإعدادات…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="بحث في الإعدادات"
-            style={{ marginBottom: 6 }}
           />
-          <nav style={{ display: 'grid', gap: 2 }}>
+          <nav className="settings-sections">
             {CATEGORIES.map((c) => {
               const count = (grouped[c.key] ?? []).length;
               if (count === 0) return null;
@@ -460,8 +539,12 @@ export default function AppSettingsPage() {
             <Panel>
               <EmptyState
                 icon="🔎"
-                title="مفيش إعدادات في القسم ده"
-                message="جرّب قسم تاني، أو امسح كلمة البحث فوق."
+                title={searching ? 'مفيش إعداد بالاسم ده' : 'مفيش إعدادات في القسم ده'}
+                message={
+                  searching
+                    ? 'البحث بيدوّر في كل الإعدادات بالاسم العربي وبمفتاح الإعداد. جرّب كلمة أقصر.'
+                    : 'جرّب قسم تاني، أو امسح كلمة البحث فوق.'
+                }
               />
             </Panel>
           ) : (
@@ -491,6 +574,11 @@ export default function AppSettingsPage() {
                       </div>
                       {row.description_ar ? <p className="setting-desc">{row.description_ar}</p> : null}
                       <code className="setting-key">{row.key}</code>
+                      {searching ? (
+                        <span className="setting-range">
+                          في قسم «{CATEGORIES.find((c) => c.key === (row.category || 'general'))?.label ?? row.category}»
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="setting-control">

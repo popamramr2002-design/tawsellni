@@ -2194,6 +2194,15 @@ code {
   background: var(--surface);
 }
 
+.settings-search {
+  margin-bottom: 6px;
+}
+
+.settings-sections {
+  display: grid;
+  gap: 2px;
+}
+
 .settings-main {
   display: flex;
   flex-direction: column;
@@ -2354,14 +2363,42 @@ code {
     min-height: var(--tap);
   }
 
+  /* minmax(0, …) keeps the sideways section strip from widening the whole
+     grid: a 1fr column still grows to its content's min-content width, which
+     pushed the settings cards off the right edge of the phone. */
   .settings-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
+  .settings-main,
+  .settings-sidebar {
+    min-width: 0;
+  }
+
+  /* On a phone the sidebar is a stacked strip: the search on top, then the
+     sections scrolling sideways. Laid side by side, the search box stretched to
+     the height of the whole section list and covered the settings behind it. */
   .settings-sidebar {
     position: static;
-    flex-direction: row;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .settings-sections {
+    display: flex;
+    gap: 4px;
+    max-width: 100%;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .settings-sections::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-sections .nav-link {
+    flex: none;
+    white-space: nowrap;
   }
 
   .card {
@@ -2772,7 +2809,9 @@ summary {
 .modal-scrim {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  /* Above the sidebar (70) and every sticky bar: a dialog that a phone user
+     cannot see over the page is the same as no dialog at all. */
+  z-index: 100;
   display: flex;
   align-items: flex-start;
   justify-content: center;
