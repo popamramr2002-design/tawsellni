@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../../core/l10n/app_ar_strings.dart';
 import '../domain/entities/kitchen_models.dart';
 import 'kitchen_repository.dart';
+import 'kitchen_repository.dart';
 
 /// In-memory kitchens, used when the app runs without a backend (demo mode and
 /// widget tests). The names come from the generated string map, so this file
@@ -186,6 +187,13 @@ class DemoKitchenRepository implements KitchenRepository {
     if (problem != null) throw KitchenException(problem);
     return 'demo-application';
   }
+  @override
+  Future<String?> declarationText(String version) async =>
+      version == kCookDeclarationVersion ? _demoDeclaration : null;
+
+  @override
+  Future<void> recordDeclaration(String applicationId, String version) async {}
+
 
   @override
   // Demo mode has no `dish_sections` table to read. The editor falls back to the
@@ -479,3 +487,11 @@ class DemoKitchenRepository implements KitchenRepository {
   ) async =>
       'https://demo.invalid/kitchens/$kitchenId/photo.$extension';
 }
+
+/// The same words the server's `kitchen_declaration_text('2027-01')` returns.
+/// Demo mode has no server to ask, and a demo form with no declaration would
+/// show a screen the real form never shows.
+const String _demoDeclaration =
+    'أنا مسؤول عن نظافة المطبخ وطريقة تحضير الأكل وتخزينه، والأكل اللي بيخرج من مطبخي '
+    'لازم يكون نظيف وآمن.\n\n'
+    'ولو أي حد اشتكى إنه تعب بعد ما أكل من مطبخي، هبلّغ الإدارة فورًا وهوقف الشغل لحد ما الموضوع يبان.';

@@ -3375,5 +3375,9 @@
   "routeShipmentDetails": "Parcel details",
   "routeTripDistance": "Trip distance",
   "docKind_food_safety_declaration": "Food safety declaration",
-  "documentFoodSafetyDeclaration": "Food safety declaration"
+  "documentFoodSafetyDeclaration": "Food safety declaration",
+  "cookDeclarationTitle": "Food safety declaration",
+  "cookDeclarationAccept": "I have read this and I accept it, and I carry the responsibility it names.",
+  "cookDeclarationMissing": "Accept the declaration before sending the application.",
+  "declaration_not_recorded": "Your application arrived, but the declaration was not recorded. Contact support before you start taking orders."
 }

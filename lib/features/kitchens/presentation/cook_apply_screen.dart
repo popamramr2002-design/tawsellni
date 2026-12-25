@@ -11,9 +11,13 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/config/environment.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/di/app_providers.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/location_service.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../auth/domain/entities/app_user.dart';
+import '../../docs/domain/role_document_specs.dart';
+import '../../docs/domain/entities/captain_document.dart';
 import '../../rides/data/address_search_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -93,7 +97,9 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   bool _addressLookupFailed = false;
 
   /// True when everything the server requires is present, including the pin.
-  bool get _ready => _draft.firstProblem == null;
+  bool get _ready =>
+      _draft.firstProblem == null &&
+      (_declarationText == null || _declarationAccepted);
 
   KitchenApplicationDraft get _draft => KitchenApplicationDraft(
         fullName: _name.text,
@@ -107,6 +113,11 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       );
   bool _sent = false;
   String? _error;
+
+  /// The declaration's words, read from the server, and whether she accepted
+  /// them. Both stay null/false when the matrix does not ask a cook for one.
+  String? _declarationText;
+  bool _declarationAccepted = false;
 
   /// Rebuilds the button and the «still missing» line as she types. Without it
   /// the line keeps naming whatever was empty on the first frame.
@@ -162,6 +173,33 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       _cooks,
     ]) {
       controller.addListener(_onFieldChanged);
+    }
+    _loadDeclaration();
+  }
+
+  /// Asks the matrix whether a cook owes a declaration, and the server for the
+  /// words of the version this build shows.
+  ///
+  /// Both answers are needed. The row without the words is a checkbox over
+  /// nothing; the words without the row is a rule the matrix does not have, and
+  /// the form is not where a rule is invented. If either is missing the section
+  /// does not appear and the application is not blocked on it.
+  Future<void> _loadDeclaration() async {
+    try {
+      final Map<UserRole, List<RoleDocumentSpec>> papers =
+          await ref.read(documentsRepositoryProvider).requiredPapers();
+      final List<RoleDocumentSpec> owed =
+          papers[UserRole.cook] ?? const <RoleDocumentSpec>[];
+      final bool asks = owed
+          .any((RoleDocumentSpec s) => s.kind == DocumentKind.foodSafetyDeclaration);
+      if (!asks) return;
+      final String? text = await ref
+          .read(kitchenRepositoryProvider)
+          .declarationText(kCookDeclarationVersion);
+      if (!mounted || text == null || text.trim().isEmpty) return;
+      setState(() => _declarationText = text);
+    } catch (_) {
+      // No matrix, no server, no connection: no section, and no invented words.
     }
   }
 
@@ -369,7 +407,20 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       _error = null;
     });
     try {
-      await ref.read(kitchenRepositoryProvider).submitApplication(draft);
+      final String applicationId =
+          await ref.read(kitchenRepositoryProvider).submitApplication(draft);
+      if (_declarationText != null) {
+        try {
+          await ref
+              .read(kitchenRepositoryProvider)
+              .recordDeclaration(applicationId, kCookDeclarationVersion);
+        } catch (_) {
+          // The application exists; the acceptance does not. Saying «تم» here
+          // would be a lie about a record the kitchen is judged by, so she is
+          // told the truth instead.
+          if (mounted) setState(() => _error = 'declaration_not_recorded');
+        }
+      }
       if (!mounted) return;
       // The role sheet and the drawer read `kitchenOwnerStatusProvider`, which
       // had already answered `none` before she applied. Without this the answer
@@ -691,6 +742,53 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     context.l10n.t('cookPortraitHint'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
+                  if (_declarationText != null) ...<Widget>[
+                    AppSpacing.h16,
+                    Text(
+                      context.l10n.t('cookDeclarationTitle'),
+                      style: AppTextStyles.h4(AppColors.textPrimary),
+                    ),
+                    AppSpacing.h8,
+                    AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.s12),
+                      child: Text(
+                        _declarationText!,
+                        key: const ValueKey<String>('cook-declaration-text'),
+                        style: AppTextStyles.body13(AppColors.textPrimary),
+                      ),
+                    ),
+                    AppSpacing.h4,
+                    InkWell(
+                      key: const ValueKey<String>('cook-declaration-accept'),
+                      onTap: () => setState(
+                          () => _declarationAccepted = !_declarationAccepted),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Checkbox(
+                            value: _declarationAccepted,
+                            onChanged: (bool? value) => setState(
+                                () => _declarationAccepted = value ?? false),
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: AppSpacing.s12),
+                              child: Text(
+                                context.l10n.t('cookDeclarationAccept'),
+                                style: AppTextStyles.body13(AppColors.textPrimary),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!_declarationAccepted)
+                      Text(
+                        context.l10n.t('cookDeclarationMissing'),
+                        key: const ValueKey<String>('cook-declaration-missing'),
+                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                      ),
+                  ],
                   if (_error != null && _errorField == null) ...<Widget>[
                     AppSpacing.h12,
                     Text(

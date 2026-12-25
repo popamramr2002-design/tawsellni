@@ -3337,5 +3337,9 @@
   "roleDetailsVehicleKind": "نوع المركبة",
   "roleDetailsStart": "يلا بينا",
   "docKind_food_safety_declaration": "إقرار السلامة الغذائية",
-  "documentFoodSafetyDeclaration": "إقرار السلامة الغذائية"
+  "documentFoodSafetyDeclaration": "إقرار السلامة الغذائية",
+  "cookDeclarationTitle": "إقرار السلامة الغذائية",
+  "cookDeclarationAccept": "قريت النص ده وأنا موافق عليه، وبتحمّل المسئولية اللي فيه.",
+  "cookDeclarationMissing": "لازم توافق على الإقرار قبل ما تبعت الطلب.",
+  "declaration_not_recorded": "طلبك وصل، بس الإقرار ماتسجّلش عندنا. كلّم الدعم قبل ما تبدأ تستقبل طلبات."
 }

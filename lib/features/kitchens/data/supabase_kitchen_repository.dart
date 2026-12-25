@@ -380,6 +380,34 @@ class SupabaseKitchenRepository implements KitchenRepository {
       throw KitchenException('offline', detail: error.toString());
     }
   }
+  @override
+  Future<String?> declarationText(String version) async {
+    try {
+      final dynamic result = await client.rpc(
+        'kitchen_declaration_text',
+        params: <String, dynamic>{'p_version': version},
+      );
+      final String? text = result as String?;
+      if (text == null || text.trim().isEmpty) return null;
+      return text;
+    } catch (_) {
+      // No function, no such version, or no connection: the form shows no
+      // declaration rather than one it made up.
+      return null;
+    }
+  }
+
+  @override
+  Future<void> recordDeclaration(String applicationId, String version) async {
+    await client.rpc(
+      'record_kitchen_declaration',
+      params: <String, dynamic>{
+        'p_application_id': applicationId,
+        'p_version': version,
+      },
+    );
+  }
+
 
   @override
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft) async {
