@@ -1,0 +1,35 @@
+# Migrations applied to production by hand.
+#
+# Why this file exists
+# --------------------
+# `supabase_migrations.schema_migrations` in production is NOT a record of this
+# work. On 2026-12-25 it held 70 rows with `20270146` as its highest version,
+# while the migrations below had all been applied by hand with `psql` and were
+# missing from it entirely. Anyone who trusted that table would have believed
+# these were unapplied and run them again.
+#
+# The rule
+# --------
+# Any migration applied by hand goes in this file in the same action, with the
+# date and what was read back to confirm it. An applied list that lives only in
+# a conversation is not a record.
+#
+# This file starts on 2026-12-25. Migrations applied by hand BEFORE that date are
+# not listed here and must be confirmed against the database before anyone relies
+# on their absence from this file.
+#
+# date       version  file                                                 read back
+2026-12-25  20270264  20270264_in_app_call_lifecycle.sql                   call_records joins supabase_realtime; ring/answer/end proven with a rolled-back real call
+2026-12-25  20270265  20270265_call_signals.sql                            not_callee and not_a_party refuse; a stranger reads 0 signals
+2026-12-25  20270266  20270266_female_captain_needs_verified_gender.sql     6 rolled-back assertions passed
+2026-12-25  20270269  20270269_vehicle_documents.sql                        partial keys proven both ways; VEHICLE_NOT_OWNED; 36 docs keep vehicle_id null
+2026-12-25  20270270  20270270_docs_verified_from_the_table.sql             docs_verified 8 false/4 true -> 9 false/3 true
+2026-12-25  20270273  20270273_admin_cancel_closes_the_trip.sql             0 welded requests at apply
+2026-12-25  20270274  20270274_accept_refuses_a_live_trip_in_words.sql      84 vs 84 lines, 0 diff; readback guard and 0076 expression present
+2026-12-25  20270275  20270275_accept_refuses_an_expired_request.sql         a 40-minute-old request refused «الطلب ده انتهت مدته»; the same request fresh accepted
+2026-12-25  20270279  20270279_kitchen_dish_removal_reason.sql              kitchen_dish_removals exists; admin_remove_dish and my_kitchen_dish_removals present
+2026-12-25  20270280  20270280_kitchen_type.sql                            kitchen_applications.kitchen_type and kitchens.kitchen_type, both default 'home'
+2026-12-25  20270281  20270281_role_documents_kitchen_type.sql              column present; role_required_documents_key includes COALESCE(kitchen_type,'')
+2026-12-25  20270282  20270282_merchant_role.sql                            user_role = rider,captain,admin,artisan,guardian,delivery_agent,cook,merchant
+2026-12-25  20270283  20270283_merchant_papers.sql                          doc_kind gained commercial_license,tax_card; two merchant rows, both required
+2026-12-25  20270284  20270284_delivery_agent_opens_at_pick.sql             activate_role writes status='approved' at pick; my_delivery_agent_verified() exists
