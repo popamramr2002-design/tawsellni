@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-24T23:55:48.817Z",
+  "generatedAt": "2026-12-25T00:07:40.444Z",
   "sources": {
-    "dartFiles": 375,
-    "migrations": 167
+    "dartFiles": 376,
+    "migrations": 173
   },
   "totals": {
     "tables": 93,
     "views": 6,
     "readByNoScreen": 43,
     "missingFromSchema": 0,
-    "screens": 105,
+    "screens": 106,
     "rpcs": 50
   },
   "tables": [
@@ -291,6 +291,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_unavailable_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -1286,7 +1287,7 @@
           ]
         }
       ],
-      "screenCount": 103,
+      "screenCount": 104,
       "directScreenCount": 1,
       "screensReading": [
         "lib/core/router/not_found_screen.dart",
@@ -1336,6 +1337,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_unavailable_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -12730,7 +12732,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -12846,7 +12848,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -13080,7 +13082,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -13196,7 +13198,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -13312,7 +13314,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -13428,7 +13430,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 351
+      "files": 352
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -13544,7 +13546,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -13660,7 +13662,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -14007,7 +14009,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -14123,7 +14125,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -14239,7 +14241,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -14963,7 +14965,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -15079,7 +15081,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -15195,7 +15197,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -15311,7 +15313,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -15685,7 +15687,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -16181,6 +16183,18 @@
         "withdraw_kitchen_change"
       ],
       "files": 133
+    },
+    {
+      "file": "lib/features/home/presentation/service_unavailable_screen.dart",
+      "feature": "home",
+      "name": "service_unavailable_screen.dart",
+      "tables": [
+        "app_settings"
+      ],
+      "rpcs": [
+        "log_client_error"
+      ],
+      "files": 24
     },
     {
       "file": "lib/features/kitchens/presentation/cook_apply_screen.dart",
@@ -17024,7 +17038,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -17213,7 +17227,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -17329,7 +17343,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -17445,7 +17459,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -17561,7 +17575,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -17677,7 +17691,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -17793,7 +17807,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -18010,7 +18024,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -18126,7 +18140,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -18242,7 +18256,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -18358,7 +18372,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -19246,7 +19260,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -19390,7 +19404,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -20182,7 +20196,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -20298,7 +20312,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -20544,7 +20558,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 349
+      "files": 350
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
@@ -21775,6 +21789,7 @@
     "already_pending",
     "already_reviewed",
     "already_taken",
+    "already_there",
     "amount_due",
     "annual",
     "anon",
@@ -21808,6 +21823,8 @@
     "avg_per_km",
     "back",
     "background",
+    "bad_document",
+    "bad_role",
     "bakery",
     "bakery_dining",
     "balance",
@@ -21859,6 +21876,8 @@
     "cities",
     "city",
     "claimed",
+    "class",
+    "class_priced",
     "cleaning",
     "cleaning_services",
     "close",
@@ -21870,6 +21889,7 @@
     "cod_to_carrier",
     "code",
     "coming",
+    "commercial_license",
     "commission",
     "commission_craftsman",
     "commission_delivery",
@@ -21884,6 +21904,7 @@
     "cook_name",
     "cook_phone",
     "cook_portrait_url",
+    "copied",
     "courier",
     "courier_apology",
     "courier_changed_mind",
@@ -21966,6 +21987,7 @@
     "failed",
     "false",
     "false_alarm",
+    "fare",
     "fawry",
     "fawry_pay",
     "female",
@@ -22083,6 +22105,7 @@
     "launch_phase",
     "left",
     "levels",
+    "license_grade",
     "line_closed",
     "line_id",
     "linked",
@@ -22152,6 +22175,8 @@
     "new_price",
     "night_check",
     "no_captain",
+    "no_class",
+    "no_document",
     "no_freight_amount",
     "no_pending_decision",
     "no_pin",
@@ -22250,6 +22275,8 @@
     "pending_topups_amount",
     "pending_withdrawals",
     "per_day",
+    "per_km",
+    "per_min",
     "per_month",
     "percentage",
     "pg_cron",
@@ -22360,6 +22387,7 @@
     "role_suspended",
     "round_trip",
     "route_deviation",
+    "rows",
     "rpc",
     "safety_panel_enabled",
     "safety_snapshot",
@@ -22418,6 +22446,7 @@
     "single",
     "small",
     "sos",
+    "source",
     "stage",
     "stars",
     "started",
@@ -22490,6 +22519,7 @@
     "unauthorized",
     "under_review",
     "unknown",
+    "unknown_class",
     "unknown_key",
     "use_cod_collect",
     "use_new_shells",
@@ -22538,6 +22568,7 @@
     "xlarge",
     "yes",
     "zero_delivery_fee",
+    "zone",
     "zones"
   ],
   "sqlReads": [
