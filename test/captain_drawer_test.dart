@@ -189,12 +189,26 @@ void main() {
     await pumpCaptain(tester, container);
     await openCaptainDrawer(tester, 'dashboard');
 
-    expect(find.text(testL10n.t('captain_drawer_offline')), findsOneWidget);
+    // Scoped to the drawer: the dashboard behind it carries the same state word
+    // now that availability is a named state there too.
+    expect(
+      find.descendant(
+        of: find.byType(CaptainDrawer),
+        matching: find.text(testL10n.t('captain_drawer_offline')),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey<String>('captain-drawer-online')));
     await tester.pumpAndSettle();
 
-    expect(find.text(testL10n.t('captain_drawer_online')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CaptainDrawer),
+        matching: find.text(testL10n.t('captain_drawer_online')),
+      ),
+      findsOneWidget,
+    );
     expect(DemoStore.instance.captain.active, isTrue);
     await disposeCaptain(tester);
   });

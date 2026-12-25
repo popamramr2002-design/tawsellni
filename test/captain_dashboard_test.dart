@@ -24,16 +24,22 @@ void main() {
     DemoStore.instance.setActive(false);
   });
 
-  testWidgets('renders the identity, availability, earnings and shortcuts',
+  testWidgets('renders the availability bar and the orders, and nothing else',
       (WidgetTester tester) async {
     final ProviderContainer container = captainContainer();
     await pumpDashboard(tester, container);
 
     expect(find.byKey(const ValueKey<String>(CaptainDashboardScreen.screenKey)), findsOneWidget);
-    expect(find.text('كريم عبد التواب'), findsOneWidget);
+    // The name and the vehicle live in the drawer now; the dashboard opens on
+    // the control he came for.
+    expect(find.text('كريم عبد التواب'), findsNothing);
     expect(find.byKey(const ValueKey<String>('dashboard-availability')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('dashboard-earnings')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('dashboard-stats')), findsOneWidget);
+    // The earnings card lives in the drawer now, and the shortcuts row is gone:
+    // the middle of the screen holds orders and nothing else.
+    expect(find.byKey(const ValueKey<String>('dashboard-earnings')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('dashboard-stats')), findsNothing);
+    expect(find.text('أرباح الشهر'), findsNothing);
+    expect(find.text('اختصارات'), findsNothing);
     await disposeDashboard(tester);
   });
 
@@ -42,8 +48,14 @@ void main() {
     final ProviderContainer container = captainContainer();
     await pumpDashboard(tester, container);
 
-    expect(find.text('غير متاح'), findsOneWidget);
-    expect(find.text('أنت غير متاح'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
+      'غير متصل',
+    );
+    // One message, and it names the reason rather than pointing at a control.
+    expect(find.textContaining('فعّل الاستقبال'), findsNothing);
+    expect(find.textContaining('الاستقبال'), findsNothing);
+    expect(find.text('أنت غير متاح'), findsNothing);
     await disposeDashboard(tester);
   });
 
@@ -57,7 +69,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.availability, <bool>[true]);
-    expect(find.textContaining('أنت متاح الآن'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
+      'متصل',
+    );
     await disposeDashboard(tester);
   });
 
@@ -71,11 +86,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('dashboard-toggle')));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('تعذّر تحديث حالة الاستقبال'), findsOneWidget);
-    final Switch toggle = tester.widget<Switch>(
-      find.byKey(const ValueKey<String>('dashboard-toggle')),
+    // The refusal is said once, in the card, and the state stays offline.
+    expect(find.byKey(const ValueKey<String>('dashboard-availability-reason')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
+      'غير متصل',
     );
-    expect(toggle.value, isFalse);
     await disposeDashboard(tester);
   });
 
@@ -85,7 +101,10 @@ void main() {
     final ProviderContainer container = captainContainer();
     await pumpDashboard(tester, container);
 
-    expect(find.text('متاح للطلبات'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey<String>('dashboard-availability-state'))).data,
+      'متصل',
+    );
     expect(find.byKey(const ValueKey<String>('dashboard-request-r-nearby-1')), findsOneWidget);
     await disposeDashboard(tester);
   });
@@ -112,42 +131,6 @@ void main() {
 
     expect(find.textContaining('تعذّر تحميل الطلبات'), findsOneWidget);
     expect(find.text('إعادة المحاولة'), findsOneWidget);
-    await disposeDashboard(tester);
-  });
-
-  testWidgets('the statistics shortcut opens the stats route',
-      (WidgetTester tester) async {
-    final ProviderContainer container = captainContainer();
-    await pumpDashboard(tester, container);
-
-    await tester.tap(find.byKey(const ValueKey<String>('dashboard-stats')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('stats-marker'), findsOneWidget);
-    await disposeDashboard(tester);
-  });
-
-  testWidgets('the vehicle shortcut opens the vehicle route',
-      (WidgetTester tester) async {
-    final ProviderContainer container = captainContainer();
-    await pumpDashboard(tester, container);
-
-    await tester.tap(find.byKey(const ValueKey<String>('dashboard-vehicle')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('vehicle-marker'), findsOneWidget);
-    await disposeDashboard(tester);
-  });
-
-  testWidgets('the withdrawal shortcut opens the withdrawal route',
-      (WidgetTester tester) async {
-    final ProviderContainer container = captainContainer();
-    await pumpDashboard(tester, container);
-
-    await tester.tap(find.byKey(const ValueKey<String>('dashboard-withdraw')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('withdraw-marker'), findsOneWidget);
     await disposeDashboard(tester);
   });
 

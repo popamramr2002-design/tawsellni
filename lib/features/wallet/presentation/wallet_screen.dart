@@ -22,16 +22,18 @@ import '../data/wallet_repository.dart';
 import '../../../core/theme/app_text_styles.dart';
 
 /// Wallet, manual deposits/withdrawals and daily/monthly reports.
-class WalletScreen extends ConsumerStatefulWidget {
-  const WalletScreen({super.key, this.captainView = false});
+/// Everything the wallet shows, with no app bar and no drawer, so the captain
+/// dashboard can render it inside a tab. [WalletScreen] wraps it for the route.
+class WalletBody extends ConsumerStatefulWidget {
+  const WalletBody({super.key, this.captainView = false});
 
   final bool captainView;
 
   @override
-  ConsumerState<WalletScreen> createState() => _WalletScreenState();
+  ConsumerState<WalletBody> createState() => _WalletBodyState();
 }
 
-class _WalletScreenState extends ConsumerState<WalletScreen> {
+class _WalletBodyState extends ConsumerState<WalletBody> {
   int _filter = 0; // 0 all, 1 deposits, 2 withdrawals, 3 earnings
 
   bool get _captain => widget.captainView;
@@ -66,11 +68,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     // show two server-error blocks with two retry buttons that could never
     // succeed.
     if (ref.watch(signedOutProvider)) {
-      return ServiceScaffold(
-        serviceId: _captain ? 'captain-wallet' : 'wallet',
-        title: context.l10n.t('drawer_wallet'),
-        body: SignInRequired(title: context.l10n.t('signInRequiredTitle')),
-      );
+      return SignInRequired(title: context.l10n.t('signInRequiredTitle'));
     }
     final AsyncValue<WalletSummary> summary = ref.watch(walletSummaryForProvider(_captain));
     final AsyncValue<WalletReport> month = ref.watch(walletMonthReportForProvider(_captain));
@@ -86,24 +84,16 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         withdrawals.where((WithdrawalRequest r) => r.status == PaymentRequestStatus.pending).length;
     final PayoutDetails? payout = ref.watch(payoutDetailsForProvider(_captain)).valueOrNull;
 
-    return ServiceScaffold(
-      serviceId: _captain ? 'captain-wallet' : 'wallet',
-      title: context.l10n.t('drawer_wallet'),
-      actions: <Widget>[
-        IconButton(
-          key: const ValueKey<String>('wallet-refresh'),
-          onPressed: _refresh,
-          icon: const Icon(Icons.refresh_rounded),
-          tooltip: context.l10n.t('retry'),
-        ),
-      ],
-      body: RefreshIndicator(
+    return RefreshIndicator(
         onRefresh: () async {
           _refresh();
           await ref.read(walletSummaryForProvider(_captain).future);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
+          // Bottom padding clears the captain dashboard's tab bar: the wallet
+          // is also rendered as a tab now, and its last row must be able to
+          // scroll above the bar instead of stopping at it.
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 96),
           children: <Widget>[
             summary.when(
               loading: () => const SkeletonList(itemCount: 1, height: 170),
@@ -178,7 +168,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        Money.format(data.balance),
+                        // The number he acts on is the biggest one: what he can
+                        // withdraw now, not what the total happens to be.
+                        Money.format(data.available),
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(
@@ -189,44 +181,34 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                         ),
                       ),
                     ),
-                    if (data.pendingWithdrawals > 0) ...<Widget>[
-                      AppSpacing.h8,
-                      // The money is not gone, it is committed: the balance
-                      // stays whole and the pending amount gets its own line,
-                      // so nothing disappears from his view without an
-                      // explanation.
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              context.l10n.t('walletWithdrawPending'),
-                              style: AppTextStyles.caption11(AppColors.textSecondary),
-                            ),
+                    // The arithmetic, on screen: a balance with a request under
+                    // review explains itself only if the three numbers are all
+                    // visible. The stored balance stays whole; the pending
+                    // amount is money committed, not money gone.
+                    AppSpacing.h12,
+                    Row(
+                      key: const ValueKey<String>('wallet-arithmetic'),
+                      children: <Widget>[
+                        Expanded(
+                          child: _Metric(
+                            label: 'المتاح',
+                            value: Money.format(data.available),
                           ),
-                          Text(
-                            Money.format(data.pendingWithdrawals),
-                            style: AppTextStyles.caption11(AppColors.textSecondary),
+                        ),
+                        Expanded(
+                          child: _Metric(
+                            label: 'المعلّق',
+                            value: Money.format(data.pendingWithdrawals),
                           ),
-                        ],
-                      ),
-                      AppSpacing.h4,
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              context.l10n.t('walletAvailable'),
-                              style: AppTextStyles.body13(),
-                            ),
+                        ),
+                        Expanded(
+                          child: _Metric(
+                            label: 'الإجمالي',
+                            value: Money.format(data.balance),
                           ),
-                          Text(
-                            Money.format(data.available),
-                            style: AppTextStyles.body13(),
-                          ),
-                        ],
-                      ),
-                    ],
-                    AppSpacing.h16,
-                    Divider(height: 1, color: AppColors.border),
+                        ),
+                      ],
+                    ),
                     AppSpacing.h12,
                     Row(
                       children: <Widget>[
@@ -238,7 +220,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                           label: 'عمولة الشهر',
                           value: Money.format(data.monthCommission, compact: true),
                         ),
-                        _Metric(label: 'رحلات', value: Numbers.number(data.monthTrips)),
+                        _Metric(label: data.monthTrips == 1 ? 'رحلة' : 'رحلات', value: Numbers.number(data.monthTrips)),
                       ],
                     ),
                     AppSpacing.h12,
@@ -389,9 +371,44 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             ),
           ],
         ),
-      ),
     );
   }
+}
+
+/// The route: the same body inside the wallet chrome.
+class WalletScreen extends ConsumerWidget {
+  const WalletScreen({super.key, this.captainView = false});
+
+  final bool captainView;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ServiceScaffold(
+      serviceId: captainView ? 'captain-wallet' : 'wallet',
+      title: context.l10n.t('drawer_wallet'),
+      actions: <Widget>[
+        IconButton(
+          key: const ValueKey<String>('wallet-refresh'),
+          onPressed: () => refreshWallet(ref, captainView),
+          icon: const Icon(Icons.refresh_rounded),
+          tooltip: context.l10n.t('retry'),
+        ),
+      ],
+      body: WalletBody(captainView: captainView),
+    );
+  }
+}
+
+/// One place for the seven invalidations, so the tab and the route refresh the
+/// same things.
+void refreshWallet(WidgetRef ref, bool captain) {
+  ref.invalidate(walletSummaryForProvider(captain));
+  ref.invalidate(walletTransactionsForProvider(captain));
+  ref.invalidate(walletMonthReportForProvider(captain));
+  ref.invalidate(topUpsForProvider(captain));
+  ref.invalidate(withdrawalsForProvider(captain));
+  ref.invalidate(walletSummaryProvider);
+  ref.invalidate(walletTransactionsProvider);
 }
 
 class _Metric extends StatelessWidget {

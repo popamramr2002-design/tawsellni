@@ -18,6 +18,9 @@ class CaptainRequestCard extends StatelessWidget {
     this.onTap,
     this.onAccept,
     this.onBid,
+    this.onHide,
+    this.onComplaint,
+    this.onShowDetails,
     this.distanceFromCaptainKm,
   });
 
@@ -25,6 +28,17 @@ class CaptainRequestCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onAccept;
   final VoidCallback? onBid;
+
+  /// Swipe left. Hides the request from this captain only; the rider and every
+  /// other captain still see it.
+  final VoidCallback? onHide;
+
+  /// «شكوى» in the right-swipe actions. Goes to the admin attached to the
+  /// request, and never takes the request off the board.
+  final VoidCallback? onComplaint;
+
+  /// «عرض» in the right-swipe actions, and what tapping the card does.
+  final VoidCallback? onShowDetails;
   final double? distanceFromCaptainKm;
 
   String get _area => switch (request.serviceTypeId) {
@@ -41,8 +55,11 @@ class CaptainRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final double km = distanceFromCaptainKm ?? request.distanceKm;
-    return AppCard(
+    // Two distances, two meanings: how far he must ride to reach the pickup, and
+    // how long the paid trip is. Never the same number, never the same wording.
+    final double? fromCaptainKm = distanceFromCaptainKm;
+    final double tripKm = request.distanceKm;
+    final Widget card = AppCard(
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
       child: Column(
@@ -65,14 +82,22 @@ class CaptainRequestCard extends StatelessWidget {
             children: <Widget>[
               Icon(Icons.near_me_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
-              Text('يبعد: ${km.fmt(1)} كم', style: theme.textTheme.labelSmall),
+              Text(
+                fromCaptainKm == null
+                    ? 'المسافة مش متاحة'
+                    : '${fromCaptainKm.fmt(1)} كم منك',
+                key: const ValueKey<String>('request-from-captain'),
+                style: theme.textTheme.labelSmall,
+              ),
               AppSpacing.w8,
               Icon(Icons.schedule_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
               Text(
+                // A date next to a distance reads like part of the distance, so
+                // a scheduled one says what it is.
                 request.isScheduled && request.scheduledAt != null
-                    ? Dates.full(request.scheduledAt!)
-                    : Dates.relative(request.createdAt),
+                    ? 'مجدول ${Dates.full(request.scheduledAt!)}'
+                    : 'اتنشر ${Dates.relative(request.createdAt)}',
                 style: theme.textTheme.labelSmall,
               ),
             ],
@@ -116,11 +141,37 @@ class CaptainRequestCard extends StatelessWidget {
           ),
           AppSpacing.h8,
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
-              Text(
-                '${request.offeredPrice.fmt(0)} ج.م',
-                style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    '${request.offeredPrice.fmt(0)} ج.م',
+                    key: const ValueKey<String>('request-price'),
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    tripKm > 0
+                        ? 'المشوار ${tripKm.fmt(1)} كم'
+                        : 'مسافة المشوار مش محددة',
+                    key: const ValueKey<String>('request-trip-km'),
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ],
               ),
+              if (tripKm > 0) ...<Widget>[
+                AppSpacing.w8,
+                Text(
+                  '${(request.offeredPrice / tripKm).fmt(1)} ج.م/كم',
+                  key: const ValueKey<String>('request-per-km'),
+                  style: theme.textTheme.labelSmall,
+                ),
+              ],
               const Spacer(),
               if (onBid != null)
                 OutlinedButton(
@@ -133,11 +184,25 @@ class CaptainRequestCard extends StatelessWidget {
                   child: const Text('قدم تسعرتك', style: TextStyle(fontSize: 12)),
                 ),
               if (onBid != null) AppSpacing.w8,
+              // Both actions visible: the button is the fast path, the gesture
+              // is the shortcut, and neither replaces the other.
+              if (onHide != null)
+                OutlinedButton(
+                  key: ValueKey<String>('request-reject-${request.id}'),
+                  onPressed: onHide,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(64, 36),
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: AppColors.danger,
+                  ),
+                  child: const Text('رفض'),
+                ),
+              if (onHide != null && onAccept != null) AppSpacing.w8,
               if (onAccept != null)
                 FilledButton(
                   onPressed: onAccept,
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(88, 36),
+                    minimumSize: const Size(80, 36),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Text('اقبل'),
@@ -145,6 +210,66 @@ class CaptainRequestCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+
+    return GestureDetector(
+      key: ValueKey<String>('request-gestures-${request.id}'),
+      // Horizontal drags only, so a vertical scroll through the board still
+      // scrolls instead of dismissing the card the finger passed over.
+      onHorizontalDragEnd: (DragEndDetails details) {
+        final double velocity = details.primaryVelocity ?? 0;
+        if (velocity <= -250 && onHide != null) {
+          onHide!();
+          return;
+        }
+        if (velocity >= 250) _showActions(context);
+      },
+      child: card,
+    );
+  }
+
+  /// Right swipe: the three actions the captain can take without accepting.
+  void _showActions(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              key: const ValueKey<String>('request-action-hide'),
+              leading: const Icon(Icons.visibility_off_outlined),
+              title: const Text('إخفاء'),
+              subtitle: const Text('يختفي من شاشتك وحدك، ويظل متاحًا لباقي الكباتن'),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                onHide?.call();
+              },
+            ),
+            ListTile(
+              key: const ValueKey<String>('request-action-complaint'),
+              leading: const Icon(Icons.report_problem_outlined),
+              title: const Text('شكوى'),
+              subtitle: const Text('تذهب للإدارة مع الطلب نفسه، والطلب يظل متاحًا'),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                onComplaint?.call();
+              },
+            ),
+            ListTile(
+              key: const ValueKey<String>('request-action-show'),
+              leading: const Icon(Icons.open_in_new_rounded),
+              title: const Text('عرض'),
+              subtitle: const Text('تفاصيل الطلب'),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                onShowDetails?.call();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

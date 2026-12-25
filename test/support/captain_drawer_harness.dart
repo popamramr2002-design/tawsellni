@@ -57,9 +57,11 @@ ProviderContainer captainDrawerContainer({
   KitchenRepository? kitchenRepository,
   AppUser? user,
   Map<CaptainPeriod, CaptainStats>? stats,
+  List<Override> extraOverrides = const <Override>[],
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
+      ...extraOverrides,
       // The drawer builds its role rows from the roles the account holds, so a
       // captain's drawer needs a signed-in captain. Without one there are no
       // role rows at all - which is correct in production and was silently true

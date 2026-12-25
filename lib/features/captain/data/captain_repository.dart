@@ -133,13 +133,75 @@ class CaptainRepository {
           .order('created_at', ascending: false)
           .limit(30);
       final String? vehicleType = await _activeVehicleType();
-      return rows
+      final List<RideRequest> matching = rows
           .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
           .where((RideRequest request) => _matchesVehicle(request, vehicleType, serviceVehicles))
           .toList();
+      return await _withoutDismissed(matching, rows);
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر تحميل الطلبات القريبة.');
     }
+  }
+
+  /// Drops the requests this captain put away, but only while they are
+  /// unchanged: a dismissal records the `requests.updated_at` it dismissed, so a
+  /// request the customer edits afterwards (new price, destination or time)
+  /// comes back to him as a new offer.
+  Future<List<RideRequest>> _withoutDismissed(
+    List<RideRequest> matching,
+    List<dynamic> rows,
+  ) async {
+    if (matching.isEmpty) return matching;
+    try {
+      final List<dynamic> dismissed = await _db
+          .from('captain_request_dismissals')
+          .select('request_id, request_updated_at');
+      if (dismissed.isEmpty) return matching;
+      final Map<String, DateTime> dismissedAt = <String, DateTime>{};
+      for (final dynamic row in dismissed) {
+        final Map<String, dynamic> map = Json.map(row);
+        final DateTime? at = DateTime.tryParse('${map['request_updated_at']}');
+        if (at != null) dismissedAt['${map['request_id']}'] = at;
+      }
+      final Map<String, DateTime> updatedAtById = <String, DateTime>{};
+      for (final dynamic row in rows) {
+        final Map<String, dynamic> map = Json.map(row);
+        final DateTime? at = DateTime.tryParse('${map['updated_at']}');
+        if (at != null) updatedAtById['${map['id']}'] = at;
+      }
+      return matching.where((RideRequest request) {
+        final DateTime? dismissedOn = dismissedAt[request.id];
+        if (dismissedOn == null) return true;
+        final DateTime? changed = updatedAtById[request.id];
+        return changed != null && changed.isAfter(dismissedOn);
+      }).toList();
+    } catch (_) {
+      // A dismissal read that fails must not hide the whole board.
+      return matching;
+    }
+  }
+
+  /// A complaint about a request, raised before any trip exists. It lands in the
+  /// admin's existing `complaints` queue next to that request and never takes the
+  /// request off the board.
+  Future<void> complainAboutRequest(String requestId, String reason) async {
+    if (_demo) return;
+    await _db.from('complaints').insert(<String, dynamic>{
+      'from_user': _uid,
+      'request_id': requestId,
+      'subject': 'شكوى على طلب',
+      'body': reason,
+    });
+  }
+
+  /// Hides one request from this captain only. The request stays live for the
+  /// rider and for every other captain.
+  Future<void> dismissRequest(String requestId) async {
+    if (_demo) {
+      DemoStore.instance.hideRequest(requestId);
+      return;
+    }
+    await _db.rpc('dismiss_request', params: <String, dynamic>{'p_request_id': requestId});
   }
 
   /// Live feed for the dashboard (DEBT-022). The first frame is the same query

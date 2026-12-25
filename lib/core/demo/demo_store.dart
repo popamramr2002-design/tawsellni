@@ -1351,6 +1351,12 @@ class DemoStore {
   }
 
   // ---------- captain side ----------
+  /// The demo twin of `dismiss_request`: the card leaves this captain's board
+  /// and stays out until the demo store is rebuilt.
+  void hideRequest(String requestId) {
+    requests.removeWhere((RideRequest r) => r.id == requestId);
+  }
+
   void setActive(bool active) {
     captain = CaptainProfile(
       userId: captain.userId,

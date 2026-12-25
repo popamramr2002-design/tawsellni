@@ -20,16 +20,44 @@ enum TripsHistoryWindow { day, week, month }
 /// the request and its price, not a `service_type_id`, so a ride/ship/school
 /// filter would have to guess from a display name. DEBT-059 tracks adding the
 /// column, after which the chips can switch to it.
-class CaptainTripsHistoryScreen extends ConsumerStatefulWidget {
+/// The trips list on its own, with no app bar and no drawer: the captain
+/// dashboard renders it inside a tab, and [CaptainTripsHistoryScreen] wraps it
+/// for the route. A tab never brings its own scaffold.
+/// The route: the same list inside the captain chrome.
+class CaptainTripsHistoryScreen extends ConsumerWidget {
   const CaptainTripsHistoryScreen({super.key});
 
   static const String screenKey = 'captain-trips-history-screen';
 
   @override
-  ConsumerState<CaptainTripsHistoryScreen> createState() => _CaptainTripsHistoryScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppLocalizations l10n = context.l10n;
+    return ServiceScaffold(
+      serviceId: 'trips_history',
+      isCaptain: true,
+      title: l10n.t('captain_trips_history_title'),
+      screenKey: const ValueKey<String>(screenKey),
+      actions: <Widget>[
+        IconButton(
+          key: const ValueKey<String>('captain-history-refresh'),
+          tooltip: l10n.t('retry'),
+          onPressed: () => ref.invalidate(completedTripsProvider),
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+      body: const CaptainTripsHistoryBody(),
+    );
+  }
 }
 
-class _CaptainTripsHistoryScreenState extends ConsumerState<CaptainTripsHistoryScreen> {
+class CaptainTripsHistoryBody extends ConsumerStatefulWidget {
+  const CaptainTripsHistoryBody({super.key});
+
+  @override
+  ConsumerState<CaptainTripsHistoryBody> createState() => _CaptainTripsHistoryBodyState();
+}
+
+class _CaptainTripsHistoryBodyState extends ConsumerState<CaptainTripsHistoryBody> {
   TripsHistoryWindow _window = TripsHistoryWindow.month;
 
   /// Yesterday-and-before is dropped by `day`, and so on. Local midnight, like
@@ -47,20 +75,7 @@ class _CaptainTripsHistoryScreenState extends ConsumerState<CaptainTripsHistoryS
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    return ServiceScaffold(
-      serviceId: 'trips_history',
-      isCaptain: true,
-      title: l10n.t('captain_trips_history_title'),
-      screenKey: const ValueKey<String>(CaptainTripsHistoryScreen.screenKey),
-      actions: <Widget>[
-        IconButton(
-          key: const ValueKey<String>('captain-history-refresh'),
-          tooltip: l10n.t('retry'),
-          onPressed: () => ref.invalidate(completedTripsProvider),
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
-      body: Column(
+    return Column(
         children: <Widget>[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -111,8 +126,7 @@ class _CaptainTripsHistoryScreenState extends ConsumerState<CaptainTripsHistoryS
                 ),
           ),
         ],
-      ),
-    );
+      );
   }
 
   Widget _tripCard(AppLocalizations l10n, Trip trip) {
@@ -156,7 +170,7 @@ class _CaptainTripsHistoryScreenState extends ConsumerState<CaptainTripsHistoryS
               ),
               const Spacer(),
               Text(
-                '${trip.distanceKm.fmt(1)} km',
+                '${trip.distanceKm.fmt(1)} كم',
                 style: theme.textTheme.labelSmall,
               ),
             ],
@@ -166,9 +180,14 @@ class _CaptainTripsHistoryScreenState extends ConsumerState<CaptainTripsHistoryS
     );
   }
 
+  /// The three chips name the window, so they carry its length: the keys take
+  /// `{n}` and without it they printed «يوم (٠)» — a count of nothing, next to a
+  /// chip that already said «اليوم».
   String _windowLabel(AppLocalizations l10n, TripsHistoryWindow value) => switch (value) {
         TripsHistoryWindow.day => l10n.t('captain_earnings_today'),
-        TripsHistoryWindow.week => l10n.t('captain_earnings_week'),
-        TripsHistoryWindow.month => l10n.t('captain_earnings_month'),
+        TripsHistoryWindow.week =>
+          l10n.t('captain_earnings_week', <String, Object?>{'n': '٧'}),
+        TripsHistoryWindow.month =>
+          l10n.t('captain_earnings_month', <String, Object?>{'n': '٣٠'}),
       };
 }
