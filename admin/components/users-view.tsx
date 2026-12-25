@@ -143,7 +143,7 @@ const NOTE_TAG_LABEL: Record<string, string> = {
 type Trip = {
   id: string;
   rider_id: string | null;
-  captain_id: string | null;
+  captain_id?: string | null;
   status: string;
   suggested_price: number | null;
   rider_price: number | null;
@@ -491,15 +491,15 @@ const loadTab = async (
 
 const loadUserDetail = async (id: string): Promise<UserDetail> => {
   const sb = requireClient();
-  const [userRes, captainRes, vehiclesRes, docsRes, genderRes, riderTripsRes, captainTripsRes, ratingsToRes, ratingsFromRes, complaintsRes, violationsRes, notesRes, rolesRes, roleRequestsRes, requiredDocsRes] =
+  const [userRes, captainRes, vehiclesRes, docsRes, genderRes, riderTripsRes, captainTripIdsRes, ratingsToRes, ratingsFromRes, complaintsRes, violationsRes, notesRes, rolesRes, roleRequestsRes, requiredDocsRes] =
     await Promise.all([
       sb.from('users').select('id, name, phone, role, status, rating, created_at, gender, gender_verified').eq('id', id).maybeSingle(),
       sb.from('captain_profiles').select('user_id, trips_count, complaints_count, experience_years, active, docs_verified, is_female_verified, blocked_until, level_id').eq('user_id', id).maybeSingle(),
       sb.from('vehicles').select('id, captain_id, type, brand, model, plate, color, year, verified, reject_reason, is_active, photo_front_url, photo_back_url, photo_plate_url').eq('captain_id', id),
       sb.from('documents').select('id, user_id, role, type, side, file_url, status, reject_reason, expires_at, created_at, number').eq('user_id', id).order('created_at', { ascending: false }),
       sb.from('gender_verifications').select('id, user_id, role, declared_gender, id_front_path, id_back_path, selfie_path, status, reject_reason, created_at, reviewed_at').eq('user_id', id).order('created_at', { ascending: false }),
-      sb.from('requests').select('id, rider_id, captain_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('rider_id', id).order('created_at', { ascending: false }).limit(50),
-      sb.from('requests').select('id, rider_id, captain_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('requests').select('id, rider_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at').eq('rider_id', id).eq('rider_id', id).order('created_at', { ascending: false }).limit(50),
+      sb.from('trips').select('request_id').eq('captain_id', id).order('created_at', { ascending: false }).limit(50).eq('captain_id', id).order('created_at', { ascending: false }).limit(50),
       sb.from('ratings').select('id, trip_id, from_user, to_user, stars, comment, created_at').eq('to_user', id).order('created_at', { ascending: false }).limit(50),
       sb.from('ratings').select('id, trip_id, from_user, to_user, stars, comment, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
       sb.from('complaints').select('id, trip_id, from_user, subject, body, status, admin_reply, created_at').eq('from_user', id).order('created_at', { ascending: false }).limit(50),
@@ -509,6 +509,23 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
       sb.from('role_activation_requests').select('id, role, status, reject_reason, created_at').eq('user_id', id).order('created_at', { ascending: false }).limit(20),
       sb.from('role_required_documents').select('role, doc_kind, side, required, sort_order').order('sort_order', { ascending: true }),
     ]);
+
+  // `requests` has no captain column: the captain sits on `trips`. Read the
+  // captain's trip request ids first, then the requests themselves, so a
+  // captain's own orders are not silently an empty list.
+  const captainRequestIds = [
+    ...new Set(
+      ((captainTripIdsRes.data ?? []) as { request_id: string | null }[])
+        .map((row) => row.request_id)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+  const captainTripsRes = captainRequestIds.length
+    ? await sb
+        .from('requests')
+        .select('id, rider_id, status, suggested_price, rider_price, pickup_address, drop_address, created_at')
+        .in('id', captainRequestIds)
+    : { data: [] as Trip[] };
 
   const userRow = (userRes.data ?? {}) as Record<string, unknown>;
   const user: UserDetail['user'] = {
