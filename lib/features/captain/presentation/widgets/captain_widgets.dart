@@ -190,10 +190,16 @@ class CaptainRequestCard extends StatelessWidget {
                               if (request.dueAmount != null)
                                 request.paidInFull
                                     ? context.l10n.t('receiptStatusPaid')
-                                    : context.l10n.t('captainCollectFromCustomer',
-                                        <String, Object?>{
-                                          'amount': request.dueAmount!.fmt(0),
-                                        })
+                                    // Whole or not at all: a sentence whose
+                                    // amount is missing is a line with a hole in
+                                    // it, and a hole reads as a typo.
+                                    : (context.l10n.tOrNull(
+                                          'captainCollectFromCustomer',
+                                          <String, Object?>{
+                                            'amount': request.dueAmount!.fmt(0),
+                                          },
+                                        ) ??
+                                        '')
                               else
                                 kind.priceLabel(context.l10n),
                               if ((request.itemsSummary ?? '').trim().isNotEmpty)
@@ -366,12 +372,17 @@ class CommissionCard extends StatelessWidget {
             label: context.l10n.t('captainTripFare'),
             value: Money.format(breakdown.finalPrice),
           ),
-          InfoRow(
-            label: context.l10n.t('captainPlatformCommission',
-                <String, Object?>{'percent': breakdown.ratePercent.fmt(0)}),
-            value: '- ${Money.format(breakdown.commission)}',
-            valueColor: AppColors.danger,
-          ),
+          // The rate is part of the label. Without it the label is a bracket
+          // with nothing in it, so the row is dropped instead of printed.
+          if (context.l10n.tOrNull('captainPlatformCommission',
+                  <String, Object?>{'percent': breakdown.ratePercent.fmt(0)}) !=
+              null)
+            InfoRow(
+              label: context.l10n.t('captainPlatformCommission',
+                  <String, Object?>{'percent': breakdown.ratePercent.fmt(0)}),
+              value: '- ${Money.format(breakdown.commission)}',
+              valueColor: AppColors.danger,
+            ),
           if (breakdown.discountPoints > 0)
             InfoRow(
               label: context.l10n.t('captainTierDiscount'),

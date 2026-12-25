@@ -61,7 +61,14 @@ class AppLocalizations {
   /// so a missing translation shows up in tests instead of crashing a screen.
   String t(String key, [Map<String, Object?>? args]) {
     final String raw = _values[key] ?? kArabicStrings[key] ?? key;
-    return _resolve(raw, args ?? const <String, Object?>{});
+    final String out = _resolve(raw, args ?? const <String, Object?>{});
+    if (!out.contains('{')) return out;
+    // A value that was not supplied renders as nothing, never as `{amount}`.
+    // A caller that needs the whole sentence or nothing asks [tOrNull]; this path
+    // is for the places where the line has to exist either way.
+    return out
+        .replaceAll(RegExp(r'\{[A-Za-z0-9_]+\}'), '')
+        .replaceAll(RegExp(r'  +'), ' ');
   }
 
   /// Plural-aware lookup. `count` is also exposed to the branch as `{count}`
@@ -147,21 +154,20 @@ class AppLocalizations {
         out = out.replaceAll('{${e.key}}', '${e.value}');
       }
     }
-    // A value that was not supplied renders as nothing, never as `{amount}`.
-    //
-    // The caller is a screen; the string can end up on a printed receipt or in a
-    // WhatsApp message. `هتحصّل {amount} ج من العميل` with the braces showing is
-    // worse than the same line with a gap in it, because one of them looks like
-    // a bug in the app and the other looks like a missing number. A missing
-    // value is a caller's mistake and it should be invisible to the customer, so
-    // it is stripped here rather than trusted to every call site.
-    if (out.contains('{')) {
-      out = out.replaceAll(RegExp(r'\{[A-Za-z0-9_]+\}'), '');
-      // The space the missing value leaves behind, collapsed. One space is kept:
-      // some strings are written with a leading one on purpose.
-      out = out.replaceAll(RegExp(r'  +'), ' ');
-    }
     return out;
+  }
+
+  /// The sentence, or null when a value it needs was not supplied.
+  ///
+  /// [t] fills what it can and strips the rest, which is right for a value that
+  /// stands alone. It is wrong inside a sentence: «هتحصّل  ج من العميل» with the
+  /// amount dropped is a sentence with a hole in it, and on a printed receipt a
+  /// customer reads that as a typo. A line that cannot be printed whole is not
+  /// printed at all, and this is how a caller asks which kind it has.
+  String? tOrNull(String key, [Map<String, Object?>? args]) {
+    final String raw = _values[key] ?? kArabicStrings[key] ?? key;
+    final String out = _resolve(raw, args ?? const <String, Object?>{});
+    return out.contains('{') ? null : out;
   }
 
   /// Index of the `}` closing the `{` at [open], counting nesting.

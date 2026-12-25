@@ -43,4 +43,36 @@ void main() {
           reason: '${entry.key} printed a placeholder: $rendered');
     }
   });
+
+  test('a sentence whose value is missing is not a sentence at all', () {
+    // The property the owner asked for, at the level a widget asks it: not "the
+    // braces are gone" but "the line does not exist". A receipt that omits
+    // «هتحصّل … من العميل» is clean; one that prints it with a hole is broken.
+    expect(l10n.tOrNull('captainCollectFromCustomer'), isNull);
+    expect(l10n.tOrNull('captainPlatformCommission'), isNull);
+    expect(
+      l10n.tOrNull('captainCollectFromCustomer', <String, Object?>{'amount': '123'}),
+      contains('123'),
+    );
+  });
+
+  testWidgets('a line that cannot be printed whole renders nothing',
+      (WidgetTester tester) async {
+    Widget line(String? text) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Column(
+            children: <Widget>[
+              const Text('الكارت'),
+              if (text != null) Text(text),
+            ],
+          ),
+        );
+
+    await tester.pumpWidget(line(l10n.tOrNull('captainCollectFromCustomer')));
+    expect(find.textContaining('هتحصّل'), findsNothing);
+
+    await tester.pumpWidget(line(
+        l10n.tOrNull('captainCollectFromCustomer', <String, Object?>{'amount': '123'})));
+    expect(find.textContaining('هتحصّل'), findsOneWidget);
+  });
 }
