@@ -46,7 +46,7 @@ const serviceIcon = (code: string) => SERVICE_ICONS[code] ?? '•';
 
 export default function ControlPage() {
   const serviceNames = useServiceNames();
-  const [serviceTab, setServiceTab] = useState('ride');
+  const [serviceTab, setServiceTab] = useState('shared');
   const [tab, setTab] = useState('flags');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -197,8 +197,12 @@ export default function ControlPage() {
 
       <Tabs
         items={[
-          { id: 'ride', label: serviceNames.ride ?? 'الركاب' },
+          // «مشتركة» first: it holds the switches that affect everything — the
+          // proof steps, the feature flags and the platform state. Opening on
+          // the orders tab put a link to another screen where the control
+          // centre's own controls should be.
           { id: 'shared', label: 'مشتركة' },
+          { id: 'ride', label: serviceNames.ride ?? 'الركاب' },
         ]}
         active={serviceTab}
         onChange={setServiceTab}
@@ -319,6 +323,7 @@ export default function ControlPage() {
                     checked={proofPhoto}
                     onChange={setProofPhoto}
                     testId="proof-photo"
+                    stateWords={['مطلوبة', 'مش مطلوبة']}
                   />
                   <Toggle
                     label="كود التسليم"
@@ -326,6 +331,7 @@ export default function ControlPage() {
                     checked={proofCode}
                     onChange={setProofCode}
                     testId="proof-code"
+                    stateWords={['مطلوب', 'مش مطلوب']}
                   />
                 </div>
                 <div className="row switch-group-save">
