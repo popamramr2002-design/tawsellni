@@ -411,9 +411,9 @@ begin
 
   -- `20270223` took the default off the unit: a published dish has to say how it
   -- is sold, so the fixture says it.
-  insert into public.kitchen_dishes (id, kitchen_id, name, unit, price, available)
-  values (v_dish, v_kitchen, 'dish', 'طبق', 100.00, true)
-  on conflict (id) do update set unit = 'طبق', price = 100.00, available = true;
+  insert into public.kitchen_dishes (id, kitchen_id, name, unit, section, price, available)
+  values (v_dish, v_kitchen, 'dish', 'طبق', 'أكل بيتي', 100.00, true)
+  on conflict (id) do update set unit = 'طبق', section = 'أكل بيتي', price = 100.00, available = true;
 
   v_items := jsonb_build_array(jsonb_build_object('dish_id', v_dish, 'qty', 1));
 
