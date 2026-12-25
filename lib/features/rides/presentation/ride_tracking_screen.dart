@@ -147,6 +147,14 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       // this ride. Never a silent fallback to a male captain.
                       _FemaleOnlyWaitCard(rideId: ride.id, from: ride.from),
                     ],
+                    // The rider's half of the start gate. It sits directly
+                    // under the map and the ETA, not at the bottom of the
+                    // screen: the captain asks for these four digits at the
+                    // door, and a card below the timeline is a card nobody
+                    // scrolls to. The delivery code is a different code, at
+                    // the other end of the trip, in its own card below.
+                    if (ride.status != RideStatus.confirmed && ride.status.isLive)
+                      _RidePinCard(rideId: ride.id, pin: pin),
                     // 0076-stage4: who is coming and how far along the trip is
                     // come before the evidence cards — the rider opens this
                     // screen to answer "where is he", not "what is the code".
@@ -184,24 +192,6 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                         ],
                       ),
                     ),
-                    if (pin.isNotEmpty && liveCaptain != null && ride.status != RideStatus.completed && ride.status != RideStatus.cancelled) ...<Widget>[
-                      AppSpacing.h16,
-                      AppCard(
-                        key: const ValueKey<String>('tracking-pin'),
-                        color: AppColors.primarySoft,
-                        semanticLabel: context.l10n.t('ridePinHint'),
-                        child: Column(
-                          children: <Widget>[
-                            PinDisplay(pin: pin, label: context.l10n.t('ridePinLabel')),
-                            AppSpacing.h8,
-                            Text(
-                              context.l10n.t('ridePinDesc'),
-                              style: AppTextStyles.caption11(AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                     // The captain asks for these four digits at the door, and
                     // the trip cannot close until they pass. Shown from the
                     // moment a captain is on the ride until it closes.
@@ -759,6 +749,64 @@ class _CaptainCard extends StatelessWidget {
   }
 }
 
+/// The four digits the rider reads to the captain before the trip starts.
+///
+/// The captain's start action refuses to move the trip without a fresh
+/// `verify_ride_pin` for this code, so a rider who cannot see it turns the gate
+/// into a deadlock: the captain asks, she has nothing to read, three wrong tries
+/// lock the input, and the ride stalls with her in the car.
+///
+/// The code normally arrives on the ride row. When it does not (a payload built
+/// before the column was read, a select list that omitted it) it is read again
+/// straight from her own request row, because the one thing this card may never
+/// do is render nothing while the captain is being told to ask for it.
+class _RidePinCard extends ConsumerWidget {
+  const _RidePinCard({required this.rideId, required this.pin});
+
+  final String rideId;
+  final String pin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String fromRow = pin.trim();
+    final String code = fromRow.isNotEmpty
+        ? fromRow
+        : (ref.watch(riderRidePinProvider(rideId)).valueOrNull ?? '').trim();
+    if (code.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s16),
+      child: AppCard(
+        key: const ValueKey<String>('tracking-pin'),
+        color: AppColors.primarySoft,
+        semanticLabel: context.l10n.t('ridePinHint'),
+        child: Column(
+          children: <Widget>[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Icon(Icons.password_rounded, size: 16, color: AppColors.primaryDeep),
+                AppSpacing.w8,
+                Text(
+                  context.l10n.t('ridePinLabel'),
+                  style: AppTextStyles.h4(AppColors.primaryDeep),
+                ),
+              ],
+            ),
+            AppSpacing.h8,
+            PinDisplay(pin: code),
+            AppSpacing.h8,
+            Text(
+              context.l10n.t('ridePinDesc'),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The four digits the rider hands the captain when the trip ends.
 ///
 /// `advance_trip('delivered')` will not close a trip until
@@ -766,6 +814,11 @@ class _CaptainCard extends StatelessWidget {
 /// the door. They are not a password to keep: they are how the rider proves
 /// the trip reached the right person. Renders nothing when the code is
 /// unknown, so a database that cannot answer leaves the screen as it was.
+///
+/// It is deliberately not the same card as the ride code above: a different
+/// icon, a different colour, and words that say when it is used. Two four-digit
+/// codes on one screen with nothing to tell them apart is how a rider reads the
+/// wrong one out and the captain types it at the wrong end of the trip.
 class _DeliveryCodeCard extends ConsumerWidget {
   const _DeliveryCodeCard({required this.rideId});
 
@@ -774,15 +827,34 @@ class _DeliveryCodeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String? code = ref.watch(riderDeliveryCodeProvider(rideId)).valueOrNull;
-    if (code == null) return const SizedBox.shrink();
+    if (code == null || code.trim().isEmpty) return const SizedBox.shrink();
     return AppCard(
       key: const ValueKey<String>('tracking-delivery-code'),
       color: AppColors.primarySoft,
-      semanticLabel: 'رمز التسليم',
-      child: PinDisplay(
-        pin: code,
-        label: 'رمز التسليم',
-        note: 'أعطه للكابتن عند الوصول',
+      borderColor: AppColors.warning,
+      semanticLabel: context.l10n.t('deliveryCodeLabel'),
+      child: Column(
+        children: <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(Icons.qr_code_2_rounded, size: 16, color: AppColors.warning),
+              AppSpacing.w8,
+              Text(
+                context.l10n.t('deliveryCodeLabel'),
+                style: AppTextStyles.h4(AppColors.warning),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          PinDisplay(pin: code),
+          AppSpacing.h8,
+          Text(
+            context.l10n.t('deliveryCodeNote'),
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+        ],
       ),
     );
   }

@@ -92,4 +92,28 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('tracking-delivery-code')), findsNothing);
   });
+
+  testWidgets('the pickup code and the delivery code are two cards, in that order',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final DemoRideRepository repository = demoRideRepository();
+    final String id = await seedDemoRide(repository);
+    final ProviderContainer container = containerWithDeliveryCode(repository, deliveryCode);
+
+    await tester.pumpWidget(rideApp(RideTrackingScreen(rideId: id), container));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('tracking-pin')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('tracking-delivery-code')), findsOneWidget);
+    // Two four-digit codes on one screen must not look like the same card. The
+    // words differ, and the pickup code comes first: it is the one the captain
+    // asks for at the door, and the delivery code is the one he asks for at the
+    // end of the trip.
+    expect(find.text('رمز الرحلة'), findsOneWidget);
+    expect(find.text('رمز التسليم'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey<String>('tracking-pin'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey<String>('tracking-delivery-code'))).dy),
+    );
+  });
 }

@@ -179,6 +179,8 @@
   "ridePinHint": "Trip code: give it to the captain",
   "ridePinLabel": "Trip code",
   "ridePinDesc": "Give this code to the captain before departure",
+  "deliveryCodeLabel": "Drop-off code",
+  "deliveryCodeNote": "Give it to the captain on arrival",
   "rideStages": "Trip stages",
   "rideCancel": "Cancel the trip",
   "rideStageConfirmed": "Request confirmed",

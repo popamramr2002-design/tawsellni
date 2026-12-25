@@ -4,24 +4,34 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import '../format/numbers.dart';
-import '../format/numbers.dart';
 
 /// Large monospace digits the rider reads to the captain before the trip
 /// starts. Never put this value in a tooltip or a share sheet.
+///
+/// A code is read digit by digit, never as a number: "6922" is six-nine-two-two,
+/// and formatting it through `Numbers.number` produced «6,922» — a thousands
+/// separator that a screen reader reads as "six thousand nine hundred
+/// twenty-two", and that turns a leading zero into no zero at all. Both cards
+/// that use this widget (the ride code and the delivery code) are four digits a
+/// person says out loud, so the semantics label says them the same way.
 class PinDisplay extends StatelessWidget {
   const PinDisplay({
     super.key,
     required this.pin,
     this.length = 4,
-    this.label = 'رمز الرحلة',
-    this.note = 'لا تشاركه إلا مع الكابتن',
+    this.label = '',
+    this.note,
     this.obscured = false,
     this.compact = false,
   });
 
   final String pin;
   final int length;
+
+  /// Visible caption above the boxes. Empty when the card around it already
+  /// says which code this is, so the same words are not read twice.
   final String label;
+
   final String? note;
   final bool obscured;
   final bool compact;
@@ -34,14 +44,21 @@ class PinDisplay extends StatelessWidget {
       (int index) => index < western.length ? western[index] : '•',
     );
 
+    final String spoken = digits.where((String digit) => digit != '•').join(' ');
+    final String semantics = obscured
+        ? label
+        : <String>[if (label.isNotEmpty) label, spoken]
+            .where((String part) => part.isNotEmpty)
+            .join(': ');
+
     return Semantics(
-      label: '$label: ${obscured ? 'مخفي' : Numbers.number(int.tryParse(western) ?? 0)}',
+      label: semantics,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
-          AppSpacing.h8,
+          if (label.isNotEmpty) Text(label, style: AppTextStyles.caption11(AppColors.textSecondary)),
+          if (label.isNotEmpty) AppSpacing.h8,
           Row(
             key: const ValueKey<String>('pin-display'),
             mainAxisAlignment: MainAxisAlignment.center,

@@ -1,0 +1,27 @@
+name: Regen ARB fallback (temporary)
+on:
+  push:
+    branches: [ride-gate]
+permissions:
+  contents: write
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: dart run scripts/gen_l10n_fallback.dart
+      - name: Push if it moved
+        run: |
+          if git diff --quiet -- lib/core/l10n/app_ar_strings.dart; then echo up to date; exit 0; fi
+          git config user.name 'fallback-bot'
+          git config user.email 'fallback-bot@users.noreply.github.com'
+          git add lib/core/l10n/app_ar_strings.dart
+          git commit -m 'chore(l10n): regenerate the ARB fallback on the CI toolchain'
+          git push

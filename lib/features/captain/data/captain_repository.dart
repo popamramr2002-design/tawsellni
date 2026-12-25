@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../../../core/demo/demo_store.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/app_ar_strings.dart';
+import '../../../core/observability/app_logger.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../vehicles/data/vehicle_type_cache.dart';
@@ -12,6 +13,7 @@ import '../../wallet/domain/entities/wallet_models.dart';
 import '../domain/entities/captain_models.dart';
 import '../domain/entities/captain_stats.dart';
 import '../domain/entities/pin_verification.dart';
+import '../domain/entities/ride_pin_gate.dart';
 import '../../../core/network/realtime.dart';
 
 /// Captain-specific operations: feed, online switch, offers, trip progression, levels.
@@ -60,6 +62,12 @@ class CaptainRepository {
   static final Map<String, int> _demoPinAttempts = <String, int>{};
   static final Map<String, DateTime> _demoPinLocks = <String, DateTime>{};
 
+  /// The demo stand-in for `requests.ride_pin_verified_at`: the rides whose PIN
+  /// was accepted and not yet spent. [verifyRidePin] writes it, the start
+  /// action reads it, and a started trip clears it, because the marker is
+  /// single use in the database too.
+  static final Set<String> _demoPinVerified = <String>{};
+
   /// Demo-only delivery gate state, one map per fact the database keeps:
   /// `trips.proof_photo_url`, and `delivery_codes.attempts` / `locked_until` /
   /// `verified_at`. Static for the same reason as the PIN maps above: the
@@ -74,10 +82,32 @@ class CaptainRepository {
   static void resetDemoPinState() {
     _demoPinAttempts.clear();
     _demoPinLocks.clear();
+    _demoPinVerified.clear();
     _demoProofPaths.clear();
     _demoDeliveryAttempts.clear();
     _demoDeliveryLocks.clear();
     _demoDeliveryVerified.clear();
+  }
+
+  /// Test hook: how many failed attempts the demo gate has counted for a ride.
+  /// The Supabase path keeps the same number in `requests.ride_pin_attempts`.
+  static int demoPinAttempts(String tripId) => _demoPinAttempts[tripId] ?? 0;
+
+  /// Test hook: whether the demo gate holds an unspent verification.
+  static bool demoPinVerified(String tripId) => _demoPinVerified.contains(tripId);
+
+  /// One failed attempt against the demo gate: the count and the lockout are
+  /// the three-then-sixty rule `verify_ride_pin` applies, in one place so the
+  /// input and the start action cannot disagree about what a failure costs.
+  static int _demoPinAttempt(String tripId) {
+    final int attempts = (_demoPinAttempts[tripId] ?? 0) + 1;
+    _demoPinAttempts[tripId] = attempts;
+    if (attempts >= PinVerification.maxAttempts) {
+      _demoPinLocks[tripId] = DateTime.now().add(
+        const Duration(seconds: PinVerification.lockoutSeconds),
+      );
+    }
+    return attempts;
   }
 
   String get _uid {
@@ -494,9 +524,16 @@ class CaptainRepository {
     }
   }
 
+  /// Moves the trip one stage forward. `started` is the one stage the rider's
+  /// PIN gates: the action itself reads `ride_pin_verified_at` and refuses to
+  /// move the trip without a fresh one, instead of trusting the screen that
+  /// opened the input.
   Future<Trip> advanceTrip(String tripId, TripStatus status) async {
+    if (status == TripStatus.started) await _requireRidePin(tripId);
     if (_demo) {
       DemoStore.instance.updateTripStatus(tripId, status);
+      // Single use, like the database: a started trip has spent the marker.
+      if (status == TripStatus.started) _demoPinVerified.remove(tripId);
       return DemoStore.instance.trips.firstWhere((Trip t) => t.id == tripId);
     }
     try {
@@ -813,21 +850,18 @@ class CaptainRepository {
       }
       if (entered == demoPin) {
         _demoPinAttempts.remove(tripId);
+        _demoPinLocks.remove(tripId);
+        _demoPinVerified.add(tripId);
         return const PinVerification(ok: true, code: PinCode.ok, remaining: PinVerification.maxAttempts);
       }
-      final int attempts = (_demoPinAttempts[tripId] ?? 0) + 1;
+      final int attempts = _demoPinAttempt(tripId);
       if (attempts >= PinVerification.maxAttempts) {
-        _demoPinAttempts[tripId] = attempts;
-        _demoPinLocks[tripId] = DateTime.now().add(
-          const Duration(seconds: PinVerification.lockoutSeconds),
-        );
         return const PinVerification(
           ok: false,
           code: PinCode.locked,
           retryAfter: PinVerification.lockoutSeconds,
         );
       }
-      _demoPinAttempts[tripId] = attempts;
       return PinVerification(
         ok: false,
         code: PinCode.wrong,
@@ -843,6 +877,96 @@ class CaptainRepository {
       return PinVerification.fromJson(Json.map(result));
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر التحقق من رمز الرحلة.');
+    }
+  }
+
+  /// What the ride row says about its own PIN gate, read from the row rather
+  /// than remembered by the screen.
+  ///
+  /// Returns `null` when the row could not be read (no session, no connection,
+  /// a policy that hides it). `null` is not "not verified": it means the client
+  /// cannot tell, so the caller must not invent an answer — the screen still
+  /// asks for the code, and the database still refuses an unverified start.
+  Future<RidePinGate?> ridePinGate(String tripId) async {
+    if (_demo) {
+      return RidePinGate(
+        required: true,
+        verifiedAt: _demoPinVerified.contains(tripId) ? DateTime.now() : null,
+        requestId: 'demo-$tripId',
+      );
+    }
+    final sb.SupabaseClient? client = _client;
+    if (client == null) return null;
+    try {
+      final dynamic row = await client
+          .from('trips')
+          .select('request_id, request:requests(ride_pin_verified_at, safety_snapshot)')
+          .eq('id', tripId)
+          .maybeSingle();
+      if (row is! Map) return null;
+      final dynamic request = row['request'];
+      final Map<String, dynamic> requestRow =
+          request is Map ? Map<String, dynamic>.from(request) : <String, dynamic>{};
+      final dynamic snapshot = requestRow['safety_snapshot'];
+      // A missing snapshot means required, the same reading the SQL takes.
+      final bool required = snapshot is Map ? snapshot['require_ride_pin'] != false : true;
+      return RidePinGate(
+        required: required,
+        verifiedAt: Json.dateOrNull(requestRow['ride_pin_verified_at']),
+        requestId: '${row['request_id'] ?? ''}',
+      );
+    } catch (error, stack) {
+      // Not fatal: the start action lets the database decide, and the screen
+      // still asks for the code. Logged so a policy that hides the row is
+      // visible instead of looking like "no verification".
+      AppLogger.instance.error('ride_pin_gate_unreadable', error: error, stack: stack);
+      return null;
+    }
+  }
+
+  /// The gate the start action runs before it moves the trip to `started`.
+  ///
+  /// Throws [AppException] with `PIN_NOT_VERIFIED` when the ride requires the
+  /// rider's code and no fresh verification is on the row. A refused start is
+  /// also counted, so hammering the button costs attempts exactly like typing
+  /// the wrong digits does.
+  Future<void> _requireRidePin(String tripId) async {
+    if (_demo) {
+      if (_demoPinVerified.contains(tripId)) return;
+      _demoPinAttempt(tripId);
+      throw AppException(
+        kArabicStrings['captainRidePinNotVerified']!,
+        code: 'PIN_NOT_VERIFIED',
+      );
+    }
+
+    final RidePinGate? gate = await ridePinGate(tripId);
+    if (gate == null) return; // cannot tell: `advance_trip` is the authority
+    if (gate.satisfied) return;
+    await _countRefusedStart(tripId);
+    throw AppException(
+      kArabicStrings['captainRidePinNotVerified']!,
+      code: 'PIN_NOT_VERIFIED',
+    );
+  }
+
+  /// Records a start attempt that carried no verification.
+  ///
+  /// The counter and the lockout live in `requests.ride_pin_attempts` /
+  /// `ride_pin_locked_until`, and `verify_ride_pin` is the only writer, so the
+  /// attempt is counted by presenting no digits to it: the RPC compares them
+  /// with the rider's four, fails, and increments — the same row a mistyped
+  /// code would have moved. A ride with no PIN at all answers `no_pin` and is
+  /// left alone. The refusal stands even when the write cannot be made, so a
+  /// failed counter never turns into a started ride.
+  Future<void> _countRefusedStart(String tripId) async {
+    try {
+      await _db.rpc(
+        'verify_ride_pin',
+        params: <String, dynamic>{'p_trip_id': tripId, 'p_pin': ''},
+      );
+    } catch (error, stack) {
+      AppLogger.instance.error('ride_pin_attempt_not_counted', error: error, stack: stack);
     }
   }
 

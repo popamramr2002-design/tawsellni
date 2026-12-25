@@ -182,6 +182,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'ridePinHint': 'رمز الرحلة: أعطه للكابتن',
   'ridePinLabel': 'رمز الرحلة',
   'ridePinDesc': 'أعط هذا الرمز للكابتن قبل الانطلاق',
+  'deliveryCodeLabel': 'رمز التسليم',
+  'deliveryCodeNote': 'أعطه للكابتن عند الوصول',
   'rideStages': 'مراحل الرحلة',
   'rideCancel': 'إلغاء الرحلة',
   'rideStageConfirmed': 'تم تأكيد الطلب',

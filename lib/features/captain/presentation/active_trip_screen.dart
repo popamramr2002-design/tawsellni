@@ -32,6 +32,7 @@ import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../domain/commission.dart';
 import '../domain/entities/captain_models.dart';
+import '../domain/entities/ride_pin_gate.dart';
 import 'pin_entry_screen.dart';
 import 'providers/captain_providers.dart';
 import 'widgets/captain_widgets.dart';
@@ -145,29 +146,19 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     });
   }
 
-  /// Step 10 gate: the trip cannot move to "جاري التوصيل" without the rider's
-  /// PIN. Uses the standalone screen so the same check serves a deep link to
-  /// `/captain/pin/:id`; a verified PIN pops `true` and the existing `_advance`
-  /// body below runs unchanged.
+  /// The rider's code, read from the ride row.
+  ///
+  /// This only decides whether the captain still has to be asked. The gate is
+  /// the action: [CaptainRepository.advanceTrip] refuses a `started` trip whose
+  /// row carries no fresh `ride_pin_verified_at`. A ride the rider exempted, or
+  /// one whose code was already accepted on the standalone screen (a deep link
+  /// to `/captain/pin/:id` lands back here), opens no sheet — asking twice for
+  /// an answer the row already holds is how a captain ends up staring at a
+  /// screen that will not move.
   Future<bool> _pinCleared() async {
-    if (!FeatureFlags.captainTripEnabled || !FeatureFlags.captainPinEnabled) return true;
-    // Respect the rider's require_ride_pin toggle stored in the request snapshot.
-    try {
-      final dynamic client = ref.read(supabaseClientProvider);
-      if (client != null) {
-        final dynamic row = await client
-            .from('trips')
-            .select('request:requests(safety_snapshot)')
-            .eq('id', widget.tripId)
-            .maybeSingle();
-        final dynamic snapshot = (row is Map) ? (row['request']?['safety_snapshot']) : null;
-        if (snapshot is Map && snapshot['require_ride_pin'] == false) {
-          return true;
-        }
-      }
-    } catch (_) {
-      // Fall through to the normal PIN flow on any error.
-    }
+    final RidePinGate? gate =
+        await ref.read(captainRepositoryProvider).ridePinGate(widget.tripId);
+    if (gate != null && gate.satisfied) return true;
     final bool? verified = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => PinEntryScreen(tripId: widget.tripId, autoStart: true),
@@ -198,7 +189,24 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
   }
 
   Future<void> _advance(TripStatus status) async {
-    if (status == TripStatus.started && !await _pinCleared()) return;
+    if (_busy) return;
+    if (status == TripStatus.started) {
+      // The sheet must not sit over live controls: the ride screen is
+      // non-interactive from before the gate opens until the trip has moved or
+      // the captain backed out of it. A tap that lands on the screen underneath
+      // is a start the captain never confirmed.
+      setState(() => _busy = true);
+      bool cleared = false;
+      try {
+        cleared = await _pinCleared();
+      } catch (error) {
+        if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+      }
+      if (!cleared) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+    }
     setState(() => _busy = true);
     try {
       final Trip updated = await ref.read(captainRepositoryProvider).advanceTrip(widget.tripId, status);
@@ -442,358 +450,363 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
         fallbackLocation: AppRoutes.captainHome,
       ),
       backgroundColor: AppColors.background,
-      body: tripAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (Object error, StackTrace stack) => StateViews.error(
-          error: error,
-          onRetry: () => ref.invalidate(tripStreamProvider(widget.tripId)),
-        ),
-        data: (Trip? trip) {
-          if (trip == null) {
-            return StateViews.empty(
-              title: 'الرحلة غير متاحة',
-              message: 'قد تكون أُلغيت أو أُغلقت.',
-              icon: Icons.info_outline_rounded,
-              actionLabel: context.l10n.t('back'),
-              onAction: () => context.go(AppRoutes.captainHome),
-            );
-          }
-          final AsyncValue<({double lat, double lng})> location =
-              ref.watch(captainLocationProvider(widget.tripId));
-          _rideId ??= trip.requestId;
-          // A trip reopened while already started (app restart, deep link) has no
-          // loop yet: without this it would write no position and broadcast
-          // nothing for the rest of the ride.
-          if (trip.status == TripStatus.started && _locationTimer == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _locationTimer == null) _ensureLocationLoop();
-            });
-          }
-          final CaptainProfile? me = FeatureFlags.captainTripEnabled
-              ? ref.watch(captainProfileProvider).valueOrNull
-              : null;
-          final CommissionBreakdown? breakdown = FeatureFlags.captainTripEnabled
-              ? ref
-                  .watch(commissionCalculatorProvider)
-                  .breakdown(price: trip.finalPrice, level: me?.level)
-              : null;
-          // Keep the delivery countdown in sync with the persisted stage even
-          // when the screen is rebuilt from the stream (e.g. after a reconnect).
-          if (trip.status == TripStatus.started && _deliveryTimer == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && trip.startedAt != null) {
-                _ensureDeliveryCountdown(trip.startedAt);
-              }
-            });
-          }
-          if (trip.status != TripStatus.started && _deliveryTimer != null) {
-            _deliveryTimer?.cancel();
-            _deliveryTimer = null;
-            if (_deliveryRemainingSec != 0) {
+      body: AbsorbPointer(
+        key: const ValueKey<String>('active-trip-body'),
+        absorbing: _busy,
+        child: tripAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (Object error, StackTrace stack) => StateViews.error(
+            error: error,
+            onRetry: () => ref.invalidate(tripStreamProvider(widget.tripId)),
+          ),
+          data: (Trip? trip) {
+            if (trip == null) {
+              return StateViews.empty(
+                title: 'الرحلة غير متاحة',
+                message: 'قد تكون أُلغيت أو أُغلقت.',
+                icon: Icons.info_outline_rounded,
+                actionLabel: context.l10n.t('back'),
+                onAction: () => context.go(AppRoutes.captainHome),
+              );
+            }
+            final AsyncValue<({double lat, double lng})> location =
+                ref.watch(captainLocationProvider(widget.tripId));
+            _rideId ??= trip.requestId;
+            // A trip reopened while already started (app restart, deep link) has no
+            // loop yet: without this it would write no position and broadcast
+            // nothing for the rest of the ride.
+            if (trip.status == TripStatus.started && _locationTimer == null) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) setState(() => _deliveryRemainingSec = 0);
+                if (mounted && _locationTimer == null) _ensureLocationLoop();
               });
             }
-          }
-          // Read once into trimmed locals: the trip columns are nullable, and a
-          // public field cannot be promoted. An empty rider name also made
-          // `characters.first` throw, so every branch below checks for text.
-          final String riderName = (trip.riderName ?? '').trim();
-          final String dropAddress = (trip.dropAddress ?? '').trim();
-          final String tripNotes = (trip.notes ?? '').trim();
-          final bool canDeliverNow = trip.status != TripStatus.started || _deliveryRemainingSec <= 0;
-          final String actionLabel = switch (trip.status) {
-            TripStatus.arrived => 'ابدأ التوصيلة',
-            TripStatus.started => _deliveryRemainingSec > 0
-                ? 'انتهاء الرحله (بعد ${_deliveryRemainingSec ~/ 60}:${(_deliveryRemainingSec % 60).toString().padLeft(2, '0')})'
-                : 'انتهاء الرحله',
-            _ => 'لقد وصلت لنقطة الالتقاء',
-          };
-          final VoidCallback? action = trip.isFinished
-              ? null
-              : trip.status == TripStatus.started && !canDeliverNow
-                  ? null
-                  : () => trip.status == TripStatus.started
-                      ? _complete()
-                      : _advance(trip.status == TripStatus.arrived ? TripStatus.started : TripStatus.arrived);
+            final CaptainProfile? me = FeatureFlags.captainTripEnabled
+                ? ref.watch(captainProfileProvider).valueOrNull
+                : null;
+            final CommissionBreakdown? breakdown = FeatureFlags.captainTripEnabled
+                ? ref
+                    .watch(commissionCalculatorProvider)
+                    .breakdown(price: trip.finalPrice, level: me?.level)
+                : null;
+            // Keep the delivery countdown in sync with the persisted stage even
+            // when the screen is rebuilt from the stream (e.g. after a reconnect).
+            if (trip.status == TripStatus.started && _deliveryTimer == null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && trip.startedAt != null) {
+                  _ensureDeliveryCountdown(trip.startedAt);
+                }
+              });
+            }
+            if (trip.status != TripStatus.started && _deliveryTimer != null) {
+              _deliveryTimer?.cancel();
+              _deliveryTimer = null;
+              if (_deliveryRemainingSec != 0) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => _deliveryRemainingSec = 0);
+                });
+              }
+            }
+            // Read once into trimmed locals: the trip columns are nullable, and a
+            // public field cannot be promoted. An empty rider name also made
+            // `characters.first` throw, so every branch below checks for text.
+            final String riderName = (trip.riderName ?? '').trim();
+            final String dropAddress = (trip.dropAddress ?? '').trim();
+            final String tripNotes = (trip.notes ?? '').trim();
+            final bool canDeliverNow = trip.status != TripStatus.started || _deliveryRemainingSec <= 0;
+            final String actionLabel = switch (trip.status) {
+              TripStatus.arrived => 'ابدأ التوصيلة',
+              TripStatus.started => _deliveryRemainingSec > 0
+                  ? 'انتهاء الرحله (بعد ${_deliveryRemainingSec ~/ 60}:${(_deliveryRemainingSec % 60).toString().padLeft(2, '0')})'
+                  : 'انتهاء الرحله',
+              _ => 'لقد وصلت لنقطة الالتقاء',
+            };
+            final VoidCallback? action = trip.isFinished
+                ? null
+                : trip.status == TripStatus.started && !canDeliverNow
+                    ? null
+                    : () => trip.status == TripStatus.started
+                        ? _complete()
+                        : _advance(trip.status == TripStatus.arrived ? TripStatus.started : TripStatus.arrived);
 
-          return Column(
-            children: <Widget>[
-              SizedBox(
-                height: MediaQuery.of(context).size.height * 0.36,
-                child: Stack(
-                  children: <Widget>[
-                    MapCanvas(
-                      pickup: GeoPoint(lat: 30.0444, lng: 31.2357, address: trip.pickupAddress ?? 'الالتقاء'),
-                      dropoff: dropAddress.isEmpty
-                          ? null
-                          : GeoPoint(
-                              lat: 30.0626,
-                              lng: 31.2497,
-                              address: dropAddress,
-                            ),
-                      captain: location.valueOrNull,
-                      height: double.infinity,
-                    ),
-                    SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        child: Row(
-                          children: <Widget>[
-                            MapCircleButton(
-                              icon: Icons.close_rounded,
-                              tooltip: context.l10n.t('back'),
-                              onTap: () => context.go(AppRoutes.captainHome),
-                            ),
-                            const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: AppColors.textPrimary.withValues(alpha: 0.85),
-                                borderRadius: AppRadius.pillAll,
+            return Column(
+              children: <Widget>[
+                SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.36,
+                  child: Stack(
+                    children: <Widget>[
+                      MapCanvas(
+                        pickup: GeoPoint(lat: 30.0444, lng: 31.2357, address: trip.pickupAddress ?? 'الالتقاء'),
+                        dropoff: dropAddress.isEmpty
+                            ? null
+                            : GeoPoint(
+                                lat: 30.0626,
+                                lng: 31.2497,
+                                address: dropAddress,
                               ),
-                              child: Row(
-                                children: <Widget>[
-                                  const Icon(Icons.navigation_rounded, size: 14, color: Colors.white),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    'استخدم نظام التوجيهات',
-                                    style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                        captain: location.valueOrNull,
+                        height: double.infinity,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  transform: Matrix4.translationValues(0, -20, 0),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-                  ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const SheetHandle(),
-                        Row(
-                          children: <Widget>[
-                            StatusBadge(
-                              label: trip.status.label,
-                              color: trip.status == TripStatus.completed
-                                  ? AppColors.accent
-                                  : AppColors.primary,
-                              filled: true,
-                              icon: Icons.trip_origin_rounded,
-                            ),
-                            const Spacer(),
-                            Text(
-                              Money.format(trip.finalPrice),
-                              style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
-                            ),
-                          ],
-                        ),
-                        AppSpacing.h8,
-                        Text(
-                          'إلى نقطة الالتقاء',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        AppSpacing.h8,
-                        if (riderName.isNotEmpty)
-                          AppCard(
-                            child: Row(
-                              children: <Widget>[
-                                CircleAvatar(
-                                  radius: 22,
-                                  backgroundColor: AppColors.primarySoft,
-                                  child: Text(
-                                    riderName.characters.first,
-                                    style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
-                                  ),
-                                ),
-                                AppSpacing.w12,
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(riderName, style: theme.textTheme.titleSmall),
-                                      Row(
-                                        children: <Widget>[
-                                          Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
-                                          const SizedBox(width: 2),
-                                          Text('4.8', style: theme.textTheme.labelSmall),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                OrderCallButton(
-                                  key: const ValueKey<String>('active-trip-call'),
-                                  kind: OrderChatKind.ride,
-                                  orderId: trip.requestId,
-                                  peerRole: OrderChatRole.customer,
-                                  iconOnly: true,
-                                ),
-                                AppSpacing.w8,
-                                // The chat, not a WhatsApp link: a chat leaves
-                                // a record, works when the number is wrong or
-                                // has changed, and tells neither side the
-                                // other's number. It is the same conversation
-                                // the rider sees, on the same table the panel
-                                // reads.
-                                IconButton.filledTonal(
-                                  key: const ValueKey<String>('active-trip-chat'),
-                                  onPressed: () => context.push(AppRoutes.rideChat(trip.requestId)),
-                                  icon: const Icon(Icons.chat_rounded, size: 18),
-                                ),
-                              ],
-                            ),
-                          ),
-                        _GuestRiderCard(requestId: trip.requestId),
-                        if (trip.status == TripStatus.accepted ||
-                            trip.status == TripStatus.arriving) ...<Widget>[
-                          AppSpacing.h8,
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: _busy ? null : () => _advance(TripStatus.arrived),
-                              icon: const Icon(Icons.flag_rounded, size: 18),
-                              label: const Text('لقد وصلت'),
-                            ),
-                          ),
-                        ],
-                        // A kitchen delivery has a half this screen cannot show:
-                        // who to ring at the kitchen, who to ring at the door,
-                        // and the total to collect. The trip row carries the
-                        // request's `variant`, so the button is keyed off the
-                        // field the dispatcher already writes — not a guess from
-                        // a service name.
-                        if (trip.isKitchenDelivery) ...<Widget>[
-                          AppSpacing.h8,
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              key: const ValueKey<String>('open-kitchen-delivery'),
-                              onPressed: () => context.push(
-                                AppRoutes.captainKitchenDeliveryFor(trip.requestId),
-                              ),
-                              icon: const Icon(Icons.receipt_long_rounded, size: 18),
-                              label: Text(context.l10n.t('captainKitchenOrderDetails')),
-                            ),
-                          ),
-                        ],
-                        AppSpacing.h8,
-                        AppCard(
-                          child: Column(
+                      SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          child: Row(
                             children: <Widget>[
-                              EndpointText(
-                                color: AppColors.accent,
-                                text: trip.pickupAddress ?? 'نقطة الالتقاء',
+                              MapCircleButton(
+                                icon: Icons.close_rounded,
+                                tooltip: context.l10n.t('back'),
+                                onTap: () => context.go(AppRoutes.captainHome),
                               ),
-                              const Divider(height: 18),
-                              EndpointText(
-                                color: AppColors.danger,
-                                text: dropAddress.isEmpty ? 'الوجهة' : dropAddress,
-                              ),
-                              if (tripNotes.isNotEmpty) ...<Widget>[
-                                const Divider(height: 18),
-                                Row(
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.textPrimary.withValues(alpha: 0.85),
+                                  borderRadius: AppRadius.pillAll,
+                                ),
+                                child: Row(
                                   children: <Widget>[
-                                    Icon(Icons.sticky_note_2_outlined, size: 15, color: AppColors.textSecondary),
-                                    AppSpacing.w8,
-                                    Expanded(
-                                      child: Text(tripNotes, style: theme.textTheme.labelSmall),
+                                    const Icon(Icons.navigation_rounded, size: 14, color: Colors.white),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'استخدم نظام التوجيهات',
+                                      style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
                                     ),
                                   ],
                                 ),
-                              ],
-                              const Divider(height: 18),
-                              Row(
-                                children: <Widget>[
-                                  Icon(Icons.route_rounded, size: 15, color: AppColors.textSecondary),
-                                  AppSpacing.w8,
-                                  Text(
-                                    '${trip.distanceKm.fmt(1)} كم • ${trip.durationMin.fmt(0)} دقيقة',
-                                    style: theme.textTheme.labelSmall,
-                                  ),
-                                ],
                               ),
                             ],
                           ),
                         ),
-                        if (breakdown != null &&
-                            (trip.status == TripStatus.started ||
-                                trip.status == TripStatus.delivered ||
-                                trip.status == TripStatus.completed)) ...<Widget>[
-                          AppSpacing.h8,
-                          CommissionCard(breakdown: breakdown),
-                        ],
-                        AppSpacing.h12,
-                        if (trip.isFinished) ...<Widget>[
-                          Center(
-                            child: Text(
-                              context.l10n.t('tripFinishedNoAction'),
-                              style: theme.textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
-                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    transform: Matrix4.translationValues(0, -20, 0),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                    ),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const SheetHandle(),
+                          Row(
+                            children: <Widget>[
+                              StatusBadge(
+                                label: trip.status.label,
+                                color: trip.status == TripStatus.completed
+                                    ? AppColors.accent
+                                    : AppColors.primary,
+                                filled: true,
+                                icon: Icons.trip_origin_rounded,
+                              ),
+                              const Spacer(),
+                              Text(
+                                Money.format(trip.finalPrice),
+                                style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
+                              ),
+                            ],
                           ),
                           AppSpacing.h8,
-                        ],
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: _busy ? null : action,
-                            icon: Icon(
-                              trip.status == TripStatus.started
-                                  ? Icons.check_circle_rounded
-                                  : Icons.play_arrow_rounded,
+                          Text(
+                            'إلى نقطة الالتقاء',
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          AppSpacing.h8,
+                          if (riderName.isNotEmpty)
+                            AppCard(
+                              child: Row(
+                                children: <Widget>[
+                                  CircleAvatar(
+                                    radius: 22,
+                                    backgroundColor: AppColors.primarySoft,
+                                    child: Text(
+                                      riderName.characters.first,
+                                      style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
+                                    ),
+                                  ),
+                                  AppSpacing.w12,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Text(riderName, style: theme.textTheme.titleSmall),
+                                        Row(
+                                          children: <Widget>[
+                                            Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
+                                            const SizedBox(width: 2),
+                                            Text('4.8', style: theme.textTheme.labelSmall),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  OrderCallButton(
+                                    key: const ValueKey<String>('active-trip-call'),
+                                    kind: OrderChatKind.ride,
+                                    orderId: trip.requestId,
+                                    peerRole: OrderChatRole.customer,
+                                    iconOnly: true,
+                                  ),
+                                  AppSpacing.w8,
+                                  // The chat, not a WhatsApp link: a chat leaves
+                                  // a record, works when the number is wrong or
+                                  // has changed, and tells neither side the
+                                  // other's number. It is the same conversation
+                                  // the rider sees, on the same table the panel
+                                  // reads.
+                                  IconButton.filledTonal(
+                                    key: const ValueKey<String>('active-trip-chat'),
+                                    onPressed: () => context.push(AppRoutes.rideChat(trip.requestId)),
+                                    icon: const Icon(Icons.chat_rounded, size: 18),
+                                  ),
+                                ],
+                              ),
                             ),
-                            label: Text(_busy ? '...' : actionLabel),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: trip.status == TripStatus.started
-                                  ? AppColors.accent
-                                  : AppColors.warning,
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(0, 48),
+                          _GuestRiderCard(requestId: trip.requestId),
+                          if (trip.status == TripStatus.accepted ||
+                              trip.status == TripStatus.arriving) ...<Widget>[
+                            AppSpacing.h8,
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _busy ? null : () => _advance(TripStatus.arrived),
+                                icon: const Icon(Icons.flag_rounded, size: 18),
+                                label: const Text('لقد وصلت'),
+                              ),
+                            ),
+                          ],
+                          // A kitchen delivery has a half this screen cannot show:
+                          // who to ring at the kitchen, who to ring at the door,
+                          // and the total to collect. The trip row carries the
+                          // request's `variant`, so the button is keyed off the
+                          // field the dispatcher already writes — not a guess from
+                          // a service name.
+                          if (trip.isKitchenDelivery) ...<Widget>[
+                            AppSpacing.h8,
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                key: const ValueKey<String>('open-kitchen-delivery'),
+                                onPressed: () => context.push(
+                                  AppRoutes.captainKitchenDeliveryFor(trip.requestId),
+                                ),
+                                icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                                label: Text(context.l10n.t('captainKitchenOrderDetails')),
+                              ),
+                            ),
+                          ],
+                          AppSpacing.h8,
+                          AppCard(
+                            child: Column(
+                              children: <Widget>[
+                                EndpointText(
+                                  color: AppColors.accent,
+                                  text: trip.pickupAddress ?? 'نقطة الالتقاء',
+                                ),
+                                const Divider(height: 18),
+                                EndpointText(
+                                  color: AppColors.danger,
+                                  text: dropAddress.isEmpty ? 'الوجهة' : dropAddress,
+                                ),
+                                if (tripNotes.isNotEmpty) ...<Widget>[
+                                  const Divider(height: 18),
+                                  Row(
+                                    children: <Widget>[
+                                      Icon(Icons.sticky_note_2_outlined, size: 15, color: AppColors.textSecondary),
+                                      AppSpacing.w8,
+                                      Expanded(
+                                        child: Text(tripNotes, style: theme.textTheme.labelSmall),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                const Divider(height: 18),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(Icons.route_rounded, size: 15, color: AppColors.textSecondary),
+                                    AppSpacing.w8,
+                                    Text(
+                                      '${trip.distanceKm.fmt(1)} كم • ${trip.durationMin.fmt(0)} دقيقة',
+                                      style: theme.textTheme.labelSmall,
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                        if (!trip.isFinished) ...<Widget>[
-                          AppSpacing.h8,
+                          if (breakdown != null &&
+                              (trip.status == TripStatus.started ||
+                                  trip.status == TripStatus.delivered ||
+                                  trip.status == TripStatus.completed)) ...<Widget>[
+                            AppSpacing.h8,
+                            CommissionCard(breakdown: breakdown),
+                          ],
+                          AppSpacing.h12,
+                          if (trip.isFinished) ...<Widget>[
+                            Center(
+                              child: Text(
+                                context.l10n.t('tripFinishedNoAction'),
+                                style: theme.textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
+                              ),
+                            ),
+                            AppSpacing.h8,
+                          ],
                           SizedBox(
                             width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: _busy ? null : () => _cancel(trip),
-                              icon: Icon(Icons.close_rounded, size: 18, color: AppColors.danger),
-                              label: Text('إلغاء التوصيلة', style: TextStyle(color: AppColors.danger)),
-                              style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: AppColors.danger),
+                            child: FilledButton.icon(
+                              key: const ValueKey<String>('active-trip-action'),
+                              onPressed: _busy ? null : action,
+                              icon: Icon(
+                                trip.status == TripStatus.started
+                                    ? Icons.check_circle_rounded
+                                    : Icons.play_arrow_rounded,
+                              ),
+                              label: Text(_busy ? '...' : actionLabel),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: trip.status == TripStatus.started
+                                    ? AppColors.accent
+                                    : AppColors.warning,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 48),
                               ),
                             ),
                           ),
-                        ],
-                        AppSpacing.h8,
-                        Center(
-                          child: Text(
-                            'يتم إرسال موقعك للراكب كل ${AppConfig.captainLocationInterval.inSeconds} ثوانٍ.',
-                            style: theme.textTheme.labelSmall,
+                          if (!trip.isFinished) ...<Widget>[
+                            AppSpacing.h8,
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _busy ? null : () => _cancel(trip),
+                                icon: Icon(Icons.close_rounded, size: 18, color: AppColors.danger),
+                                label: Text('إلغاء التوصيلة', style: TextStyle(color: AppColors.danger)),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(color: AppColors.danger),
+                                ),
+                              ),
+                            ),
+                          ],
+                          AppSpacing.h8,
+                          Center(
+                            child: Text(
+                              'يتم إرسال موقعك للراكب كل ${AppConfig.captainLocationInterval.inSeconds} ثوانٍ.',
+                              style: theme.textTheme.labelSmall,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

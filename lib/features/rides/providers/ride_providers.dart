@@ -501,6 +501,33 @@ final ProviderFamily<RideQuote?, RideMode> bookingModeQuoteProvider =
       );
 });
 
+/// The rider's own pickup code, read straight from her request row.
+///
+/// The tracking stream already carries `ride_pin`, and this is the belt for a
+/// row that arrived without it: the rider's card hides itself when the code is
+/// empty, and a captain who asks for a code she cannot see turns the start gate
+/// into a deadlock. The read is her own row under the existing policy, so a
+/// refusal (a ride that is not hers, a signed-out session) is `null` and the
+/// card stays hidden rather than showing an error.
+final AutoDisposeFutureProviderFamily<String?, String> riderRidePinProvider =
+    FutureProvider.autoDispose.family<String?, String>((ref, String rideId) async {
+  final SupabaseClient? client = ref.watch(supabaseClientProvider);
+  if (client == null || rideId.isEmpty) return null;
+  try {
+    final dynamic row = await client
+        .from('requests')
+        .select('ride_pin')
+        .eq('id', rideId)
+        .maybeSingle();
+    if (row is! Map) return null;
+    final String code = '${row['ride_pin'] ?? ''}'.trim();
+    return code.isEmpty ? null : code;
+  } catch (error, stack) {
+    AppLogger.instance.error('rider_ride_pin_failed', error: error, stack: stack);
+    return null;
+  }
+});
+
 /// The rider's own delivery code, or `null` when there is nothing to show.
 ///
 /// `rider_delivery_code` (20270161) is `security definer` and answers the

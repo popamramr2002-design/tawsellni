@@ -59,16 +59,59 @@ void main() {
     await disposeTrip(tester);
   });
 
-  testWidgets('with the flags off «ابدأ التوصيلة» advances without any PIN',
+  testWidgets('with the flags off the start is still gated by the rider code',
+      (WidgetTester tester) async {
+    final ProviderContainer container = captainContainer();
+    await pumpTrip(tester, container);
+
+    // The flags no longer decide this. The action reads the ride row, so the
+    // sheet opens and the trip waits for the four digits even here — the build
+    // that started a live ride on a tap was one where this answered `true`
+    // without asking anybody.
+    await tester.tap(find.text('ابدأ التوصيلة'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('pin-verify')), findsOneWidget);
+    expect(demoStoreTrip(pinnedTripId)!.status, TripStatus.arrived);
+
+    await enterCode(tester, '1234');
+    await tester.pumpAndSettle();
+
+    expect(demoStoreTrip(pinnedTripId)!.status, TripStatus.started);
+    await disposeTrip(tester);
+  });
+
+  testWidgets('the ride screen is not live under the sheet',
       (WidgetTester tester) async {
     final ProviderContainer container = captainContainer();
     await pumpTrip(tester, container);
 
     await tester.tap(find.text('ابدأ التوصيلة'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
 
-    expect(demoStoreTrip(pinnedTripId)!.status, TripStatus.started);
+    // The sheet is on top, and the screen it covers is out of the tap path: the
+    // route is offstage, the body absorbs pointers, and the action itself is
+    // switched off. A tap that lands on the screen underneath is a start nobody
+    // confirmed.
+    final Finder bodyFinder = find.byKey(
+      const ValueKey<String>('active-trip-body'),
+      skipOffstage: false,
+    );
+    expect(tester.widget<AbsorbPointer>(bodyFinder).absorbing, isTrue);
+    final Finder actionFinder = find.byKey(
+      const ValueKey<String>('active-trip-action'),
+      skipOffstage: false,
+    );
+    expect(tester.widget<FilledButton>(actionFinder).onPressed, isNull);
+    expect(demoStoreTrip(pinnedTripId)!.status, TripStatus.arrived);
+
+    // Backing out of the sheet leaves the screen usable again, and the trip
+    // where it was.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(actionFinder).onPressed, isNotNull);
+    expect(tester.widget<AbsorbPointer>(bodyFinder).absorbing, isFalse);
+    expect(demoStoreTrip(pinnedTripId)!.status, TripStatus.arrived);
     await disposeTrip(tester);
   });
 
