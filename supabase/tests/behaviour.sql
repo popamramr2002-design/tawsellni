@@ -1265,10 +1265,12 @@ begin
 
   -- The user row this assertion's captain needs: e1 belongs to no earlier
   -- assertion, and captain_profiles.user_id is a foreign key to it.
-  insert into auth.users (id, phone) values (v_captain, '+2010000000p1')
+  insert into auth.users (id, phone) values
+    (v_captain, '+2010000000p1'), (v_rider, '+2010000000p2')
   on conflict (id) do nothing;
-  insert into public.users (id, role, phone, name)
-  values (v_captain, 'captain', '+2010000000p1', 'availability captain')
+  insert into public.users (id, role, phone, name) values
+    (v_captain, 'captain', '+2010000000p1', 'availability captain'),
+    (v_rider, 'rider', '+2010000000p2', 'availability rider')
   on conflict (id) do update set role = excluded.role;
 
   -- A captain who is online, approved, above the wallet floor, and standing at a
