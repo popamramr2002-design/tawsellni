@@ -34,11 +34,26 @@ class CommissionBreakdown {
 /// is the fallback that applies before that row is saved, and it equals the seed
 /// `company_commission_rate()` returns, so the screen and the charge agree.
 class CommissionCalculator {
-  const CommissionCalculator({this.baseRate = AppSettings.fallbackCommissionRides});
+  const CommissionCalculator({
+    this.baseRate = AppSettings.fallbackCommissionRides,
+    this.exactRate,
+  });
 
   final double baseRate;
 
+  /// The rate the money actually charges this captain, read from
+  /// `my_commission_rate()`: an admin override for a window, else the company
+  /// rate, minus his level discount. It already carries the level discount, so
+  /// when it is known it is used as it is and [baseRate] is not consulted.
+  ///
+  /// Null when it could not be read (demo mode, offline), and then the app
+  /// falls back to [baseRate] minus the level: the same arithmetic, from the
+  /// settings row instead of the server.
+  final double? exactRate;
+
   double rateFor(CaptainLevel? level) {
+    final double? exact = exactRate;
+    if (exact != null) return exact < 0 ? 0 : exact;
     final double discount = level?.commissionDiscount ?? 0;
     final double rate = baseRate - discount;
     return rate < 0 ? 0 : rate;

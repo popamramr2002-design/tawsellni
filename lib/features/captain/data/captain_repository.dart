@@ -376,6 +376,35 @@ class CaptainRepository {
     }
   }
 
+  /// The captain's wallet balance, for the switch that refuses to take him
+  /// online below the floor the panel sets. No wallet row means no money, which
+  /// is what the database charges against anyway.
+  Future<double> walletBalance() async {
+    if (_demo) return DemoStore.instance.balanceFor(_uid);
+    try {
+      final Map<String, dynamic>? row = await _db
+          .from('wallets')
+          .select('balance')
+          .eq('user_id', _uid)
+          .maybeSingle();
+      return Json.dbl(row?['balance']);
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر قراءة رصيد المحفظة.');
+    }
+  }
+
+  /// The rate the money actually charges him, from `my_commission_rate()` — the
+  /// function written for the captain's own screen and, until now, called from
+  /// nowhere. An admin override lands here, so a captain on 0% no longer reads
+  /// 10% on his own trip.
+  Future<double?> myCommissionRate() async {
+    if (_demo) return null;
+    final dynamic value = await _db.rpc('my_commission_rate');
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
+
   Future<CaptainProfile> profile() async {
     if (_demo) return DemoStore.instance.captain;
     try {

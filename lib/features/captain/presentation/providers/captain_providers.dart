@@ -5,6 +5,8 @@ import '../../../../core/realtime/poll_fallback.dart';
 
 import '../../../../core/di/app_providers.dart';
 import '../../data/captain_repository.dart';
+import '../../../../core/config/environment.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../rides/providers/ride_providers.dart';
 import '../../../docs/domain/entities/captain_document.dart';
@@ -123,11 +125,34 @@ final FutureProviderFamily<CaptainStats, CaptainPeriod> captainStatsProvider =
 /// Commission base rate from `app_settings.pricing_rules` when the row exists
 /// (DEBT-028), otherwise the shipped 10%. The level discount still comes from
 /// the captain's level, exactly like `commission_rate_for()` in SQL.
+/// Whether this device can hand the app a position right now: the permission is
+/// granted and a fix comes back. Distribution only reaches a captain whose
+/// location is fresh, so the switch refuses without one instead of taking him
+/// online invisible. True when there is no backend to distribute from (demo).
+final FutureProvider<bool> captainLocationReadyProvider = FutureProvider<bool>((ref) async {
+  if (!EnvironmentConfig.useBackend) return true;
+  const LocationService location = LocationService();
+  if (!await location.hasPermission()) return false;
+  await location.currentPosition();
+  return true;
+});
+
+/// The rate the money actually charges this captain, from
+/// `my_commission_rate()`: an admin override for a window, else the company
+/// rate, minus his level discount. Null while it loads, in demo mode, or when
+/// the server cannot answer; [commissionCalculatorProvider] then falls back to
+/// the settings row minus the level.
+final FutureProvider<double?> myCommissionRateProvider =
+    FutureProvider<double?>((ref) => ref.watch(captainRepositoryProvider).myCommissionRate());
+
 final Provider<CommissionCalculator> commissionCalculatorProvider =
     Provider<CommissionCalculator>((ref) {
   final AppSettings settings =
       ref.watch(appSettingsProvider).valueOrNull ?? AppSettings.defaults;
-  return CommissionCalculator(baseRate: settings.commissionRides);
+  return CommissionCalculator(
+    baseRate: settings.commissionRides,
+    exactRate: ref.watch(myCommissionRateProvider).valueOrNull,
+  );
 });
 
 /// Body of the "go online" switch: enforces document approval before offers can flow.

@@ -90,7 +90,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                           _MenuRow(
                             icon: Icons.menu_book_rounded,
                             title: 'اللوائح',
-                            onTap: () => _rulesDialog(context),
+                            onTap: () => _rulesDialog(context, ref),
                           ),
                           _MenuRow(
                             icon: Icons.warning_amber_rounded,
@@ -476,15 +476,20 @@ class CaptainProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _rulesDialog(BuildContext context) {
+  void _rulesDialog(BuildContext context, WidgetRef ref) {
+    // The rate the money actually charges him, not the settings row: a captain
+    // on an admin's 0% window was reading 10% here.
+    final double rate = ref
+        .read(commissionCalculatorProvider)
+        .rateFor(ref.read(captainProfileProvider).valueOrNull?.level);
     showAboutDialog(
       context: context,
       applicationName: 'عمهم — لوائح الكباتن',
       applicationVersion: '1.0.0',
-      children: const <Widget>[
+      children: <Widget>[
         Text(
           '• لا يُسمح باستقبال الطلبات قبل اعتماد الوثائق.\n'
-          '• عمولة المنصة 10% من السعر النهائي، تُخصم حسب مستواك الشهري.\n'
+          '• عمولة المنصة ${Numbers.number(rate.round())}% من السعر النهائي، تُخصم حسب مستواك الشهري.\n'
           '• الإلغاء المتكرر يعرّض الحساب للحظر المؤقت.\n'
           '• التقييم إلزامي بعد كل تسليم ولا يغيّر السعر المتفق عليه.',
         ),

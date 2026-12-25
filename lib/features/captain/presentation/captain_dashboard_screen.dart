@@ -19,7 +19,7 @@ import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import 'screens/captain_trips_history_screen.dart';
-import 'widgets/active_vehicle_gate.dart';
+import 'widgets/go_online_gate.dart';
 import 'widgets/captain_widgets.dart';
 
 /// Captain dashboard: who you are, are you online, what is waiting, and what you
@@ -47,7 +47,7 @@ class _CaptainDashboardScreenState
 
   /// Why the switch refused, in the server's own words. Shown once, next to
   /// the control that caused it, and cleared on the next attempt.
-  String? _blockedReason;
+  GoOnlineRefusal? _blockedReason;
 
   /// Hides one request from this captain's board. The rider and every other
   /// captain still see it, so nothing here cancels work.
@@ -80,13 +80,23 @@ class _CaptainDashboardScreenState
   Future<void> _toggle(bool value) async {
     setState(() => _toggling = true);
     try {
-      if (value && !await ensureActiveVehicle(context, ref)) return;
-      if (!mounted) return;
+      if (value) {
+        // Papers, vehicle, position and the wallet floor are all checked before
+        // the switch moves, and each refusal says which one it is and where to
+        // fix it. The server still refuses too; this is the half that speaks.
+        final GoOnlineRefusal? refusal = await captainGoOnlineRefusal(context, ref);
+        if (!mounted) return;
+        if (refusal != null) {
+          setState(() => _blockedReason = refusal.hasWords ? refusal : null);
+          if (refusal.hasWords) showAppSnack(context, refusal.reason, error: true);
+          return;
+        }
+      }
       await ref.read(captainAvailabilityProvider.notifier).toggle(value);
       ref.invalidate(captainProfileProvider);
       if (mounted) setState(() => _blockedReason = null);
     } catch (error) {
-      if (mounted) setState(() => _blockedReason = AppErrors.message(error));
+      if (mounted) setState(() => _blockedReason = GoOnlineRefusal(AppErrors.message(error)));
     } finally {
       if (mounted) setState(() => _toggling = false);
     }
@@ -110,10 +120,14 @@ class _CaptainDashboardScreenState
     final CaptainProfile? me = profile.valueOrNull;
     final bool hasVerifiedVehicle = (me?.vehicle?.verified ?? false) ||
         (me?.vehicles.any((VehicleInfo v) => v.verified) ?? false);
-    final String? blockedReason = _blockedReason ??
+    final GoOnlineRefusal? refusal = _blockedReason ??
         (hasVerifiedVehicle
             ? null
-            : context.l10n.t('captainDashboardNoVehicleReason'));
+            : GoOnlineRefusal(
+                context.l10n.t('captainDashboardNoVehicleReason'),
+                actionLabel: 'بيانات المركبة',
+                route: AppRoutes.captainVehicle,
+              ));
 
     return ServiceScaffold(
       serviceId: 'dashboard',
@@ -210,21 +224,36 @@ class _CaptainDashboardScreenState
                   ),
                 ),
               ),
-              // The reason he cannot go online, said once, in its own words.
-              if (!active && blockedReason != null) ...<Widget>[
+              // The reason he cannot go online, said once, in its own words,
+              // with the one button that fixes it.
+              if (!active && refusal != null) ...<Widget>[
                 AppSpacing.h8,
                 AppCard(
                   key: const ValueKey<String>('dashboard-availability-reason'),
                   color: AppColors.warningBg,
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Icon(Icons.info_outline_rounded,
-                          size: 18, color: AppColors.warning),
-                      AppSpacing.w8,
-                      Expanded(
-                        child: Text(blockedReason,
-                            style: theme.textTheme.labelSmall),
+                      Row(
+                        children: <Widget>[
+                          Icon(Icons.info_outline_rounded,
+                              size: 18, color: AppColors.warning),
+                          AppSpacing.w8,
+                          Expanded(
+                            child: Text(refusal.reason,
+                                style: theme.textTheme.labelSmall),
+                          ),
+                        ],
                       ),
+                      if (refusal.actionLabel != null && refusal.route != null)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton(
+                            key: const ValueKey<String>('dashboard-availability-fix'),
+                            onPressed: () => context.push(refusal.route!),
+                            child: Text(refusal.actionLabel!),
+                          ),
+                        ),
                     ],
                   ),
                 ),

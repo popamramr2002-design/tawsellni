@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
@@ -13,7 +14,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
-import '../../captain/presentation/widgets/active_vehicle_gate.dart';
+import '../../captain/presentation/widgets/go_online_gate.dart';
 import '../role_navigation.dart';
 import 'role_switch_sheet.dart';
 import 'service_drawer.dart';
@@ -39,12 +40,23 @@ class _CaptainDrawerHeaderState extends ConsumerState<CaptainDrawerHeader> {
   Future<void> _toggle(bool value) async {
     setState(() => _busy = true);
     try {
-      if (value && !await ensureActiveVehicle(context, ref)) return;
-      if (!mounted) return;
+      if (value) {
+        // The same four checks the dashboard makes: the drawer is on every
+        // captain screen, and a switch that refuses for a different reason here
+        // than there is two switches that mean nothing.
+        final GoOnlineRefusal? refusal = await captainGoOnlineRefusal(context, ref);
+        if (!mounted) return;
+        if (refusal != null) {
+          if (refusal.hasWords) showAppSnack(context, refusal.reason, error: true);
+          return;
+        }
+      }
       await ref.read(captainAvailabilityProvider.notifier).toggle(value);
       ref.invalidate(captainProfileProvider);
-    } catch (_) {
-      if (mounted) showAppSnack(context, context.l10n.t('captain_drawer_toggle_failed'), error: true);
+    } catch (error) {
+      // The server's own sentence, not «تعذّر تنفيذ الطلب»: a captain told his
+      // wallet is short can act on it; a captain told nothing cannot.
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

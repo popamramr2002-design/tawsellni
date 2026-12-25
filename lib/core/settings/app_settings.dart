@@ -41,6 +41,9 @@ class AppSettings {
     this.paymentModeCraftsman = 'full',
     this.paymentModeTutoring = 'full',
     this.paymentModeFood = 'full',
+    this.captainMinWalletBalance = fallbackCaptainMinWalletBalance,
+    this.captainAlertRepeatSeconds = 10,
+    this.captainAlertNudgeMinutes = 2,
   });
 
   /// The value the app uses when the admin has never saved
@@ -48,6 +51,11 @@ class AppSettings {
   /// same row is what `company_commission_rate()` charges in the database, so
   /// the app and the server can never disagree once the row exists.
   static const double fallbackCommissionRides = 10;
+
+  /// The wallet floor the panel seeds at -200. At or below it a captain may not
+  /// go online, and the switch says so before he taps instead of the first
+  /// request refusing him. Read from `app_settings.captain_min_wallet_balance`.
+  static const double fallbackCaptainMinWalletBalance = -200;
 
   final double commissionDelivery;
   final double commissionRides;
@@ -88,6 +96,17 @@ class AppSettings {
   final String paymentModeCraftsman;
   final String paymentModeTutoring;
   final String paymentModeFood;
+
+  /// Below this balance the captain cannot go online (`captain_min_wallet_balance`).
+  final double captainMinWalletBalance;
+
+  /// How often an unanswered request re-alerts a captain who is online
+  /// (`captain_alert_repeat_seconds`). Ten seconds is the cadence he asked for.
+  final int captainAlertRepeatSeconds;
+
+  /// After this long with nobody accepting, the customer is nudged to raise the
+  /// price (`captain_alert_nudge_minutes`). Two minutes is what he asked for.
+  final int captainAlertNudgeMinutes;
 
   static const AppSettings defaults = AppSettings();
 
@@ -167,6 +186,10 @@ class AppSettings {
       paymentModeCraftsman: s('payment_mode_craftsman', 'full'),
       paymentModeTutoring: s('payment_mode_tutoring', 'full'),
       paymentModeFood: s('payment_mode_food', 'full'),
+      captainMinWalletBalance:
+          n('captain_min_wallet_balance', fallbackCaptainMinWalletBalance),
+      captainAlertRepeatSeconds: i('captain_alert_repeat_seconds', 10),
+      captainAlertNudgeMinutes: i('captain_alert_nudge_minutes', 2),
     );
   }
 }
