@@ -994,15 +994,22 @@ begin
     raise exception 'ASSERTION 14 SETUP: service_types is empty, so no request can be built';
   end if;
 
+  -- No signed-in caller while the fixtures are built: the admin guard refuses a
+  -- self-granted admin, and an earlier assertion leaves its claim set.
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+
+  -- n-prefixed phones: e1..e4 and f1..f4 belong to earlier assertions, and
+  -- users.phone is unique across the whole file.
   insert into auth.users (id, phone) values
-    (v_rider, '+2010000000e1'), (v_cap1, '+2010000000e2'),
-    (v_cap2, '+2010000000e3'), (v_admin, '+2010000000e4')
+    (v_rider, '+2010000000n1'), (v_cap1, '+2010000000n2'),
+    (v_cap2, '+2010000000n3'), (v_admin, '+2010000000n4')
   on conflict (id) do nothing;
   insert into public.users (id, role, phone, name) values
-    (v_rider, 'rider',   '+2010000000e1', 'notify rider'),
-    (v_cap1,  'captain', '+2010000000e2', 'notify captain one'),
-    (v_cap2,  'captain', '+2010000000e3', 'notify captain two'),
-    (v_admin, 'admin',   '+2010000000e4', 'notify admin')
+    (v_rider, 'rider',   '+2010000000n1', 'notify rider'),
+    (v_cap1,  'captain', '+2010000000n2', 'notify captain one'),
+    (v_cap2,  'captain', '+2010000000n3', 'notify captain two'),
+    (v_admin, 'admin',   '+2010000000n4', 'notify admin')
   on conflict (id) do update set role = excluded.role;
 
   -- ── case 1: two captains were offered it, nobody took it, the rider cancels
@@ -1101,19 +1108,22 @@ declare
   v_title   text;
   v_body    text;
 begin
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+
   insert into auth.users (id, phone) values
-    (v_cook, '+2010000000d1'), (v_help, '+2010000000d2'),
-    (v_cust, '+2010000000d3'), (v_admin, '+2010000000d4')
+    (v_cook, '+2010000000m1'), (v_help, '+2010000000m2'),
+    (v_cust, '+2010000000m3'), (v_admin, '+2010000000m4')
   on conflict (id) do nothing;
   insert into public.users (id, role, phone, name) values
-    (v_cook,  'cook',  '+2010000000d1', 'cancel cook'),
-    (v_help,  'cook',  '+2010000000d2', 'cancel helper'),
-    (v_cust,  'rider', '+2010000000d3', 'cancel customer'),
-    (v_admin, 'admin', '+2010000000d4', 'cancel admin')
+    (v_cook,  'cook',  '+2010000000m1', 'cancel cook'),
+    (v_help,  'cook',  '+2010000000m2', 'cancel helper'),
+    (v_cust,  'rider', '+2010000000m3', 'cancel customer'),
+    (v_admin, 'admin', '+2010000000m4', 'cancel admin')
   on conflict (id) do update set role = excluded.role;
 
   insert into public.kitchens (id, name, cook_name, phone, area, city, status, service_fee)
-  values (v_kitchen, 'cancel kitchen', 'cook', '+2010000000d1', 'فيصل', 'الجيزة', 'active', 3)
+  values (v_kitchen, 'cancel kitchen', 'cook', '+2010000000m1', 'فيصل', 'الجيزة', 'active', 3)
   on conflict (id) do update set service_fee = 3;
   insert into public.kitchen_members (kitchen_id, user_id, role)
   values (v_kitchen, v_cook, 'owner'), (v_kitchen, v_help, 'helper')
