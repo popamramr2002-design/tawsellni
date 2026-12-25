@@ -810,13 +810,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
-  Future<void> saveKitchenHours(
+  Future<int> saveKitchenHours(
       String kitchenId, List<KitchenHours> hours) async {
     try {
-      await client.rpc('set_kitchen_hours', params: <String, dynamic>{
-        'p_kitchen_id': kitchenId,
-        'p_hours': hours.map((KitchenHours h) => h.toRow()).toList(),
-      });
+      final dynamic result = await client.rpc('set_kitchen_hours',
+          params: <String, dynamic>{
+            'p_kitchen_id': kitchenId,
+            'p_hours': hours.map((KitchenHours h) => h.toRow()).toList(),
+          });
+      // The function answers the number of days it wrote. Discarding it is how a
+      // save that wrote nothing looked exactly like a save that worked.
+      return result is int ? result : int.tryParse('$result') ?? 0;
     } on PostgrestException catch (error) {
       developer.log('kitchen hours save refused or failed',
           name: 'kitchens', error: error);

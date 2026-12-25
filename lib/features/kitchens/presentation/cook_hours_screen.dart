@@ -133,14 +133,21 @@ class _HoursSectionState extends ConsumerState<_HoursSection> {
     final List<KitchenHours> hours = _draft ?? const <KitchenHours>[];
     setState(() => _saving = true);
     try {
-      await ref
+      final int written = await ref
           .read(kitchenRepositoryProvider)
           .saveKitchenHours(widget.kitchenId, hours);
       ref.invalidate(myKitchenHoursProvider(widget.kitchenId));
-      if (mounted) {
+      if (!mounted) return;
+      // Two different outcomes, two different sentences. A week with every day
+      // closed writes nothing, and the same silence for "saved" and "nothing to
+      // save" is how a cook believes she set hours she never set.
+      if (written == 0) {
+        AppToast.show(context, context.l10n.t('cookHoursNothingToSave'),
+            tone: AppToastTone.warning);
+      } else {
         AppToast.success(context, context.l10n.t('cookHoursSaved'));
-        setState(() => _draft = null);
       }
+      setState(() => _draft = null);
     } on KitchenException catch (error) {
       if (mounted) {
         AppToast.error(context, kitchenErrorText(context, error.code));

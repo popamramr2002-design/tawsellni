@@ -89,7 +89,10 @@ abstract class KitchenRepository {
   Future<List<KitchenHours>> myKitchenHours(String kitchenId);
 
   /// Replaces her whole week in one call, so a half-saved week is impossible.
-  Future<void> saveKitchenHours(String kitchenId, List<KitchenHours> hours);
+  /// Writes her week and answers **how many days it wrote**. A week with every
+  /// day closed writes nothing, and the screen has to be able to say that
+  /// instead of showing the same silence a failed save shows.
+  Future<int> saveKitchenHours(String kitchenId, List<KitchenHours> hours);
 
   /// Asks for a change. Returns the stored request.
   ///

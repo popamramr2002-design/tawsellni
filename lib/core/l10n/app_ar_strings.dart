@@ -874,6 +874,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookHoursCopy': 'زي باقي الأيام',
   'cookHoursSave': 'حفظ المواعيد',
   'cookHoursSaved': 'المواعيد اتسجلت',
+  'cookHoursNothingToSave': 'مفيش أي يوم مفتوح، فمفيش مواعيد اتسجلت — مطبخك هيظهر مقفول للعملاء.',
   'cookHoursFrom': 'من',
   'cookHoursTo': 'لحد',
   'cookMenuAdd': 'ضيف طبق',

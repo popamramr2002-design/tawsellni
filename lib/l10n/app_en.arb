@@ -1523,6 +1523,7 @@
   "cookHoursCopy": "Same as the other days",
   "cookHoursSave": "Save hours",
   "cookHoursSaved": "Hours saved",
+  "cookHoursNothingToSave": "No day is open, so no hours were saved — your kitchen shows as closed to customers.",
   "cookHoursFrom": "From",
   "cookHoursTo": "Until",
   "cookMenuAdd": "Add a dish",

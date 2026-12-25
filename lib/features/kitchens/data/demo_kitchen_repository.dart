@@ -407,9 +407,10 @@ class DemoKitchenRepository implements KitchenRepository {
           _hours[kitchenId] ?? const <KitchenHours>[]);
 
   @override
-  Future<void> saveKitchenHours(
+  Future<int> saveKitchenHours(
       String kitchenId, List<KitchenHours> hours) async {
     _hours[kitchenId] = List<KitchenHours>.of(hours);
+    return hours.length;
   }
 
   @override

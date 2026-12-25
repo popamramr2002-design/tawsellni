@@ -14,6 +14,7 @@ export const CATEGORY_OPTIONS: Option[] = [
   { value: 'market', label: 'تسوق' },
   { value: 'school', label: 'تعليم' },
   { value: 'health', label: 'صحة' },
+  { value: 'food', label: 'أكل' },
   { value: 'other', label: 'أخرى' },
 ];
 

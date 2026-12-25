@@ -313,3 +313,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # 20270250_kitchen_self_serve.sql — a role works when picked, a cook gets her kitchen at submit,
 # draft until her papers are approved, and one function says whether a kitchen can take orders.
 20270250_kitchen_self_serve.sql
+# 20270251_kitchens_service_is_food.sql — «أكل» is a food service, not a ride.
+20270251_kitchens_service_is_food.sql
