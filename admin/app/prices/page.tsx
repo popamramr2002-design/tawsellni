@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { classKeyForName } from '@/lib/catalogue';
+import { readSetting } from '@/lib/settings';
 import { money } from '@/lib/format';
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, Skeleton, Switch, cx } from '@/components/kit';
 import { Notice } from '@/components/ui';
@@ -31,6 +33,7 @@ type ServiceType = {
   code: string;
   name: string;
   scope: string;
+  variants?: string[] | null;
   base_fare: number | null;
   per_km: number | null;
   min_fare: number | null;
@@ -50,6 +53,11 @@ type Fare = {
 };
 
 type Draft = { base_fare: string; per_km: string; min_fare: string; active: boolean };
+/** The legacy column: `vehicle_details['<scope code>:<class name>'].base_fare`. */
+type LegacyDetails = Record<string, { base_fare?: number }>;
+
+const cleanVariantsOf = (type: { variants?: string[] | null }): string[] =>
+  (type.variants ?? []).map((name) => name.trim()).filter(Boolean);
 
 const keyOf = (f: { service_type_id: string; vehicle_type_key: string }) =>
   `${f.service_type_id}:${f.vehicle_type_key}`;
@@ -91,6 +99,7 @@ export default function PricesPage() {
   const [types, setTypes] = useState<ServiceType[]>([]);
   const [vehicles, setVehicles] = useState<VehicleType[]>([]);
   const [fares, setFares] = useState<Fare[]>([]);
+  const [legacy, setLegacy] = useState<LegacyDetails>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -108,7 +117,7 @@ export default function PricesPage() {
       sb.from('services').select('id, code, name_ar, sort_order, active').order('sort_order'),
       sb
         .from('service_types')
-        .select('id, code, name, scope, base_fare, per_km, min_fare, active, sort_order, service_id')
+        .select('id, code, name, scope, variants, base_fare, per_km, min_fare, active, sort_order, service_id')
         .order('sort_order'),
       sb.from('vehicle_types').select('key, name_ar, sort_order, active').order('sort_order'),
       sb
@@ -116,6 +125,10 @@ export default function PricesPage() {
         .select('service_type_id, vehicle_type_key, base_fare, per_km, min_fare, sort_order, active')
         .order('sort_order'),
     ]);
+    // The legacy fare column: the app still reads it, so a class can carry two
+    // different numbers in two places. The matrix shows both.
+    const legacyDetails = await readSetting<LegacyDetails>('vehicle_details', {});
+    setLegacy(legacyDetails);
     const firstError = svc.error ?? st.error ?? vt.error ?? svt.error;
     if (firstError) {
       setError(`تعذّر تحميل الأسعار: ${firstError.message}`);
@@ -309,10 +322,29 @@ export default function PricesPage() {
     [types, faresFor],
   );
 
+  /**
+   * The legacy `vehicle_details` fare for this class, when it disagrees with the
+   * class row. Two numbers for one price is how the app and the panel drift.
+   */
+  const legacyMismatch = (type: ServiceType, vehicleName: string, fare: Fare): number | null => {
+    const row = legacy[`${type.code}:${vehicleName}`];
+    if (!row || row.base_fare == null || fare.base_fare == null) return null;
+    return Number(row.base_fare) === Number(fare.base_fare) ? null : Number(row.base_fare);
+  };
+
+  /** Classes the scope offers in `variants` with no fare row at all. */
+  const missingClasses = (type: ServiceType, rows: Fare[]): string[] => {
+    const present = new Set(rows.map((row) => row.vehicle_type_key));
+    return cleanVariantsOf(type).filter((name) => {
+      const key = classKeyForName(name);
+      return key !== null && !present.has(key);
+    });
+  };
+
   if (loading) {
     return (
       <>
-        <PageHeader title="الأسعار" subtitle="سعر كل نوع مركبة جوه كل خدمة." />
+        <PageHeader title="مصفوفة الأسعار" subtitle="كل نوع خدمة، وكل فئة مركبة تحته." />
         <Panel>
           <Skeleton className="h-32 w-full" />
         </Panel>
@@ -323,8 +355,8 @@ export default function PricesPage() {
   return (
     <>
       <PageHeader
-        title="الأسعار"
-        subtitle="سعر كل نوع مركبة جوه كل خدمة: الأجرة الأساسية، سعر الكيلومتر، وأقل أجرة. اللي بيتعدّل هنا هو اللي التطبيق بيقراه."
+        title="مصفوفة الأسعار"
+        subtitle="كل نوع خدمة في صف، وكل فئة مركبة تحته: الأجرة الأساسية، سعر الكيلومتر، وأقل أجرة. اللي بيتعدّل هنا هو اللي التطبيق بيقراه."
         actions={
           <button type="button" className="btn btn-ghost" onClick={() => void load()}>
             تحديث
@@ -382,6 +414,7 @@ export default function PricesPage() {
             </h2>
             {serviceTypes.map((type) => {
               const rows = faresFor(type.id);
+              const missing = missingClasses(type, rows);
               const groups = identicalGroups(rows);
               const identicalKeys = new Set(groups.flat().map(keyOf));
               return (
@@ -415,11 +448,17 @@ export default function PricesPage() {
                     </Notice>
                   ) : null}
 
+                  {missing.length > 0 ? (
+                    <Notice tone="warn">
+                      {`الفئات دي في النوع ومفيش لها صف سعر: ${missing.join('، ')}. التطبيق مش هيعرضها لحد ما يبقى لها صف.`}
+                    </Notice>
+                  ) : null}
+
                   {rows.length === 0 ? (
                     <EmptyState
                       icon="🚗"
                       title="مفيش مركبات على النوع ده"
-                      message="مفيش صف في service_vehicle_types، فالتطبيق مش هيعرض النوع ده."
+                      message="مفيش صف سعر لأي فئة في النوع ده، فالتطبيق مش هيعرضه."
                     />
                   ) : (
                     <div className="table-wrap">
@@ -446,11 +485,24 @@ export default function PricesPage() {
                               <tr key={key} className={cx(dirty && 'row-new')}>
                                 <td data-label="المركبة">
                                   {vehicleName}
-                                  {identicalKeys.has(key) ? (
-                                    <div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {fare.base_fare == null && fare.per_km == null && fare.min_fare == null ? (
+                                      <Badge tone="neutral">بيورث سعر النوع</Badge>
+                                    ) : (
+                                      <Badge tone="ok">معدّل</Badge>
+                                    )}
+                                    {!fare.active ? <Badge tone="neutral">مقفولة</Badge> : null}
+                                    {identicalKeys.has(key) ? (
                                       <Badge tone="warn">سعر متطابق مع فئة تانية</Badge>
-                                    </div>
-                                  ) : null}
+                                    ) : null}
+                                    {legacyMismatch(type, vehicleName, fare) ? (
+                                      <Badge tone="danger">
+                                        {`رقمين: الصف ${money(Number(fare.base_fare))} · العمود القديم ${money(
+                                          Number(legacyMismatch(type, vehicleName, fare)),
+                                        )}`}
+                                      </Badge>
+                                    ) : null}
+                                  </div>
                                 </td>
                                 <td data-label="الأجرة الأساسية">
                                   <input
@@ -523,8 +575,7 @@ export default function PricesPage() {
       })}
 
       <p className="panel-note">
-        الحفظ بيكتب على صف واحد بس في <span className="mono">service_vehicle_types</span>. السعر العام
-        للنوع في <span className="mono">service_types</span> بيتعدّل من صفحة التسعير.
+        الحفظ بيكتب على صف الفئة بس. سعر النوع العام بيتعدّل من صفحة التسعير.
       </p>
     </>
   );

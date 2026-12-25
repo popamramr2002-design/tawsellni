@@ -336,19 +336,17 @@ export function cleanVariants(variants: string[] | null | undefined): string[] {
 const LEGACY_TYPE_BY_NAME: Record<string, string> = {
   [normalizeLabel('موتوسيكل')]: 'scooter',
   [normalizeLabel('سكوتر')]: 'scooter',
-  [normalizeLabel('ملاكي')]: 'sedan',
-  [normalizeLabel('سيارة')]: 'sedan',
-  [normalizeLabel('مميز')]: 'sedan',
-  [normalizeLabel('سيارة سيدان')]: 'sedan',
-  [normalizeLabel('دفع رباعي')]: 'suv',
-  [normalizeLabel('سيارة دفع رباعي')]: 'suv',
-  [normalizeLabel('جيب')]: 'suv',
-  [normalizeLabel('ربع نقل')]: 'pickup',
-  [normalizeLabel('نص نقل')]: 'pickup',
-  [normalizeLabel('بيك اب')]: 'pickup',
-  [normalizeLabel('بيك أب')]: 'pickup',
+  [normalizeLabel('ملاكي')]: 'private',
+  [normalizeLabel('سيارة')]: 'private',
+  [normalizeLabel('سيارة سيدان')]: 'private',
+  [normalizeLabel('ربع نقل')]: 'quarter_ton',
+  [normalizeLabel('نص نقل')]: 'half_ton',
+  [normalizeLabel('نصف نقل')]: 'half_ton',
   [normalizeLabel('نقل')]: 'truck',
   [normalizeLabel('شاحنة')]: 'truck',
+  [normalizeLabel('أتوبيس')]: 'bus',
+  [normalizeLabel('اتوبيس')]: 'bus',
+  [normalizeLabel('باص')]: 'bus',
 };
 
 export function legacyVehicleTypeForName(name: string): string | null {
@@ -783,9 +781,28 @@ export const artKeyForClass = (scopeCode: string, name: string): string =>
     ? `ride:${classKeyForName(name) ?? name.trim()}`
     : `${scopeCode}:${name.trim()}`;
 
+/**
+ * The keys `vehicle_types` actually holds. A name that resolves to anything
+ * else would write a fare to a row that does not exist, and the panel would
+ * show «يورث» for a class that is priced — which is what happened to
+ * «ربع نقل» and «نص نقل» when the map still said `pickup`.
+ */
+export const VEHICLE_CLASS_KEYS = [
+  'private',
+  'van',
+  'bus',
+  'scooter',
+  'tricycle',
+  'quarter_ton',
+  'half_ton',
+  'truck',
+] as const;
+
 /** The key `service_vehicle_types` stores for a name the panel shows. */
-export const classKeyForName = (name: string): string | null =>
-  rideKeyForName(name) ?? legacyVehicleTypeForName(name);
+export const classKeyForName = (name: string): string | null => {
+  const key = rideKeyForName(name) ?? legacyVehicleTypeForName(name);
+  return key && (VEHICLE_CLASS_KEYS as readonly string[]).includes(key) ? key : null;
+};
 
 export const classFareKey = (row: ServiceType, name: string): string => `${row.id}:${name}`;
 

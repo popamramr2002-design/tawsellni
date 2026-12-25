@@ -92,13 +92,13 @@ export const NAV: NavGroup[] = [
       },
       { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission levels تسعير عمولة مستويات' },
       {
-        // The per-vehicle fare inside each service. A sibling of /pricing, not a
-        // child of it: /pricing sets the service's own fare and the commission,
-        // this sets what each vehicle class pays inside that service.
+        // The matrix: every service type, and under it every vehicle class with
+        // its own fare. A sibling of /pricing, not a child: /pricing sets the
+        // service's own fare and the commission, this sets what each class pays.
         href: '/prices',
-        label: 'أسعار المركبات',
+        label: 'مصفوفة الأسعار',
         icon: 'tag',
-        keywords: 'prices fares vehicles أسعار مركبات فئات ملاكي موتوسيكل توك توك',
+        keywords: 'prices fares vehicles matrix أسعار مركبات فئات مصفوفة ملاكي موتوسيكل',
       },
       {
         // School prices are the school's own record: one row, one price.
