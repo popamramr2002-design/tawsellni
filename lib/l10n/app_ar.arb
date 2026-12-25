@@ -3011,5 +3011,14 @@
   "documentsRoleOnly": "لدور {roles} بس",
   "documentsOptionalPill": "اختياري",
   "documentsRequiredPill": "إلزامي",
-  "docSidesBoth": "أمامي وخلفي"
+  "docSidesBoth": "أمامي وخلفي",
+  "docSharedExcept": "مشترك في كل الأدوار ما عدا {roles}.",
+  "@docSharedExcept": {
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsOtherRolesShort": "أدوار تانية"
 }

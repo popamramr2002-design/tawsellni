@@ -231,3 +231,46 @@ class MatrixSummary {
     );
   }
 }
+
+/// One entry per paper: the sides of a kind together, in the order given.
+List<List<MatrixPaper>> mergePaperSides(List<MatrixPaper> papers) {
+  final Map<String, List<MatrixPaper>> byKind = <String, List<MatrixPaper>>{};
+  final List<String> order = <String>[];
+  for (final MatrixPaper paper in papers) {
+    final String kind = paper.kind.apiValue;
+    if (!byKind.containsKey(kind)) order.add(kind);
+    byKind.putIfAbsent(kind, () => <MatrixPaper>[]).add(paper);
+  }
+  return <List<MatrixPaper>>[for (final String kind in order) byKind[kind]!];
+}
+
+/// Where a paper with both its sides sits. Under review comes before missing:
+/// a person is never asked to upload what he has already handed in.
+MatrixGroup groupOfSides(List<MatrixPaper> sides) {
+  if (sides.every((MatrixPaper s) => s.status == DocumentStatus.approved)) {
+    return MatrixGroup.haveIt;
+  }
+  if (sides.any((MatrixPaper s) => s.status == DocumentStatus.pending)) {
+    return MatrixGroup.pendingReview;
+  }
+  return sides
+      .map((MatrixPaper s) => s.group)
+      .reduce((MatrixGroup a, MatrixGroup b) => a.index <= b.index ? a : b);
+}
+
+/// How many papers he still has to upload — counted per paper, not per side, so
+/// the button and the group above it say the same number.
+int missingPaperCount(List<MatrixPaper> papers) => mergePaperSides(papers)
+    .where((List<MatrixPaper> sides) => groupOfSides(sides) == MatrixGroup.mustUpload)
+    .length;
+
+/// How many roles the account does not hold would gain papers from uploading
+/// what is listed: what «لو فعّلت دور تاني» would open.
+int heldRolesClosed(List<MatrixPaper> papers, List<UserRole> heldRoles) {
+  final Set<UserRole> closed = <UserRole>{};
+  for (final MatrixPaper paper in papers) {
+    if (groupOfSides(<MatrixPaper>[paper]) != MatrixGroup.otherRole) continue;
+    closed.addAll(paper.roles.where((UserRole r) => !heldRoles.contains(r)));
+  }
+  return closed.length;
+}

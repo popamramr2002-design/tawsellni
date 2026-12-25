@@ -1440,4 +1440,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentsOptionalPill': 'اختياري',
   'documentsRequiredPill': 'إلزامي',
   'docSidesBoth': 'أمامي وخلفي',
+  'docSharedExcept': 'مشترك في كل الأدوار ما عدا {roles}.',
+  'documentsOtherRolesShort': 'أدوار تانية',
 };

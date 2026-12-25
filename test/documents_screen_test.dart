@@ -353,7 +353,9 @@ void main() {
 
     expect(find.text('عايز تفعّل كل الأدوار؟ ارفع المستندات دي'), findsOneWidget);
     // The strip counts the same groups the list shows.
-    expect(find.text('معتمد 1 · ناقص 1 · أدوار لسه مقفولة 1'), findsOneWidget);
+    expect(find.text('1 معتمد'), findsOneWidget);
+    expect(find.text('1 ناقص ترفعه'), findsOneWidget);
+    expect(find.text('1 أدوار تانية'), findsOneWidget);
     // A paper under review is not «ناقص ترفعه»: it has its own group.
     expect(find.text('ناقص ترفعه'), findsOneWidget);
     expect(find.text('لو فعّلت دور تاني'), findsOneWidget);

@@ -310,7 +310,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 
     final List<MatrixPaper> matrix =
         ref.watch(_documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
-    final MatrixSummary summary = MatrixSummary.of(matrix, _held);
+    final int missingPapers = missingPaperCount(matrix);
     final UserRole subject = _activeRole;
     final RoleActivationState? state = _states[subject];
     final bool held = _held.contains(subject);
@@ -338,7 +338,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
           onPressed: () => context.pop(),
         ),
       ),
-      bottomNavigationBar: summary.missing == 0
+      bottomNavigationBar: missingPapers == 0
           ? null
           : SafeArea(
               child: Padding(
@@ -347,7 +347,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                 child: AppButton(
                   key: const ValueKey<String>('documents-upload-missing'),
                   label: l10n.t('documentsUploadMissing', <String, Object?>{
-                    'count': summary.missing,
+                    'count': missingPapers,
                   }),
                   icon: Icons.upload_rounded,
                   // The missing papers are the first group of the matrix, so the
@@ -373,15 +373,16 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                 child: ListView(
                   controller: _scroll,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
+                  // The sticky «ارفع الناقص» button floats over the list: the
+                  // bottom padding is the button plus its margin, or the last
+                  // group hides behind it.
+                  padding: EdgeInsets.fromLTRB(
                     AppSpacing.md,
                     AppSpacing.md,
                     AppSpacing.md,
-                    AppSpacing.s32,
+                    missingPapers == 0 ? AppSpacing.s32 : 96,
                   ),
                   children: <Widget>[
-                    _MatrixSection(onUpload: (UserRole role, RoleDocumentSpec spec) => _uploadSpec(role, spec)),
-                    AppSpacing.h16,
                     _RoleChips(
                       held: _held,
                       states: _states,
@@ -390,6 +391,10 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                       onNewRole: _pickNewRole,
                       activating: activating,
                     ),
+                    AppSpacing.h16,
+                    _MatrixSection(
+                        onUpload: (UserRole role, RoleDocumentSpec spec) =>
+                            _uploadSpec(role, spec)),
                     AppSpacing.h16,
                     if (_errors[subject] != null)
                       _ErrorCard(
@@ -424,8 +429,9 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 /// current role's list any more: it is the whole matrix, one row per paper, and
 /// the sentence beside each paper is derived from the rows the panel edits.
 ///
-/// The groups are what I owe, what is waiting for the admin, what I have, and
-/// what a new role would cost. A paper under review is its own group: telling a
+/// Three states, because the screen has one job: a filled green check for what he
+/// has, a clock for what the admin is reviewing, an empty circle for what is
+/// genuinely his to upload. A paper under review is its own group — telling a
 /// person to upload something he cannot upload is a screen lying about what it
 /// wants from him.
 class _MatrixSection extends ConsumerWidget {
@@ -444,43 +450,168 @@ class _MatrixSection extends ConsumerWidget {
       if (user != null) ...user.roles,
       if (user != null) user.role,
     }.toList();
-    final MatrixSummary summary = MatrixSummary.of(papers, held);
+    final List<_PaperRow> rows = _PaperRow.merge(papers);
+    int countIn(MatrixGroup group) =>
+        rows.where((_PaperRow r) => r.group == group).length;
+    final Set<UserRole> everyRole = <UserRole>{
+      for (final MatrixPaper paper in papers) ...paper.roles,
+    };
 
     final List<Widget> children = <Widget>[
-      Text(l10n.t('documentsMatrixInviteTitle'), style: AppTextStyles.h3()),
-      AppSpacing.h4,
-      Text(
-        l10n.t('documentsProgressStrip', <String, Object?>{
-          'approved': summary.approved,
-          'missing': summary.missing,
-          'roles': summary.closedRoles,
-        }),
-        style: AppTextStyles.caption11(),
+      AppCard(
+        key: const ValueKey<String>('documents-invite-card'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(Icons.workspace_premium_rounded, color: AppColors.primary, size: 20),
+                AppSpacing.w8,
+                Expanded(
+                  child: Text(l10n.t('documentsMatrixInviteTitle'),
+                      style: AppTextStyles.label14Strong()),
+                ),
+              ],
+            ),
+            AppSpacing.h8,
+            _ProgressStrip(
+              approved: countIn(MatrixGroup.haveIt),
+              missing: countIn(MatrixGroup.mustUpload),
+              closedRoles: heldRolesClosed(papers, held),
+            ),
+          ],
+        ),
       ),
     ];
-    // One row per paper, not per side: a licence is one thing to upload, and
-    // two rows with two buttons was the shape he rejected. A paper keeps both
-    // its sides' statuses, and the action uploads whichever side is missing.
-    final List<_PaperRow> rows = _PaperRow.merge(papers);
+
     MatrixGroup? lastGroup;
+    List<Widget> group = <Widget>[];
+    void flush() {
+      if (group.isEmpty) return;
+      children.add(AppSpacing.h8);
+      children.add(AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+        child: Column(children: group),
+      ));
+      group = <Widget>[];
+    }
+
     for (final _PaperRow row in rows) {
       if (row.group != lastGroup) {
+        flush();
         lastGroup = row.group;
         children
-          ..add(AppSpacing.h12)
-          ..add(Text(
-            switch (row.group) {
-              MatrixGroup.mustUpload => l10n.t('documentsGroupMissing'),
-              MatrixGroup.pendingReview => l10n.t('documentsGroupPending'),
-              MatrixGroup.haveIt => l10n.t('documentsGroupApproved'),
-              MatrixGroup.otherRole => l10n.t('documentsGroupOther'),
-            },
-            style: AppTextStyles.label14(AppColors.textSecondary),
+          ..add(AppSpacing.h16)
+          ..add(Row(
+            children: <Widget>[
+              Text(
+                switch (row.group) {
+                  MatrixGroup.mustUpload => l10n.t('documentsGroupMissing'),
+                  MatrixGroup.pendingReview => l10n.t('documentsGroupPending'),
+                  MatrixGroup.haveIt => l10n.t('documentsGroupApproved'),
+                  MatrixGroup.otherRole => l10n.t('documentsGroupOther'),
+                },
+                style: AppTextStyles.label14Strong(),
+              ),
+              AppSpacing.w8,
+              _CountPill(
+                // «لو فعّلت دور تاني» counts roles, the way the strip does; the
+                // other groups count papers. One number per idea.
+                count: row.group == MatrixGroup.otherRole
+                    ? heldRolesClosed(papers, held)
+                    : rows.where((_PaperRow r) => r.group == row.group).length,
+                tone: row.group,
+              ),
+            ],
           ));
+      } else {
+        group.add(Divider(height: 1, thickness: 1, color: AppColors.border));
       }
-      children.add(_MatrixRow(row: row, held: held, onUpload: onUpload));
+      group.add(_MatrixRow(
+        row: row,
+        held: held,
+        everyRole: everyRole,
+        onUpload: onUpload,
+      ));
     }
+    flush();
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+  }
+}
+
+/// «3 معتمد · 3 ناقص · 4 أدوار تانية», with a dot per part: the strip is what
+/// makes the screen feel like it is going somewhere.
+class _ProgressStrip extends StatelessWidget {
+  const _ProgressStrip({
+    required this.approved,
+    required this.missing,
+    required this.closedRoles,
+  });
+
+  final int approved;
+  final int missing;
+  final int closedRoles;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    return Wrap(
+      spacing: AppSpacing.s12,
+      runSpacing: AppSpacing.s4,
+      children: <Widget>[
+        _StripItem(color: AppColors.accent, text: '$approved ${l10n.t('documentsGroupApproved')}'),
+        _StripItem(color: AppColors.primary, text: '$missing ${l10n.t('documentsGroupMissing')}'),
+        _StripItem(
+            color: AppColors.textSecondary,
+            text: '$closedRoles ${l10n.t('documentsOtherRolesShort')}'),
+      ],
+    );
+  }
+}
+
+class _StripItem extends StatelessWidget {
+  const _StripItem({required this.color, required this.text});
+
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+      Container(
+        width: AppSpacing.s8,
+        height: AppSpacing.s8,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      AppSpacing.w4,
+      Text(text, style: AppTextStyles.caption11()),
+    ]);
+  }
+}
+
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.count, required this.tone});
+
+  final int count;
+  final MatrixGroup tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = switch (tone) {
+      MatrixGroup.mustUpload => AppColors.primary,
+      MatrixGroup.pendingReview => AppColors.textSecondary,
+      MatrixGroup.haveIt => AppColors.accent,
+      MatrixGroup.otherRole => AppColors.textSecondary,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
+      ),
+      child: Text('$count', style: AppTextStyles.caption11Strong(color)),
+    );
   }
 }
 
@@ -492,11 +623,10 @@ class _PaperRow {
 
   MatrixPaper get lead => sides.first;
 
-  /// The earliest group any side sits in, so a paper is never shown as done
-  /// while one of its sides is still missing.
-  MatrixGroup get group => sides
-      .map((MatrixPaper s) => s.group)
-      .reduce((MatrixGroup a, MatrixGroup b) => a.index <= b.index ? a : b);
+  /// A paper is never shown as «ناقص ترفعه» while one of its sides is waiting
+  /// for the admin: under review comes before missing, so a person is not asked
+  /// for something he has already handed in.
+  MatrixGroup get group => groupOfSides(sides);
 
   bool get approved => sides.every((MatrixPaper s) => s.status == DocumentStatus.approved);
 
@@ -510,23 +640,21 @@ class _PaperRow {
 
   String get key => lead.kind.apiValue;
 
-  static List<_PaperRow> merge(List<MatrixPaper> papers) {
-    final Map<String, List<MatrixPaper>> byKind = <String, List<MatrixPaper>>{};
-    final List<String> order = <String>[];
-    for (final MatrixPaper paper in papers) {
-      final String kind = paper.kind.apiValue;
-      if (!byKind.containsKey(kind)) order.add(kind);
-      byKind.putIfAbsent(kind, () => <MatrixPaper>[]).add(paper);
-    }
-    return <_PaperRow>[for (final String kind in order) _PaperRow(byKind[kind]!)];
-  }
+  static List<_PaperRow> merge(List<MatrixPaper> papers) =>
+      <_PaperRow>[for (final List<MatrixPaper> sides in mergePaperSides(papers)) _PaperRow(sides)];
 }
 
 class _MatrixRow extends StatelessWidget {
-  const _MatrixRow({required this.row, required this.held, required this.onUpload});
+  const _MatrixRow({
+    required this.row,
+    required this.held,
+    required this.everyRole,
+    required this.onUpload,
+  });
 
   final _PaperRow row;
   final List<UserRole> held;
+  final Set<UserRole> everyRole;
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
 
   @override
@@ -539,7 +667,7 @@ class _MatrixRow extends StatelessWidget {
     final bool twoSides = row.sides.length > 1;
     return Padding(
       key: ValueKey<String>('documents-matrix-${row.key}'),
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -547,18 +675,18 @@ class _MatrixRow extends StatelessWidget {
             approved
                 ? Icons.check_circle_rounded
                 : pending
-                    ? Icons.hourglass_top_rounded
-                    : row.group == MatrixGroup.otherRole
-                        ? Icons.lock_outline_rounded
-                        : Icons.radio_button_unchecked_rounded,
-            size: 18,
+                    ? Icons.schedule_rounded
+                    : Icons.radio_button_unchecked_rounded,
+            size: 20,
             color: approved
                 ? AppColors.accent
-                : row.group == MatrixGroup.otherRole
+                : pending
                     ? AppColors.textSecondary
-                    : AppColors.primary,
+                    : row.group == MatrixGroup.otherRole
+                        ? AppColors.textSecondary
+                        : AppColors.primary,
           ),
-          AppSpacing.w8,
+          AppSpacing.w12,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -570,17 +698,19 @@ class _MatrixRow extends StatelessWidget {
                         twoSides
                             ? '${l10n.t(row.lead.kind.labelKey)} — ${l10n.t('docSidesBoth')}'
                             : row.lead.titleOf(l10n),
-                        style: AppTextStyles.label14(),
+                        style: AppTextStyles.label14Strong(),
                       ),
                     ),
-                    Text(
-                      l10n.t(required
+                    AppSpacing.w8,
+                    _Pill(
+                      label: l10n.t(required
                           ? 'documentsRequiredPill'
                           : 'documentsOptionalPill'),
-                      style: AppTextStyles.caption11(AppColors.textSecondary),
+                      filled: required,
                     ),
                   ],
                 ),
+                AppSpacing.h4,
                 Text(_rolesSentence(l10n, row.lead), style: AppTextStyles.caption11()),
                 if (row.group == MatrixGroup.mustUpload && owner != null)
                   Align(
@@ -602,22 +732,20 @@ class _MatrixRow extends StatelessWidget {
               ],
             ),
           ),
-          if (approved || pending)
-            Text(
-              l10n.t(approved ? 'documentsGroupApproved' : 'documentsGroupPending'),
-              style: AppTextStyles.caption11(
-                  approved ? AppColors.accent : AppColors.textSecondary),
-            ),
         ],
       ),
     );
   }
 
-  /// «مشترك في كل الأدوار» is said only when every role that has papers needs
-  /// this one — it is computed from the rows, so it stops being true the moment
-  /// the operator adds a role in the panel that does not need the paper.
+  /// The sentence beside each paper, derived from the rows the panel edits:
+  /// all roles, every role but a few, some roles, or one.
   String _rolesSentence(AppLocalizations l10n, MatrixPaper paper) {
     if (paper.sharedByEveryRole) return l10n.t('docSharedAll');
+    final Set<UserRole> missing = everyRole.difference(paper.roles.toSet());
+    if (paper.roles.length > 1 && missing.length == 1) {
+      return l10n.t('docSharedExcept',
+          <String, Object?>{'roles': missing.single.label});
+    }
     final String names = _names(paper.roles.map((UserRole r) => r.label).toList());
     if (paper.roles.length > 1) {
       return l10n.t('docSharedSome', <String, Object?>{'roles': names});
@@ -629,6 +757,29 @@ class _MatrixRow extends StatelessWidget {
     if (values.isEmpty) return '';
     if (values.length == 1) return values.first;
     return '${values.sublist(0, values.length - 1).join('، ')} و${values.last}';
+  }
+}
+
+/// A tag that reads as a tag: filled for what is mandatory, outlined for what is
+/// not.
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, required this.filled});
+
+  final String label;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = filled ? AppColors.primary : AppColors.textSecondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+      decoration: BoxDecoration(
+        color: filled ? color.withValues(alpha: 0.14) : Colors.transparent,
+        border: Border.all(color: color.withValues(alpha: filled ? 0.0 : 0.4)),
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
+      ),
+      child: Text(label, style: AppTextStyles.caption11Strong(color)),
+    );
   }
 }
 

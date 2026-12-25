@@ -180,6 +180,17 @@ class DocumentsRepository {
           ));
         }
       }
+      // A realistic mix, so the demo shows a screen rather than an empty state
+      // pretending to be one: three approved, one under review, two missing,
+      // and papers for roles he does not hold.
+      documents.addAll(<RoleDocumentRow>[
+        RoleDocumentRow(type: 'selfie', side: 'single', role: 'captain', status: DocumentStatus.approved),
+        RoleDocumentRow(type: 'national_id', side: 'front', role: 'captain', status: DocumentStatus.approved),
+        RoleDocumentRow(type: 'national_id', side: 'back', role: 'captain', status: DocumentStatus.approved),
+        RoleDocumentRow(type: 'driving_license', side: 'front', role: 'captain', status: DocumentStatus.approved),
+        RoleDocumentRow(type: 'driving_license', side: 'back', role: 'captain', status: DocumentStatus.approved),
+        RoleDocumentRow(type: 'vehicle_license', side: 'front', role: 'captain', status: DocumentStatus.pending),
+      ]);
       return buildDocumentMatrix(
           rows: rows, documents: documents, heldRoles: heldRoles);
     }
