@@ -8,6 +8,7 @@ import 'package:tawsellni/features/market/data/delivery_quote.dart';
 import 'package:tawsellni/features/market/data/market_zones.dart';
 import 'package:tawsellni/features/market/domain/entities/market_models.dart';
 import 'package:tawsellni/features/market/presentation/cart_sheet.dart';
+import 'package:tawsellni/core/widgets/buttons.dart';
 import 'package:tawsellni/features/grocery/domain/entities/product_model.dart';
 import 'package:tawsellni/features/grocery/presentation/cart_screen.dart';
 import 'package:tawsellni/features/grocery/providers/grocery_providers.dart';
@@ -136,6 +137,49 @@ void main() {
     await expectLater(
       find.byType(CartScreen),
       matchesGoldenFile('baselines/grocery_cart_pricing_failed.png'),
+    );
+  });
+
+  testWidgets('grocery cart — past the delivery ceiling', (WidgetTester tester) async {
+    useGoldenScreen(tester);
+    final ProviderContainer container = groceryContainer(
+      extraOverrides: <Override>[
+        deliveryQuoteProvider.overrideWith(
+          (Ref ref) async => const DeliveryQuote(
+            pricedBy: 'distance',
+            fee: 183.40,
+            distanceKm: 27.28,
+            minutes: 74,
+            maxKm: 15,
+            beyondMax: true,
+          ),
+        ),
+      ],
+    );
+    container.read(groceryCartProvider.notifier).add(
+          GroceryProduct(
+            id: tomatoId,
+            categoryId: 'veg',
+            name: 'طماطم بلدي',
+            price: 25,
+            unit: 'كيلو',
+            stock: 20,
+          ),
+        );
+    await tester.pumpWidget(groceryRouterApp(const CartScreen(), container));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // The refusal must be visible and the button must be dead.
+    expect(find.byKey(const ValueKey<String>('cart-beyond-max')).hitTestable(),
+        findsOneWidget);
+    // A disabled button that still looks pressable is the same fault as a
+    // wrong number: assert the control itself, not only the message.
+    final PrimaryButton checkout =
+        tester.widget<PrimaryButton>(find.byKey(const ValueKey<String>('cart-checkout')));
+    expect(checkout.onPressed, isNull, reason: 'checkout must be dead past the ceiling');
+    await expectLater(
+      find.byType(CartScreen),
+      matchesGoldenFile('baselines/grocery_cart_beyond_max.png'),
     );
   });
 }

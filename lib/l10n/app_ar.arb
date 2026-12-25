@@ -2540,5 +2540,13 @@
   "kitchenReceiptAddress": "عنوان التوصيل",
   "@kitchenReceiptAddress": {
     "description": "Receipt header: where it went"
+  },
+  "groceryDeliveryByDistance": "التوصيل ({km} كم)",
+  "@groceryDeliveryByDistance": {
+    "description": "Cart summary label when the delivery is priced by distance; short because the summary row is narrow"
+  },
+  "groceryDeliveryMinutes": "وقت التوصيل {minutes} دقيقة",
+  "@groceryDeliveryMinutes": {
+    "description": "Cart line under the delivery fee: the minutes the fee was priced over"
   }
 }

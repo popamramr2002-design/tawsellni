@@ -2472,5 +2472,13 @@
   "kitchenReceiptAddress": "Delivery address",
   "@kitchenReceiptAddress": {
     "description": "Receipt header: where it went"
+  },
+  "groceryDeliveryByDistance": "Delivery ({km} km)",
+  "@groceryDeliveryByDistance": {
+    "description": "Cart summary label when the delivery is priced by distance; short because the summary row is narrow"
+  },
+  "groceryDeliveryMinutes": "Delivery time {minutes} min",
+  "@groceryDeliveryMinutes": {
+    "description": "Cart line under the delivery fee: the minutes the fee was priced over"
   }
 }

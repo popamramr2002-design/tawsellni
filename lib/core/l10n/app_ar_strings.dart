@@ -1287,4 +1287,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenReceiptWhen': 'التاريخ والوقت',
   'kitchenReceiptKitchen': 'المطبخ',
   'kitchenReceiptAddress': 'عنوان التوصيل',
+  'groceryDeliveryByDistance': 'التوصيل ({km} كم)',
+  'groceryDeliveryMinutes': 'وقت التوصيل {minutes} دقيقة',
 };

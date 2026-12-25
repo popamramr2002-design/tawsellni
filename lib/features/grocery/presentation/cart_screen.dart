@@ -15,6 +15,7 @@ import '../../../core/widgets/state_views.dart';
 import '../data/grocery_repository.dart';
 import '../domain/entities/cart_model.dart';
 import '../domain/entities/coupon_model.dart';
+import '../../market/data/delivery_quote.dart';
 import '../providers/grocery_providers.dart';
 import 'widgets/grocery_widgets.dart';
 
@@ -78,6 +79,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   Widget build(BuildContext context) {
     final GroceryCart cart = ref.watch(groceryCartProvider);
     final GroceryTotals totals = ref.watch(cartTotalsProvider);
+    // The same quote the totals were priced from: the fee is explained by the
+    // distance and the minutes it was measured over, and a point past the
+    // ceiling is refused here rather than at the server after a tap.
+    final DeliveryQuote? quote = ref.watch(deliveryQuoteProvider).valueOrNull;
+    final bool beyondMax = quote?.beyondMax ?? false;
     final Coupon? coupon = ref.watch(appliedCouponProvider);
 
     return Scaffold(
@@ -149,10 +155,39 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                 valueKey: 'cart-subtotal',
                               ),
                               GrocerySummaryRow(
-                                label: 'التوصيل',
+                                label: quote?.byDistance == true
+                                    ? context.l10n.t('groceryDeliveryByDistance',
+                                        <String, Object?>{
+                                          'km': quote!.distanceKm!.toStringAsFixed(2),
+                                        })
+                                    : 'التوصيل',
                                 value: groceryMoney(totals.deliveryFee),
                                 valueKey: 'cart-delivery',
                               ),
+                              if (quote?.byDistance == true && quote?.minutes != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  child: Text(
+                                    context.l10n.t('groceryDeliveryMinutes',
+                                        <String, Object?>{'minutes': quote!.minutes}),
+                                    key: const ValueKey<String>('cart-delivery-minutes'),
+                                    style: Theme.of(context).textTheme.labelSmall
+                                        ?.copyWith(color: Theme.of(context).colorScheme.outline),
+                                  ),
+                                ),
+                              if (beyondMax)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  child: Text(
+                                    context.l10n.t('marketBeyondMaxFee', <String, Object?>{
+                                      'max': quote?.maxKm?.toStringAsFixed(0) ?? '',
+                                      'distance': quote?.distanceKm?.toStringAsFixed(2) ?? '',
+                                    }),
+                                    key: const ValueKey<String>('cart-beyond-max'),
+                                    style: Theme.of(context).textTheme.labelSmall
+                                        ?.copyWith(color: Theme.of(context).colorScheme.error),
+                                  ),
+                                ),
                               // A fee nobody could price is not a quote. The
                               // number stays (it is the region's) and the line
                               // says so, rather than presenting it as the price.
@@ -210,7 +245,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       key: const ValueKey<String>('cart-checkout'),
                       label: 'اذهب للدفع ${groceryMoney(totals.total)}',
                       icon: Icons.payments_rounded,
-                      onPressed: () => context.pushCheckout(),
+                      onPressed: beyondMax ? null : () => context.pushCheckout(),
                     ),
                   ),
                 ],
