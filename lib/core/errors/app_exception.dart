@@ -241,6 +241,7 @@ class AppErrors {
     'too_many_attempts': 'errorTooManyAttempts',
     'delivery_failed': 'errorDeliveryFailed',
     'insufficient_stock': 'errorInsufficientStock',
+    'insufficient_balance': 'errorInsufficientBalance',
     'not_authenticated': 'errorSessionExpired',
     'network': 'errorNetwork',
     'timeout': 'errorTimeout',

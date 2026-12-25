@@ -244,6 +244,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'errorNoCode': 'لم يتم إرسال كود لهذا الرقم.',
   'errorTooManyAttempts': 'تم تجاوز عدد المحاولات. اطلب كودًا جديدًا.',
   'errorDeliveryFailed': 'تعذّر إرسال الكود. جرّب وسيلة أخرى.',
+  'errorInsufficientBalance': 'رصيد محفظتك مش كافي للرحلة دي. اشحن المحفظة الأول أو اختار الدفع كاش.',
   'errorInsufficientStock': 'بعض الأصناف لم تعد متوفرة بالكمية المطلوبة.',
   'errorLoadFailed': 'تعذّر التحميل',
   'loadingSemantics': 'جارٍ التحميل',

@@ -247,6 +247,7 @@
   "errorNoCode": "No code was sent to this number.",
   "errorTooManyAttempts": "Too many attempts. Request a new code.",
   "errorDeliveryFailed": "Couldn't send the code. Try another channel.",
+  "errorInsufficientBalance": "Your wallet balance does not cover this ride. Top up first, or pay cash.",
   "errorInsufficientStock": "Some items are no longer available in that quantity.",
   "errorLoadFailed": "Couldn't load",
   "loadingSemantics": "Loading",

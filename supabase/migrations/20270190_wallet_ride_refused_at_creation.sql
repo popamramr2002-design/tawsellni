@@ -23,8 +23,31 @@ begin
     return new;
   end if;
 
-  v_price := coalesce(new.rider_price, new.suggested_price, 0);
-  if v_price <= 0 then
+  -- The price this ride will be charged at, decided explicitly rather than
+  -- fallen back to:
+  --   1. `rider_price` is what the rider was quoted and agreed, so it wins.
+  --   2. `suggested_price` is the quote the app computed when the rider has not
+  --      had a final number written yet — the same number, one step earlier.
+  --   3. Neither: the ride has no price at all. A wallet ride with no price is a
+  --      broken ride, so it is refused rather than allowed through on the
+  --      strength of the completion guard.
+  if new.rider_price is not null then
+    v_price := new.rider_price;
+  elsif new.suggested_price is not null then
+    v_price := new.suggested_price;
+  else
+    raise exception 'ride_price_missing'
+      using errcode = 'P0001',
+            hint = 'A wallet ride must carry a price before it is created.';
+  end if;
+
+  if v_price < 0 then
+    raise exception 'ride_price_invalid: %', v_price using errcode = 'P0001';
+  end if;
+
+  -- A zero-price ride is a free ride the platform chose to give, not one the
+  -- guard should block: the balance is trivially sufficient.
+  if v_price = 0 then
     return new;
   end if;
 
