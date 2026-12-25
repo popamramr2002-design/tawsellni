@@ -6,8 +6,10 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../rides/domain/pricing_rules.dart';
@@ -85,10 +87,7 @@ class ServiceDetailsScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTextStyles.h3(AppColors.textPrimary),
                       ),
                     ),
                   ],
@@ -135,12 +134,14 @@ class ServiceDetailsScreen extends ConsumerWidget {
       case 'ride':
         return <String>[
           l10n.t('servicePriceRideBase', <String, Object?>{
-            'multiplier':
-                rules.tierMultipliers[RideTier.intra]?.toStringAsFixed(1) ?? '1',
+            'multiplier': rules.tierMultipliers[RideTier.intra] == null
+                ? '1'
+                : Numbers.number(rules.tierMultipliers[RideTier.intra]!,
+                    decimals: 1),
           }),
           if (rules.surgeEnabled)
             l10n.t('servicePriceSurge', <String, Object?>{
-              'multiplier': rules.surgeMultiplier.toStringAsFixed(2),
+              'multiplier': Numbers.number(rules.surgeMultiplier, decimals: 2),
               'windows': rules.surgeWindows
                   .map((PricingSurgeWindow w) => '${w.start}–${w.end}')
                   .join('، '),
@@ -149,15 +150,15 @@ class ServiceDetailsScreen extends ConsumerWidget {
             l10n.t('servicePriceNoSurge'),
           if (rules.taxPct > 0)
             l10n.t('servicePriceTax', <String, Object?>{
-              'pct': rules.taxPct.toStringAsFixed(0),
+              'pct': Numbers.number(rules.taxPct),
             }),
           if (rules.cancellationFee > 0)
             l10n.t('servicePriceCancelFee', <String, Object?>{
-              'amount': rules.cancellationFee.toStringAsFixed(0),
+              'amount': Numbers.number(rules.cancellationFee),
             }),
           if (rules.waitingFee > 0)
             l10n.t('servicePriceWaitFee', <String, Object?>{
-              'amount': rules.waitingFee.toStringAsFixed(0),
+              'amount': Numbers.number(rules.waitingFee),
             }),
           l10n.t('servicePriceRideNote'),
         ];
@@ -235,10 +236,7 @@ class _Section extends StatelessWidget {
           padding: const EdgeInsets.only(right: AppSpacing.s4, bottom: AppSpacing.s8),
           child: Text(
             title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
+            style: AppTextStyles.label14Strong(AppColors.textPrimary),
           ),
         ),
         AppCard(
@@ -251,7 +249,7 @@ class _Section extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: AppSpacing.s6),
                       child: Container(
                         width: 5,
                         height: 5,

@@ -4,6 +4,7 @@ import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/buttons.dart';
 import '../../../rider_orders/data/platform_services.dart';
 import 'home_service_rail.dart' show HomeServiceTile;
 
@@ -127,10 +128,10 @@ class _CatalogError extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(
+            GhostButton(
               key: const ValueKey<String>('home-catalog-retry'),
-              onPressed: () => onRetry!(),
-              child: Text(context.l10n.t('retry')),
+              label: context.l10n.t('retry'),
+              onPressed: onRetry,
             ),
         ],
       ),
