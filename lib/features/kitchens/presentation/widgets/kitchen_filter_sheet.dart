@@ -179,17 +179,21 @@ class _KitchenFilterSheetState extends ConsumerState<KitchenFilterSheet> {
   Widget _chip(String label, bool selected, VoidCallback onTap) => GestureDetector(
         key: ValueKey<String>('kitchen-filter-chip-$label'),
         onTap: onTap,
+        // One selected state, used by every chip in the sheet: filled, white on
+        // the primary colour. The first version tinted the fill and coloured the
+        // border, which at a glance read as "outlined" on one row and "filled" on
+        // the next, and a person cannot tell outline from selected from disabled.
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primarySoft : AppColors.surface,
+            color: selected ? AppColors.primary : AppColors.surface,
             borderRadius: AppRadius.pillAll,
             border: Border.all(color: selected ? AppColors.primary : AppColors.border),
           ),
           child: Text(
             label,
             style: AppTextStyles.caption11Strong(
-              selected ? AppColors.primaryDark : AppColors.textSecondary,
+              selected ? AppColors.onPrimary : AppColors.textSecondary,
             ),
           ),
         ),
