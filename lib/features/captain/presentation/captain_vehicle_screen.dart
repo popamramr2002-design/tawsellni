@@ -523,16 +523,28 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: AppTextField(
+                      // The GlobalKey sits on a wrapper, not on the field.
+                      //
+                      // It is here for `_refuse`: a refused save scrolls to the
+                      // field that broke the rule. As the field's own key it was
+                      // the one structural difference between «اللون» and the
+                      // four fields beside it that work — a GlobalKey moves the
+                      // element instead of rebuilding it in place, and on the web
+                      // build the box rendered empty while its controller held
+                      // what had been typed. The wrapper keeps the scroll and
+                      // leaves the field built like its neighbours.
+                      child: KeyedSubtree(
                         key: _colorKey,
-                        fieldKey: const ValueKey<String>('vehicle-color'),
-                        label: 'اللون',
-                        controller: _color,
-                        enabled: !locked,
-                        prefixIcon: Icons.palette_rounded,
-                        fieldValidator: FieldValidators.text,
-                        showSuccessState: true,
-                        reserveMessageSpace: true,
+                        child: AppTextField(
+                          fieldKey: const ValueKey<String>('vehicle-color'),
+                          label: 'اللون',
+                          controller: _color,
+                          enabled: !locked,
+                          prefixIcon: Icons.palette_rounded,
+                          fieldValidator: FieldValidators.text,
+                          showSuccessState: true,
+                          reserveMessageSpace: true,
+                        ),
                       ),
                     ),
                     AppSpacing.w8,
