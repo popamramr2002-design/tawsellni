@@ -27,6 +27,49 @@ into `npm test`. It regenerates `docs/SETTINGS-HOMES.md` with `--write`.
 **Result: 105 settings, 101 read by the app or by a database function, 4 read by
 nothing.**
 
+## Checked again against production, not only the migrations
+
+A scan of the migration files can libel a key: a function may read it in the live
+database and not appear in the file the scan read, and a migration that never
+applied leaves a function that looks like it reads a row it never touches. So the
+four were checked again against the serving database — `pg_proc` bodies (including
+trigger functions), `information_schema.views`, `pg_policy`, `pg_trigger`,
+column defaults in `pg_attrdef`, and constraint definitions:
+
+| Key | functions | views | policies | triggers | defaults | constraints |
+| --- | --- | --- | --- | --- | --- | --- |
+| `system_state` | none | none | none | none | none | none |
+| `launch_phase` | none | none | none | none | none | none |
+| `deposit_pct` | none | none | none | none | none | none |
+| `shipment_auto_assign_deadline_minutes` | none | none | none | none | none | none |
+
+The same production pass finds **37 keys read by SQL**, 15 of them read by SQL and
+not by the app at all — `captain_cash_warning_balance`, `captain_cash_settle_hour`,
+`captain_cash_block_balance`, `delivery_max_km`, `delivery_pricing`,
+`request_expiry_minutes`, `request_expiry_sweep_minutes`,
+`request_expiry_last_sweep_at`, `kitchen_prep_default_minutes`,
+`kitchen_dispatch_hook_url`, `kitchen_dispatch_timeout_minutes`,
+`kitchen_health_certificate_days`, `kitchen_payment_percentages`,
+`shipment_payment_grace_minutes`, `shipment_platform_fee_percent`. None of those
+is in the four: a Dart-only audit would have called all fifteen dead.
+
+One key that is often reported as SQL-read and is **not**: `deposit_pct`. Nothing
+in production names it — not a function, a view, a policy, a trigger or a default.
+
+## The two cash warnings are not the same number
+
+`captain_cash_warning_balance` (the row, -50) and the 80% derivation (1,600) look
+like one value stored twice. They are two different signals, both live, both
+called from `captain_collect_kitchen_cash`:
+
+- `captain_cash_warning_balance()` reads the row: `'warning'` when
+  `v_captain_balance <= -50` — the wallet balance floor.
+- `captain_cash_warning_level()` computes `captain_cash_in_hand_cap() * 0.8`:
+  `'cash_warning'` when `v_cash_now >= 1600` — the cash-in-hand ceiling.
+
+The migration's comment — «The warning is derived, not stored» — is about the
+cash ceiling only. The stored row is a different number for a different signal.
+
 ## 1. Controls that read nothing — the defect he keeps naming
 
 | Value | Where it is edited | What reads it | Evidence |
