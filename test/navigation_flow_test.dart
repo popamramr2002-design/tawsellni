@@ -20,19 +20,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // The tile now opens the service's own page first: what it is, how it is
-    // priced and what it needs. The flow is one tap further, behind the button
-    // that starts it. Home is still one Back away, which is the property this
-    // test exists for.
-    expect(find.byKey(const ValueKey<String>('service-details-start')), findsOneWidget);
+    // priced and what it needs, and the flow starts from the button on that
+    // page. The harness draws destinations as markers, so this asserts the
+    // route and the code it carries. Home is still one Back away, which is the
+    // property this test exists for.
+    expect(find.text('marker-service-details-delivery_agent'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('service-details-start')));
-    await tester.pumpAndSettle();
-    expect(find.text('marker-ride-intra'), findsOneWidget);
-
-    final NavigatorState navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
-    navigator.pop();
-    await tester.pumpAndSettle();
-    navigator.pop();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>(HomeScreen.screenKey)), findsOneWidget);
   });

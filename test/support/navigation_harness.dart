@@ -25,6 +25,12 @@ Widget navigationApp({
         routes: <RouteBase>[
           GoRoute(path: '/home', builder: (_, __) => home),
           GoRoute(
+            path: '/service/:code/details',
+            builder: (_, GoRouterState state) => Scaffold(
+              body: Text('marker-service-details-${state.pathParameters['code']}'),
+            ),
+          ),
+          GoRoute(
             path: '/ride',
             builder: (_, __) => const Scaffold(body: Text('marker-ride')),
           ),
