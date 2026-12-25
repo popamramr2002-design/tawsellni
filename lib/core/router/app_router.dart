@@ -13,6 +13,7 @@ import '../../features/auth/presentation/gender_verification_screen.dart';
 import '../../features/auth/presentation/rider_registration_screen.dart';
 import '../../features/auth/presentation/role_selection_screen.dart';
 import '../../features/auth/presentation/role_activation_screen.dart';
+import '../../features/auth/presentation/role_details_screen.dart';
 import '../../features/_placeholders/platform_service_screen.dart';
 import '../../features/captain/presentation/active_trip_screen.dart';
 import '../../features/captain/presentation/captain_mode_screen.dart';
@@ -287,6 +288,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       // `?role=captain` opens the documents screen on that role, which is how
       // the role sheet's «أضف دور» hands over: the screen arrives already
       // asking about the role that was chosen instead of the active one.
+      // The step between picking a role and uploading its papers: what the
+      // person types. One job per screen.
+      GoRoute(
+        path: AppRoutes.roleDetails,
+        builder: (_, GoRouterState state) => const RoleDetailsScreen(),
+      ),
       GoRoute(
         path: AppRoutes.roleActivation,
         builder: (_, GoRouterState state) => RoleActivationScreen(

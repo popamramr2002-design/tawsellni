@@ -40,8 +40,8 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
     try {
       await ref.read(authControllerProvider.notifier).selectRoles(_selected.toList());
       if (!mounted) return;
-      // Navigate to role activation screen for document upload
-      context.go(AppRoutes.roleActivation);
+      // Next step is what he types, not what he uploads: the papers come after.
+      context.go(AppRoutes.roleDetails);
     } catch (error) {
       if (!mounted) return;
       showAppSnack(context, AppErrors.message(error), error: true);
@@ -97,9 +97,6 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                         title: choice.label(context),
                         subtitle: choice.subtitle(context),
                         icon: choice.icon,
-                        bullets: choice.bullets(context),
-                        typed: choice.typed(context),
-                        uploads: choice.uploads(context, ref),
                         selected: choice.roles.every(_selected.contains),
                         onTap: () => setState(() {
                           final bool all = choice.roles.every(_selected.contains);
@@ -155,9 +152,6 @@ class _RoleCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.bullets,
-    required this.typed,
-    required this.uploads,
     required this.selected,
     required this.onTap,
   });
@@ -165,12 +159,6 @@ class _RoleCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
-  final List<String> bullets;
-
-  /// What he fills in himself, and what he has to go and photograph. Two lists,
-  /// never one: one takes a minute, the other takes a trip to the papers.
-  final List<String> typed;
-  final List<String> uploads;
   final bool selected;
   final VoidCallback onTap;
 
@@ -198,14 +186,15 @@ class _RoleCard extends StatelessWidget {
             borderRadius: AppRadius.lgAll,
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Row(
                     children: <Widget>[
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(AppSpacing.s8),
                         decoration: BoxDecoration(
                           color: selected
                               ? AppColors.primary
@@ -229,51 +218,14 @@ class _RoleCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  AppSpacing.h12,
+                  AppSpacing.h4,
                   Text(
                     subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
                   ),
-                  AppSpacing.h12,
-                  ...bullets.map(
-                    (String bullet) => Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(Icons.check_rounded, size: 15, color: AppColors.accent),
-                          AppSpacing.w8,
-                          Expanded(
-                            child: Text(
-                              bullet,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Two different kinds of effort, kept apart: what he types in
-                  // a minute, and what he has to go and photograph. The uploads
-                  // come from `role_required_documents`, so the card says what
-                  // the admin set and nothing else.
-                  AppSpacing.h8,
-                  _CardList(
-                    key: ValueKey<String>('role-typed-$title'),
-                    title: context.l10n.t('authRoleTypedSection'),
-                    icon: Icons.edit_rounded,
-                    items: typed,
-                  ),
-                  if (uploads.isNotEmpty) ...<Widget>[
-                    AppSpacing.h8,
-                    _CardList(
-                      key: ValueKey<String>('role-uploads-$title'),
-                      title: context.l10n.t('authRoleUploadSection'),
-                      icon: Icons.photo_camera_back_rounded,
-                      items: uploads,
-                    ),
-                  ],
+                  AppSpacing.h4,
                 ],
               ),
             ),
@@ -295,12 +247,12 @@ class _RoleCardCopy {
 
 _RoleCardCopy _cardFor(BuildContext context, UserRole role) => switch (role) {
       UserRole.rider => const _RoleCardCopy(
-          'اطلب مشوارك داخل المدينة، وتابع الكابتن والسعر لحظة بلحظة.',
+          'مشاوير داخل المدينة',
           Icons.person_rounded,
           <String>['حجز فوري أو مجدول', 'تتبع مباشر للرحلة'],
         ),
       UserRole.captain => const _RoleCardCopy(
-          'استقبل طلبات توصيل الركاب واعمل بمركبتك، وأرباحك في مكان واحد.',
+          'ركاب وطلبات وطرود',
           Icons.two_wheeler_rounded,
           <String>[
             'طلبات ركاب داخل المدينة',
@@ -309,17 +261,17 @@ _RoleCardCopy _cardFor(BuildContext context, UserRole role) => switch (role) {
           ],
         ),
       UserRole.artisan => const _RoleCardCopy(
-          'قدم خدماتك (سباكة، كهرباء، نجارة...) واحصل على طلبات من العملاء.',
+          'خدمات منزلية',
           Icons.handyman_rounded,
           <String>['خدمات منزلية متخصصة', 'اعتماد الوثائق من الإدارة', 'محفظة وأرباح'],
         ),
       UserRole.guardian => const _RoleCardCopy(
-          'تابع أبناءك في نقل المدرسة، واستقبل إشعارات الوصول والانطلاق.',
+          'متابعة نقل المدرسة',
           Icons.family_restroom_rounded,
           <String>['تتبع حافلة المدرسة', 'إشعارات الوصول والانطلاق', 'تقرير غياب وتأخر'],
         ),
       UserRole.deliveryAgent => const _RoleCardCopy(
-          'توصيل الطلبات والطرود، وأرباحك في مكان واحد.',
+          'توصيل الطلبات والطرود',
           Icons.delivery_dining_rounded,
           <String>['توصيل طلبات السوق', 'توصيل طرود', 'محفظة وأرباح'],
         ),

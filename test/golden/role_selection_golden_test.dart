@@ -18,9 +18,9 @@ import 'golden_harness.dart';
 void main() {
   setUpAll(loadGoldenFonts);
 
-  testWidgets('role selection — the cards, at 390x1800',
+  testWidgets('role selection — the cards, at 390x844',
       (WidgetTester tester) async {
-    useGoldenScreen(tester, width: 390, height: 1800);
+    useGoldenScreen(tester, width: 390, height: 844);
     RolesOffered.setForTest(RolesOffered.all.toSet());
     addTearDown(RolesOffered.resetForTest);
     AppColors.setDark(false);
