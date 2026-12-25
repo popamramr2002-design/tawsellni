@@ -251,8 +251,16 @@ begin
   insert into public.app_settings (key, value, value_type, category, is_public)
   values ('captain_cash_in_hand_cap', '2000'::jsonb, 'number', 'pricing', false)
   on conflict (key) do update set value = excluded.value;
+  -- The settle hour is pinned ahead of the database's own clock, not to 22.
+  -- `captain_can_take_cash_order` refuses any captain holding cash once
+  -- `extract(hour from now()) >= settle_hour`, so with 22 this assertion passed
+  -- before 22:00 UTC and failed after it: on 25 Dec at 22:18 UTC step 4 was
+  -- refused with past_daily_deadline and the whole file went red on a rule that
+  -- was working exactly as written. An assertion about the cap must not depend
+  -- on what time it is run.
   insert into public.app_settings (key, value, value_type, category, is_public)
-  values ('captain_cash_settle_hour', '22'::jsonb, 'number', 'pricing', false)
+  values ('captain_cash_settle_hour',
+          to_jsonb(extract(hour from now())::int + 1), 'number', 'pricing', false)
   on conflict (key) do update set value = excluded.value;
 
   insert into auth.users (id, phone) values (v_captain, '+2010000000c1'), (v_cook, '+2010000000c3')
