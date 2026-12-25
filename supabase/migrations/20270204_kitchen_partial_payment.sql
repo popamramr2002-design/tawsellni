@@ -139,6 +139,10 @@ declare
   v_qty int;
   -- 20270204: what he pays now, and what the captain collects at the door.
   v_paid numeric;
+  -- The platform's service fee for a kitchen order, from the panel row that every
+  -- other service reads. It used to be `kitchens.service_fee`, a column that
+  -- shipped with `default 3` — a number nobody chose, on every kitchen order.
+  v_service_fee numeric;
   v_due numeric;
   v_percent integer := coalesce(p_paid_percent, 100);
   v_allowed integer[];
@@ -228,7 +232,15 @@ begin
     end if;
   end if;
 
-  v_total := v_subtotal + v_kitchen.delivery_fee + v_kitchen.service_fee - v_discount;
+  -- From `app_settings.service_fees` by service name, like every other service.
+  -- Null means the row has no kitchen entry: refuse to price rather than fall
+  -- back to another service's number or to a column default nobody set.
+  v_service_fee := public.service_fee_for('kitchen', null);
+  if v_service_fee is null then
+    return jsonb_build_object('error', 'service_fee_missing');
+  end if;
+
+  v_total := v_subtotal + v_kitchen.delivery_fee + v_service_fee - v_discount;
   v_commission := round(v_subtotal * v_kitchen.commission_pct / 100.0, 2);
 
   -- 20270204: the percentage has to be one the admin offers, and the two parts
@@ -264,7 +276,7 @@ begin
     paid_percent, paid_amount, due_amount, due_method
   ) values (
     v_user_id, p_kitchen_id, p_items, v_subtotal, v_kitchen.delivery_fee,
-    v_kitchen.service_fee, v_discount, v_total,
+    v_service_fee, v_discount, v_total,
     v_kitchen.commission_pct, v_commission, p_address, p_payment_method, 'pending',
     p_delivery_slot, p_scheduled_at, p_notes, nullif(trim(p_coupon_code), ''),
     v_percent, v_paid, v_due,
@@ -292,7 +304,7 @@ begin
       p_idempotency_key, v_user_id, 'place_kitchen_order',
       jsonb_build_object(
         'order_id', v_order_id, 'subtotal', v_subtotal,
-        'delivery_fee', v_kitchen.delivery_fee, 'service_fee', v_kitchen.service_fee,
+        'delivery_fee', v_kitchen.delivery_fee, 'service_fee', v_service_fee,
         'discount', v_discount, 'total', v_total, 'status', 'pending'
       )
     )
@@ -303,7 +315,7 @@ begin
     'order_id', v_order_id,
     'subtotal', v_subtotal,
     'delivery_fee', v_kitchen.delivery_fee,
-    'service_fee', v_kitchen.service_fee,
+    'service_fee', v_service_fee,
     'discount', v_discount,
     'total', v_total,
     'paid_percent', v_percent,

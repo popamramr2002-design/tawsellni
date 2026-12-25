@@ -305,3 +305,11 @@ skip 20270138_dish_sections_and_units.sql
 # Reads the order's frozen due_amount, never a recomputation. Raises
 # CASH_GATE_REFUSED with a reason the screen can say out loud.
 20270209_captain_cash_gate.sql
+# 20270210_kitchen_service_fee.sql — `kitchens.service_fee` shipped with
+# `default 3` and was read as the price, so every kitchen order charged a fee
+# nobody chose. The `kitchen` entry joins `app_settings.service_fees` (seeded at 3
+# so no total moves today), place_kitchen_order reads it through
+# service_fee_for('kitchen') and refuses with `service_fee_missing` when it is
+# absent, and the column's default is dropped. The column stays until nothing
+# reads it and is dropped separately.
+20270210_kitchen_service_fee.sql
