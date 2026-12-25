@@ -1,0 +1,23 @@
+-- 20270244_drop_handmade_set_kitchen_hours.sql
+--
+-- Production carries a `set_kitchen_hours(p_kitchen_id uuid, p_days jsonb)`
+-- returning `jsonb` that no migration ever created: a hand-made version, made in
+-- the SQL editor before `20270245` existed, with no caller anywhere in the app.
+--
+-- `20270245` defines the same name and arguments returning `integer`, and
+-- `create or replace` cannot change a return type: applying it to production
+-- failed with "cannot change return type of existing function", and because the
+-- whole file runs in one transaction the view was not recreated either. The
+-- transaction is what kept the home screen up.
+--
+-- So the hand-made one is dropped here, in its own file, ahead of the file that
+-- replaces it. On a database built from this repository the function does not
+-- exist and this is a no-op; on production it clears the way. Nothing calls it,
+-- so there is no caller to keep compatible, and `20270245` reissues the ACL that
+-- a dropped function loses.
+--
+-- The general rule this is an instance of: `create or replace` fails on a
+-- return-type change, and a hand-made object in production is invisible to the
+-- record until something tries to replace it.
+
+drop function if exists public.set_kitchen_hours(uuid, jsonb);
