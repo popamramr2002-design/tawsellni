@@ -30,13 +30,6 @@ type Governorate = {
   lng: number | null;
   sort_order: number;
   active: boolean;
-  /**
-   * The passenger service is live here. The app reads this flag in the captain
-   * onboarding screen (`governorates.service_active`) and splits the list into
-   * «خدمة نشطة» / «مفعلة من الإدارة» / «قريباً» — without it the middle group
-   * could never be produced.
-   */
-  service_active: boolean;
 };
 
 type Neighborhood = {
@@ -57,7 +50,7 @@ const loadLocations = async () => {
   const [govs, hoods, links] = await Promise.all([
     sb
       .from('governorates')
-      .select('id, code, name_ar, name_en, lat, lng, sort_order, active, service_active')
+      .select('id, code, name_ar, name_en, lat, lng, sort_order, active')
       .order('sort_order', { ascending: true }),
     sb.from('neighborhoods').select('id, governorate_id, name_ar, name_en, lat, lng, sort_order, active').order('sort_order', { ascending: true }),
     sb.from('linked_areas').select('id, area_a, area_b, same_city, note, created_at').order('created_at', { ascending: false }),
@@ -80,7 +73,6 @@ type GovDraft = {
   lat: string;
   lng: string;
   sort_order: string;
-  service_active: boolean;
 };
 
 const emptyGov: GovDraft = {
@@ -90,7 +82,6 @@ const emptyGov: GovDraft = {
   lat: '',
   lng: '',
   sort_order: '0',
-  service_active: false,
 };
 
 type HoodDraft = {
@@ -179,7 +170,6 @@ export default function LocationsPage() {
         lat: coord(govDraft.lat),
         lng: coord(govDraft.lng),
         sort_order: Number(govDraft.sort_order) || 0,
-        service_active: govDraft.service_active,
       };
       const result = govDraft.id
         ? await sb.from('governorates').update(payload).eq('id', govDraft.id)
@@ -422,7 +412,6 @@ export default function LocationsPage() {
                           lat: gov.lat != null ? String(gov.lat) : '',
                           lng: gov.lng != null ? String(gov.lng) : '',
                           sort_order: String(gov.sort_order),
-                          service_active: gov.service_active === true,
                         });
                       }}
                     >
@@ -592,21 +581,6 @@ export default function LocationsPage() {
                 value={govDraft.sort_order}
                 onChange={(event) => setGovDraft({ ...govDraft, sort_order: event.target.value })}
               />
-            </Field>
-            <Field
-              label="خدمة الركاب شغالة هنا؟"
-              hint="تفتح المحافظة في تسجيل الكابتن كـ«خدمة نشطة» بدل «مفعلة من الإدارة»"
-            >
-              <select
-                className={inputCls}
-                value={govDraft.service_active ? 'yes' : 'no'}
-                onChange={(event) =>
-                  setGovDraft({ ...govDraft, service_active: event.target.value === 'yes' })
-                }
-              >
-                <option value="yes">نعم — الخدمة شغالة</option>
-                <option value="no">لا — مفعلة بدون خدمة</option>
-              </select>
             </Field>
             <Field label="خط العرض (lat)">
               <input
