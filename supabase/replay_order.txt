@@ -272,3 +272,14 @@ skip 20270138_dish_sections_and_units.sql
 # part from a wallet. The refund split is deliberately not here: it needs the
 # arbitration screen.
 20270204_kitchen_partial_payment.sql
+# 20270205_kitchen_cook_verification.sql — a cook could open a kitchen with no
+# verification: the application collected a name, a phone, an area, a street, a
+# pin and dishes, and `role_required_documents` had no cook row. National ID front
+# and back are required; the food-safety declaration is a table carrying the exact
+# words, the version and the moment she accepted, recorded by her own phone match;
+# the health certificate gets a deadline on the application and blocks nothing.
+20270205_kitchen_cook_verification.sql
+# 20270206_kitchen_health_certificate.sql — the certificate as a document kind, in
+# its own transaction because PostgreSQL will not use an enum value added in the
+# same one (the 20270109/20270110 pattern). Optional at signup, by design.
+20270206_kitchen_health_certificate.sql
