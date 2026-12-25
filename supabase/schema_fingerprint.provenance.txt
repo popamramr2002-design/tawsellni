@@ -3,6 +3,6 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, via the "Refresh schema baseline" workflow (run 51846159612, commit 9f3304baadfa15bc99f9c4da67b746ecf4dce7ff)
+source: production, via the "Refresh schema baseline" workflow (run 51855959521, commit d849c272d2d1ebc024d7a06765ca101f99ca3ad7)
 generated_from: production
-reason: the baseline was generated at 20:15, before 20270295 and 20270297 were applied to production at 22:44; production now matches the replay
+reason: 20270300 applied to production after the build that sends its position, so the five functions the replay rebuilt are now live
