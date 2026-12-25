@@ -285,16 +285,20 @@ export default function ControlPage() {
                   <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>حالة التطبيق</span>
                   <select
                     value={systemState}
+                    disabled
                     onChange={(e) => setSystemState(e.target.value === 'maintenance' ? 'maintenance' : 'online')}
                   >
                     <option value="online">نشط</option>
                     <option value="maintenance">صيانة</option>
                   </select>
                   {/* The row is written and read back, and nothing in the app
-                      reads it: the switch does not close the app. Saying so here
-                      is the difference between a control and a trap. */}
-                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>
-                    التطبيق مش بيقرا الحالة دي: اختيار «صيانة» بيتحفظ ومش بيوقف التطبيق.
+                      reads it: the switch does not close the app. It is disabled
+                      rather than annotated — a control that saves and changes
+                      nothing is the trap, and a note under a working-looking
+                      select is read after the damage. It comes back the day the
+                      app reads the row on launch. */}
+                  <span className="control-note-danger">
+                    مقفول: التطبيق مش بيقرا الحالة دي، فاختيار «صيانة» مش بيوقف التطبيق. القيمة المحفوظة ظاهرة هنا للعلم بس.
                   </span>
                 </label>
                 <label className="field" style={{ margin: 0 }}>

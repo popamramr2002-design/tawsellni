@@ -2194,6 +2194,14 @@ code {
   background: var(--surface);
 }
 
+/* A line that stops someone trusting a control: small, red, next to the control
+   itself rather than in a help panel. */
+.control-note-danger {
+  font-size: var(--fs-xs);
+  color: var(--danger);
+  line-height: var(--lh-snug);
+}
+
 .settings-search {
   margin-bottom: 6px;
 }
