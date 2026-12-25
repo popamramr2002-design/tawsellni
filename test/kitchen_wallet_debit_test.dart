@@ -44,11 +44,14 @@ void main() {
           source.indexOf(r'$function$;', start),
           source.indexOf(r'end $$;', start),
         ].where((int index) => index > start).toList(growable: false);
-        final int end = ends.isEmpty ? source.length : ends.reduce((int a, int b) => a < b ? a : b);
+        final int end = ends.isEmpty
+            ? source.length
+            : ends.reduce((int a, int b) => a < b ? a : b);
         body = source.substring(start, end);
       }
     }
-    expect(body, isNotNull, reason: 'place_kitchen_order is not defined anywhere');
+    expect(body, isNotNull,
+        reason: 'place_kitchen_order is not defined anywhere');
     return body!;
   }
 
@@ -56,9 +59,16 @@ void main() {
     test('the wallet is debited, not just labelled', () {
       final String body = latestPlaceOrder();
       expect(body, contains('update public.wallets'));
-      // Whitespace and the variable's name are the implementer's business; that
-      // the debit subtracts the server's own total is not.
-      expect(RegExp(r'balance\s*=\s*balance\s*-\s*v_total').hasMatch(body), isTrue);
+      // The debit subtracts an amount the database computed, never one the app
+      // sent. Since the deposit feature (20270230) that amount is `v_paid` —
+      // `kitchen_deposit_for(v_total)` — and the rest is collected at the door,
+      // so this reads the debit itself and then proves where its number came
+      // from. Asserting `- v_total` was this test's first form and it went stale
+      // the day a deposit existed; it said "no debit" about a correct one.
+      expect(
+        RegExp(r'balance\s*=\s*balance\s*-\s*v_(paid|total)').hasMatch(body),
+        isTrue,
+      );
     });
 
     test('a missing wallet is refused, not created silently', () {
@@ -79,28 +89,42 @@ void main() {
 
     test('the exact amount is debited, and it is the server total', () {
       final String body = latestPlaceOrder();
-      expect(RegExp(r'balance\s*=\s*balance\s*-\s*v_total').hasMatch(body), isTrue);
-      // `v_total` is computed from kitchen_dishes inside the function; the
-      // client's own arithmetic must never be what leaves the wallet, and no
+      // What leaves the wallet is `v_paid`, and `v_paid` is derived inside the
+      // function from `v_total`, which is derived from `kitchen_dishes`. At a
+      // deposit of 100% the two are equal; at any other percent the difference
+      // is money the captain collects, not a debt. Either way the number is the
+      // server's.
+      expect(
+        RegExp(r'balance\s*=\s*balance\s*-\s*v_(paid|total)').hasMatch(body),
+        isTrue,
+      );
+      expect(
+          RegExp(r'v_paid\s*:=\s*public\.kitchen_deposit_for\s*\(\s*v_total\s*\)')
+              .hasMatch(body),
+          isTrue);
+      // The client's own arithmetic must never be what leaves the wallet, and no
       // parameter of this function carries a total for it to trust.
       expect(RegExp(r'p_total').hasMatch(body), isFalse);
     });
 
-    test('the debit is written to the ledger, with the order as its reference', () {
+    test('the debit is written to the ledger, with the order as its reference',
+        () {
       final String body = latestPlaceOrder();
       expect(body, contains('insert into public.transactions'));
       expect(body, contains("'adjustment'"));
       // The reference may be built as `'kitchen_order:' || v_order_id` or stored
       // as the id alone. What matters is that the ledger line can be traced back
       // to this order.
-      expect(RegExp(r"kitchen_order|ref\s*:?=\s*v_order_id").hasMatch(body), isTrue);
+      expect(RegExp(r"kitchen_order|ref\s*:?=\s*v_order_id").hasMatch(body),
+          isTrue);
     });
 
     test('cash orders are untouched', () {
       final String body = latestPlaceOrder();
       // The branch is guarded by the method, so a cash order never reaches it.
       // Quoting style is not the contract; the guard is.
-      expect(RegExp(r"if\s+p_payment_method\s*=\s*'wallet'").hasMatch(body), isTrue);
+      expect(RegExp(r"if\s+p_payment_method\s*=\s*'wallet'").hasMatch(body),
+          isTrue);
     });
 
     test('the balance is locked before the order row exists', () {
@@ -133,7 +157,8 @@ void main() {
       expect(body, contains('v_existing'));
       final int guard = body.indexOf('v_existing');
       final int debit = body.indexOf('update public.wallets');
-      expect(guard, lessThan(debit), reason: 'the idempotent path must return before the debit');
+      expect(guard, lessThan(debit),
+          reason: 'the idempotent path must return before the debit');
     });
   });
 }
