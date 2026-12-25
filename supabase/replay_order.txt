@@ -374,6 +374,9 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # 20270275_accept_refuses_an_expired_request.sql - a request past app_settings.request_expiry_minutes cannot be accepted.
 20270275_accept_refuses_an_expired_request.sql
 
+# 20270278_manual_otp_pending_channel.sql - admin_manual_otp_pending() returns the channel the request came through, so the OTP card can say WhatsApp or SMS instead of guessing.
+20270278_manual_otp_pending_channel.sql
+
 # 20270279_kitchen_dish_removal_reason.sql - a dish leaves the menu with a reason attached, not silently.
 20270279_kitchen_dish_removal_reason.sql
 
