@@ -2877,7 +2877,7 @@
       }
     }
   },
-  "kitchenDepositAwaiting": "التحويل مستني تأكيد المطبخ. مش مدفوع غير لما يتأكد.",
+  "kitchenDepositAwaiting": "التحويل مستني تأكيد الإدارة. مش مدفوع غير لما يتأكد.",
   "@kitchenDepositAwaiting": {
     "description": "A transfer is not paid until the kitchen confirms it"
   },

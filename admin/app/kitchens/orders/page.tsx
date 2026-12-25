@@ -29,6 +29,13 @@ type Order = {
   escalated_at: string | null;
   request_id: string | null;
   address: { details?: string } | null;
+  // The عربون. `deposit_status` is 'claimed' when the customer says they
+  // transferred it and nobody has looked yet — the only state this page acts on.
+  deposit_status?: string | null;
+  deposit_proof_url?: string | null;
+  deposit_proof_note?: string | null;
+  paid_amount?: number | null;
+  due_amount?: number | null;
 };
 
 type Feed = {
@@ -82,7 +89,7 @@ export default function KitchenOrdersPage() {
       sb
         .from('kitchen_orders')
         .select(
-          'id, kitchen_id, status, subtotal, delivery_fee, total, payment_method, created_at, dispatched_at, escalated_at, request_id, address',
+          'id, kitchen_id, status, subtotal, delivery_fee, total, payment_method, created_at, dispatched_at, escalated_at, request_id, address, deposit_status, deposit_proof_url, deposit_proof_note, paid_amount, due_amount',
         )
         .order('created_at', { ascending: false })
         .limit(200),
@@ -117,8 +124,63 @@ export default function KitchenOrdersPage() {
   // Three intervals of silence is dead, not slow: the job runs every minute.
   const checkIsStale = lastCheck === null || checkAge > Math.max(5, timeout);
 
+  // Only a transfer the customer claims to have made is a decision for him.
+  const claimed = orders.filter(
+    (o) => o.deposit_status === 'claimed' && o.payment_method === 'instapay',
+  );
+
   const kitchenName = (id: string) => kitchens.find((k) => k.id === id)?.name ?? '—';
   const kitchenArea = (id: string) => kitchens.find((k) => k.id === id)?.area ?? '—';
+
+  const [proofUrl, setProofUrl] = useState<string | null>(null);
+  const [proofFor, setProofFor] = useState<string | null>(null);
+
+  /// The screenshot lives in the private `payment-proofs` bucket, so it needs a
+  /// signed link that expires: a public URL on a transfer receipt is a
+  /// customer's bank details on the open web.
+  const openProof = async (order: Order) => {
+    const sb = getSupabase();
+    if (!sb || !order.deposit_proof_url) return;
+    const { data, error } = await sb.storage
+      .from('payment-proofs')
+      .createSignedUrl(order.deposit_proof_url, 300);
+    if (error || !data?.signedUrl) {
+      setMessage({ tone: 'error', text: 'تعذّر فتح صورة التحويل.' });
+      return;
+    }
+    setProofFor(order.id);
+    setProofUrl(data.signedUrl);
+  };
+
+  /// Approve or reject the transfer. Nothing here can pay a deposit by itself:
+  /// the RPC moves `claimed` to `paid` only for an admin, and only on approve.
+  const reviewDeposit = async (order: Order, approved: boolean) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    let note: string | null = null;
+    if (!approved) {
+      note = window.prompt('سبب الرفض (هيوصل للعميل):', '');
+      if (note === null) return;
+    }
+    setBusy(order.id);
+    const { error } = await sb.rpc('confirm_kitchen_deposit', {
+      p_order_id: order.id,
+      p_approved: approved,
+      p_note: note,
+    });
+    setBusy(null);
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر تسجيل قرار التحويل: ${error.message}` });
+      return;
+    }
+    setMessage({
+      tone: 'ok',
+      text: approved ? 'اتأكد التحويل، والعربون بقى مدفوع.' : 'اترفض التحويل، والعميل يقدر يرفع صورة تانية.',
+    });
+    setProofFor(null);
+    setProofUrl(null);
+    feed.reload();
+  };
 
   const dispatch = async (order: Order) => {
     const sb = getSupabase();
@@ -178,6 +240,77 @@ export default function KitchenOrdersPage() {
 
       {feed.loading ? <SkeletonTable rows={5} cols={6} /> : null}
       {feed.error ? <ErrorState message={feed.error} onRetry={feed.reload} /> : null}
+
+      {!feed.loading && !feed.error && claimed.length > 0 ? (
+        <Panel
+          title={`تحويلات مستنية التأكيد (${claimed.length})`}
+          description="العميل بيقول إنه حوّل العربون. بص على الصورة والمبلغ، وبعدها أكّد أو ارفض — لحد ما تأكد، الأوردر مش مدفوع."
+        >
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>الطلب</th>
+                  <th>المطبخ</th>
+                  <th>العربون</th>
+                  <th>الباقي عند الباب</th>
+                  <th>الصورة</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {claimed.map((order) => (
+                  <tr key={order.id} data-testid="deposit-claim">
+                    <td dir="ltr" style={{ fontSize: 'var(--fs-xs)' }}>
+                      {order.id.slice(0, 8)}
+                    </td>
+                    <td>{kitchenName(order.kitchen_id)}</td>
+                    <td>{money(Number(order.paid_amount ?? 0))}</td>
+                    <td>{money(Number(order.due_amount ?? 0))}</td>
+                    <td>
+                      {order.deposit_proof_url ? (
+                        <button type="button" className={ghostCls} onClick={() => void openProof(order)}>
+                          اعرض الصورة
+                        </button>
+                      ) : (
+                        <span style={{ color: 'var(--muted)' }}>لسه مرفعش</span>
+                      )}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button
+                        type="button"
+                        className={btnCls}
+                        disabled={busy === order.id}
+                        onClick={() => void reviewDeposit(order, true)}
+                      >
+                        {busy === order.id ? '…' : 'أكد التحويل'}
+                      </button>{' '}
+                      <button
+                        type="button"
+                        className={ghostCls}
+                        disabled={busy === order.id}
+                        onClick={() => void reviewDeposit(order, false)}
+                      >
+                        رفض
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {proofUrl && proofFor ? (
+            <div style={{ marginTop: 12 }}>
+              <a href={proofUrl} target="_blank" rel="noreferrer">
+                صورة التحويل للطلب {proofFor.slice(0, 8)}
+              </a>
+              <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
+                اللينك صالح ٥ دقايق.
+              </div>
+            </div>
+          ) : null}
+        </Panel>
+      ) : null}
 
       {!feed.loading && !feed.error ? (
         <Panel
