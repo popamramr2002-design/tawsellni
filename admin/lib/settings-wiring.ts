@@ -9,6 +9,10 @@
  * `pending` مش معناها إن الإعداد غلط — معناها إن الرقم محفوظ ومحدش بيقراه لسه. القيمة
  * بتفضل قابلة للتعديل، والشاشة بتقول إن التعديل مش بيتطبق دلوقتي.
  *
+ * قاعدة السطر: لو حد قال معنى الرقم، اكتب المعنى — «الرقم ده هو عدد رحلات الكابتن
+ * اللي بعده يتفعّل التأمين» — مش «غير مستخدم». السطر اللي بيقول الرقم لإيه أحسن من
+ * عشرة بيقولوا إنه مش موصول. ولو مفيش حد قال المعنى، اكتب النتيجة العامة.
+ *
  * ⚠️ الملف ده صورة من ليلة ٢٥ ديسمبر. أول ما خدمة تتنزل وتقرا مفتاح من دول — التأمين،
  * السحب، الدفع المسبق، الذروة — المفتاح بيتنقل لـ`wired: true` في نفس التغيير اللي
  * وصّله. لو ما اتنقلش، اللوحة تبقى بتقول «لسه مش موصول» عن حاجة شغّالة، وده كدب في
@@ -84,9 +88,13 @@ export const SETTING_WIRING: Record<string, SettingWiring> = {
   vehicle_details: { wired: true },
   vehicle_min_years: { wired: true },
   vehicle_options: { wired: true },
-  insurance_min_trips: { wired: false, pending: 'بيتطبق لما التأمين على المشاوير يتفعّل.' },
-  insurance_paid_by: { wired: false, pending: 'بيتطبق لما التأمين على المشاوير يتفعّل.' },
-  insurance_required: { wired: false, pending: 'بيتطبق لما التأمين على المشاوير يتفعّل.' },
+  // He explained this one himself on 25 Dec: the number is the trip count after
+  // which insurance turns on. The value is not written into the sentence — he
+  // can change 50 tomorrow, and a line that says «بعد ٥٠ رحلة» would then be
+  // wrong on the row that shows 60.
+  insurance_min_trips: { wired: false, pending: 'بيتطبق لما التأمين يتفعّل: الرقم ده هو عدد رحلات الكابتن اللي بعده يتفعّل التأمين.' },
+  insurance_paid_by: { wired: false, pending: 'بيتطبق لما التأمين على المشاوير يتفعّل: بيقول مين اللي بيدفع قيمته.' },
+  insurance_required: { wired: false, pending: 'بيتطبق لما التأمين على المشاوير يتفعّل: المفتاح ده هو اللي بيقرر إذا كان التأمين إلزامي.' },
   card_payments_enabled: { wired: true },
   payment_mode_craftsman: { wired: false, pending: 'بيتطبق لما الدفع المسبق للخدمة دي يتفعّل.' },
   payment_mode_delivery: { wired: false, pending: 'بيتطبق لما الدفع المسبق للخدمة دي يتفعّل.' },
