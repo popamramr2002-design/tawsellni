@@ -542,6 +542,22 @@ begin
     raise exception 'ASSERTION 8 FAILED: app_settings has a write policy that never asks is_admin(): %', v_bad;
   end if;
 
+  -- The error log: insert stays open for a crashing client, rewrite does not.
+  select string_agg(p.policyname, ', ')
+    into v_bad
+  from pg_policies p
+  where p.schemaname = 'public'
+    and p.tablename = 'client_errors'
+    and p.cmd in ('ALL', 'UPDATE')
+    and p.roles && array['anon', 'authenticated', 'public']::name[]
+    and coalesce(p.qual, 'true') not in ('false')
+    and coalesce(p.qual, 'true') not like '%is_admin()%'
+    and coalesce(p.with_check, 'true') not in ('false')
+    and coalesce(p.with_check, 'true') not like '%is_admin()%';
+  if v_bad is not null then
+    raise exception 'ASSERTION 8 FAILED: client_errors can be rewritten by anyone: %', v_bad;
+  end if;
+
   if exists (select 1 from pg_roles where rolname = 'anon') then
     begin
       set local role anon;
@@ -558,9 +574,9 @@ begin
         reset role;
         raise;
     end;
-    raise notice 'ASSERTION 8 PASS: app_settings refuses the anon write (0 rows) and only an admin policy writes it';
+    raise notice 'ASSERTION 8 PASS: app_settings refuses the anon write (0 rows), only an admin policy writes it, and the error log cannot be rewritten by anyone';
   else
-    raise notice 'ASSERTION 8 PASS: only an admin policy writes app_settings (no anon role here to try it)';
+    raise notice 'ASSERTION 8 PASS: only an admin policy writes app_settings or the error log (no anon role here to try it)';
   end if;
 end
 $settings$;
