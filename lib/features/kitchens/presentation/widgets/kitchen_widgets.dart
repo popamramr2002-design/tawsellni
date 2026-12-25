@@ -11,13 +11,15 @@ import '../../../../core/widgets/app_card.dart';
 import '../../data/kitchen_repository.dart';
 import '../../domain/entities/kitchen_models.dart';
 
-/// `42 ج.م` — whole pounds keep no decimals, anything with piastres keeps two.
+/// `75.00 ج.م` — always two decimals, whole pounds included, because that is
+/// what `Numbers.money` prints and a price must read the same on every screen.
 ///
 /// Western digits on purpose: the owner asked for `42` and not `٤٢`, and a price
 /// is the one number a customer compares across apps.
 String kitchenMoney(double value) {
-  // Whole pounds keep no decimals; anything with piastres keeps two. The
-  // formatter takes a number, and grouping stays on so 1250 reads as 1,250.
+  // Rounded to piastres before it is printed, so a computed total cannot show
+  // a third decimal. The formatter takes a number, and grouping stays on so
+  // 1250 reads as 1,250.
   // Rounding to piastres with arithmetic, not with a formatter: the gate
   // rejects toStringAsFixed outside Numbers, and a price is money.
   final num amount = value == value.roundToDouble()
