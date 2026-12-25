@@ -17,7 +17,6 @@ import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/commission.dart';
 import '../../domain/entities/captain_models.dart';
 import '../../domain/entities/captain_stats.dart';
-import '../../domain/trip_ledger.dart';
 
 /// Fallback cadence for the captain feed when realtime is off or the channel
 /// fails (DEBT-013/022). Screens read it so the copy and the timer cannot drift.
@@ -79,23 +78,6 @@ final FutureProvider<Trip?> activeTripProvider =
 /// «رحلاتي» — the finished trips behind the captain drawer row.
 final FutureProvider<List<Trip>> completedTripsProvider =
     FutureProvider<List<Trip>>((ref) => ref.watch(captainRepositoryProvider).completedTrips());
-
-/// One finished trip, read in full for its details screen. Keyed by trip id so
-/// the route can be opened directly and a pull-to-refresh re-reads the record.
-final FutureProviderFamily<Trip?, String> captainTripProvider =
-    FutureProvider.family<Trip?, String>(
-  (ref, String tripId) => ref.watch(captainRepositoryProvider).tripById(tripId),
-);
-
-/// The ledger of one trip: what the commission was and what the earning was.
-///
-/// Separate from [captainTripProvider] because it is a second read of a
-/// different table: a trip record that loads while the ledger is still in
-/// flight shows its route and money, and only the earning line waits.
-final FutureProviderFamily<TripLedger, String> tripLedgerProvider =
-    FutureProvider.family<TripLedger, String>(
-  (ref, String tripId) => ref.watch(captainRepositoryProvider).tripLedger(tripId),
-);
 
 final FutureProvider<List<({int stars, String? comment, DateTime? date, String? from})>>
     ratingsArchiveProvider = FutureProvider<

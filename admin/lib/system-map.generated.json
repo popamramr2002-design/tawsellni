@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-25T21:06:14.307Z",
+  "generatedAt": "2026-12-25T20:15:33.826Z",
   "sources": {
-    "dartFiles": 413,
-    "migrations": 266
+    "dartFiles": 411,
+    "migrations": 264
   },
   "totals": {
     "tables": 104,
     "views": 7,
     "readByNoScreen": 48,
     "missingFromSchema": 0,
-    "screens": 112,
+    "screens": 111,
     "rpcs": 62
   },
   "tables": [
@@ -186,7 +186,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -320,7 +319,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -428,7 +426,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -691,7 +688,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -774,7 +770,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -945,7 +940,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1027,7 +1021,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1119,7 +1112,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1309,7 +1301,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1376,7 +1367,7 @@
           ]
         }
       ],
-      "screenCount": 110,
+      "screenCount": 109,
       "directScreenCount": 1,
       "screensReading": [
         "lib/core/router/not_found_screen.dart",
@@ -1411,7 +1402,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -1539,7 +1529,6 @@
             "lib/features/captain/presentation/pin_entry_screen.dart",
             "lib/features/captain/presentation/route_preview_screen.dart",
             "lib/features/captain/presentation/scheduled_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
             "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -1571,7 +1560,7 @@
           ]
         }
       ],
-      "screenCount": 36,
+      "screenCount": 35,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -1585,7 +1574,6 @@
         "lib/features/captain/presentation/pin_entry_screen.dart",
         "lib/features/captain/presentation/route_preview_screen.dart",
         "lib/features/captain/presentation/scheduled_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
         "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -1633,7 +1621,6 @@
             "lib/features/captain/presentation/pin_entry_screen.dart",
             "lib/features/captain/presentation/route_preview_screen.dart",
             "lib/features/captain/presentation/scheduled_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
             "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -1662,7 +1649,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 36,
+      "screenCount": 35,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -1676,7 +1663,6 @@
         "lib/features/captain/presentation/pin_entry_screen.dart",
         "lib/features/captain/presentation/route_preview_screen.dart",
         "lib/features/captain/presentation/scheduled_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
         "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -1744,7 +1730,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1810,7 +1795,6 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
@@ -1842,7 +1826,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1911,7 +1894,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -1936,7 +1919,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -2031,7 +2013,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -2097,13 +2078,12 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2128,7 +2108,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -2241,7 +2220,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -2307,7 +2285,6 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
@@ -2339,7 +2316,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -2404,7 +2380,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2429,7 +2405,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -2548,7 +2523,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -2601,7 +2575,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2623,7 +2597,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -2710,7 +2683,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -2763,7 +2735,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2785,7 +2757,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -2866,7 +2837,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -2935,7 +2905,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2960,7 +2930,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -3055,7 +3024,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -3118,7 +3086,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3143,7 +3111,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -3238,7 +3205,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -3320,7 +3286,7 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 98,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3347,7 +3313,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -3498,7 +3463,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -3561,7 +3525,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 71,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3586,7 +3550,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -3667,7 +3630,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -3722,7 +3684,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 69,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3744,7 +3706,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -3826,7 +3787,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -3881,7 +3841,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 69,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3903,7 +3863,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -3985,7 +3944,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -4040,7 +3998,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 69,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4062,7 +4020,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -4180,7 +4137,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -4233,7 +4189,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4255,7 +4211,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -4351,7 +4306,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -4404,7 +4358,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4426,7 +4380,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -4504,7 +4457,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -4557,7 +4509,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4579,7 +4531,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -4675,7 +4626,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -4728,7 +4678,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4750,7 +4700,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -4846,7 +4795,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -4899,7 +4847,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4921,7 +4869,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -4999,7 +4946,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -5052,7 +4998,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 65,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5074,7 +5020,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -5191,7 +5136,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -5257,13 +5201,12 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5288,7 +5231,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -5392,7 +5334,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -5459,7 +5400,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5484,7 +5425,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -5588,7 +5528,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -5681,7 +5620,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -5749,7 +5687,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5774,7 +5712,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -5869,7 +5806,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -5936,7 +5872,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5961,7 +5897,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -6056,7 +5991,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -6119,7 +6053,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6144,7 +6078,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -6228,7 +6161,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -6291,7 +6223,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6316,7 +6248,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -6400,7 +6331,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -6465,7 +6395,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6490,7 +6420,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -6585,7 +6514,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -6651,7 +6579,6 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
@@ -6683,7 +6610,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -6751,7 +6677,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6776,7 +6702,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -6869,7 +6794,6 @@
             "lib/features/captain/presentation/pin_entry_screen.dart",
             "lib/features/captain/presentation/route_preview_screen.dart",
             "lib/features/captain/presentation/scheduled_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
             "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -6902,7 +6826,7 @@
           ]
         }
       ],
-      "screenCount": 38,
+      "screenCount": 37,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -6916,7 +6840,6 @@
         "lib/features/captain/presentation/pin_entry_screen.dart",
         "lib/features/captain/presentation/route_preview_screen.dart",
         "lib/features/captain/presentation/scheduled_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
         "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -7100,7 +7023,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -7165,7 +7087,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7190,7 +7112,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -7312,7 +7233,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -7378,13 +7298,12 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7409,7 +7328,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -7513,7 +7431,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -7576,7 +7493,6 @@
             "lib/features/wallet/presentation/withdraw_screen.dart"
           ],
           "dynamic": [
-            "error",
             "error",
             "error",
             "error",
@@ -7653,7 +7569,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -7747,7 +7662,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -7836,7 +7750,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -7894,7 +7807,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7919,7 +7832,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -8023,7 +7935,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -8092,7 +8003,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -8117,7 +8028,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -8708,7 +8618,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -8802,7 +8711,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -8884,7 +8792,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -8976,7 +8883,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -9065,7 +8971,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -9119,7 +9024,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 88,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9149,7 +9054,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -9244,7 +9148,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -9298,7 +9201,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9323,7 +9226,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -9456,7 +9358,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -9595,7 +9496,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -9661,7 +9561,7 @@
           ]
         }
       ],
-      "screenCount": 89,
+      "screenCount": 88,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9692,7 +9592,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -10228,7 +10127,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -10293,7 +10191,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10318,7 +10216,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -10422,7 +10319,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -10487,7 +10383,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10512,7 +10408,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -10607,7 +10502,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -10674,7 +10568,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10699,7 +10593,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -10768,104 +10661,6 @@
       "migration": "0001_schema.sql",
       "readers": [
         {
-          "file": "lib/features/captain/data/captain_repository.dart",
-          "feature": "captain",
-          "screen": false,
-          "screens": [
-            "lib/features/_placeholders/market_home_screen.dart",
-            "lib/features/auth/presentation/login_screen.dart",
-            "lib/features/auth/presentation/otp_screen.dart",
-            "lib/features/auth/presentation/role_activation_screen.dart",
-            "lib/features/auth/presentation/role_details_screen.dart",
-            "lib/features/auth/presentation/role_selection_screen.dart",
-            "lib/features/captain/presentation/active_trip_screen.dart",
-            "lib/features/captain/presentation/captain_dashboard_screen.dart",
-            "lib/features/captain/presentation/captain_home_screen.dart",
-            "lib/features/captain/presentation/captain_mode_screen.dart",
-            "lib/features/captain/presentation/captain_profile_screen.dart",
-            "lib/features/captain/presentation/captain_stats_screen.dart",
-            "lib/features/captain/presentation/captain_vehicle_screen.dart",
-            "lib/features/captain/presentation/levels_screen.dart",
-            "lib/features/captain/presentation/pin_entry_screen.dart",
-            "lib/features/captain/presentation/route_preview_screen.dart",
-            "lib/features/captain/presentation/scheduled_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
-            "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
-            "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
-            "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
-            "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
-            "lib/features/design/presentation/design_system_screen.dart",
-            "lib/features/docs/presentation/captain_registration_screen.dart",
-            "lib/features/docs/presentation/onboarding_flow_screen.dart",
-            "lib/features/grocery/presentation/cart_screen.dart",
-            "lib/features/grocery/presentation/checkout_screen.dart",
-            "lib/features/grocery/presentation/grocery_home_screen.dart",
-            "lib/features/grocery/presentation/order_tracking_screen.dart",
-            "lib/features/grocery/presentation/product_detail_screen.dart",
-            "lib/features/guide/presentation/guide_screen.dart",
-            "lib/features/handyman/presentation/handyman_home_screen.dart",
-            "lib/features/handyman/presentation/handyman_profile_screen.dart",
-            "lib/features/handyman/presentation/handyman_provider_screen.dart",
-            "lib/features/handyman/presentation/handyman_request_screen.dart",
-            "lib/features/home/presentation/home_screen.dart",
-            "lib/features/home/presentation/service_details_screen.dart",
-            "lib/features/kitchens/presentation/cook_apply_screen.dart",
-            "lib/features/kitchens/presentation/cook_hours_screen.dart",
-            "lib/features/kitchens/presentation/cook_menu_screen.dart",
-            "lib/features/kitchens/presentation/cook_orders_screen.dart",
-            "lib/features/kitchens/presentation/cook_settings_screen.dart",
-            "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
-            "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
-            "lib/features/kitchens/presentation/kitchen_order_screen.dart",
-            "lib/features/kitchens/presentation/kitchen_screen.dart",
-            "lib/features/kitchens/presentation/kitchens_home_screen.dart",
-            "lib/features/market/presentation/market_screen.dart",
-            "lib/features/news/presentation/news_screen.dart",
-            "lib/features/profile/presentation/account_screen.dart",
-            "lib/features/profile/presentation/edit_profile_screen.dart",
-            "lib/features/profile/presentation/more_screen.dart",
-            "lib/features/profile/presentation/my_numbers_screen.dart",
-            "lib/features/profile/presentation/payment_methods_screen.dart",
-            "lib/features/profile/presentation/saved_addresses_screen.dart",
-            "lib/features/profile/presentation/settings_screen.dart",
-            "lib/features/rider_orders/presentation/deliveries_screen.dart",
-            "lib/features/rider_orders/presentation/offers_screen.dart",
-            "lib/features/rider_orders/presentation/order_confirm_screen.dart",
-            "lib/features/rider_orders/presentation/rating_screen.dart",
-            "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
-            "lib/features/rides/presentation/ride_tracking_screen.dart",
-            "lib/features/school/presentation/captain_school_screen.dart",
-            "lib/features/school/presentation/school_home_screen.dart",
-            "lib/features/school/presentation/school_transport_screen.dart",
-            "lib/features/setup/presentation/connect_project_screen.dart",
-            "lib/features/shipping/presentation/delivery_agent_screen.dart",
-            "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
-            "lib/features/shipping/presentation/ship_tracking_screen.dart",
-            "lib/features/shipping/presentation/shipping_booking_screen.dart",
-            "lib/features/shipping/presentation/shipping_parcels_screen.dart",
-            "lib/features/support/presentation/notifications_screen.dart",
-            "lib/features/support/presentation/support_chat_screen.dart",
-            "lib/features/support/presentation/support_screen.dart",
-            "lib/features/tracking/presentation/tracking_screen.dart",
-            "lib/features/wallet/presentation/top_up_screen.dart",
-            "lib/features/wallet/presentation/wallet_report_screen.dart",
-            "lib/features/wallet/presentation/wallet_screen.dart",
-            "lib/features/wallet/presentation/withdraw_screen.dart"
-          ],
-          "dynamic": [
-            "error",
-            "error",
-            "error",
-            "error",
-            "request",
-            "now"
-          ]
-        },
-        {
           "file": "lib/features/wallet/data/wallet_repository.dart",
           "feature": "wallet",
           "screen": false,
@@ -10892,7 +10687,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -10959,7 +10753,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10984,7 +10778,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -11079,7 +10872,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -11145,7 +10937,6 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
@@ -11177,7 +10968,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -11245,7 +11035,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11270,7 +11060,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -11365,7 +11154,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -11431,7 +11219,6 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
@@ -11463,7 +11250,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -11557,7 +11343,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -11661,7 +11446,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11686,7 +11471,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -11778,7 +11562,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -11835,7 +11618,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 69,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11857,7 +11640,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -11939,7 +11721,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -11996,7 +11777,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 69,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12018,7 +11799,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -12114,7 +11894,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -12221,7 +12000,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -12290,7 +12068,7 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 98,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12317,7 +12095,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -12426,7 +12203,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -12534,7 +12310,7 @@
           ]
         }
       ],
-      "screenCount": 73,
+      "screenCount": 72,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12559,7 +12335,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -12655,7 +12430,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -12762,7 +12536,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -12857,7 +12630,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -12951,7 +12723,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -13094,7 +12865,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -13161,7 +12931,7 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 98,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13188,7 +12958,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -13297,7 +13066,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -13351,7 +13119,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13376,7 +13144,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -13460,7 +13227,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -13526,7 +13292,6 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
@@ -13558,7 +13323,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -13653,7 +13417,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -13770,7 +13533,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13795,7 +13558,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -13890,7 +13652,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -13956,13 +13717,12 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13987,7 +13747,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -14082,7 +13841,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -14148,7 +13906,6 @@
             "error",
             "error",
             "error",
-            "error",
             "request",
             "now"
           ]
@@ -14180,7 +13937,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -14247,7 +14003,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14272,7 +14028,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -14367,7 +14122,6 @@
             "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
             "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-            "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -14434,7 +14188,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14459,7 +14213,6 @@
         "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
         "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
-        "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -14650,7 +14403,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 138
+      "files": 137
     },
     {
       "file": "lib/features/_placeholders/placeholder_screen.dart",
@@ -14885,7 +14638,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -15020,7 +14773,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -15149,7 +14902,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 139
     },
     {
       "file": "lib/features/auth/presentation/role_details_screen.dart",
@@ -15259,7 +15012,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 131
+      "files": 130
     },
     {
       "file": "lib/features/auth/presentation/role_selection_screen.dart",
@@ -15394,7 +15147,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -15529,7 +15282,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -15664,7 +15417,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -15799,7 +15552,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 383
+      "files": 381
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -15934,7 +15687,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -16069,7 +15822,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -16150,7 +15903,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 105
+      "files": 104
     },
     {
       "file": "lib/features/captain/presentation/captain_vehicle_screen.dart",
@@ -16231,7 +15984,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 110
+      "files": 109
     },
     {
       "file": "lib/features/captain/presentation/levels_screen.dart",
@@ -16312,7 +16065,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 105
+      "files": 104
     },
     {
       "file": "lib/features/captain/presentation/pin_entry_screen.dart",
@@ -16447,7 +16200,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -16582,7 +16335,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -16717,7 +16470,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -16827,7 +16580,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 137
+      "files": 136
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
@@ -16937,7 +16690,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 137
+      "files": 136
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
@@ -17047,7 +16800,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 137
+      "files": 136
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
@@ -17166,7 +16919,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 139
+      "files": 138
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
@@ -17281,125 +17034,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 146
-    },
-    {
-      "file": "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
-      "feature": "captain",
-      "name": "captain_trip_details_screen.dart",
-      "tables": [
-        "app_settings",
-        "call_records",
-        "call_signals",
-        "captain_profiles",
-        "captain_request_dismissals",
-        "complaints",
-        "dish_sections",
-        "dish_units",
-        "documents",
-        "emergency_alerts",
-        "gender_verifications",
-        "governorates",
-        "grocery_categories",
-        "grocery_orders",
-        "grocery_products",
-        "kitchen_cards",
-        "kitchen_dish_today",
-        "kitchen_dishes",
-        "kitchen_hours",
-        "kitchen_menu",
-        "kitchen_orders",
-        "levels",
-        "market_categories",
-        "market_orders",
-        "market_products",
-        "messages",
-        "neighborhoods",
-        "notifications",
-        "offers",
-        "order_messages",
-        "post_comments",
-        "ratings",
-        "requests",
-        "role_required_documents",
-        "service_types",
-        "service_vehicle_types",
-        "services",
-        "support_messages",
-        "support_threads",
-        "topup_requests",
-        "transactions",
-        "trip_locations",
-        "trips",
-        "user_addresses",
-        "user_contact_numbers",
-        "user_roles",
-        "user_safety_settings",
-        "users",
-        "vehicle_types",
-        "vehicles",
-        "violations",
-        "wallets",
-        "withdrawal_requests"
-      ],
-      "rpcs": [
-        "accept_offer",
-        "activate_role",
-        "advance_trip",
-        "answer_order_call",
-        "attach_trip_proof",
-        "cancel_guest_request",
-        "cancel_request",
-        "captain_accept_request",
-        "captain_can_take_cash_order",
-        "captain_set_location",
-        "complete_trip",
-        "create_guest_request",
-        "delete_my_account",
-        "delivery_quote",
-        "dismiss_request",
-        "dispatch_kitchen_order",
-        "end_order_call",
-        "get_guest_request",
-        "get_public_settings",
-        "kitchen_deposit_for",
-        "kitchen_rating",
-        "log_client_error",
-        "monthly_report",
-        "my_commission_rate",
-        "my_kitchen_change_requests",
-        "my_kitchen_status",
-        "my_kitchens",
-        "news_feed",
-        "order_chat_open",
-        "order_chat_parties",
-        "place_grocery_order",
-        "place_kitchen_order",
-        "place_market_order",
-        "rate_trip",
-        "request_fare",
-        "rider_confirm_delivery",
-        "rider_delivery_code",
-        "set_active_vehicle",
-        "set_captain_active",
-        "set_kitchen_hours",
-        "set_kitchen_open",
-        "set_kitchen_order_status",
-        "set_school_service",
-        "start_order_call",
-        "submit_gender_verification",
-        "submit_kitchen_application",
-        "submit_kitchen_change",
-        "submit_kitchen_deposit_proof",
-        "switch_active_role",
-        "toggle_post_like",
-        "validate_promo",
-        "verify_delivery_code",
-        "verify_ride_pin",
-        "wallet_report",
-        "withdraw_kitchen_change"
-      ],
-      "files": 157
+      "files": 145
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
@@ -17509,7 +17144,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 137
+      "files": 136
     },
     {
       "file": "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
@@ -17644,7 +17279,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -17779,7 +17414,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -17914,7 +17549,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -18049,7 +17684,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -18125,7 +17760,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 99
+      "files": 98
     },
     {
       "file": "lib/features/grocery/presentation/checkout_screen.dart",
@@ -18213,7 +17848,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 133
+      "files": 132
     },
     {
       "file": "lib/features/grocery/presentation/grocery_home_screen.dart",
@@ -18323,7 +17958,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 142
     },
     {
       "file": "lib/features/grocery/presentation/order_tracking_screen.dart",
@@ -18399,7 +18034,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 93
+      "files": 92
     },
     {
       "file": "lib/features/grocery/presentation/product_detail_screen.dart",
@@ -18475,7 +18110,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 96
+      "files": 95
     },
     {
       "file": "lib/features/guide/presentation/guide_screen.dart",
@@ -18610,7 +18245,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -18720,7 +18355,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 142
     },
     {
       "file": "lib/features/handyman/presentation/handyman_profile_screen.dart",
@@ -18830,7 +18465,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 143
     },
     {
       "file": "lib/features/handyman/presentation/handyman_provider_screen.dart",
@@ -18940,7 +18575,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 148
+      "files": 147
     },
     {
       "file": "lib/features/handyman/presentation/handyman_request_screen.dart",
@@ -19050,7 +18685,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 147
+      "files": 146
     },
     {
       "file": "lib/features/home/presentation/home_screen.dart",
@@ -19160,7 +18795,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 145
+      "files": 144
     },
     {
       "file": "lib/features/home/presentation/service_details_screen.dart",
@@ -19241,7 +18876,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 102
+      "files": 101
     },
     {
       "file": "lib/features/home/presentation/service_unavailable_screen.dart",
@@ -19351,7 +18986,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 104
+      "files": 103
     },
     {
       "file": "lib/features/kitchens/presentation/cook_hours_screen.dart",
@@ -19461,7 +19096,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 139
+      "files": 138
     },
     {
       "file": "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -19571,7 +19206,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 142
     },
     {
       "file": "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -19689,7 +19324,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 165
+      "files": 164
     },
     {
       "file": "lib/features/kitchens/presentation/cook_settings_screen.dart",
@@ -19799,7 +19434,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 145
+      "files": 144
     },
     {
       "file": "lib/features/kitchens/presentation/dish_page.dart",
@@ -19907,7 +19542,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 106
+      "files": 105
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
@@ -20017,7 +19652,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 139
+      "files": 138
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_order_screen.dart",
@@ -20115,7 +19750,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 102
+      "files": 101
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_screen.dart",
@@ -20225,7 +19860,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 143
     },
     {
       "file": "lib/features/kitchens/presentation/kitchens_home_screen.dart",
@@ -20335,7 +19970,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 145
+      "files": 144
     },
     {
       "file": "lib/features/market/presentation/market_screen.dart",
@@ -20470,7 +20105,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 385
+      "files": 383
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -20547,7 +20182,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 68
     },
     {
       "file": "lib/features/order_call/presentation/order_call_screen.dart",
@@ -20731,7 +20366,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -20866,7 +20501,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -21001,7 +20636,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -21136,7 +20771,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -21271,7 +20906,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -21406,7 +21041,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -21518,7 +21153,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 139
     },
     {
       "file": "lib/features/rider_orders/presentation/deliveries_screen.dart",
@@ -21653,7 +21288,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -21788,7 +21423,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -21923,7 +21558,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -22058,7 +21693,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -22168,7 +21803,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 164
+      "files": 163
     },
     {
       "file": "lib/features/rides/presentation/ride_chat_screen.dart",
@@ -22271,7 +21906,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 105
+      "files": 104
     },
     {
       "file": "lib/features/rides/presentation/ride_tracking_screen.dart",
@@ -22353,7 +21988,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 116
+      "files": 115
     },
     {
       "file": "lib/features/safety/screens/emergency_contacts_screen.dart",
@@ -22558,7 +22193,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 107
+      "files": 106
     },
     {
       "file": "lib/features/school/presentation/captain_school_trip_screen.dart",
@@ -22817,7 +22452,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 141
+      "files": 140
     },
     {
       "file": "lib/features/school/presentation/school_transport_screen.dart",
@@ -22952,7 +22587,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -23115,7 +22750,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -23242,7 +22877,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 161
+      "files": 160
     },
     {
       "file": "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
@@ -23359,7 +22994,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 147
+      "files": 146
     },
     {
       "file": "lib/features/shipping/presentation/ship_tracking_screen.dart",
@@ -23453,7 +23088,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 138
+      "files": 137
     },
     {
       "file": "lib/features/shipping/presentation/shipping_booking_screen.dart",
@@ -23568,7 +23203,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 160
+      "files": 159
     },
     {
       "file": "lib/features/shipping/presentation/shipping_parcels_screen.dart",
@@ -23683,7 +23318,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 161
+      "files": 160
     },
     {
       "file": "lib/features/support/presentation/notifications_screen.dart",
@@ -23793,7 +23428,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 136
+      "files": 135
     },
     {
       "file": "lib/features/support/presentation/support_chat_screen.dart",
@@ -23862,7 +23497,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 66
+      "files": 65
     },
     {
       "file": "lib/features/support/presentation/support_screen.dart",
@@ -23997,7 +23632,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -24132,7 +23767,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -24201,7 +23836,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 68
     },
     {
       "file": "lib/features/wallet/presentation/wallet_report_screen.dart",
@@ -24270,7 +23905,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 68
     },
     {
       "file": "lib/features/wallet/presentation/wallet_screen.dart",
@@ -24405,7 +24040,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 381
+      "files": 379
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
@@ -24474,7 +24109,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 68
     }
   ],
   "rpcs": [
@@ -24945,11 +24580,6 @@
     {
       "table": "wallets",
       "columns": "balance",
-      "file": "lib/features/captain/data/captain_repository.dart"
-    },
-    {
-      "table": "transactions",
-      "columns": "type, amount, affects_balance",
       "file": "lib/features/captain/data/captain_repository.dart"
     },
     {
@@ -25975,7 +25605,6 @@
     "cook_name",
     "cook_phone",
     "cook_portrait_url",
-    "cook_share",
     "copied",
     "courier",
     "courier_apology",
@@ -26213,7 +25842,6 @@
     "kitchen_not_found",
     "kitchen_not_public",
     "kitchen_order_accepted",
-    "kitchen_order_cancelled",
     "kitchen_order_closed",
     "kitchen_order_id",
     "kitchen_order_never_dispatched",
@@ -26779,7 +26407,6 @@
     "wallet_liability",
     "wallet_not_found",
     "warning",
-    "was_accepted",
     "we_pay",
     "weekday",
     "whatsapp",
@@ -27138,8 +26765,7 @@
       "files": [
         "20270210_kitchen_dispatch_when_ready.sql",
         "20270211_kitchen_operator_notifications.sql",
-        "20270215_kitchen_prep_time.sql",
-        "20270295_notifications_only_to_the_parties.sql"
+        "20270215_kitchen_prep_time.sql"
       ]
     },
     {
@@ -27167,8 +26793,7 @@
       "key": "kitchen_dispatch_hook_url",
       "files": [
         "20270108_kitchen_dispatch.sql",
-        "20270238_kitchen_order_notifications.sql",
-        "20270297_one_event_one_message.sql"
+        "20270238_kitchen_order_notifications.sql"
       ]
     },
     {
@@ -27476,7 +27101,6 @@
     {
       "key": "request_id",
       "files": [
-        "20270295_notifications_only_to_the_parties.sql",
         "20270302_an_order_is_not_cancelled_on_timeout.sql"
       ]
     },

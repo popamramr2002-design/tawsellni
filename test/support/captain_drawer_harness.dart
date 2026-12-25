@@ -165,13 +165,6 @@ Widget captainDrawerApp(Widget child, ProviderContainer container) {
         builder: (_, GoRouterState state) =>
             Scaffold(body: Text('marker-trip-${state.pathParameters['id']}')),
       ),
-      // The record of a finished trip: `/captain/trips/<id>`, one `s` away from
-      // the live trip above, so the marker name says which one was opened.
-      GoRoute(
-        path: '/captain/trips/:id',
-        builder: (_, GoRouterState state) =>
-            Scaffold(body: Text('marker-trip-record-${state.pathParameters['id']}')),
-      ),
       GoRoute(
         path: '/captain/school-trip/:id',
         builder: (_, GoRouterState state) =>

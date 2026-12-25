@@ -1,13 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/l10n/locale_controller.dart';
-import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../navigation/widgets/service_scaffold.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
@@ -135,19 +132,9 @@ class _CaptainTripsHistoryBodyState extends ConsumerState<CaptainTripsHistoryBod
   Widget _tripCard(AppLocalizations l10n, Trip trip) {
     final ThemeData theme = Theme.of(context);
     final DateTime at = trip.completedAt ?? trip.acceptedAt ?? DateTime.now();
-    // The star he was given, not the one he gave: `rider_rating` is the
-    // customer's verdict on him, `captain_rating` is his on the customer, and
-    // the card used to print whichever existed first.
-    final int? received = trip.riderRating;
-    final String place = (trip.dropAddress ?? trip.pickupAddress ?? '').trim();
     return AppCard(
       key: ValueKey<String>('captain-history-trip-${trip.id}'),
       padding: const EdgeInsets.all(AppSpacing.md),
-      // A card that opens something has to look like one: the chevron is the
-      // same mark every other tappable row in the app uses, and the whole card
-      // is the target.
-      onTap: () => context.push(AppRoutes.captainTripDetails(trip.id)),
-      semanticLabel: 'تفاصيل الرحلة${place.isEmpty ? '' : ' — $place'}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -155,7 +142,7 @@ class _CaptainTripsHistoryBodyState extends ConsumerState<CaptainTripsHistoryBod
             children: <Widget>[
               Expanded(
                 child: Text(
-                  place.isEmpty ? 'مشوار' : place,
+                  trip.dropAddress ?? trip.pickupAddress ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall,
@@ -165,29 +152,22 @@ class _CaptainTripsHistoryBodyState extends ConsumerState<CaptainTripsHistoryBod
                 l10n.money(trip.finalPrice),
                 style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primaryDark),
               ),
-              const SizedBox(width: 2),
-              Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textTertiary),
             ],
           ),
           AppSpacing.h4,
           Row(
             children: <Widget>[
               Text(
-                // One date form across the list and the record it opens: the
-                // card used to print a bare `2026/12/25` in Latin digits while
-                // the record printed «الجمعة 25 ديسمبر».
-                Dates.dayShort(at),
+                '${at.year}/${at.month}/${at.day}',
                 style: theme.textTheme.labelSmall,
               ),
-              if (received != null) ...<Widget>[
-                AppSpacing.w8,
-                Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
-                const SizedBox(width: 2),
-                Text(
-                  received.fmt(0),
-                  style: theme.textTheme.labelSmall,
-                ),
-              ],
+              AppSpacing.w8,
+              Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
+              const SizedBox(width: 2),
+              Text(
+                (trip.captainRating ?? trip.riderRating ?? 0).toString(),
+                style: theme.textTheme.labelSmall,
+              ),
               const Spacer(),
               Text(
                 context.l10n.t('unitKm', <String, Object?>{'value': trip.distanceKm.fmt(1)}),

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/features/captain/presentation/screens/captain_trips_history_screen.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/offer_and_trip.dart';
@@ -23,11 +22,6 @@ Trip finishedTrip(String id, {required DateTime completedAt}) => Trip(
 
 /// Part J (J2.3) — finished trips, cut to a date window.
 void main() {
-  // The card's date goes through `Dates`, which reads intl's locale data. The
-  // app initializes it during boot (`main.dart`), so a test that renders a card
-  // has to do the same.
-  setUpAll(() => initializeDateFormatting('ar', null));
-
   Future<void> pump(WidgetTester tester, ProviderContainer container) async {
     useTallCaptainScreen(tester, height: 2000);
     await tester.pumpWidget(captainDrawerApp(const CaptainTripsHistoryScreen(), container));
