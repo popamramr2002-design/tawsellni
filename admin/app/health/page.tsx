@@ -58,7 +58,7 @@ export default function HealthPage() {
 
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 
-      <Panel title="الحالة العامة" description="200 = healthy، 503 = degraded.">
+      <Panel title="الحالة العامة" description="سليم = 200، متدهور = 503.">
         {loading && !report ? (
           <Skeleton className="h-24 w-full" />
         ) : (
