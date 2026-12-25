@@ -3969,3 +3969,6 @@ button.btn-danger-ghost:hover {
 .art-tile-empty { width: 24px; height: 24px; stroke: var(--muted); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .art-tile-lg { width: 64px; height: 64px; }
 .art-tile img { width: 100%; height: 100%; object-fit: cover; }
+
+/* A short list of steps inside a panel: the kit has no list primitive yet. */
+.how-list { margin: 0; padding-inline-start: 18px; font-size: var(--fs-sm); line-height: 1.9; }

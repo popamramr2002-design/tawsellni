@@ -13,6 +13,7 @@ import {
   Panel,
   SkeletonTable,
   btnCls,
+  cx,
   ghostCls,
 } from '@/components/kit';
 
@@ -221,11 +222,7 @@ export default function KitchenOrdersPage() {
         meta={
           <span
             data-testid="dispatch-heartbeat"
-            style={{
-              color: checkIsStale ? 'var(--danger)' : 'var(--muted)',
-              fontWeight: checkIsStale ? 700 : 400,
-              fontSize: 'var(--fs-xs)',
-            }}
+            className={cx('text-xs', checkIsStale ? 'text-danger font-bold' : 'text-muted')}
           >
             {lastCheck === null
               ? 'فحص التأخير لم يعمل ولا مرة — التنبيهات متوقفة'
@@ -261,7 +258,7 @@ export default function KitchenOrdersPage() {
               <tbody>
                 {claimed.map((order) => (
                   <tr key={order.id} data-testid="deposit-claim">
-                    <td dir="ltr" style={{ fontSize: 'var(--fs-xs)' }}>
+                    <td dir="ltr" className="text-xs">
                       {order.id.slice(0, 8)}
                     </td>
                     <td>{kitchenName(order.kitchen_id)}</td>
@@ -273,10 +270,10 @@ export default function KitchenOrdersPage() {
                           اعرض الصورة
                         </button>
                       ) : (
-                        <span style={{ color: 'var(--muted)' }}>لسه مرفعش</span>
+                        <span className="text-muted">لسه مرفعش</span>
                       )}
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
+                    <td className="whitespace-nowrap">
                       <button
                         type="button"
                         className={btnCls}
@@ -300,13 +297,11 @@ export default function KitchenOrdersPage() {
             </table>
           </div>
           {proofUrl && proofFor ? (
-            <div style={{ marginTop: 12 }}>
+            <div className="mt-3">
               <a href={proofUrl} target="_blank" rel="noreferrer">
                 صورة التحويل للطلب {proofFor.slice(0, 8)}
               </a>
-              <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
-                اللينك صالح ٥ دقايق.
-              </div>
+              <div className="text-xs text-muted">اللينك صالح ٥ دقايق.</div>
             </div>
           ) : null}
         </Panel>
@@ -346,7 +341,7 @@ export default function KitchenOrdersPage() {
                   const canDispatch = DISPATCHABLE.includes(order.status) && !order.request_id;
                   return (
                     <tr key={order.id}>
-                      <td dir="ltr" style={{ fontSize: 'var(--fs-xs)' }}>
+                      <td dir="ltr" className="text-xs">
                         {order.id.slice(0, 8)}
                       </td>
                       <td>{kitchenName(order.kitchen_id)}</td>
@@ -357,7 +352,7 @@ export default function KitchenOrdersPage() {
                       <td>
                         <Badge tone={status.tone}>{status.label}</Badge>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
+                      <td className="whitespace-nowrap">
                         {dispatched === null ? dateTime(order.created_at) : `${dispatched} دقيقة`}
                       </td>
                       <td>
@@ -371,16 +366,16 @@ export default function KitchenOrdersPage() {
                             {busy === order.id ? '…' : 'إنشاء طلب توصيل'}
                           </button>
                         ) : order.status === 'dispatching' ? (
-                          <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
+                          <span className="text-xs text-muted">
                             قدام الكباتن{dispatched !== null ? ` من ${dispatched} دقيقة` : ''}
                           </span>
                         ) : order.status === 'dispatch_stalled' ? (
-                          <span style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)' }}>
+                          <span className="text-xs text-danger">
                             الإدارة اتنبّهت
                             {order.escalated_at ? ` قبل ${minutesSince(order.escalated_at)} دقيقة` : ''}
                           </span>
                         ) : (
-                          <span style={{ color: 'var(--muted)' }}>—</span>
+                          <span className="text-muted">—</span>
                         )}
                       </td>
                     </tr>
@@ -394,7 +389,7 @@ export default function KitchenOrdersPage() {
       ) : null}
 
       <Panel title="إزاي بيشتغل">
-        <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 'var(--fs-sm)', lineHeight: 1.9 }}>
+        <ul className="how-list">
           <li>المطبخ يجهّز، وبعدها انت بتدوس «إنشاء طلب توصيل» — مش العميل.</li>
           <li>الطلب بيدخل مزاد الكباتن اللي الرحلات شغالة عليه، ورسوم التوصيل بتتحسب للكابتن.</li>
           <li>
