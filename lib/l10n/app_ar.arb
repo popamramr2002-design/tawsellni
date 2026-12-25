@@ -3050,5 +3050,6 @@
   "documentsCurrentRole": "الحالي",
   "documentsStartHere": "ابدأ من هنا",
   "documentsStartHereOpens": "يفتح {roles} في نفس الوقت.",
-  "documentsUploadAction": "ارفع"
+  "documentsUploadAction": "ارفع",
+  "documentsLockedRole": "مقفول"
 }

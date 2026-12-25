@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../../core/l10n/app_localizations.dart';
 import '../../auth/domain/entities/app_user.dart';
 import 'entities/captain_document.dart';
@@ -249,13 +251,23 @@ class MatrixSummary {
 /// One entry per paper: the sides of a kind together, in the order given.
 List<List<MatrixPaper>> mergePaperSides(List<MatrixPaper> papers) {
   final Map<String, List<MatrixPaper>> byKind = <String, List<MatrixPaper>>{};
-  final List<String> order = <String>[];
   for (final MatrixPaper paper in papers) {
-    final String kind = paper.kind.apiValue;
-    if (!byKind.containsKey(kind)) order.add(kind);
-    byKind.putIfAbsent(kind, () => <MatrixPaper>[]).add(paper);
+    byKind.putIfAbsent(paper.kind.apiValue, () => <MatrixPaper>[]).add(paper);
   }
-  return <List<MatrixPaper>>[for (final String kind in order) byKind[kind]!];
+  final List<List<MatrixPaper>> merged = byKind.values.toList();
+  // A paper's group is the group of the merged paper, not of the side that
+  // happened to come first: a licence whose front is under review and whose back
+  // is missing belongs in «قيد المراجعة», and it must not be left sitting among
+  // the missing papers and split that group in two.
+  merged.sort((List<MatrixPaper> a, List<MatrixPaper> b) {
+    final int byGroup = groupOfSides(a).index.compareTo(groupOfSides(b).index);
+    if (byGroup != 0) return byGroup;
+    final int aOrder = a.map((MatrixPaper p) => p.order).reduce(min);
+    final int bOrder = b.map((MatrixPaper p) => p.order).reduce(min);
+    if (aOrder != bOrder) return aOrder.compareTo(bOrder);
+    return a.first.key.compareTo(b.first.key);
+  });
+  return merged;
 }
 
 /// Where a paper with both its sides sits. Under review comes before missing:

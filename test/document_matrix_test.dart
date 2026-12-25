@@ -157,4 +157,33 @@ void main() {
       expect(bestUnlock(none, <UserRole>[UserRole.captain]), isNull);
     });
   });
+
+  test('a paper sits in its merged group, and does not split a group in two', () {
+    final List<MatrixPaper> papers = buildDocumentMatrix(
+      heldRoles: <UserRole>[UserRole.captain],
+      rows: <MatrixRow>[
+        _req(UserRole.captain, DocumentKind.drivingLicense, DocumentSide.front, 3),
+        _req(UserRole.captain, DocumentKind.drivingLicense, DocumentSide.back, 4),
+        _req(UserRole.captain, DocumentKind.vehicleLicense, DocumentSide.front, 5),
+        _req(UserRole.captain, DocumentKind.vehicleLicense, DocumentSide.back, 6),
+        _req(UserRole.captain, DocumentKind.vehiclePhoto, DocumentSide.single, 8),
+      ],
+      documents: <RoleDocumentRow>[
+        _doc('vehicle_license', 'front', 'captain', DocumentStatus.pending),
+      ],
+    );
+    final List<List<MatrixPaper>> merged = mergePaperSides(papers);
+    final List<MatrixGroup> groups = merged.map(groupOfSides).toList();
+    // missing, missing, then review: never missing, review, missing.
+    expect(groups, <MatrixGroup>[
+      MatrixGroup.mustUpload,
+      MatrixGroup.mustUpload,
+      MatrixGroup.pendingReview,
+    ]);
+    expect(merged.map((List<MatrixPaper> m) => m.first.kind).toList(), <DocumentKind>[
+      DocumentKind.drivingLicense,
+      DocumentKind.vehiclePhoto,
+      DocumentKind.vehicleLicense,
+    ]);
+  });
 }

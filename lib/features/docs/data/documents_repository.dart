@@ -184,10 +184,12 @@ class DocumentsRepository {
       // pretending to be one: three approved, one under review, two missing,
       // and papers for roles he does not hold.
       documents.addAll(<RoleDocumentRow>[
-        RoleDocumentRow(type: 'selfie', side: 'single', role: 'captain', status: DocumentStatus.approved),
-        RoleDocumentRow(type: 'national_id', side: 'front', role: 'captain', status: DocumentStatus.approved),
-        RoleDocumentRow(type: 'national_id', side: 'back', role: 'captain', status: DocumentStatus.approved),
-        RoleDocumentRow(type: 'vehicle_license', side: 'front', role: 'captain', status: DocumentStatus.pending),
+        // Bundled images, not network URLs: a widget test has no network, and the
+        // screenshot he judges the screen by has to show the papers themselves.
+        RoleDocumentRow(type: 'selfie', side: 'single', role: 'captain', status: DocumentStatus.approved, fileUrl: 'assets/images/demo_photo.png'),
+        RoleDocumentRow(type: 'national_id', side: 'front', role: 'captain', status: DocumentStatus.approved, fileUrl: 'assets/images/demo_id.png'),
+        RoleDocumentRow(type: 'national_id', side: 'back', role: 'captain', status: DocumentStatus.approved, fileUrl: 'assets/images/demo_id.png'),
+        RoleDocumentRow(type: 'vehicle_license', side: 'front', role: 'captain', status: DocumentStatus.pending, fileUrl: 'assets/images/demo_license.png'),
       ]);
       return buildDocumentMatrix(
           rows: rows, documents: documents, heldRoles: heldRoles);

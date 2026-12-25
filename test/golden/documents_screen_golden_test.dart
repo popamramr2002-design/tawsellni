@@ -165,4 +165,71 @@ void main() {
       matchesGoldenFile('baselines/documents_activate_ar.png'),
     );
   });
+
+  testWidgets('documents — the whole screen, thumbnails included, at 360x1400',
+      (WidgetTester tester) async {
+    // Taller than a phone so the whole matrix is in one picture: the cards, the
+    // three states, and the uploaded papers themselves. The demo repository
+    // serves bundled images, because a widget test cannot fetch the network and
+    // a screenshot without the papers is a screenshot of the wrong screen.
+    useGoldenScreen(tester, height: 1400);
+    AppColors.setDark(false);
+    const AppUser user = AppUser(
+      id: 'golden-docs',
+      phone: '201000000011',
+      name: 'كريم',
+      role: UserRole.captain,
+      roles: <UserRole>[UserRole.rider, UserRole.captain],
+      roleSelected: true,
+    );
+    final RoleActivationState captain = RoleActivationState(
+      role: 'captain',
+      stage: RoleActivationStage.needsUpload,
+      roleStatus: 'pending',
+      docs: <RoleRequiredDoc>[
+        const RoleRequiredDoc(
+            DocumentKind.selfie, DocumentSide.single, DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front,
+            DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.back,
+            DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.drivingLicense, DocumentSide.front,
+            DocumentStatus.missing),
+        const RoleRequiredDoc(DocumentKind.drivingLicense, DocumentSide.back,
+            DocumentStatus.missing),
+        const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.front,
+            DocumentStatus.pending),
+        const RoleRequiredDoc(DocumentKind.vehiclePhoto, DocumentSide.single,
+            DocumentStatus.missing),
+      ],
+    );
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        currentUserProvider.overrideWithValue(user),
+        documentsRepositoryProvider.overrideWithValue(_Docs(captain)),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: RoleActivationScreen(initialRole: UserRole.captain),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+
+    await expectLater(
+      find.byType(RoleActivationScreen),
+      matchesGoldenFile('baselines/documents_tall_ar.png'),
+    );
+  });
 }

@@ -686,23 +686,10 @@ class _MatrixRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // One affordance per row: the thumbnail carries the state when there
+          // is an image, the icon does when there is not. Two marks for one fact
+          // read as two different things.
           _PaperThumb(paper: row.lead, approved: approved, pending: pending),
-          AppSpacing.w12,
-          Icon(
-            approved
-                ? Icons.check_circle_rounded
-                : pending
-                    ? Icons.schedule_rounded
-                    : Icons.radio_button_unchecked_rounded,
-            size: 20,
-            color: approved
-                ? AppColors.accent
-                : pending
-                    ? AppColors.textSecondary
-                    : row.group == MatrixGroup.otherRole
-                        ? AppColors.textSecondary
-                        : AppColors.primary,
-          ),
           AppSpacing.w12,
           Expanded(
             child: Column(
@@ -821,10 +808,14 @@ class _ProgressCard extends StatelessWidget {
         children: <Widget>[
           Text(l10n.t('documentsProgressTitle'), style: AppTextStyles.label14Strong()),
           AppSpacing.h4,
-          Text(l10n.t('documentsProgressHint'), style: AppTextStyles.caption11()),
+          Text(l10n.t('documentsProgressHint'), style: AppTextStyles.body13(AppColors.textSecondary)),
           AppSpacing.h12,
           for (final RoleProgress role in progress) ...<Widget>[
-            _ProgressRow(progress: role, current: role.role == current),
+            _ProgressRow(
+              progress: role,
+              current: role.role == current,
+              held: held.contains(role.role),
+            ),
             AppSpacing.h8,
           ],
         ],
@@ -834,10 +825,19 @@ class _ProgressCard extends StatelessWidget {
 }
 
 class _ProgressRow extends StatelessWidget {
-  const _ProgressRow({required this.progress, required this.current});
+  const _ProgressRow({
+    required this.progress,
+    required this.current,
+    required this.held,
+  });
 
   final RoleProgress progress;
   final bool current;
+
+  /// The card lists every role; the chip row lists the ones he holds. The card
+  /// says which is which, so the two do not look like two answers to one
+  /// question.
+  final bool held;
 
   @override
   Widget build(BuildContext context) {
@@ -846,12 +846,19 @@ class _ProgressRow extends StatelessWidget {
     return Row(
       key: ValueKey<String>('documents-progress-${p.role.name}'),
       children: <Widget>[
-        Icon(roleIcon(p.role), size: 18, color: AppColors.textSecondary),
+        Icon(
+          held ? roleIcon(p.role) : Icons.lock_outline_rounded,
+          size: 18,
+          color: AppColors.textSecondary,
+        ),
         AppSpacing.w8,
         Text(p.role.label, style: AppTextStyles.label14()),
         if (current) ...<Widget>[
           AppSpacing.w4,
           _Pill(label: l10n.t('documentsCurrentRole'), filled: false),
+        ] else if (!held) ...<Widget>[
+          AppSpacing.w4,
+          _Pill(label: l10n.t('documentsLockedRole'), filled: false),
         ],
         AppSpacing.w8,
         Expanded(
@@ -973,12 +980,16 @@ class _PaperThumb extends StatelessWidget {
               height: AppSpacing.s32,
               color: AppColors.background,
               child: hasImage
-                  ? Image.network(
-                      url,
-                      fit: BoxFit.cover,
-                      errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
-                          Icon(Icons.image_outlined, size: 18, color: AppColors.textSecondary),
-                    )
+                  ? (url.startsWith('assets/')
+                      // The demo carries bundled images so the screen can be seen
+                      // with the papers in it without a network.
+                      ? Image.asset(url, fit: BoxFit.cover)
+                      : Image.network(
+                          url,
+                          fit: BoxFit.cover,
+                          errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+                              Icon(Icons.image_outlined, size: 18, color: AppColors.textSecondary),
+                        ))
                   : Icon(
                       approved
                           ? Icons.check_circle_rounded
