@@ -89,6 +89,17 @@ void main() {
     expect(junk.deliveryFee, MarketZone.defaultDeliveryFee);
   });
 
+  test('outside every region the nearest one still supplies the minimum', () {
+    // Far outside المعادي's radius, on the road south of it.
+    const GeoPoint far = GeoPoint(lat: 29.8500, lng: 31.3300, address: 'خارج النطاق');
+    expect(MarketZones.zoneFor(far), isNull);
+    final MarketZone? nearest = MarketZones.nearest(far);
+    expect(nearest, isNotNull);
+    expect(nearest!.name, 'المعادي');
+    // The fee is the server's; the minimum is the nearest region's.
+    expect(nearest.minOrder, greaterThan(0));
+  });
+
   test('the market order charges the region delivery fee', () {
     const MarketProduct tomato = MarketProduct(
       id: 'zone-tomato',

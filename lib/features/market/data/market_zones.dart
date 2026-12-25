@@ -161,6 +161,26 @@ class MarketZones {
     return best;
   }
 
+  /// The enabled region closest to [point], whether or not it contains it.
+  ///
+  /// Outside every region the customer is still served by the nearest one: the
+  /// server measures the distance from that region's centre and the fee follows
+  /// it, so its minimum basket is the one that applies. Using the nearest region
+  /// is what keeps the fee basis and the minimum from disagreeing.
+  static MarketZone? nearest(GeoPoint? point) {
+    if (point == null || !point.isValid) return null;
+    MarketZone? best;
+    double bestDistance = double.infinity;
+    for (final MarketZone zone in activeZones) {
+      final double distance = zone.distanceTo(point);
+      if (distance < bestDistance) {
+        best = zone;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
   /// Whether طازة can be ordered at [point].
   static bool isAvailableAt(GeoPoint? point) => zoneFor(point) != null;
 

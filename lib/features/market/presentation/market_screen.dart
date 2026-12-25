@@ -10,7 +10,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../grocery/providers/grocery_providers.dart';
+import '../../rider_orders/domain/entities/ride_request.dart' show GeoPoint;
 import '../../rider_orders/presentation/providers/order_providers.dart';
+import '../data/delivery_quote.dart';
 import '../data/market_zones.dart';
 import '../domain/entities/market_models.dart';
 import 'cart_sheet.dart';
@@ -45,20 +48,36 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
     showAppSnack(context, '${product.name} — تمت الإضافة إلى السلة');
   }
 
-  Future<void> _openCart(MarketZone zone) async {
+  Future<void> _openCart(
+    MarketZone zone, {
+    required double fee,
+    required bool outside,
+  }) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (BuildContext context) => CartSheet(zone: zone),
+      builder: (BuildContext context) =>
+          CartSheet(zone: zone, fee: fee, outsideRegion: outside),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final MarketZone? zone = MarketZones.zoneFor(ref.watch(orderDraftProvider).pickup);
-    if (zone == null) {
+    final GeoPoint? pickup = ref.watch(orderDraftProvider).pickup;
+    final MarketZone? covering = MarketZones.zoneFor(pickup);
+    // Outside every region the customer is served by the nearest one — the
+    // server prices the distance from that region's centre — so its minimum
+    // basket applies too. The fee itself comes from `delivery_quote`.
+    final MarketZone? zone = covering ?? MarketZones.nearest(pickup);
+    final DeliveryQuote? quote = ref.watch(deliveryQuoteProvider).valueOrNull;
+    final bool outside = covering == null;
+    final bool beyondMax = quote?.beyondMax ?? false;
+    // The fee is the server's answer; the region's own fee is only what is
+    // shown while there is no server to ask.
+    final double fee = quote?.fee ?? zone?.deliveryFee ?? 0;
+    if (zone == null || beyondMax) {
       // Opening طازة from a saved link or the cart bar in a region the admin
       // did not enable must explain why instead of showing products that cannot
       // be delivered.
@@ -74,11 +93,15 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
           ),
         ],
         body: StateViews.empty(
-          title: 'طازة غير متاحة في منطقتك',
+          title: beyondMax ? 'المسافة أطول من حد التوصيل' : 'طازة غير متاحة في منطقتك',
           message: MarketZones.activeNames.isEmpty
               ? 'خدمة طازة غير مفعّلة حاليًا. جرّب لاحقًا.'
-              : 'خدمة طازة تعمل حاليًا داخل: ${MarketZones.activeNames}. '
-                  'اختر نقطة التقاء داخل إحدى هذه المناطق من الرئيسية ثم افتح طازة.',
+              : beyondMax
+                  ? 'التوصيل لحد ${quote?.maxKm?.fmt(0) ?? ''} كم، '
+                      'والمسافة ${quote?.distanceKm?.fmt(1) ?? ''} كم. '
+                      'اختر نقطة أقرب من الرئيسية ثم افتح طازة.'
+                  : 'خدمة طازة تعمل حاليًا داخل: ${MarketZones.activeNames}. '
+                      'اختر نقطة التقاء داخل إحدى هذه المناطق من الرئيسية ثم افتح طازة.',
           icon: Icons.storefront_outlined,
           actionLabel: 'اختيار منطقة أخرى',
           onAction: () => context.go(AppRoutes.home),
@@ -151,7 +174,10 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
-                                    'توصيل داخل ${zone.name} فقط • ${zone.deliveryFee.fmt(0)} ج.م',
+                                    outside
+                                        ? 'خارج المناطق • ${fee.fmt(0)} ج.م'
+                                            '${quote?.distanceKm != null ? ' • ${quote!.distanceKm!.fmt(1)} كم' : ''}'
+                                        : 'توصيل داخل ${zone.name} فقط • ${fee.fmt(0)} ج.م',
                                     style: const TextStyle(
                                       fontFamily: AppTextStyles.fontFamily,
                                       color: Colors.white70,
@@ -170,7 +196,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                         clipBehavior: Clip.none,
                         children: <Widget>[
                           IconButton.filledTonal(
-                            onPressed: () => _openCart(zone),
+                            onPressed: () => _openCart(zone, fee: fee, outside: outside),
                             // Follows the surface token: a hard-coded white button
                             // left a white-on-white icon in dark mode.
                             style: IconButton.styleFrom(backgroundColor: AppColors.surface),
@@ -296,11 +322,14 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                 grouped,
                 visible,
                 zone,
+                fee: fee,
+                outside: outside,
+                quote: quote,
               ),
           ],
         ),
       ),
-      bottomSheet: cart.isEmpty ? null : _CartBar(cart: cart, onViewCart: () => _openCart(zone)),
+      bottomSheet: cart.isEmpty ? null : _CartBar(cart: cart, onViewCart: () => _openCart(zone, fee: fee, outside: outside)),
     );
   }
 
@@ -309,8 +338,11 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
     List<MarketCategory> categories,
     Map<String, List<MarketProduct>> grouped,
     List<MarketProduct> visible,
-    MarketZone zone,
-  ) {
+    MarketZone zone, {
+    required double fee,
+    required bool outside,
+    required DeliveryQuote? quote,
+  }) {
     final ThemeData theme = Theme.of(context);
     final List<Widget> widgets = <Widget>[];
     final bool searching = ref.watch(marketSearchProvider).isNotEmpty;
@@ -367,9 +399,13 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
       Padding(
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Text(
-          'التوصيل داخل ${zone.name} فقط — مصاريف التوصيل '
-          '${zone.deliveryFee.fmt(0)} ج.م تُضاف عند إتمام الطلب، '
-          'والحد الأدنى للطلب ${zone.minOrder.fmt(0)} ج.م.',
+          outside
+              ? 'خارج مناطق طازة — التوصيل محسوب بالمسافة: ${fee.fmt(2)} ج.م'
+                  '${quote?.distanceKm != null ? ' عن ${quote!.distanceKm!.fmt(1)} كم' : ''}'
+                  ' تُضاف عند إتمام الطلب، والحد الأدنى للطلب ${zone.minOrder.fmt(0)} ج.م.'
+              : 'التوصيل داخل ${zone.name} فقط — مصاريف التوصيل '
+                  '${fee.fmt(0)} ج.م تُضاف عند إتمام الطلب، '
+                  'والحد الأدنى للطلب ${zone.minOrder.fmt(0)} ج.م.',
           style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
         ),
       ),

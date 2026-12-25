@@ -12,6 +12,7 @@ import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../../rider_orders/presentation/widgets/address_picker_sheet.dart';
 import '../../rider_orders/presentation/widgets/order_widgets.dart';
+import '../data/delivery_quote.dart';
 import '../data/market_zones.dart';
 import '../domain/entities/market_models.dart';
 import 'providers/market_providers.dart';
@@ -19,10 +20,22 @@ import '../../../core/format/numbers.dart';
 
 /// Cart: quantity controls, promo code, delivery fee and checkout → delivery request.
 class CartSheet extends ConsumerStatefulWidget {
-  const CartSheet({super.key, required this.zone});
+  const CartSheet({
+    super.key,
+    required this.zone,
+    required this.fee,
+    this.outsideRegion = false,
+  });
 
-  /// The region the market is shopping from; delivery must stay inside it.
+  /// The region whose minimum basket applies. Outside every region this is the
+  /// nearest one, because the server prices the delivery from its centre.
   final MarketZone zone;
+
+  /// The delivery fee `delivery_quote` returned for the current point.
+  final double fee;
+
+  /// The point is outside every طازة region: the fee is measured by distance.
+  final bool outsideRegion;
 
   @override
   ConsumerState<CartSheet> createState() => _CartSheetState();
@@ -38,6 +51,10 @@ class _CartSheetState extends ConsumerState<CartSheet> {
   /// Shown inline: a bottom sheet has no ScaffoldMessenger of its own, so a
   /// snackbar would silently disappear when a delivery point is refused.
   String? _zoneError;
+
+  /// The server's answer for [_point]; null until it has been asked.
+  DeliveryQuote? _quote;
+  bool _pricing = false;
   bool _applying = false;
   bool _submitting = false;
 
@@ -61,26 +78,38 @@ class _CartSheetState extends ConsumerState<CartSheet> {
   Future<void> _pickPoint() async {
     final GeoPoint? picked = await showAddressPicker(
       context,
-      title: 'عنوان التوصيل داخل ${widget.zone.name}',
+      title: widget.outsideRegion
+          ? 'عنوان التوصيل'
+          : 'عنوان التوصيل داخل ${widget.zone.name}',
       initial: _point,
     );
     if (picked == null || !mounted) return;
-    final MarketZone? target = MarketZones.zoneFor(picked);
-    if (target == null) {
-      setState(() => _zoneError =
-          'هذه النقطة خارج نطاق توصيل طازة. الخدمة متاحة داخل: ${MarketZones.activeNames}.');
-      return;
+    // The point is accepted anywhere; the server says what it costs and whether
+    // it is past the ceiling the panel set. The client refuses only that.
+    setState(() => _pricing = true);
+    try {
+      final DeliveryQuote? quote = await DeliveryQuotes.fetch(picked);
+      if (!mounted) return;
+      if (quote != null && quote.beyondMax) {
+        setState(() {
+          _zoneError = 'التوصيل لحد ${quote.maxKm?.fmt(0) ?? ''} كم، '
+              'والمسافة ${quote.distanceKm?.fmt(1) ?? ''} كم.';
+        });
+        return;
+      }
+      setState(() {
+        _quote = quote;
+        _point = picked;
+        _address.text = picked.address;
+        _zoneError = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _zoneError = 'تعذّر حساب سعر التوصيل. جرّب مرة أخرى.');
+      }
+    } finally {
+      if (mounted) setState(() => _pricing = false);
     }
-    if (target.name != widget.zone.name) {
-      setState(() => _zoneError =
-          'التوصيل داخل ${widget.zone.name} فقط — النقطة المختارة داخل ${target.name}.');
-      return;
-    }
-    setState(() {
-      _point = picked;
-      _address.text = picked.address;
-      _zoneError = null;
-    });
   }
 
   Future<void> _applyPromo(double subtotal) async {
@@ -105,9 +134,10 @@ class _CartSheetState extends ConsumerState<CartSheet> {
   }
 
   Future<void> _checkout(MarketCart cart) async {
-    if (!widget.zone.covers(_point)) {
-      setState(() => _zoneError =
-          'التوصيل داخل ${widget.zone.name} فقط. اختر عنوانًا داخل المنطقة.');
+    final DeliveryQuote? quote = _quote;
+    if (quote?.beyondMax ?? false) {
+      setState(() => _zoneError = 'التوصيل لحد ${quote!.maxKm?.fmt(0) ?? ''} كم، '
+          'والمسافة ${quote.distanceKm?.fmt(1) ?? ''} كم.');
       return;
     }
     if (cart.subtotal < widget.zone.minOrder) {
@@ -124,7 +154,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
             cart: cart,
             address: _address.text.trim().isEmpty ? _point.address : _address.text.trim(),
             point: _point,
-            deliveryFee: widget.zone.deliveryFee,
+            deliveryFee: _fee,
             promoCode: _discount > 0 ? _promo.text.trim() : null,
             discount: _discount,
           );
@@ -142,12 +172,16 @@ class _CartSheetState extends ConsumerState<CartSheet> {
     }
   }
 
+  /// The fee the sheet shows and sends: the server's answer for the chosen
+  /// point, and the screen's fee only until that answer exists.
+  double get _fee => _quote?.fee ?? widget.fee;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final MarketCart cart = ref.watch(cartProvider);
     final double subtotal = cart.subtotal;
-    final double total = subtotal + widget.zone.deliveryFee - _discount;
+    final double total = subtotal + _fee - _discount;
     final bool meetsMinimum = subtotal >= widget.zone.minOrder;
 
     return Padding(
@@ -199,8 +233,11 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                       Divider(height: 20, color: theme.dividerColor),
                       InfoRow(label: 'الإجمالي الفرعي', value: '${subtotal.fmt(2)} ج.م'),
                       InfoRow(
-                        label: 'مصاريف التوصيل (${widget.zone.name})',
-                        value: '${widget.zone.deliveryFee.fmt(0)} ج.م',
+                        label: widget.outsideRegion
+                            ? 'مصاريف التوصيل بالمسافة'
+                                '${_quote?.distanceKm != null ? ' (${_quote!.distanceKm!.fmt(1)} كم · ${_quote?.minutes ?? ''} دقيقة)' : ''}'
+                            : 'مصاريف التوصيل (${widget.zone.name})',
+                        value: '${_fee.fmt(2)} ج.م',
                       ),
                       if (_discount > 0)
                         InfoRow(
@@ -223,7 +260,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                       TextField(
                         controller: _address,
                         readOnly: true,
-                        onTap: _pickPoint,
+                        onTap: _pricing ? null : _pickPoint,
                         decoration: InputDecoration(
                           labelText: 'عنوان التوصيل',
                           prefixIcon: const Icon(Icons.home_rounded),
@@ -236,7 +273,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
-                          onPressed: _pickPoint,
+                          onPressed: _pricing ? null : _pickPoint,
                           icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
                           label: Text('تغيير موقع التوصيل داخل ${widget.zone.name}'),
                         ),
