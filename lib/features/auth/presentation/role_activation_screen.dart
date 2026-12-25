@@ -472,11 +472,15 @@ class _RoleDocuments extends StatelessWidget {
     // however many classes owe it.
     final List<RoleDocumentSpec> specs = <RoleDocumentSpec>[];
     final Set<String> seen = <String>{};
+    //
+    // The database's rows come first, with the `required` the panel set: a row
+    // that says optional must not be listed as mandatory because the constant
+    // map still says otherwise. The map only fills in papers no row mentions.
     for (final RoleDocumentSpec spec in <RoleDocumentSpec>[
-      ...known,
       if (current != null)
         for (final RoleRequiredDoc doc in current.docs)
-          RoleDocumentSpec(doc.kind, doc.side),
+          RoleDocumentSpec(doc.kind, doc.side, required: doc.required),
+      ...known,
     ]) {
       if (seen.add(spec.key)) specs.add(spec);
     }

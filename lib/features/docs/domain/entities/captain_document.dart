@@ -122,11 +122,19 @@ class RoleRequiredDoc {
     this.status, {
     this.rejectReason,
     this.fromRole,
+    this.required = true,
   });
 
   final DocumentKind kind;
   final DocumentSide side;
   final DocumentStatus status;
+
+  /// Whether the role cannot be completed without this paper, as
+  /// `role_required_documents.required` says. The panel edits that column, so
+  /// the row decides and the constant map is only the offline fallback — a
+  /// panel toggle the app ignored would be the same defect as a save that
+  /// nobody reads.
+  final bool required;
   final String? rejectReason;
 
   /// Role that holds the approved copy for shared docs (selfie, national ID).
@@ -146,6 +154,7 @@ class RoleRequiredDoc {
         status ?? this.status,
         rejectReason: status == null ? rejectReason : null,
         fromRole: fromRole,
+        required: required,
       );
 }
 
@@ -179,14 +188,15 @@ class RoleDocumentRow {
 /// role; role-specific documents only count for the role that owns them.
 RoleActivationState resolveRoleActivation({
   required String role,
-  required List<(DocumentKind, DocumentSide)> requiredDocs,
+  required List<(DocumentKind, DocumentSide, bool)> requiredDocs,
   required List<RoleDocumentRow> documents,
   String? roleStatus,
 }) {
   final List<RoleRequiredDoc> required = <RoleRequiredDoc>[];
-  for (final (DocumentKind, DocumentSide) req in requiredDocs) {
+  for (final (DocumentKind, DocumentSide, bool) req in requiredDocs) {
     final DocumentKind kind = req.$1;
     final DocumentSide side = req.$2;
+    final bool isRequired = req.$3;
     final bool shared = kind.isSharedAcrossRoles;
     final List<RoleDocumentRow> matches = documents
         .where((RoleDocumentRow d) =>
@@ -214,7 +224,8 @@ RoleActivationState resolveRoleActivation({
         fromRole = chosen.effectiveRole;
       }
     }
-    required.add(RoleRequiredDoc(kind, side, status, rejectReason: reason, fromRole: fromRole));
+    required.add(RoleRequiredDoc(kind, side, status,
+        rejectReason: reason, fromRole: fromRole, required: isRequired));
   }
 
   final bool allRequiredApproved = required.isEmpty ||

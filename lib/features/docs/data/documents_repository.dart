@@ -81,13 +81,13 @@ class DocumentsRepository {
       );
     }
     try {
-      List<(DocumentKind, DocumentSide)> requiredSpecs = <(DocumentKind, DocumentSide)>[];
+      List<(DocumentKind, DocumentSide, bool)> requiredSpecs =
+          <(DocumentKind, DocumentSide, bool)>[];
       try {
         final List<dynamic> rows = await _db
             .from('role_required_documents')
             .select('doc_kind, side, required, sort_order')
             .eq('role', roleValue)
-            .eq('required', true)
             .order('sort_order', ascending: true);
         for (final dynamic raw in rows) {
           final Map<String, dynamic> row = Json.map(raw);
@@ -98,15 +98,15 @@ class DocumentsRepository {
           if (kind == null) continue;
           final DocumentSide side =
               enumByName(DocumentSide.values, Json.str(row['side']), DocumentSide.single);
-          requiredSpecs.add((kind, side));
+          requiredSpecs.add((kind, side, (row['required'] as bool?) ?? true));
         }
       } catch (_) {
-        requiredSpecs = <(DocumentKind, DocumentSide)>[];
+        requiredSpecs = <(DocumentKind, DocumentSide, bool)>[];
       }
       if (requiredSpecs.isEmpty) {
         requiredSpecs = fallback
             .where((RoleDocumentSpec s) => s.required)
-            .map((RoleDocumentSpec s) => (s.kind, s.side))
+            .map((RoleDocumentSpec s) => (s.kind, s.side, s.required))
             .toList();
       }
 

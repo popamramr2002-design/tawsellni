@@ -78,7 +78,7 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
 List<RoleDocumentSpec> roleDocumentSpecs(UserRole role) =>
     kRoleDocumentSpecs[role] ?? const <RoleDocumentSpec>[];
 
-List<(DocumentKind, DocumentSide)> requiredRoleDocs(UserRole role) => roleDocumentSpecs(role)
+List<(DocumentKind, DocumentSide, bool)> requiredRoleDocs(UserRole role) => roleDocumentSpecs(role)
     .where((RoleDocumentSpec spec) => spec.required)
-    .map((RoleDocumentSpec spec) => (spec.kind, spec.side))
+    .map((RoleDocumentSpec spec) => (spec.kind, spec.side, true))
     .toList();

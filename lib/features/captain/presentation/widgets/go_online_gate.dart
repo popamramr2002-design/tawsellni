@@ -83,7 +83,7 @@ Future<GoOnlineRefusal?> captainGoOnlineRefusal(
     final DocumentSummary docs = await ref.read(documentsSummaryProvider.future);
     if (!context.mounted) return const GoOnlineRefusal.alreadySaid();
     final List<String> missing = <String>[];
-    for (final (DocumentKind, DocumentSide) entry in requiredRoleDocs(UserRole.captain)) {
+    for (final (DocumentKind, DocumentSide, bool) entry in requiredRoleDocs(UserRole.captain)) {
       final DocumentKind kind = entry.$1;
       final DocumentSide requiredSide = entry.$2;
       if (docs.statusOf(kind, requiredSide) == DocumentStatus.approved) continue;

@@ -25,20 +25,23 @@ void main() {
     test('only required rows gate a role; optional rows are excluded', () {
       expect(requiredRoleDocs(UserRole.rider).length, 3);
       expect(requiredRoleDocs(UserRole.guardian).length, 3);
-      expect(requiredRoleDocs(UserRole.captain).length, 6);
-      // police_record (artisan) and driving_license (delivery agent) are optional.
+      // Both licences have two sides, so the captain owes eight papers and the
+      // delivery agent owes five: his licence is required now, front and back.
+      expect(requiredRoleDocs(UserRole.captain).length, 8);
+      // police_record (artisan) is still optional.
       expect(requiredRoleDocs(UserRole.artisan).length, 3);
-      expect(requiredRoleDocs(UserRole.deliveryAgent).length, 3);
+      expect(requiredRoleDocs(UserRole.deliveryAgent).length, 5);
       expect(
         roleDocumentSpecs(UserRole.artisan).any(
           (RoleDocumentSpec s) => s.kind == DocumentKind.policeRecord && !s.required,
         ),
         isTrue,
       );
+      // A courier drives: his licence is required, and it has two sides.
       expect(
-        roleDocumentSpecs(UserRole.deliveryAgent).any(
-          (RoleDocumentSpec s) => s.kind == DocumentKind.drivingLicense && !s.required,
-        ),
+        roleDocumentSpecs(UserRole.deliveryAgent)
+            .where((RoleDocumentSpec s) => s.kind == DocumentKind.drivingLicense)
+            .every((RoleDocumentSpec s) => s.required),
         isTrue,
       );
     });
@@ -50,7 +53,9 @@ void main() {
       _row('national_id', 'front', 'captain', DocumentStatus.approved),
       _row('national_id', 'back', 'captain', DocumentStatus.approved),
       _row('driving_license', 'front', 'captain', DocumentStatus.approved),
+      _row('driving_license', 'back', 'captain', DocumentStatus.approved),
       _row('vehicle_license', 'front', 'captain', DocumentStatus.approved),
+      _row('vehicle_license', 'back', 'captain', DocumentStatus.approved),
       _row('vehicle_photo', 'single', 'captain', DocumentStatus.approved),
     ];
 
@@ -99,14 +104,15 @@ void main() {
         requiredDocs: requiredRoleDocs(UserRole.captain),
         documents: <RoleDocumentRow>[
           ...approvedCaptainDocs.where((RoleDocumentRow d) =>
-              d.type != 'driving_license' && d.role == 'captain' || d.type == 'selfie'),
-          // A licence approved under another role must not satisfy the captain.
-          _row('driving_license', 'front', 'rider', DocumentStatus.approved),
+              d.type != 'vehicle_license' || d.side != 'front'),
+          // A vehicle licence approved under another role must not satisfy the
+          // captain: it belongs to a vehicle, not to the person.
+          _row('vehicle_license', 'front', 'rider', DocumentStatus.approved),
         ],
         roleStatus: 'pending',
       );
       expect(state.stage, RoleActivationStage.needsUpload);
-      expect(state.statusOf(DocumentKind.drivingLicense, DocumentSide.front),
+      expect(state.statusOf(DocumentKind.vehicleLicense, DocumentSide.front),
           DocumentStatus.missing);
     });
 
