@@ -13,22 +13,19 @@ import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/app_user.dart';
 import 'providers/auth_controller.dart';
 
-/// What the person types in, after the picker has said who they are.
+/// The door: a picture, the name, and the mobile he registered with.
 ///
-/// Three steps, one job each: the picker says who you are, this form takes what
-/// you type, the documents screen takes what you upload.
+/// That is the whole form for every role. His reason: the real work happens
+/// inside the app — the kitchen or the shop is created there, its items are
+/// added there, the rest of the details are filled in there. A signup that asks
+/// for the business before the person has seen the app is a wall.
 ///
-/// The first three fields are the same for everyone — a picture, the name, and
-/// the mobile he registered with — because they are one profile, not one per
-/// role. Everything after them belongs to the trade, and only the trades that
-/// need it see it. **The address is not here**: it is asked at the first order,
-/// where it is needed, because asking for it at signup is a wall in front of
-/// someone who has not decided to order yet.
+/// **كابتن / مندوب is the one exception**, and only because a vehicle is what
+/// the role works with: he adds one here, and can add another, which is an
+/// addition and not a requirement — one approved vehicle is enough to work.
 class RoleDetailsScreen extends ConsumerStatefulWidget {
   const RoleDetailsScreen({super.key, this.roles = const <UserRole>[]});
 
-  /// The roles the picker granted. A merged card grants two, and the vehicle
-  /// block belongs to both of them.
   final List<UserRole> roles;
 
   @override
@@ -37,14 +34,11 @@ class RoleDetailsScreen extends ConsumerStatefulWidget {
 
 class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   late final TextEditingController _name;
-  final TextEditingController _vehicleDetails = TextEditingController();
-  final TextEditingController _licenceNumber = TextEditingController();
-  final TextEditingController _vehicleLicence = TextEditingController();
-  final TextEditingController _trade = TextEditingController();
-  final TextEditingController _placeName = TextEditingController();
-  String _vehicle = '';
-  String _placeKind = '';
-  DateTime? _expiry;
+
+  /// One entry per vehicle the person adds. Starts with one empty entry for a
+  /// driver, so the first vehicle is a form he fills rather than a button he has
+  /// to find.
+  final List<_VehicleDraft> _vehicles = <_VehicleDraft>[];
 
   /// The vehicle kinds the app already knows, by their ARB keys.
   static const List<String> _vehicleKeys = <String>[
@@ -59,40 +53,32 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   bool get _drives => widget.roles.any((UserRole role) =>
       role == UserRole.captain || role == UserRole.deliveryAgent);
 
-  bool get _isArtisan => widget.roles.contains(UserRole.artisan);
-
-  bool get _isKitchen => widget.roles.contains(UserRole.cook);
-
-  bool get _isMerchant => widget.roles.contains(UserRole.merchant);
-
   @override
   void initState() {
     super.initState();
     final AppUser? user = ref.read(currentUserProvider);
     _name = TextEditingController(text: user?.name ?? '');
+    if (_drives) _vehicles.add(_VehicleDraft());
   }
 
   @override
   void dispose() {
     _name.dispose();
-    _vehicleDetails.dispose();
-    _licenceNumber.dispose();
-    _vehicleLicence.dispose();
-    _trade.dispose();
-    _placeName.dispose();
+    for (final _VehicleDraft vehicle in _vehicles) {
+      vehicle.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _pickExpiry() async {
-    final DateTime now = DateTime.now();
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: _expiry ?? DateTime(now.year + 3, now.month, now.day),
-      firstDate: now,
-      lastDate: DateTime(now.year + 20),
-      helpText: context.l10n.t('roleDetailsLicenceExpiry'),
-    );
-    if (picked != null) setState(() => _expiry = picked);
+  void _addVehicle() {
+    setState(() => _vehicles.add(_VehicleDraft()));
+  }
+
+  void _removeVehicle(int index) {
+    if (_vehicles.length == 1) return;
+    setState(() {
+      _vehicles.removeAt(index).dispose();
+    });
   }
 
   @override
@@ -137,100 +123,28 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               readOnly: true,
             ),
             if (_drives) ...<Widget>[
-              AppSpacing.h16,
+              AppSpacing.h24,
               Text(l10n.t('roleDetailsVehicleSection'),
                   style: AppTextStyles.label14Strong()),
               AppSpacing.h8,
-              Wrap(
-                spacing: AppSpacing.s8,
-                runSpacing: AppSpacing.s4,
-                children: <Widget>[
-                  for (final String key in _vehicleKeys)
-                    ChoiceChip(
-                      key: ValueKey<String>('role-details-vehicle-$key'),
-                      label: Text(l10n.t(key)),
-                      selected: _vehicle == key,
-                      onSelected: (_) => setState(() => _vehicle = key),
-                    ),
-                ],
-              ),
-              AppSpacing.h12,
-              AppTextField(
-                key: const ValueKey<String>('role-details-vehicle-details'),
-                controller: _vehicleDetails,
-                label: l10n.t('roleDetailsPlate'),
-              ),
-              AppSpacing.h12,
-              // Text, not a number: a licence number with a leading zero is
-              // still a licence number.
-              AppTextField(
-                key: const ValueKey<String>('role-details-licence'),
-                controller: _licenceNumber,
-                label: l10n.t('roleDetailsLicenceNumber'),
-                keyboardType: TextInputType.text,
-              ),
-              AppSpacing.h12,
-              AppTextField(
-                key: const ValueKey<String>('role-details-vehicle-licence'),
-                controller: _vehicleLicence,
-                label: l10n.t('roleDetailsVehicleLicence'),
-                keyboardType: TextInputType.text,
-              ),
-              AppSpacing.h12,
-              AppTextField(
-                key: const ValueKey<String>('role-details-expiry'),
-                label: l10n.t('roleDetailsLicenceExpiry'),
-                readOnly: true,
-                hint: l10n.t('roleDetailsPickDate'),
-                initialValue: _expiry == null
-                    ? ''
-                    : '${_expiry!.year}-${_expiry!.month.toString().padLeft(2, '0')}-${_expiry!.day.toString().padLeft(2, '0')}',
-                onTap: _pickExpiry,
-              ),
-            ],
-            if (_isArtisan) ...<Widget>[
-              AppSpacing.h16,
-              AppTextField(
-                key: const ValueKey<String>('role-details-trade'),
-                controller: _trade,
-                label: l10n.t('roleDetailsTrade'),
-              ),
-            ],
-            if (_isKitchen || _isMerchant) ...<Widget>[
-              AppSpacing.h16,
-              AppTextField(
-                key: const ValueKey<String>('role-details-place'),
-                controller: _placeName,
-                label: l10n.t('roleDetailsPlaceName'),
-              ),
-              AppSpacing.h12,
-              Wrap(
-                spacing: AppSpacing.s8,
-                runSpacing: AppSpacing.s4,
-                children: <Widget>[
-                  if (_isKitchen)
-                    for (final String key in <String>[
-                      'roleDetailsHomeKitchen',
-                      'roleDetailsRestaurant',
-                    ])
-                      ChoiceChip(
-                        key: ValueKey<String>('role-details-kind-$key'),
-                        label: Text(l10n.t(key)),
-                        selected: _placeKind == key,
-                        onSelected: (_) => setState(() => _placeKind = key),
-                      ),
-                  if (_isMerchant)
-                    for (final String key in <String>[
-                      'roleDetailsSupermarket',
-                      'roleDetailsShop',
-                    ])
-                      ChoiceChip(
-                        key: ValueKey<String>('role-details-kind-$key'),
-                        label: Text(l10n.t(key)),
-                        selected: _placeKind == key,
-                        onSelected: (_) => setState(() => _placeKind = key),
-                      ),
-                ],
+              for (int i = 0; i < _vehicles.length; i++) ...<Widget>[
+                _VehicleCard(
+                  key: ValueKey<String>('role-details-vehicle-card-$i'),
+                  index: i,
+                  draft: _vehicles[i],
+                  kinds: _vehicleKeys,
+                  canRemove: _vehicles.length > 1,
+                  onRemove: () => _removeVehicle(i),
+                ),
+                AppSpacing.h8,
+              ],
+              // A second vehicle is an addition, not a requirement: one approved
+              // vehicle is enough to work.
+              OutlinedButton.icon(
+                key: const ValueKey<String>('role-details-add-vehicle'),
+                onPressed: _addVehicle,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(l10n.t('roleDetailsAddVehicle')),
               ),
             ],
             AppSpacing.h24,
@@ -252,6 +166,79 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One vehicle being added: its kind and its plate.
+class _VehicleDraft {
+  _VehicleDraft();
+
+  final TextEditingController plate = TextEditingController();
+  String kind = '';
+
+  void dispose() => plate.dispose();
+}
+
+class _VehicleCard extends StatelessWidget {
+  const _VehicleCard({
+    super.key,
+    required this.index,
+    required this.draft,
+    required this.kinds,
+    required this.canRemove,
+    required this.onRemove,
+  });
+
+  final int index;
+  final _VehicleDraft draft;
+  final List<String> kinds;
+  final bool canRemove;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(l10n.t('roleDetailsVehicleNumber', <String, Object?>{
+                'n': index + 1,
+              }), style: AppTextStyles.label14Strong()),
+              const Spacer(),
+              if (canRemove)
+                TextButton(
+                  key: ValueKey<String>('role-details-remove-vehicle-$index'),
+                  onPressed: onRemove,
+                  child: Text(l10n.t('roleDetailsRemoveVehicle')),
+                ),
+            ],
+          ),
+          AppSpacing.h4,
+          Wrap(
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s4,
+            children: <Widget>[
+              for (final String key in kinds)
+                ChoiceChip(
+                  key: ValueKey<String>('role-details-vehicle-$index-$key'),
+                  label: Text(l10n.t(key)),
+                  selected: draft.kind == key,
+                  onSelected: (_) => draft.kind = key,
+                ),
+            ],
+          ),
+          AppSpacing.h8,
+          AppTextField(
+            key: ValueKey<String>('role-details-plate-$index'),
+            controller: draft.plate,
+            label: l10n.t('roleDetailsPlate'),
+          ),
+        ],
       ),
     );
   }

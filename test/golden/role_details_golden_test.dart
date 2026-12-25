@@ -18,9 +18,9 @@ import 'golden_harness.dart';
 void main() {
   setUpAll(loadGoldenFonts);
 
-  testWidgets('role details — the busiest form, at 390x1100',
+  testWidgets('role details — the busiest form, at 390x900',
       (WidgetTester tester) async {
-    useGoldenScreen(tester, width: 390, height: 1100);
+    useGoldenScreen(tester, width: 390, height: 900);
     AppColors.setDark(false);
     const AppUser user = AppUser(
       id: 'golden-details',

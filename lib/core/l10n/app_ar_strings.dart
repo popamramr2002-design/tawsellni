@@ -1498,4 +1498,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'roleDetailsShop': 'محل',
   'roleDetailsPickDate': 'اختار التاريخ',
   'roleDetailsAddressDeferred': 'العنوان هيتسأل عليه عند أول طلب.',
+  'roleDetailsAddVehicle': 'إضافة مركبة تانية',
+  'roleDetailsRemoveVehicle': 'شيل المركبة',
+  'roleDetailsVehicleNumber': 'المركبة {n}',
 };

@@ -3132,5 +3132,8 @@
   "roleDetailsSupermarket": "Supermarket",
   "roleDetailsShop": "Shop",
   "roleDetailsPickDate": "Pick a date",
-  "roleDetailsAddressDeferred": "Your address is asked at your first order."
+  "roleDetailsAddressDeferred": "Your address is asked at your first order.",
+  "roleDetailsAddVehicle": "Add another vehicle",
+  "roleDetailsRemoveVehicle": "Remove vehicle",
+  "roleDetailsVehicleNumber": "Vehicle {n}"
 }
