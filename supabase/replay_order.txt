@@ -315,3 +315,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270250_kitchen_self_serve.sql
 # 20270251_kitchens_service_is_food.sql — «أكل» is a food service, not a ride.
 20270251_kitchens_service_is_food.sql
+20270252_kitchen_deposit_claim_status.sql
+20270253_no_placeholder_instapay.sql

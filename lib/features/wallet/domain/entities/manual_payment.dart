@@ -135,8 +135,19 @@ class PaymentSettings {
   /// empty number must never be offered.
   bool hasTransferTarget(CashProvider provider) => numberFor(provider).trim().isNotEmpty;
 
-  List<CashProvider> get activeProviders =>
-      CashProvider.values.where(isEnabled).toList(growable: false);
+  /// The providers a person may actually pay through: the owner enabled them
+  /// **and** there is somewhere to send the money.
+  ///
+  /// The second half is not decoration. A provider that is switched on with an
+  /// empty number paints a card with no destination under a button, and a
+  /// transfer to nothing is money sent to nobody. `hasTransferTarget` was
+  /// written for this and never applied, so an unset address still reached the
+  /// screen — which is exactly how the placeholder 'platform@instapay' would
+  /// have kept reaching a customer after it was cleared.
+  List<CashProvider> get activeProviders => CashProvider.values
+      .where(isEnabled)
+      .where(hasTransferTarget)
+      .toList(growable: false);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'vodafone_number': vodafoneNumber,

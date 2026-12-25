@@ -105,9 +105,13 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
         data: (PaymentSettings settings) {
           final List<CashProvider> providers = settings.activeProviders;
           if (providers.isEmpty) {
+            // Two different reasons land here now: no provider is enabled, or
+            // none of the enabled ones has a destination. The sentence has to
+            // be true for both — «الإدارة ما فعّلتش أي محفظة» was a lie the
+            // moment InstaPay was on with no address.
             return StateViews.empty(
               title: 'الإيداع غير متاح',
-              message: 'لم تفعّل الإدارة أي محفظة كاش حاليًا. جرّب لاحقًا.',
+              message: 'مفيش وسيلة تحويل متاحة دلوقتي. جرّب لاحقًا أو كلّم الإدارة.',
               icon: Icons.account_balance_wallet_outlined,
             );
           }
