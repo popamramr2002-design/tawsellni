@@ -3,7 +3,7 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head 99fda3b
+source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head 2503277, after 20270245 was applied
 generated_from: production
 reason: >-
   The previous file was a snapshot of a REPLAY from 2026-12-23 (main at 31a1241),
