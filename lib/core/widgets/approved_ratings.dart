@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/locale_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../format/numbers.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/formatters.dart';
 import 'app_card.dart';
@@ -97,12 +98,11 @@ class _SummaryHeader extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: <Widget>[
                   Text(
-                    summary.count == 0 ? '—' : summary.rating.toStringAsFixed(1),
+                    summary.count == 0
+                        ? '—'
+                        : Numbers.number(summary.rating, decimals: 1),
                     key: const ValueKey<String>('ratings-summary-value'),
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryDark,
-                    ),
+                    style: AppTextStyles.h1(AppColors.primaryDark),
                   ),
                   AppSpacing.w4,
                   Text(
@@ -163,10 +163,7 @@ class _DayCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     Dates.day(day),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTextStyles.label14Strong(AppColors.textPrimary),
                   ),
                 ),
                 Text(
@@ -228,8 +225,7 @@ class _RatingBlock extends StatelessWidget {
                 child: Text(
                   l10n.t('ratingsRowUser'),
                   maxLines: 1,
-                  style: AppTextStyles.caption11(AppColors.primaryDark)
-                      .copyWith(fontWeight: FontWeight.w700),
+                  style: AppTextStyles.caption11Bold(AppColors.primaryDark),
                 ),
               ),
               AppSpacing.w8,
@@ -290,7 +286,7 @@ class _EmptyArchive extends StatelessWidget {
             l10n.t('ratingsEmptyTitle'),
             key: const ValueKey<String>('ratings-archive-empty'),
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: AppTextStyles.label14Strong(),
           ),
           AppSpacing.h4,
           Text(
@@ -328,9 +324,7 @@ Future<void> showApprovedRatingsSheet(BuildContext context) {
             children: <Widget>[
               Text(
                 l10n.t('ratingsArchiveTitle'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                style: AppTextStyles.h3(),
               ),
               AppSpacing.h4,
               Text(
