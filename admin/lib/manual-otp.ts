@@ -23,6 +23,12 @@ export type PendingOtp = {
   expiresAt: string;
   sentAt: string | null;
   attempts: number;
+  /**
+   * Which way the code was asked to leave: `whatsapp` or `sms`. The function
+   * returns it from migration 20270271; before that it is absent, and the card
+   * treats an absent channel as WhatsApp, which is what it always assumed.
+   */
+  channel: string | null;
 };
 
 type PendingRow = {
@@ -33,6 +39,7 @@ type PendingRow = {
   expires_at?: string | null;
   sent_at?: string | null;
   attempts?: number | null;
+  channel?: string | null;
 };
 
 /** One row as the RPC returns it, with every field the card renders. */
@@ -47,6 +54,7 @@ export function toPending(row: PendingRow): PendingOtp | null {
     expiresAt: row.expires_at ?? new Date().toISOString(),
     sentAt: row.sent_at ?? null,
     attempts: Number(row.attempts ?? 0),
+    channel: row.channel ?? null,
   };
 }
 

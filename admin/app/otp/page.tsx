@@ -200,6 +200,9 @@ export default function ManualOtpPage() {
                       {row.phone || '—'}
                     </a>
                     <span className="otp-wait">مستني: {waitedLabel(row.createdAt, now)}</span>
+                    <Badge tone={row.channel === 'sms' ? 'info' : 'neutral'}>
+                      {row.channel === 'sms' ? 'رسالة نصية' : 'واتساب'}
+                    </Badge>
                   </div>
                   {row.sentAt ? (
                     <Badge tone="ok">مُرسل {clockLabel(row.sentAt)}</Badge>
@@ -213,14 +216,20 @@ export default function ManualOtpPage() {
                   <b dir="ltr">{row.code || '—'}</b>
                 </div>
 
-                <a
-                  href={whatsappLink(row.phone, row.code)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn otp-send"
-                >
-                  <Icon name="message" size={18} /> فتح واتساب وإرسال الكود
-                </a>
+                {row.channel === 'sms' ? (
+                  <p className="m-0 text-xs text-muted">
+                    الطلب اتسجل على قناة الرسائل النصية، فمفيش رسالة واتساب تبعتها. الكود فوق لو حبيت توصّله بنفسك.
+                  </p>
+                ) : (
+                  <a
+                    href={whatsappLink(row.phone, row.code)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn otp-send"
+                  >
+                    <Icon name="message" size={18} /> فتح واتساب وإرسال الكود
+                  </a>
+                )}
 
                 <button
                   type="button"
