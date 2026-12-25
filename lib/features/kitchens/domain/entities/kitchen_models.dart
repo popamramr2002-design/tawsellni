@@ -98,6 +98,82 @@ class Kitchen {
       );
 }
 
+/// One day of a kitchen's week: when she opens, when she shuts.
+///
+/// Minutes after midnight rather than a `TimeOfDay`, because this is what the
+/// database stores (`time`) and what the overnight rule is written in: a close
+/// at or before the open is a window that crosses midnight, which for food is
+/// normal — a kitchen serving dinner shuts at two in the morning. The form must
+/// accept that, not refuse it.
+///
+/// `weekday` is Postgres' `extract(dow)`: 0 is Sunday, 6 is Saturday. It is not
+/// shifted here, because a second numbering would be a second thing to get
+/// wrong on the one day it matters.
+class KitchenHours {
+  const KitchenHours({
+    required this.weekday,
+    required this.opensMinutes,
+    required this.closesMinutes,
+  });
+
+  final int weekday;
+  final int opensMinutes;
+  final int closesMinutes;
+
+  /// A window that ends at or before it starts is one that runs past midnight.
+  bool get isOvernight => closesMinutes <= opensMinutes;
+
+  /// `HH:MM` as Postgres reads a `time`, so the round trip never carries a
+  /// locale or a zone.
+  static String hhmm(int minutes) {
+    final int m = minutes.clamp(0, 24 * 60 - 1);
+    final String h = (m ~/ 60).toString().padLeft(2, '0');
+    final String mm = (m % 60).toString().padLeft(2, '0');
+    return '$h:$mm';
+  }
+
+  String get opensHhmm => hhmm(opensMinutes);
+  String get closesHhmm => hhmm(closesMinutes);
+
+  Map<String, dynamic> toRow() => <String, dynamic>{
+        'weekday': weekday,
+        'opens_at': opensHhmm,
+        'closes_at': closesHhmm,
+      };
+
+  /// Tolerant: a row the database cannot have written is dropped by the caller
+  /// rather than guessed at, because a guessed hour is a customer at a shut door.
+  static KitchenHours? fromRow(Map<String, dynamic> row) {
+    final Object? rawDay = row['weekday'];
+    final int? day = rawDay is num ? rawDay.toInt() : int.tryParse('$rawDay');
+    final int? opens = _minutes(row['opens_at']);
+    final int? closes = _minutes(row['closes_at']);
+    if (day == null || day < 0 || day > 6 || opens == null || closes == null) {
+      return null;
+    }
+    return KitchenHours(weekday: day, opensMinutes: opens, closesMinutes: closes);
+  }
+
+  /// `HH:MM[:SS]` to minutes after midnight. Null for anything else.
+  static int? _minutes(Object? value) {
+    if (value is! String) return null;
+    final List<String> parts = value.split(':');
+    if (parts.length < 2) return null;
+    final int? h = int.tryParse(parts[0]);
+    final int? m = int.tryParse(parts[1]);
+    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
+      return null;
+    }
+    return h * 60 + m;
+  }
+
+  KitchenHours copyWith({int? opensMinutes, int? closesMinutes}) => KitchenHours(
+        weekday: weekday,
+        opensMinutes: opensMinutes ?? this.opensMinutes,
+        closesMinutes: closesMinutes ?? this.closesMinutes,
+      );
+}
+
 /// One dish on a kitchen's menu. `available` is the operator's switch: an
 /// unavailable dish stays visible and priced but cannot be added, which is what
 /// a customer needs to see at 9pm when the cook has run out.

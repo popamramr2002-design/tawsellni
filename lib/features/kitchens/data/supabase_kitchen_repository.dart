@@ -787,6 +787,44 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<List<KitchenHours>> myKitchenHours(String kitchenId) async {
+    try {
+      final List<Map<String, dynamic>> rows = (await client
+              .from('kitchen_hours')
+              .select('weekday, opens_at, closes_at')
+              .eq('kitchen_id', kitchenId)
+              .order('weekday', ascending: true))
+          .map((Map<String, dynamic> row) => Map<String, dynamic>.from(row))
+          .toList(growable: false);
+      // A row this side cannot read is dropped, not guessed: a made-up hour is a
+      // customer standing at a shut door.
+      return rows
+          .map(KitchenHours.fromRow)
+          .whereType<KitchenHours>()
+          .toList(growable: false);
+    } on PostgrestException catch (error) {
+      developer.log('kitchen hours refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
+  Future<void> saveKitchenHours(
+      String kitchenId, List<KitchenHours> hours) async {
+    try {
+      await client.rpc('set_kitchen_hours', params: <String, dynamic>{
+        'p_kitchen_id': kitchenId,
+        'p_hours': hours.map((KitchenHours h) => h.toRow()).toList(),
+      });
+    } on PostgrestException catch (error) {
+      developer.log('kitchen hours save refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
   Future<List<KitchenChangeRequest>> myKitchenChangeRequests() async {
     try {
       final dynamic result = await client.rpc('my_kitchen_change_requests');

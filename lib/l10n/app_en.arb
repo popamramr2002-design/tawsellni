@@ -1499,6 +1499,15 @@
   "@cookMenuTitle": {
     "description": "The cook's menu screen."
   },
+  "cookHoursTitle": "Kitchen hours",
+  "cookHoursHint": "When you open and when you close. Closing after midnight is fine — set the close time after the open time.",
+  "cookHoursClosed": "Closed",
+  "cookHoursOpen": "Open this day",
+  "cookHoursCopy": "Same as the other days",
+  "cookHoursSave": "Save hours",
+  "cookHoursSaved": "Hours saved",
+  "cookHoursFrom": "From",
+  "cookHoursTo": "Until",
   "cookMenuAdd": "Add a dish",
   "@cookMenuAdd": {
     "description": "The cook's menu screen."

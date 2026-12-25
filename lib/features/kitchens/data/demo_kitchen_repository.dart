@@ -10,7 +10,8 @@ import 'kitchen_repository.dart';
 class DemoKitchenRepository implements KitchenRepository {
   DemoKitchenRepository();
 
-  static String _s(String key, String fallback) => kArabicStrings[key] ?? fallback;
+  static String _s(String key, String fallback) =>
+      kArabicStrings[key] ?? fallback;
 
   static Kitchen _kitchen({
     required String id,
@@ -78,7 +79,8 @@ class DemoKitchenRepository implements KitchenRepository {
         id: id,
         kitchenId: kitchenId,
         name: _s(nameKey, nameKey),
-        description: descriptionKey == null ? null : _s(descriptionKey, descriptionKey),
+        description:
+            descriptionKey == null ? null : _s(descriptionKey, descriptionKey),
         section: sectionKey.isEmpty ? '' : _s(sectionKey, sectionKey),
         unit: unit,
         parentId: parentId,
@@ -89,7 +91,9 @@ class DemoKitchenRepository implements KitchenRepository {
 
   static final List<KitchenDish> _dishes = <KitchenDish>[
     _dish('kitchen-umm-salma', 'dish-mahshi', 'kitchenDemoDish1', 95,
-        sectionKey: 'kitchenDemoSectionMain', sortOrder: 1, descriptionKey: 'kitchenDemoDish1Desc'),
+        sectionKey: 'kitchenDemoSectionMain',
+        sortOrder: 1,
+        descriptionKey: 'kitchenDemoDish1Desc'),
     _dish('kitchen-umm-salma', 'dish-kaware', 'kitchenDemoDish2', 110,
         sectionKey: 'kitchenDemoSectionMain', sortOrder: 2),
     _dish('kitchen-umm-salma', 'dish-molokhia', 'kitchenDemoDish3', 70,
@@ -121,8 +125,11 @@ class DemoKitchenRepository implements KitchenRepository {
 
   @override
   Future<List<Kitchen>> kitchens({String? area}) async {
-    if (area == null || area.isEmpty) return List<Kitchen>.unmodifiable(_kitchens);
-    return _kitchens.where((Kitchen k) => k.area == area).toList(growable: false);
+    if (area == null || area.isEmpty)
+      return List<Kitchen>.unmodifiable(_kitchens);
+    return _kitchens
+        .where((Kitchen k) => k.area == area)
+        .toList(growable: false);
   }
 
   /// Demo kitchens have never been ordered from, so their rating is empty — the
@@ -168,7 +175,8 @@ class DemoKitchenRepository implements KitchenRepository {
     final Kitchen? kitchen = await kitchenById(draft.kitchenId);
     if (kitchen == null) throw const KitchenException('kitchen_not_found');
     final double subtotal = draft.subtotal;
-    if (subtotal < kitchen.minOrder) throw const KitchenException('below_min_order');
+    if (subtotal < kitchen.minOrder)
+      throw const KitchenException('below_min_order');
     return KitchenOrder(
       id: 'demo-order',
       userId: 'demo-user',
@@ -192,7 +200,8 @@ class DemoKitchenRepository implements KitchenRepository {
   Future<List<KitchenOrder>> orders() async => const <KitchenOrder>[];
 
   @override
-  Stream<KitchenOrder?> watchOrder(String id) => const Stream<KitchenOrder?>.empty();
+  Stream<KitchenOrder?> watchOrder(String id) =>
+      const Stream<KitchenOrder?>.empty();
 
   @override
   Future<KitchenOrder?> orderById(String id) async => null;
@@ -268,29 +277,38 @@ class DemoKitchenRepository implements KitchenRepository {
   Future<List<CookKitchen>> myKitchens() async {
     final Kitchen kitchen = _kitchens.first;
     return <CookKitchen>[
-      CookKitchen(id: kitchen.id, name: kitchen.name, area: kitchen.area, isOpen: kitchen.isOpen),
+      CookKitchen(
+          id: kitchen.id,
+          name: kitchen.name,
+          area: kitchen.area,
+          isOpen: kitchen.isOpen),
     ];
   }
 
   @override
-  Future<List<KitchenOrder>> kitchenOrdersFor(String kitchenId) async => _cookOrders
-      .where((KitchenOrder order) => order.kitchenId == kitchenId)
-      .toList(growable: false);
+  Future<List<KitchenOrder>> kitchenOrdersFor(String kitchenId) async =>
+      _cookOrders
+          .where((KitchenOrder order) => order.kitchenId == kitchenId)
+          .toList(growable: false);
 
   @override
   Future<String> setOrderStatus(String orderId, String status) async {
-    final int index = _cookOrders.indexWhere((KitchenOrder order) => order.id == orderId);
+    final int index =
+        _cookOrders.indexWhere((KitchenOrder order) => order.id == orderId);
     if (index < 0) throw const KitchenException('order_not_found');
-    _cookOrders[index] = _cookOrders[index].copyWithStatus(kitchenOrderStatusFrom(status));
+    _cookOrders[index] =
+        _cookOrders[index].copyWithStatus(kitchenOrderStatusFrom(status));
     return status;
   }
 
   @override
   Future<String> dispatchOrder(String orderId) async {
-    final int index = _cookOrders.indexWhere((KitchenOrder order) => order.id == orderId);
+    final int index =
+        _cookOrders.indexWhere((KitchenOrder order) => order.id == orderId);
     if (index < 0) throw const KitchenException('order_not_found');
     final KitchenOrder order = _cookOrders[index];
-    if (order.status.isSettled || order.status == KitchenOrderStatus.dispatching) {
+    if (order.status.isSettled ||
+        order.status == KitchenOrderStatus.dispatching) {
       throw const KitchenException('not_dispatchable');
     }
     _cookOrders[index] = order.copyWithStatus(KitchenOrderStatus.dispatching);
@@ -298,24 +316,28 @@ class DemoKitchenRepository implements KitchenRepository {
   }
 
   /// Demo starts with no kitchen; a preview can set it to show the other states.
-  static KitchenOwnerStatus ownerStatus = const KitchenOwnerStatus(state: KitchenOwnerState.none);
+  static KitchenOwnerStatus ownerStatus =
+      const KitchenOwnerStatus(state: KitchenOwnerState.none);
 
   @override
   Future<KitchenOwnerStatus> myKitchenStatus() async => ownerStatus;
 
   @override
-  Future<List<KitchenDish>> cookMenu(String kitchenId) async => dishes(kitchenId);
+  Future<List<KitchenDish>> cookMenu(String kitchenId) async =>
+      dishes(kitchenId);
 
   @override
   Future<KitchenDish> saveDish(KitchenDishDraft draft) async {
     final String? problem = draft.firstProblem;
     if (problem != null) throw KitchenException(problem);
-    final int index = _dishes.indexWhere((KitchenDish dish) => dish.id == draft.id);
+    final int index =
+        _dishes.indexWhere((KitchenDish dish) => dish.id == draft.id);
     final KitchenDish dish = KitchenDish(
       id: draft.id ?? 'dish-${_dishes.length + 1}',
       kitchenId: draft.kitchenId,
       name: draft.name.trim(),
-      description: draft.description.trim().isEmpty ? null : draft.description.trim(),
+      description:
+          draft.description.trim().isEmpty ? null : draft.description.trim(),
       section: draft.section.trim(),
       price: draft.price,
       photoUrl: draft.photoUrl,
@@ -337,7 +359,8 @@ class DemoKitchenRepository implements KitchenRepository {
 
   @override
   Future<void> setDishAvailable(String dishId, bool available) async {
-    final int index = _dishes.indexWhere((KitchenDish dish) => dish.id == dishId);
+    final int index =
+        _dishes.indexWhere((KitchenDish dish) => dish.id == dishId);
     if (index < 0) throw const KitchenException('dish_not_found');
     final KitchenDish dish = _dishes[index];
     _dishes[index] = KitchenDish(
@@ -355,12 +378,39 @@ class DemoKitchenRepository implements KitchenRepository {
 
   @override
   Future<void> setKitchenOpen(String kitchenId, bool open) async {
-    final int index = _kitchens.indexWhere((Kitchen kitchen) => kitchen.id == kitchenId);
+    final int index =
+        _kitchens.indexWhere((Kitchen kitchen) => kitchen.id == kitchenId);
     if (index < 0) throw const KitchenException('kitchen_not_found');
     _kitchens[index] = _kitchens[index].copyWith(isOpen: open);
   }
 
-  static final List<KitchenChangeRequest> _changeRequests = <KitchenChangeRequest>[];
+  static final List<KitchenChangeRequest> _changeRequests =
+      <KitchenChangeRequest>[];
+
+  /// Her week, in memory. Seeded with six days the same and one different, which
+  /// is what a real kitchen looks like — and with one overnight close, because
+  /// the form has to survive 18:00 → 02:00 rather than refuse it.
+  final Map<String, List<KitchenHours>> _hours = <String, List<KitchenHours>>{
+    'kitchen-umm-salma': <KitchenHours>[
+      for (int day = 0; day < 6; day++)
+        if (day != 5)
+          KitchenHours(
+              weekday: day, opensMinutes: 10 * 60, closesMinutes: 23 * 60),
+      const KitchenHours(
+          weekday: 5, opensMinutes: 14 * 60, closesMinutes: 2 * 60),
+    ],
+  };
+
+  @override
+  Future<List<KitchenHours>> myKitchenHours(String kitchenId) async =>
+      List<KitchenHours>.unmodifiable(
+          _hours[kitchenId] ?? const <KitchenHours>[]);
+
+  @override
+  Future<void> saveKitchenHours(
+      String kitchenId, List<KitchenHours> hours) async {
+    _hours[kitchenId] = List<KitchenHours>.of(hours);
+  }
 
   @override
   Future<List<KitchenChangeRequest>> myKitchenChangeRequests() async =>
@@ -389,7 +439,8 @@ class DemoKitchenRepository implements KitchenRepository {
 
   @override
   Future<void> withdrawKitchenChange(String requestId) async {
-    final int index = _changeRequests.indexWhere((KitchenChangeRequest r) => r.id == requestId);
+    final int index = _changeRequests
+        .indexWhere((KitchenChangeRequest r) => r.id == requestId);
     if (index < 0) throw const KitchenException('not_found');
     _changeRequests.removeAt(index);
   }

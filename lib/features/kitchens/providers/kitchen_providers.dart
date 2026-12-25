@@ -204,6 +204,14 @@ final FutureProvider<List<KitchenChangeRequest>>
   (ref) => ref.watch(kitchenRepositoryProvider).myKitchenChangeRequests(),
 );
 
+/// Her week. Empty means she has never set one, which the storefront reads as
+/// "no closing time" rather than "closed".
+final FutureProviderFamily<List<KitchenHours>, String> myKitchenHoursProvider =
+    FutureProvider.family<List<KitchenHours>, String>(
+  (Ref ref, String kitchenId) =>
+      ref.watch(kitchenRepositoryProvider).myKitchenHours(kitchenId),
+);
+
 /// The kitchens the signed-in cook belongs to — her activation gate reads this.
 /// Empty is a real answer: the operator has not linked her yet.
 final FutureProvider<List<CookKitchen>> myKitchensProvider =

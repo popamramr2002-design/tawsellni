@@ -109,6 +109,19 @@ class Dates {
   }
 
   /// «الاثنين 21 ديسمبر»
+  /// The weekday on its own — «الأحد». A kitchen's week is a list of these, and
+  /// «الأحد ٢٥ ديسمبر» in a column of seven is noise.
+  static String weekday(DateTime value) => _localized('EEEE', value);
+
+  /// Minutes after midnight as the clock she set it at: 18:00 reads «6:00 م».
+  ///
+  /// The date is a placeholder, not a fact: only the clock is formatted, so the
+  /// value never carries a zone into the label.
+  static String minutesOfDay(int minutes) {
+    final int m = minutes.clamp(0, 24 * 60 - 1);
+    return time(DateTime(2000, 1, 1, m ~/ 60, m % 60));
+  }
+
   static String day(DateTime value) => _localized('EEEE d MMMM', value);
 
   /// «21 ديسمبر»

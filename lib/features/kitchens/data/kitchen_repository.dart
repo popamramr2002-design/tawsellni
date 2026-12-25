@@ -81,6 +81,16 @@ abstract class KitchenRepository {
   /// reaches her.
   Future<List<KitchenChangeRequest>> myKitchenChangeRequests();
 
+  /// Her week: one row per day she is open.
+  ///
+  /// Empty is a real answer and it does not mean "closed" — it means nobody has
+  /// told the storefront when she shuts, so the card keeps its day-level wording
+  /// rather than inventing an hour.
+  Future<List<KitchenHours>> myKitchenHours(String kitchenId);
+
+  /// Replaces her whole week in one call, so a half-saved week is impossible.
+  Future<void> saveKitchenHours(String kitchenId, List<KitchenHours> hours);
+
   /// Asks for a change. Returns the stored request.
   ///
   /// The server validates the payload's keys against its own allow-list and
