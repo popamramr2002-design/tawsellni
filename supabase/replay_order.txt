@@ -397,3 +397,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270296_shipment_dismissals.sql - a captain can put a shipment away until it moves.
 20270296_shipment_dismissals.sql
+
+# 20270302_an_order_is_not_cancelled_on_timeout.sql - a deadline tells the admin; the order stays open for any captain.
+20270302_an_order_is_not_cancelled_on_timeout.sql
