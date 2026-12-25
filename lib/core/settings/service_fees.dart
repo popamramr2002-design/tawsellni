@@ -28,6 +28,10 @@ class ServiceFees {
     'ship': 5,
     'grocery': 0,
     'school': 0,
+    // 20270210: a kitchen order prices its fee here like every other service,
+    // seeded to the 3 the kitchens column used to carry by default, so no
+    // customer's total moves on the day the row appears.
+    'kitchen': 3,
   };
 
   /// Codes that are aliases of a service the panel prices.

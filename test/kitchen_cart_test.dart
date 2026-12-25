@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/features/kitchens/data/kitchen_repository.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_cart.dart';
+import 'package:tawsellni/core/settings/service_fees.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
 
 /// The kitchen cart and its money, tested without a widget tree: these are the
@@ -102,16 +103,20 @@ void main() {
       expect(totals.isEmpty, isTrue);
     });
 
-    test('the total is subtotal + delivery - discount', () {
+    test('the total is subtotal + delivery + service - discount', () {
       final KitchenTotals totals = KitchenTotals.of(kitchen, 95, discount: 10);
-      expect(totals.total, 100);
+      // 95 - 10 + 15 delivery + 3 service. The service fee comes from the
+      // panel's `service_fees` row, not from the kitchen's own column, which
+      // shipped with a default of 3 that nobody chose (20270210).
+      expect(totals.serviceFee, ServiceFees.forService('kitchen'));
+      expect(totals.total, 103);
       expect(totals.payableSubtotal, 85);
     });
 
     test('the discount never exceeds the subtotal', () {
       final KitchenTotals totals = KitchenTotals.of(kitchen, 20, discount: 50);
       expect(totals.discount, 20);
-      expect(totals.total, 15);
+      expect(totals.total, 18);
     });
 
     test('the minimum order is measured on the food, not on delivery', () {

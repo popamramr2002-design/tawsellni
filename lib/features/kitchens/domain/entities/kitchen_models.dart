@@ -1,4 +1,5 @@
 import '../../../../core/l10n/app_ar_strings.dart';
+import '../../../../core/settings/service_fees.dart';
 import '../../../../core/utils/json_utils.dart';
 
 /// One kitchen as a customer is allowed to see it.
@@ -611,7 +612,10 @@ class KitchenTotals {
       KitchenTotals(
         subtotal: subtotal,
         deliveryFee: kitchen.deliveryFee,
-        serviceFee: kitchen.serviceFee,
+        // From the panel's `service_fees` row, like every other service. The
+        // kitchen's own `service_fee` column shipped with `default 3` and was
+        // read here, so the cart showed a fee nobody chose (20270210).
+        serviceFee: ServiceFees.forService('kitchen'),
         discount: discount.clamp(0, subtotal).toDouble(),
         minOrder: kitchen.minOrder,
       );
