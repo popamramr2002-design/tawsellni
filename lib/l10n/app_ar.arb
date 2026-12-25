@@ -3080,5 +3080,19 @@
   "roleDetailsVehicleCar": "سيارة ملاكي",
   "roleDetailsVehicleVan": "فان",
   "roleDetailsVehicleHalfTon": "نصف نقل",
-  "roleDetailsVehicleTruck": "نقل"
+  "roleDetailsVehicleTruck": "نقل",
+  "roleDetailsPhoto": "صورتك",
+  "roleDetailsLicenceNumber": "رقم رخصة القيادة",
+  "roleDetailsVehicleLicence": "رخصة المركبة",
+  "roleDetailsLicenceExpiry": "تاريخ انتهاء الرخصة",
+  "roleDetailsTrade": "الحرفة",
+  "roleDetailsPlaceName": "اسم المكان",
+  "roleDetailsKitchenType": "نوع المطبخ",
+  "roleDetailsHomeKitchen": "مطبخ بيتي",
+  "roleDetailsRestaurant": "مطعم",
+  "roleDetailsShopType": "نوع المتجر",
+  "roleDetailsSupermarket": "سوبر ماركت",
+  "roleDetailsShop": "محل",
+  "roleDetailsPickDate": "اختار التاريخ",
+  "roleDetailsAddressDeferred": "العنوان هيتسأل عليه عند أول طلب."
 }

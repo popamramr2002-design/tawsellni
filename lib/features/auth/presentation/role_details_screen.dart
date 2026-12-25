@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/di/app_providers.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
@@ -14,12 +13,17 @@ import '../../../core/widgets/app_widgets.dart';
 import '../domain/entities/app_user.dart';
 import 'providers/auth_controller.dart';
 
-/// What the person types in, once the picker has said who they are.
+/// What the person types in, after the picker has said who they are.
 ///
-/// Three steps, one job each: the picker says who you are, this form collects
-/// what you type, and the documents screen collects what you upload. The phone
-/// is the number he registered with — it is shown, not asked for again, because
-/// a second copy of it is a second thing to get wrong.
+/// Three steps, one job each: the picker says who you are, this form takes what
+/// you type, the documents screen takes what you upload.
+///
+/// The first three fields are the same for everyone — a picture, the name, and
+/// the mobile he registered with — because they are one profile, not one per
+/// role. Everything after them belongs to the trade, and only the trades that
+/// need it see it. **The address is not here**: it is asked at the first order,
+/// where it is needed, because asking for it at signup is a wall in front of
+/// someone who has not decided to order yet.
 class RoleDetailsScreen extends ConsumerStatefulWidget {
   const RoleDetailsScreen({super.key, this.roles = const <UserRole>[]});
 
@@ -33,9 +37,14 @@ class RoleDetailsScreen extends ConsumerStatefulWidget {
 
 class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   late final TextEditingController _name;
-  late final TextEditingController _address;
-  late final TextEditingController _plate;
+  final TextEditingController _vehicleDetails = TextEditingController();
+  final TextEditingController _licenceNumber = TextEditingController();
+  final TextEditingController _vehicleLicence = TextEditingController();
+  final TextEditingController _trade = TextEditingController();
+  final TextEditingController _placeName = TextEditingController();
   String _vehicle = '';
+  String _placeKind = '';
+  DateTime? _expiry;
 
   /// The vehicle kinds the app already knows, by their ARB keys.
   static const List<String> _vehicleKeys = <String>[
@@ -50,21 +59,40 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   bool get _drives => widget.roles.any((UserRole role) =>
       role == UserRole.captain || role == UserRole.deliveryAgent);
 
+  bool get _isArtisan => widget.roles.contains(UserRole.artisan);
+
+  bool get _isKitchen => widget.roles.contains(UserRole.cook);
+
+  bool get _isMerchant => widget.roles.contains(UserRole.merchant);
+
   @override
   void initState() {
     super.initState();
     final AppUser? user = ref.read(currentUserProvider);
     _name = TextEditingController(text: user?.name ?? '');
-    _address = TextEditingController();
-    _plate = TextEditingController();
   }
 
   @override
   void dispose() {
     _name.dispose();
-    _address.dispose();
-    _plate.dispose();
+    _vehicleDetails.dispose();
+    _licenceNumber.dispose();
+    _vehicleLicence.dispose();
+    _trade.dispose();
+    _placeName.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickExpiry() async {
+    final DateTime now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _expiry ?? DateTime(now.year + 3, now.month, now.day),
+      firstDate: now,
+      lastDate: DateTime(now.year + 20),
+      helpText: context.l10n.t('roleDetailsLicenceExpiry'),
+    );
+    if (picked != null) setState(() => _expiry = picked);
   }
 
   @override
@@ -77,8 +105,25 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: <Widget>[
-            Text(l10n.t('roleDetailsIntro'), style: AppTextStyles.caption11()),
-            AppSpacing.h16,
+            Center(
+              child: Column(
+                children: <Widget>[
+                  CircleAvatar(
+                    radius: 40,
+                    backgroundColor: AppColors.background,
+                    child: Icon(Icons.person_rounded,
+                        size: 40, color: AppColors.textSecondary),
+                  ),
+                  AppSpacing.h4,
+                  TextButton(
+                    key: const ValueKey<String>('role-details-photo'),
+                    onPressed: () {},
+                    child: Text(l10n.t('roleDetailsPhoto')),
+                  ),
+                ],
+              ),
+            ),
+            AppSpacing.h12,
             AppTextField(
               key: const ValueKey<String>('role-details-name'),
               controller: _name,
@@ -90,12 +135,6 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               initialValue: user?.phone ?? '',
               label: l10n.t('authRoleTypedPhone'),
               readOnly: true,
-            ),
-            AppSpacing.h12,
-            AppTextField(
-              key: const ValueKey<String>('role-details-address'),
-              controller: _address,
-              label: l10n.t('authRoleTypedAddress'),
             ),
             if (_drives) ...<Widget>[
               AppSpacing.h16,
@@ -117,12 +156,89 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               ),
               AppSpacing.h12,
               AppTextField(
-                key: const ValueKey<String>('role-details-plate'),
-                controller: _plate,
+                key: const ValueKey<String>('role-details-vehicle-details'),
+                controller: _vehicleDetails,
                 label: l10n.t('roleDetailsPlate'),
+              ),
+              AppSpacing.h12,
+              // Text, not a number: a licence number with a leading zero is
+              // still a licence number.
+              AppTextField(
+                key: const ValueKey<String>('role-details-licence'),
+                controller: _licenceNumber,
+                label: l10n.t('roleDetailsLicenceNumber'),
+                keyboardType: TextInputType.text,
+              ),
+              AppSpacing.h12,
+              AppTextField(
+                key: const ValueKey<String>('role-details-vehicle-licence'),
+                controller: _vehicleLicence,
+                label: l10n.t('roleDetailsVehicleLicence'),
+                keyboardType: TextInputType.text,
+              ),
+              AppSpacing.h12,
+              AppTextField(
+                key: const ValueKey<String>('role-details-expiry'),
+                label: l10n.t('roleDetailsLicenceExpiry'),
+                readOnly: true,
+                hint: l10n.t('roleDetailsPickDate'),
+                initialValue: _expiry == null
+                    ? ''
+                    : '${_expiry!.year}-${_expiry!.month.toString().padLeft(2, '0')}-${_expiry!.day.toString().padLeft(2, '0')}',
+                onTap: _pickExpiry,
+              ),
+            ],
+            if (_isArtisan) ...<Widget>[
+              AppSpacing.h16,
+              AppTextField(
+                key: const ValueKey<String>('role-details-trade'),
+                controller: _trade,
+                label: l10n.t('roleDetailsTrade'),
+              ),
+            ],
+            if (_isKitchen || _isMerchant) ...<Widget>[
+              AppSpacing.h16,
+              AppTextField(
+                key: const ValueKey<String>('role-details-place'),
+                controller: _placeName,
+                label: l10n.t('roleDetailsPlaceName'),
+              ),
+              AppSpacing.h12,
+              Wrap(
+                spacing: AppSpacing.s8,
+                runSpacing: AppSpacing.s4,
+                children: <Widget>[
+                  if (_isKitchen)
+                    for (final String key in <String>[
+                      'roleDetailsHomeKitchen',
+                      'roleDetailsRestaurant',
+                    ])
+                      ChoiceChip(
+                        key: ValueKey<String>('role-details-kind-$key'),
+                        label: Text(l10n.t(key)),
+                        selected: _placeKind == key,
+                        onSelected: (_) => setState(() => _placeKind = key),
+                      ),
+                  if (_isMerchant)
+                    for (final String key in <String>[
+                      'roleDetailsSupermarket',
+                      'roleDetailsShop',
+                    ])
+                      ChoiceChip(
+                        key: ValueKey<String>('role-details-kind-$key'),
+                        label: Text(l10n.t(key)),
+                        selected: _placeKind == key,
+                        onSelected: (_) => setState(() => _placeKind = key),
+                      ),
+                ],
               ),
             ],
             AppSpacing.h24,
+            Text(
+              l10n.t('roleDetailsAddressDeferred'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            AppSpacing.h8,
             Text(
               l10n.t('roleDetailsPapersNote'),
               style: AppTextStyles.caption11(AppColors.textSecondary),

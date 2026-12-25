@@ -3118,5 +3118,19 @@
   "roleDetailsVehicleCar": "Car",
   "roleDetailsVehicleVan": "Van",
   "roleDetailsVehicleHalfTon": "Half-ton",
-  "roleDetailsVehicleTruck": "Truck"
+  "roleDetailsVehicleTruck": "Truck",
+  "roleDetailsPhoto": "Your photo",
+  "roleDetailsLicenceNumber": "Driving licence number",
+  "roleDetailsVehicleLicence": "Vehicle licence",
+  "roleDetailsLicenceExpiry": "Licence expiry",
+  "roleDetailsTrade": "Your trade",
+  "roleDetailsPlaceName": "Place name",
+  "roleDetailsKitchenType": "Kitchen type",
+  "roleDetailsHomeKitchen": "Home kitchen",
+  "roleDetailsRestaurant": "Restaurant",
+  "roleDetailsShopType": "Shop type",
+  "roleDetailsSupermarket": "Supermarket",
+  "roleDetailsShop": "Shop",
+  "roleDetailsPickDate": "Pick a date",
+  "roleDetailsAddressDeferred": "Your address is asked at your first order."
 }
