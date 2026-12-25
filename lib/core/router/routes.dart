@@ -25,6 +25,9 @@ abstract final class AppRoutes {
   static const String platformServiceBase = '/service';
   static String platformService(String code) => '$platformServiceBase/$code';
   static const String platformServicePattern = '$platformServiceBase/:code';
+
+  /// What a service is, how it is priced and what it needs, before its flow.
+  static String serviceDetails(String code) => '$platformServiceBase/$code/details';
   /// Device-local Supabase link screen (Project URL + anon key).
   static const String connect = '/connect';
 

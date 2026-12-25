@@ -351,6 +351,11 @@ class ServiceDrawer extends ConsumerWidget {
       'drawer_notifications',
       AppRoutes.notifications,
     ),
+    // The two rows the home screen used to carry at its lowest weight. They
+    // are real features, so they keep a door; they are not services, so the
+    // door is here and not beside the six tiles.
+    DrawerEntry('guest', Icons.person_add_alt_1_rounded, 'guestSectionTitle', AppRoutes.rideGuest),
+    DrawerEntry('safety', Icons.shield_outlined, 'safetyAndPrivacy', AppRoutes.safetySettings),
     DrawerEntry('settings', Icons.settings_rounded, 'drawer_settings', AppRoutes.settings),
   ];
 

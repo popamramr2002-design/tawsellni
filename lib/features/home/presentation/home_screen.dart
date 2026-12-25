@@ -28,7 +28,7 @@ import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_planned_card.dart';
-import 'widgets/home_service_rail.dart';
+import 'widgets/home_service_grid.dart';
 
 /// `/home` — where the rider is starting from, one question, the on-demand
 /// services, and the planned products.
@@ -136,8 +136,12 @@ class HomeScreen extends ConsumerWidget {
           ),
           children: <Widget>[
             HomeHeader(
-              greeting:
-                  l10n.t('homeGreeting', <String, Object?>{'name': name}).trim(),
+              // One greeting, shared: `homeGreeting` filled with the rider's
+              // name, and `homeGreetingAnon` when there is no name. A name is
+              // never assembled here.
+              greeting: name.isEmpty
+                  ? l10n.t('homeGreetingAnon')
+                  : l10n.t('homeGreeting', <String, Object?>{'name': name}).trim(),
               address: address,
               addressHint: l10n.t('homeAddressHint'),
               onAddressTap: () => context.push(AppRoutes.rideIntra),
@@ -183,9 +187,21 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
             AppSpacing.h20,
-            HomeServiceRail(
+            HomeServiceGrid(
               services: onDemand,
               emptyMessage: l10n.t('homeNoServices'),
+              // The launch defaults are two services. Showing them as if they
+              // were the catalogue is how a phone with one bad read looks like
+              // an app that only sells rides and school transport.
+              catalogFailed: AppConfig.hasSupabase &&
+                  !PlatformServicesCatalog.hasLoadedOnce &&
+                  PlatformServicesCatalog.lastAttemptFailed,
+              onRetry: () async {
+                await PlatformServicesCatalog.applyRemote();
+                if (context.mounted) {
+                  ref.read(platformServicesVersionProvider.notifier).state++;
+                }
+              },
               onOpen: (PlatformService service) => _openService(context, service),
             ),
             AppSpacing.h20,
@@ -210,37 +226,21 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => _openService(context, school),
               ),
             ],
-            AppSpacing.h20,
-            const _HomeSecondaryActions(),
+
           ],
         ),
       ),
     );
   }
 
+  /// A tile opens the service's own page — what it is, what it costs and how
+  /// that is worked out, what the customer needs, and the button that starts it.
+  /// It does not drop the customer into a booking form that asks for money they
+  /// were never shown («عايز عند الضغط على اى خدمة تفتح تفاصيلها بالكامل»).
   void _openService(BuildContext context, PlatformService service) {
-    if (service.code == 'ride') {
-      // «الركاب» is the inside-city product: city fleet (ملاكي / موتوسيكل /
-      // توك توك), tier forced to Intra, and the class is chosen there, never
-      // here. Between-city travel has its own card below the rail.
-      context.push(AppRoutes.rideIntra);
-    } else if (service.code == 'ship') {
-      context.push(AppRoutes.ship);
-    } else if (service.code == 'delivery_agent') {
-      context.push(AppRoutes.deliveryAgent);
-    } else if (service.code == 'grocery') {
-      // The grocery service card opens the flow the owner kept. It pointed at
-      // «طازة ماركت» until that screen was retired.
-      context.push(AppRoutes.grocery);
-    } else if (service.code == 'kitchens') {
-      // Home food: the kitchens in the customer's area, then one kitchen.
-      context.push(AppRoutes.kitchens);
-    } else if (service.code == 'school') {
-      context.push(AppRoutes.school);
-    } else {
-      context.push(AppRoutes.platformService(service.code));
-    }
+    context.push(AppRoutes.serviceDetails(service.code));
   }
+
 }
 
 /// A live order sits above the question: the rider opens the app to check it,
@@ -279,44 +279,6 @@ class _ActiveOrderCard extends StatelessWidget {
             ),
           ),
           const Icon(Icons.chevron_left_rounded),
-        ],
-      ),
-    );
-  }
-}
-
-/// The entries the rail and the planned cards have no slot for.
-///
-/// Neither is the only way to its screen: the ride booking screen carries the
-/// same guest toggle and the same safety button. They stay here at the lowest
-/// weight instead of being dropped, so nothing a rider could reach yesterday is
-/// gone today.
-class _HomeSecondaryActions extends StatelessWidget {
-  const _HomeSecondaryActions();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: <Widget>[
-          ListTile(
-            key: const ValueKey<String>('home-guest'),
-            leading: Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary),
-            title: Text(l10n.t('guestSectionTitle'), style: theme.textTheme.bodyMedium),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => context.push(AppRoutes.rideGuest),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            key: const ValueKey<String>('home-safety-centre'),
-            leading: Icon(Icons.shield_outlined, color: AppColors.primary),
-            title: Text(l10n.t('safetyAndPrivacy'), style: theme.textTheme.bodyMedium),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => context.pushSafetySettings(),
-          ),
         ],
       ),
     );

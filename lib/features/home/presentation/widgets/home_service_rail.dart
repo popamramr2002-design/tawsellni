@@ -78,6 +78,7 @@ class HomeServiceTile extends StatelessWidget {
     this.emoji,
     this.imageUrl,
     required this.onTap,
+    this.width = 96,
   });
 
   /// `home-card-<id>` — the key the widget tests and the preview tooling use.
@@ -91,11 +92,15 @@ class HomeServiceTile extends StatelessWidget {
   final String? imageUrl;
   final VoidCallback onTap;
 
+  /// Fixed width for the horizontal rail; null lets the tile fill the cell it
+  /// is given, which is what the home grid needs.
+  final double? width;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return SizedBox(
-      width: 96,
+      width: width,
       child: AppCard(
         key: ValueKey<String>('home-card-$id'),
         padding: const EdgeInsets.symmetric(
