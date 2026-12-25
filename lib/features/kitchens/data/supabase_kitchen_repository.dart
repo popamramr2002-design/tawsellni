@@ -62,9 +62,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
   static const String _cardColumns =
       'id, name, area, city, description, cover_url, cook_portrait_url, photo_urls, is_open, '
       'min_order, delivery_fee, service_fee, prep_minutes, sort_order, created_at';
+  /// The table's own columns, for the cook's menu and her writes.
   static const String _dishColumns =
       'id, kitchen_id, name, description, section, price, photo_url, available, sort_order, '
       'prep_minutes, unit, is_today';
+
+  /// What the customer's `kitchen_menu` view carries. It does not carry
+  /// `is_today`: that flag lives in its own view (20270216), because production's
+  /// menu view is not this branch's to rebuild.
+  static const String _menuColumns =
+      'id, kitchen_id, name, description, section, price, photo_url, available, sort_order, '
+      'prep_minutes, unit';
   static const String _orderColumns =
       'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee, '
       'discount, total, items, address, payment_method, created_at, slot_label, notes, '
@@ -258,6 +266,45 @@ class SupabaseKitchenRepository implements KitchenRepository {
     }
   }
 
+  /// Stamps today's flag onto a menu read. A failed read is every dish not today,
+  /// which is the honest answer: nothing is promised as cooked today when the
+  /// list of what was cooked cannot be read.
+  Future<List<KitchenDish>> _withTodayFlags(String kitchenId, List<KitchenDish> dishes) async {
+    if (dishes.isEmpty) return dishes;
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('kitchen_dish_today')
+          .select('id, is_today')
+          .eq('kitchen_id', kitchenId);
+      final Set<String> today = <String>{
+        for (final Map<String, dynamic> row in rows)
+          if (Json.boolean(row['is_today'])) Json.str(row['id']),
+      };
+      if (today.isEmpty) return dishes;
+      return <KitchenDish>[
+        for (final KitchenDish dish in dishes)
+          today.contains(dish.id)
+              ? KitchenDish(
+                  id: dish.id,
+                  kitchenId: dish.kitchenId,
+                  name: dish.name,
+                  description: dish.description,
+                  section: dish.section,
+                  price: dish.price,
+                  photoUrl: dish.photoUrl,
+                  available: dish.available,
+                  sortOrder: dish.sortOrder,
+                  prepMinutes: dish.prepMinutes,
+                  unit: dish.unit,
+                  isToday: true,
+                )
+              : dish,
+      ];
+    } catch (_) {
+      return dishes;
+    }
+  }
+
   @override
   Future<KitchenRating> rating(String kitchenId) async {
     try {
@@ -285,7 +332,7 @@ class SupabaseKitchenRepository implements KitchenRepository {
           // The view answers that question the way `kitchen_cards` does for the
           // list. Her own menu (`cookMenu`) keeps reading the table.
           .from('kitchen_menu')
-          .select(_dishColumns)
+          .select(_menuColumns)
           .eq('kitchen_id', kitchenId)
           .order('sort_order')
           .order('name');
@@ -694,7 +741,9 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .eq('kitchen_id', kitchenId)
           .order('section', ascending: true)
           .order('sort_order', ascending: true);
-      return rows.map(KitchenDish.fromMap).toList(growable: false);
+      final List<KitchenDish> dishes =
+          rows.map(KitchenDish.fromMap).toList(growable: false);
+      return _withTodayFlags(kitchenId, dishes);
     } on PostgrestException catch (error) {
       developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
       throw KitchenException(kitchenServerCode(error), detail: error.toString());

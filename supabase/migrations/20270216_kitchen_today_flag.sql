@@ -12,10 +12,11 @@
 -- today's and sold out by noon. One flag cannot hold both, which is why this is a
 -- second column rather than a reinterpretation of the first.
 --
--- The customer's filter reads it, so it has to be on `kitchen_menu` as well. The
--- view is replaced, not dropped: `create or replace view` can append a column at
--- the end, and this one is appended. Recreating it would need the security_invoker
--- option restated, and a view that loses it silently becomes an owner-rights read.
+-- The customer's browse needs the flag too. It gets a view of its own rather than
+-- a column on `kitchen_menu`: production's menu view has columns this fork never
+-- saw, and `create or replace view` cannot rename one, so touching it here would
+-- either fail (as the replay showed) or take those columns away from the screens
+-- that read them.
 --
 -- Verification: parsed with libpg_query and terminated. No database is touched.
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -32,27 +33,25 @@ create index if not exists kitchen_dishes_today_idx
   on public.kitchen_dishes (kitchen_id)
   where is_today;
 
-create or replace view public.kitchen_menu
+-- The customer's browse needs the flag, but `kitchen_menu` is **not** rebuilt
+-- here. Production's view has columns this fork never saw (the replay found
+-- `parent_id` where this file wanted `photo_url`), and `create or replace view`
+-- cannot rename a column — dropping it to recreate it would take those columns
+-- away from screens that read them. So the flag gets its own view, small and
+-- additive, and the app joins it onto the menu it already has.
+create or replace view public.kitchen_dish_today
 with (security_invoker = true) as
 select
   d.id,
   d.kitchen_id,
-  d.name,
-  d.description,
-  d.section,
-  d.price,
-  d.unit,
-  d.photo_url,
-  d.available,
-  d.sort_order,
   d.is_today
 from public.kitchen_dishes d
 join public.kitchens k on k.id = d.kitchen_id
 where k.status = 'active';
 
-comment on view public.kitchen_menu is
-  'Public menu of an active kitchen: name, description, section, price, unit, photo, availability, sort order, today (20270216). security_invoker, so it obeys the caller''s RLS. Unavailable dishes stay in: the screen greys them out rather than hiding them.';
+comment on view public.kitchen_dish_today is
+  'Which dishes are cooked today, per kitchen (20270216). A view of its own rather than a column on kitchen_menu, because that view is not this branch''s to rebuild.';
 
-grant select on public.kitchen_menu to anon, authenticated;
-revoke insert, update, delete, truncate on public.kitchen_menu from anon, authenticated;
-revoke all on public.kitchen_menu from public;
+grant select on public.kitchen_dish_today to anon, authenticated;
+revoke insert, update, delete, truncate on public.kitchen_dish_today from anon, authenticated;
+revoke all on public.kitchen_dish_today from public;
