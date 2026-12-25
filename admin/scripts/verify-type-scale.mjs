@@ -81,7 +81,24 @@ if (builtIndex !== -1) {
     for (const match of css.matchAll(/font-size:\s*([0-9.]+)px/g)) {
       const size = Number(match[1]);
       if (!SCALE.has(size)) {
-        problems.push(`${file}: font-size ${size}px is not a step in the scale (${[...SCALE].join(' / ')}px)`);
+        // Name the rule that emits it, not only the number: the value alone
+        // sent someone hunting through every screen for an hour. The selector
+        // is the text between the previous `}` (or `{`) and the size.
+        const before = css.slice(0, match.index);
+        const open = before.lastIndexOf('{');
+        const prevClose = before.lastIndexOf('}');
+        const selector =
+          open > -1
+            ? before
+                .slice(Math.max(prevClose + 1, before.lastIndexOf('}', open - 1) + 1), open)
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(-120)
+            : '';
+        problems.push(
+          `${file}: font-size ${size}px is not a step in the scale (${[...SCALE].join(' / ')}px)` +
+            (selector ? ` — emitted by «${selector}»` : ''),
+        );
       }
     }
   }
