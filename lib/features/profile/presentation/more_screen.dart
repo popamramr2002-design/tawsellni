@@ -8,9 +8,9 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/theme_providers.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/appearance_controls.dart';
 import '../../../core/utils/formatters.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
@@ -31,7 +31,6 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final AppUser? user = ref.watch(currentUserProvider);
-    final ThemeMode mode = ref.watch(themeModeProvider);
     final String displayName = (user?.name ?? '').trim();
     final DocumentSummary? docs =
         captain ? ref.watch(documentsSummaryProvider).valueOrNull : null;
@@ -251,33 +250,9 @@ class MoreScreen extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: <Widget>[
-                SwitchListTile(
-                  value: mode == ThemeMode.dark,
-                  onChanged: (bool value) {
-                    AppColors.setDark(value);
-                    ref.read(themeModeProvider.notifier).state =
-                        value ? ThemeMode.dark : ThemeMode.light;
-                  },
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: Text(context.l10n.t('darkMode')),
-                ),
+                const DarkModeSwitch(),
                 const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.text_fields_rounded),
-                  title: Text(context.l10n.t('fontSize')),
-                  subtitle: Text('${(ref.watch(textScaleProvider) * 100).round()}%'),
-                  trailing: SizedBox(
-                    width: 130,
-                    child: Slider(
-                      value: ref.watch(textScaleProvider),
-                      min: 1,
-                      max: 1.4,
-                      divisions: 4,
-                      onChanged: (double value) =>
-                          ref.read(textScaleProvider.notifier).state = value,
-                    ),
-                  ),
-                ),
+                const TextScaleSlider(),
                 const Divider(height: 1),
                 ListTile(
                   key: const ValueKey<String>('language-switcher'),

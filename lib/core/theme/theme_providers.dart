@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_colors.dart';
 import 'theme_tokens.dart';
 
 /// Device-local appearance: which theme, and light / dark / system.
@@ -111,6 +114,68 @@ class AppearancePreference {
   }
 }
 
+/// Applies an appearance mode in the one place that has to change it: the
+/// palette the app paints with, the provider every screen reads, and the device
+/// preference.
+///
+/// Four screens offer dark mode. Only the settings screen used to save it, so a
+/// choice made from «حسابي», «المزيد» or «ملف الكابتن» was gone after the next
+/// launch: the switch moved, the theme came back. Every one of them calls this
+/// now, so there is no way to change the mode without saving it.
+void applyAppearanceMode(
+  WidgetRef ref,
+  ThemeMode mode, {
+  Brightness platformBrightness = Brightness.light,
+}) {
+  final Brightness resolved = switch (mode) {
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.light => Brightness.light,
+    ThemeMode.system => platformBrightness,
+  };
+  ref.read(themeModeProvider.notifier).state = mode;
+  AppColors.applyTheme(ThemeRegistry.tokensFor(resolved));
+  unawaited(AppearancePreference.saveMode(mode));
+}
+
+/// Text size, device-local like the theme.
+///
+/// It lived only in a `StateProvider`, so every screen that offered the slider
+/// started again at 100% after a restart. Same shape as [AppearancePreference]:
+/// a static the providers read at construction, loaded once at boot.
+class TextScalePreference {
+  TextScalePreference._();
+
+  static const String _key = 'app_text_scale';
+
+  /// The slider's ends. 1.4 is where the layouts stop holding, and the app
+  /// clamps to 1.6 when it paints.
+  static const double min = 1;
+  static const double max = 1.4;
+
+  static double _scale = min;
+  static double get scale => _scale;
+
+  static Future<void> load() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final double? stored = prefs.getDouble(_key);
+      if (stored != null) _scale = stored.clamp(min, max).toDouble();
+    } catch (_) {
+      // No storage: keep the default size rather than fail the boot.
+    }
+  }
+
+  static Future<void> save(double value) async {
+    _scale = value.clamp(min, max).toDouble();
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_key, _scale);
+    } catch (_) {
+      // best-effort: the in-memory value already changed
+    }
+  }
+}
+
 /// The three ways to render a theme. Labels are the ones the owner reads.
 class AppearanceChoices {
   const AppearanceChoices._();
@@ -132,6 +197,8 @@ final StateProvider<String> themeIdProvider =
 final StateProvider<ThemeMode> themeModeProvider =
     StateProvider<ThemeMode>((ref) => AppearancePreference.mode);
 
-/// Accessibility: users can scale text from the profile screen; the value is clamped
-/// so layouts keep working at 160%.
-final StateProvider<double> textScaleProvider = StateProvider<double>((ref) => 1);
+/// Accessibility: users can scale text from the account screen; the value is
+/// clamped so layouts keep working at 160%. Seeded from the device preference,
+/// so a size chosen once survives a restart.
+final StateProvider<double> textScaleProvider =
+    StateProvider<double>((ref) => TextScalePreference.scale);

@@ -10,9 +10,9 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/theme_providers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/appearance_controls.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../docs/domain/entities/captain_document.dart';
@@ -30,7 +30,6 @@ class CaptainProfileScreen extends ConsumerWidget {
     final ThemeData theme = Theme.of(context);
     final AsyncValue<CaptainProfile> profileAsync = ref.watch(captainProfileProvider);
     final AsyncValue<DocumentSummary> docsAsync = ref.watch(documentsSummaryProvider);
-    final ThemeMode mode = ref.watch(themeModeProvider);
 
     return Scaffold(
       appBar: const AppPageBar(
@@ -147,34 +146,14 @@ class CaptainProfileScreen extends ConsumerWidget {
                             subtitle: const Text('عند تفعيلها تظهر طلبات المدارس في القائمة'),
                           ),
                           const Divider(height: 1),
-                          SwitchListTile(
+                          DarkModeSwitch(
                             contentPadding: EdgeInsets.zero,
-                            value: mode == ThemeMode.dark,
-                            onChanged: (bool value) {
-                              AppColors.setDark(value);
-                              ref.read(themeModeProvider.notifier).state =
-                                  value ? ThemeMode.dark : ThemeMode.light;
-                            },
-                            secondary: Icon(Icons.dark_mode_outlined, color: AppColors.primary),
-                            title: const Text('الوضع الليلي'),
+                            iconColor: AppColors.primary,
                           ),
                           const Divider(height: 1),
-                          ListTile(
+                          TextScaleSlider(
                             contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.text_fields_rounded, color: AppColors.primary),
-                            title: const Text('حجم الخط'),
-                            subtitle: Text('${(ref.watch(textScaleProvider) * 100).round()}%'),
-                            trailing: SizedBox(
-                              width: 130,
-                              child: Slider(
-                                value: ref.watch(textScaleProvider),
-                                min: 1,
-                                max: 1.4,
-                                divisions: 4,
-                                onChanged: (double value) =>
-                                    ref.read(textScaleProvider.notifier).state = value,
-                              ),
-                            ),
+                            iconColor: AppColors.primary,
                           ),
                         ],
                       ),

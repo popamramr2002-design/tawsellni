@@ -49,7 +49,15 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    await ref.read(authControllerProvider.notifier).signOut();
+    // Signing out has to take the screen with it. This used to await the call
+    // and return: a failure threw into nothing and the screen stayed as if the
+    // button had not been pressed, which is what the walk reported.
+    try {
+      await ref.read(authControllerProvider.notifier).signOut();
+      if (context.mounted) context.go(AppRoutes.login);
+    } catch (error) {
+      if (context.mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    }
   }
 
   @override
@@ -59,18 +67,15 @@ class SettingsScreen extends ConsumerWidget {
     final ThemeMode mode = ref.watch(themeModeProvider);
     final String themeId = ref.watch(themeIdProvider);
 
-    void setMode(ThemeMode next) {
-      ref.read(themeModeProvider.notifier).state = next;
-      AppearancePreference.saveMode(next);
-      // `system` follows the device; the palette has to follow the *resolved*
-      // brightness, which is why it is re-applied here instead of from `next`.
-      final Brightness resolved = switch (next) {
-        ThemeMode.dark => Brightness.dark,
-        ThemeMode.light => Brightness.light,
-        ThemeMode.system => MediaQuery.platformBrightnessOf(context),
-      };
-      AppColors.applyTheme(ThemeRegistry.tokensFor(resolved));
-    }
+    // The same call the three other appearance controls make, so this screen
+    // cannot drift from them: it sets the provider, repaints the palette and
+    // saves the choice in one step. `system` follows the device, which is why
+    // the resolved brightness is passed in rather than derived from `next`.
+    void setMode(ThemeMode next) => applyAppearanceMode(
+          ref,
+          next,
+          platformBrightness: MediaQuery.platformBrightnessOf(context),
+        );
 
     Future<void> setTheme(String id) async {
       // Paint first: the tap must land instantly whatever the network does.

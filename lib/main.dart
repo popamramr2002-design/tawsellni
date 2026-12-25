@@ -124,6 +124,7 @@ Future<void> main() async {
   await _bootStep('locale_preference', LocalePreference.load, limit: const Duration(seconds: 3));
   await _bootStep('guest_preference', GuestPreference.load, limit: const Duration(seconds: 3));
   await _bootStep('appearance_preference', AppearancePreference.load, limit: const Duration(seconds: 3));
+  await _bootStep('text_scale_preference', TextScalePreference.load, limit: const Duration(seconds: 3));
   await _bootStep('payment_preference', PaymentPreference.load, limit: const Duration(seconds: 3));
 
   // A project linked from the in-app `/connect` screen wins over --dart-define.
