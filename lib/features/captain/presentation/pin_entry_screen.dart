@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,6 +12,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../auth/presentation/widgets/otp_input.dart';
 import '../data/captain_repository.dart';
 import '../domain/entities/pin_verification.dart';
 
@@ -60,9 +60,10 @@ class PinEntryScreen extends ConsumerStatefulWidget {
 class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTickerProviderStateMixin {
   static const int _digits = 4;
 
-  final List<TextEditingController> _controllers =
-      List<TextEditingController>.generate(_digits, (_) => TextEditingController());
-  final List<FocusNode> _nodes = List<FocusNode>.generate(_digits, (_) => FocusNode());
+  /// One hidden input behind four painted boxes, the same shape the login code
+  /// screen uses. Four separate TextFields each produced their own editing
+  /// <input> in the web build and the digits never reached the controllers.
+  final GlobalKey<OtpInputState> _pinKey = GlobalKey<OtpInputState>();
 
   late final AnimationController _shake = AnimationController(
     vsync: this,
@@ -79,29 +80,17 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
   void dispose() {
     _countdown?.cancel();
     _shake.dispose();
-    for (final TextEditingController controller in _controllers) {
-      controller.dispose();
-    }
-    for (final FocusNode node in _nodes) {
-      node.dispose();
-    }
     super.dispose();
   }
 
-  String get _code => _controllers.map((TextEditingController c) => c.text).join();
+  String get _code => _pinKey.currentState?.code ?? '';
 
   bool get _locked => _lockSeconds > 0;
 
-  void _onDigit(int index, String value) {
-    if (value.isNotEmpty && index < _digits - 1) {
-      _nodes[index + 1].requestFocus();
+  void _onChanged() {
+    if (_error != null) {
+      setState(() => _error = null);
     }
-    if (value.isEmpty && index > 0) {
-      _nodes[index - 1].requestFocus();
-    }
-    setState(() {
-      _error = null;
-    });
   }
 
   void _startCountdown(int seconds) {
@@ -159,9 +148,7 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
       _shake.forward(from: 0);
       if (result.isLocked) {
         _startCountdown(result.retryAfter);
-        for (final TextEditingController controller in _controllers) {
-          controller.clear();
-        }
+        _pinKey.currentState?.clear();
       }
     } catch (error) {
       if (mounted) {
@@ -218,22 +205,17 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
                 final double dx = t == 0 ? 0 : math.sin(t * math.pi * 6) * 10 * (1 - t);
                 return Transform.translate(offset: Offset(dx, 0), child: child);
               },
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                textDirection: TextDirection.ltr,
-                children: <Widget>[
-                  for (int i = 0; i < _digits; i++) ...<Widget>[
-                    _PinBox(
-                      index: i,
-                      controller: _controllers[i],
-                      focusNode: _nodes[i],
-                      enabled: !_locked && !_busy,
-                      onChanged: (String value) => _onDigit(i, value),
-                      onSubmitted: (_) => _verify(),
-                    ),
-                    if (i != _digits - 1) AppSpacing.w12,
-                  ],
-                ],
+              child: IgnorePointer(
+                ignoring: _locked || _busy,
+                child: OtpInput(
+                  key: _pinKey,
+                  length: _digits,
+                  hasError: _error != null,
+                  onCompleted: (String value) {
+                    _onChanged();
+                    _verify();
+                  },
+                ),
               ),
             ),
             AppSpacing.h16,
@@ -289,69 +271,6 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PinBox extends StatelessWidget {
-  const _PinBox({
-    required this.index,
-    required this.controller,
-    required this.focusNode,
-    required this.enabled,
-    required this.onChanged,
-    required this.onSubmitted,
-  });
-
-  final int index;
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final bool enabled;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    // No `textField: true` on this wrapper.
-    //
-    // The TextField below already declares itself as a text field. A second
-    // text-field node on top of it becomes a real <input> in the web build, and
-    // that input is what takes the keystrokes: the four boxes filled up, the
-    // controllers behind them stayed empty, and the screen answered «أكمل
-    // الأربعة أرقام أولًا» with the code visibly in the boxes. A captain could
-    // accept a ride, start it, and then never get past this screen. The label
-    // stays, so a screen reader still says which box this is.
-    return Semantics(
-      label: 'خانة ${index + 1} من 4',
-      child: SizedBox(
-        width: 62,
-        child: TextField(
-          key: ValueKey<String>('pin-digit-$index'),
-          controller: controller,
-          focusNode: focusNode,
-          enabled: enabled,
-          autofocus: index == 0,
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.number,
-          obscureText: false,
-          maxLength: 1,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(1),
-          ],
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: AppColors.primaryDark,
-          ),
-          decoration: const InputDecoration(
-            counterText: '',
-            contentPadding: EdgeInsets.symmetric(vertical: 14),
-          ),
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
         ),
       ),
     );
