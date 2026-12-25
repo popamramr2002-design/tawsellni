@@ -138,6 +138,26 @@ export async function loadServiceCards(): Promise<ServiceCard[]> {
   return (data ?? []) as unknown as ServiceCard[];
 }
 
+/**
+ * `code → name_ar` from the `services` rows.
+ *
+ * A service name is data. It was hand-written in six screens, which is how one
+ * of them said «أكل» while another said «أكل بيتي». Screens read this map and
+ * never spell a service name themselves.
+ */
+export async function loadServiceNames(): Promise<Record<string, string>> {
+  const sb = requireClient();
+  const { data, error } = await sb.from('services').select('code, name_ar').order('sort_order');
+  if (error) throw new Error(`تعذّر تحميل أسماء الخدمات: ${error.message}`);
+  return Object.fromEntries(
+    ((data ?? []) as { code: string; name_ar: string }[]).map((row) => [row.code, row.name_ar]),
+  );
+}
+
+/** The row's name when there is one; the code, never an invented word, when not. */
+export const serviceNameOf = (names: Record<string, string>, code: string): string =>
+  names[code] ?? code;
+
 export async function loadServiceTypes(): Promise<ServiceType[]> {
   const sb = requireClient();
   const { data, error } = await sb
@@ -235,8 +255,11 @@ const SCOPE_INFO: Record<string, ScopeInfo> = {
 /** The inside/outside group a fare row belongs to. */
 export function scopeInfo(row: ServiceType): ScopeInfo {
   const known = SCOPE_INFO[row.code] ?? SCOPE_INFO[row.scope ?? ''];
-  if (known) return known;
-  return { kind: 'other', label: row.name, hint: 'نطاق تسعير تابع للخدمة', icon: '•' };
+  // The row's own name wins: the label in SCOPE_INFO is a fallback for a row
+  // that has none, not a second copy of a name the database already holds.
+  const label = (row.name ?? '').trim() || known?.label || row.code;
+  if (known) return { kind: known.kind, label, hint: known.hint, icon: known.icon };
+  return { kind: 'other', label, hint: 'نطاق تسعير تابع للخدمة', icon: '•' };
 }
 
 export type ServiceScopeRow = {
