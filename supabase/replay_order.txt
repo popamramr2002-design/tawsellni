@@ -361,3 +361,15 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270266_female_captain_needs_verified_gender.sql - «سائقات فقط» is a request only a verified woman may make, and the verification needs a selfie.
 20270266_female_captain_needs_verified_gender.sql
+
+# 20270269_vehicle_documents.sql - a vehicle's papers belong to that vehicle; the person keeps the papers that were already there.
+20270269_vehicle_documents.sql
+
+# 20270273_admin_cancel_closes_the_trip.sql - «إلغاء الطلب» in the panel closes the trip too, not only the request.
+20270273_admin_cancel_closes_the_trip.sql
+
+# 20270274_accept_refuses_a_live_trip_in_words.sql - a captain holding a live trip is told so, in a sentence, before the index refuses him.
+20270274_accept_refuses_a_live_trip_in_words.sql
+
+# 20270275_accept_refuses_an_expired_request.sql - a request past app_settings.request_expiry_minutes cannot be accepted.
+20270275_accept_refuses_an_expired_request.sql

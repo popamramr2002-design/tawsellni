@@ -655,6 +655,7 @@ column | schools..lat :: double precision not null
 column | saved_places..user_id :: uuid not null
 column | trips..proof_photo_url :: text
 column | wallets..balance :: numeric not null default 0
+column | documents..vehicle_id :: uuid
 column | support_threads..last_message_at :: timestamp with time zone
 column | kitchen_dishes..parent_id :: uuid
 column | schools..sibling_discount_second :: numeric not null default 10
@@ -1376,7 +1377,6 @@ constraint | market_orders.market_orders_user_id_fkey :: f FOREIGN KEY (user_id)
 constraint | transactions.transactions_trip_id_fkey :: f FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE SET NULL
 constraint | user_roles.user_roles_pkey :: p PRIMARY KEY (user_id, role)
 constraint | shipment_checkpoints.shipment_checkpoints_pkey :: p PRIMARY KEY (id)
-constraint | documents.documents_user_role_type_side_key :: u UNIQUE (user_id, role, type, side)
 constraint | kitchen_orders.kitchen_orders_split_adds_up :: c CHECK (paid_amount >= 0::numeric AND due_amount >= 0::numeric AND (paid_amount + due_amount) = total)
 constraint | kitchens.kitchens_min_order_check :: c CHECK (min_order >= 0::numeric)
 constraint | shipments.shipments_package_size_check :: c CHECK (package_size = ANY (ARRAY['document'::text, 'small'::text, 'medium'::text, 'large'::text]))
@@ -1540,6 +1540,7 @@ constraint | students.students_route_id_fkey :: f FOREIGN KEY (route_id) REFEREN
 constraint | kitchen_dispatch_alerts.kitchen_dispatch_alerts_pkey :: p PRIMARY KEY (id)
 constraint | dish_units.dish_units_name_key :: u UNIQUE (name)
 constraint | messages.messages_pkey :: p PRIMARY KEY (id)
+constraint | documents.documents_vehicle_fk :: f FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE
 constraint | dish_addons.dish_addons_dish_id_name_key :: u UNIQUE (dish_id, name)
 constraint | kitchen_dishes.kitchen_dishes_pkey :: p PRIMARY KEY (id)
 constraint | kitchen_pending_members.kitchen_pending_members_claimed_user_id_fkey :: f FOREIGN KEY (claimed_user_id) REFERENCES users(id) ON DELETE SET NULL
@@ -1693,7 +1694,6 @@ function | guard_female_driver_preference() :: 18e6fd56565ff1bc17505417f133b305
 function | trg_requests_notify_cancel() :: 6cd1348e78d2e09a498494394ca912b1
 function | get_guest_request(p_id uuid) :: 134938bddaba078e965c0fa4bc6fb618
 function | kitchen_order_follow_trip() :: e48d7ce2e7becbfc0046a213c6fc4740
-function | captain_accept_request(p_request_id uuid, p_price numeric) :: 1b4ae1b5f324c17e660bdd1c08496b0c
 function | admin_decide_return_freight(p_request_id uuid, p_approve boolean) :: e59cdc50a258a7edc41686606415d01c
 function | revert_setting(p_key text, p_history_id uuid) :: 7b180f8499ef50f54c2b5a22134e059c
 function | add_class_document(p_role text, p_class text, p_doc_kind text, p_side text, p_required boolean) :: 698fd2e7365661de37b3a481e74b5fc7
@@ -1779,6 +1779,7 @@ function | guard_gender_verification() :: 9a00416308b4fb609fa1d43edc7130d4
 function | set_school_service(p_enabled boolean) :: 9fd22b21e96608ccdec1060c544ef733
 function | admin_2fa_verify(p_code text) :: c1f41e06d08dfc96627a4c3e1826a18c
 function | admin_resolve_return(p_shipment_id uuid, p_action text) :: b4ae770f1b8ec07de983225f18f00a94
+function | captain_accept_request(p_request_id uuid, p_price numeric) :: f122680bdfb6af57d0a231cff1e6b4b2
 function | captain_can_take_cash_order(p_captain uuid, p_due numeric) :: fa41decf3f213696f9e4eb2a59f85ca5
 function | captain_mark_in_transit(p_shipment_id uuid) :: 33b36812eee711ec4e6e9cea6d0d8258
 function | place_kitchen_order(p_kitchen_id uuid, p_items jsonb, p_address jsonb, p_payment_method text, p_delivery_slot text, p_coupon_code text, p_idempotency_key text, p_scheduled_at timestamp with time zone, p_notes text, p_paid_percent integer) :: 1daa40ba6be4d451671ea51fe340e7e5
@@ -1827,6 +1828,7 @@ function | admin_scope_of() :: 7228392de63289ee8ff7f05c2179147b
 function | log_client_error(p_screen text, p_kind text, p_target text, p_code text, p_app_version text) :: e62004fddee31762053872d2b6643c62
 function | approve_kitchen_change(p_request_id uuid, p_note text) :: b4fc66f457342658662dc313273f2401
 function | offers_price_within_bounds() :: d2e3d59e79a7022ea5f6897a6afcb01f
+function | admin_cancel_request(p_request_id uuid, p_reason text) :: 7a3cafc247722c227c4a4638dad17328
 function | kitchen_dispatch_alert_push() :: 1d28049cad273235abe792c1df4fd832
 function | validate_promo(p_code text, p_subtotal numeric) :: 159ad0dcc5269c3b533a39a6eb86dd98
 function | user_addresses_limit() :: 2abbae340c32b47a74bf12ce1d7bdfcb
@@ -1862,6 +1864,7 @@ function | captain_cash_settle_hour() :: ae12408e1567d9e0a0ec366bfbf7f524
 function | admin_manual_otp_pending() :: d796e5726428bc3873971b8e4d874983
 function | enforce_captain_cash_gate() :: c8879878f089ab94fb6c39ca4f46718d
 function | news_feed(p_user uuid) :: 8f1d1629aea94b4253d6f45a1378abf5
+function | documents_vehicle_belongs_to_owner() :: c384a9c51c719032dc9043ec98370120
 function | kitchen_payment_percentages() :: f6ec24cf35e14eddd969e7a012c5d8b9
 function | set_captain_active(p_active boolean) :: 46759357ea53f778853269cdcfd93b7c
 function | kitchen_settle_on_collection() :: 645818bcc11d9b624b9128d8d170adb0
@@ -5254,6 +5257,7 @@ index | delivery_agent_profiles.delivery_agent_profiles_pkey :: CREATE UNIQUE IN
 index | grocery_products.idx_grocery_products_name_trgm :: CREATE INDEX idx_grocery_products_name_trgm ON public.grocery_products USING gin (name_ar gin_trgm_ops)
 index | dish_units.dish_units_name_key :: CREATE UNIQUE INDEX dish_units_name_key ON public.dish_units USING btree (name)
 index | user_two_factor.user_two_factor_pkey :: CREATE UNIQUE INDEX user_two_factor_pkey ON public.user_two_factor USING btree (user_id)
+index | documents.documents_vehicle_paper_key :: CREATE UNIQUE INDEX documents_vehicle_paper_key ON public.documents USING btree (user_id, role, type, side, vehicle_id) WHERE (vehicle_id IS NOT NULL)
 index | fraud_alerts.idx_fraud_alerts_status :: CREATE INDEX idx_fraud_alerts_status ON public.fraud_alerts USING btree (status, created_at DESC)
 index | audit_logs.audit_logs_pkey :: CREATE UNIQUE INDEX audit_logs_pkey ON public.audit_logs USING btree (id)
 index | admin_notes.admin_notes_user_idx :: CREATE INDEX admin_notes_user_idx ON public.admin_notes USING btree (user_id, created_at DESC)
@@ -5309,7 +5313,6 @@ index | students.students_school_idx :: CREATE INDEX students_school_idx ON publ
 index | services.services_code_key :: CREATE UNIQUE INDEX services_code_key ON public.services USING btree (code)
 index | shipment_checkpoints.shipment_checkpoints_status_key :: CREATE UNIQUE INDEX shipment_checkpoints_status_key ON public.shipment_checkpoints USING btree (shipment_id, status)
 index | messages.messages_pkey :: CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)
-index | documents.documents_user_role_type_side_key :: CREATE UNIQUE INDEX documents_user_role_type_side_key ON public.documents USING btree (user_id, role, type, side)
 index | market_order_items.market_order_items_pkey :: CREATE UNIQUE INDEX market_order_items_pkey ON public.market_order_items USING btree (id)
 index | school_subscriptions.school_subscriptions_open_idx :: CREATE INDEX school_subscriptions_open_idx ON public.school_subscriptions USING btree (status, created_at DESC) WHERE (captain_id IS NULL)
 index | kitchen_change_requests.kitchen_change_requests_one_pending_idx :: CREATE UNIQUE INDEX kitchen_change_requests_one_pending_idx ON public.kitchen_change_requests USING btree (kitchen_id) WHERE (status = 'pending'::text)
@@ -5415,6 +5418,7 @@ index | call_signals.call_signals_call_idx :: CREATE INDEX call_signals_call_idx
 index | governorates.idx_governorates_active :: CREATE INDEX idx_governorates_active ON public.governorates USING btree (active) WHERE (active = true)
 index | school_invoices.school_invoices_student_idx :: CREATE INDEX school_invoices_student_idx ON public.school_invoices USING btree (student_id, created_at DESC)
 index | service_vehicle_types.service_vehicle_types_pkey :: CREATE UNIQUE INDEX service_vehicle_types_pkey ON public.service_vehicle_types USING btree (service_type_id, vehicle_type_key)
+index | documents.documents_person_paper_key :: CREATE UNIQUE INDEX documents_person_paper_key ON public.documents USING btree (user_id, role, type, side) WHERE (vehicle_id IS NULL)
 index | users.users_deleted_at_idx :: CREATE INDEX users_deleted_at_idx ON public.users USING btree (deleted_at) WHERE (deleted_at IS NOT NULL)
 index | complaints.complaints_request_idx :: CREATE INDEX complaints_request_idx ON public.complaints USING btree (request_id)
 index | saved_places.saved_places_user_id_label_key :: CREATE UNIQUE INDEX saved_places_user_id_label_key ON public.saved_places USING btree (user_id, label)
@@ -5969,6 +5973,7 @@ trigger | admin_push_secrets.admin_push_secrets_updated_at :: CREATE TRIGGER adm
 trigger | support_messages.support_message_after_insert :: CREATE TRIGGER support_message_after_insert AFTER INSERT ON support_messages FOR EACH ROW EXECUTE FUNCTION support_message_after_insert()
 trigger | requests.trg_log_request_status :: CREATE TRIGGER trg_log_request_status AFTER UPDATE OF status ON requests FOR EACH ROW EXECUTE FUNCTION log_request_status_change()
 trigger | users.claim_kitchen_pending_on_signup :: CREATE TRIGGER claim_kitchen_pending_on_signup AFTER INSERT ON users FOR EACH ROW EXECUTE FUNCTION trg_claim_kitchen_pending()
+trigger | documents.documents_vehicle_owner_check :: CREATE TRIGGER documents_vehicle_owner_check BEFORE INSERT OR UPDATE OF vehicle_id ON documents FOR EACH ROW EXECUTE FUNCTION documents_vehicle_belongs_to_owner()
 trigger | kitchens.trg_kitchens_updated_at :: CREATE TRIGGER trg_kitchens_updated_at BEFORE UPDATE ON kitchens FOR EACH ROW EXECUTE FUNCTION touch_kitchen_updated_at()
 trigger | kitchen_dispatch_alerts.kitchen_dispatch_alerts_push :: CREATE TRIGGER kitchen_dispatch_alerts_push AFTER INSERT ON kitchen_dispatch_alerts FOR EACH ROW EXECUTE FUNCTION kitchen_dispatch_alert_push()
 trigger | kitchen_dishes.kitchen_dishes_parent_guard :: CREATE TRIGGER kitchen_dishes_parent_guard BEFORE INSERT OR UPDATE OF parent_id ON kitchen_dishes FOR EACH ROW EXECUTE FUNCTION kitchen_dishes_parent_guard()
