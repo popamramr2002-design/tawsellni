@@ -1349,6 +1349,7 @@
     "description": "Explains the empty state."
   },
   "cookOrderNumber": "Order {number}",
+  "cookOrderNoNumber": "New order",
   "@cookOrderNumber": {
     "description": "Order card header; {number} is the first six characters of the order id."
   },

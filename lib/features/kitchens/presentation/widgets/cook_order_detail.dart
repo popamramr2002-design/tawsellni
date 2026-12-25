@@ -58,7 +58,8 @@ class CookOrderDetailSheet extends ConsumerStatefulWidget {
   static const Duration pollInterval = Duration(seconds: 25);
 
   @override
-  ConsumerState<CookOrderDetailSheet> createState() => _CookOrderDetailSheetState();
+  ConsumerState<CookOrderDetailSheet> createState() =>
+      _CookOrderDetailSheetState();
 }
 
 class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
@@ -83,7 +84,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
 
   /// The same six characters the card shows, so the sheet and the card she
   /// tapped are recognisably the same order.
-  String get _number => order.id.length > 6 ? order.id.substring(0, 6) : order.id;
+  /// The order's reference — `K-0008` — or nothing. Never a slice of an id.
+  String? get _number => order.reference?.trim();
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +94,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
 
     return Container(
       key: const ValueKey<String>('cook-order-detail'),
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.92),
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.92),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -127,7 +130,10 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
                         style: AppTextStyles.caption11(AppColors.textSecondary),
                       ),
                       Text(
-                        context.l10n.t('cookOrderNumber', <String, Object?>{'number': _number}),
+                        _number == null || _number!.isEmpty
+                            ? context.l10n.t('cookOrderNoNumber')
+                            : context.l10n.t('cookOrderNumber',
+                                <String, Object?>{'number': _number}),
                         key: const ValueKey<String>('cook-order-detail-title'),
                         style: AppTextStyles.h2(AppColors.textPrimary),
                       ),
@@ -138,7 +144,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
                   key: const ValueKey<String>('cook-order-detail-close'),
                   tooltip: context.l10n.t('close'),
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(Icons.close_rounded, color: AppColors.textSecondary),
+                  icon:
+                      Icon(Icons.close_rounded, color: AppColors.textSecondary),
                 ),
               ],
             ),
@@ -318,17 +325,24 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
   String _handoverSentence(BuildContext context, KitchenHandover handover) {
     final String? name = handover.name;
     return switch (handover.stage) {
-      KitchenHandoverStage.notDispatched => context.l10n.t('kitchenHandover_not_dispatched'),
-      KitchenHandoverStage.searching => context.l10n.t('kitchenHandover_searching'),
+      KitchenHandoverStage.notDispatched =>
+        context.l10n.t('kitchenHandover_not_dispatched'),
+      KitchenHandoverStage.searching =>
+        context.l10n.t('kitchenHandover_searching'),
       KitchenHandoverStage.coming => name == null
           ? context.l10n.t('kitchenHandover_comingNoName')
-          : context.l10n.t('kitchenHandover_coming', <String, Object?>{'name': name}),
+          : context.l10n
+              .t('kitchenHandover_coming', <String, Object?>{'name': name}),
       KitchenHandoverStage.atTheKitchen => name == null
           ? context.l10n.t('kitchenHandover_at_the_kitchenNoName')
-          : context.l10n.t('kitchenHandover_at_the_kitchen', <String, Object?>{'name': name}),
-      KitchenHandoverStage.onTheWay => context.l10n.t('kitchenHandover_on_the_way'),
-      KitchenHandoverStage.delivered => context.l10n.t('kitchenHandover_delivered'),
-      KitchenHandoverStage.cancelled => context.l10n.t('kitchenHandover_cancelled'),
+          : context.l10n.t('kitchenHandover_at_the_kitchen',
+              <String, Object?>{'name': name}),
+      KitchenHandoverStage.onTheWay =>
+        context.l10n.t('kitchenHandover_on_the_way'),
+      KitchenHandoverStage.delivered =>
+        context.l10n.t('kitchenHandover_delivered'),
+      KitchenHandoverStage.cancelled =>
+        context.l10n.t('kitchenHandover_cancelled'),
     };
   }
 
@@ -434,7 +448,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
           ),
-          Text(kitchenMoney(value), style: AppTextStyles.body13(AppColors.textSecondary)),
+          Text(kitchenMoney(value),
+              style: AppTextStyles.body13(AppColors.textSecondary)),
         ],
       );
 
@@ -463,7 +478,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
           borderRadius: AppRadius.mdAll,
         ),
         child: Text(
-          context.l10n.t('cookOrderNotes', <String, Object?>{'notes': order.notes!.trim()}),
+          context.l10n.t('cookOrderNotes',
+              <String, Object?>{'notes': order.notes!.trim()}),
           key: const ValueKey<String>('cook-order-detail-note'),
           style: AppTextStyles.body13(),
         ),

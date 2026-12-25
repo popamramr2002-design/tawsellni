@@ -1325,6 +1325,7 @@
     "description": "Explains the empty state."
   },
   "cookOrderNumber": "طلب رقم {number}",
+  "cookOrderNoNumber": "طلب جديد",
   "@cookOrderNumber": {
     "description": "Order card header; {number} is the first six characters of the order id."
   },

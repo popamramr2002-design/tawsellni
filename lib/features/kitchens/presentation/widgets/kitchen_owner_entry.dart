@@ -46,7 +46,8 @@ class KitchenOwnerEntry extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<KitchenOwnerStatus> status = ref.watch(kitchenOwnerStatusProvider);
+    final AsyncValue<KitchenOwnerStatus> status =
+        ref.watch(kitchenOwnerStatusProvider);
 
     return status.when(
       // Neutral: a quiet line where the button will be. Never the start CTA.
@@ -57,7 +58,8 @@ class KitchenOwnerEntry extends ConsumerWidget {
             key: const ValueKey<String>(loadingKey),
             height: 18,
             width: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+            child: CircularProgressIndicator(
+                strokeWidth: 2, color: AppColors.primary),
           ),
         ),
       ),
@@ -143,13 +145,15 @@ class _Pending extends StatelessWidget {
     // `Dates`, not `MaterialLocalizations`: the date carries digits, and the
     // digits follow the numeral system the owner published. MaterialLocalizations
     // printed ٢١ for a locale the app shows as 21.
-    final String date = status.submittedAt == null ? '' : Dates.dayYear(status.submittedAt!);
+    final String date =
+        status.submittedAt == null ? '' : Dates.dayYear(status.submittedAt!);
     return _Card(
       keyValue: KitchenOwnerEntry.pendingKey,
       icon: Icons.hourglass_top_rounded,
       color: AppColors.warningBg,
       title: context.l10n.t('kitchenOwnerPendingTitle'),
-      body: context.l10n.t('kitchenOwnerPendingBody', <String, Object?>{'date': date}),
+      body: context.l10n
+          .t('kitchenOwnerPendingBody', <String, Object?>{'date': date}),
     );
   }
 }
@@ -209,7 +213,10 @@ class _Rejected extends StatelessWidget {
       icon: Icons.report_gmailerrorred_rounded,
       color: AppColors.dangerBg,
       title: context.l10n.t('kitchenOwnerRejectedTitle'),
-      body: note.isEmpty ? null : context.l10n.t('kitchenOwnerRejectedBody', <String, Object?>{'note': note}),
+      body: note.isEmpty
+          ? null
+          : context.l10n
+              .t('kitchenOwnerRejectedBody', <String, Object?>{'note': note}),
       action: TextButton(
         onPressed: () => context.pushCookApply(),
         child: Text(context.l10n.t('kitchenOwnerResubmit')),
@@ -241,19 +248,26 @@ class _Card extends StatelessWidget {
       key: ValueKey<String>(keyValue),
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.s12),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppSpacing.s12)),
+      decoration: BoxDecoration(
+          color: color, borderRadius: BorderRadius.circular(AppSpacing.s12)),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 20, color: AppColors.textPrimary),
           AppSpacing.w8,
           Expanded(
             child: Column(
+              // `min`, because this card is drawn inside loose constraints in
+              // the storefront footer and a Column that fills them turns a
+              // three-line sentence into a full-screen coloured box. The render
+              // showed exactly that: one hourglass floating in 700 empty points.
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(title, style: AppTextStyles.h4(AppColors.textPrimary)),
                 if (body != null && body!.isNotEmpty) ...<Widget>[
                   AppSpacing.h2,
-                  Text(body!, style: AppTextStyles.caption11(AppColors.textSecondary)),
+                  Text(body!,
+                      style: AppTextStyles.caption11(AppColors.textSecondary)),
                 ],
                 if (action != null) action!,
               ],

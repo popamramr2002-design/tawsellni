@@ -47,7 +47,8 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<List<CookKitchen>> kitchens = ref.watch(myKitchensProvider);
+    final AsyncValue<List<CookKitchen>> kitchens =
+        ref.watch(myKitchensProvider);
 
     // The cook side gets the same navigation the customer side has: the shared
     // ServiceScaffold and its drawer. It never had one, which read as a missing
@@ -56,19 +57,19 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
       serviceId: 'kitchens',
       title: context.l10n.t('cookOrdersTitle'),
       actions: <Widget>[
-          IconButton(
-            key: const ValueKey<String>('cook-open-menu'),
-            tooltip: context.l10n.t('cookMenuTitle'),
-            icon: const Icon(Icons.restaurant_menu_rounded),
-            onPressed: () => context.push(AppRoutes.cookMenu),
-          ),
-          IconButton(
-            key: const ValueKey<String>('cook-logout'),
-            tooltip: context.l10n.t('cookLogout'),
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-          ),
-        ],
+        IconButton(
+          key: const ValueKey<String>('cook-open-menu'),
+          tooltip: context.l10n.t('cookMenuTitle'),
+          icon: const Icon(Icons.restaurant_menu_rounded),
+          onPressed: () => context.push(AppRoutes.cookMenu),
+        ),
+        IconButton(
+          key: const ValueKey<String>('cook-logout'),
+          tooltip: context.l10n.t('cookLogout'),
+          icon: const Icon(Icons.logout_rounded),
+          onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+        ),
+      ],
       // Her menu is one tap away and visible from the first screen, because she
       // is the one who decides what she sells. The admin panel is review and
       // delete; this is where a dish is added.
@@ -122,11 +123,13 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
   }
 
   Widget _orders(CookKitchen kitchen) {
-    final AsyncValue<List<KitchenOrder>> orders = ref.watch(cookOrdersProvider(kitchen.id));
+    final AsyncValue<List<KitchenOrder>> orders =
+        ref.watch(cookOrdersProvider(kitchen.id));
     return orders.when(
       loading: () => const LoadingSkeleton(itemCount: 3, height: 132),
       error: (Object error, StackTrace _) => ErrorState(
-        message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+        message: kitchenErrorText(
+            context, error is KitchenException ? error.code : 'generic'),
         onRetry: () => ref.invalidate(cookOrdersProvider(kitchen.id)),
       ),
       data: (List<KitchenOrder> list) {
@@ -145,7 +148,8 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
           child: StableOrderList(
             kitchenId: kitchen.id,
             orders: list,
-            itemBuilder: (BuildContext context, KitchenOrder order) => _CookOrderCard(
+            itemBuilder: (BuildContext context, KitchenOrder order) =>
+                _CookOrderCard(
               order: order,
               busy: _busyOrderId == order.id,
               onStatus: (String status) => _setStatus(kitchen, order, status),
@@ -158,12 +162,15 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
     );
   }
 
-  Future<void> _setStatus(CookKitchen kitchen, KitchenOrder order, String status) async {
+  Future<void> _setStatus(
+      CookKitchen kitchen, KitchenOrder order, String status) async {
     if (_busyOrderId != null) return;
     setState(() => _busyOrderId = order.id);
     final ProviderContainer refresh = refreshScope(context);
     try {
-      await ref.read(kitchenRepositoryProvider).setOrderStatus(order.id, status);
+      await ref
+          .read(kitchenRepositoryProvider)
+          .setOrderStatus(order.id, status);
       refresh.invalidate(cookOrdersProvider(kitchen.id));
     } on KitchenException catch (error) {
       // `mounted` is the guard: the screen may be gone when the answer lands.
@@ -196,7 +203,8 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
   /// is refreshed: the order may have moved on another device.
   void _say(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -212,7 +220,8 @@ class _ChannelLine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final CookChannelState state = ref.watch(cookOrdersChannelProvider(kitchenId));
+    final CookChannelState state =
+        ref.watch(cookOrdersChannelProvider(kitchenId));
     final bool live = state == CookChannelState.live;
     return Container(
       key: const ValueKey<String>('cook-channel-line'),
@@ -258,11 +267,13 @@ class _KitchenStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
       color: AppColors.primarySoft,
       child: Row(
         children: <Widget>[
-          Icon(Icons.soup_kitchen_rounded, color: AppColors.primaryDark, size: 20),
+          Icon(Icons.soup_kitchen_rounded,
+              color: AppColors.primaryDark, size: 20),
           AppSpacing.w8,
           Expanded(
             child: Text(
@@ -274,7 +285,9 @@ class _KitchenStrip extends StatelessWidget {
             ),
           ),
           Text(
-            context.l10n.t(kitchen.isOpen ? 'cookKitchenOpenToday' : 'cookKitchenClosedToday'),
+            context.l10n.t(kitchen.isOpen
+                ? 'cookKitchenOpenToday'
+                : 'cookKitchenClosedToday'),
             style: AppTextStyles.caption11(
               kitchen.isOpen ? AppColors.success : AppColors.danger,
             ),
@@ -303,10 +316,11 @@ class _ActivationGate extends ConsumerWidget {
             // sentence — her kitchen exists, so say that instead.
             EmptyState(
               key: const ValueKey<String>('cook-activation-gate'),
-              title: context.l10n.t(ref.watch(kitchenOwnerStatusProvider).valueOrNull?.state ==
-                      KitchenOwnerState.approved
-                  ? 'kitchenApprovedUnlinkedTitle'
-                  : 'cookPendingTitle'),
+              title: context.l10n.t(
+                  ref.watch(kitchenOwnerStatusProvider).valueOrNull?.state ==
+                          KitchenOwnerState.approved
+                      ? 'kitchenApprovedUnlinkedTitle'
+                      : 'cookPendingTitle'),
               message: context.l10n.t(
                   ref.watch(kitchenOwnerStatusProvider).valueOrNull?.state ==
                           KitchenOwnerState.approved
@@ -316,7 +330,8 @@ class _ActivationGate extends ConsumerWidget {
             ),
             TextButton(
               key: const ValueKey<String>('cook-gate-logout'),
-              onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+              onPressed: () =>
+                  ref.read(authControllerProvider.notifier).signOut(),
               child: Text(context.l10n.t('cookLogout')),
             ),
           ],
@@ -352,7 +367,11 @@ class _CookOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String number = order.id.length > 6 ? order.id.substring(0, 6) : order.id;
+    // The order's own reference, the number she reads to the captain. A slice
+    // of the uuid is a developer's identifier, and it printed «طلب رقم order-»
+    // the first time an id was not a uuid. Null on an order written before the
+    // column existed, and then the card shows the time alone.
+    final String? number = order.reference?.trim();
     return Container(
       key: ValueKey<String>('cook-order-${order.id}'),
       clipBehavior: Clip.antiAlias,
@@ -366,77 +385,87 @@ class _CookOrderCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Expanded(
-                child: Text(
-                  context.l10n.t('cookOrderNumber', <String, Object?>{'number': number}),
-                  style: AppTextStyles.h4(AppColors.textPrimary),
-                ),
-              ),
-              KitchenOrderStatusChip(status: order.status),
-              // A chevron, because a card that opens something should look like
-              // it does. It points the way the reader's eye travels.
-              Icon(Icons.chevron_left_rounded, size: 18, color: AppColors.textSecondary),
-            ],
-          ),
-          if (order.createdAt != null) ...<Widget>[
-            AppSpacing.h4,
-            Text(
-              _time(order.createdAt!),
-              textDirection: TextDirection.ltr,
-              style: AppTextStyles.caption11(AppColors.textSecondary),
-            ),
-          ],
-          AppSpacing.h12,
-          for (final KitchenOrderItem item in order.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.s4),
-              child: Row(
+              Row(
                 children: <Widget>[
-                  Text(
-                    '${item.qty}×',
-                    style: AppTextStyles.body13(AppColors.textSecondary),
-                  ),
-                  AppSpacing.w8,
                   Expanded(
                     child: Text(
-                      item.name,
-                      style: AppTextStyles.body13(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      // With no reference the line is the kitchen's own words, not a
+                      // fragment of an id dressed up as an order number.
+                      number == null || number.isEmpty
+                          ? context.l10n.t('cookOrderNoNumber')
+                          : context.l10n.t('cookOrderNumber',
+                              <String, Object?>{'number': number}),
+                      style: AppTextStyles.h4(AppColors.textPrimary),
                     ),
                   ),
-                  Text(kitchenMoney(item.unitPrice * item.qty), style: AppTextStyles.body13()),
+                  KitchenOrderStatusChip(status: order.status),
+                  // A chevron, because a card that opens something should look like
+                  // it does. It points the way the reader's eye travels.
+                  Icon(Icons.chevron_left_rounded,
+                      size: 18, color: AppColors.textSecondary),
                 ],
               ),
-            ),
-          if ((order.notes ?? '').trim().isNotEmpty) ...<Widget>[
-            AppSpacing.h8,
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppSpacing.s8),
-              decoration: BoxDecoration(
-                color: AppColors.warningBg,
-                borderRadius: AppRadius.smAll,
+              if (order.createdAt != null) ...<Widget>[
+                AppSpacing.h4,
+                Text(
+                  _time(order.createdAt!),
+                  textDirection: TextDirection.ltr,
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              ],
+              AppSpacing.h12,
+              for (final KitchenOrderItem item in order.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        '${item.qty}×',
+                        style: AppTextStyles.body13(AppColors.textSecondary),
+                      ),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          style: AppTextStyles.body13(),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Text(kitchenMoney(item.unitPrice * item.qty),
+                          style: AppTextStyles.body13()),
+                    ],
+                  ),
+                ),
+              if ((order.notes ?? '').trim().isNotEmpty) ...<Widget>[
+                AppSpacing.h8,
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.s8),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningBg,
+                    borderRadius: AppRadius.smAll,
+                  ),
+                  child: Text(
+                    context.l10n.t('cookOrderNotes',
+                        <String, Object?>{'notes': order.notes!.trim()}),
+                    style: AppTextStyles.caption11(),
+                  ),
+                ),
+              ],
+              AppSpacing.h12,
+              Row(
+                children: <Widget>[
+                  Text(context.l10n.t('kitchenTotal'),
+                      style: AppTextStyles.body13(AppColors.textSecondary)),
+                  AppSpacing.w8,
+                  Text(kitchenMoney(order.total),
+                      style: AppTextStyles.h4(AppColors.primaryDark)),
+                ],
               ),
-              child: Text(
-                context.l10n.t('cookOrderNotes', <String, Object?>{'notes': order.notes!.trim()}),
-                style: AppTextStyles.caption11(),
-              ),
-            ),
-          ],
-          AppSpacing.h12,
-          Row(
-            children: <Widget>[
-              Text(context.l10n.t('kitchenTotal'), style: AppTextStyles.body13(AppColors.textSecondary)),
-              AppSpacing.w8,
-              Text(kitchenMoney(order.total), style: AppTextStyles.h4(AppColors.primaryDark)),
-            ],
-          ),
-          ..._actions(context),
+              ..._actions(context),
             ],
           ),
         ),
@@ -448,10 +477,14 @@ class _CookOrderCard extends StatelessWidget {
     final List<Widget> buttons = <Widget>[];
     switch (order.status) {
       case KitchenOrderStatus.pending:
-        buttons.add(_button(context, 'cookOrderAccept', () => onStatus('accepted')));
-        buttons.add(_button(context, 'cookOrderReject', () => onStatus('rejected'), primary: false));
+        buttons.add(
+            _button(context, 'cookOrderAccept', () => onStatus('accepted')));
+        buttons.add(_button(
+            context, 'cookOrderReject', () => onStatus('rejected'),
+            primary: false));
       case KitchenOrderStatus.accepted:
-        buttons.add(_button(context, 'cookOrderStartCooking', () => onStatus('preparing')));
+        buttons.add(_button(
+            context, 'cookOrderStartCooking', () => onStatus('preparing')));
       case KitchenOrderStatus.preparing:
         buttons.add(_button(context, 'cookOrderReadyDispatch', onDispatch));
       case KitchenOrderStatus.dispatching:
@@ -465,10 +498,14 @@ class _CookOrderCard extends StatelessWidget {
         break;
     }
     if (buttons.isEmpty) return const <Widget>[];
-    return <Widget>[AppSpacing.h12, Wrap(spacing: AppSpacing.s8, runSpacing: AppSpacing.s8, children: buttons)];
+    return <Widget>[
+      AppSpacing.h12,
+      Wrap(spacing: AppSpacing.s8, runSpacing: AppSpacing.s8, children: buttons)
+    ];
   }
 
-  Widget _button(BuildContext context, String key, VoidCallback onPressed, {bool primary = true}) {
+  Widget _button(BuildContext context, String key, VoidCallback onPressed,
+      {bool primary = true}) {
     final String label = context.l10n.t(key);
     return SizedBox(
       height: 44,
@@ -478,16 +515,21 @@ class _CookOrderCard extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.secondary,
                 foregroundColor: Colors.white,
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+                shape:
+                    const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
               ),
-              child: busy ? const _Spinner() : Text(label, style: AppTextStyles.h4(Colors.white)),
+              child: busy
+                  ? const _Spinner()
+                  : Text(label, style: AppTextStyles.h4(Colors.white)),
             )
           : OutlinedButton(
               onPressed: busy ? null : onPressed,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.danger,
-                side: BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
-                shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+                side:
+                    BorderSide(color: AppColors.danger.withValues(alpha: 0.4)),
+                shape:
+                    const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
               ),
               child: Text(label, style: AppTextStyles.h4(AppColors.danger)),
             ),

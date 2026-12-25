@@ -817,6 +817,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookOrdersEmpty': 'مفيش طلبات لسه',
   'cookOrdersEmptyHint': 'أول ما حد يطلب من مطبخك، الطلب هيظهر هنا.',
   'cookOrderNumber': 'طلب رقم {number}',
+  'cookOrderNoNumber': 'طلب جديد',
   'cookOrderNotes': 'ملاحظات العميل: {notes}',
   'cookOrderCustomer': 'العميل',
   'kitchenDemoCustomerName': 'منى إبراهيم',
