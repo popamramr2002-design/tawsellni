@@ -15,6 +15,7 @@ import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../docs/data/documents_repository.dart';
 import '../../docs/domain/entities/captain_document.dart';
+import '../../kitchens/presentation/widgets/kitchen_widgets.dart';
 import '../../vehicles/domain/entities/vehicle_type.dart';
 import '../../vehicles/presentation/providers/vehicle_type_providers.dart';
 import '../domain/entities/app_user.dart';
@@ -56,7 +57,16 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
 
   bool _saving = false;
 
-  bool get _drives => widget.roles.any((UserRole role) =>
+  /// The roles this person holds. The picker saves them on the account before it
+  /// opens this screen, so the route needs no argument: a role that was just
+  /// picked is already his, which is the rule he set. Read from the account on
+  /// every build rather than once in `initState`, because the account is still
+  /// settling when this screen arrives.
+  List<UserRole> _rolesOf(AppUser? user) => widget.roles.isNotEmpty
+      ? widget.roles
+      : (user?.roles ?? const <UserRole>[]);
+
+  static bool _drivesIn(List<UserRole> roles) => roles.any((UserRole role) =>
       role == UserRole.captain || role == UserRole.deliveryAgent);
 
   @override
@@ -64,7 +74,7 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
     super.initState();
     final AppUser? user = ref.read(currentUserProvider);
     _name = TextEditingController(text: user?.name ?? '');
-    if (_drives) _vehicles.add(_VehicleDraft());
+    if (_drivesIn(_rolesOf(user))) _vehicles.add(_VehicleDraft());
   }
 
   @override
@@ -79,6 +89,10 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   }
 
   void _addVehicle() => setState(() => _vehicles.add(_VehicleDraft()));
+
+  /// A picture is asked for and not yet stored: the upload path for a person's
+  /// portrait belongs with the papers step, which is where the file lands today.
+  void _pickPhoto() {}
 
   void _removeVehicle(int index) {
     if (_vehicles.length == 1) return;
@@ -115,7 +129,7 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
       if (name.isNotEmpty) {
         await docs.saveCaptainBasics(fullName: name);
       }
-      if (_drives) {
+      if (_drivesIn(_rolesOf(ref.read(currentUserProvider)))) {
         // Each vehicle gets its own row, and the paper that belongs to a vehicle
         // is filed against that vehicle — a second car brings its own licence.
         final List<String?> vehicleIds = <String?>[];
@@ -178,6 +192,10 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final AppUser? user = ref.watch(currentUserProvider);
+    final bool drives = _drivesIn(_rolesOf(user));
+    // The first vehicle is a form he fills, not a button he has to find: it is
+    // added the moment the screen knows a vehicle is what this role works with.
+    if (drives && _vehicles.isEmpty) _vehicles.add(_VehicleDraft());
     final List<VehicleType> catalogue =
         ref.watch(vehicleTypeCatalogueProvider).valueOrNull ??
             const <VehicleType>[];
@@ -190,17 +208,12 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
             Center(
               child: Column(
                 children: <Widget>[
-                  CircleAvatar(
+                  KitchenPhotoTile(
+                    tileKey: const ValueKey<String>('role-details-photo'),
                     radius: 40,
-                    backgroundColor: AppColors.background,
-                    child: Icon(Icons.person_rounded,
-                        size: 40, color: AppColors.textSecondary),
-                  ),
-                  AppSpacing.h4,
-                  TextButton(
-                    key: const ValueKey<String>('role-details-photo'),
-                    onPressed: () {},
-                    child: Text(l10n.t('roleDetailsPhoto')),
+                    icon: Icons.person_rounded,
+                    semanticsLabel: l10n.t('roleDetailsPhoto'),
+                    onTap: _pickPhoto,
                   ),
                 ],
               ),
@@ -218,7 +231,7 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               label: l10n.t('authRoleTypedPhone'),
               readOnly: true,
             ),
-            if (_drives) ...<Widget>[
+            if (drives) ...<Widget>[
               AppSpacing.h24,
               Text(l10n.t('roleDetailsVehicleSection'),
                   style: AppTextStyles.label14Strong()),
@@ -249,11 +262,13 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               ],
               // A second vehicle is an addition, not a requirement: one approved
               // vehicle is enough to work.
-              OutlinedButton.icon(
+              AppButton(
                 key: const ValueKey<String>('role-details-add-vehicle'),
+                label: l10n.t('roleDetailsAddVehicle'),
+                icon: Icons.add_rounded,
+                expand: false,
+                tone: AppButtonTone.neutral,
                 onPressed: _saving ? null : _addVehicle,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(l10n.t('roleDetailsAddVehicle')),
               ),
               if (_vehicles.length > 1)
                 Padding(
@@ -346,10 +361,11 @@ class _VehicleCard extends StatelessWidget {
               }), style: AppTextStyles.label14Strong()),
               const Spacer(),
               if (canRemove)
-                TextButton(
+                IconButton(
                   key: ValueKey<String>('role-details-remove-vehicle-$index'),
+                  tooltip: l10n.t('roleDetailsRemoveVehicle'),
                   onPressed: onRemove,
-                  child: Text(l10n.t('roleDetailsRemoveVehicle')),
+                  icon: const Icon(Icons.delete_outline_rounded),
                 ),
             ],
           ),
