@@ -233,6 +233,7 @@ export default function KitchenMenuPage() {
                     <th>الأكلة</th>
                     <th>القسم</th>
                     <th>الوصف</th>
+                    <th>الوحدة</th>
                     <th>السعر</th>
                     <th>متاحة</th>
                     <th>الترتيب</th>
@@ -285,6 +286,23 @@ export default function KitchenMenuPage() {
                             }
                           }}
                         />
+                      </td>
+                      <td>
+                        {/* A value the panel can show but not fix is the defect
+                            itself: six dishes read «كيلو» because the column's
+                            default wrote it and nobody could change it
+                            (20270211). This is that fix. */}
+                        <select
+                          defaultValue={dish.unit}
+                          onChange={(e) => void patch(dish, { unit: e.target.value })}
+                        >
+                          {dish.unit ? null : <option value="">اختر</option>}
+                          {units.map((u) => (
+                            <option key={u} value={u}>
+                              {u}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td>
                         <input

@@ -490,9 +490,19 @@ class KitchenOrder {
     this.paidPercent = 100,
     this.paidAmount,
     this.dueAmount,
+    this.reference = '',
   });
 
   final String id;
+
+  /// The order number the customer reads down the phone — `K-0001` (20270212).
+  ///
+  /// Written once by the database on insert and never recomputed, so it is the
+  /// one thing on this row that is safe to say out loud. Empty when the row was
+  /// read through a select that does not include the column yet, which is why
+  /// the receipt prints it only when it has one.
+  final String reference;
+
   final String userId;
   final String kitchenId;
   final KitchenOrderStatus status;
@@ -566,6 +576,7 @@ class KitchenOrder {
 
   factory KitchenOrder.fromMap(Map<String, dynamic> map) => KitchenOrder(
         id: Json.str(map['id']),
+        reference: Json.str(map['reference']),
         userId: Json.str(map['user_id']),
         kitchenId: Json.str(map['kitchen_id']),
         status: kitchenOrderStatusFrom(Json.str(map['status'])),
