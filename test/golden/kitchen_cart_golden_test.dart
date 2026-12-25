@@ -69,6 +69,24 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     await pumpCart(tester, 4);
+
+    // The point of this golden is not that the rows exist but that a customer
+    // can see all three at once on a 390×844 phone: the total, the coupon field
+    // and the button. Anything below 844 is a scroll away, which is the defect
+    // the user reported.
+    void onScreen(Finder finder, String what) {
+      expect(finder, findsOneWidget, reason: '$what is missing');
+      final Rect rect = tester.getRect(finder);
+      expect(rect.top >= 0 && rect.bottom <= 844, isTrue,
+          reason: '$what must be on screen without scrolling (was $rect)');
+    }
+
+    onScreen(find.byKey(const ValueKey<String>('kitchen-cart-collapsed')),
+        'the collapsed basket line');
+    onScreen(find.byKey(const ValueKey<String>('kitchen-cart-total')), 'الإجمالي');
+    onScreen(find.byKey(const ValueKey<String>('kitchen-coupon-field')), 'the coupon field');
+    onScreen(find.byKey(const ValueKey<String>('kitchen-cart-checkout')), 'the checkout button');
+
     await expectLater(
       find.byType(KitchenCartScreen),
       matchesGoldenFile('baselines/kitchen_cart_390.png'),

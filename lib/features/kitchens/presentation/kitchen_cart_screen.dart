@@ -40,6 +40,10 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
   bool _messageIsError = false;
   bool _checking = false;
 
+  /// A long basket collapses to one line, so the coupon field, the totals and
+  /// the button all stay on screen. Tapping it opens the lines in place.
+  bool _showAllLines = false;
+
   @override
   void dispose() {
     _couponField.dispose();
@@ -147,6 +151,39 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                           ),
                           AppSpacing.h8,
                         ],
+                        if (cart.items.length > 3 && !_showAllLines)
+                          AppCard(
+                            key: const ValueKey<String>('kitchen-cart-collapsed'),
+                            onTap: () => setState(() => _showAllLines = true),
+                            child: Row(
+                              children: <Widget>[
+                                const Icon(Icons.receipt_long_rounded, size: 18),
+                                AppSpacing.w8,
+                                Expanded(
+                                  child: Text(
+                                    context.l10n.t('kitchenCartShowDetails', <String, Object?>{
+                                      'count': cart.items.length,
+                                    }),
+                                    style: AppTextStyles.body13(),
+                                  ),
+                                ),
+                                Text(
+                                  kitchenMoney(cart.subtotal),
+                                  style: AppTextStyles.h4(AppColors.textPrimary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (cart.items.length > 3 && _showAllLines)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton(
+                              key: const ValueKey<String>('kitchen-cart-collapse'),
+                              onPressed: () => setState(() => _showAllLines = false),
+                              child: Text(context.l10n.t('kitchenCartHideDetails')),
+                            ),
+                          ),
+                        if (!(cart.items.length > 3 && !_showAllLines))
                         for (final KitchenCartLine line in cart.items) ...<Widget>[
                           AppCard(
                             key: ValueKey<String>('kitchen-cart-line-${line.dish.id}'),

@@ -2396,5 +2396,13 @@
   "groceryDeliveryPricingFailed": "Couldn't price the delivery just now — the fee shown is the region's, and the final one is set when the order is confirmed.",
   "@groceryDeliveryPricingFailed": {
     "description": "Shown when the delivery could not be priced by the server"
+  },
+  "kitchenCartShowDetails": "{count} items — show the details",
+  "@kitchenCartShowDetails": {
+    "description": "Collapsed basket summary: the dish count and a way to open the lines"
+  },
+  "kitchenCartHideDetails": "Show less",
+  "@kitchenCartHideDetails": {
+    "description": "Collapse the basket lines again"
   }
 }
