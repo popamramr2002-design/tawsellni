@@ -955,8 +955,8 @@ class _DetailBlock extends StatelessWidget {
       children: <Widget>[
         Text(title, style: AppTextStyles.label14(AppColors.textPrimary)),
         if (name.isNotEmpty) Text(name, style: AppTextStyles.body13()),
-        if (phone.isNotEmpty)
-          Text(phone, style: AppTextStyles.caption11(AppColors.textSecondary)),
+        // The number is deliberately absent: it belongs to the other party, and
+        // this block is read at a door with somebody standing next to you.
       ],
     );
   }

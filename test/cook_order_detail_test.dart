@@ -343,7 +343,7 @@ void main() {
       expect(state(tester), 'بندور على كابتن يستلم الأكل.');
     });
 
-    testWidgets('a captain on his way: his name, when he lands, and his number',
+    testWidgets('a captain on his way: his name, when he lands, and no number',
         (WidgetTester tester) async {
       await pumpSheet(
         tester,
@@ -362,12 +362,14 @@ void main() {
             .data,
         'يوصل خلال 12 دقيقة.',
       );
-      // The number is his, in Latin digits, with the one action it is for.
+      // The number is his, and this sheet is not a private place: it is read
+      // over a shoulder, screenshotted into a group, and copied out by hand.
+      // The call button is the way to reach him without it.
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-phone')))
             .data,
-        '01098765432',
+        isNot(contains('01098765432')),
       );
       expect(find.byKey(const ValueKey<String>('cook-order-handover-call')), findsOneWidget);
     });

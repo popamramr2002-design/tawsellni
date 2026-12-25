@@ -428,9 +428,13 @@ class _StopCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  phone ?? context.l10n.t(phoneMissingKey),
+                  // No number, by design: at a door, in a street, on a phone
+                  // that gets handed around, the other party's number is not
+                  // this screen's to publish. The call reaches them without it.
+                  phone == null
+                      ? context.l10n.t(phoneMissingKey)
+                      : context.l10n.t('contactWithoutNumber'),
                   key: _phoneKey,
-                  textDirection: TextDirection.ltr,
                   style: phone == null
                       ? AppTextStyles.body13(AppColors.textSecondary)
                       : AppTextStyles.body13Strong(AppColors.textPrimary),
@@ -455,8 +459,8 @@ class _StopCard extends StatelessWidget {
     try {
       await launchUrl(uri);
     } catch (_) {
-      // No dialler on this device. The number stays on screen, which is the part
-      // that matters at a door.
+      // No dialler on this device. Nothing on this card changes, and no number
+      // was on it to lose.
     }
   }
 }

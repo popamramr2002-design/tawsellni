@@ -3053,5 +3053,9 @@
   "documentsUploadAction": "ارفع",
   "documentsLockedRole": "مقفول",
   "documentsReadyToActivate": "جاهز للتفعيل",
-  "documentsRolesReadyShort": "أدوار جاهزة"
+  "documentsRolesReadyShort": "أدوار جاهزة",
+  "contactWithoutNumber": "كلّمه من هنا",
+  "@contactWithoutNumber": {
+    "description": "Shown where a party's phone number used to be printed: the action reaches them without the number appearing"
+  }
 }

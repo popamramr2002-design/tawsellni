@@ -260,7 +260,9 @@ void main() {
 
     expect(find.byKey(const ValueKey<String>('ship-contacts-card')), findsOneWidget);
     expect(find.text('منى حسن'), findsOneWidget);
-    expect(find.text('01000000002'), findsOneWidget);
+    // The recipient's number is not printed: it is hers, and the sender's
+    // screen is not where it belongs. The actions beside her name reach her.
+    expect(find.text('01000000002'), findsNothing);
     expect(find.textContaining('مبنى 12'), findsOneWidget);
     expect(find.textContaining('دور 3'), findsOneWidget);
     expect(find.textContaining('شقة 4'), findsOneWidget);

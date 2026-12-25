@@ -87,14 +87,15 @@ void main() {
           .data,
       'فيصل، شارع الملك فيصل، عمارة 12، الدور التالت',
     );
+    // No number on the card: the kitchen's number is hers, and this screen is
+    // carried into a street. The call is one tap away instead.
     expect(
       tester
           .widget<Text>(find
               .byKey(const ValueKey<String>('kitchen-delivery-pickup-phone')))
           .data,
-      '01000000001',
+      isNot(contains('01000000001')),
     );
-    // The number is one tap away, because he is standing at a door.
     expect(find.byKey(const ValueKey<String>('kitchen-delivery-pickup-call')),
         findsOneWidget);
   });
@@ -118,12 +119,13 @@ void main() {
           .data,
       'الهرم، شارع ترسا، عمارة 8، جنب مسجد الرحمة',
     );
+    // The customer's number is hers, and it is not printed at her own door.
     expect(
       tester
           .widget<Text>(
               find.byKey(const ValueKey<String>('kitchen-delivery-drop-phone')))
           .data,
-      '01012345678',
+      isNot(contains('01012345678')),
     );
     expect(find.byKey(const ValueKey<String>('kitchen-delivery-drop-call')),
         findsOneWidget);

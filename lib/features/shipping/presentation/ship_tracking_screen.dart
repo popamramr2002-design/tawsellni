@@ -1208,8 +1208,13 @@ class _PhoneRow extends StatelessWidget {
     return Row(
       key: ValueKey<String>('ship-$id-actions'),
       children: <Widget>[
+        // The number is not printed: it is the other party's, and a screen is
+        // not a private place. The two actions beside it reach them without it.
         Expanded(
-          child: Text(phone, style: AppTextStyles.body13(AppColors.textSecondary)),
+          child: Text(
+            context.l10n.t('contactWithoutNumber'),
+            style: AppTextStyles.body13(AppColors.textSecondary),
+          ),
         ),
         IconButton.filledTonal(
           key: ValueKey<String>('ship-$id-call'),

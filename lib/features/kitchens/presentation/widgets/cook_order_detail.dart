@@ -393,10 +393,13 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
         ],
       );
 
-  /// His number, in Latin digits, with the one action it exists for.
+  /// Who is coming for the food, and the one action she needs.
   ///
-  /// A number she cannot tap is a number she has to retype with wet hands, so the
-  /// call button sits beside it and the number itself stays selectable text.
+  /// It used to print his number here. A number on a screen is handed to
+  /// everyone who can see the screen: screenshotted into a group, read over a
+  /// shoulder, copied out by hand. He asked for a way to reach the other side
+  /// without either number travelling, so the number is gone and the call is
+  /// the only thing left on this row.
   Widget _captainNumber(BuildContext context, String phone) => Container(
         width: double.infinity,
         padding: const EdgeInsetsDirectional.fromSTEB(
@@ -413,9 +416,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
           children: <Widget>[
             Expanded(
               child: Text(
-                phone,
+                context.l10n.t('contactWithoutNumber'),
                 key: const ValueKey<String>('cook-order-handover-phone'),
-                textDirection: TextDirection.ltr,
                 style: AppTextStyles.body13Strong(AppColors.textPrimary),
               ),
             ),
@@ -434,8 +436,8 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
     try {
       await launchUrl(uri);
     } catch (_) {
-      // No dialler, or the platform refused. Nothing on this sheet changes: the
-      // number is still on screen and still readable.
+      // No dialler, or the platform refused. Nothing on this sheet changes, and
+      // no number was on it to lose.
     }
   }
 
