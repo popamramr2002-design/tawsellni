@@ -35,7 +35,30 @@ type Dish = {
   sort_order: number;
 };
 
-const emptyForm = { name: '', section: '', price: '', description: '', photo_url: '' };
+const emptyForm = {
+  name: '',
+  section: '',
+  unit: '',
+  price: '',
+  description: '',
+  photo_url: '',
+};
+
+/** The sections, from the admin's own list. The column is a foreign key to
+ *  `dish_sections(name)`, so the panel offers the names rather than a text box
+ *  that can produce one the database refuses. */
+const SECTION_FALLBACK: string[] = [
+  'أكل بيتي جاهز',
+  'حلويات شرقية',
+  'خضار مطبوخة',
+  'سمك',
+  'شوربات',
+  'لحوم وطيور',
+  'محشي وورق عنب',
+  'مخبوزات وفطير',
+  'مشروبات',
+  'كاتشنج',
+];
 
 /**
  * One kitchen's menu: the dishes, their prices, their section and whether the
@@ -58,7 +81,7 @@ export default function KitchenMenuPage() {
     if (kitchens.error) throw kitchens.error;
     const list = (kitchens.data ?? []) as Kitchen[];
     const kitchenId = selected || list[0]?.id || '';
-    if (!kitchenId) return { kitchens: list, dishes: [] };
+    if (!kitchenId) return { kitchens: list, dishes: [], sections: SECTION_FALLBACK, units: [] };
     const dishes = await sb
       .from('kitchen_dishes')
       .select(
@@ -68,11 +91,20 @@ export default function KitchenMenuPage() {
       .order('sort_order')
       .order('name');
     if (dishes.error) throw dishes.error;
-    return { kitchens: list, dishes: (dishes.data ?? []) as Dish[] };
+    const sections = await sb.from('dish_sections').select('name').eq('active', true).order('sort_order');
+    const units = await sb.from('dish_units').select('name').eq('active', true).order('sort_order');
+    return {
+      kitchens: list,
+      dishes: (dishes.data ?? []) as Dish[],
+      sections: ((sections.data ?? []) as { name: string }[]).map((r) => r.name),
+      units: ((units.data ?? []) as { name: string }[]).map((r) => r.name),
+    };
   }, [selected]);
 
   const kitchens = feed.data?.kitchens ?? [];
   const dishes = feed.data?.dishes ?? [];
+  const sections = feed.data?.sections?.length ? feed.data.sections : SECTION_FALLBACK;
+  const units = feed.data?.units ?? [];
   const kitchenId = selected || kitchens[0]?.id || '';
   const kitchen = kitchens.find((k) => k.id === kitchenId);
 
@@ -83,10 +115,23 @@ export default function KitchenMenuPage() {
       setMessage({ tone: 'error', text: 'اكتب اسم الأكلة والسعر.' });
       return;
     }
+    // Both columns are `not null` and both are foreign keys to the admin's lists.
+    // The panel used to send neither, so every insert answered 400 and the panel
+    // kept saying «الأكلات (0)» over a failure it had swallowed.
+    const section = (form.section || sections[0] || '').trim();
+    const unit = (form.unit || units[0] || '').trim();
+    if (!section || !unit) {
+      setMessage({
+        tone: 'error',
+        text: 'اختار القسم والوحدة الأول — من غيرهم الأكلة مش بتتحفظ.',
+      });
+      return;
+    }
     const { error } = await sb.from('kitchen_dishes').insert({
       kitchen_id: kitchenId,
       name: form.name.trim(),
-      section: form.section.trim(),
+      section,
+      unit,
       price: Number(form.price),
       description: form.description.trim() || null,
       photo_url: form.photo_url.trim() || null,
@@ -162,11 +207,29 @@ export default function KitchenMenuPage() {
               <Field label="اسم الأكلة">
                 <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </Field>
-              <Field label="القسم" hint="مثال: أكل رئيسي، حلو — سيبه فاضي لو مفيش أقسام">
-                <input
-                  value={form.section}
+              <Field label="القسم">
+                <select
+                  value={form.section || sections[0] || ''}
                   onChange={(e) => setForm({ ...form, section: e.target.value })}
-                />
+                >
+                  {sections.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="الوحدة">
+                <select
+                  value={form.unit || units[0] || ''}
+                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                >
+                  {(units.length ? units : ['كيلو']).map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field label="السعر (ج.م)">
                 <input
@@ -246,27 +309,43 @@ export default function KitchenMenuPage() {
                         />
                       </td>
                       <td>
-                        <input
-                          defaultValue={dish.section}
-                          style={{ width: 120 }}
-                          onBlur={(e) => {
+                        {/* The section is a name in `dish_sections`, so it is
+                            chosen from the list rather than typed: a name the
+                            list does not carry is a foreign-key error the row
+                            editor used to swallow. */}
+                        <select
+                          defaultValue={dish.section || sections[0] || ''}
+                          style={{ width: 140 }}
+                          onChange={(e) => {
                             const section = e.target.value.trim();
-                            if (section !== dish.section) void patch(dish, { section });
+                            if (section && section !== dish.section) void patch(dish, { section });
                           }}
-                        />
+                        >
+                          {sections.map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td>
                         {/* The unit the price is for, from the admin's own
                             dish_units list. A price without a unit is not a
                             price. */}
-                        <input
+                        <select
                           defaultValue={dish.unit}
-                          style={{ width: 90 }}
-                          onBlur={(e) => {
+                          style={{ width: 110 }}
+                          onChange={(e) => {
                             const unit = e.target.value.trim();
                             if (unit && unit !== dish.unit) void patch(dish, { unit });
                           }}
-                        />
+                        >
+                          {(units.length ? units : [dish.unit || 'كيلو']).map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td>
                         {/* «نفس الصنف»: file this row under a head dish so the

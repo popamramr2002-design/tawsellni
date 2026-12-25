@@ -168,6 +168,20 @@ class DemoKitchenRepository implements KitchenRepository {
     if (problem != null) throw KitchenException(problem);
     return 'demo-application';
   }
+  @override
+  Future<List<String>> dishSections() async => const <String>[
+        'أكل بيتي جاهز',
+        'حلويات شرقية',
+        'خضار مطبوخة',
+        'سمك',
+        'شوربات',
+        'لحوم وطيور',
+        'محشي وورق عنب',
+        'مخبوزات وفطير',
+        'مشروبات',
+        'كاتشنج',
+      ];
+
 
   @override
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft) async {

@@ -498,7 +498,9 @@ class _DishEditor extends ConsumerStatefulWidget {
 class _DishEditorState extends ConsumerState<_DishEditor> {
   late final TextEditingController _name;
   late final TextEditingController _price;
-  late final TextEditingController _section;
+  /// The section she picked, from the admin's list.
+  String _section = '';
+  List<String> _sections = const <String>[];
   late final TextEditingController _description;
   String? _photoUrl;
   bool _uploading = false;
@@ -522,12 +524,30 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _name = TextEditingController(text: draft?.name ?? '');
     _price = TextEditingController(
         text: draft == null ? '' : _priceField(draft.price));
-    _section = TextEditingController(text: draft?.section ?? '');
+    _section = draft?.section ?? '';
     _description = TextEditingController(text: draft?.description ?? '');
     _photoUrl = draft?.photoUrl;
     _unit = draft?.unit ?? '';
     _parentId = draft?.parentId;
     _loadUnits();
+    _loadSections();
+  }
+
+  /// The sections are the admin's, for the same reason the units are: the column
+  /// is a foreign key to `dish_sections(name)`, so a name typed by hand is a row
+  /// the database refuses. A new dish takes the first one.
+  Future<void> _loadSections() async {
+    try {
+      final List<String> sections =
+          await ref.read(kitchenRepositoryProvider).dishSections();
+      if (!mounted) return;
+      setState(() {
+        _sections = sections;
+        if (_section.isEmpty && sections.isNotEmpty) _section = sections.first;
+      });
+    } catch (_) {
+      // Nothing to say: the editor still saves the section it already has.
+    }
   }
 
   /// The unit list is the admin's, so it is read rather than typed. A failure
@@ -554,7 +574,6 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   void dispose() {
     _name.dispose();
     _price.dispose();
-    _section.dispose();
     _description.dispose();
     super.dispose();
   }
@@ -611,10 +630,17 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               ],
             ),
             AppSpacing.h12,
-            AppTextField(
+            AppDropdown<String>(
               fieldKey: const ValueKey<String>('cook-dish-section'),
-              controller: _section,
               label: context.l10n.t('cookDishSection'),
+              value: _section.isEmpty ? null : _section,
+              items: <String>[
+                if (_section.isNotEmpty && !_sections.contains(_section)) _section,
+                ..._sections,
+              ],
+              labelOf: (String section) => section,
+              onChanged: (String? section) =>
+                  setState(() => _section = section ?? ''),
             ),
             AppSpacing.h12,
             // The unit and the head dish, side by side: together they decide what
@@ -769,7 +795,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       kitchenId: widget.kitchenId,
       name: _name.text,
       description: _description.text,
-      section: _section.text,
+      section: _section,
       unit: _unit,
       parentId: _parentId,
       price: price,

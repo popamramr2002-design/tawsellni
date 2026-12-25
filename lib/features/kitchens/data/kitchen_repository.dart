@@ -43,6 +43,12 @@ abstract class KitchenRepository {
   /// cook picks from it and cannot invent one.
   Future<List<String>> dishUnits();
 
+  /// The sections a dish may sit in, from the admin's `dish_sections` list. The
+  /// column is a foreign key to `dish_sections(name)`, so this is a list to pick
+  /// from, not a text field: free text is what let an unresolvable value reach
+  /// the key.
+  Future<List<String>> dishSections();
+
   /// The public rating: a count and an average, from `kitchen_rating(uuid)`.
   /// `KitchenRating.empty` is the honest answer for a kitchen nobody has rated.
   Future<KitchenRating> rating(String kitchenId);

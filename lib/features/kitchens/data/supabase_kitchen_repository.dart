@@ -618,6 +618,28 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<List<String>> dishSections() async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('dish_sections')
+          .select('name')
+          .eq('active', true)
+          .order('sort_order')
+          .order('name');
+      return rows
+          .map((Map<String, dynamic> row) => Json.str(row['name']))
+          .where((String name) => name.isNotEmpty)
+          .toList(growable: false);
+    } catch (error, stack) {
+      // A list that will not load must not stop her saving a dish: the editor
+      // keeps the section already on the row.
+      developer.log('dish sections failed',
+          name: 'kitchens', error: error, stackTrace: stack);
+      return const <String>[];
+    }
+  }
+
+  @override
   Future<List<String>> dishUnits() async {
     try {
       final List<Map<String, dynamic>> rows = await client
