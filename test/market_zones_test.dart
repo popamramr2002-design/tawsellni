@@ -26,6 +26,27 @@ void main() {
     expect(MarketZones.zoneFor(nasrCity)?.name, 'مدينة نصر');
   });
 
+  test('the delivery fee is the fee of the region the order is delivered into',
+      () {
+    MarketZones.debugSetZones(MarketZones.defaults);
+    addTearDown(() => MarketZones.debugSetZones(MarketZones.defaults));
+    // المعادي and فيصل are priced 20; وسط البلد and مدينة نصر 15. Charging the
+    // first region in the list charged every order in the country 15.
+    expect(
+      MarketZones.deliveryFeeFor(const GeoPoint(lat: 29.9625, lng: 31.2500)),
+      20,
+    );
+    expect(MarketZones.deliveryFeeFor(faysal), 20);
+    expect(MarketZones.deliveryFeeFor(downtown), 15);
+    expect(MarketZones.deliveryFeeFor(nasrCity), 15);
+    // No pin on the address: the first active region, which is what checkout
+    // quoted before this and what the server falls back to as well.
+    expect(MarketZones.deliveryFeeFor(null), 15);
+    // Outside every region: same fallback, so an order the app already
+    // accepted is never repriced to nothing.
+    expect(MarketZones.deliveryFeeFor(haram), 15);
+  });
+
   test('a point outside every enabled region gets no طازة', () {
     expect(MarketZones.zoneFor(haram), isNull);
     expect(MarketZones.isAvailableAt(haram), isFalse);

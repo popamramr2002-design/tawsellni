@@ -184,6 +184,23 @@ class MarketZones {
   /// Whether طازة can be ordered at [point].
   static bool isAvailableAt(GeoPoint? point) => zoneFor(point) != null;
 
+  /// The delivery fee of the region that covers [point].
+  ///
+  /// Priced from the covering region, not from the first region in the list:
+  /// taking the first one charged every order the fee of whichever row the
+  /// panel saved first, so the 18 and 20 regions were charged 15. When no
+  /// region covers the point the first active region's fee is kept, which is
+  /// what checkout quoted before, and [fallback] covers an empty panel.
+  ///
+  /// `grocery_delivery_fee(p_lat, p_lng)` applies the same rule on the server,
+  /// so the cart and the receipt agree.
+  static double deliveryFeeFor(GeoPoint? point, {double fallback = 15}) {
+    final MarketZone? zone = zoneFor(point);
+    if (zone != null) return zone.deliveryFee;
+    final List<MarketZone> active = activeZones;
+    return active.isEmpty ? fallback : active.first.deliveryFee;
+  }
+
   /// Replaces the region list in tests, mirroring what [applyRemote] loads.
   static void debugSetZones(List<MarketZone> zones) => _zones = zones;
 

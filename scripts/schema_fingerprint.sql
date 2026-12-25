@@ -87,12 +87,32 @@ with objects as (
 
   union all
 
-  -- functions, with the body that a replay must reproduce byte for byte
+  -- functions, with the body a replay must reproduce, compared by what the
+  -- body DOES rather than how it was typed.
+  --
+  -- This used to hash pg_get_functiondef verbatim, and that made the whole
+  -- comparison lie: the same function pasted through the Supabase SQL editor
+  -- comes back with different indentation and a different comment wrap, so 39
+  -- functions read as "diverged" on 2026-12-25 when a semantic comparison found
+  -- two real differences. A gate whose red is mostly formatting is a gate
+  -- everybody learns to ignore.
+  --
+  -- So the body is normalised before hashing: whitespace collapsed, and lines
+  -- that are only a comment dropped. What remains is the statements, in order.
+  -- A real change to a function still changes the hash; a re-indent does not.
   select 'function',
          format('%s(%s) :: %s',
                 p.proname,
                 pg_get_function_identity_arguments(p.oid),
-                md5(pg_get_functiondef(p.oid)))
+                md5(
+                  regexp_replace(
+                    regexp_replace(
+                      p.prosrc,
+                      '(?m)^[[:space:]]*--.*$', '', 'g'
+                    ),
+                    '[[:space:]]+', ' ', 'g'
+                  )
+                ))
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'

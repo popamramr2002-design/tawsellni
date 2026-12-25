@@ -1,0 +1,19 @@
+# Where supabase/schema_fingerprint.expected.txt came from
+#
+# The replay job compares a fresh replay against this file. A file nobody can
+# date is the reason a night was lost on 2026-12-24: everything added to
+# production that day showed up as "replay-only", and the job reported a schema
+# regression that was really a day-old snapshot.
+#
+# Read this before believing a red run.
+generated_at: 2026-12-23
+source: replay run 51280183023 (main at 31a1241)
+generated_from: the migrations replay, not production
+note: >-
+  This is a snapshot of a replay, taken on 23 December 2026. Anything applied to
+  production after that date - including 20270169 (the vehicle gate), 20270193
+  (kitchen_hours and kitchen_open_now) and 20270194 (trip_payout) - is invisible
+  to it, so the comparison can report a difference that is really this file
+  being old. Refresh it from production with the "Refresh schema baseline"
+  workflow, never from a replay: a baseline generated from the replay proves
+  only that the replay equals itself.
