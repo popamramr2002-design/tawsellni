@@ -356,11 +356,9 @@ void main() {
     expect(find.text('1 معتمد'), findsOneWidget);
     expect(find.text('1 ناقص ترفعه'), findsOneWidget);
     // The third part counts roles he does not hold whose papers are complete.
-    expect(find.text('0 أدوار تقدر تفعلها دلوقتي'), findsOneWidget);
-    // A paper under review is not «ناقص ترفعه»: it has its own group, and that
-    // heading now names the role it is owed by instead of printing a second
-    // count under a strip that already printed one.
-    expect(find.textContaining('مطلوب كمان'), findsWidgets);
+    expect(find.text('0 أدوار جاهزة'), findsOneWidget);
+    // A paper under review is not «ناقص ترفعه»: it has its own group.
+    expect(find.text('ناقص ترفعه'), findsOneWidget);
     expect(find.text('لو فعّلت دور تاني'), findsOneWidget);
     // Every paper is listed, not only the current role's.
     expect(find.byKey(const ValueKey<String>('documents-matrix-national_id')), findsOneWidget);

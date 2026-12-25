@@ -356,7 +356,6 @@ class _ShippingBookingScreenState extends ConsumerState<ShippingBookingScreen> {
               apartment: draft.apartment,
               floor: draft.floor,
               deliveryNotes: draft.deliveryNotes,
-              packageDescription: draft.packageDescription,
               paymentChannel: draft.paymentChannel,
               declaredValue: draft.declaredValue,
             ),
@@ -714,15 +713,6 @@ class _ContactsSectionState extends ConsumerState<_ContactsSection> {
               ],
             ),
           ],
-          AppSpacing.h8,
-          AppTextField(
-            fieldKey: const ValueKey<String>('ship-package-description'),
-            label: 'وصف الشحنة',
-            hint: 'شنطة ورق، أكل، هدية… الكابتن بيشوف الوصف ده قبل ما يقبل.',
-            initialValue: draft.packageDescription,
-            maxLines: 2,
-            onChanged: c.setPackageDescription,
-          ),
           AppSpacing.h8,
           AppTextField(
             fieldKey: const ValueKey<String>('ship-delivery-notes'),

@@ -286,23 +286,9 @@ MatrixGroup groupOfSides(List<MatrixPaper> sides) {
 
 /// How many papers he still has to upload — counted per paper, not per side, so
 /// the button and the group above it say the same number.
-/// How many papers [role] still owes: what the screen's button counts.
-///
-/// **Scoped to the role, and derived from [roleProgress].** It used to count the
-/// whole matrix, so a rider whose own papers were all approved still saw
-/// «ارفع الناقص (2)» for papers another role wanted — the page said «3 من 3
-/// معتمد» above a button asking for two more. One count, one function, and the
-/// same one the strip and the role card paint from.
-int missingPaperCount(List<MatrixPaper> papers, UserRole role) =>
-    roleProgressOf(papers, role)?.missing ?? 0;
-
-/// One role's progress, or null when the role has no papers at all.
-RoleProgress? roleProgressOf(List<MatrixPaper> papers, UserRole role) {
-  for (final RoleProgress progress in roleProgress(papers, <UserRole>[role])) {
-    if (progress.role == role) return progress;
-  }
-  return null;
-}
+int missingPaperCount(List<MatrixPaper> papers) => mergePaperSides(papers)
+    .where((List<MatrixPaper> sides) => groupOfSides(sides) == MatrixGroup.mustUpload)
+    .length;
 
 /// How many roles the account does not hold would gain papers from uploading
 /// what is listed: what «لو فعّلت دور تاني» would open.

@@ -2,12 +2,10 @@ import '../../../../core/l10n/locale_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
-import '../../../rider_orders/domain/entities/request_kind.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/commission.dart';
 import '../../../../core/format/numbers.dart';
@@ -44,18 +42,15 @@ class CaptainRequestCard extends StatelessWidget {
   final VoidCallback? onShowDetails;
   final double? distanceFromCaptainKm;
 
-  /// The service's name as a key. The card is read by a captain, so the words
-  /// live in the ARB with the rest of the copy; a getter here could only hold a
-  /// second copy of them.
-  String get _areaKey => switch (request.serviceTypeId) {
-        'intercity' => 'captainAreaIntercity',
-        'freight' => 'captainAreaFreight',
-        'parcel' => 'captainAreaParcel',
-        'market' => 'captainAreaMarket',
-        'scooter' => 'captainAreaScooter',
-        'premium' => 'captainAreaPremium',
-        'pickup' => 'captainAreaPickup',
-        _ => 'captainAreaLocal',
+  String get _area => switch (request.serviceTypeId) {
+        'intercity' => 'خارجي',
+        'freight' => 'شحن',
+        'parcel' => 'طرود',
+        'market' => 'طازة',
+        'scooter' => 'سكوتر',
+        'premium' => 'مميز',
+        'pickup' => 'بيك اب',
+        _ => 'داخلي',
       };
 
   @override
@@ -65,9 +60,6 @@ class CaptainRequestCard extends StatelessWidget {
     // how long the paid trip is. Never the same number, never the same wording.
     final double? fromCaptainKm = distanceFromCaptainKm;
     final double tripKm = request.distanceKm;
-    // The type decides what the card says. A kitchen order with a rider's fare
-    // and «بدون وجهة» on it is the card he photographed.
-    final RequestKind kind = request.kind;
     final Widget card = AppCard(
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
@@ -79,18 +71,11 @@ class CaptainRequestCard extends StatelessWidget {
               Icon(Icons.check_circle_rounded, size: 15, color: AppColors.primary),
               AppSpacing.w8,
               Text(
-                request.serviceName.isEmpty
-                    ? context.l10n.t('captainGeneralDelivery')
-                    : request.serviceName,
+                request.serviceName.isEmpty ? 'توصيله عامة' : request.serviceName,
                 style: theme.textTheme.titleSmall?.copyWith(fontSize: 13),
               ),
               const Spacer(),
-              StatusBadge(
-                label: kind.isKitchen
-                    ? context.l10n.t('captainAreaKitchen')
-                    : context.l10n.t(_areaKey),
-                color: kind.isKitchen ? AppColors.accent : AppColors.info,
-              ),
+              StatusBadge(label: _area, color: AppColors.info),
             ],
           ),
           AppSpacing.h8,
@@ -129,18 +114,10 @@ class CaptainRequestCard extends StatelessWidget {
               children: <Widget>[
                 _routeLine(theme, Icons.add_location_alt_rounded, request.pickup.address, AppColors.accent),
                 const SizedBox(height: 6),
-                // A destination with no point behind it is said out loud: the
-                // map will not route him, and the card must not draw a stop that
-                // does not exist.
                 _routeLine(
                   theme,
                   Icons.place_rounded,
-                  request.hasDropoffPin
-                      ? request.dropoff!.address
-                      : (request.dropoff?.address.trim().isNotEmpty ?? false)
-                          ? context.l10n.t('captainAddressNoPin',
-                              <String, Object?>{'address': request.dropoff!.address})
-                          : context.l10n.t('captainAddressMissing'),
+                  request.dropoff?.address ?? 'بدون وجهة محددة',
                   AppColors.danger,
                 ),
                 if (request.notes != null && request.notes!.isNotEmpty) ...<Widget>[
@@ -181,41 +158,17 @@ class CaptainRequestCard extends StatelessWidget {
                           ?.copyWith(color: AppColors.primaryDark),
                     ),
                     Text(
-                      // A kitchen order is not priced by the kilometre: he is
-                      // paid the delivery fee and collects the customer's cash.
-                      kind.isKitchen
-                          ? <String>[
-                              // What he takes at the door, said as such — and
-                              // «مدفوع بالكامل» rather than a zero.
-                              if (request.dueAmount != null)
-                                request.paidInFull
-                                    ? context.l10n.t('receiptStatusPaid')
-                                    // Whole or not at all: a sentence whose
-                                    // amount is missing is a line with a hole in
-                                    // it, and a hole reads as a typo.
-                                    : (context.l10n.tOrNull(
-                                          'captainCollectFromCustomer',
-                                          <String, Object?>{
-                                            'amount': request.dueAmount!.fmt(0),
-                                          },
-                                        ) ??
-                                        '')
-                              else
-                                kind.priceLabel(context.l10n),
-                              if ((request.itemsSummary ?? '').trim().isNotEmpty)
-                                request.itemsSummary!,
-                            ].join(' · ')
-                          : <String>[
-                              if (tripKm > 0)
-                                context.l10n.t('requestTripDistance',
-                                    <String, Object?>{'km': tripKm.fmt(1)})
-                              else
-                                context.l10n.t('requestTripDistanceUnknown'),
-                              if (tripKm > 0)
-                                context.l10n.t('requestPerKm', <String, Object?>{
-                                  'price': (request.offeredPrice / tripKm).fmt(1),
-                                }),
-                            ].join(' · '),
+                      <String>[
+                        if (tripKm > 0)
+                          context.l10n.t('requestTripDistance',
+                              <String, Object?>{'km': tripKm.fmt(1)})
+                        else
+                          context.l10n.t('requestTripDistanceUnknown'),
+                        if (tripKm > 0)
+                          context.l10n.t('requestPerKm', <String, Object?>{
+                            'price': (request.offeredPrice / tripKm).fmt(1),
+                          }),
+                      ].join(' · '),
                       key: const ValueKey<String>('request-trip-km'),
                       style: theme.textTheme.labelSmall,
                       maxLines: 2,
@@ -232,10 +185,7 @@ class CaptainRequestCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: Text(
-                    context.l10n.t('captainPlaceBid'),
-                    style: AppTextStyles.caption11(AppColors.textPrimary),
-                  ),
+                  child: const Text('قدم تسعرتك', style: TextStyle(fontSize: 12)),
                 ),
               if (onBid != null) AppSpacing.w8,
               // Both actions visible: the button is the fast path, the gesture
@@ -361,40 +311,28 @@ class CommissionCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text(context.l10n.t('captainEarningsDetail'),
-                  style: theme.textTheme.titleSmall),
+              Text('تفاصيل الأرباح', style: theme.textTheme.titleSmall),
               const Spacer(),
               StatusBadge(label: breakdown.levelName, color: AppColors.primary),
             ],
           ),
           AppSpacing.h8,
+          InfoRow(label: 'سعر الرحلة', value: Money.format(breakdown.finalPrice)),
           InfoRow(
-            label: context.l10n.t('captainTripFare'),
-            value: Money.format(breakdown.finalPrice),
+            label: 'عمولة المنصة (${breakdown.ratePercent.fmt(0)}%)',
+            value: '- ${Money.format(breakdown.commission)}',
+            valueColor: AppColors.danger,
           ),
-          // The rate is part of the label. Without it the label is a bracket
-          // with nothing in it, so the row is dropped instead of printed.
-          if (context.l10n.tOrNull('captainPlatformCommission',
-                  <String, Object?>{'percent': breakdown.ratePercent.fmt(0)}) !=
-              null)
-            InfoRow(
-              label: context.l10n.t('captainPlatformCommission',
-                  <String, Object?>{'percent': breakdown.ratePercent.fmt(0)}),
-              value: '- ${Money.format(breakdown.commission)}',
-              valueColor: AppColors.danger,
-            ),
           if (breakdown.discountPoints > 0)
             InfoRow(
-              label: context.l10n.t('captainTierDiscount'),
-              value: context.l10n.t('captainPoints',
-                  <String, Object?>{'points': breakdown.discountPoints.fmt(0)}),
+              label: 'خصم مستواك',
+              value: '${breakdown.discountPoints.fmt(0)} نقطة',
               valueColor: AppColors.accent,
             ),
           Divider(height: 18, color: theme.dividerColor),
           Row(
             children: <Widget>[
-              Text(context.l10n.t('captainNetEarnings'),
-                  style: theme.textTheme.titleSmall),
+              Text('صافي أرباحك', style: theme.textTheme.titleSmall),
               const Spacer(),
               Text(
                 Money.format(breakdown.netEarning),
@@ -429,21 +367,9 @@ class TripActionBar extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final (String label, IconData icon, VoidCallback action) next = switch (trip.status) {
-      TripStatus.arrived => (
-          context.l10n.t('captainTripStart'),
-          Icons.play_arrow_rounded,
-          () => onAdvance(TripStatus.started)
-        ),
-      TripStatus.started => (
-          context.l10n.t('captainTripEnd'),
-          Icons.check_circle_rounded,
-          onComplete
-        ),
-      _ => (
-          context.l10n.t('captainTripArrived'),
-          Icons.location_on_rounded,
-          () => onAdvance(TripStatus.arrived)
-        ),
+      TripStatus.arrived => ('ابدأ التوصيلة', Icons.play_arrow_rounded, () => onAdvance(TripStatus.started)),
+      TripStatus.started => ('انتهاء الرحله', Icons.check_circle_rounded, onComplete),
+      _ => ('وصلت لنقطة الالتقاء', Icons.location_on_rounded, () => onAdvance(TripStatus.arrived)),
     };
     return AppButton(
       label: next.$1,

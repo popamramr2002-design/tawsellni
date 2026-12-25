@@ -84,9 +84,6 @@ class RideRequest {
     this.offerCount = 0,
     this.deliveryFee = 0,
     this.itemsSummary,
-    this.orderTotal,
-    this.paidAmount,
-    this.dueAmount,
     this.cancelReason,
   });
 
@@ -121,17 +118,6 @@ class RideRequest {
   final int offerCount;
   final double deliveryFee;
   final String? itemsSummary;
-
-  /// Kitchen deliveries: what the order costs, what was paid online, and
-  /// the cash the captain takes at the door. Null on every other kind of
-  /// request, and on any row written before dispatch started copying them.
-  final double? orderTotal;
-  final double? paidAmount;
-  final double? dueAmount;
-
-  /// The order is settled at the door: the card must say «مدفوع بالكامل»
-  /// rather than a zero to collect.
-  bool get paidInFull => dueAmount != null && dueAmount! <= 0;
 
   /// Why it closed when the rider did not close it. `no_captain` is the expiry
   /// sweep: the window passed with nobody accepting. Null for every other close.
@@ -191,9 +177,6 @@ class RideRequest {
       offerCount: Json.integer(map['offer_count']),
       deliveryFee: Json.dbl(map['delivery_fee']),
       itemsSummary: Json.strOrNull(map['items_summary']),
-      orderTotal: map['order_total'] == null ? null : Json.dbl(map['order_total']),
-      paidAmount: map['paid_amount'] == null ? null : Json.dbl(map['paid_amount']),
-      dueAmount: map['due_amount'] == null ? null : Json.dbl(map['due_amount']),
     );
   }
 
@@ -259,8 +242,5 @@ class RideRequest {
         offerCount: offerCount ?? this.offerCount,
         deliveryFee: deliveryFee,
         itemsSummary: itemsSummary,
-        orderTotal: orderTotal,
-        paidAmount: paidAmount,
-        dueAmount: dueAmount,
       );
 }

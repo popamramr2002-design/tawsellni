@@ -237,7 +237,6 @@ class KitchenDish {
     this.available = true,
     this.sortOrder = 0,
     this.isToday = false,
-    this.prepMinutes,
   });
 
   final String id;
@@ -270,14 +269,6 @@ class KitchenDish {
   /// menu view is not rebuilt to carry it.
   final bool isToday;
 
-  /// How long this dish takes to make, in minutes.
-  ///
-  /// **Null when nobody set it, never 0.** An order's preparation time is the
-  /// longest of its dishes; a missing time read as zero would pull the estimate
-  /// down to a promise the kitchen cannot keep, so it stays null and the order's
-  /// estimate stays unknown until the cook fills it in.
-  final int? prepMinutes;
-
   /// The name with its unit, for the cart, the order and the captain's card: a
   /// cook must never be handed «ملوخية» and have to guess which weight it is.
   String get displayName =>
@@ -298,7 +289,6 @@ class KitchenDish {
         available: Json.boolean(map['available'], true),
         sortOrder: Json.integer(map['sort_order']),
         isToday: Json.boolean(map['is_today']),
-        prepMinutes: Json.integerOrNull(map['prep_minutes']),
       );
 
   /// Stored inside `kitchen_orders.items` and inside the cart snapshot.
@@ -314,31 +304,6 @@ class KitchenDish {
 
 /// The rows a customer sees as dishes.
 ///
-/// How long an order takes, from the dishes in it.
-///
-/// The owner's rule, in his own example: two dishes of 40 and 50 minutes make an
-/// order of **50**, not 90 and not 45 — «اذن مدة تحضير الاوردر ٥٠ دقيقة». The
-/// kitchen works on the dishes at the same time, so the slowest one is what the
-/// customer waits for.
-///
-/// **Null when any dish has no time set.** Not zero, and not the maximum of the
-/// ones that do: an order with one unknown dish has an unknown estimate, and
-/// showing 40 for it would be a promise nobody made.
-///
-/// This is a function and not a column on purpose. A stored copy would be a
-/// second editable duration, and changing one dish tomorrow would leave every
-/// open order's copy saying yesterday's number.
-int? orderPrepMinutes(Iterable<int?> dishMinutes) {
-  int? slowest;
-  bool any = false;
-  for (final int? minutes in dishMinutes) {
-    any = true;
-    if (minutes == null || minutes <= 0) return null;
-    if (slowest == null || minutes > slowest) slowest = minutes;
-  }
-  return any ? slowest : null;
-}
-
 /// A unit row belongs to its head dish and is never listed beside it: two tiles
 /// called «ملوخية» with different weights is the same dish twice, not a choice.
 List<KitchenDish> headDishes(List<KitchenDish> all) => all
@@ -598,8 +563,6 @@ class KitchenOrder {
     this.notes,
     this.customerName,
     this.reference,
-    this.paidAmount,
-    this.dueAmount,
     this.depositStatus = 'none',
     this.depositProofUrl,
   });
@@ -610,12 +573,6 @@ class KitchenOrder {
   /// `claimed` until an admin looks at the screenshot and confirms it — the
   /// owner's rule, and the reason this is a column and not a flag on
   /// `paymentMethod`.
-  /// What was paid online and what is still owed at the door, frozen with the
-  /// order (20270216). Null on a row placed before the split existed: the
-  /// receipt says «غير معروف» rather than guessing.
-  final double? paidAmount;
-  final double? dueAmount;
-
   final String depositStatus;
 
   /// The screenshot the customer attached for a transfer, when there is one.
@@ -699,8 +656,6 @@ class KitchenOrder {
         notes: Json.strOrNull(map['notes']),
         customerName: Json.strOrNull(map['customer_name']),
         reference: Json.strOrNull(map['reference']),
-        paidAmount: map['paid_amount'] == null ? null : Json.dbl(map['paid_amount']),
-        dueAmount: map['due_amount'] == null ? null : Json.dbl(map['due_amount']),
         depositStatus: Json.str(map['deposit_status'], 'none'),
         depositProofUrl: Json.strOrNull(map['deposit_proof_url']),
       );
@@ -851,7 +806,6 @@ class KitchenDishDraft {
     this.photoUrl,
     this.available = true,
     this.sortOrder = 0,
-    this.prepMinutes,
   });
 
   final String? id;
@@ -872,10 +826,6 @@ class KitchenDishDraft {
   final bool available;
   final int sortOrder;
 
-  /// Null until the cook says how long the dish takes. The editor refuses a null
-  /// rather than saving one, for the same reason it refuses an empty unit.
-  final int? prepMinutes;
-
   bool get isNew => id == null;
 
   /// The same validation the database enforces, so the screen refuses what the
@@ -888,10 +838,6 @@ class KitchenDishDraft {
     // a generic failure, so the rule lives here now and the editor says it in
     // place instead of closing on a failed save.
     if (unit.trim().isEmpty) return 'missing_unit';
-    // The order's preparation time is the longest of its dishes. A dish with no
-    // time would make that estimate unknown, so the dish is refused here where
-    // the cook can fix it, instead of at checkout where nobody can.
-    if (prepMinutes == null || prepMinutes! <= 0) return 'missing_prep';
     return null;
   }
 
@@ -908,9 +854,6 @@ class KitchenDishDraft {
         'photo_url': photoUrl,
         'available': available,
         'sort_order': sortOrder,
-        // Sent as null when it is null: the column allows it, and the refusal
-        // above is what stops a dish reaching it without a time.
-        'prep_minutes': prepMinutes,
       };
 
   KitchenDishDraft copyWith({
@@ -922,7 +865,6 @@ class KitchenDishDraft {
     double? price,
     String? photoUrl,
     bool? available,
-    int? prepMinutes,
   }) =>
       KitchenDishDraft(
         id: id,
@@ -936,7 +878,6 @@ class KitchenDishDraft {
         photoUrl: photoUrl ?? this.photoUrl,
         available: available ?? this.available,
         sortOrder: sortOrder,
-        prepMinutes: prepMinutes ?? this.prepMinutes,
       );
 
   factory KitchenDishDraft.fromDish(KitchenDish dish) => KitchenDishDraft(

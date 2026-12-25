@@ -21,8 +21,6 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notification_center.dart';
-import '../data/document_matrix_provider.dart';
-import '../domain/document_matrix.dart';
 import '../domain/entities/captain_document.dart';
 
 /// Three-step captain onboarding:
@@ -174,24 +172,9 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     }
   }
 
-  /// What this paper's state is, from the same rows the documents screen shows.
-  ///
-  /// The matrix comes first: it is the list the customer sees under «مستنداتي»,
-  /// so the form cannot tell a man his approved ID card is still «مطلوبة» while
-  /// the page above him ticks it green. The gate and the summary are fallbacks
-  /// for the case where the matrix has not loaded yet.
   DocumentStatus _docStatus(DocumentKind kind, [DocumentSide side = DocumentSide.single]) {
-    // The activation gate first: it is the only source that carries the reason a
-    // paper was rejected, and a rejection is what reopens the upload form.
     final RoleRequiredDoc? req = _gate?.find(kind, side);
     if (req != null) return req.status;
-    // Then the matrix — the same rows «مستنداتي» shows. It used to be read only
-    // by that screen, so this form could tell a man his approved ID card was
-    // still «مطلوبة» while the page above him ticked it green.
-    for (final MatrixPaper paper
-        in ref.watch(documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[]) {
-      if (paper.kind == kind && paper.side == side) return paper.status;
-    }
     return ref.watch(documentsSummaryProvider).valueOrNull?.statusOf(kind, side) ??
         DocumentStatus.missing;
   }

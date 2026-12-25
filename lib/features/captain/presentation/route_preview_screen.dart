@@ -16,7 +16,6 @@ import '../../../core/widgets/map_canvas.dart';
 import '../../../core/services/location_service.dart' show distanceBetween;
 import '../../rider_orders/data/negotiation_settings.dart';
 import '../domain/commission.dart';
-import '../../rider_orders/domain/entities/request_kind.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../domain/entities/captain_models.dart';
@@ -58,7 +57,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
             price: price,
           );
       if (!mounted) return;
-      showAppSnack(context, context.l10n.t('routeBidSent'));
+      showAppSnack(context, 'تم إرسال عرضك للراكب');
       context.pop();
     } catch (error) {
       if (!mounted) return;
@@ -77,10 +76,10 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
     try {
       final bool opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!opened && mounted) {
-        showAppSnack(context, context.l10n.t('routeMapsFailed'), error: true);
+        showAppSnack(context, 'تعذّر فتح تطبيق الخرائط', error: true);
       }
     } catch (_) {
-      if (mounted) showAppSnack(context, context.l10n.t('routeMapsFailed'), error: true);
+      if (mounted) showAppSnack(context, 'تعذّر فتح تطبيق الخرائط', error: true);
     }
   }
 
@@ -92,7 +91,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
       if (!mounted) return;
       showAppSnack(
         context,
-        context.l10n.t('routeAddVehicleFirst'),
+        'أضف مركبة أولاً من «بيانات المركبة» ثم انتظر اعتمادها.',
         error: true,
       );
       return;
@@ -118,10 +117,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppPageBar(
-        title: context.l10n.t('routeOrderDetails'),
-        fallbackLocation: AppRoutes.captainHome,
-      ),
+      appBar: const AppPageBar(title: 'تفاصيل الطلب', fallbackLocation: AppRoutes.captainHome),
       backgroundColor: AppColors.background,
       body: request.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -132,36 +128,15 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
         data: (RideRequest? r) {
           if (r == null) {
             return StateViews.empty(
-              title: context.l10n.t('routeOrderUnavailable'),
-              message: context.l10n.t('routeOrderUnavailableWhy'),
+              title: 'الطلب غير متاح',
+              message: 'ربما تم قبوله أو إلغاؤه.',
               icon: Icons.info_outline_rounded,
-              actionLabel: context.l10n.t('routeBack'),
+              actionLabel: 'رجوع',
               onAction: () => context.pop(),
             );
           }
-          // What he is being asked to carry decides the card: a kitchen order
-          // is not a ride with different words on it.
-          final RequestKind kind = r.kind;
-          // Two distances, two meanings: how far he must ride to reach the
-          // pickup, and how long the paid trip is. The screen was printing the
-          // trip's length under both labels, so a card said «يبعد عنك 4.2» and
-          // «طول الرحلة 4.2» — one number wearing two names.
-          final CaptainProfile? me = ref.watch(captainProfileProvider).valueOrNull;
-          final double? fromCaptainKm = (me?.lat == null || me?.lng == null)
-              ? null
-              : distanceBetween(
-                  GeoPoint(lat: me!.lat!, lng: me.lng!, address: ''),
-                  r.pickup,
-                );
           return Column(
             children: <Widget>[
-              // No coordinate, no map. A grey grid where a destination should be
-              // reads as a failure and costs the top half of the screen; the
-              // address, the distance and the way to reach the customer are what
-              // he needs, so they take the space instead.
-              if (!r.hasDropoffPin)
-                _NoPinHeader(request: r)
-              else
               SizedBox(
                 height: MediaQuery.of(context).size.height * 0.42,
                 child: Stack(
@@ -174,7 +149,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                           children: <Widget>[
                             MapCircleButton(
                               icon: Icons.close_rounded,
-                              tooltip: context.l10n.t('routeClose'),
+                              tooltip: 'إغلاق',
                               onTap: () => context.canPop()
                                   ? context.pop()
                                   : context.go(AppRoutes.captainHome),
@@ -182,7 +157,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                             const Spacer(),
                             MapCircleButton(
                               icon: Icons.my_location_rounded,
-                              tooltip: context.l10n.t('routeDirectionsToPickup'),
+                              tooltip: 'الاتجاهات لنقطة الالتقاء',
                               onTap: () => _openPickupInMaps(r),
                             ),
                           ],
@@ -193,41 +168,22 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                 ),
               ),
               Expanded(
-                // The sheet rides up over the map by 22px. `Transform.translate`
-                // rather than a negative margin: a negative margin trips an
-                // assertion in debug builds, which is why this screen had never
-                // been rendered in a test.
-                child: Transform.translate(
-                  // The sheet only rides up over a map. Over the no-pin header
-                  // it would cut the address line in half.
-                  offset: Offset(0, r.hasDropoffPin ? -22 : 0),
-                  child: Container(
+                child: Container(
                   width: double.infinity,
+                  margin: const EdgeInsets.only(top: -22),
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, AppSpacing.md),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                   ),
                   child: SingleChildScrollView(
-                    // The last control sits above the sticky accept bar; without
-                    // this it scrolls under it and is drawn cut in half.
-                    padding: const EdgeInsets.only(bottom: AppSpacing.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         const SheetHandle(),
+                        Text('مسار الرحلة', style: theme.textTheme.titleMedium),
                         Text(
-                          switch (kind) {
-                            RequestKind.ride => context.l10n.t('routeRidePath'),
-                            RequestKind.shipment => context.l10n.t('routeShipmentDetails'),
-                            RequestKind.kitchen => context.l10n.t('requestKindKitchen'),
-                          },
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        Text(
-                          kind.isKitchen
-                              ? context.l10n.t('routeKitchenToDoor')
-                              : (r.serviceName.isEmpty ? context.l10n.t('captainGeneralDelivery') : 'توصيله ${r.serviceName}'),
+                          r.serviceName.isEmpty ? 'توصيله عامة' : 'توصيله ${r.serviceName}',
                           style: theme.textTheme.labelSmall,
                         ),
                         AppSpacing.h12,
@@ -235,14 +191,8 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
                           children: <Widget>[
-                            if (fromCaptainKm != null)
-                              _chip(theme, Icons.near_me_rounded,
-                                  'يبعد عنك ${fromCaptainKm.fmt(1)} كم'),
-                            // A trip of 0.0 km is a distance nobody measured, not
-                            // a trip of no length: printing it tells him the order
-                            // is broken and gives him nothing to do about it.
-                            if (r.distanceKm > 0)
-                              _chip(theme, Icons.route_rounded, 'طول الرحلة ${r.distanceKm.fmt(1)} كم'),
+                            _chip(theme, Icons.near_me_rounded, 'يبعد عنك ${r.distanceKm.fmt(1)} كم'),
+                            _chip(theme, Icons.route_rounded, 'طول الرحلة ${r.distanceKm.fmt(1)} كم'),
                             _chip(theme, Icons.schedule_rounded, Dates.relative(r.createdAt)),
                           ],
                         ),
@@ -254,66 +204,8 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                               const Divider(height: 18),
                               EndpointText(
                                 color: AppColors.danger,
-                                text: r.hasDropoffPin
-                                    ? r.dropoff!.address
-                                    : (r.dropoff?.address.trim().isNotEmpty ?? false)
-                                        ? r.dropoff!.address
-                                        : context.l10n.t('captainAddressMissing'),
+                                text: r.dropoff?.address ?? 'بدون وجهة',
                               ),
-                              if (!r.hasDropoffPin) ...<Widget>[
-                                const Divider(height: 18),
-                                Row(
-                                  children: <Widget>[
-                                    Icon(Icons.wrong_location_rounded,
-                                        size: 16, color: AppColors.danger),
-                                    AppSpacing.w8,
-                                    Expanded(
-                                      child: Text(
-                                        '${context.l10n.t('routeAddressNotOnMap')} '
-                                        '${context.l10n.t('routeAddressNotOnMapSecond')}',
-                                        key: const ValueKey<String>('request-no-pin-warning'),
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(color: AppColors.danger),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                              if (kind.isKitchen && r.dueAmount != null) ...<Widget>[
-                                const Divider(height: 18),
-                                Row(
-                                  children: <Widget>[
-                                    Icon(Icons.payments_rounded, size: 16, color: AppColors.primary),
-                                    AppSpacing.w8,
-                                    Expanded(
-                                      child: Text(
-                                        r.paidInFull
-                                            ? 'مدفوع بالكامل — مفيش كاش على الباب'
-                                            : 'مدفوع أونلاين ${(r.paidAmount ?? 0).fmt(0)} ج.م من '
-                                                '${(r.orderTotal ?? 0).fmt(0)} — الباقي كاش عند التسليم',
-                                        key: const ValueKey<String>('request-paid-line'),
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                              if (kind.isKitchen && (r.itemsSummary ?? '').trim().isNotEmpty) ...<Widget>[
-                                const Divider(height: 18),
-                                Row(
-                                  children: <Widget>[
-                                    Icon(Icons.restaurant_rounded, size: 16, color: AppColors.primary),
-                                    AppSpacing.w8,
-                                    Expanded(
-                                      child: Text(
-                                        'اللي هتحمله: ${r.itemsSummary}',
-                                        key: const ValueKey<String>('request-items'),
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
                               if (r.notes != null && r.notes!.isNotEmpty) ...<Widget>[
                                 const Divider(height: 18),
                                 Row(
@@ -347,24 +239,21 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                             ],
                           ),
                         ),
-                        if (!kind.isKitchen) ...<Widget>[
-                          AppSpacing.h12,
-                          _OfferBreakdown(request: r),
-                        ],
+                        AppSpacing.h12,
+                        _OfferBreakdown(request: r),
                         AppSpacing.h12,
                         // Negotiation off → accept or leave; no bid action.
                         if (NegotiationSettings.enabled) ...<Widget>[
                           OutlinedButton.icon(
                             onPressed: _busy ? null : () => _bid(r),
                             icon: const Icon(Icons.gavel_rounded, size: 18),
-                            label: Text(context.l10n.t('captainQuoteYourPrice')),
+                            label: const Text('قدّم تسعيرتك'),
                           ),
                           AppSpacing.h8,
                         ],
                       ],
                     ),
                   ),
-                ),
                 ),
               ),
               SafeArea(
@@ -376,27 +265,11 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          // A kitchen order is settled at the door: part was paid
-                          // online, the rest is cash in his hand. One number
-                          // labelled as the whole thing is the ambiguity that
-                          // costs him money, so both halves are named.
                           Text(
-                            kind.isKitchen && r.dueAmount != null
-                                ? (r.paidInFull ? context.l10n.t('receiptStatusPaid') : '${r.dueAmount!.fmt(0)} ج.م')
-                                : '${r.offeredPrice.fmt(0)} ج.م',
-                            key: const ValueKey<String>('request-money'),
+                            '${r.offeredPrice.fmt(0)} ج.م',
                             style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.primaryDark),
                           ),
-                          Text(
-                            // Short on purpose: this line shares the sticky bar
-                            // with the accept button, and the paid half is
-                            // written in full inside the card above.
-                            kind.isKitchen && r.dueAmount != null
-                                ? (r.paidInFull ? context.l10n.t('receiptStatusPaid') : context.l10n.t('captainCollectFromCustomerShort'))
-                                : kind.priceLabel(context.l10n),
-                            key: const ValueKey<String>('request-money-label'),
-                            style: theme.textTheme.labelSmall,
-                          ),
+                          Text('سعر الراكب', style: theme.textTheme.labelSmall),
                         ],
                       ),
                       AppSpacing.w16,
@@ -404,15 +277,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                         child: FilledButton.icon(
                           onPressed: _busy ? null : () => _accept(r),
                           icon: const Icon(Icons.check_rounded),
-                          label: Text(
-                            _busy
-                                ? context.l10n.t('routeAccepting')
-                                : switch (kind) {
-                                    RequestKind.ride => context.l10n.t('routeAccept'),
-                                    RequestKind.shipment => context.l10n.t('captainShipAccept'),
-                                    RequestKind.kitchen => context.l10n.t('routeAcceptOrder'),
-                                  },
-                          ),
+                          label: Text(_busy ? 'جارٍ القبول…' : 'اقبل'),
                           style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                         ),
                       ),
@@ -443,61 +308,6 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
           ],
         ),
       );
-}
-
-/// What stands in place of the map when the customer's address has no pin.
-class _NoPinHeader extends StatelessWidget {
-  const _NoPinHeader({required this.request});
-
-  final RideRequest request;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final String address = request.dropoff?.address.trim() ?? '';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
-      color: AppColors.surfaceMuted,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              MapCircleButton(
-                icon: Icons.close_rounded,
-                tooltip: context.l10n.t('routeClose'),
-                onTap: () => context.canPop() ? context.pop() : context.go(AppRoutes.captainHome),
-              ),
-              AppSpacing.w8,
-              Expanded(
-                child: Text(
-                  context.l10n.t('routeNoMapPoint'),
-                  key: const ValueKey<String>('request-no-map-title'),
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-            ],
-          ),
-          AppSpacing.h8,
-          Row(
-            children: <Widget>[
-              Icon(Icons.place_rounded, size: 16, color: AppColors.danger),
-              AppSpacing.w8,
-              Expanded(
-                child: Text(
-                  address.isEmpty ? context.l10n.t('captainAddressMissing') : address,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-              if (request.distanceKm > 0)
-                Text('${request.distanceKm.fmt(1)} كم', style: theme.textTheme.labelSmall),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _BidSheet extends StatefulWidget {
@@ -537,7 +347,7 @@ class _BidSheetState extends State<_BidSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(context.l10n.t('captainQuoteYourPrice'), style: theme.textTheme.titleLarge),
+              Text('قدّم تسعيرتك', style: theme.textTheme.titleLarge),
               AppSpacing.h8,
                              Text(
                 'سعر الراكب ${Money.format(widget.riderPrice)} — اقترح السعر اللي يناسبك.',
@@ -573,7 +383,7 @@ class _BidSheetState extends State<_BidSheet> {
                     .map(
                       (double delta) => ActionChip(
                         label: Text(
-                          delta == 0 ? context.l10n.t('routeSamePrice') : '${delta > 0 ? '+' : ''}${delta.fmt(0)} ج.م',
+                          delta == 0 ? 'نفس السعر' : '${delta > 0 ? '+' : ''}${delta.fmt(0)} ج.م',
                         ),
                         onPressed: () => _set(widget.riderPrice + delta),
                       ),
@@ -582,7 +392,7 @@ class _BidSheetState extends State<_BidSheet> {
               ),
               AppSpacing.h24,
               AppButton(
-                label: context.l10n.t('routeSendBid'),
+                label: 'إرسال العرض',
                 icon: Icons.send_rounded,
                 onPressed: () => Navigator.of(context).pop(double.parse(_price.toStringAsFixed(2))), // format-ok: rounding the returned value, not printing it
               ),
@@ -612,9 +422,8 @@ class _OfferBreakdown extends ConsumerWidget {
         .watch(commissionCalculatorProvider)
         .breakdown(price: total, level: me?.level);
     final double rate = breakdown.ratePercent;
-    // One precision for the three lines, so what he reads adds up: 75 − 2 = 73
-    // was on this card while the net said 74.
-    final ({String total, String commission, String net}) money = moneyLines(breakdown);
+    final double commission = breakdown.commission;
+    final double net = breakdown.netEarning;
     final double pricePerKm = request.distanceKm > 0 ? total / request.distanceKm : 0;
     double? distanceToPickup;
     if (me?.lat != null && me?.lng != null) {
@@ -625,31 +434,29 @@ class _OfferBreakdown extends ConsumerWidget {
     }
     final DateTime expiry = request.createdAt.add(const Duration(minutes: 30));
     final String payment = request.paymentMethod == 'cash'
-        ? context.l10n.t('routePayCash')
+        ? 'نقدًا'
         : request.paymentMethod == 'wallet'
-            ? context.l10n.t('routePayWallet')
+            ? 'المحفظة'
             : request.paymentMethod == 'card'
-                ? context.l10n.t('routePayCard')
+                ? 'بطاقة'
                 : request.paymentMethod;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(context.l10n.t('routeOfferDetails'), style: theme.textTheme.titleSmall),
+          Text('تفاصيل العرض', style: theme.textTheme.titleSmall),
           AppSpacing.h8,
-          _row(theme, context.l10n.t('receiptTotal'), '${money.total} ج.م'),
-          _row(theme, context.l10n.t('routeCommissionRate'), '${rate.fmt(1)} %'),
-          _row(theme, context.l10n.t('routeCommissionAmount'), '${money.commission} ج.م'),
-          // «كابتن» everywhere else in the app; one screen calling him «سائق»
-          // reads like a different product.
-          _row(theme, context.l10n.t('routeCaptainNet'), '${money.net} ج.م'),
-          _row(theme, context.l10n.t('routePricePerKm'), '${pricePerKm.fmt(0)} ج.م/كم'),
-          _row(theme, context.l10n.t('routeDistanceToPickup'),
+          _row(theme, 'الإجمالي', '${total.fmt(0)} ج.م'),
+          _row(theme, 'نسبة العمولة', '${rate.fmt(1)} %'),
+          _row(theme, 'مبلغ العمولة', '${commission.fmt(0)} ج.م'),
+          _row(theme, 'صافي السائق', '${net.fmt(0)} ج.م'),
+          _row(theme, 'سعر الكيلو', '${pricePerKm.fmt(0)} ج.م/كم'),
+          _row(theme, 'مسافة الوصول للاستلام',
               distanceToPickup == null ? '—' : '${distanceToPickup.fmt(1)} كم'),
-          _row(theme, context.l10n.t('routeTripDistance'), '${request.distanceKm.fmt(1)} كم'),
-          _row(theme, context.l10n.t('routeCustomerRating'), '${request.riderRating.fmt(1)} ★'),
-          _row(theme, context.l10n.t('routePaymentMethod'), payment),
-          _row(theme, context.l10n.t('routeOfferEnds'), '${expiry.hour.toString().padLeft(2, '0')}:${expiry.minute.toString().padLeft(2, '0')}'),
+          _row(theme, 'مسافة الرحلة', '${request.distanceKm.fmt(1)} كم'),
+          _row(theme, 'تقييم العميل', '${request.riderRating.fmt(1)} ★'),
+          _row(theme, 'طريقة الدفع', payment),
+          _row(theme, 'انتهاء العرض', '${expiry.hour.toString().padLeft(2, '0')}:${expiry.minute.toString().padLeft(2, '0')}'),
         ],
       ),
     );

@@ -264,7 +264,6 @@ class ShipmentBookingState {
     this.apartment = '',
     this.floor = '',
     this.deliveryNotes = '',
-    this.packageDescription = '',
     this.paymentChannel = ShipmentPaymentChannel.wallet,
     this.declaredValue = 0,
   });
@@ -289,11 +288,6 @@ class ShipmentBookingState {
   final String apartment;
   final String floor;
   final String deliveryNotes;
-
-  /// What the parcel is, in the sender's own words. The captain decides
-  /// whether to take a parcel partly on this, so it is asked for rather
-  /// than left to the size label.
-  final String packageDescription;
 
   /// Who pays for the freight (0054): the captain's wallet or the recipient.
   final ShipmentPaymentChannel paymentChannel;
@@ -324,7 +318,6 @@ class ShipmentBookingState {
     String? apartment,
     String? floor,
     String? deliveryNotes,
-    String? packageDescription,
     ShipmentPaymentChannel? paymentChannel,
     double? declaredValue,
   }) =>
@@ -350,7 +343,6 @@ class ShipmentBookingState {
         apartment: apartment ?? this.apartment,
         floor: floor ?? this.floor,
         deliveryNotes: deliveryNotes ?? this.deliveryNotes,
-        packageDescription: packageDescription ?? this.packageDescription,
         paymentChannel: paymentChannel ?? this.paymentChannel,
         declaredValue: declaredValue ?? this.declaredValue,
       );
@@ -430,9 +422,6 @@ class ShipmentBookingController extends Notifier<ShipmentBookingState> {
   void setApartment(String v) => state = state.copyWith(apartment: v);
   void setFloor(String v) => state = state.copyWith(floor: v);
   void setDeliveryNotes(String v) => state = state.copyWith(deliveryNotes: v);
-
-  void setPackageDescription(String v) =>
-      state = state.copyWith(packageDescription: v);
 
   void setPaymentChannel(ShipmentPaymentChannel channel) =>
       state = state.copyWith(paymentChannel: channel);
