@@ -1,0 +1,104 @@
+# One home for each value
+
+His words at 19:09, after the captain's profile showed a number that contradicted
+the settings tab: «تفتح شاشات الاعدادات وتقوم بتجميعها».
+
+This is the panel half of that. The app's captain profile and settings tab are
+being moved by another agent and were not touched.
+
+## How this list was made
+
+For every one of the 105 settings in the panel's catalogue, three places were
+searched:
+
+- **the app** — every Dart file under `lib/`, because naming the key is how a row
+  is looked up;
+- **the database** — the bodies of every function, view and policy in
+  `supabase/migrations`, not the seed rows. A seed `insert into app_settings` is
+  not a reader; counting it is how the four dead keys below stayed invisible;
+- **the panel** — every screen that reads or writes the row.
+
+Then, separately: every file in the app that writes an `app_settings` row, and
+every constant in the app that repeats a value the panel owns.
+
+The scan is now a check, not a one-off: `npm run verify:setting-readers`, folded
+into `npm test`. It regenerates `docs/SETTINGS-HOMES.md` with `--write`.
+
+**Result: 105 settings, 101 read by the app or by a database function, 4 read by
+nothing.**
+
+## 1. Controls that read nothing — the defect he keeps naming
+
+| Value | Where it is edited | What reads it | Evidence |
+| --- | --- | --- | --- |
+| `system_state` — حالة النظام (شغّال / صيانة) | `/control`, the maintenance switch | **nothing** | `admin/app/control/page.tsx:132` writes it; the word "maintenance" appears in no Dart file; no function, view or policy mentions it |
+| `launch_phase` | catalogue only | **nothing** | no Dart file, no SQL function |
+| `deposit_pct` — نسبة العربون | `/settings/app` (payment) | **nothing** | the live deposit is `kitchen_deposit_percent`, read by `kitchen_deposit_for()` |
+| `shipment_auto_assign_deadline_minutes` | `/settings` (shipping) | **nothing** | the app carries its own 5 minutes: `lib/features/shipping/data/demo_shipment_repository.dart:32` |
+
+The first one is the serious one: **the maintenance switch does not put the app
+into maintenance.** It saves, it reads back as saved, and the app keeps serving.
+Anyone who flips it during an incident will believe the app is closed while it is
+open. That is the worst version of the problem he described, because it fails
+exactly when someone is relying on it.
+
+**Recommendation:** the app must read `system_state` before anything else loads
+and show the maintenance message — that is app-side work, and it is the one item
+here I would not leave for later. Until it exists, the switch should not be
+offered as a working control.
+
+## 2. Values the app itself writes — the panel is not the only home
+
+The app writes whole `app_settings` rows, not fields of them:
+
+| Value | App writer | Panel owner | Why it bites |
+| --- | --- | --- | --- |
+| `theme` | `lib/core/theme/theme_settings.dart:50,128` | `/settings` | both replace the row. The app merges `theme_id` into what it read; a panel save writes the object it read earlier, so a theme picked in the app can be dropped by a panel save made from a stale tab |
+| `vehicle_options` | `lib/features/admin/data/admin_repository.dart:71` (from `admin_services_screen.dart:62`, `admin_vehicles_screen.dart:25,31`) | `/services` | read-modify-write of the whole object, no version. Two screens, no lock |
+| `vehicle_details`, `service_art` | `lib/features/admin/presentation/screens/admin_settings_screen.dart:13` (viewer), `admin_catalogue.dart:42,47` | `/services` | the app shows the raw JSON of a value the panel owns, under a screen titled «الإعدادات» |
+
+The one that loses data quietly is `vehicle_options` through the offline queue:
+`admin_repository.flushQueue()` replays a queued `write_setting` with the whole
+object captured when the phone was offline. A captain who hid a vehicle on a bad
+connection and came back online tomorrow overwrites whatever the panel saved in
+between — no error, no trace.
+
+**Recommendation:** these four keys need one writer. The panel already has an
+owner map and a check for its own screens (`verify-key-owners`); the app's admin
+screens need the same rule, or the keys move to field-level writes
+(`value -> key -> field`) so two writers cannot replace each other's work.
+
+## 3. The same number in two places
+
+| Value | Homes | Today | Recommendation |
+| --- | --- | --- | --- |
+| minimum order | `general.min_order` (0), `market_zones[].min_order` (50), `AppConfig.marketMinOrder = 50` | three, and the app constant is used **nowhere** | delete the constant; `general.min_order` is the fallback, the zone wins |
+| delivery fee | `delivery_pricing` (base 10, per_km 5), `AppConfig.marketDeliveryFee = 15` | two, the constant has one use | the function `delivery_rates()` already reads the row; the constant should go |
+| captain commission | `commission_rides` (10), `AppConfig.fallbackCommissionRate = 10` | two, same value today | keep as a documented fallback only — it already says so — but it is the number that charged 10% for months while the panel said otherwise |
+| request expiry | `request_expiry_minutes` (30), `AppConfig.requestSearchWindow = 15` | two, the constant is used nowhere | delete the constant |
+| deposit | `deposit_pct` (20, dead), `kitchen_deposit_percent` (live) | two | delete `deposit_pct` in the next data window |
+
+A constant used nowhere is not harmless: it is the number the next person reads
+and believes.
+
+## What I changed in the panel
+
+- The four dead keys now say so, in the catalogue and on the screen they are
+  edited on: a red «مفيش حاجة بتقراها» badge and the reason underneath. Three of
+  them carried a **false** sentence — `system_state` said «التطبيق بيقراه؛
+  «صيانة» بتوقف الاستخدام», `deposit_pct` said it changed what the customer pays,
+  `shipment_auto_assign_deadline_minutes` said it changed the assignment time.
+  All three now say «مفيش أثر» and why.
+- `verify-setting-readers` fails the build when a key has no reader and no
+  reason, and also when a reason is stale because something reads the key now.
+  The panel can no longer ship a control that reads nothing without saying so.
+
+## What is left, and who owns it
+
+- **App:** read `system_state` (the maintenance switch), and the app's own
+  writers of `theme`, `vehicle_options`, `vehicle_details`, `service_art`.
+- **App:** the four orphan constants.
+- **Data window:** delete `deposit_pct`; the `levels` duplicates, the market-zones
+  move and the `vehicle_details` key migration still wait for the same window.
+- **Not touched, by instruction:** the captain profile screen and the app's
+  settings tab.

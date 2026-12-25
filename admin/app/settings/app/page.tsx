@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
+import { SETTINGS_CATALOGUE } from '@/lib/settings-catalogue';
 import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
 import { Notice } from '@/components/ui';
 
@@ -561,6 +562,9 @@ export default function AppSettingsPage() {
                     <div className="setting-label">
                       <div className="setting-title">
                         <strong>{row.label_ar ?? row.key}</strong>
+                        {SETTINGS_CATALOGUE[row.key]?.noReader ? (
+                          <Badge tone="danger">مفيش حاجة بتقراها</Badge>
+                        ) : null}
                         {modified ? <Badge tone="warn">معدّل</Badge> : null}
                         {modified ? (
                           <button
@@ -573,6 +577,9 @@ export default function AppSettingsPage() {
                         ) : null}
                       </div>
                       {row.description_ar ? <p className="setting-desc">{row.description_ar}</p> : null}
+                      {SETTINGS_CATALOGUE[row.key]?.noReader ? (
+                        <p className="setting-desc">السبب: {SETTINGS_CATALOGUE[row.key].noReader}</p>
+                      ) : null}
                       <code className="setting-key">{row.key}</code>
                       {searching ? (
                         <span className="setting-range">

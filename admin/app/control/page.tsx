@@ -290,6 +290,12 @@ export default function ControlPage() {
                     <option value="online">نشط</option>
                     <option value="maintenance">صيانة</option>
                   </select>
+                  {/* The row is written and read back, and nothing in the app
+                      reads it: the switch does not close the app. Saying so here
+                      is the difference between a control and a trap. */}
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>
+                    التطبيق مش بيقرا الحالة دي: اختيار «صيانة» بيتحفظ ومش بيوقف التطبيق.
+                  </span>
                 </label>
                 <label className="field" style={{ margin: 0 }}>
                   <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>العملة الافتراضية</span>

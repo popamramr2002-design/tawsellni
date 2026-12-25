@@ -15,6 +15,14 @@ export type SettingDoc = {
   meaning: string;
   /** اللي بيتغيّر فعليًا لما الرقم يتغيّر — أو إن مفيش حاجة بتتغيّر. */
   effect: string;
+  /**
+   * Set only when nothing reads the key: the app, the database functions and the
+   * panel's own screens all ignore it. The value is the reason, in the user's
+   * words, and it is what the screen shows instead of pretending the control
+   * does something. `verify-setting-readers` fails on any key with no reader and
+   * no marker here, so a control that reads nothing cannot ship silently.
+   */
+  noReader?: string;
 };
 
 export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
@@ -222,8 +230,9 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
   // --- الدفع والعربون ------------------------------------------------------
   deposit_pct: {
     label: 'نسبة العربون',
-    meaning: 'نسبة من قيمة الطلب بتتدفع مقدمًا.',
-    effect: 'بتغيّر المبلغ اللي العميل بيدفعه قبل تنفيذ الطلب.',
+    meaning: 'رقم قديم لنسبة العربون. النسبة الشغّالة هي «نسبة عربون المطبخ» (kitchen_deposit_percent)، ودي اللي الحساب بيستخدمها.',
+    effect: 'مفيش أثر: محدش بيقرا المفتاح ده — لا التطبيق ولا أي دالة في القاعدة.',
+    noReader: 'رقم قديم اتغيّر مكانه: الحساب بيقرا kitchen_deposit_percent.',
   },
   deposit_min: {
     label: 'حد العربون الأدنى',
@@ -528,7 +537,8 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
   shipment_auto_assign_deadline_minutes: {
     label: 'مهلة الإسناد التلقائي (دقيقة)',
     meaning: 'قد إيه الشحنة بتستنى مندوب قبل ما تتسند تلقائيًا.',
-    effect: 'اللوحة بتقراه في إعدادات الشحن؛ بيغيّر وقت الإسناد.',
+    effect: 'مفيش أثر: القيمة اللي التطبيق شغّال بيها مكتوبة جواه (٥ دقايق) ومش بيقرا المفتاح ده.',
+    noReader: 'التطبيق شايل الرقم جواه (٥) ومش بيقرا الصف ده.',
   },
   shipment_platform_fee_percent: {
     label: 'نسبة المنصة على الشحن',
@@ -545,12 +555,14 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
   system_state: {
     label: 'حالة النظام',
     meaning: 'التطبيق شغّال، ولا في صيانة.',
-    effect: 'اللوحة بتكتبه والتطبيق بيقراه؛ «صيانة» بتوقف الاستخدام وبتعرض الرسالة.',
+    effect: 'مفيش أثر: التطبيق مش بيقرا المفتاح ده، فاختيار «صيانة» مش بيقفل حاجة. القفل الحقيقي لازم يتضاف في التطبيق الأول.',
+    noReader: 'التطبيق مش بيقرا system_state؛ «صيانة» هنا مش بتوقف حاجة.',
   },
   launch_phase: {
     label: 'مرحلة الإطلاق',
     meaning: 'مرحلة الإطلاق المكتوبة في القاعدة. محفوظة ومفيش حاجة بتقراها النهارده — الإظهار بيتحكم فيه من صفحة الخدمات.',
     effect: 'مفيش أثر: المفتاح مش مقروء في التطبيق ولا في اللوحة.',
+    noReader: 'محفوظ للتاريخ؛ الإظهار بيتحكم فيه من صفحة الخدمات.',
   },
   payments: {
     label: 'طرق الدفع',
