@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/app_config.dart';
 import 'core/config/environment.dart';
 import 'core/config/feature_flags.dart';
+import 'core/config/roles_offered.dart';
 import 'core/config/project_config_store.dart';
 import 'core/deeplink/deep_link_handler.dart';
 import 'core/deeplink/deep_link_provider.dart';
@@ -170,6 +171,8 @@ Future<void> main() async {
   // Every flag keeps the local default it ships with, so a timeout leaves the
   // UI on the values the build was tested with.
   await _bootStep('feature_flags', FeatureFlags.applyRemote);
+  // Which roles the picker offers, as the operator set them in the panel.
+  await _bootStep('roles_offered', RolesOffered.applyRemote);
   // The published theme wins over the device default: adopt it before the
   // providers are created, or the device value overwrites it on the first build.
   final bool themeApplied =

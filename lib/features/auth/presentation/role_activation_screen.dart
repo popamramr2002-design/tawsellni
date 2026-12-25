@@ -10,6 +10,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/config/roles_offered.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../docs/domain/document_matrix.dart';
@@ -114,9 +115,12 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
   }
 
   /// Every role the app can register, minus the ones the account holds.
+  /// The roles the operator still offers, minus the ones he already holds. A
+  /// role turned off in the panel is not offered here either — the same list the
+  /// picker draws from.
   List<UserRole> get _registerable => <UserRole>[
-        for (final UserRole role in kRoleDocumentSpecs.keys)
-          if (role != UserRole.admin && !_held.contains(role)) role,
+        for (final UserRole role in RolesOffered.enabled)
+          if (!_held.contains(role)) role,
       ];
 
   Future<void> _loadStates({bool showSpinner = true}) async {
