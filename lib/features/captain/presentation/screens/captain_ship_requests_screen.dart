@@ -22,6 +22,8 @@ import '../../../docs/domain/entities/captain_document.dart';
 import '../../../shipping/providers/shipment_providers.dart';
 import 'captain_ride_requests_screen.dart';
 import '../../../../core/format/numbers.dart';
+import '../../../order_call/presentation/order_call_button.dart';
+import '../../../order_chat/domain/order_chat_models.dart';
 
 /// `/captain/ship-requests` — the shipment auction (migration 0054).
 ///
@@ -265,6 +267,13 @@ class _ShipmentOfferCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
+    final bool callable = shipment.recipientPhone.isNotEmpty;
+    // The money, in the two halves he is actually handed: what the sender has
+    // already paid the platform, and what he takes from the recipient at the
+    // door. One number labelled "the price" is ambiguous where it costs him.
+    final double collect = cod ? (shipment.codAmount ?? shipment.price) : 0;
+    final String moneyLabel = cod ? 'هتحصّله من العميل' : 'مدفوعة للمنصة — مش بتتحصّل حاجة';
+    final String moneyValue = cod ? '${collect.fmt(0)} ج' : '${shipment.price.fmt(0)} ج';
     // What the card was not given is said out loud. A bare «Drop» or a
     // recipient printed as «المستلم» is the same silent-nothing as a screen
     // that says «حصلت مشكلة»: the captain cannot tell data from a defect.
@@ -338,10 +347,34 @@ class _ShipmentOfferCard extends StatelessWidget {
           ),
           if (recipient.isNotEmpty) ...<Widget>[
             AppSpacing.h4,
-            Text(
-              'المستلم: $recipient${shipment.recipientPhone.isEmpty ? '' : ' — ${shipment.recipientPhone}'}',
-              style: AppTextStyles.caption11(AppColors.textSecondary),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'المستلم: $recipient',
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
+                // The number is not printed anywhere: the call happens in the
+                // app, and neither side ever sees the other's line.
+                OrderCallButton(
+                  kind: OrderChatKind.shipment,
+                  orderId: shipment.id,
+                  peerRole: OrderChatRole.customer,
+                  reference: shipment.id,
+                  filled: false,
+                  iconOnly: true,
+                ),
+              ],
             ),
+            if (!callable) ...<Widget>[
+              AppSpacing.h2,
+              Text(
+                'المكالمة بتفتح بعد ما تقبل الشحنة.',
+                key: ValueKey<String>('ship-not-callable-${shipment.id}'),
+                style: AppTextStyles.caption11(AppColors.textTertiary),
+              ),
+            ],
           ],
           AppSpacing.h12,
           Row(
@@ -361,9 +394,16 @@ class _ShipmentOfferCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              Text(
-                '${shipment.price.fmt(0)} ج',
-                style: AppTextStyles.h3(AppColors.primaryDeep),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(moneyValue, style: AppTextStyles.h3(AppColors.primaryDeep)),
+                  Text(
+                    moneyLabel,
+                    key: ValueKey<String>('ship-money-label-${shipment.id}'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ],
               ),
             ],
           ),

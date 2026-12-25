@@ -16,12 +16,25 @@
 
 alter table public.requests
   add column if not exists items_count integer,
-  add column if not exists items_summary text;
+  add column if not exists items_summary text,
+  -- The money the captain is handed at the door. The order is paid partly
+  -- online (wallet or InstaPay) and the rest in cash, so a card that shows one
+  -- number is ambiguous exactly where ambiguity costs him money.
+  add column if not exists order_total numeric(10, 2),
+  add column if not exists paid_amount numeric(10, 2),
+  add column if not exists due_amount numeric(10, 2);
 
 comment on column public.requests.items_count is
   'Kitchen deliveries: how many dishes the order carries. Null for every other kind of request.';
 comment on column public.requests.items_summary is
   'Kitchen deliveries: the first two dish names, joined for the captain''s card. The full list stays on the delivery screen.';
+
+comment on column public.requests.order_total is
+  'Kitchen deliveries: what the order costs, frozen at dispatch. Null for every other kind of request.';
+comment on column public.requests.paid_amount is
+  'Kitchen deliveries: what the customer already paid online. The card prints this beside what the captain collects.';
+comment on column public.requests.due_amount is
+  'Kitchen deliveries: the cash the captain takes at the door. Zero means the order is paid in full, and the card says so instead of showing a zero to collect.';
 
 create or replace function public.kitchen_request_summary()
 returns trigger
@@ -47,12 +60,17 @@ begin
   into v_count, v_names
   from jsonb_array_elements(coalesce(new.items, '[]'::jsonb)) with ordinality as t(item, ord);
 
+  -- The food is written once; the money is rewritten every time it moves. A
+  -- deposit taken after dispatch would otherwise leave the captain looking at a
+  -- stale "paid" figure, and that is the one number on his card he acts on.
   update public.requests
-     set items_count = v_count,
-         items_summary = v_names
+     set items_count = coalesce(items_count, v_count),
+         items_summary = coalesce(items_summary, v_names),
+         order_total = new.total,
+         paid_amount = new.paid_amount,
+         due_amount = new.due_amount
    where id = new.request_id
-     and variant = 'kitchen'
-     and items_summary is null;
+     and variant = 'kitchen';
 
   return new;
 end $$;
@@ -60,8 +78,9 @@ end $$;
 revoke all on function public.kitchen_request_summary() from public, anon, authenticated;
 
 drop trigger if exists trg_kitchen_request_summary on public.kitchen_orders;
+drop trigger if exists trg_kitchen_request_summary on public.kitchen_orders;
 create trigger trg_kitchen_request_summary
-  after update of request_id on public.kitchen_orders
+  after insert or update of request_id, paid_amount, due_amount on public.kitchen_orders
   for each row
   when (new.request_id is not null)
   execute function public.kitchen_request_summary();

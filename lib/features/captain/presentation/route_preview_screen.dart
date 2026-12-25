@@ -254,6 +254,25 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                                   ],
                                 ),
                               ],
+                              if (kind.isKitchen && r.dueAmount != null) ...<Widget>[
+                                const Divider(height: 18),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(Icons.payments_rounded, size: 16, color: AppColors.primary),
+                                    AppSpacing.w8,
+                                    Expanded(
+                                      child: Text(
+                                        r.paidInFull
+                                            ? 'مدفوع بالكامل — مفيش كاش على الباب'
+                                            : 'مدفوع أونلاين ${(r.paidAmount ?? 0).fmt(0)} ج.م من '
+                                                '${(r.orderTotal ?? 0).fmt(0)} — الباقي كاش عند التسليم',
+                                        key: const ValueKey<String>('request-paid-line'),
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               if (kind.isKitchen && (r.itemsSummary ?? '').trim().isNotEmpty) ...<Widget>[
                                 const Divider(height: 18),
                                 Row(
@@ -332,11 +351,27 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          // A kitchen order is settled at the door: part was paid
+                          // online, the rest is cash in his hand. One number
+                          // labelled as the whole thing is the ambiguity that
+                          // costs him money, so both halves are named.
                           Text(
-                            '${r.offeredPrice.fmt(0)} ج.م',
+                            kind.isKitchen && r.dueAmount != null
+                                ? (r.paidInFull ? 'مدفوع بالكامل' : '${r.dueAmount!.fmt(0)} ج.م')
+                                : '${r.offeredPrice.fmt(0)} ج.م',
+                            key: const ValueKey<String>('request-money'),
                             style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.primaryDark),
                           ),
-                          Text(kind.priceLabel, style: theme.textTheme.labelSmall),
+                          Text(
+                            // Short on purpose: this line shares the sticky bar
+                            // with the accept button, and the paid half is
+                            // written in full inside the card above.
+                            kind.isKitchen && r.dueAmount != null
+                                ? (r.paidInFull ? 'مدفوع بالكامل' : 'هتحصّل من العميل')
+                                : kind.priceLabel,
+                            key: const ValueKey<String>('request-money-label'),
+                            style: theme.textTheme.labelSmall,
+                          ),
                         ],
                       ),
                       AppSpacing.w16,

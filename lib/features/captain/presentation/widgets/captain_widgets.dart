@@ -176,7 +176,14 @@ class CaptainRequestCard extends StatelessWidget {
                       // paid the delivery fee and collects the customer's cash.
                       kind.isKitchen
                           ? <String>[
-                              kind.priceLabel,
+                              // What he takes at the door, said as such — and
+                              // «مدفوع بالكامل» rather than a zero.
+                              if (request.dueAmount != null)
+                                request.paidInFull
+                                    ? 'مدفوع بالكامل'
+                                    : 'هتحصّل ${request.dueAmount!.fmt(0)} ج من العميل'
+                              else
+                                kind.priceLabel,
                               if ((request.itemsSummary ?? '').trim().isNotEmpty)
                                 request.itemsSummary!,
                             ].join(' · ')

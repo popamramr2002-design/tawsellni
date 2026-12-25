@@ -1,3 +1,6 @@
+@Tags(<String>['golden'])
+library;
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -33,6 +36,9 @@ RideRequest kitchenOrder({bool withPin = false}) => RideRequest(
       suggestedPrice: 15,
       riderPrice: 15,
       deliveryFee: 15,
+      orderTotal: 223,
+      paidAmount: 100,
+      dueAmount: 123,
       itemsSummary: 'كشري وملوخية',
       status: RequestStatus.searching,
       createdAt: DateTime(2026, 12, 25, 18, 40),
@@ -81,9 +87,18 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
+    await expectLater(
+      find.byType(RoutePreviewScreen),
+      matchesGoldenFile('baselines/captain_request_kitchen_390.png'),
+    );
+
     expect(find.text('أوردر مطبخ'), findsOneWidget);
-    expect(find.text('المبلغ اللي هتحصّله'), findsOneWidget);
     expect(find.textContaining('اللي هتحمله: كشري وملوخية'), findsOneWidget);
+    // The money at the door, and what was already paid — never one number
+    // pretending to be the whole order.
+    expect(find.textContaining('مدفوع أونلاين 100 ج.م من 223'), findsOneWidget);
+    expect(find.textContaining('هتحصّل من العميل'), findsWidgets);
+    expect(find.byKey(const ValueKey<String>('request-money')), findsOneWidget);
     expect(find.text('مسار الرحلة'), findsNothing);
     expect(find.text('سعر الراكب'), findsNothing);
     // No pin behind the address: said out loud, not drawn as a destination.
@@ -99,6 +114,11 @@ void main() {
     );
     await tester.pump();
     await tester.pumpAndSettle();
+
+    await expectLater(
+      find.byType(RoutePreviewScreen),
+      matchesGoldenFile('baselines/captain_request_ride_390.png'),
+    );
 
     expect(find.text('مسار الرحلة'), findsOneWidget);
     expect(find.text('سعر الراكب'), findsOneWidget);

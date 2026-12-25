@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/features/captain/presentation/screens/captain_ship_requests_screen.dart';
+import 'package:tawsellni/features/order_call/presentation/order_call_button.dart';
 import 'package:tawsellni/features/shipping/domain/entities/shipment_models.dart';
 import 'package:tawsellni/core/logic/tier_detector.dart';
 import 'package:tawsellni/features/rides/domain/entities/ride_models.dart';
@@ -47,6 +48,8 @@ Shipment offer({
       vehicleKey: 'bike',
       vehicleLabel: 'دراجة',
       paymentMethod: 'cash',
+      paymentChannel: ShipmentPaymentChannel.cod,
+      codAmount: 68,
       price: 68,
       distanceKm: distanceKm,
       packageDescription: packageDescription,
@@ -70,9 +73,15 @@ void main() {
     // The two numbers he asked for: the road, and what a kilometre of it pays.
     expect(find.textContaining('المسافة 8.4 كم'), findsOneWidget);
     expect(find.textContaining('سعر الكيلو 8.1 ج'), findsOneWidget);
-    // What he is carrying, and to whom.
+    // What he is carrying, and to whom — by name, never by number.
     expect(find.textContaining('كتب وملفات'), findsOneWidget);
     expect(find.textContaining('منى حسن'), findsOneWidget);
+    expect(find.textContaining('01098765432'), findsNothing);
+    expect(find.byType(OrderCallButton), findsOneWidget);
+    // The money in the two halves he is handed: cash at the door, and what was
+    // already paid to the platform.
+    expect(find.textContaining('هتحصّله من العميل'), findsOneWidget);
+    expect(find.textContaining('68 ج'), findsWidgets);
     // Both actions, not only accept.
     expect(find.byKey(const ValueKey<String>('ship-accept-ship-offer-1')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ship-dismiss-ship-offer-1')), findsOneWidget);
