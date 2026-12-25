@@ -109,8 +109,7 @@ void main() {
   // is made deterministic; the rest of this file and every other golden still
   // runs. The baseline stays in the tree as the reference for that work.
   testWidgets('role details — the rider form, at 390x844',
-      skip: 'unstable: 1 antialiased pixel differs between identical runs — '
-          'see the note above; the frame needs to be made deterministic first',
+      skip: true, // unstable: 1 antialiased pixel differs between runs — see above.
       (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390, height: 844);
     AppColors.setDark(false);
