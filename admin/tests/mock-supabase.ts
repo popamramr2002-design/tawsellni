@@ -104,8 +104,27 @@ export function createSupabaseMock(config: MockConfig = {}) {
     };
     calls.push(record);
 
+    /**
+     * PostgREST answers a write with the rows it touched when the request asks
+     * for representation (`.select()` after the write), and with no rows at all
+     * when the filters matched nothing. That difference is the whole point of
+     * the panel's refusal rule, so the fake has to model it: a fixture that only
+     * ever answers with a bare result object cannot express "the policy refused
+     * this row", and a test built on it would pass a write that never happened.
+     */
+    const touchedRows = (result: TableResult): TableResult => {
+      if (record.action === 'select' || record.columns === '' || result.error) return result;
+      const rows = rowsOf(result);
+      if (rows.length > 0) return result;
+      const payload = record.payload;
+      if (payload && typeof payload === 'object') {
+        return { ...result, data: Array.isArray(payload) ? payload : [payload] };
+      }
+      return { ...result, data: [] };
+    };
+
     const finalise = (): TableResult => {
-      let result = resolve(record);
+      let result = touchedRows(resolve(record));
       if (record.order && Array.isArray(result.data)) {
         const { column, ascending } = record.order;
         const sorted = [...(result.data as Record<string, unknown>[])].sort((a, b) => {
