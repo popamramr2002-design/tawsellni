@@ -66,18 +66,18 @@ export default function AuditPage() {
         </button>
       </div>
 
-      <Panel title="تصفية" description="按 entity_type أو action.">
+      <Panel title="تصفية" description="اكتب نوع السجل أو نوع الإجراء — عربي أو إنجليزي.">
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <input
             className="input"
-            placeholder="entity_type (app_settings, services...)"
+            placeholder="نوع السجل — مثال: app_settings"
             value={entity}
             onChange={(e) => setEntity(e.target.value)}
             style={{ width: 260 }}
           />
           <input
             className="input"
-            placeholder="action (update, delete...)"
+            placeholder="الإجراء — مثال: update"
             value={action}
             onChange={(e) => setAction(e.target.value)}
             style={{ width: 200 }}
@@ -111,10 +111,10 @@ export default function AuditPage() {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td>{dateTime(row.created_at)}</td>
-                  <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.action}</td>
+                  <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.action.toLowerCase()}</td>
                   <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.entity_type}</td>
                   <td style={{ fontFamily: 'monospace', fontSize: 'var(--fs-2xs)', direction: 'ltr' }}>{row.entity_id ?? '—'}</td>
-                  <td style={{ direction: 'ltr', fontSize: 'var(--fs-2xs)' }}>{row.user_id ? row.user_id.slice(0, 8) : 'system'}</td>
+                  <td style={{ direction: 'ltr', fontSize: 'var(--fs-2xs)' }}>{row.user_id ? row.user_id.slice(0, 8) : 'النظام'}</td>
                 </tr>
               ))}
             </tbody>
