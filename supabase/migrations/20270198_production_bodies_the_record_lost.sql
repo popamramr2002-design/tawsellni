@@ -331,6 +331,13 @@ AS $function$
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      return v_trip;
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      end $function$;
 
+-- `create_guest_request` returns a different shape in production (a TABLE of
+-- named columns) than the record's version (setof requests), and PostgreSQL
+-- refuses `create or replace` across a return-type change. It has to be dropped
+-- first, and its execute grants restored afterwards: the drop takes the ACL with
+-- it, and the signed-out booking screen calls this function.
+drop function if exists public.create_guest_request(jsonb);
+
 CREATE OR REPLACE FUNCTION public.create_guest_request(p_payload jsonb)
  RETURNS TABLE(id uuid, status request_status, tier text, pickup_lat double precision, pickup_lng double precision, pickup_address text, drop_lat double precision, drop_lng double precision, drop_address text, stops_json jsonb, distance_km numeric, duration_min numeric, suggested_price numeric, rider_price numeric, payment_method text, ride_pin text, scheduled_at timestamp with time zone, created_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -389,6 +396,13 @@ begin
       from public.requests r
      where r.id = v_id;
 end $function$;
+
+-- A freshly created function is executable by PUBLIC by default, and
+-- production's ACL has no PUBLIC grant on this one. Restoring the grants above
+-- without this revoke would hand every role on the platform the right to create
+-- guest requests, which is wider than production has ever been.
+revoke execute on function public.create_guest_request(jsonb) from public;
+grant execute on function public.create_guest_request(jsonb) to anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.get_public_settings()
  RETURNS TABLE(key text, value jsonb)
