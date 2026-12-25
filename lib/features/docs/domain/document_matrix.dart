@@ -220,7 +220,12 @@ class MatrixSummary {
         case MatrixGroup.haveIt:
           approved++;
         case MatrixGroup.otherRole:
-          closed.addAll(paper.roles.where((UserRole r) => !heldRoles.contains(r)));
+          // Both lists count: a paper can be required by one role and merely offered
+    // by another, and «لو فعّلت دور تاني» is about the roles, not the papers.
+    closed.addAll(<UserRole>[
+      ...paper.roles,
+      ...paper.optionalIn,
+    ].where((UserRole r) => !heldRoles.contains(r)));
       }
     }
     return MatrixSummary(
@@ -270,7 +275,10 @@ int heldRolesClosed(List<MatrixPaper> papers, List<UserRole> heldRoles) {
   final Set<UserRole> closed = <UserRole>{};
   for (final MatrixPaper paper in papers) {
     if (groupOfSides(<MatrixPaper>[paper]) != MatrixGroup.otherRole) continue;
-    closed.addAll(paper.roles.where((UserRole r) => !heldRoles.contains(r)));
+    // Both lists count: a paper can be required by one role and merely offered
+    // by another, and «لو فعّلت دور تاني» is about the roles, not the papers.
+    closed.addAll(<UserRole>[...paper.roles, ...paper.optionalIn]
+        .where((UserRole r) => !heldRoles.contains(r)));
   }
   return closed.length;
 }

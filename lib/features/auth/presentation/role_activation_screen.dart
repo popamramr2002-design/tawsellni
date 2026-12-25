@@ -814,33 +814,44 @@ class _RoleChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: <Widget>[
-        for (final UserRole role in held)
-          ChoiceChip(
-            key: ValueKey<String>('documents-role-${role.name}'),
-            avatar: Icon(roleIcon(role), size: 18),
-            label: Text(role.label),
-            selected: !activating && selected == role,
-            onSelected: (_) => onSelected(role),
+    // Roles first, one add control at the end, and the row scrolls: the roles he
+    // holds are what the row is for, and a wrapped «+» beside a labelled button
+    // read as two controls doing one job.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          for (final UserRole role in held) ...<Widget>[
+            ChoiceChip(
+              key: ValueKey<String>('documents-role-${role.name}'),
+              avatar: Icon(roleIcon(role), size: 18),
+              label: Text(role.label),
+              selected: !activating && selected == role,
+              onSelected: (_) => onSelected(role),
+            ),
+            AppSpacing.w8,
+          ],
+          if (activating && !held.contains(selected)) ...<Widget>[
+            ChoiceChip(
+              key: ValueKey<String>('documents-role-${selected.name}'),
+              avatar: Icon(roleIcon(selected), size: 18),
+              label: Text(selected.label),
+              selected: true,
+              onSelected: (_) {},
+            ),
+            AppSpacing.w8,
+          ],
+          Tooltip(
+            message: l10n.t('activateNewRole'),
+            child: ActionChip(
+              key: const ValueKey<String>('documents-new-role'),
+              avatar: const Icon(Icons.add_rounded, size: 18),
+              label: const SizedBox.shrink(),
+              onPressed: onNewRole,
+            ),
           ),
-        if (activating && !held.contains(selected))
-          ChoiceChip(
-            key: ValueKey<String>('documents-role-${selected.name}'),
-            avatar: Icon(roleIcon(selected), size: 18),
-            label: Text(selected.label),
-            selected: true,
-            onSelected: (_) {},
-          ),
-        ActionChip(
-          key: const ValueKey<String>('documents-new-role'),
-          avatar: const Icon(Icons.add_rounded, size: 18),
-          label: Text(l10n.t('activateNewRole')),
-          onPressed: onNewRole,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
