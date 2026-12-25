@@ -1,3 +1,4 @@
+import '../../../../core/l10n/app_ar_strings.dart';
 import '../../../../core/utils/json_utils.dart';
 
 enum DocumentKind {
@@ -32,9 +33,13 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.drivingLicense => 'رخصة القيادة',
         DocumentKind.vehicleLicense => 'رخصة المركبة',
         DocumentKind.vehiclePhoto => 'صورة المركبة ولوحة الأرقام',
-        DocumentKind.healthCertificate => 'الشهادة الصحية',
-        DocumentKind.commercialLicense => 'السجل التجاري',
-        DocumentKind.licenseGrade => 'درجة الرخصة',
+        // The three papers a heavy vehicle class owes, and the cook's health
+        // certificate, read their label from the ARB through the generated
+        // fallback map. This entity has no BuildContext, and the alternative —
+        // a literal here — is the hard-coded copy the i18n guard exists to stop.
+        DocumentKind.healthCertificate => kArabicStrings['documentHealthCertificate']!,
+        DocumentKind.commercialLicense => kArabicStrings['documentCommercialLicense']!,
+        DocumentKind.licenseGrade => kArabicStrings['documentLicenseGrade']!,
       };
 
   String get apiValue => switch (this) {

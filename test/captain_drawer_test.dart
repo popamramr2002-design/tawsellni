@@ -287,7 +287,12 @@ void main() {
     expect(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')));
     await tester.pumpAndSettle();
-    expect(find.text('marker-cook-apply'), findsOneWidget);
+    // Her papers, then the form. `20270218` seeds a cook's national ID as
+    // required, so this step asks for something real and the one-tap straight to
+    // `/kitchens/apply` is no longer the honest route. The invitation still
+    // leads somewhere; what changed is that it now leads through the papers the
+    // database asks her for.
+    expect(find.text('marker-role-activation'), findsOneWidget);
     await disposeCaptain(tester);
   });
 
@@ -494,10 +499,15 @@ void main() {
     await disposeCaptain(tester);
   });
 
-  testWidgets('«أضف دور» for a role with no documents keeps its own one-tap flow',
+  testWidgets('«أضف دور» for a cook asks for her papers, then her form',
       (WidgetTester tester) async {
-    // A kitchen application asks for no documents, so putting the documents
-    // screen in front of «كن طبّاخ» would be a step that asks nothing.
+    // This test used to say the opposite, and it was right while it did: a
+    // kitchen application asked for no documents, so a documents screen in front
+    // of «كن طبّاخ» was a step that asked nothing. `20270218` seeds a cook's
+    // national ID as required and `d62c5da` put that list on the screen, so the
+    // step now asks for the paper the database will hold her approval for. The
+    // test keeps its subject — the row leads somewhere in one tap — and asserts
+    // where it leads now.
     final ProviderContainer container = captainWithKitchen(
       const KitchenOwnerStatus(state: KitchenOwnerState.none),
     );
@@ -507,7 +517,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('role-sheet-add-become-cook')));
     await tester.pumpAndSettle();
-    expect(find.text('marker-cook-apply'), findsOneWidget);
+    expect(find.text('marker-role-activation'), findsOneWidget);
     await disposeCaptain(tester);
   });
 }

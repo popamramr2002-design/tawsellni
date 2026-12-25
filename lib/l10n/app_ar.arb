@@ -2676,5 +2676,17 @@
   "settingsThemeNoBackend": "التطبيق مش متصل بالسيرفر، فالتغيير على الجهاز بس.",
   "@settingsThemeNoBackend": {
     "description": "Settings: the theme could not be published because this build has no backend"
+  },
+  "documentHealthCertificate": "الشهادة الصحية",
+  "@documentHealthCertificate": {
+    "description": "Documents: the health certificate row, the paper a cook is asked for but not stopped for"
+  },
+  "documentCommercialLicense": "السجل التجاري",
+  "@documentCommercialLicense": {
+    "description": "Documents: the commercial register a heavy vehicle class owes"
+  },
+  "documentLicenseGrade": "درجة الرخصة",
+  "@documentLicenseGrade": {
+    "description": "Documents: the license grade a heavy vehicle class owes"
   }
 }
