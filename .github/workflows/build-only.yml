@@ -22,9 +22,15 @@ jobs:
       - run: flutter pub get
       - name: Build APK
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # Same two names as build-apk.yml: the repository keeps them under the
+          # NEXT_PUBLIC_ names, and an empty value shipped a demo-mode APK.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::error title=No Supabase credentials::ENV=production but SUPABASE_URL/SUPABASE_ANON_KEY are empty. The APK would ship in demo mode."
+            exit 1
+          fi
           flutter build apk --release \
             --dart-define=ENV=production \
             --dart-define=DEMO_MODE=false \

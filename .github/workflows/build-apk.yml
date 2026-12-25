@@ -131,11 +131,14 @@ jobs:
       # notification. Say it out loud in the log instead of leaving it silent.
       - name: Check the Firebase config
         run: |
-          if [ -f android/app/google-services.json ]; then
-            echo "Firebase: android/app/google-services.json found."
-          else
-            echo "::warning title=Push disabled::android/app/google-services.json is missing, so this APK cannot receive push notifications. Add the file from the Firebase console."
+          # The file is tracked in git. If it is absent here, the checkout is
+          # looking in the wrong place, and an APK without it cannot receive
+          # push at all - so this fails rather than warning and shipping it.
+          if [ ! -f android/app/google-services.json ]; then
+            echo "::error title=No Firebase config::android/app/google-services.json is not in the checkout, so this APK cannot receive push. It is tracked in git; an absent file here means the checkout is wrong, not that the file is missing."
+            exit 1
           fi
+          echo "Firebase: android/app/google-services.json found."
 
       # The release APK has to be signed with the project's own key. Until
       # 2026-12-25 it was signed with the debug config, so every runner produced
@@ -167,10 +170,19 @@ jobs:
 
       - name: Build APK (universal)
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # The app reads SUPABASE_URL and SUPABASE_ANON_KEY at build time. The
+          # repository keeps them under the NEXT_PUBLIC_ names the web build
+          # uses, so the plain names were empty and every APK shipped in demo
+          # mode: it opened, and it talked to nothing. Either name is accepted;
+          # an empty one is now a failed build rather than a silent demo.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
           set -o pipefail
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::error title=No Supabase credentials::ENV=production but SUPABASE_URL/SUPABASE_ANON_KEY are empty. The APK would ship in demo mode."
+            exit 1
+          fi
           flutter build apk --release \
             --dart-define=ENV=production \
             --dart-define=DEMO_MODE=false \
