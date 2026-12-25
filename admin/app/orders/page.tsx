@@ -454,7 +454,7 @@ export default function OrdersPage() {
                 className={cx('tab', tab === id && 'is-active')}
               >
                 {label}
-                <span className="tab-count">{counts[id]}</span>
+                <span className="tab-count">({counts[id]})</span>
               </button>
             ))}
           </div>
