@@ -1413,6 +1413,15 @@
   "@cookLogout": {
     "description": "Leaves the cook's session."
   },
+  "cookNeverAppliedTitle": "لسه مفتحتيش مطبخ",
+  "@cookNeverAppliedTitle": {
+    "description": "Shown to a cook who has never applied. Not the same as an application under review."
+  },
+  "cookNeverAppliedBody": "قدّمي طلبك وابدئي من دلوقتي: اسمك، منطقتك، وعنوان مطبخك على الخريطة. أول ما نوثّق أوراقك، مطبخك يظهر للعملاء ويوصلك طلب.",
+  "@cookNeverAppliedBody": {
+    "description": "The body of the never-applied state: what the form asks for and what approval changes."
+  },
+  "cookApplyCta": "قدّمي طلبك",
   "cookPendingTitle": "حسابك لسه مش متفعّل",
   "@cookPendingTitle": {
     "description": "Activation gate title: no kitchen linked to her account."

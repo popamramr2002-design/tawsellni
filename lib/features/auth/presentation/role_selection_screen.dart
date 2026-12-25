@@ -169,6 +169,29 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                         }
                       }),
                     ),
+                    AppSpacing.h16,
+                    // The cook's door. It was on the server all along —
+                    // `activate_role` accepts the role and the panel has a
+                    // «طباخة» column — and there was no tile to reach it, so a
+                    // woman who wanted to cook had no way in.
+                    _RoleCard(
+                      title: UserRole.cook.label,
+                      subtitle: 'اطبخي من بيتك، حددي أكلاتك وأسعارك، وإحنا نوصلها للعميل.',
+                      icon: Icons.soup_kitchen_rounded,
+                      bullets: const <String>[
+                        'مطبخك باسمك وأكلاتك',
+                        'أسعارك انتي اللي تحطيها',
+                        'طلبات توصلك على الموبايل',
+                      ],
+                      selected: _selected.contains(UserRole.cook),
+                      onTap: () => setState(() {
+                        if (_selected.contains(UserRole.cook)) {
+                          _selected.remove(UserRole.cook);
+                        } else {
+                          _selected.add(UserRole.cook);
+                        }
+                      }),
+                    ),
                     AppSpacing.h20,
                     Text(
                       context.l10n.t('authRoleTerms'),

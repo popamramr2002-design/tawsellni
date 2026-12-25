@@ -10,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -323,6 +324,42 @@ class _ActivationGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final KitchenOwnerState? state =
+        ref.watch(kitchenOwnerStatusProvider).valueOrNull?.state;
+    // Three different women reach this screen and only one of them is waiting:
+    // one has never applied, one is under review, and one is approved with her
+    // account not linked yet. Telling the first «بنراجع طلبك» is a sentence about
+    // a request she never made, and it hides the form she needs.
+    final bool neverApplied = state == KitchenOwnerState.none;
+    if (neverApplied) {
+      return Center(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              EmptyState(
+                key: const ValueKey<String>('cook-never-applied'),
+                title: context.l10n.t('cookNeverAppliedTitle'),
+                message: context.l10n.t('cookNeverAppliedBody'),
+                icon: Icons.soup_kitchen_rounded,
+              ),
+              AppSpacing.h12,
+              PrimaryButton(
+                key: const ValueKey<String>('cook-apply-cta'),
+                label: context.l10n.t('cookApplyCta'),
+                onPressed: () => context.push(AppRoutes.kitchensApply),
+              ),
+              TextButton(
+                key: const ValueKey<String>('cook-gate-logout'),
+                onPressed: () =>
+                    ref.read(authControllerProvider.notifier).signOut(),
+                child: Text(context.l10n.t('cookLogout')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Center(
       child: SingleChildScrollView(
         child: Column(

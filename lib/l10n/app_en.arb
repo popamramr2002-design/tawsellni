@@ -1431,6 +1431,9 @@
   "@cookLogout": {
     "description": "Leaves the cook's session."
   },
+  "cookNeverAppliedTitle": "Your kitchen is not open yet",
+  "cookNeverAppliedBody": "Apply now and start: your name, your area, and your kitchen's address on the map. Once your documents are verified, your kitchen goes live and orders reach you.",
+  "cookApplyCta": "Apply now",
   "cookPendingTitle": "Your account is not active yet",
   "@cookPendingTitle": {
     "description": "Activation gate title: no kitchen linked to her account."
