@@ -230,6 +230,11 @@ const ROLE_LABELS: Record<string, string> = {
   admin: 'إدارة',
 };
 
+const GENDER_LABELS: Record<string, string> = {
+  male: 'ذكر',
+  female: 'أنثى',
+};
+
 const ROLE_STATUS_LABELS: Record<string, string> = {
   approved: 'معتمد',
   pending: 'قيد المراجعة',
@@ -1711,7 +1716,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                 </div>
                 <div>
                   <dt className="text-2xs text-muted">الحالة</dt>
-                  <dd className="m-0 text-ink">{detail.user.status}</dd>
+                  <dd className="m-0 text-ink">{statusOf(detail.user.status).label}</dd>
                 </div>
                 <div>
                   <dt className="text-2xs text-muted">التقييم</dt>
@@ -1723,14 +1728,14 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                 </div>
                 <div>
                   <dt className="text-2xs text-muted">الجنس</dt>
-                  <dd className="m-0 text-ink">{detail.user.gender ?? '—'}</dd>
+                  <dd className="m-0 text-ink">{detail.user.gender ? (GENDER_LABELS[detail.user.gender] ?? '—') : '—'}</dd>
                 </div>
                 <div>
                   <dt className="text-2xs text-muted">توثيق الجنس</dt>
                   <dd className="m-0 text-ink">{detail.user.gender_verified ? 'موثّق' : 'غير موثّق'}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs text-muted">KYC</dt>
+                  <dt className="text-2xs text-muted">تحقق الهوية</dt>
                   <dd className="m-0 text-ink">
                     {detail.user.gender_verified && detail.captain?.docs_verified ? 'مكتمل' : 'ناقص'}
                   </dd>
