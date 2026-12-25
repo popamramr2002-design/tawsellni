@@ -31,6 +31,58 @@ alter table public.kitchen_orders
   add column if not exists cash_collected_at timestamptz,
   add column if not exists cash_collected_by uuid references public.users(id) on delete set null;
 
+-- ── The pressure on him to hand the money over ─────────────────────────────
+-- Two thresholds, both admin rows: a warning at -50 and a block at -100 to
+-- start. They are read, never hardcoded — the operator moves them without a
+-- release, the same as every other number in this product. `captain_min_wallet_balance`
+-- (0060) stays as it is: that one is the shipments floor, and a kitchen collection
+-- is a different debt with a different limit.
+
+insert into public.app_settings (key, value)
+select 'captain_cash_warning_balance', to_jsonb(-50)
+where not exists (select 1 from public.app_settings where key = 'captain_cash_warning_balance');
+
+insert into public.app_settings (key, value)
+select 'captain_cash_block_balance', to_jsonb(-100)
+where not exists (select 1 from public.app_settings where key = 'captain_cash_block_balance');
+
+create or replace function public.captain_cash_warning_balance()
+returns numeric
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(
+    (select (value #>> '{}')::numeric
+       from public.app_settings
+      where key = 'captain_cash_warning_balance'
+        and jsonb_typeof(value) = 'number'),
+    -50
+  );
+$$;
+
+create or replace function public.captain_cash_block_balance()
+returns numeric
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(
+    (select (value #>> '{}')::numeric
+       from public.app_settings
+      where key = 'captain_cash_block_balance'
+        and jsonb_typeof(value) = 'number'),
+    -100
+  );
+$$;
+
+revoke all on function public.captain_cash_warning_balance() from public, anon;
+grant execute on function public.captain_cash_warning_balance() to authenticated;
+revoke all on function public.captain_cash_block_balance() from public, anon;
+grant execute on function public.captain_cash_block_balance() to authenticated;
+
 create or replace function public.captain_collect_kitchen_cash(p_order_id uuid)
 returns jsonb
 language plpgsql
@@ -43,6 +95,8 @@ declare
   v_assigned       uuid;
   v_kitchen_credit numeric(10, 2);
   v_kitchen_user   uuid;
+  v_balance_now    numeric(12, 2);
+  v_block          numeric(12, 2);
   v_captain_balance numeric(12, 2);
   v_kitchen_balance numeric(12, 2);
 begin
@@ -83,6 +137,19 @@ begin
 
   if v_assigned is null or v_assigned <> v_captain then
     return jsonb_build_object('error', 'not_yours');
+  end if;
+
+  -- He is already past the block threshold: settle first. The debt is what makes
+  -- him hand the money over, and a man who can keep collecting while his balance
+  -- sinks has no reason to.
+  v_block := public.captain_cash_block_balance();
+  select balance into v_balance_now from public.wallets where user_id = v_captain;
+  if v_balance_now is not null and v_balance_now <= v_block then
+    return jsonb_build_object(
+      'error', 'settle_first',
+      'balance', v_balance_now,
+      'block_at', v_block
+    );
   end if;
 
   -- What she is owed on this order: the whole order less the platform's
@@ -148,6 +215,8 @@ begin
     'kitchen_credit', v_kitchen_credit,
     'kitchen_balance', v_kitchen_balance,
     'captain_balance', v_captain_balance,
+    'warning', v_captain_balance <= public.captain_cash_warning_balance(),
+    'block_at', v_block,
     'idempotent', false
   );
 end $$;
