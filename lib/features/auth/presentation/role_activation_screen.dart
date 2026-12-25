@@ -456,8 +456,22 @@ class _RoleDocuments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    final List<RoleDocumentSpec> specs = roleDocumentSpecs(role);
     final RoleActivationState? current = state;
+    final List<RoleDocumentSpec> known = roleDocumentSpecs(role);
+    // The database can require papers the constant map does not know: a captain's
+    // vehicle class adds a commercial licence, a licence grade and a police
+    // record. Those rows were read and then dropped against the map, so a heavy
+    // captain was told his documents were pending and shown a list that did not
+    // include the ones missing. What the database requires is the list; the map
+    // is the offline fallback.
+    final List<RoleDocumentSpec> specs = <RoleDocumentSpec>[
+      ...known,
+      if (current != null)
+        for (final RoleRequiredDoc doc in current.docs)
+          if (!known.any((RoleDocumentSpec spec) =>
+              spec.kind == doc.kind && spec.side == doc.side))
+            RoleDocumentSpec(doc.kind, doc.side),
+    ];
 
     // The two lists this screen exists for. An approved document is done: it is
     // never asked for again, and while activating it is not shown at all,

@@ -12,6 +12,11 @@ enum DocumentKind {
   // has none yet, so it is asked for with a deadline rather than a door. It was
   // in the database and nowhere in the app, so no screen could ever show it.
   healthCertificate,
+  // A heavy vehicle class owes these on top of the core papers (20270233 seeds
+  // them per class). They were in the enum in the database and not in this one,
+  // so the rows were read and thrown away.
+  commercialLicense,
+  licenseGrade,
 }
 
 enum DocumentSide { front, back, single }
@@ -28,6 +33,8 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.vehicleLicense => 'رخصة المركبة',
         DocumentKind.vehiclePhoto => 'صورة المركبة ولوحة الأرقام',
         DocumentKind.healthCertificate => 'الشهادة الصحية',
+        DocumentKind.commercialLicense => 'السجل التجاري',
+        DocumentKind.licenseGrade => 'درجة الرخصة',
       };
 
   String get apiValue => switch (this) {
@@ -39,6 +46,8 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.vehicleLicense => 'vehicle_license',
         DocumentKind.vehiclePhoto => 'vehicle_photo',
         DocumentKind.healthCertificate => 'health_certificate',
+        DocumentKind.commercialLicense => 'commercial_license',
+        DocumentKind.licenseGrade => 'license_grade',
       };
 
   bool get isRequired => this != DocumentKind.policeRecord && this != DocumentKind.passport;
