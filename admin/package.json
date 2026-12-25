@@ -24,7 +24,8 @@
     "verify:inline-styles": "node scripts/verify-inline-styles.mjs",
     "verify:service-names": "node scripts/verify-service-names.mjs",
     "verify:key-owners": "node scripts/verify-key-owners.mjs",
-    "verify:routes": "node scripts/verify-routes.mjs"
+    "verify:routes": "node scripts/verify-routes.mjs",
+    "verify:replay-order": "node scripts/verify-replay-order.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

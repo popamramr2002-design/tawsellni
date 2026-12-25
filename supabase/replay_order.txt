@@ -243,4 +243,12 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270180_masked_call_seam.sql
 20270181_vehicle_class_list_admin_owned.sql
 20270182_vehicle_class_document_requirements.sql
+# A class's own fare is the price: base, per-km, per-minute, minimum and hourly
+# live on the class row and win over the scope's value.
+20270183_role_required_documents_admin_write.sql
+20270184_add_class_document.sql
+20270185_class_fare_is_the_price.sql
+20270186_document_kinds_heavy.sql
+20270187_document_enforced_from.sql
+20270188_class_rows_copy_role_set.sql
 20270189_vehicle_class_default_fares.sql
