@@ -17,7 +17,6 @@ import {
 import { useToast } from '@/components/toast';
 import {
   ADMIN_ACCENT_DEFAULT,
-  FEATURE_FLAGS,
   FONT_FAMILIES,
   PAYMENT_METHODS,
   TIER_COLOR_DEFAULTS,
@@ -30,14 +29,13 @@ const NOTIFICATIONS_DEFAULT: Notifications = { sms: true, email: false, push: tr
 
 type Loaded = {
   theme: Record<string, unknown> | null;
-  flags: Record<string, boolean>;
   methods: Record<string, boolean>;
   notifications: Notifications;
 };
 
 const loadAdvanced = async (): Promise<Loaded> => {
   const sb = requireClient();
-  const [theme, flags, methods, notifications] = await Promise.all([
+  const [theme, methods, notifications] = await Promise.all([
     sb
       .from('app_settings')
       .select(
@@ -45,23 +43,9 @@ const loadAdvanced = async (): Promise<Loaded> => {
       )
       .eq('key', 'theme')
       .maybeSingle(),
-    sb
-      .from('app_settings')
-      .select('key, value')
-      .in('key', FEATURE_FLAGS.map((flag) => flag.key)),
     sb.from('payment_methods').select('code, active'),
     readSetting<Notifications>('notifications', NOTIFICATIONS_DEFAULT),
   ]);
-
-  const flagMap: Record<string, boolean> = {};
-  for (const flag of FEATURE_FLAGS) flagMap[flag.key] = flag.defaultOn;
-  for (const row of (flags.data ?? []) as { key: string; value: unknown }[]) {
-    const value = row.value as boolean | { enabled?: boolean } | null;
-    if (typeof value === 'boolean') flagMap[row.key] = value;
-    else if (value && typeof value === 'object' && typeof value.enabled === 'boolean') {
-      flagMap[row.key] = value.enabled;
-    }
-  }
 
   const methodMap: Record<string, boolean> = {};
   for (const row of (methods.data ?? []) as { code: string; active: boolean }[]) {
@@ -70,7 +54,6 @@ const loadAdvanced = async (): Promise<Loaded> => {
 
   return {
     theme: (theme.data as Record<string, unknown> | null) ?? null,
-    flags: flagMap,
     methods: methodMap,
     notifications: { ...NOTIFICATIONS_DEFAULT, ...notifications },
   };
@@ -83,7 +66,6 @@ export function AdvancedSettings() {
   const [fontScale, setFontScale] = useState('1');
   const [tiers, setTiers] = useState(TIER_COLOR_DEFAULTS);
   const [accent, setAccent] = useState(ADMIN_ACCENT_DEFAULT);
-  const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [methods, setMethods] = useState<Record<string, boolean>>({});
   const [notifications, setNotifications] = useState<Notifications>(NOTIFICATIONS_DEFAULT);
   const [saving, setSaving] = useState(false);
@@ -99,14 +81,13 @@ export function AdvancedSettings() {
       travel: String(theme.tier_color_travel ?? TIER_COLOR_DEFAULTS.travel),
     });
     setAccent(String(theme.admin_accent_color ?? ADMIN_ACCENT_DEFAULT));
-    setFlags(data.flags);
     setMethods(data.methods);
     setNotifications(data.notifications);
   }, [data]);
 
   if (loading) {
     return (
-      <Panel title="المظهر والخطوط والرايات">
+      <Panel title="المظهر والخطوط">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-8" />
           <Skeleton className="h-8" />
@@ -118,13 +99,12 @@ export function AdvancedSettings() {
 
   if (error) {
     return (
-      <Panel title="المظهر والخطوط والرايات">
+      <Panel title="المظهر والخطوط">
         <ErrorState message={error} onRetry={reload} />
       </Panel>
     );
   }
 
-  const groups = [...new Set(FEATURE_FLAGS.map((flag) => flag.group))];
   const hex = (value: string) => /^#[0-9A-Fa-f]{6}$/.test(value);
 
   const saveAll = async () => {
@@ -149,16 +129,6 @@ export function AdvancedSettings() {
         admin_accent_color: accent.toUpperCase(),
       });
 
-      const { data: auth } = await sb.auth.getUser();
-      const rows = FEATURE_FLAGS.map((flag) => ({
-        key: flag.key,
-        value: flags[flag.key] ?? flag.defaultOn,
-        updated_at: new Date().toISOString(),
-        updated_by: auth.user?.id ?? null,
-      }));
-      const { error: flagsError } = await sb.from('app_settings').upsert(rows, { onConflict: 'key' });
-      if (flagsError) throw new Error(`تعذّر حفظ الرايات: ${flagsError.message}`);
-
       for (const method of PAYMENT_METHODS) {
         const active = methods[method.code] ?? true;
         const { error: methodError } = await sb
@@ -179,6 +149,7 @@ export function AdvancedSettings() {
       ).map((method) => method.code);
       await writeSetting('payments', { ...currentPayments, enabled: enabledCodes });
 
+      const { data: auth } = await sb.auth.getUser();
       const { error: notifyError } = await sb.from('app_settings').upsert(
         {
           key: 'notifications',
@@ -190,7 +161,7 @@ export function AdvancedSettings() {
       );
       if (notifyError) throw new Error(`تعذّر حفظ الإشعارات: ${notifyError.message}`);
 
-      toast.success('تم حفظ المظهر والخطوط والرايات وطرق الدفع والإشعارات');
+      toast.success('تم حفظ المظهر والخطوط وطرق الدفع والإشعارات');
       reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر الحفظ');
@@ -201,6 +172,9 @@ export function AdvancedSettings() {
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="m-0 text-2xs text-muted">
+        رايات الميزات مش هنا: مكانها «مركز التحكم والإطلاق»، ومفتاح واحد لكل راية في مكان واحد.
+      </p>
       <Panel
         title="الخطوط"
         description="font_family و font_scale على صف theme — يقرأهما التطبيق عند تشغيل راية font_customization_enabled."
@@ -292,30 +266,6 @@ export function AdvancedSettings() {
       </Panel>
 
       <Panel
-        title={`رايات الميزات (${FEATURE_FLAGS.length})`}
-        description="ثلاث رايات فقط يقرأها التطبيق من القاعدة عند بدء التشغيل: use_new_shells و safety_panel_enabled و realtime_enabled. بقية الرايات محلية داخل التطبيق (مفعّلة دائمًا) حتى لا تُعيد صفٌّ قديمة الشاشات المنشورة إلى «قيد التطوير»، وتُحفظ هنا استعدادًا لإعادة تشغيلها عن بُعد."
-      >
-        <div className="flex flex-col gap-4">
-          {groups.map((group) => (
-            <div key={group}>
-              <h3 className="mb-1.5 text-sm font-bold text-ink">{group}</h3>
-              <div className="grid gap-1.5 sm:grid-cols-2">
-                {FEATURE_FLAGS.filter((flag) => flag.group === group).map((flag) => (
-                  <Toggle
-                    key={flag.key}
-                    checked={flags[flag.key] ?? flag.defaultOn}
-                    onChange={(next) => setFlags({ ...flags, [flag.key]: next })}
-                    label={flag.label}
-                    hint={flag.description}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      <Panel
         title="طرق الدفع (15)"
         description="يُحدّث payment_methods.active وأعمدة payment_* والقائمة payments.value.enabled على صف app_settings."
         actions={
@@ -392,12 +342,11 @@ export function AdvancedSettings() {
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btnCls} onClick={() => void saveAll()} disabled={saving}>
-          {saving ? 'جارٍ الحفظ…' : 'حفظ الكل (مظهر + رايات + دفع + إشعارات)'}
+          {saving ? 'جارٍ الحفظ…' : 'حفظ الكل (مظهر + دفع + إشعارات)'}
         </button>
         <button type="button" className={ghostCls} onClick={reload} disabled={saving}>
           إعادة التحميل من القاعدة
         </button>
-        <Badge tone="info">{FEATURE_FLAGS.filter((flag) => flags[flag.key] ?? flag.defaultOn).length} راية مفعّلة</Badge>
         <Badge tone="info">
           {Object.values(methods).filter(Boolean).length}/{PAYMENT_METHODS.length} طريقة دفع مفعّلة
         </Badge>

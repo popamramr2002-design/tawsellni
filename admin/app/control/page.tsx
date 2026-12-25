@@ -178,7 +178,7 @@ export default function ControlPage() {
         <>
           <Panel title="إظهار الخدمات والمركبات" description="تُدار من صفحة الخدمة فقط، حتى يكون القرار من مكان واحد.">
             <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>
-              افتح "/services" لتفعيل أو إخفاء خدمة أو نطاق أو مركبة. مركز التحكم لا يكرّر هذا القرار.
+              الإظهار والإخفاء بيتمّوا من صفحة الخدمات: خدمة، نطاق، أو مركبة. مركز التحكم مش بيكرّر القرار ده.
             </p>
             <div style={{ marginTop: 10 }}>
               <a href="/services" className="small">فتح صفحة الخدمات ←</a>

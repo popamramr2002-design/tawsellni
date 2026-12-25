@@ -71,46 +71,17 @@ describe('إعدادات متقدمة', () => {
     expect(screen.getByText('عمهم — كل مشوار له عنوان')).toBeInTheDocument();
   });
 
-  it('يعرض كل الرايات الأربعة والعشرين', async () => {
+  it('مافيهاش رايات ميزات: مالكها مركز التحكم', async () => {
     useSupabaseMock(makeMock());
     renderPage(<AdvancedSettings />);
     await screen.findByLabelText('نوع الخط');
 
-    const switches = screen.getAllByRole('switch');
-    // 24 feature flags + 15 payment methods + 3 notification channels.
-    expect(switches.length).toBe(42);
-    expect(screen.getByRole('switch', { name: 'شاشة حجز الرحلة' })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('switch', { name: 'رمز الرحلة (PIN)' })).toHaveAttribute('aria-checked', 'true'),
-    );
-  });
-
-  it('يحفظ الرايات في app_settings كصفوف منطقية', async () => {
-    const user = userEvent.setup();
-    const mock = useSupabaseMock(makeMock());
-    renderPage(<AdvancedSettings />);
-    await screen.findByLabelText('نوع الخط');
-
-    await user.click(screen.getByRole('switch', { name: 'شاشة حجز الرحلة' }));
-    await user.click(screen.getByRole('button', { name: /حفظ الكل/ }));
-
-    await waitFor(() => {
-      const upsert = mock.calls.find(
-        (call) =>
-          call.table === 'app_settings' &&
-          call.action === 'upsert' &&
-          Array.isArray(call.payload) &&
-          (call.payload as { key: string }[]).some((row) => row.key === 'ride_booking_enabled'),
-      );
-      expect(upsert).toBeTruthy();
-      const rows = upsert?.payload as { key: string; value: boolean }[];
-      // شاشة حجز الرحلة is on by default now (defaultOn: true in
-      // lib/constants.ts), so the click turns it off and the saved row must
-      // carry the new value, not the default.
-      expect(rows.find((row) => row.key === 'ride_booking_enabled')?.value).toBe(false);
-      expect(rows.find((row) => row.key === 'realtime_enabled')?.value).toBe(true);
-      expect(rows).toHaveLength(24);
-    });
+    // 15 payment methods + 3 notification channels, and nothing else: the 24
+    // feature flags have one owner, مركز التحكم, and a second copy here is how
+    // the same switch got flipped from two screens.
+    expect(screen.getAllByRole('switch').length).toBe(18);
+    expect(screen.queryByRole('switch', { name: 'شاشة حجز الرحلة' })).toBeNull();
+    expect(screen.getByText(/رايات الميزات.*مركز التحكم|مركز التحكم/)).toBeInTheDocument();
   });
 
   it('يكتب الخط وألوان الفئات على صف theme', async () => {

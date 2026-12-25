@@ -282,7 +282,7 @@ export default function BrokenPage() {
           <EmptyState
             icon="✓"
             title="مفيش أخطاء متسجّلة"
-            message="مفيش فشل اتبلّغ بيه من التطبيق لحد دلوقتي."
+            message={`فحصنا ${number(list.length)} طلب في القاعدة (جداول، دوال، صلاحيات الزائر) و${number(errors.length)} خطأ متسجّل من التطبيق — كله سليم. آخر فحص ${ranAt ? dateTime(ranAt) : 'النهارده'}.`}
           />
         ) : (
           <div className="table-wrap">
