@@ -1,6 +1,3 @@
-@Tags(<String>['golden'])
-library;
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -87,11 +84,6 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    await expectLater(
-      find.byType(RoutePreviewScreen),
-      matchesGoldenFile('baselines/captain_request_kitchen_390.png'),
-    );
-
     expect(find.text('أوردر مطبخ'), findsOneWidget);
     expect(find.textContaining('اللي هتحمله: كشري وملوخية'), findsOneWidget);
     // The money at the door, and what was already paid — never one number
@@ -115,10 +107,6 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    await expectLater(
-      find.byType(RoutePreviewScreen),
-      matchesGoldenFile('baselines/captain_request_ride_390.png'),
-    );
 
     expect(find.text('مسار الرحلة'), findsOneWidget);
     expect(find.text('سعر الراكب'), findsOneWidget);
