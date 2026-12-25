@@ -99,20 +99,45 @@ export default function Page() {
     return map;
   }, [rows.data]);
 
-  async function save(id: string, changes: Partial<Row>) {
-    setBusy(id);
+  /**
+   * Required-or-optional is a fact about the paper, not about one vehicle class.
+   *
+   * The app collapses the matrix by (paper, side), so a captain whose licence is
+   * required for «private» and optional for «truck» would see one row whose
+   * pill depended on which row was read first — a disagreement nobody could
+   * explain. So this writes the same value to every class of that paper and says
+   * how many rows it touched.
+   */
+  async function saveRequired(row: Row, next: boolean) {
+    setBusy(row.id);
     setNotice(null);
-    const { error } = await getSupabase().from('role_required_documents').update(changes).eq('id', id);
+    const sb = getSupabase();
+    const { data: same, error: readError } = await sb
+      .from('role_required_documents')
+      .select('id')
+      .eq('role', row.role)
+      .eq('doc_kind', row.doc_kind)
+      .eq('side', row.side);
+    if (readError) {
+      setBusy(null);
+      setNotice(`لم يتم الحفظ: ${readError.message}`);
+      return;
+    }
+    const ids = (same ?? []).map((r) => (r as { id: string }).id);
+    const { error } = await sb
+      .from('role_required_documents')
+      .update({ required: next })
+      .in('id', ids.length > 0 ? ids : [row.id]);
     setBusy(null);
     if (error) {
       setNotice(`لم يتم الحفظ: ${error.message}`);
       return;
     }
-    const what = Object.keys(changes)
-      .map((k) => (k === 'required' ? (changes.required ? 'إلزامي' : 'اختياري') : ''))
-      .filter(Boolean)
-      .join(' ');
-    setNotice(what ? `تم الحفظ: ${what}` : 'تم الحفظ.');
+    setNotice(
+      ids.length > 1
+        ? `تم الحفظ: ${next ? 'إلزامي' : 'اختياري'} لكل فئات ${kindLabel(row.doc_kind)} (${ids.length} صف).`
+        : `تم الحفظ: ${next ? 'إلزامي' : 'اختياري'}.`,
+    );
     rows.reload();
   }
 
@@ -184,7 +209,7 @@ export default function Page() {
                             type="checkbox"
                             checked={row.required}
                             disabled={busy === row.id}
-                            onChange={(e) => save(row.id, { required: e.target.checked })}
+                            onChange={(e) => saveRequired(row, e.target.checked)}
                             aria-label={`${kindLabel(row.doc_kind)} ${sideLabel(row.side)} إلزامي`}
                           />
                           {row.required ? <Badge tone="ok">إلزامي</Badge> : <Badge tone="neutral">اختياري</Badge>}
