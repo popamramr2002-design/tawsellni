@@ -6,7 +6,7 @@
 -- was of that second kind: a function that exists, compiles, and either writes
 -- the wrong amount or refuses the wrong thing.
 --
--- Three assertions, chosen because each one is a bug that was live:
+-- Four assertions, chosen because each one is a bug that was live:
 --
 --   1. A wallet debit lands the exact amount. The ledger, the wallet row and
 --      the ride's own price must agree, to the pound.
@@ -14,6 +14,10 @@
 --      a timeout; a retry that charges twice is money taken from a rider.
 --   3. An insufficient balance is refused with no row written. The refusal has
 --      to happen before the write, not after it.
+--   4. A delivery is priced by the region it lands in, and by distance and time
+--      when it lands outside every region. Charging the first region in the
+--      list charged the whole country one fee, and the owner's rule is a fixed
+--      fee inside a region and a measured one outside.
 --
 -- The whole file runs inside one transaction and rolls back: it must be safe to
 -- run against any database, including production, without leaving a trace.
@@ -174,5 +178,62 @@ begin
   raise notice 'ASSERTION 2 PASS: completing the same ride twice debits once';
 end
 $behaviour$;
+
+-- ASSERTION 4: a delivery pays the fee of the region it lands in, and outside
+-- every region a fee that grows with the distance and the time. The two rows
+-- are written here and rolled back, so the assertion does not depend on what
+-- the panel happens to hold.
+do $delivery$
+declare
+  v_fee  numeric;
+  v_zone text;
+  v_by   text;
+  v_km   numeric;
+  v_min  int;
+  v_rates jsonb;
+  v_expect numeric;
+begin
+  insert into public.app_settings (key, value, value_type, category, is_public)
+  values ('market_zones',
+    '{"zones":[{"name":"zone-a","lat":30.0000,"lng":31.0000,"radius_km":2,"delivery_fee":25,"active":true}]}'::jsonb,
+    'json', 'general', false)
+  on conflict (key) do update set value = excluded.value;
+
+  insert into public.app_settings (key, value, value_type, category, is_public)
+  values ('delivery_pricing',
+    '{"base":10,"per_km":5,"per_minute":0.5,"avg_kmh":22}'::jsonb,
+    'json', 'pricing', true)
+  on conflict (key) do update set value = excluded.value;
+
+  select (q ->> 'fee')::numeric, q ->> 'zone', q ->> 'priced_by',
+         nullif(q ->> 'distance_km', '')::numeric, nullif(q ->> 'minutes', '')::int
+    into v_fee, v_zone, v_by, v_km, v_min
+    from public.delivery_quote(30.0000, 31.0000) q;
+  if v_by <> 'zone' or v_fee <> 25 or v_zone <> 'zone-a' then
+    raise exception 'ASSERTION 4 FAILED: inside a region the fee is that region''s 25, got % from %, priced by %',
+      v_fee, coalesce(v_zone, 'nothing'), v_by;
+  end if;
+
+  -- ~10 km north of the only region, so nothing covers it.
+  select (q ->> 'fee')::numeric, q ->> 'zone', q ->> 'priced_by',
+         nullif(q ->> 'distance_km', '')::numeric, nullif(q ->> 'minutes', '')::int
+    into v_fee, v_zone, v_by, v_km, v_min
+    from public.delivery_quote(30.0900, 31.0000) q;
+  if v_by <> 'distance' or v_zone is not null then
+    raise exception 'ASSERTION 4 FAILED: outside every region the fee must be measured, got priced_by % in %',
+      v_by, coalesce(v_zone, 'nothing');
+  end if;
+  v_rates := public.delivery_rates();
+  v_expect := round((v_rates ->> 'base')::numeric
+                    + (v_rates ->> 'per_km')::numeric * v_km
+                    + (v_rates ->> 'per_minute')::numeric * v_min, 2);
+  if v_fee <> v_expect then
+    raise exception 'ASSERTION 4 FAILED: % does not follow from the stored % km and % minutes, which price at %',
+      v_fee, v_km, v_min, v_expect;
+  end if;
+  raise notice 'ASSERTION 4 PASS: a region charges its own fee, and outside every region % km and % minutes price at %',
+    v_km, v_min, v_fee;
+end
+$delivery$;
 
 rollback;

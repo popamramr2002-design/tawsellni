@@ -261,3 +261,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270196_captain_request_dismissals.sql
 20270197_requests_policies_as_they_run.sql
 20270198_production_bodies_the_record_lost.sql
+20270199_service_fees_row.sql
+20270200_zone_delivery_fee.sql
+20270201_delivery_pricing.sql
