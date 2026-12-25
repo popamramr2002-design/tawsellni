@@ -42,6 +42,11 @@ abstract class KitchenRepository {
   /// «كيلوجرام» on a second dish and split the customer's filter in two.
   Future<List<String>> dishUnits();
 
+  /// Every dish's sizes and extras in one kitchen, keyed by dish id (20270215).
+  /// One call for the whole menu: the dish page needs both, and a round trip per
+  /// dish would make a menu of twenty dishes twenty round trips.
+  Future<Map<String, DishExtras>> dishExtras(String kitchenId);
+
   /// The categories a dish may be filed under, from the admin's `dish_sections`
   /// list (20270138, seeded 20270214). The same rows the customer filters by, so
   /// a category the cook picks is a chip the customer can press.

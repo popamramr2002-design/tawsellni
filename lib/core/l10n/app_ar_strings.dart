@@ -1180,4 +1180,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenFilterSummary': '{kitchens} مطبخ · {dishes} طبق',
   'kitchenFilterEmpty': 'مفيش أطباق بالفلتر ده',
   'kitchenFilterEmptyHint': 'الفلتر ضيّق شويّة — فيه أطباق تانية برّا النتيجة.',
+  'kitchenDemoAddonExtra': 'حاجة زيادة',
 };

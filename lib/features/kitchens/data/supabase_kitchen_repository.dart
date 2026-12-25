@@ -170,6 +170,45 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<Map<String, DishExtras>> dishExtras(String kitchenId) async {
+    try {
+      // `!inner` on the dish, so the filter is on the dish's kitchen and the
+      // rows come back already scoped to one menu.
+      final List<Map<String, dynamic>> sizeRows = await client
+          .from('dish_sizes')
+          .select('id, dish_id, name, unit, price, available, sort_order, kitchen_dishes!inner(kitchen_id)')
+          .eq('kitchen_dishes.kitchen_id', kitchenId)
+          .order('sort_order');
+      final List<Map<String, dynamic>> addonRows = await client
+          .from('dish_addons')
+          .select('id, dish_id, name, price, available, sort_order, kitchen_dishes!inner(kitchen_id)')
+          .eq('kitchen_dishes.kitchen_id', kitchenId)
+          .order('sort_order');
+
+      final Map<String, List<Map<String, dynamic>>> sizes = <String, List<Map<String, dynamic>>>{};
+      for (final Map<String, dynamic> row in sizeRows) {
+        sizes.putIfAbsent(Json.str(row['dish_id']), () => <Map<String, dynamic>>[]).add(row);
+      }
+      final Map<String, List<Map<String, dynamic>>> addons = <String, List<Map<String, dynamic>>>{};
+      for (final Map<String, dynamic> row in addonRows) {
+        addons.putIfAbsent(Json.str(row['dish_id']), () => <Map<String, dynamic>>[]).add(row);
+      }
+
+      final Set<String> dishIds = <String>{...sizes.keys, ...addons.keys};
+      return <String, DishExtras>{
+        for (final String id in dishIds)
+          id: DishExtras.fromMaps(
+            sizes: sizes[id] ?? const <Map<String, dynamic>>[],
+            addons: addons[id] ?? const <Map<String, dynamic>>[],
+          ),
+      };
+    } on PostgrestException catch (error) {
+      developer.log('dish extras failed', name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+    }
+  }
+
+  @override
   Future<List<String>> dishSections() async {
     try {
       final List<Map<String, dynamic>> rows = await client

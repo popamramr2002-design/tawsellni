@@ -342,6 +342,9 @@ class KitchenOrderItem {
     required this.qty,
     required this.unitPrice,
     this.unit = '',
+    this.sizeId,
+    this.sizeName,
+    this.addons = const <KitchenOrderAddon>[],
   });
 
   final String dishId;
@@ -355,7 +358,21 @@ class KitchenOrderItem {
   /// holds. Empty only on rows written before the freeze.
   final String unit;
 
-  double get total => unitPrice * qty;
+  /// The size she chose, frozen (20270215). Null on a dish with no sizes and on
+  /// every line written before sizes existed.
+  final String? sizeId;
+  final String? sizeName;
+
+  /// The extras she ticked, with their own prices frozen beside them. Charged
+  /// once per line, which is why this is not multiplied by [qty].
+  final List<KitchenOrderAddon> addons;
+
+  double get addonsTotal =>
+      addons.fold<double>(0, (double sum, KitchenOrderAddon a) => sum + a.price);
+
+  /// What the line is worth: the size's price times the quantity, plus the
+  /// extras, which are charged once.
+  double get total => (unitPrice * qty) + addonsTotal;
 
   factory KitchenOrderItem.fromMap(Map<String, dynamic> map) =>
       KitchenOrderItem(
@@ -372,7 +389,103 @@ class KitchenOrderItem {
         'qty': qty,
         'price': unitPrice,
         'unit': unit,
+        if (sizeId != null) 'size_id': sizeId,
+        'addons': <String>[for (final KitchenOrderAddon a in addons) a.id],
       };
+}
+
+/// One size a dish is sold in: its own name, its own price, its own unit
+/// (20270215). «نص كيلو» and «كيلو» are two sizes of one dish, not two dishes.
+class DishSize {
+  const DishSize({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.price,
+    this.available = true,
+    this.sortOrder = 0,
+  });
+
+  final String id;
+  final String name;
+  final String unit;
+  final double price;
+  final bool available;
+  final int sortOrder;
+
+  factory DishSize.fromMap(Map<String, dynamic> map) => DishSize(
+        id: Json.str(map['id']),
+        name: Json.str(map['name']),
+        unit: Json.str(map['unit']),
+        price: Json.dbl(map['price']),
+        available: Json.boolean(map['available'], true),
+        sortOrder: Json.integer(map['sort_order']),
+      );
+}
+
+/// A priced extra on a dish, ticked at order time and frozen onto the line with
+/// its price (20270215).
+class DishAddon {
+  const DishAddon({
+    required this.id,
+    required this.name,
+    required this.price,
+    this.available = true,
+    this.sortOrder = 0,
+  });
+
+  final String id;
+  final String name;
+  final double price;
+  final bool available;
+  final int sortOrder;
+
+  factory DishAddon.fromMap(Map<String, dynamic> map) => DishAddon(
+        id: Json.str(map['id']),
+        name: Json.str(map['name']),
+        price: Json.dbl(map['price']),
+        available: Json.boolean(map['available'], true),
+        sortOrder: Json.integer(map['sort_order']),
+      );
+}
+
+/// The sizes and the extras of one dish, read together because the dish page
+/// draws them together and two round trips for one card is one too many.
+class DishExtras {
+  const DishExtras({this.sizes = const <DishSize>[], this.addons = const <DishAddon>[]});
+
+  final List<DishSize> sizes;
+  final List<DishAddon> addons;
+
+  bool get isEmpty => sizes.isEmpty && addons.isEmpty;
+
+  static const DishExtras none = DishExtras();
+
+  factory DishExtras.fromMaps({
+    required List<Map<String, dynamic>> sizes,
+    required List<Map<String, dynamic>> addons,
+  }) =>
+      DishExtras(
+        sizes: sizes.map(DishSize.fromMap).toList(growable: false),
+        addons: addons.map(DishAddon.fromMap).toList(growable: false),
+      );
+}
+
+/// One frozen extra on an order line: its id, its name and the price it was
+/// charged at. The name is stored, not looked up, so a renamed add-on does not
+/// rewrite an old receipt.
+class KitchenOrderAddon {
+  const KitchenOrderAddon({required this.id, required this.name, required this.price});
+
+  final String id;
+  final String name;
+  final double price;
+
+  factory KitchenOrderAddon.fromMap(Map<String, dynamic> map) => KitchenOrderAddon(
+        id: Json.str(map['id']),
+        name: Json.str(map['name']),
+        price: Json.dbl(map['price']),
+      );
 }
 
 /// The delivery address chosen at checkout, the same JSONB shape the grocery

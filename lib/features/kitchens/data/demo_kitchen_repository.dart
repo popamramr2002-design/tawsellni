@@ -129,6 +129,37 @@ class DemoKitchenRepository implements KitchenRepository {
   /// Read through the ARB rather than written here: this file holds no Arabic
   /// copy of its own (`test/i18n_hardcoded_guard_test.dart` freezes that count at
   /// zero), and the demo's words already live there under `kitchenDemo*`.
+  /// Two sizes on the mahshi and one extra, so the demo shows what a live menu
+  /// will show rather than an empty dish page.
+  @override
+  Future<Map<String, DishExtras>> dishExtras(String kitchenId) async => <String, DishExtras>{
+        'dish-mahshi': DishExtras(
+          sizes: <DishSize>[
+            DishSize(
+              id: 'size-mahshi-half',
+              name: kArabicStrings['kitchenDemoUnit2']!,
+              unit: kArabicStrings['kitchenDemoUnit2']!,
+              price: 55,
+              sortOrder: 1,
+            ),
+            DishSize(
+              id: 'size-mahshi-kilo',
+              name: kArabicStrings['kitchenDemoUnit1']!,
+              unit: kArabicStrings['kitchenDemoUnit1']!,
+              price: 95,
+              sortOrder: 2,
+            ),
+          ],
+          addons: <DishAddon>[
+            DishAddon(
+              id: 'addon-mahshi-extra',
+              name: kArabicStrings['kitchenDemoAddonExtra']!,
+              price: 10,
+            ),
+          ],
+        ),
+      };
+
   @override
   Future<List<String>> dishUnits() async => <String>[
         kArabicStrings['kitchenDemoUnit1']!,

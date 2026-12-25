@@ -2277,5 +2277,6 @@
   "kitchenFilterApply": "اعرض النتائج",
   "kitchenFilterSummary": "{kitchens} مطبخ · {dishes} طبق",
   "kitchenFilterEmpty": "مفيش أطباق بالفلتر ده",
-  "kitchenFilterEmptyHint": "الفلتر ضيّق شويّة — فيه أطباق تانية برّا النتيجة."
+  "kitchenFilterEmptyHint": "الفلتر ضيّق شويّة — فيه أطباق تانية برّا النتيجة.",
+  "kitchenDemoAddonExtra": "حاجة زيادة"
 }
