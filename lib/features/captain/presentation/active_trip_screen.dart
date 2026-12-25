@@ -346,7 +346,11 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
     } catch (error, stack) {
       AppLogger.instance.error('trip_proof_upload_failed', error: error, stack: stack);
       if (mounted) {
-        showAppSnack(context, 'تعذّر رفع صورة التسليم. تحقّق من الاتصال وأعد المحاولة.', error: true);
+        showAppSnack(
+          context,
+          'تعذّر رفع صورة التسليم. ${AppException.from(error, stack: stack).message}',
+          error: true,
+        );
       }
       return null;
     } finally {

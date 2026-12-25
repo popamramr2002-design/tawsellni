@@ -15,6 +15,7 @@ import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../shipping/data/delivery_agent_repository.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/config/app_config.dart';
 
 /// `/settings` — language, numerals, appearance (mode + colours), safety,
 /// notifications, support and logout.
@@ -85,7 +86,16 @@ class SettingsScreen extends ConsumerWidget {
       await AppearancePreference.markLocalOnly(!saved);
       if (!context.mounted || saved) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.t('settingsThemeSavedLocally'))),
+        // Two different facts, two sentences. «تحقق من الاتصال» for a build
+        // that has no backend at all is not a connection problem and not
+        // something he can fix by moving to a better signal.
+        SnackBar(
+          content: Text(l10n.t(
+            AppConfig.hasSupabase
+                ? 'settingsThemeSavedLocally'
+                : 'settingsThemeNoBackend',
+          )),
+        ),
       );
     }
 

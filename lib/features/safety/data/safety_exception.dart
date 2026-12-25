@@ -1,3 +1,4 @@
+import '../../../core/errors/app_exception.dart';
 import 'safety_settings.dart';
 
 /// Failure raised by the safety layer. Every repository method converts
@@ -10,8 +11,17 @@ class SafetyException implements Exception {
   final String? code;
   final Object? cause;
 
+  /// The prefix says what failed; the rest names why.
+  ///
+  /// A refused realtime join, a dropped table, an expired session and a dead
+  /// network all used to arrive as «تحقّق من الاتصال», which is how a JWT
+  /// failure cost an hour of looking at the owner's phone.
+  static const String _loadFailed = 'تعذّر تحميل إعدادات الأمان.';
+
   factory SafetyException.load([Object? cause]) => SafetyException(
-        'تعذّر تحميل إعدادات الأمان. تحقّق من الاتصال وحاول مرة أخرى.',
+        cause == null
+            ? _loadFailed
+            : '$_loadFailed ${AppException.from(cause).message}',
         code: 'safety_load_failed',
         cause: cause,
       );

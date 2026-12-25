@@ -6,6 +6,7 @@ import '../domain/entities/coupon_model.dart';
 import '../domain/entities/grocery_order_model.dart';
 import '../domain/entities/product_model.dart';
 import 'grocery_repository.dart';
+import '../../../core/network/realtime.dart';
 
 /// The real grocery backend: `grocery_categories`, `grocery_products` and
 /// `grocery_orders` (migration 0035).
@@ -205,6 +206,7 @@ class SupabaseGroceryRepository implements GroceryRepository {
         .stream(primaryKey: <String>['id'])
         .eq('id', id)
         .eq('user_id', uid)
+        .keepOnChannelFailure()
         .map((List<Map<String, dynamic>> rows) =>
             rows.isEmpty ? null : GroceryOrder.fromMap(rows.first));
   }

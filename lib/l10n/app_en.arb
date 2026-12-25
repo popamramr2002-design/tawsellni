@@ -2548,5 +2548,9 @@
   "walletTxSpend": "Payment",
   "@walletTxSpend": {
     "description": "Customer wallet: a debit row, stored as adjustment"
+  },
+  "settingsThemeNoBackend": "This build is not connected to a server, so the change is on this device only.",
+  "@settingsThemeNoBackend": {
+    "description": "Settings: the theme could not be published because this build has no backend"
   }
 }

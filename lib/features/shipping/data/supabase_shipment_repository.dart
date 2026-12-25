@@ -9,6 +9,7 @@ import '../../rides/domain/entities/ride_models.dart';
 import '../domain/entities/shipment_models.dart';
 import '../domain/ship_pricing.dart';
 import 'shipment_repository.dart';
+import '../../../core/network/realtime.dart';
 
 /// The real freight repository: `shipments` and `shipment_checkpoints`
 /// (migration 0033), plus `users`/`vehicles` for the carrier card.
@@ -166,7 +167,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         return <Shipment>[
           for (final Map<String, dynamic> row in open) await _toShipment(row),
         ];
-      });
+      })
+      .keepOnChannelFailure();
 
   @override
   Stream<List<Shipment>> watchMyShipments() => client
@@ -188,7 +190,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         return <Shipment>[
           for (final Map<String, dynamic> row in mine) await _toShipment(row),
         ];
-      });
+      })
+      .keepOnChannelFailure();
 
   @override
   Stream<List<Shipment>> watchSentShipments() => client
@@ -208,7 +211,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         return <Shipment>[
           for (final Map<String, dynamic> row in mine) await _toShipment(row),
         ];
-      });
+      })
+      .keepOnChannelFailure();
 
   @override
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId) =>

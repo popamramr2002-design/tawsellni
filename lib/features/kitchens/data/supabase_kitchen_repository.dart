@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/utils/json_utils.dart';
 import '../domain/entities/kitchen_models.dart';
 import 'kitchen_repository.dart';
+import '../../../core/network/realtime.dart';
 
 /// The real kitchen backend (migration 20270107).
 ///
@@ -382,6 +383,7 @@ class SupabaseKitchenRepository implements KitchenRepository {
         .stream(primaryKey: <String>['id'])
         .eq('id', id)
         .eq('user_id', uid)
+        .keepOnChannelFailure()
         .map((List<Map<String, dynamic>> rows) =>
             rows.isEmpty ? null : KitchenOrder.fromMap(rows.first));
   }

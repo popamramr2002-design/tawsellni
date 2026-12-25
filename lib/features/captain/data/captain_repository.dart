@@ -11,6 +11,7 @@ import '../../wallet/domain/entities/wallet_models.dart';
 import '../domain/entities/captain_models.dart';
 import '../domain/entities/captain_stats.dart';
 import '../domain/entities/pin_verification.dart';
+import '../../../core/network/realtime.dart';
 
 /// Captain-specific operations: feed, online switch, offers, trip progression, levels.
 class CaptainRepository {
@@ -224,7 +225,11 @@ class CaptainRepository {
         .from('requests')
         .stream(primaryKey: <String>['id'])
         .inFilter('status', <String>['searching', 'offered']);
-    await for (final _ in changes) {
+    // A channel error thrown into this generator would take the whole feed,
+    // not one value: the captain would lose every nearby request because the
+    // socket's join was refused. The signal is best-effort; the query below it
+    // is the data.
+    await for (final _ in changes.keepOnChannelFailure()) {
       yield await nearbyRequests(serviceVehicles: serviceVehicles);
     }
   }

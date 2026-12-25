@@ -2616,5 +2616,9 @@
   "walletTxSpend": "مدفوعات",
   "@walletTxSpend": {
     "description": "Customer wallet: a debit row, stored as adjustment"
+  },
+  "settingsThemeNoBackend": "التطبيق مش متصل بالسيرفر، فالتغيير على الجهاز بس.",
+  "@settingsThemeNoBackend": {
+    "description": "Settings: the theme could not be published because this build has no backend"
   }
 }

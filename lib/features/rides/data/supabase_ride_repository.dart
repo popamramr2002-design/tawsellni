@@ -8,6 +8,7 @@ import '../../safety/data/safety_settings.dart';
 import '../../safety/domain/sos_alert_policy.dart';
 import '../domain/entities/ride_models.dart';
 import 'ride_repository.dart';
+import '../../../core/network/realtime.dart';
 
 /// The real repository: `requests`, `trips`, `trip_locations`, `messages`,
 /// `governorates` and `neighborhoods`.
@@ -96,6 +97,7 @@ class SupabaseRideRepository implements RideRepository {
         .from('requests')
         .stream(primaryKey: <String>['id'])
         .eq('id', rideId)
+        .keepOnChannelFailure()
         .asyncMap((List<Map<String, dynamic>> rows) async {
           if (rows.isEmpty) return null;
           return _toRide(rows.first);
@@ -144,6 +146,7 @@ class SupabaseRideRepository implements RideRepository {
       .from('requests')
       .stream(primaryKey: <String>['id'])
       .eq('rider_id', userId!)
+      .keepOnChannelFailure()
       .asyncMap((List<Map<String, dynamic>> rows) async {
         final List<Map<String, dynamic>> live = <Map<String, dynamic>>[
           for (final Map<String, dynamic> row in rows)
@@ -343,6 +346,7 @@ class SupabaseRideRepository implements RideRepository {
       .from('messages')
       .stream(primaryKey: <String>['id'])
       .eq('order_id', rideId)
+      .keepOnChannelFailure()
       .map((List<Map<String, dynamic>> rows) {
         final List<RideMessage> list = <RideMessage>[
           for (final Map<String, dynamic> row in rows)

@@ -145,7 +145,10 @@ class DocumentsRepository {
         roleStatus: roleStatus,
       );
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل حالة المستندات. تحقق من الاتصال.');
+      throw AppException.backend(
+        error,
+        message: 'تعذّر تحميل حالة المستندات. ${AppException.from(error).message}',
+      );
     }
   }
 
@@ -192,7 +195,10 @@ class DocumentsRepository {
           );
       return path;
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر رفع الصورة. تحقّق من الاتصال.');
+      throw AppException.backend(
+        error,
+        message: 'تعذّر رفع الصورة. ${AppException.from(error).message}',
+      );
     }
   }
 

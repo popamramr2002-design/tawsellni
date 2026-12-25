@@ -1306,4 +1306,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'walletEmptyCaptain': 'أرباحك وطلبات الإيداع والسحب ستظهر هنا.',
   'walletEmptyCustomer': 'شحنك ومدفوعاتك وطلبات السحب ستظهر هنا.',
   'walletTxSpend': 'مدفوعات',
+  'settingsThemeNoBackend': 'التطبيق مش متصل بالسيرفر، فالتغيير على الجهاز بس.',
 };

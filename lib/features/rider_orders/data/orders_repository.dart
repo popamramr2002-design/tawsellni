@@ -11,6 +11,7 @@ import '../domain/entities/offer_and_trip.dart';
 import '../domain/entities/ride_request.dart';
 import '../domain/entities/service_type.dart';
 import '../domain/pricing_engine.dart';
+import '../../../core/network/realtime.dart';
 
 /// Requests, offers, trips and live locations. Rider and captain methods share one
 /// repository because they operate on the same aggregates.
@@ -230,6 +231,7 @@ class OrdersRepository {
         .stream(primaryKey: <String>['id'])
         .eq('rider_id', _uid)
         .order('created_at')
+        .keepOnChannelFailure()
         .map((List<Map<String, dynamic>> rows) =>
             rows.map(RideRequest.fromMap).toList().reversed.toList());
   }
@@ -264,6 +266,7 @@ class OrdersRepository {
         .from('offers')
         .stream(primaryKey: <String>['id'])
         .eq('request_id', requestId)
+        .keepOnChannelFailure()
         .map((List<Map<String, dynamic>> rows) => rows.map(DriverOffer.fromMap).toList());
   }
 
@@ -356,6 +359,7 @@ class OrdersRepository {
         .from('trips')
         .stream(primaryKey: <String>['id'])
         .eq('id', tripId)
+        .keepOnChannelFailure()
         .asyncMap((List<Map<String, dynamic>> rows) async {
           if (rows.isEmpty) return null;
           return _decorateTrip(rows.first);
@@ -368,6 +372,7 @@ class OrdersRepository {
         .from('trip_locations')
         .stream(primaryKey: <String>['trip_id'])
         .eq('trip_id', tripId)
+        .keepOnChannelFailure()
         .map((List<Map<String, dynamic>> rows) {
           if (rows.isEmpty) return (lat: 0.0, lng: 0.0);
           final Map<String, dynamic> row = rows.first;
