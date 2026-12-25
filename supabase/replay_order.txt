@@ -265,3 +265,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270200_zone_delivery_fee.sql
 20270201_delivery_pricing.sql
 20270202_delivery_max_km.sql
+20270203_kitchen_claim.sql
