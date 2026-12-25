@@ -87,7 +87,10 @@ abstract class KitchenRepository {
   /// ticks and the sentence stored on her accepted row are the same string. A
   /// new wording is a new version, and rows already accepted keep the words they
   /// agreed to.
-  static const String declarationVersion = '2026-12';
+  /// `2026-13` is the same sentence as `2026-12` with «مسؤول/ة» instead of
+  /// «مسؤولة»: he asked for both forms rather than one. Rows accepted under
+  /// `2026-12` keep the words they agreed to — a version is never edited.
+  static const String declarationVersion = '2026-13';
 
   /// The declaration's words for [version], or null when there are none to show
   /// (the database refused, or a demo build with no database behind it). The
