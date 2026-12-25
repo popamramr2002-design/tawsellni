@@ -259,3 +259,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270194_trip_payout_tx_type.sql
 20270195_kitchen_ratings_and_notification_prefs.sql
 20270196_captain_request_dismissals.sql
+20270197_requests_policies_as_they_run.sql
