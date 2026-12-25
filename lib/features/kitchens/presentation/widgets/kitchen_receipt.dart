@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/format/numbers.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -91,9 +92,9 @@ class KitchenReceiptTable extends StatelessWidget {
               children: <Widget>[
                 _cell(row.name, bold: true),
                 _cell(row.unit, muted: true),
-                _cell(row.unitPrice.toStringAsFixed(2), muted: true),
+                _cell(Numbers.number(row.unitPrice, decimals: 2), muted: true),
                 _cell('${row.qty}'),
-                _cell(row.total.toStringAsFixed(2), bold: true, end: true),
+                _cell(Numbers.number(row.total, decimals: 2), bold: true, end: true),
               ],
             ),
         ],

@@ -15,6 +15,7 @@ import '../../../core/widgets/state_views.dart';
 import '../data/grocery_repository.dart';
 import '../domain/entities/cart_model.dart';
 import '../domain/entities/coupon_model.dart';
+import '../../../core/format/numbers.dart';
 import '../../market/data/delivery_quote.dart';
 import '../providers/grocery_providers.dart';
 import 'widgets/grocery_widgets.dart';
@@ -158,7 +159,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                 label: quote?.byDistance == true
                                     ? context.l10n.t('groceryDeliveryByDistance',
                                         <String, Object?>{
-                                          'km': quote!.distanceKm!.toStringAsFixed(2),
+                                          'km': Numbers.number(quote!.distanceKm!, decimals: 2),
                                         })
                                     : 'التوصيل',
                                 value: groceryMoney(totals.deliveryFee),
@@ -180,8 +181,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                                   child: Text(
                                     context.l10n.t('marketBeyondMaxFee', <String, Object?>{
-                                      'max': quote?.maxKm?.toStringAsFixed(0) ?? '',
-                                      'distance': quote?.distanceKm?.toStringAsFixed(2) ?? '',
+                                      'max': quote?.maxKm == null ? '' : Numbers.number(quote!.maxKm!, decimals: 0),
+                                      'distance': quote?.distanceKm == null ? '' : Numbers.number(quote!.distanceKm!, decimals: 2),
                                     }),
                                     key: const ValueKey<String>('cart-beyond-max'),
                                     style: Theme.of(context).textTheme.labelSmall
