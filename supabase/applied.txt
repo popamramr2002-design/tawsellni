@@ -33,3 +33,4 @@
 2026-12-25  20270282  20270282_merchant_role.sql                            user_role = rider,captain,admin,artisan,guardian,delivery_agent,cook,merchant
 2026-12-25  20270283  20270283_merchant_papers.sql                          doc_kind gained commercial_license,tax_card; two merchant rows, both required
 2026-12-25  20270284  20270284_delivery_agent_opens_at_pick.sql             activate_role writes status='approved' at pick; my_delivery_agent_verified() exists
+2026-12-25  20270302  20270302_an_order_is_not_cancelled_on_timeout.sql         expire_stale_requests no longer writes cancel_reason 'no_captain' and escalate_stale_kitchen_dispatches no longer writes dispatch_stalled; rolled-back test left the request 'searching', wrote one alert per admin, and a second sweep wrote none
