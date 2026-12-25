@@ -334,7 +334,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
       await ref.read(documentsRepositoryProvider).requestRoleActivation();
       ref.invalidate(documentsSummaryProvider);
       if (mounted) {
-        showAppSnack(context, 'تم رفع ${kind.label} — قيد المراجعة');
+        showAppSnack(context, context.l10n.t('docUploadedSnack', <String, Object?>{'document': context.l10n.t(kind.labelKey)}));
         await _loadGate(showSpinner: false);
       }
     } catch (error) {
@@ -633,7 +633,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                                     : AppColors.warning,
                               ),
                               AppSpacing.w8,
-                              Expanded(child: Text(doc.label, style: theme.textTheme.bodySmall)),
+                              Expanded(child: Text(doc.labelOf(context.l10n), style: theme.textTheme.bodySmall)),
                               StatusBadge(
                                 label: doc.status == DocumentStatus.approved ? 'معتمدة' : 'قيد المراجعة',
                                 color: doc.status == DocumentStatus.approved
@@ -713,7 +713,11 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                       AppSpacing.w8,
                       Expanded(
                         child: Text(
-                          'بعض المستندات مرفوضة: ${_gate!.rejectedDocs.map((RoleRequiredDoc d) => d.label).join('، ')}. أعد رفعها للمراجعة.',
+                          context.l10n.t('documentsRejectedLine', <String, Object?>{
+                            'docs': _gate!.rejectedDocs
+                                .map((RoleRequiredDoc d) => d.labelOf(context.l10n))
+                                .join('، '),
+                          }),
                           style: theme.textTheme.bodySmall,
                         ),
                       ),
@@ -1226,7 +1230,7 @@ class _DocumentTile extends StatelessWidget {
                 children: <Widget>[
                   Text(title, style: theme.textTheme.bodyMedium),
                   Text(
-                    optional ? 'اختياري' : kind.label,
+                    optional ? context.l10n.t('docOptional') : context.l10n.t(kind.labelKey),
                     style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
                   ),
                   if (rejectReason != null && rejectReason!.isNotEmpty)
@@ -1240,7 +1244,7 @@ class _DocumentTile extends StatelessWidget {
                 ],
               ),
             ),
-            StatusBadge(label: effective.label, color: color),
+            StatusBadge(label: context.l10n.t(effective.labelKey), color: color),
           ],
         ),
       ),

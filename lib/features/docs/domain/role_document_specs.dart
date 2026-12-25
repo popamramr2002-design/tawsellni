@@ -1,3 +1,4 @@
+import '../../../core/l10n/app_localizations.dart';
 import '../../auth/domain/entities/app_user.dart';
 import 'entities/captain_document.dart';
 
@@ -11,11 +12,13 @@ class RoleDocumentSpec {
   final bool required;
 
   String get key => '${kind.apiValue}:${side.name}';
-  String get label => kind.label;
-  String get sideLabel => side == DocumentSide.single
-      ? ''
-      : (side == DocumentSide.front ? 'أمامي' : 'خلفي');
-  String get title => sideLabel.isEmpty ? label : '$label — $sideLabel';
+  String get labelKey => kind.labelKey;
+
+  /// «بطاقة الرقم القومي — أمامي». The words come from the ARB, through the
+  /// screen's localizations: this file used to carry them as literals.
+  String titleOf(AppLocalizations l10n) => side == DocumentSide.single
+      ? l10n.t(kind.labelKey)
+      : '${l10n.t(kind.labelKey)} — ${l10n.t('docSide_${side.name}')}';
 }
 
 /// Fallback specs used when `role_required_documents` cannot be read (demo mode

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/di/app_providers.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -293,9 +294,9 @@ class CaptainProfileScreen extends ConsumerWidget {
                       children: <Widget>[
                         Icon(_statusIcon(docs.statusOf(kind)), size: 16, color: _statusColor(docs.statusOf(kind))),
                         AppSpacing.w8,
-                        Expanded(child: Text(kind.label, style: const TextStyle(fontSize: 13))),
+                        Expanded(child: Text(context.l10n.t(kind.labelKey), style: const TextStyle(fontSize: 13))),
                         Text(
-                          docs.statusOf(kind).label,
+                          context.l10n.t(docs.statusOf(kind).labelKey),
                           style: TextStyle(fontSize: 12, color: _statusColor(docs.statusOf(kind))),
                         ),
                       ],

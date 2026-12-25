@@ -272,7 +272,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
         showAppSnack(
             context,
             context.l10n
-                .t('documentUploaded', <String, Object?>{'title': spec.title}));
+                .t('documentUploaded', <String, Object?>{'title': spec.titleOf(context.l10n)}));
       }
       await _loadStates(showSpinner: false);
     } catch (error) {
@@ -548,7 +548,7 @@ class _RoleDocuments extends StatelessWidget {
             icon: Icons.error_outline_rounded,
             text: l10n.t('documentsRejected', <String, Object?>{
               'docs': current!.rejectedDocs
-                  .map((RoleRequiredDoc d) => d.label)
+                  .map((RoleRequiredDoc d) => d.labelOf(l10n))
                   .join('، '),
             }),
           ),
@@ -705,7 +705,7 @@ class _DocumentRow extends StatelessWidget {
                 Row(
                   children: <Widget>[
                     Flexible(
-                        child: Text(spec.title, style: AppTextStyles.body13())),
+                        child: Text(spec.titleOf(context.l10n), style: AppTextStyles.body13())),
                     if (spec.required) ...<Widget>[
                       AppSpacing.w4,
                       _Tag(
@@ -720,7 +720,7 @@ class _DocumentRow extends StatelessWidget {
                 if (status != DocumentStatus.missing)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(status.label,
+                    child: Text(context.l10n.t(status.labelKey),
                         style: AppTextStyles.caption11(color)),
                   ),
                 // The whole point of one documents tab: a shared document was
@@ -769,9 +769,9 @@ class _DocumentRow extends StatelessWidget {
                 child: Text(
                   status == DocumentStatus.rejected
                       ? l10n.t('documentsReuploadNamed',
-                          <String, Object?>{'document': spec.title})
+                          <String, Object?>{'document': spec.titleOf(context.l10n)})
                       : l10n.t('documentsUploadNamed',
-                          <String, Object?>{'document': spec.title}),
+                          <String, Object?>{'document': spec.titleOf(context.l10n)}),
                   textAlign: TextAlign.end,
                   maxLines: 2,
                   softWrap: true,

@@ -1,4 +1,4 @@
-import '../../../../core/l10n/app_ar_strings.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/utils/json_utils.dart';
 
 enum DocumentKind {
@@ -25,22 +25,10 @@ enum DocumentSide { front, back, single }
 enum DocumentStatus { missing, pending, approved, rejected }
 
 extension DocumentKindX on DocumentKind {
-  String get label => switch (this) {
-        DocumentKind.selfie => 'صورة شخصية',
-        DocumentKind.nationalId => 'بطاقة الرقم القومي',
-        DocumentKind.passport => 'جواز السفر',
-        DocumentKind.policeRecord => 'شهادة حسن السير والسلوك (فيش)',
-        DocumentKind.drivingLicense => 'رخصة القيادة',
-        DocumentKind.vehicleLicense => 'رخصة المركبة',
-        DocumentKind.vehiclePhoto => 'صورة المركبة ولوحة الأرقام',
-        // The three papers a heavy vehicle class owes, and the cook's health
-        // certificate, read their label from the ARB through the generated
-        // fallback map. This entity has no BuildContext, and the alternative —
-        // a literal here — is the hard-coded copy the i18n guard exists to stop.
-        DocumentKind.healthCertificate => kArabicStrings['documentHealthCertificate']!,
-        DocumentKind.commercialLicense => kArabicStrings['documentCommercialLicense']!,
-        DocumentKind.licenseGrade => kArabicStrings['documentLicenseGrade']!,
-      };
+  /// The ARB key for this kind's name. The entity has no `BuildContext`, and the
+  /// guard test refuses new Arabic here: the words live in `app_ar.arb` under
+  /// `docKind_<apiValue>`, so a screen says `l10n.t(kind.labelKey)`.
+  String get labelKey => 'docKind_$apiValue';
 
   String get apiValue => switch (this) {
         DocumentKind.selfie => 'selfie',
@@ -72,12 +60,7 @@ extension DocumentKindX on DocumentKind {
 }
 
 extension DocumentStatusX on DocumentStatus {
-  String get label => switch (this) {
-        DocumentStatus.missing => 'غير مرفوعة',
-        DocumentStatus.pending => 'قيد المراجعة',
-        DocumentStatus.approved => 'معتمدة',
-        DocumentStatus.rejected => 'مرفوضة',
-      };
+  String get labelKey => 'docStatus_${name}';
 }
 
 class CaptainDocument {
@@ -141,9 +124,12 @@ class RoleRequiredDoc {
   final String? fromRole;
 
   String get key => '${kind.apiValue}:${side.name}';
-  String get label => side == DocumentSide.single
-      ? kind.label
-      : '${kind.label} — ${side == DocumentSide.front ? 'أمامي' : 'خلفي'}';
+
+  /// The document's name in her language: the kind, and which side of it when it
+  /// has two. Both come from the ARB, through the caller's localizations.
+  String labelOf(AppLocalizations l10n) => side == DocumentSide.single
+      ? l10n.t(kind.labelKey)
+      : '${l10n.t(kind.labelKey)} — ${l10n.t('docSide_${side.name}')}';
 
   RoleRequiredDoc copyWith({DocumentStatus? status}) => RoleRequiredDoc(
         kind,

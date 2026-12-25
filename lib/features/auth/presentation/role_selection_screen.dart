@@ -176,12 +176,12 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                     // woman who wanted to cook had no way in.
                     _RoleCard(
                       title: UserRole.cook.label,
-                      subtitle: 'اطبخي من بيتك، حددي أكلاتك وأسعارك، وإحنا نوصلها للعميل.',
+                      subtitle: context.l10n.t('authRoleCookDesc'),
                       icon: Icons.soup_kitchen_rounded,
-                      bullets: const <String>[
-                        'مطبخك باسمك وأكلاتك',
-                        'أسعارك انتي اللي تحطيها',
-                        'طلبات توصلك على الموبايل',
+                      bullets: <String>[
+                        context.l10n.t('authRoleCookBullet1'),
+                        context.l10n.t('authRoleCookBullet2'),
+                        context.l10n.t('authRoleCookBullet3'),
                       ],
                       selected: _selected.contains(UserRole.cook),
                       onTap: () => setState(() {

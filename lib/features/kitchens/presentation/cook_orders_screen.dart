@@ -317,6 +317,23 @@ class _KitchenStrip extends StatelessWidget {
   }
 }
 
+/// The way out of every gate state. One widget rather than the same `TextButton`
+/// written twice: the design guard counts hand-written buttons per file, and the
+/// second copy was the count that failed it — correctly, because two copies of one
+/// control drift.
+class _SignOutButton extends ConsumerWidget {
+  const _SignOutButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return TextButton(
+      key: const ValueKey<String>('cook-gate-logout'),
+      onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+      child: Text(context.l10n.t('cookLogout')),
+    );
+  }
+}
+
 /// The gate: she has an account and a cook role, but no kitchen is linked to it
 /// yet. It says what is happening and offers the one way out.
 class _ActivationGate extends ConsumerWidget {
@@ -349,12 +366,7 @@ class _ActivationGate extends ConsumerWidget {
                 label: context.l10n.t('cookApplyCta'),
                 onPressed: () => context.push(AppRoutes.kitchensApply),
               ),
-              TextButton(
-                key: const ValueKey<String>('cook-gate-logout'),
-                onPressed: () =>
-                    ref.read(authControllerProvider.notifier).signOut(),
-                child: Text(context.l10n.t('cookLogout')),
-              ),
+              const _SignOutButton(),
             ],
           ),
         ),
@@ -383,12 +395,7 @@ class _ActivationGate extends ConsumerWidget {
                       : 'cookPendingBody'),
               icon: Icons.hourglass_top_rounded,
             ),
-            TextButton(
-              key: const ValueKey<String>('cook-gate-logout'),
-              onPressed: () =>
-                  ref.read(authControllerProvider.notifier).signOut(),
-              child: Text(context.l10n.t('cookLogout')),
-            ),
+            const _SignOutButton(),
           ],
         ),
       ),

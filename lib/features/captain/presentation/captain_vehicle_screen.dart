@@ -819,16 +819,16 @@ class _DocumentRow extends StatelessWidget {
         },
         color: color,
       ),
-      title: Text(document.kind.label, style: theme.textTheme.bodyMedium),
+      title: Text(context.l10n.t(document.kind.labelKey), style: theme.textTheme.bodyMedium),
       subtitle: Text(
         document.status == DocumentStatus.rejected && (document.rejectReason?.isNotEmpty ?? false)
-            ? '${document.status.label} — ${document.rejectReason}'
-            : document.status.label,
+            ? '${context.l10n.t(document.status.labelKey)} — ${document.rejectReason}'
+            : context.l10n.t(document.status.labelKey),
         style: theme.textTheme.labelSmall?.copyWith(
           color: document.status == DocumentStatus.rejected ? AppColors.danger : null,
         ),
       ),
-      trailing: StatusBadge(label: document.status.label, color: color),
+      trailing: StatusBadge(label: context.l10n.t(document.status.labelKey), color: color),
     );
   }
 }
