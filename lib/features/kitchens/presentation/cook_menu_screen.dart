@@ -41,7 +41,8 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<List<CookKitchen>> kitchens = ref.watch(myKitchensProvider);
+    final AsyncValue<List<CookKitchen>> kitchens =
+        ref.watch(myKitchensProvider);
 
     return ServiceScaffold(
       serviceId: 'kitchens',
@@ -67,7 +68,8 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
         child: kitchens.when(
           loading: () => const LoadingSkeleton(itemCount: 4, height: 72),
           error: (Object error, StackTrace _) => ErrorState(
-            message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+            message: kitchenErrorText(
+                context, error is KitchenException ? error.code : 'generic'),
             onRetry: () => ref.invalidate(myKitchensProvider),
           ),
           data: (List<CookKitchen> list) {
@@ -100,17 +102,20 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
               foregroundColor: Colors.white,
               onPressed: () => _edit(kitchens.value!.first, null),
               icon: const Icon(Icons.add_rounded),
-              label: Text(context.l10n.t('cookMenuAdd'), style: AppTextStyles.h4(Colors.white)),
+              label: Text(context.l10n.t('cookMenuAdd'),
+                  style: AppTextStyles.h4(Colors.white)),
             ),
     );
   }
 
   Widget _menu(CookKitchen kitchen) {
-    final AsyncValue<List<KitchenDish>> menu = ref.watch(cookMenuProvider(kitchen.id));
+    final AsyncValue<List<KitchenDish>> menu =
+        ref.watch(cookMenuProvider(kitchen.id));
     return menu.when(
       loading: () => const LoadingSkeleton(itemCount: 4, height: 72),
       error: (Object error, StackTrace _) => ErrorState(
-        message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+        message: kitchenErrorText(
+            context, error is KitchenException ? error.code : 'generic'),
         onRetry: () => ref.invalidate(cookMenuProvider(kitchen.id)),
       ),
       data: (List<KitchenDish> dishes) {
@@ -154,25 +159,32 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
     // showing the old state although the write landed.
     final ProviderContainer refresh = refreshScope(context);
     try {
-      await ref.read(kitchenRepositoryProvider).setKitchenOpen(kitchen.id, open);
+      await ref
+          .read(kitchenRepositoryProvider)
+          .setKitchenOpen(kitchen.id, open);
       refresh.invalidate(myKitchensProvider);
     } on KitchenException catch (error, stack) {
-      developer.log('set_kitchen_open failed: ${error.code}', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('set_kitchen_open failed: ${error.code}',
+          name: 'kitchens', error: error, stackTrace: stack);
       if (mounted) _say(kitchenErrorText(context, error.code));
     } catch (error, stack) {
-      developer.log('set_kitchen_open threw', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('set_kitchen_open threw',
+          name: 'kitchens', error: error, stackTrace: stack);
       if (mounted) _say(kitchenErrorText(context, 'offline'));
     } finally {
       if (mounted) setState(() => _savingKitchen = false);
     }
   }
 
-  Future<void> _setAvailable(CookKitchen kitchen, KitchenDish dish, bool available) async {
+  Future<void> _setAvailable(
+      CookKitchen kitchen, KitchenDish dish, bool available) async {
     if (_busyDishId != null) return;
     setState(() => _busyDishId = dish.id);
     final ProviderContainer refresh = refreshScope(context);
     try {
-      await ref.read(kitchenRepositoryProvider).setDishAvailable(dish.id, available);
+      await ref
+          .read(kitchenRepositoryProvider)
+          .setDishAvailable(dish.id, available);
       refresh.invalidate(cookMenuProvider(kitchen.id));
     } on KitchenException catch (error) {
       if (mounted) _say(kitchenErrorText(context, error.code));
@@ -217,20 +229,25 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
   }
 
   Future<void> _edit(CookKitchen kitchen, KitchenDish? dish) async {
-    final KitchenDishDraft? draft = await showModalBottomSheet<KitchenDishDraft>(
+    final KitchenDishDraft? draft =
+        await showModalBottomSheet<KitchenDishDraft>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
       builder: (BuildContext context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: _DishEditor(
           kitchenId: kitchen.id,
           dish: dish,
           // The heads of her own menu, minus the dish being edited: a unit is
           // filed under a dish she already has, never under itself.
           heads: headDishes(
-            ref.read(cookMenuProvider(kitchen.id)).valueOrNull ?? const <KitchenDish>[],
-          ).where((KitchenDish head) => head.id != dish?.id).toList(growable: false),
+            ref.read(cookMenuProvider(kitchen.id)).valueOrNull ??
+                const <KitchenDish>[],
+          )
+              .where((KitchenDish head) => head.id != dish?.id)
+              .toList(growable: false),
         ),
       ),
     );
@@ -249,7 +266,8 @@ class _CookMenuScreenState extends ConsumerState<CookMenuScreen> {
 
   void _say(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -267,7 +285,8 @@ class _OpenTodaySwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, 0),
+      margin: const EdgeInsets.fromLTRB(
+          AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, 0),
       child: Material(
         color: kitchen.isOpen ? AppColors.successBg : AppColors.dangerBg,
         borderRadius: AppRadius.mdAll,
@@ -303,7 +322,9 @@ class _OpenTodaySwitch extends StatelessWidget {
                       // nothing about what either state means.
                       Text(
                         context.l10n.t(
-                          kitchen.isOpen ? 'cookOpenBarOpen' : 'cookOpenBarClosed',
+                          kitchen.isOpen
+                              ? 'cookOpenBarOpen'
+                              : 'cookOpenBarClosed',
                         ),
                         key: const ValueKey<String>('cook-open-sentence'),
                         style: AppTextStyles.h4(
@@ -313,7 +334,9 @@ class _OpenTodaySwitch extends StatelessWidget {
                       AppSpacing.h2,
                       Text(
                         context.l10n.t(
-                          kitchen.isOpen ? 'cookOpenBarHintOpen' : 'cookOpenBarHintClosed',
+                          kitchen.isOpen
+                              ? 'cookOpenBarHintOpen'
+                              : 'cookOpenBarHintClosed',
                         ),
                         style: AppTextStyles.caption11(),
                       ),
@@ -385,12 +408,25 @@ class _DishRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 AppSpacing.h2,
-                Text(kitchenMoney(dish.price), style: AppTextStyles.body13(AppColors.textSecondary)),
+                Text(
+                  // The unit rides the price, not the name: her menu lists the
+                  // same dish three times — a kilo, a half and a quarter — and
+                  // three identical rows is a menu she cannot edit safely. On the
+                  // name it was cut to «ملوخية بالدجاج — كي…», which is the one
+                  // part that told them apart.
+                  dish.unit.trim().isEmpty
+                      ? kitchenMoney(dish.price)
+                      : '${kitchenMoney(dish.price)} · ${dish.unit.trim()}',
+                  key: ValueKey<String>('cook-dish-price-${dish.id}'),
+                  style: AppTextStyles.body13(AppColors.textSecondary),
+                ),
                 AppSpacing.h2,
                 // The switch alone said nothing about which state it was in, and
                 // a row of them reads as decoration. The words say it.
                 Text(
-                  context.l10n.t(dish.available ? 'cookDishAvailable' : 'cookDishNotAvailable'),
+                  context.l10n.t(dish.available
+                      ? 'cookDishAvailable'
+                      : 'cookDishNotAvailable'),
                   key: ValueKey<String>('cook-dish-state-${dish.id}'),
                   style: AppTextStyles.caption11(
                     dish.available ? AppColors.success : AppColors.danger,
@@ -417,10 +453,14 @@ class _DishRow extends StatelessWidget {
             ),
             PopupMenuButton<String>(
               key: ValueKey<String>('cook-dish-menu-${dish.id}'),
-              onSelected: (String value) => value == 'edit' ? onEdit() : onDelete(),
+              onSelected: (String value) =>
+                  value == 'edit' ? onEdit() : onDelete(),
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(value: 'edit', child: Text(context.l10n.t('cookDishEdit'))),
-                PopupMenuItem<String>(value: 'delete', child: Text(context.l10n.t('cookDishDelete'))),
+                PopupMenuItem<String>(
+                    value: 'edit', child: Text(context.l10n.t('cookDishEdit'))),
+                PopupMenuItem<String>(
+                    value: 'delete',
+                    child: Text(context.l10n.t('cookDishDelete'))),
               ],
             ),
           ],
@@ -476,8 +516,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
         widget.dish == null ? null : KitchenDishDraft.fromDish(widget.dish!);
     _name = TextEditingController(text: draft?.name ?? '');
     _price = TextEditingController(
-      text: draft == null ? '' : draft.price.toStringAsFixed(draft.price == draft.price.roundToDouble() ? 0 : 2), // format-ok: an editable price field, which has to stay parseable
-    );
+        text: draft == null ? '' : _priceField(draft.price));
     _section = TextEditingController(text: draft?.section ?? '');
     _description = TextEditingController(text: draft?.description ?? '');
     _photoUrl = draft?.photoUrl;
@@ -490,7 +529,8 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   /// leaves the dish's own unit in place instead of blocking the save.
   Future<void> _loadUnits() async {
     try {
-      final List<String> units = await ref.read(kitchenRepositoryProvider).dishUnits();
+      final List<String> units =
+          await ref.read(kitchenRepositoryProvider).dishUnits();
       if (mounted) setState(() => _units = units);
     } catch (_) {
       // Nothing to say: the editor still saves with the unit it already has.
@@ -516,7 +556,8 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              context.l10n.t(widget.dish == null ? 'cookMenuAdd' : 'cookDishEdit'),
+              context.l10n
+                  .t(widget.dish == null ? 'cookMenuAdd' : 'cookDishEdit'),
               style: AppTextStyles.h3(AppColors.textPrimary),
               textAlign: TextAlign.start,
             ),
@@ -550,7 +591,8 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
                     fieldKey: const ValueKey<String>('cook-dish-price'),
                     controller: _price,
                     label: context.l10n.t('cookDishPrice'),
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
                   ),
                 ),
               ],
@@ -578,7 +620,8 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
                       ..._units,
                     ],
                     labelOf: (String unit) => unit,
-                    onChanged: (String? unit) => setState(() => _unit = unit ?? ''),
+                    onChanged: (String? unit) =>
+                        setState(() => _unit = unit ?? ''),
                   ),
                 ),
                 AppSpacing.w12,
@@ -646,13 +689,15 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     // width made a 2.5:1 slot, so `cover` cut the top and bottom off every
     // picture she chose and the preview promised a crop nobody would see.
     return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) => KitchenPhotoTile(
+      builder: (BuildContext context, BoxConstraints constraints) =>
+          KitchenPhotoTile(
         tileKey: const ValueKey<String>('cook-dish-photo'),
         url: _photoUrl,
         height: constraints.maxWidth / kDishCardPhotoAspect,
         width: double.infinity,
         radius: 12,
-        label: context.l10n.t(hasPhoto ? 'cookDishPhotoChange' : 'cookDishPhotoAdd'),
+        label: context.l10n
+            .t(hasPhoto ? 'cookDishPhotoChange' : 'cookDishPhotoAdd'),
         busy: _uploading,
         onTap: _pickPhoto,
       ),
@@ -668,10 +713,13 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       );
       if (picked == null) return;
       final Uint8List bytes = await picked.readAsBytes();
-      final String rawExtension =
-          picked.name.contains('.') ? picked.name.split('.').last.toLowerCase() : 'jpg';
+      final String rawExtension = picked.name.contains('.')
+          ? picked.name.split('.').last.toLowerCase()
+          : 'jpg';
       final String extension =
-          <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension) ? rawExtension : 'jpg';
+          <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension)
+              ? rawExtension
+              : 'jpg';
       final String contentType = switch (extension) {
         'png' => 'image/png',
         'webp' => 'image/webp',
@@ -686,16 +734,19 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
           .uploadKitchenPhoto(widget.kitchenId, bytes, extension, contentType);
       if (mounted) setState(() => _photoUrl = url);
     } on KitchenException catch (error) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, error.code));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, error.code));
     } catch (_) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, 'upload_failed'));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, 'upload_failed'));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
   }
 
   void _save() {
-    final double? price = double.tryParse(_price.text.trim().replaceAll(',', '.'));
+    final double? price =
+        double.tryParse(_price.text.trim().replaceAll(',', '.'));
     if (price == null || price < 0) {
       setState(() => _error = kitchenErrorText(context, 'invalid_price'));
       return;
@@ -721,3 +772,12 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     Navigator.of(context).pop(draft);
   }
 }
+
+/// A price as it goes into an editable field: plain digits, no currency, no
+/// grouping — the customer's formatter would make it unparseable.
+///
+/// `// format-ok:` because the formatting gate is right in general and wrong
+/// here: this string is never shown as money, it is the text of a field.
+String _priceField(double price) =>
+    // format-ok: the text of an editable field, never shown as money
+    price.toStringAsFixed(price == price.roundToDouble() ? 0 : 2);
