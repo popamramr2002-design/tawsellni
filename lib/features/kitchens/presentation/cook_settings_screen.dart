@@ -39,7 +39,8 @@ class CookSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AsyncValue<List<CookKitchen>> kitchens = ref.watch(myKitchensProvider);
+    final AsyncValue<List<CookKitchen>> kitchens =
+        ref.watch(myKitchensProvider);
     return ServiceScaffold(
       serviceId: 'kitchens',
       title: context.l10n.t('drawer_settings'),
@@ -47,7 +48,8 @@ class CookSettingsScreen extends ConsumerWidget {
       body: kitchens.when(
         loading: () => const LoadingSkeleton(itemCount: 3, height: 120),
         error: (Object error, StackTrace _) => ErrorState(
-          message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+          message: kitchenErrorText(
+              context, error is KitchenException ? error.code : 'generic'),
           onRetry: () => ref.invalidate(myKitchensProvider),
         ),
         data: (List<CookKitchen> list) {
@@ -141,10 +143,13 @@ class _BodyState extends ConsumerState<_Body> {
   /// What she is asking for. A field she left at its live value is not part of
   /// the request, so the operator reads a change, not the whole row.
   KitchenChangeDraft get _draft => KitchenChangeDraft(
-        name: _name.text.trim() == widget.kitchen.name ? null : _name.text.trim(),
-        area: _area.text.trim() == widget.kitchen.area ? null : _area.text.trim(),
+        name:
+            _name.text.trim() == widget.kitchen.name ? null : _name.text.trim(),
+        area:
+            _area.text.trim() == widget.kitchen.area ? null : _area.text.trim(),
         cookName: _cookName.text.trim().isEmpty ? null : _cookName.text.trim(),
-        description: _description.text.trim().isEmpty ? null : _description.text.trim(),
+        description:
+            _description.text.trim().isEmpty ? null : _description.text.trim(),
         coverUrl: _photoUrl,
         cookPortraitUrl: _portraitUrl,
         minOrder: double.tryParse(_minOrder.text.trim()),
@@ -160,7 +165,8 @@ class _BodyState extends ConsumerState<_Body> {
   /// Fills the form from a rejected request, so she corrects what she sent
   /// instead of typing it again.
   void _prefillFrom(KitchenChangeRequest request) {
-    final KitchenChangeDraft draft = KitchenChangeDraft.fromPayload(request.payload);
+    final KitchenChangeDraft draft =
+        KitchenChangeDraft.fromPayload(request.payload);
     if (draft.name != null) _name.text = draft.name!;
     if (draft.area != null) _area.text = draft.area!;
     if (draft.description != null) _description.text = draft.description!;
@@ -176,26 +182,31 @@ class _BodyState extends ConsumerState<_Body> {
     return changes.when(
       loading: () => const LoadingSkeleton(itemCount: 2, height: 96),
       error: (Object error, StackTrace _) => ErrorState(
-        message: kitchenErrorText(context, error is KitchenException ? error.code : 'generic'),
+        message: kitchenErrorText(
+            context, error is KitchenException ? error.code : 'generic'),
         onRetry: () => ref.invalidate(myKitchenChangeRequestsProvider),
       ),
       data: (List<KitchenChangeRequest> requests) {
-        final KitchenChangeRequest? pending = requests
-            .where((KitchenChangeRequest r) => r.isPending)
-            .firstOrNull;
+        final KitchenChangeRequest? pending =
+            requests.where((KitchenChangeRequest r) => r.isPending).firstOrNull;
         final KitchenChangeRequest? rejected = pending == null
-            ? requests.where((KitchenChangeRequest r) => r.isRejected).firstOrNull
-            : null;
-        final KitchenChangeRequest? approved = pending == null && rejected == null
             ? requests
-                .where((KitchenChangeRequest r) => r.status == KitchenChangeStatus.approved)
+                .where((KitchenChangeRequest r) => r.isRejected)
                 .firstOrNull
             : null;
+        final KitchenChangeRequest? approved =
+            pending == null && rejected == null
+                ? requests
+                    .where((KitchenChangeRequest r) =>
+                        r.status == KitchenChangeStatus.approved)
+                    .firstOrNull
+                : null;
 
         return ListView(
           padding: AppSpacing.page,
           children: <Widget>[
-            if (pending != null) _Waiting(request: pending, onWithdraw: () => _withdraw(pending)),
+            if (pending != null)
+              _Waiting(request: pending, onWithdraw: () => _withdraw(pending)),
             if (rejected != null) _Rejected(request: rejected),
             if (approved != null) _Approved(),
             if (pending == null) ...<Widget>[
@@ -212,7 +223,8 @@ class _BodyState extends ConsumerState<_Body> {
     if (prefill != null && _name.text == widget.kitchen.name) {
       // A rejected request opens with her own words in the fields, not the live
       // values, so the fix is a correction rather than a retype.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _prefillFrom(prefill));
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _prefillFrom(prefill));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,6 +265,7 @@ class _BodyState extends ConsumerState<_Body> {
                 fieldKey: const ValueKey<String>('cook-settings-min-order'),
                 controller: _minOrder,
                 label: context.l10n.t('kitchenMinOrder'),
+                unit: context.l10n.t('requestPrice'),
                 keyboardType: TextInputType.number,
               ),
             ),
@@ -262,6 +275,7 @@ class _BodyState extends ConsumerState<_Body> {
                 fieldKey: const ValueKey<String>('cook-settings-prep'),
                 controller: _prep,
                 label: context.l10n.t('kitchenPrep'),
+                unit: context.l10n.t('minutes'),
                 keyboardType: TextInputType.number,
               ),
             ),
@@ -276,7 +290,8 @@ class _BodyState extends ConsumerState<_Body> {
           maxLines: 3,
         ),
         AppSpacing.h12,
-        Text(context.l10n.t('cookPhotosLabel'), style: AppTextStyles.h4(AppColors.textPrimary)),
+        Text(context.l10n.t('cookPhotosLabel'),
+            style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h8,
         Row(
           children: <Widget>[
@@ -312,7 +327,8 @@ class _BodyState extends ConsumerState<_Body> {
         AppSpacing.h16,
         // The heading first, then the rule it explains. A helper line above its
         // own heading reads as if it belonged to the photo row above it.
-        Text(context.l10n.t('cookAddressLabel'), style: AppTextStyles.h4(AppColors.textPrimary)),
+        Text(context.l10n.t('cookAddressLabel'),
+            style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h4,
         Text(
           // The rule, in her words: her door and her pin are the captain's, and
@@ -327,6 +343,11 @@ class _BodyState extends ConsumerState<_Body> {
           // No label: the heading above already names the section, and a label
           // with the same words under it reads as two headings.
           hint: context.l10n.t('cookAddressHint'),
+          // The sentence is the privacy promise — «مش هيظهروا للعميل، بيوصل
+          // الكابتن بس» — and one line cut it at «الكاب...», so the reassurance
+          // that makes her willing to type her address was the part she never
+          // read.
+          maxLines: 2,
         ),
         if (_resolvingAddress) ...<Widget>[
           AppSpacing.h4,
@@ -345,7 +366,8 @@ class _BodyState extends ConsumerState<_Body> {
           ),
         ],
         AppSpacing.h12,
-        Text(context.l10n.t('cookLocationLabel'), style: AppTextStyles.h4(AppColors.textPrimary)),
+        Text(context.l10n.t('cookLocationLabel'),
+            style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h4,
         Text(
           context.l10n.t('cookLocationHint'),
@@ -388,7 +410,8 @@ class _BodyState extends ConsumerState<_Body> {
           AppSpacing.h4,
           Row(
             children: <Widget>[
-              Icon(Icons.check_circle_rounded, size: 16, color: AppColors.success),
+              Icon(Icons.check_circle_rounded,
+                  size: 16, color: AppColors.success),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -435,9 +458,11 @@ class _BodyState extends ConsumerState<_Body> {
           .submitKitchenChange(widget.kitchen.id, draft);
       refresh.invalidate(myKitchenChangeRequestsProvider);
     } on KitchenException catch (error) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, error.code));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, error.code));
     } catch (_) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, 'offline'));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, 'offline'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -448,10 +473,12 @@ class _BodyState extends ConsumerState<_Body> {
   Future<void> _pickCover() async {
     setState(() => _uploadingPhoto = true);
     try {
-      final String? url = await pickAndUploadKitchenPhoto(ref, folder: 'changes');
+      final String? url =
+          await pickAndUploadKitchenPhoto(ref, folder: 'changes');
       if (url != null && mounted) setState(() => _photoUrl = url);
     } catch (_) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, 'upload_failed'));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, 'upload_failed'));
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);
     }
@@ -460,11 +487,12 @@ class _BodyState extends ConsumerState<_Body> {
   Future<void> _pickPortrait() async {
     setState(() => _uploadingPortrait = true);
     try {
-      final String? url =
-          await pickAndUploadKitchenPhoto(ref, folder: 'changes', maxWidth: 1200);
+      final String? url = await pickAndUploadKitchenPhoto(ref,
+          folder: 'changes', maxWidth: 1200);
       if (url != null && mounted) setState(() => _portraitUrl = url);
     } catch (_) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, 'upload_failed'));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, 'upload_failed'));
     } finally {
       if (mounted) setState(() => _uploadingPortrait = false);
     }
@@ -499,7 +527,8 @@ class _BodyState extends ConsumerState<_Body> {
       _locationFailed = false;
     });
     try {
-      final GeoPoint point = await ref.read(kitchenLocationServiceProvider).currentPosition();
+      final GeoPoint point =
+          await ref.read(kitchenLocationServiceProvider).currentPosition();
       if (!mounted) return;
       setState(() => _locating = false);
       await _pinMoved(point);
@@ -516,12 +545,16 @@ class _BodyState extends ConsumerState<_Body> {
     setState(() => _busy = true);
     final ProviderContainer refresh = refreshScope(context);
     try {
-      await ref.read(kitchenRepositoryProvider).withdrawKitchenChange(request.id);
+      await ref
+          .read(kitchenRepositoryProvider)
+          .withdrawKitchenChange(request.id);
       refresh.invalidate(myKitchenChangeRequestsProvider);
     } on KitchenException catch (error) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, error.code));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, error.code));
     } catch (_) {
-      if (mounted) setState(() => _error = kitchenErrorText(context, 'offline'));
+      if (mounted)
+        setState(() => _error = kitchenErrorText(context, 'offline'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -572,12 +605,15 @@ class _Waiting extends StatelessWidget {
           AppSpacing.h4,
           // A request the server did not stamp with a time gets no age line
           // rather than a made-up one.
-          if (request.submittedAt != null) _WaitingAge(submittedAt: request.submittedAt!),
+          if (request.submittedAt != null)
+            _WaitingAge(submittedAt: request.submittedAt!),
           AppSpacing.h4,
           Text(
             // The fields she asked about, by name, so the banner says what is
             // waiting rather than only that something is.
-            request.payload.keys.map((String field) => _fieldLabel(context, field)).join(' · '),
+            request.payload.keys
+                .map((String field) => _fieldLabel(context, field))
+                .join(' · '),
             style: AppTextStyles.caption11(AppColors.textSecondary),
           ),
           AppSpacing.h8,
@@ -603,8 +639,14 @@ class _Waiting extends StatelessWidget {
         'min_order' => context.l10n.t('kitchenMinOrder'),
         'prep_minutes' => context.l10n.t('kitchenPrep'),
         'description' => context.l10n.t('cookDishDescription'),
-        'cover_url' || 'photo_urls' || 'cook_portrait_url' => context.l10n.t('cookPhotosLabel'),
-        'street_address' || 'lat' || 'lng' => context.l10n.t('cookAddressLabel'),
+        'cover_url' ||
+        'photo_urls' ||
+        'cook_portrait_url' =>
+          context.l10n.t('cookPhotosLabel'),
+        'street_address' ||
+        'lat' ||
+        'lng' =>
+          context.l10n.t('cookAddressLabel'),
         _ => context.l10n.t('cookAreaLabel'),
       };
 }
@@ -621,9 +663,12 @@ class _WaitingAge extends StatelessWidget {
     final KitchenWaitingAge age = kitchenWaitingAge(since);
     final String line = switch (age) {
       KitchenWaitingAge.justNow => context.l10n.t('kitchenWaitingJustNow'),
-      KitchenWaitingAge.minutes => context.l10n.plural('kitchenWaitingMinutes', since.inMinutes),
-      KitchenWaitingAge.hours => context.l10n.plural('kitchenWaitingHours', since.inHours),
-      KitchenWaitingAge.days => context.l10n.plural('kitchenWaitingDays', since.inDays),
+      KitchenWaitingAge.minutes =>
+        context.l10n.plural('kitchenWaitingMinutes', since.inMinutes),
+      KitchenWaitingAge.hours =>
+        context.l10n.plural('kitchenWaitingHours', since.inHours),
+      KitchenWaitingAge.days =>
+        context.l10n.plural('kitchenWaitingDays', since.inDays),
     };
     return Text(
       line,

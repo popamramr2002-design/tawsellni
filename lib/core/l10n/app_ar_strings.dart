@@ -756,7 +756,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookPhotosLabel': 'صور من أكلك',
   'cookAddPhoto': 'ضيفي صورة',
   'cookPortraitLabel': 'صورتك',
-  'cookAddPortrait': 'ضيفي صورتك',
+  'cookAddPortrait': 'صورتك',
   'cookPortraitHint': 'صورتك هي اللي بتظهر مكان صورة الأكل في صفحة مطبخك. لو مش عايزة، سيبيها فاضية — صور الأكل كفاية.',
   'cookPhotoHint': 'صورة واحدة تكفي للبداية',
   'cookSubmit': 'ابعتي الطلب',

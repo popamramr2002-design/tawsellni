@@ -33,6 +33,7 @@ class AppTextField extends StatefulWidget {
     this.readOnly = false,
     this.enabled = true,
     this.prefixIcon,
+    this.unit,
     this.suffix,
     this.onChanged,
     this.onSubmitted,
@@ -63,6 +64,12 @@ class AppTextField extends StatefulWidget {
   final bool readOnly;
   final bool enabled;
   final IconData? prefixIcon;
+
+  /// What the number in the box is measured in — «ج.م», «دقيقة».
+  ///
+  /// The unit rides the value, it does not live in the label: a bare number in a
+  /// box is a number someone gets wrong once and is then held to.
+  final String? unit;
   final Widget? suffix;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -179,7 +186,8 @@ class _AppTextFieldState extends State<AppTextField> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (widget.label != null && widget.label!.trim().isNotEmpty) ...<Widget>[
+          if (widget.label != null &&
+              widget.label!.trim().isNotEmpty) ...<Widget>[
             Text(
               widget.label!,
               style: AppTextStyles.body13Strong(AppColors.textPrimary),
@@ -187,7 +195,8 @@ class _AppTextFieldState extends State<AppTextField> {
             AppSpacing.h6,
           ],
           TextFormField(
-            key: widget.fieldKey ?? ValueKey<String>('app-text-field-$identity'),
+            key:
+                widget.fieldKey ?? ValueKey<String>('app-text-field-$identity'),
             controller: widget.controller,
             initialValue: widget.initialValue,
             validator: widget.validator,
@@ -212,8 +221,8 @@ class _AppTextFieldState extends State<AppTextField> {
             style: AppTextStyles.body13(AppColors.textTitle),
             decoration: InputDecoration(
               hintText: widget.hint,
-              helperText:
-                  widget.helperText ?? (widget.reserveMessageSpace ? ' ' : null),
+              helperText: widget.helperText ??
+                  (widget.reserveMessageSpace ? ' ' : null),
               errorText: message,
               counterText: '',
               isDense: true,
@@ -226,6 +235,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   ? null
                   : Icon(widget.prefixIcon, size: 20),
               suffixIcon: widget.suffix,
+              suffixText: widget.unit,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.s12,
                 vertical: AppSpacing.s16,
