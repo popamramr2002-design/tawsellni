@@ -297,3 +297,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270232_kitchen_legacy_orders_due.sql
 20270233_role_documents_restore_matrix.sql
 20270234_captain_class_and_documents.sql
+20270235_kitchen_money_split.sql
