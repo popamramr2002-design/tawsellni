@@ -24,6 +24,7 @@ import '../../features/captain/presentation/screens/captain_notifications_screen
 import '../../features/captain/presentation/screens/captain_ride_requests_screen.dart';
 import '../../features/captain/presentation/screens/captain_school_trips_screen.dart';
 import '../../features/captain/presentation/screens/captain_ship_requests_screen.dart';
+import '../../features/captain/presentation/screens/captain_trip_details_screen.dart';
 import '../../features/captain/presentation/screens/captain_trips_history_screen.dart';
 import '../../features/captain/presentation/screens/kitchen_delivery_screen.dart';
 import '../../features/captain/presentation/levels_screen.dart';
@@ -503,6 +504,14 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.captainTripsHistory,
         builder: (_, __) => const CaptainTripsHistoryScreen(),
+      ),
+      // The record of one finished trip. Registered beside the live trip route
+      // and told apart by the `s`: `/captain/trip/<id>` is the screen he drives,
+      // `/captain/trips/<id>` is what it was.
+      GoRoute(
+        path: '/captain/trips/:tripId',
+        builder: (_, GoRouterState state) =>
+            CaptainTripDetailsScreen(tripId: state.pathParameters['tripId'] ?? ''),
       ),
       GoRoute(
         path: AppRoutes.captainNotifications,

@@ -144,6 +144,9 @@ class Trip {
     this.serviceName,
     this.notes,
     this.variant,
+    this.paymentMethod,
+    this.stops = const <String>[],
+    this.riderAverageRating,
   });
 
   final String id;
@@ -181,6 +184,20 @@ class Trip {
   /// to be widened on the server to answer the question.
   final String? variant;
 
+  /// `requests.payment_method` — `cash`, `wallet` or `card`, as the rider chose
+  /// it. The column has carried this since 0014; it only had to be read through
+  /// the request, because a trip row has no payment method of its own.
+  final String? paymentMethod;
+
+  /// The addresses of `requests.stops_json`, in order, without the first and
+  /// last leg. Empty for a one-way trip, which is most of them.
+  final List<String> stops;
+
+  /// The rider's standing average from `users.rating` — his reputation, not his
+  /// verdict on this trip (that is [riderRating]). Null when the read could not
+  /// include the rider.
+  final double? riderAverageRating;
+
   /// A kitchen delivery, which is collected from a cook and delivered to a
   /// customer — the one case where the captain needs the two numbers and the
   /// total to collect.
@@ -212,6 +229,13 @@ class Trip {
     final Map<String, dynamic> captain = Json.map(map['captain']);
     final List<Map<String, dynamic>> vehicles = Json.maps(captain['vehicles']);
     final Map<String, dynamic>? vehicle = vehicles.isEmpty ? null : vehicles.first;
+    final Map<String, dynamic> request = Json.map(map['request']);
+    // The rider hangs off the request (`requests.rider_id`), which is the only
+    // foreign key on the row that points at a customer: `trips` itself has one
+    // FK to `users` and it is `captain_id`, so an embed written on the trip can
+    // only ever answer with the captain. A payload that still carries `rider` at
+    // the top level is read as before.
+    final Map<String, dynamic> rider = Json.map(map['rider'] ?? request['rider']);
     return Trip(
       id: Json.str(map['id']),
       requestId: Json.str(map['request_id']),
@@ -246,13 +270,19 @@ class Trip {
                       : '${Json.str(vehicle['brand'])} ${Json.str(vehicle['model'])}'),
               plate: Json.strOrNull(captain['plate'] ?? (vehicle == null ? null : vehicle['plate'])),
             ),
-      riderName: Json.strOrNull(Json.map(map['rider'])['name']),
-      riderPhone: Json.strOrNull(Json.map(map['rider'])['phone']),
-      pickupAddress: Json.strOrNull(Json.map(map['request'])['pickup_address']),
-      dropAddress: Json.strOrNull(Json.map(map['request'])['drop_address']),
-      serviceName: Json.strOrNull(Json.map(Json.map(map['request'])['service_type'])['name']),
-      variant: Json.strOrNull(Json.map(map['request'])['variant']),
-      notes: Json.strOrNull(Json.map(map['request'])['notes']),
+      riderName: Json.strOrNull(rider['name']),
+      riderPhone: Json.strOrNull(rider['phone']),
+      riderAverageRating: rider['rating'] == null ? null : Json.dbl(rider['rating']),
+      pickupAddress: Json.strOrNull(request['pickup_address']),
+      dropAddress: Json.strOrNull(request['drop_address']),
+      serviceName: Json.strOrNull(Json.map(request['service_type'])['name']),
+      variant: Json.strOrNull(request['variant']),
+      notes: Json.strOrNull(request['notes']),
+      paymentMethod: Json.strOrNull(request['payment_method']),
+      stops: Json.maps(request['stops_json'])
+          .map((Map<String, dynamic> stop) => Json.str(stop['address']))
+          .where((String address) => address.isNotEmpty)
+          .toList(),
     );
   }
 
@@ -286,5 +316,9 @@ class Trip {
         dropAddress: dropAddress,
         serviceName: serviceName,
         notes: notes,
+        variant: variant,
+        paymentMethod: paymentMethod,
+        stops: stops,
+        riderAverageRating: riderAverageRating,
       );
 }
