@@ -1281,4 +1281,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenPaymentVisa': 'فيزا',
   'kitchenPaymentInstapay': 'إنستاباي',
   'kitchenReceiptTitle': 'فاتورة الطلب',
+  'kitchenReceiptPriceEgp': 'السعر (ج.م)',
+  'kitchenReceiptLineTotalEgp': 'الإجمالي (ج.م)',
 };

@@ -14,6 +14,7 @@ import '../../grocery/presentation/widgets/grocery_widgets.dart';
 import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
+import 'widgets/kitchen_receipt.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// `/kitchens/order/:id` — one live order.
@@ -93,24 +94,12 @@ class KitchenOrderScreen extends ConsumerWidget {
                 AppCard(
                   child: Column(
                     children: <Widget>[
-                      for (final KitchenOrderItem item in order.items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-                          child: Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Text(
-                                  '${item.name} × ${item.qty}',
-                                  style: AppTextStyles.body13(),
-                                ),
-                              ),
-                              Text(
-                                kitchenMoney(item.total),
-                                style: AppTextStyles.body13(),
-                              ),
-                            ],
-                          ),
-                        ),
+                      // The receipt table replaces the name × qty rows: the
+                      // unit and the price per line are on the order, frozen
+                      // when it was placed, so the receipt can print what the
+                      // kitchen said then rather than what the dish says now.
+                      KitchenReceiptTable.fromOrder(order.items),
+                      AppSpacing.h12,
                       const Divider(height: AppSpacing.s24),
                       GrocerySummaryRow(
                         label: context.l10n.t('kitchenSubtotal'),
@@ -144,6 +133,11 @@ class KitchenOrderScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                AppSpacing.h12,
+                // طريقة الدفع always; المدفوع and المتبقي when the order carries
+                // them. A database without the partial-payment columns shows the
+                // method alone rather than an invented paid amount.
+                KitchenPaymentBlock(method: order.paymentMethod),
                 AppSpacing.h24,
                 PrimaryButton(
                   key: const ValueKey<String>('kitchen-order-back'),

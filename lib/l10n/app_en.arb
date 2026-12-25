@@ -2448,5 +2448,13 @@
   "kitchenReceiptTitle": "Order receipt",
   "@kitchenReceiptTitle": {
     "description": "Title of the receipt section"
+  },
+  "kitchenReceiptPriceEgp": "Price (EGP)",
+  "@kitchenReceiptPriceEgp": {
+    "description": "Receipt column header: unit price, currency in the header so the cell stays one line"
+  },
+  "kitchenReceiptLineTotalEgp": "Total (EGP)",
+  "@kitchenReceiptLineTotalEgp": {
+    "description": "Receipt column header: line total with the currency in the header"
   }
 }

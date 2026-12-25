@@ -66,11 +66,11 @@ class KitchenReceiptTable extends StatelessWidget {
       ),
       child: Table(
         columnWidths: const <int, TableColumnWidth>{
-          0: FlexColumnWidth(4),
-          1: FlexColumnWidth(2),
-          2: FlexColumnWidth(2),
-          3: FlexColumnWidth(1.2),
-          4: FlexColumnWidth(2),
+          0: FlexColumnWidth(3.4),
+          1: FlexColumnWidth(1.5),
+          2: FlexColumnWidth(2.2),
+          3: FlexColumnWidth(1),
+          4: FlexColumnWidth(2.2),
         },
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: <TableRow>[
@@ -78,9 +78,12 @@ class KitchenReceiptTable extends StatelessWidget {
             children: <Widget>[
               _head(context, 'kitchenReceiptItem'),
               _head(context, 'kitchenReceiptUnit'),
-              _head(context, 'kitchenReceiptPrice'),
+              // The currency lives in the header, not in every cell: «240.00
+              // ج.م» wraps to two lines in a five-column table at 390 and a
+              // receipt whose numbers wrap is a receipt nobody can read down.
+              _head(context, 'kitchenReceiptPriceEgp'),
               _head(context, 'kitchenReceiptQty'),
-              _head(context, 'kitchenReceiptLineTotal', end: true),
+              _head(context, 'kitchenReceiptLineTotalEgp', end: true),
             ],
           ),
           for (final KitchenReceiptRow row in rows)
@@ -88,9 +91,9 @@ class KitchenReceiptTable extends StatelessWidget {
               children: <Widget>[
                 _cell(row.name, bold: true),
                 _cell(row.unit, muted: true),
-                _cell(kitchenMoney(row.unitPrice), muted: true),
+                _cell(row.unitPrice.toStringAsFixed(2), muted: true),
                 _cell('${row.qty}'),
-                _cell(kitchenMoney(row.total), bold: true, end: true),
+                _cell(row.total.toStringAsFixed(2), bold: true, end: true),
               ],
             ),
         ],
