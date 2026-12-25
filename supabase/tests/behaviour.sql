@@ -1133,8 +1133,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_cust)::text, true);
 
   -- ── a pending order, nothing paid: nothing to cook, nothing to settle
-  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, status)
-  values (v_cust, v_kitchen, 200, 0, 'pending')
+  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, due_amount, status)
+  values (v_cust, v_kitchen, 200, 0, 200, 'pending')
   returning id into v_order;
 
   delete from public.notifications where user_id in (v_cook, v_help, v_cust);
@@ -1169,8 +1169,8 @@ begin
   end if;
 
   -- ── accepted, fifty collected: stop now, and her half stays with the kitchen
-  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, status)
-  values (v_cust, v_kitchen, 200, 50, 'accepted')
+  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, due_amount, status)
+  values (v_cust, v_kitchen, 200, 50, 150, 'accepted')
   returning id into v_order;
   insert into public.transactions (user_id, type, amount, status, ref, affects_balance)
   values (v_cust, 'adjustment', -50, 'completed', 'kitchen_order:' || v_order::text, true);
@@ -1193,8 +1193,8 @@ begin
   end if;
 
   -- ── an admin cancels: the customer hears it, and it names the admin
-  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, status)
-  values (v_cust, v_kitchen, 200, 50, 'preparing')
+  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, due_amount, status)
+  values (v_cust, v_kitchen, 200, 50, 150, 'preparing')
   returning id into v_order;
   insert into public.transactions (user_id, type, amount, status, ref, affects_balance)
   values (v_cust, 'adjustment', -50, 'completed', 'kitchen_order:' || v_order::text, true);
