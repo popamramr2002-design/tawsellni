@@ -855,7 +855,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'roleLabel_cook': 'طباخة',
   'roleLabel_admin': 'إدارة',
   'cookMenuTitle': 'منيو المطبخ',
-  'cookMenuAdd': 'أضيف طبق',
+  'cookMenuAdd': 'ضيف طبق',
   'cookMenuEmpty': 'مفيش أطباق لسه',
   'cookMenuEmptyHint': 'ضيف أول طبق بسعره وصورته، وهو هيظهر للعملاء.',
   'cookMenuClosedToday': 'مقفول النهارده — العملاء مش هيقدروا يطلبوا',

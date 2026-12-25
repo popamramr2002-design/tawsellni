@@ -1474,7 +1474,7 @@
   "@cookMenuTitle": {
     "description": "The cook's menu screen."
   },
-  "cookMenuAdd": "أضيف طبق",
+  "cookMenuAdd": "ضيف طبق",
   "@cookMenuAdd": {
     "description": "The cook's menu screen."
   },
