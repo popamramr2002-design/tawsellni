@@ -23,6 +23,13 @@ import { useToast } from '@/components/toast';
  * look correct one at a time. The page warns on any service where two vehicle
  * classes carry the same numbers, because that is a copy that was never priced.
  *
+ * 25 Dec, measured against production: **these rows do not price a ride.** The
+ * money path is `request_fare()`, which reads `service_types` only; the function
+ * that would use these rows, `resolved_class_fare()`, has no callers. On a 7 km,
+ * 20 minute inside-city trip `request_fare` returns 77.50 for موتوسكيل, ملاكي,
+ * توك توك and فان alike. The rows still decide what a class card shows, so the
+ * page stays — with the truth printed on it.
+ *
  * Nothing here is filled in or guessed: a price is whatever the row says, and a
  * save writes exactly the fields that were edited.
  */
@@ -354,9 +361,17 @@ export default function PricesPage() {
 
   return (
     <>
+      <Notice tone="error">
+        <strong>المصفوفة دي مش بتحدد سعر أي مشوار دلوقتي.</strong> السعر اللي العميل بيدفعه بيتحسب من
+        صف الخدمة نفسه، وكل الفئات بتتدفع بنفس الرقم: مشوار ٧ كم في ٢٠ دقيقة بيتحسب ٧٧٫٥٠ جنيه
+        للموتوسيكل والملاكي والتوك توك والفان زي بعض. الدالة اللي كانت هتستخدم الأرقام دي محدش
+        بينداها. لحد ما التصليح ينزل: عدّل السعر من «التسعير والعمولة»، والأرقام هنا بتتحكم في شكل
+        الكارت في التطبيق بس.
+      </Notice>
+
       <PageHeader
         title="مصفوفة الأسعار"
-        subtitle="كل نوع خدمة في صف، وكل فئة مركبة تحته: الأجرة الأساسية، سعر الكيلومتر، وأقل أجرة. اللي بيتعدّل هنا هو اللي التطبيق بيقراه."
+        subtitle="كل نوع خدمة في صف، وكل فئة مركبة تحته: الأجرة الأساسية، سعر الكيلومتر، وأقل أجرة. الأرقام دي بتظهر على كارت العربية في التطبيق."
         actions={
           <button type="button" className="btn btn-ghost" onClick={() => void load()}>
             تحديث

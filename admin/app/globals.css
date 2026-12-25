@@ -1200,6 +1200,11 @@ input[type='color'] {
   margin-bottom: var(--sp-4);
 }
 
+.alert-body {
+  min-width: 0;
+  line-height: var(--lh-snug);
+}
+
 .alert.error {
   border-color: color-mix(in srgb, var(--danger) 40%, transparent);
   background: color-mix(in srgb, var(--danger) 12%, transparent);

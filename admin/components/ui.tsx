@@ -30,7 +30,14 @@ export function Stat({ label, value, hint }: { label: string; value: string | nu
 }
 
 export function Notice({ tone, children }: { tone?: 'ok' | 'error' | 'warn'; children: ReactNode }) {
-  return <div className={`alert ${tone ?? ''}`}>{children}</div>;
+  // One body, not a row of children: `.alert` is a flex container, so a notice
+  // built from a <strong>, some text and two <code> elements was laid out as
+  // four columns and every one of them was squeezed to a few characters wide.
+  return (
+    <div className={`alert ${tone ?? ''}`}>
+      <div className="alert-body">{children}</div>
+    </div>
+  );
 }
 
 export function Badge({

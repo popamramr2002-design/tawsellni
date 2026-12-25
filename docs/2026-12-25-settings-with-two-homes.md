@@ -153,9 +153,17 @@ is `request_fare(service, km, min, mode, stops, variant, surge)`, and it reads
 `service_types` only — `variant` changes nothing but the hourly rate for a
 multi-stop trip.
 
-Measured, not inferred: `request_fare(inside_city, 7 km, 20 min, one_way, 0,
-<class>, 0)` returns **77.50 for scooter, private, tricycle and van** — the same
-number four times. The trigger `requests_price_from_catalogue` writes that value
+Measured, not inferred — one route, `request_fare(inside_city, 7 km, 20 min,
+one_way, 0, <class>, 0)`, called once per class:
+
+| Class | `request_fare` returns | `resolved_class_fare` would price |
+| --- | --- | --- |
+| موتوسكيل `scooter` | **77.50** | 7 + 4.00 × 7 |
+| ملاكي `private` | **77.50** | 12 + 6.50 × 7 |
+| توك توك `tricycle` | **77.50** | 8 + 4.50 × 7 |
+| فان `van` | **77.50** | 18 + 9.00 × 7 |
+
+Four classes, four different prices in the table, one price charged. The trigger `requests_price_from_catalogue` writes that value
 into `suggested_price` and `rider_price` on insert, over the app's own quote. The
 app's own engine (`ride_pricing.dart:88`) computes `base + per_km * km` from the
 class row and ignores `per_min`, so its number is a third one.
@@ -165,7 +173,10 @@ and the panel's matrix changes what the card says, not what anyone pays.
 
 **Recommendation:** `request_fare` should call `resolved_class_fare` for the
 base, per-km and minimum, and the app's engine should stop computing its own
-number and read the server's. That is a money-path change on a live table and it
+number and read the server's. **Which engine wins: the server's.** One fare, the
+one the database will charge; the app displays what it is given and computes
+nothing. Three engines agreeing on the wrong number is not better than two
+disagreeing, so all three collapse into one. That is a money-path change on a live table and it
 needs a window where the function, the trigger and the app move together — not a
 patch in the night.
 
