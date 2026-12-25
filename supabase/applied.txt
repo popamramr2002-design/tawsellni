@@ -33,3 +33,5 @@
 2026-12-25  20270282  20270282_merchant_role.sql                            user_role = rider,captain,admin,artisan,guardian,delivery_agent,cook,merchant
 2026-12-25  20270283  20270283_merchant_papers.sql                          doc_kind gained commercial_license,tax_card; two merchant rows, both required
 2026-12-25  20270284  20270284_delivery_agent_opens_at_pick.sql             activate_role writes status='approved' at pick; my_delivery_agent_verified() exists
+2026-12-25  20270292  20270292_kitchen_request_summary.sql            requests.items_count/items_summary/order_total/paid_amount/due_amount + kitchen_request_summary() + trg_kitchen_request_summary; file reconstructed from production
+2026-12-25  20270296  20270296_shipment_dismissals.sql                table shipment_dismissals + 3 policies + RLS + dismiss_shipment(uuid); 0 rows; file reconstructed from production

@@ -391,3 +391,9 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270284_delivery_agent_opens_at_pick.sql - a delivery agent opens the order at the pick, not at the drop.
 20270284_delivery_agent_opens_at_pick.sql
+
+# 20270292_kitchen_request_summary.sql - the captain's card carries the order's contents and its money.
+20270292_kitchen_request_summary.sql
+
+# 20270296_shipment_dismissals.sql - a captain can put a shipment away until it moves.
+20270296_shipment_dismissals.sql
