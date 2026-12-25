@@ -215,7 +215,7 @@ type UserDetail = {
 };
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
-const ROLE_VALUES = ['rider', 'captain', 'guardian', 'artisan', 'delivery_agent', 'cook', 'admin'] as const;
+const ROLE_VALUES = ['rider', 'captain', 'guardian', 'artisan', 'delivery_agent', 'cook', 'merchant', 'admin'] as const;
 
 const ROLE_LABELS: Record<string, string> = {
   rider: 'راكب',
@@ -228,6 +228,11 @@ const ROLE_LABELS: Record<string, string> = {
   // never by her choosing it. Without this label she is unfilterable here, and
   // the users list is where the operator goes when a kitchen misbehaves.
   cook: 'طباخة',
+  // `20270282` made merchant a real role, with its own papers in `20270283`.
+  // Without it here the person panel printed the raw key «merchant», the role
+  // filter did not offer تاجر at all, and a merchant could not be given the
+  // role from the one screen that gives roles.
+  merchant: 'تاجر',
   admin: 'إدارة',
 };
 
