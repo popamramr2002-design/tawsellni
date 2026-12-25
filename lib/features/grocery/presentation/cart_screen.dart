@@ -153,6 +153,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                 value: groceryMoney(totals.deliveryFee),
                                 valueKey: 'cart-delivery',
                               ),
+                              // A fee nobody could price is not a quote. The
+                              // number stays (it is the region's) and the line
+                              // says so, rather than presenting it as the price.
+                              if (totals.pricingFailed)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  child: Text(
+                                    context.l10n.t('groceryDeliveryPricingFailed'),
+                                    key: const ValueKey<String>('cart-pricing-failed'),
+                                    style: Theme.of(context).textTheme.labelSmall
+                                        ?.copyWith(color: Theme.of(context).colorScheme.error),
+                                  ),
+                                ),
                               GrocerySummaryRow(
                                 label: 'خدمة التطبيق',
                                 value: groceryMoney(totals.serviceFee),

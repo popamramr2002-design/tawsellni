@@ -367,9 +367,17 @@ class _CouponCard extends StatelessWidget {
                 SizedBox(
                   width: 92,
                   height: 48,
-                  child: FilledButton(
+                  // Outlined, not filled: applying a coupon is a secondary
+                  // action and a filled button at the primary's height read as
+                  // a second way to pay. Same height as the field it sits
+                  // beside, body-size label.
+                  child: OutlinedButton(
                     key: const ValueKey<String>('kitchen-coupon-apply'),
                     onPressed: checking ? null : onApply,
+                    style: OutlinedButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      textStyle: AppTextStyles.body13(),
+                    ),
                     child: checking
                         ? const SizedBox(
                             height: 18,

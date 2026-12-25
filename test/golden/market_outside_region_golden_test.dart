@@ -8,6 +8,9 @@ import 'package:tawsellni/features/market/data/delivery_quote.dart';
 import 'package:tawsellni/features/market/data/market_zones.dart';
 import 'package:tawsellni/features/market/domain/entities/market_models.dart';
 import 'package:tawsellni/features/market/presentation/cart_sheet.dart';
+import 'package:tawsellni/features/grocery/domain/entities/product_model.dart';
+import 'package:tawsellni/features/grocery/presentation/cart_screen.dart';
+import 'package:tawsellni/features/grocery/providers/grocery_providers.dart';
 import 'package:tawsellni/features/market/presentation/providers/market_providers.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart' show GeoPoint;
 
@@ -103,6 +106,36 @@ void main() {
     await expectLater(
       find.byType(CartSheet),
       matchesGoldenFile('baselines/market_cart_beyond_max.png'),
+    );
+  });
+
+  testWidgets('grocery cart — the delivery could not be priced', (WidgetTester tester) async {
+    useGoldenScreen(tester);
+    final ProviderContainer container = groceryContainer(
+      extraOverrides: <Override>[
+        // The server could not answer: the cart must say so, not present the
+        // region's fee as the price.
+        deliveryQuoteProvider.overrideWith(
+          (Ref ref) async => throw StateError('no quote'),
+        ),
+      ],
+    );
+    container.read(groceryCartProvider.notifier).add(
+          GroceryProduct(
+            id: tomatoId,
+            categoryId: 'veg',
+            name: 'طماطم بلدي',
+            price: 25,
+            unit: 'كيلو',
+            stock: 20,
+          ),
+        );
+    await tester.pumpWidget(groceryRouterApp(const CartScreen(), container));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await expectLater(
+      find.byType(CartScreen),
+      matchesGoldenFile('baselines/grocery_cart_pricing_failed.png'),
     );
   });
 }

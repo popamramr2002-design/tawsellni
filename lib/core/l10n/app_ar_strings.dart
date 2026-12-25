@@ -1267,4 +1267,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'marketOutsideAddressHint': 'اضغط لتغيير موقع التوصيل — التوصيل محسوب بالمسافة',
   'marketOutsideChangePoint': 'تغيير موقع التوصيل',
   'marketTotalNotOrderable': 'غير قابل للطلب',
+  'groceryDeliveryPricingFailed': 'تعذّر حساب سعر التوصيل الآن — التوصيل المعروض هو سعر المنطقة، ويُحدَّد النهائي عند تأكيد الطلب.',
 };

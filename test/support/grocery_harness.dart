@@ -135,9 +135,11 @@ ProviderContainer groceryContainer({
   Duration debounce = Duration.zero,
   AppUser? user = testRider,
   List<DeliveryAddress> addresses = testAddresses,
+  List<Override> extraOverrides = const <Override>[],
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
+      ...extraOverrides,
       groceryRepositoryProvider
           .overrideWithValue(repository ?? DemoGroceryRepository()),
       cartStorageProvider.overrideWithValue(storage ?? MemoryCartStorage()),

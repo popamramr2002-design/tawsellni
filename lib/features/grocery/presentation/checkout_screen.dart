@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../core/config/feature_flags.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -188,6 +189,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           label: 'التوصيل',
                           value: groceryMoney(totals.deliveryFee),
                         ),
+                        if (totals.pricingFailed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                            child: Text(
+                              context.l10n.t('groceryDeliveryPricingFailed'),
+                              key: const ValueKey<String>('checkout-pricing-failed'),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+                            ),
+                          ),
                         GrocerySummaryRow(
                           label: 'خدمة التطبيق',
                           value: groceryMoney(totals.serviceFee),

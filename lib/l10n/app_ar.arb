@@ -2460,5 +2460,9 @@
   "marketTotalNotOrderable": "غير قابل للطلب",
   "@marketTotalNotOrderable": {
     "description": "Beside a total that includes a delivery the app will not make"
+  },
+  "groceryDeliveryPricingFailed": "تعذّر حساب سعر التوصيل الآن — التوصيل المعروض هو سعر المنطقة، ويُحدَّد النهائي عند تأكيد الطلب.",
+  "@groceryDeliveryPricingFailed": {
+    "description": "Shown when the delivery could not be priced by the server"
   }
 }

@@ -2392,5 +2392,9 @@
   "marketTotalNotOrderable": "Not orderable",
   "@marketTotalNotOrderable": {
     "description": "Beside a total that includes a delivery the app will not make"
+  },
+  "groceryDeliveryPricingFailed": "Couldn't price the delivery just now — the fee shown is the region's, and the final one is set when the order is confirmed.",
+  "@groceryDeliveryPricingFailed": {
+    "description": "Shown when the delivery could not be priced by the server"
   }
 }
