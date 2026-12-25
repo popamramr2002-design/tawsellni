@@ -23,6 +23,7 @@ import {
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
 import { money } from '@/lib/format';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { readSetting, requireClient, writeSetting } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 
@@ -315,11 +316,13 @@ export default function PricingPage() {
     setBusy('fares');
     try {
       for (const update of updates) {
-        const { error: updateError } = await sb
+        const { data: written, error: updateError } = await sb
           .from('service_types')
           .update({ ...update.payload, updated_at: new Date().toISOString() })
-          .eq('id', update.id);
+          .eq('id', update.id)
+          .select('id');
         if (updateError) throw new Error(updateError.message);
+        if (!wrote(written)) throw new Error(`السعر ${update.id.slice(0, 8)}: ${NOT_WRITTEN}`);
       }
       toast.success(`تم حفظ أسعار ${updates.length} خدمة`);
       reload();
@@ -382,7 +385,7 @@ export default function PricingPage() {
     setBusy('levels');
     try {
       for (const level of levelDraft) {
-        const { error: updateError } = await sb
+        const { data: written, error: updateError } = await sb
           .from('levels')
           .update({
             name: level.name,
@@ -391,8 +394,10 @@ export default function PricingPage() {
             commission_discount: Number(level.commission_discount),
             updated_at: new Date().toISOString(),
           })
-          .eq('id', level.id);
+          .eq('id', level.id)
+          .select('id');
         if (updateError) throw new Error(updateError.message);
+        if (!wrote(written)) throw new Error(`المستوى ${level.name}: ${NOT_WRITTEN}`);
       }
       toast.success('تم حفظ مستويات الكباتن');
       reload();
@@ -420,11 +425,13 @@ export default function PricingPage() {
     }
     setBusy('school');
     try {
-      const { error: updateError } = await sb
+      const { data: written, error: updateError } = await sb
         .from('schools')
         .update(payload as Record<string, number>)
-        .not('id', 'is', null);
+        .not('id', 'is', null)
+        .select('id');
       if (updateError) throw new Error(updateError.message);
+      if (!wrote(written)) throw new Error(NOT_WRITTEN);
       toast.success('تم تطبيق أسعار المدارس على كل المدارس المسجّلة');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'تعذّر تطبيق الأسعار');
