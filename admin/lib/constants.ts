@@ -309,6 +309,15 @@ export type PaymentMethod = {
   kind: string;
 };
 
+/** Arabic name for each payment `kind`, so a row never prints `wallet` on an Arabic screen. */
+export const PAYMENT_KIND_LABELS: Record<string, string> = {
+  wallet: 'محفظة إلكترونية',
+  bank: 'تحويل بنكي',
+  cash: 'كاش',
+  card: 'بطاقة',
+  loyalty: 'نقاط ولاء',
+};
+
 export const PAYMENT_METHODS: PaymentMethod[] = [
   { code: 'vodafone', label: 'فودافون كاش', mirror: 'payment_vodafone', kind: 'wallet' },
   { code: 'orange', label: 'أورنج كاش', mirror: 'payment_orange', kind: 'wallet' },

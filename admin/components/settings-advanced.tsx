@@ -19,6 +19,7 @@ import {
   ADMIN_ACCENT_DEFAULT,
   FONT_FAMILIES,
   PAYMENT_METHODS,
+  PAYMENT_KIND_LABELS,
   TIER_COLOR_DEFAULTS,
 } from '@/lib/constants';
 import { readSetting, requireClient, updateSettingsRow, writeSetting } from '@/lib/settings';
@@ -304,7 +305,7 @@ export function AdvancedSettings() {
               checked={methods[method.code] ?? true}
               onChange={(next) => setMethods({ ...methods, [method.code]: next })}
               label={method.label}
-              hint={method.kind}
+              hint={PAYMENT_KIND_LABELS[method.kind] ?? method.kind}
             />
           ))}
         </div>
