@@ -517,6 +517,13 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   /// The admin's `dish_units` list, as it arrives.
   List<String> _units = const <String>[];
 
+  /// How long this dish takes, typed by the cook.
+  ///
+  /// Empty is a real state and it is refused on save: an order's preparation
+  /// time is the longest of its dishes, and a dish with no time would make that
+  /// estimate unknown rather than short.
+  final TextEditingController _prep = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -530,6 +537,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _photoUrl = draft?.photoUrl;
     _unit = draft?.unit ?? '';
     _parentId = draft?.parentId;
+    _prep.text = draft?.prepMinutes == null ? '' : '${draft!.prepMinutes}';
     _loadUnits();
     _loadSections();
   }
@@ -574,6 +582,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _name.dispose();
     _price.dispose();
     _description.dispose();
+    _prep.dispose();
     super.dispose();
   }
 
@@ -691,6 +700,16 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               ],
             ),
             AppSpacing.h12,
+            // How long it takes. The order's preparation time is the longest of
+            // its dishes, so the number the customer is promised starts here.
+            AppTextField(
+              fieldKey: const ValueKey<String>('cook-dish-prep'),
+              controller: _prep,
+              label: context.l10n.t('cookDishPrep'),
+              hint: context.l10n.t('cookDishPrepHint'),
+              keyboardType: TextInputType.number,
+            ),
+            AppSpacing.h12,
             AppTextField(
               fieldKey: const ValueKey<String>('cook-dish-description'),
               controller: _description,
@@ -801,6 +820,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       description: _description.text,
       section: _section,
       unit: _unit,
+      prepMinutes: int.tryParse(_prep.text.trim()),
       parentId: _parentId,
       price: price,
       photoUrl: _photoUrl,

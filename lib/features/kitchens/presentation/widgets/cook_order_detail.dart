@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/format/numbers.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -13,6 +14,7 @@ import '../../../order_chat/domain/order_chat_models.dart';
 import '../../../order_chat/presentation/order_chat_screen.dart';
 import '../../../support/presentation/support_chat_screen.dart';
 import '../../domain/entities/kitchen_models.dart';
+import '../../providers/kitchen_providers.dart';
 import '../../domain/entities/kitchen_order_roles.dart';
 import '../../providers/kitchen_order_roles_providers.dart';
 import 'kitchen_widgets.dart';
@@ -197,6 +199,7 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
                   ),
                   AppSpacing.h16,
                   _placedAt(context),
+                  _prepTime(context),
                 ],
               ),
             ),
@@ -528,6 +531,43 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
           ),
         ],
       );
+
+  /// How long the order takes: the longest dish in it, never the sum.
+  ///
+  /// Computed here from the kitchen's dishes every time it is read, so a cook who
+  /// changes one dish's time moves every open order's estimate and there is no
+  /// second editable copy of the same duration to fall out of step. When a dish
+  /// has no time, the estimate is «غير معروف» rather than a number nobody set.
+  Widget _prepTime(BuildContext context) {
+    final List<KitchenDish>? dishes =
+        ref.watch(kitchenDishesProvider(order.kitchenId)).valueOrNull;
+    if (dishes == null) return const SizedBox.shrink();
+    final Map<String, int?> minutesById = <String, int?>{
+      for (final KitchenDish dish in dishes) dish.id: dish.prepMinutes,
+    };
+    final int? minutes = orderPrepMinutes(
+      order.items.map((KitchenOrderItem item) => minutesById[item.dishId]),
+    );
+    return Row(
+      children: <Widget>[
+        Text(
+          context.l10n.t('cookOrderPrepTime'),
+          style: AppTextStyles.body13(AppColors.textSecondary),
+        ),
+        AppSpacing.w8,
+        Expanded(
+          child: Text(
+            minutes == null
+                ? context.l10n.t('cookOrderPrepUnknown')
+                : context.l10n.t('cookOrderPrepMinutes',
+                    <String, Object?>{'minutes': Numbers.count(minutes)}),
+            key: const ValueKey<String>('cook-order-prep-time'),
+            style: AppTextStyles.body13(),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _note(BuildContext context) => Container(
         width: double.infinity,

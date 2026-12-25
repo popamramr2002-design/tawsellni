@@ -1786,6 +1786,12 @@
     "description": "The cook's menu screen."
   },
   "kitchenError_missing_unit": "الوحدة مطلوبة — كيلو، نص كيلو، أو الطبق. من غيرها الطبق مش هيتحفظ.",
+  "kitchenError_missing_prep": "مدة التحضير مطلوبة — من غيرها وقت الأوردر يبقى غير معروف.",
+  "cookDishPrep": "مدة التحضير (دقيقة)",
+  "cookDishPrepHint": "مثال: 40",
+  "cookOrderPrepTime": "مدة التحضير",
+  "cookOrderPrepMinutes": "{minutes} دقيقة",
+  "cookOrderPrepUnknown": "غير معروف",
   "kitchenError_upload_failed": "الصورة مطلعش ترفع. جرّبي تاني.",
   "@kitchenError_upload_failed": {
     "description": "The cook's menu screen."
