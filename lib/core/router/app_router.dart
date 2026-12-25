@@ -38,7 +38,6 @@ import '../../features/kitchens/providers/kitchen_providers.dart';
 import '../../features/kitchens/presentation/cook_orders_screen.dart';
 import '../../features/kitchens/presentation/kitchens_home_screen.dart';
 import '../../features/guide/presentation/guide_screen.dart';
-import '../../features/market/presentation/market_screen.dart';
 import '../../features/news/presentation/news_screen.dart';
 import '../../features/profile/presentation/account_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -376,7 +375,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         builder: (_, GoRouterState state) =>
             WalletReportScreen(captain: state.uri.queryParameters['captain'] == '1'),
       ),
-      GoRoute(path: AppRoutes.market, builder: (_, __) => const MarketScreen()),
+      // «طازة ماركت» is retired: the owner kept «البقالة» and the drawer row
+      // points there. The route is gone; the screen and `market_products` follow
+      // in their own commits, so nothing is dropped in the commit that stops
+      // using it.
       // No entry point anywhere in the app: this is for judging the system, not
       // for customers.
       GoRoute(

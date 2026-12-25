@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/locale_controller.dart';
+
 import '../../../core/theme/app_text_styles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -83,9 +85,9 @@ class GuideScreen extends ConsumerWidget {
                         context,
                         theme,
                         Icons.shopping_basket_rounded,
-                        'ماركت طازة',
+                        context.l10n.t('drawer_grocery'),
                         'اطلب خضار وفاكهة ولحوم وتوصلك للمكان',
-                        () => context.go(AppRoutes.market),
+                        () => context.go(AppRoutes.grocery),
                       ),
                       const Divider(height: 1),
                     ],
