@@ -123,7 +123,7 @@ export default function ManualOtpPage() {
     <div className="otp-page">
       <PageHeader
         title="أكواد الدخول"
-        subtitle="كل دور طلب كود دخول بيظهر هنا — عميل، كابتن، طباخة، أو مندوب. اضغط واتساب، ابعت الرسالة، وعلّم الطلب كمُرسل."
+        subtitle="كل دور طلب كود دخول بيظهر هنا — عميل، كابتن، طباخة، أو مندوب. اضغط الزرار، ابعت الكود على رقمه، وعلّم الطلب كمُرسل."
         actions={
           <button type="button" className={ghostCls} onClick={refresh} disabled={loading}>
             <Icon name="chart" size={15} /> {loading ? 'جارٍ التحديث…' : 'تحديث'}
@@ -237,7 +237,7 @@ export default function ManualOtpPage() {
       </section>
 
       <p className="otp-note otp-foot">
-        مفيش مزوّد رسائل في الطريق: الرسالة بتخرج من واتساب على تليفونك أنت. لو السواق قال مش واصل، ابعتله تاني من نفس
+        مفيش مزوّد رسائل في الطريق: الرسالة بتخرج من تليفونك أنت على الرقم اللي فوق. لو السواق قال مش واصل، ابعتله تاني من نفس
         الكارت أو خليه يطلب كود جديد.
       </p>
     </div>
