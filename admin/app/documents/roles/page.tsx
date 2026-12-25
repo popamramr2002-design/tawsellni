@@ -80,6 +80,7 @@ export default function Page() {
 
   const rows = useAsync<Row[]>(async () => {
     const sb = getSupabase();
+    if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
     const { data, error } = await sb
       .from('role_required_documents')
       .select('id, role, vehicle_class, doc_kind, side, required, sort_order')
@@ -112,6 +113,11 @@ export default function Page() {
     setBusy(row.id);
     setNotice(null);
     const sb = getSupabase();
+    if (!sb) {
+      setBusy(null);
+      setNotice('لم يتم الحفظ: اتصال قاعدة البيانات غير مضبوط.');
+      return;
+    }
     const { data: same, error: readError } = await sb
       .from('role_required_documents')
       .select('id')
@@ -123,7 +129,7 @@ export default function Page() {
       setNotice(`لم يتم الحفظ: ${readError.message}`);
       return;
     }
-    const ids = (same ?? []).map((r) => (r as { id: string }).id);
+    const ids = ((same ?? []) as { id: string }[]).map((r) => r.id);
     const { error } = await sb
       .from('role_required_documents')
       .update({ required: next })
@@ -144,7 +150,13 @@ export default function Page() {
   async function remove(row: Row) {
     setBusy(row.id);
     setNotice(null);
-    const { error } = await getSupabase().from('role_required_documents').delete().eq('id', row.id);
+    const sb = getSupabase();
+    if (!sb) {
+      setBusy(null);
+      setNotice('لم يتم الحذف: اتصال قاعدة البيانات غير مضبوط.');
+      return;
+    }
+    const { error } = await sb.from('role_required_documents').delete().eq('id', row.id);
     setBusy(null);
     if (error) {
       setNotice(`لم يتم الحذف: ${error.message}`);
@@ -255,7 +267,13 @@ function AddRow({
 
   async function add() {
     setSaving(true);
-    const { error } = await getSupabase().from('role_required_documents').insert({
+    const sb = getSupabase();
+    if (!sb) {
+      setSaving(false);
+      onNotice('لم تتم الإضافة: اتصال قاعدة البيانات غير مضبوط.');
+      return;
+    }
+    const { error } = await sb.from('role_required_documents').insert({
       role,
       doc_kind: kind,
       side,

@@ -43,18 +43,22 @@ export default function Page() {
   const [draft, setDraft] = useState<string[] | null>(null);
 
   const stored = useAsync<string[] | null>(async () => {
-    const { data, error } = await getSupabase()
+    const sb = getSupabase();
+    if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
+    const { data, error } = await sb
       .from('app_settings')
       .select('value')
       .eq('key', SETTING_KEY)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    const value = (data as { value?: unknown } | null)?.value;
-    const list = value && typeof value === 'object' && 'roles' in (value as object)
-      ? (value as { roles?: unknown }).roles
-      : value;
+    const row = data as { value?: unknown } | null;
+    const value = row === null ? undefined : row.value;
+    const list =
+      value !== null && typeof value === 'object' && 'roles' in (value as object)
+        ? (value as { roles?: unknown }).roles
+        : value;
     if (!Array.isArray(list)) return null;
-    return list.map(String);
+    return (list as unknown[]).map((item) => String(item));
   }, []);
 
   useEffect(() => {
@@ -74,7 +78,13 @@ export default function Page() {
   async function save() {
     setSaving(true);
     setNotice(null);
-    const { error } = await getSupabase()
+    const sb = getSupabase();
+    if (!sb) {
+      setSaving(false);
+      setNotice('لم يتم الحفظ: اتصال قاعدة البيانات غير مضبوط.');
+      return;
+    }
+    const { error } = await sb
       .from('app_settings')
       .upsert({ key: SETTING_KEY, value: { roles: enabled } }, { onConflict: 'key' });
     setSaving(false);
