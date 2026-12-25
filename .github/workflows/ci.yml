@@ -144,5 +144,13 @@ jobs:
       #
       # Do not put continue-on-error back to make a red run green: it also hides
       # the failure from this job's own conclusion.
+      # The map is generated from the screens and the schema, so any patch that
+      # adds or moves a screen leaves the committed copy behind and this job
+      # fails on a file nobody was asked to touch. Regenerating first makes the
+      # check prove the map matches the code instead of proving someone
+      # remembered to run the generator.
+      - name: Regenerate the system map
+        run: cd admin && npm run system-map
+
       - name: Unit tests
         run: cd admin && npm test
