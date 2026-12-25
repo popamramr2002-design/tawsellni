@@ -143,6 +143,10 @@ declare
   -- other service reads. It used to be `kitchens.service_fee`, a column that
   -- shipped with `default 3` — a number nobody chose, on every kitchen order.
   v_service_fee numeric;
+  -- The stored lines: the client's items with the unit frozen from the dish
+  -- (20270211). The client cannot set it, and a later edit to the dish cannot
+  -- change an old receipt.
+  v_items jsonb;
   v_due numeric;
   v_percent integer := coalesce(p_paid_percent, 100);
   v_allowed integer[];
@@ -269,13 +273,15 @@ begin
   end if;
 
 
+  v_items := public.kitchen_order_items_with_units(p_kitchen_id, p_items);
+
   insert into public.kitchen_orders (
     user_id, kitchen_id, items, subtotal, delivery_fee, service_fee, discount, total,
     commission_pct, commission_amount, address, payment_method, status,
     slot_label, scheduled_at, notes, coupon_code,
     paid_percent, paid_amount, due_amount, due_method
   ) values (
-    v_user_id, p_kitchen_id, p_items, v_subtotal, v_kitchen.delivery_fee,
+    v_user_id, p_kitchen_id, v_items, v_subtotal, v_kitchen.delivery_fee,
     v_service_fee, v_discount, v_total,
     v_kitchen.commission_pct, v_commission, p_address, p_payment_method, 'pending',
     p_delivery_slot, p_scheduled_at, p_notes, nullif(trim(p_coupon_code), ''),

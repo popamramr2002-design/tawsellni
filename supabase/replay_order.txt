@@ -313,3 +313,10 @@ skip 20270138_dish_sections_and_units.sql
 # absent, and the column's default is dropped. The column stays until nothing
 # reads it and is dropped separately.
 20270210_kitchen_service_fee.sql
+# 20270211_kitchen_order_line_unit.sql — the receipt's last missing field. The unit
+# already exists and is already the admin's (20270134 column, 20270138 list with a
+# foreign key). Two gaps closed: a constraint refusing a published dish with no
+# unit, and `kitchen_order_items_with_units()` which freezes the unit onto each
+# stored line from the dish itself, so the client cannot set it and a later edit
+# cannot change an old receipt.
+20270211_kitchen_order_line_unit.sql
