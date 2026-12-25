@@ -50,24 +50,37 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('address form — blank', (WidgetTester tester) async {
+  Future<void> scrollToEnd(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey<String>('address-form-save')),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  testWidgets('address form — bottom, blank', (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390, height: 844);
     await openForm(tester);
+    await scrollToEnd(tester);
     await expectLater(
       find.byType(AddressFormSheet),
-      matchesGoldenFile('baselines/address_form_blank_390.png'),
+      matchesGoldenFile('baselines/address_form_bottom_blank_390.png'),
     );
   });
 
-  testWidgets('address form — after a save attempt on an empty form', (WidgetTester tester) async {
+  testWidgets('address form — bottom, after a save with required fields empty', (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390, height: 844);
     await openForm(tester);
+    await scrollToEnd(tester);
     await tester.tap(find.byKey(const ValueKey<String>('address-form-save')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    await scrollToEnd(tester);
     await expectLater(
       find.byType(AddressFormSheet),
-      matchesGoldenFile('baselines/address_form_saved_blank_390.png'),
+      matchesGoldenFile('baselines/address_form_bottom_saved_390.png'),
     );
   });
 }

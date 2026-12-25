@@ -413,10 +413,13 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
                   Text(_copy('addressFormPhoneHeading'), style: AppTextStyles.h4(AppColors.textPrimary)),
                   AppSpacing.h8,
                   if (phones.isEmpty)
+                    // Grey, not red: this is a fact about the account, not a
+                    // mistake the person has made. Red before he has touched
+                    // anything tells him he is wrong on a form he just opened.
                     Text(
                       _copy('addressFormPhoneEmpty'),
                       key: const ValueKey<String>('address-form-phone-empty'),
-                      style: AppTextStyles.caption11(AppColors.danger),
+                      style: AppTextStyles.caption11(AppColors.textSecondary),
                     )
                   else
                     Wrap(
