@@ -24,6 +24,7 @@ import { OrderChatPanel, type OrderChatKind } from '@/components/order-chat';
 import { OrderSupportPanel, type SupportPerson } from '@/components/order-support';
 import { useToast } from '@/components/toast';
 import { dateTime, errorText, isoDay, money } from '@/lib/format';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
@@ -347,32 +348,52 @@ export default function OrdersPage() {
           p_reason: reason,
         });
         if (rpcError) {
-          // A database without the admin RPC: do both writes here, never one.
-          const { error: updateError } = await sb
+          // `cancel_request` refuses anyone who is not the request's owner, so the
+          // panel falls back to its own write — and that write has to say whether
+          // it changed a row, or the cancel is announced over an untouched order.
+          const { data: written, error: updateError } = await sb
             .from('requests')
             .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
-            .eq('id', row.id);
+            .eq('id', row.id)
+            .select('id');
           if (updateError) throw new Error(updateError.message);
+          if (!wrote(written)) throw new Error(NOT_WRITTEN);
+          // The trip is the other half. `20270273` closes both inside the database;
+          // this branch runs only where that function is absent, so it closes both
+          // here too rather than leaving a captain holding a ride nobody can finish.
           const { error: tripError } = await sb
             .from('trips')
             .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
             .eq('request_id', row.id)
             .is('completed_at', null)
-            .in('status', ['accepted', 'arriving', 'arrived', 'started', 'delivered']);
+            .in('status', ['accepted', 'arriving', 'arrived', 'started', 'delivered'])
+            .select('id');
           if (tripError) throw new Error(tripError.message);
         }
       } else if (row.kind === 'shipment') {
-        const { error: updateError } = await sb
+        const { data: written, error: updateError } = await sb
           .from('shipments')
           .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
-          .eq('id', row.id);
+          .eq('id', row.id)
+          .select('id');
         if (updateError) throw new Error(updateError.message);
+        if (!wrote(written)) throw new Error(NOT_WRITTEN);
       } else if (row.kind === 'grocery') {
-        const { error: updateError } = await sb.from('grocery_orders').update({ status: 'cancelled' }).eq('id', row.id);
+        const { data: written, error: updateError } = await sb
+          .from('grocery_orders')
+          .update({ status: 'cancelled' })
+          .eq('id', row.id)
+          .select('id');
         if (updateError) throw new Error(updateError.message);
+        if (!wrote(written)) throw new Error(NOT_WRITTEN);
       } else {
-        const { error: updateError } = await sb.from('school_invoices').update({ status: 'cancelled' }).eq('id', row.id);
+        const { data: written, error: updateError } = await sb
+          .from('school_invoices')
+          .update({ status: 'cancelled' })
+          .eq('id', row.id)
+          .select('id');
         if (updateError) throw new Error(updateError.message);
+        if (!wrote(written)) throw new Error(NOT_WRITTEN);
       }
       toast.success('تم إلغاء الطلب');
       setDetail(null);
@@ -388,15 +409,19 @@ export default function OrdersPage() {
       toast.error('لا يمكن تسجيل استرداد بلا حساب مرتبط.');
       return;
     }
-    const { error: insertError } = await sb.from('transactions').insert({
+    const { data: written, error: insertError } = await sb.from('transactions').insert({
       user_id: row.userId,
       type: 'refund',
       amount: row.total,
       status: 'pending',
       note: `استرداد ${orderKindLabel(row.kind, serviceNames)} ${row.id.slice(0, 8)} — بانتظار الاعتماد المالي`,
-    });
+    }).select('id');
     if (insertError) {
       toast.error(`تعذّر تسجيل الاسترداد: ${insertError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر تسجيل الاسترداد: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(`سُجّل استرداد ${money(row.total)} بانتظار اعتماد المالية`);
