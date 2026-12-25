@@ -524,7 +524,9 @@ class _OfferBreakdown extends ConsumerWidget {
           _row(theme, 'الإجمالي', '${total.fmt(0)} ج.م'),
           _row(theme, 'نسبة العمولة', '${rate.fmt(1)} %'),
           _row(theme, 'مبلغ العمولة', '${commission.fmt(0)} ج.م'),
-          _row(theme, 'صافي السائق', '${net.fmt(0)} ج.م'),
+          // «كابتن» everywhere else in the app; one screen calling him «سائق»
+          // reads like a different product.
+          _row(theme, 'صافي الكابتن', '${net.fmt(0)} ج.م'),
           _row(theme, 'سعر الكيلو', '${pricePerKm.fmt(0)} ج.م/كم'),
           _row(theme, 'مسافة الوصول للاستلام',
               distanceToPickup == null ? '—' : '${distanceToPickup.fmt(1)} كم'),

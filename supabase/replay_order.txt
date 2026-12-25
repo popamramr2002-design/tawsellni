@@ -394,3 +394,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270292_kitchen_request_summary.sql - the kitchen request carries what it is carrying, written once at dispatch.
 20270292_kitchen_request_summary.sql
+
+# 20270296_shipment_dismissals.sql - a captain can put a parcel away, and it stays away.
+20270296_shipment_dismissals.sql
