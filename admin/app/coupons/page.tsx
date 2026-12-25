@@ -28,6 +28,7 @@ import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
 import { dateOnly, errorText, money, toLocalInput, fromLocalInput } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 import { useServiceNames } from '@/lib/order-kinds';
 
@@ -203,9 +204,10 @@ export default function CouponsPage() {
         expires_at: fromLocalInput(form.valid_until),
       };
       const result = editor?.id
-        ? await sb.from('promo_codes').update(payload).eq('id', editor.id)
-        : await sb.from('promo_codes').insert(payload);
+        ? await sb.from('promo_codes').update(payload).eq('id', editor.id).select('id')
+        : await sb.from('promo_codes').insert(payload).select('id');
       if (result.error) throw new Error(result.error.message);
+      if (!wrote(result.data)) throw new Error(NOT_WRITTEN);
       toast.success(editor?.id ? 'تم حفظ الكوبون' : `أُنشئ الكوبون ${payload.code}`);
       setEditor(null);
       reload();
@@ -218,9 +220,17 @@ export default function CouponsPage() {
 
   const deactivate = async (coupon: Coupon) => {
     const sb = requireClient();
-    const { error: updateError } = await sb.from('promo_codes').update({ active: false }).eq('id', coupon.id);
+    const { data: written, error: updateError } = await sb
+      .from('promo_codes')
+      .update({ active: false })
+      .eq('id', coupon.id)
+      .select('id');
     if (updateError) {
       toast.error(`تعذّر الإيقاف: ${updateError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر الإيقاف: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(`تم إيقاف ${coupon.code}`);

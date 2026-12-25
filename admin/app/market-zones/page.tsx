@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase, isConfigured } from '@/lib/supabase';
 import { Notice, PageHead } from '@/components/ui';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 
 /**
  * طازة regions. The app only shows the طازة tab when the rider's pickup point
@@ -151,15 +152,22 @@ export default function MarketZonesPage() {
 
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
-    const { error } = await sb.from('app_settings').upsert({
-      key: 'market_zones',
-      value: { zones: payload },
-      updated_at: new Date().toISOString(),
-      updated_by: auth.user?.id ?? null,
-    });
+    const { data: written, error } = await sb
+      .from('app_settings')
+      .upsert({
+        key: 'market_zones',
+        value: { zones: payload },
+        updated_at: new Date().toISOString(),
+        updated_by: auth.user?.id ?? null,
+      })
+      .select('key');
     setBusy(false);
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر الحفظ: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({

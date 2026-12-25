@@ -20,6 +20,7 @@ import {
 import { useToast } from '@/components/toast';
 import { dateTime, errorText } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync, usePolling } from '@/lib/use-async';
 
 type AlertStatus = 'open' | 'acknowledged' | 'resolved' | 'false_alarm';
@@ -187,8 +188,13 @@ export default function EmergencyPage() {
   const update = async (alert: Alert, patch: Record<string, unknown>, message: string) => {
     const sb = requireClient();
     try {
-      const { error: updateError } = await sb.from('emergency_alerts').update(patch).eq('id', alert.id);
+      const { data: written, error: updateError } = await sb
+        .from('emergency_alerts')
+        .update(patch)
+        .eq('id', alert.id)
+        .select('id');
       if (updateError) throw new Error(updateError.message);
+      if (!wrote(written)) throw new Error(NOT_WRITTEN);
       toast.success(message);
       setDetail(null);
       reload();

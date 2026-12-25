@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { Badge, Empty, Loading, Notice, PageHead, date } from '@/components/ui';
 
 type Complaint = {
@@ -68,12 +69,17 @@ export default function ComplaintsPage() {
       if (input === null) return;
       reply = input;
     }
-    const { error } = await sb
+    const { data: written, error } = await sb
       .from('complaints')
       .update({ status, admin_reply: reply })
-      .eq('id', complaint.id);
+      .eq('id', complaint.id)
+      .select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر التحديث: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر التحديث: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({ tone: 'ok', text: 'تم تحديث الشكوى' });
