@@ -103,15 +103,54 @@ export default function Page() {
     return (data ?? []) as Row[];
   }, []);
 
+  /**
+   * Rows that name no role.
+   *
+   * A requirement without a role renders in the app as «مطلوب لدور .» — a
+   * sentence with a hole — and files the paper under every role at once. The
+   * form below always sends a role (it is rendered per role), so a row like this
+   * came from SQL or from an insert that skipped the form. They are listed here
+   * for a person to repair, not deleted and not guessed at: only the operator
+   * knows which role the paper was meant for.
+   */
+  const unassigned = useMemo(
+    () => (rows.data ?? []).filter((row) => (row.role ?? '').trim() === ''),
+    [rows.data],
+  );
+
   const byRole = useMemo(() => {
     const map = new Map<string, Row[]>();
     for (const row of rows.data ?? []) {
+      if ((row.role ?? '').trim() === '') continue;
       const list = map.get(row.role) ?? [];
       list.push(row);
       map.set(row.role, list);
     }
     return map;
   }, [rows.data]);
+
+  async function assignRole(row: Row, role: string) {
+    if (role.trim() === '') return;
+    setBusy(row.id);
+    setNotice(null);
+    const sb = getSupabase();
+    if (!sb) {
+      setBusy(null);
+      setNotice('لم يتم الحفظ: اتصال قاعدة البيانات غير مضبوط.');
+      return;
+    }
+    const { error } = await sb
+      .from('role_required_documents')
+      .update({ role: role.trim() })
+      .eq('id', row.id);
+    setBusy(null);
+    if (error) {
+      setNotice(`لم يتم الحفظ: ${error.message}`);
+      return;
+    }
+    setNotice(`تم الإصلاح: ${kindLabel(row.doc_kind)} بقت على ${roleLabel(role)}.`);
+    rows.reload();
+  }
 
   /**
    * Required-or-optional is a fact about the paper, not about one vehicle class.
@@ -241,6 +280,51 @@ export default function Page() {
         <EmptyState title="مفيش صفوف" message="أضف أول ورقة من الفورم تحت." />
       ) : null}
 
+      {/* A requirement with no role is the «مطلوب لدور .» row: it is repaired
+          here, with a role chosen by the operator, or not at all. */}
+      {unassigned.length > 0 ? (
+        <Panel
+          title={`صفوف من غير دور — ${unassigned.length}`}
+          description="الورقة دي مطلوبة من غير ما تقول من مين. لحد ما تختار الدور، التطبيق بيعرضها «مطلوب لدور .» وبيحسبها على كل الأدوار."
+        >
+          <table className="table">
+            <thead>
+              <tr>
+                <th>الورقة</th>
+                <th>الجهة</th>
+                <th>الدور</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {unassigned.map((row) => (
+                <tr key={row.id}>
+                  <td>{kindLabel(row.doc_kind)}</td>
+                  <td>{sideLabel(row.side)}</td>
+                  <td>
+                    <select
+                      defaultValue=""
+                      disabled={busy === row.id}
+                      onChange={(e) => assignRole(row, e.target.value)}
+                    >
+                      <option value="">اختر الدور</option>
+                      {ROLES.map((role) => (
+                        <option key={role.value} value={role.value}>
+                          {role.label}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <Badge tone="warning">من غير دور</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+      ) : null}
+
       {!rows.loading && !rows.error
         ? ROLES.map((role) => {
             const list = byRole.get(role.value) ?? [];
@@ -346,6 +430,13 @@ function AddRow({
   const [saving, setSaving] = useState(false);
 
   async function add() {
+    // A requirement names a role. The form is rendered per role so this cannot
+    // happen from here today, but the rule belongs on the write as well: a row
+    // with no role renders as «مطلوب لدور .» in the app.
+    if (role.trim() === '') {
+      onNotice('لم تتم الإضافة: الصف من غير دور.');
+      return;
+    }
     setSaving(true);
     const sb = getSupabase();
     if (!sb) {

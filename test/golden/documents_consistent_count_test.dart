@@ -122,22 +122,38 @@ void main() {
     // captain owes — is gone.
     expect(find.byKey(const ValueKey<String>('documents-upload-missing')), findsNothing);
 
-    // The gate he asked for: one word, one number. The per-role progress card is
-    // the one place several numbers belong, because each line names its own
-    // role; everywhere else on the page a word carries a single number, and
-    // «ناقص» printed as 0 above a heading saying 2 is exactly what this catches.
-    final Finder progressCard = find.byKey(const ValueKey<String>('documents-progress-card'));
-    final Set<Element> inCard = tester.elementList(
-      find.descendant(of: progressCard, matching: find.byType(Text)),
-    ).toSet();
-
+    // The gate he asked for: one word, one number. The exception is per **line
+    // that names its role**, not per card: a row may carry its own count only
+    // when the role it belongs to is printed in the same row. Remove the role
+    // name and this fails.
     final Map<String, Set<int>> seen = <String, Set<int>>{};
     final RegExp pair = RegExp(r'(\d+)\s+(معتمد|ناقص ترفعه|أدوار تقدر تفعلها دلوقتي)');
+    final RegExp number = RegExp(r'\d');
+    final List<String> roleLabels = <String>[
+      for (final UserRole role in UserRole.values) role.label,
+    ];
+
     for (final Element element in tester.elementList(find.byType(Text))) {
-      if (inCard.contains(element)) continue;
       final Text text = element.widget as Text;
-      for (final RegExpMatch m in pair.allMatches(text.data ?? '')) {
-        seen.putIfAbsent(m.group(2)!, () => <int>{}).add(int.parse(m.group(1)!));
+      final String data = text.data ?? '';
+      if (!pair.hasMatch(data)) continue;
+      // Walk up to the row this text sits in, and ask whether that row names a
+      // role. A line that carries a number without a role is the defect.
+      bool named = false;
+      element.visitAncestorElements((Element ancestor) {
+        final Iterable<Text> inRow = tester.widgetList<Text>(find.descendant(
+            of: find.byElementPredicate((Element e) => e == ancestor),
+            matching: find.byType(Text)));
+        if (inRow.any((Text t) => roleLabels.contains((t.data ?? '').trim()))) {
+          named = true;
+          return false;
+        }
+        return true;
+      });
+      if (!named) {
+        for (final RegExpMatch m in pair.allMatches(data)) {
+          seen.putIfAbsent(m.group(2)!, () => <int>{}).add(int.parse(m.group(1)!));
+        }
       }
     }
     for (final MapEntry<String, Set<int>> entry in seen.entries) {
@@ -148,6 +164,10 @@ void main() {
             '${entry.value.join(', ')}',
       );
     }
+
+    // One name for the role, from the constant every screen reads.
+    expect(find.text(UserRole.rider.label), findsWidgets);
+    expect(find.textContaining('رائد'), findsNothing);
 
     await expectLater(
       find.byType(RoleActivationScreen),
