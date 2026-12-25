@@ -219,6 +219,32 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  @override
+  Future<String?> declarationText() async {
+    try {
+      final dynamic text = await client.rpc(
+        'kitchen_declaration_text',
+        params: <String, dynamic>{'p_version': '2026-12'},
+      );
+      return text is String && text.trim().isNotEmpty ? text : null;
+    } catch (error, stack) {
+      developer.log('declaration text failed', name: 'kitchens', error: error, stackTrace: stack);
+      return null;
+    }
+  }
+
+  @override
+  Future<void> recordDeclaration(String applicationId) async {
+    final dynamic row = await client.rpc(
+      'record_kitchen_declaration',
+      params: <String, dynamic>{'p_application_id': applicationId, 'p_version': '2026-12'},
+    );
+    if (row is Map && row['error'] != null) {
+      throw KitchenException(row['error'].toString());
+    }
+  }
+
+  @override
   Future<String> submitApplication(KitchenApplicationDraft draft) async {
     final String? problem = draft.firstProblem;
     if (problem != null) throw KitchenException(problem);

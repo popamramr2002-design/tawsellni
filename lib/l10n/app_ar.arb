@@ -2190,5 +2190,13 @@
   "kitchenPayNowLabel": "تدفع كام دلوقتي؟",
   "@kitchenPayNowLabel": {
     "description": "Checkout: the choice of prepaid percentage."
+  },
+  "cookDeclarationTitle": "إقرار سلامة الأكل",
+  "@cookDeclarationTitle": {
+    "description": "Checkbox title on the cook application."
+  },
+  "cookDeclarationFallback": "أقرّ إني بطبخ في مطبخ بيتي، وبالتزم بنظافة المكان والمواد، وبإني مسؤولة عن سلامة الأكل اللي بيخرج من مطبخي.",
+  "@cookDeclarationFallback": {
+    "description": "Shown if the declaration text cannot be read from the server."
   }
 }

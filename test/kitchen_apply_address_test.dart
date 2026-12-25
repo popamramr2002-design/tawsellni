@@ -180,8 +180,20 @@ void main() {
 
     await tester.enterText(find.byKey(const ValueKey<String>('cook-cooks')), 'محشي وكشري');
     await tester.pump();
-    // Everything is filled: the line is gone and the button is live.
+    // Everything is filled: the line is gone. The button is still held back by
+    // the food-safety declaration (20270205) - an application whose words she
+    // never agreed to is not a complete application - and accepting it releases
+    // the button.
     expect(find.byKey(const ValueKey<String>('cook-form-incomplete')), findsNothing);
+    expect(
+      tester.widget<PrimaryButton>(find.byKey(const ValueKey<String>('cook-submit'))).onPressed,
+      isNull,
+      reason: 'the declaration is required, not decorative',
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('cook-declaration')));
+    await tester.pump();
+
     final PrimaryButton button =
         tester.widget<PrimaryButton>(find.byKey(const ValueKey<String>('cook-submit')));
     expect(button.onPressed, isNotNull);

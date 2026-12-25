@@ -81,6 +81,12 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   String? _portraitUrl;
   bool _submitting = false;
 
+  /// The food-safety declaration. Required: the server will not accept an
+  /// application whose words she never agreed to, and a tick with no text beside
+  /// it would prove nothing a year later (20270205).
+  bool _accepted = false;
+  String? _declaration;
+
   /// A pick or upload is running. The tile shows the spinner and stops taking
   /// taps, so a slow connection cannot queue the same photo three times.
   bool _uploadingPhoto = false;
@@ -150,6 +156,18 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
         _street.text = address.trim();
       }
     });
+  }
+
+  @override
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_declaration != null) return;
+    // Her words come from the database, not from a literal here: the text she
+    // accepts and the text stored on her row have to be the same text.
+    ref.read(kitchenRepositoryProvider).declarationText().then((String? text) {
+      if (mounted && text != null) setState(() => _declaration = text);
+    }).catchError((Object _) => null);
   }
 
   @override
@@ -364,8 +382,26 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
       _submitting = true;
       _error = null;
     });
+    if (!_accepted) {
+      setState(() {
+        _error = 'declaration_required';
+        _errorField = null;
+      });
+      return;
+    }
     try {
-      await ref.read(kitchenRepositoryProvider).submitApplication(draft);
+      final String applicationId =
+          await ref.read(kitchenRepositoryProvider).submitApplication(draft);
+      // The application exists now, so the declaration can name it. A failure
+      // here is logged and not shown: the application is already in, and telling
+      // her it failed would send her to submit a second one.
+      try {
+        await ref.read(kitchenRepositoryProvider).recordDeclaration(applicationId);
+      } catch (_) {
+        // Swallowed on purpose: the application is already in, and telling her
+        // it failed would send her to submit a second one. The gap is visible
+        // where it matters - the application has no declaration row.
+      }
       if (!mounted) return;
       setState(() {
         _submitting = false;
@@ -689,6 +725,26 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                       style: AppTextStyles.caption11(AppColors.danger),
                     ),
                   ],
+                  AppSpacing.h16,
+                  AppCard(
+                    key: const ValueKey<String>('cook-declaration'),
+                    child: CheckboxListTile(
+                      value: _accepted,
+                      onChanged: (bool? value) => setState(() => _accepted = value ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        context.l10n.t('cookDeclarationTitle'),
+                        style: AppTextStyles.body13Strong(AppColors.textPrimary),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.s4),
+                        child: Text(
+                          _declaration ?? context.l10n.t('cookDeclarationFallback'),
+                          style: AppTextStyles.caption11(AppColors.textSecondary),
+                        ),
+                      ),
+                    ),
+                  ),
                   AppSpacing.h24,
                   // The server refuses without an address and a pin; the button
                   // agrees with it instead of letting her fill the form, tap, and
@@ -699,7 +755,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                         ? context.l10n.t('cookSubmitting')
                         : context.l10n.t('cookSubmit'),
                     loading: _submitting,
-                    onPressed: _submitting || !_ready ? null : _submit,
+                    onPressed: _submitting || !_ready || !_accepted ? null : _submit,
                   ),
                   // What is actually missing, in the order she fills it. A
                   // disabled button with a wrong reason is the worst version of

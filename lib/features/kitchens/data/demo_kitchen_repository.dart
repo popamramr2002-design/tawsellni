@@ -129,6 +129,15 @@ class DemoKitchenRepository implements KitchenRepository {
       .toList(growable: false);
 
   @override
+
+  @override
+  Future<String?> declarationText() async =>
+      'أقرّ إني بطبخ في مطبخ بيتي، وبالتزم بنظافة المكان والمواد، وبإني مسؤولة عن '
+      'سلامة الأكل اللي بيخرج من مطبخي.';
+
+  @override
+  Future<void> recordDeclaration(String applicationId) async {}
+  @override
   Future<String> submitApplication(KitchenApplicationDraft draft) async {
     final String? problem = draft.firstProblem;
     if (problem != null) throw KitchenException(problem);

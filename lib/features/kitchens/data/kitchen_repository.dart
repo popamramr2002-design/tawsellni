@@ -44,6 +44,14 @@ abstract class KitchenRepository {
   /// code when it refuses.
   Future<String> submitApplication(KitchenApplicationDraft draft);
 
+  /// The food-safety declaration's own words, from the database, so the text she
+  /// accepts and the text stored on her row cannot drift (20270205).
+  Future<String?> declarationText();
+
+  /// Records that she accepted it. Called straight after a successful submit,
+  /// because a declaration that exists only as a function is one nobody made.
+  Future<void> recordDeclaration(String applicationId);
+
   /// Creates the order and returns the stored row, with the server's receipt.
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft);
 

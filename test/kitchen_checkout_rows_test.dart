@@ -169,10 +169,16 @@ void main() {
     // The negative that holds the rule: the product takes payment in the app
     // only, so an offer of cash at the door must not exist here at all.
     expect(find.text('كاش عند التسليم'), findsNothing);
-    // No chip to choose, because there is no choice: the sentence below the
-    // wallet row is the only place the word «كاش» appears, and it appears to say
-    // there is none.
-    expect(find.byType(ChoiceChip), findsNothing);
+    // No chip to choose a payment method, because there is no choice of method:
+    // the sentence below the wallet row is the only place the word «كاش» appears,
+    // and it appears to say there is none. The chips that do exist are the
+    // prepaid percentage (20270204), which is a different question.
+    expect(find.byKey(const ValueKey<String>('kitchen-payment-cash')), findsNothing);
+    expect(
+      find.byType(ChoiceChip),
+      findsNWidgets(3),
+      reason: 'only 50 / 75 / 100 of the value, never a method',
+    );
     expect(find.byKey(const ValueKey<String>('kitchen-payment-wallet')), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey<String>('kitchen-payment-no-cash'))).data,

@@ -1142,4 +1142,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenPaidNow': 'المدفوع دلوقتي',
   'kitchenDueOnDelivery': 'المتبقي عند التسليم',
   'kitchenPayNowLabel': 'تدفع كام دلوقتي؟',
+  'cookDeclarationTitle': 'إقرار سلامة الأكل',
+  'cookDeclarationFallback': 'أقرّ إني بطبخ في مطبخ بيتي، وبالتزم بنظافة المكان والمواد، وبإني مسؤولة عن سلامة الأكل اللي بيخرج من مطبخي.',
 };
