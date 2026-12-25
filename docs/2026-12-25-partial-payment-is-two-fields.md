@@ -111,3 +111,32 @@ arbitration screen are therefore one piece of work, not two that can drift
 apart** — neither is scheduled without the other, because a shortfall with no
 credit action is a state with no way out, and a credit action with no case is a
 number with no reason.
+
+## The whole flow, in five lines
+
+His words, 25 December: **«ويظهر الرصيد فى المحفظة بعد اقفال التزاع.»**
+
+Build it as one thing, in this order. A flow that lives in four tickets gets
+built four times and reconciles never.
+
+1. **The system computes what is owed** on a cancellation, **from the order
+   value**, not from what was collected.
+2. **A shortfall becomes a case** for the admin.
+3. **The admin rules**, with both parties in front of him and their answers
+   recorded on the case.
+4. **He credits the wallet** of whichever party — cook, customer or courier —
+   with the reason in `note` and the case in `ref`.
+5. **The balance appears in that party's wallet the moment the case closes**,
+   with the movement listed under it and marked as coming from the ruling.
+
+**Two things that will be missed if they are not written here:**
+
+- **«فور إقفال النزاع» is a promise about timing.** If the credit and the close
+  are two separate steps, one will happen without the other. **Closing the case
+  is what writes the credit**, in the same action, or the balance and the case
+  will disagree — and the disagreement will be found by the party whose money is
+  missing.
+- **The party sees it on their own wallet screen in their own words** — not
+  «adjustment», not a number with no reason. Same rule as every other row on that
+  screen, and the reason the wallet screen is built for every role rather than
+  only for captains.
