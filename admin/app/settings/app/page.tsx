@@ -7,6 +7,7 @@ import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { SETTINGS_CATALOGUE } from '@/lib/settings-catalogue';
 import { wiringOf } from '@/lib/settings-wiring';
+import { SETTINGS_TABS, tabOf } from '@/lib/settings-tabs';
 import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
 import { Notice } from '@/components/ui';
 
@@ -34,21 +35,7 @@ type HistoryRow = {
   note: string | null;
 };
 
-const CATEGORIES: { key: string; label: string }[] = [
-  { key: 'commission', label: 'العمولة' },
-  { key: 'pricing', label: 'التسعير' },
-  { key: 'cancellation', label: 'الإلغاء' },
-  { key: 'wallet', label: 'المحفظة' },
-  { key: 'dispatch', label: 'التوزيع' },
-  { key: 'captain', label: 'الكابتن' },
-  { key: 'insurance', label: 'التأمين' },
-  { key: 'payment', label: 'الدفع' },
-  { key: 'food', label: 'الأكل البيتي' },
-  { key: 'tutoring', label: 'الدروس' },
-  { key: 'trip', label: 'الرحلة' },
-  { key: 'refund', label: 'الاسترداد' },
-  { key: 'general', label: 'عام' },
-];
+
 
 const DEFAULTS: Record<string, unknown> = {
   commission_delivery: 12,
@@ -120,7 +107,9 @@ function fmt(v: unknown, vt: string): string {
 export default function AppSettingsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const sectionParam = searchParams.get('section') || 'commission';
+  // A ?section= may still name a category from before the tabs; only a tab id is
+  // honoured, and anything else opens the first tab.
+  const sectionParam = searchParams.get('section') || '';
 
   const [rows, setRows] = useState<SettingRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -132,7 +121,9 @@ export default function AppSettingsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [search, setSearch] = useState('');
-  const [activeSection, setActiveSection] = useState(sectionParam);
+  const [activeSection, setActiveSection] = useState(
+    SETTINGS_TABS.some((tab) => tab.id === sectionParam) ? sectionParam : SETTINGS_TABS[0].id,
+  );
   const [busy, setBusy] = useState(false);
 
   // modal confirm
@@ -181,11 +172,19 @@ export default function AppSettingsPage() {
     return m;
   }, [rows]);
 
+  /**
+   * The rows, gathered into the tabs he asked for.
+   *
+   * A tab is a fixed list of keys, not a database category: `dispatch` in the
+   * table mixes shipping with trips, and `general` mixes the theme with vehicles
+   * and zones. `verify-settings-tabs` fails if a key lands in two tabs or in
+   * none, so nothing can disappear between them.
+   */
   const grouped = useMemo(() => {
+    const byKey = new Map(rows.map((row) => [row.key, row]));
     const g: Record<string, SettingRow[]> = {};
-    for (const r of rows) {
-      const c = r.category || 'general';
-      (g[c] ??= []).push(r);
+    for (const tab of SETTINGS_TABS) {
+      g[tab.id] = tab.keys.map((key) => byKey.get(key)).filter((row): row is SettingRow => Boolean(row));
     }
     return g;
   }, [rows]);
@@ -240,7 +239,7 @@ export default function AppSettingsPage() {
    */
   const displayRows = useMemo(() => {
     if (searching) return filteredRows ?? [];
-    return grouped[activeSection] ?? [];
+    return grouped[activeSection] ?? grouped[SETTINGS_TABS[0].id] ?? [];
   }, [grouped, activeSection, filteredRows, searching]);
 
   const isModified = (row: SettingRow): boolean => {
@@ -476,7 +475,12 @@ export default function AppSettingsPage() {
     );
   }
 
-  const activeLabel = CATEGORIES.find((c) => c.key === activeSection)?.label ?? activeSection;
+  // A ?section= left over from the category days names no tab; fall back to the
+  // first one rather than render an empty screen.
+  const activeTab = SETTINGS_TABS.find((tab) => tab.id === activeSection) ?? SETTINGS_TABS[0];
+  const activeLabel = activeTab.label;
+  const activeRows = grouped[activeTab.id] ?? [];
+  const activePending = activeRows.filter((row) => !wiringOf(row.key).wired).length;
 
   return (
     <>
@@ -510,9 +514,14 @@ export default function AppSettingsPage() {
           ) : searching ? (
             <Badge tone="neutral">{displayRows.length} نتيجة في كل الأقسام</Badge>
           ) : (
-            <Badge tone="neutral">
-              {displayRows.length} إعداد في قسم «{activeLabel}»
-            </Badge>
+            <>
+              <Badge tone="neutral">
+                {activeRows.length} إعداد في «{activeLabel}»
+              </Badge>
+              {activePending > 0 ? (
+                <Badge tone="warn">{activePending} لسه مش موصولين</Badge>
+              ) : null}
+            </>
           )
         }
       />
@@ -520,35 +529,39 @@ export default function AppSettingsPage() {
       {message ? <Notice tone="ok">{message}</Notice> : null}
 
       <div className="settings-layout">
-        <aside className="settings-sidebar" aria-label="أقسام الإعدادات">
+        <div className="settings-tabs" role="tablist" aria-label="تبويبات الإعدادات">
           <input
             type="search"
             className="settings-search"
-            placeholder="ابحث في الإعدادات…"
+            placeholder="ابحث في كل الإعدادات…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="بحث في الإعدادات"
           />
-          <nav className="settings-sections">
-            {CATEGORIES.map((c) => {
-              const count = (grouped[c.key] ?? []).length;
-              if (count === 0) return null;
-              const active = c.key === activeSection;
+          <div className="settings-tab-strip">
+            {SETTINGS_TABS.map((tab) => {
+              const list = grouped[tab.id] ?? [];
+              const pending = list.filter((row) => !wiringOf(row.key).wired).length;
+              const active = tab.id === activeSection;
               return (
                 <button
-                  key={c.key}
+                  key={tab.id}
                   type="button"
-                  onClick={() => setSection(c.key)}
-                  className={`nav-link${active ? ' active' : ''}`}
-                  aria-current={active ? 'true' : undefined}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSection(tab.id)}
+                  className={`settings-tab${active ? ' is-active' : ''}`}
                 >
-                  <span className="nav-text">{c.label}</span>
-                  <span className="nav-badge quiet">{count}</span>
+                  <span className="settings-tab-label">{tab.label}</span>
+                  <span className="settings-tab-count">
+                    {list.length}
+                    {pending > 0 ? ` · ${pending} مش موصول` : ''}
+                  </span>
                 </button>
               );
             })}
-          </nav>
-        </aside>
+          </div>
+        </div>
 
         <div className="settings-main">
           {displayRows.length === 0 ? (
@@ -619,7 +632,7 @@ export default function AppSettingsPage() {
                           matches it. */}
                       {searching ? (
                         <span className="setting-range">
-                          في قسم «{CATEGORIES.find((c) => c.key === (row.category || 'general'))?.label ?? row.category}»
+                          في «{tabOf(row.key)?.label ?? 'عام'}»
                         </span>
                       ) : null}
                     </div>

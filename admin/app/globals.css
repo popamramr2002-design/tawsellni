@@ -2187,6 +2187,71 @@ code {
   align-items: start;
 }
 
+/* The settings screen is one column of tabs now: the strip sits above the rows
+   and scrolls sideways on a phone, so eleven areas do not become a wall. */
+.settings-layout {
+  display: block;
+}
+
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.settings-tab-strip {
+  display: flex;
+  gap: var(--sp-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.settings-tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.settings-tab {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.settings-tab-label {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.settings-tab-count {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.settings-tab.is-active {
+  /* A solid fill, not the 10% tint the nav uses: on a strip of twelve pills a
+     tint is invisible, and the operator cannot tell which area he is in. */
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--p-on-primary, #fff);
+}
+
+.settings-tab.is-active .settings-tab-count {
+  color: var(--p-on-primary, #fff);
+  opacity: 0.85;
+}
+
 .settings-sidebar {
   position: sticky;
   top: calc(var(--topbar-h) + var(--sp-4));
