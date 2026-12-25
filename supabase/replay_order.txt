@@ -294,3 +294,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270229_kitchen_soups_section.sql
 20270230_kitchen_deposit.sql
 20270231_client_errors_update_admin.sql
+20270232_kitchen_legacy_orders_due.sql
