@@ -17,27 +17,33 @@ import 'widgets/kitchen_widgets.dart';
 /// makes a single dish something the cook can send on WhatsApp — the sheet is
 /// how it feels, the URL is how it travels.
 ///
-/// Two things it deliberately does not have, because the app cannot carry them
-/// yet rather than because they were forgotten:
-///   * **options and sizes.** `kitchen_dishes` has no options table, so a dish
-///     is one dish at one price. Inventing radio rows over a price would be a
-///     screen that lies about what gets ordered.
-///   * **a special-instructions box.** The kitchen cart has no per-line note and
-///     the order payload has no field for one, so a box here would collect a
-///     sentence and drop it. It goes in when the note has somewhere to live.
+/// Sizes and extras live here (20270215): a size is a chip that changes the
+/// price and the unit on the line, an extra is a tick that adds its own price
+/// once. Both are priced again by the database when the order is placed, so this
+/// screen is a chooser, not a price list.
+///
+/// One thing it deliberately does not have: **a special-instructions box.** The
+/// kitchen cart has no per-line note and the order payload has no field for one,
+/// so a box here would collect a sentence and drop it. It goes in when the note
+/// has somewhere to live.
 class DishPage extends ConsumerStatefulWidget {
   const DishPage({
     super.key,
     required this.kitchen,
     required this.dish,
     required this.onAdd,
+    this.extras = DishExtras.none,
   });
 
   final Kitchen kitchen;
   final KitchenDish dish;
 
-  /// Called with the quantity she chose. The caller owns the cart.
-  final void Function(int qty) onAdd;
+  /// The sizes and the extras of this dish. Empty means a dish sold one way at
+  /// one price, which is how every dish behaved before 20270215.
+  final DishExtras extras;
+
+  /// Called with the quantity and the choices she made. The caller owns the cart.
+  final void Function(int qty, DishSize? size, List<DishAddon> addons) onAdd;
 
   @override
   ConsumerState<DishPage> createState() => _DishPageState();
@@ -45,13 +51,38 @@ class DishPage extends ConsumerStatefulWidget {
 
 class _DishPageState extends ConsumerState<DishPage> {
   int _qty = 1;
+  DishSize? _size;
+  final Set<String> _addonIds = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    // The first size is the default, so the price on the bar is a real price
+    // rather than the dish's price with a size chosen silently underneath it.
+    if (widget.extras.sizes.isNotEmpty) {
+      _size = widget.extras.sizes.firstWhere(
+        (DishSize s) => s.available,
+        orElse: () => widget.extras.sizes.first,
+      );
+    }
+  }
+
+  List<DishAddon> get _chosenAddons => <DishAddon>[
+        for (final DishAddon a in widget.extras.addons)
+          if (_addonIds.contains(a.id)) a,
+      ];
+
+  double get _unitPrice => _size?.price ?? widget.dish.price;
+
+  double get _addonsTotal =>
+      _chosenAddons.fold<double>(0, (double sum, DishAddon a) => sum + a.price);
 
   bool get _buyable => widget.dish.available;
 
   @override
   Widget build(BuildContext context) {
     final KitchenDish dish = widget.dish;
-    final double total = dish.price * _qty;
+    final double total = (_unitPrice * _qty) + _addonsTotal;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -112,6 +143,52 @@ class _DishPageState extends ConsumerState<DishPage> {
                           style: AppTextStyles.body13(AppColors.textBody),
                         ),
                       ],
+                      if (widget.extras.sizes.isNotEmpty) ...<Widget>[
+                        AppSpacing.h16,
+                        Text(
+                          context.l10n.t('dishSizeLabel'),
+                          style: AppTextStyles.body13Strong(),
+                        ),
+                        AppSpacing.h8,
+                        Wrap(
+                          spacing: AppSpacing.s8,
+                          runSpacing: AppSpacing.s8,
+                          children: <Widget>[
+                            for (final DishSize size in widget.extras.sizes)
+                              _choiceChip(
+                                key: ValueKey<String>('dish-size-${size.id}'),
+                                label: '${size.name} · ${kitchenMoney(size.price)}',
+                                selected: _size?.id == size.id,
+                                enabled: size.available,
+                                onTap: () => setState(() => _size = size),
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (widget.extras.addons.isNotEmpty) ...<Widget>[
+                        AppSpacing.h16,
+                        Text(
+                          context.l10n.t('dishAddonsLabel'),
+                          style: AppTextStyles.body13Strong(),
+                        ),
+                        AppSpacing.h8,
+                        Wrap(
+                          spacing: AppSpacing.s8,
+                          runSpacing: AppSpacing.s8,
+                          children: <Widget>[
+                            for (final DishAddon addon in widget.extras.addons)
+                              _choiceChip(
+                                key: ValueKey<String>('dish-addon-${addon.id}'),
+                                label: '${addon.name} · ${kitchenMoney(addon.price)}',
+                                selected: _addonIds.contains(addon.id),
+                                enabled: addon.available,
+                                onTap: () => setState(() {
+                                  if (!_addonIds.remove(addon.id)) _addonIds.add(addon.id);
+                                }),
+                              ),
+                          ],
+                        ),
+                      ],
                       AppSpacing.h12,
                       Row(
                         children: <Widget>[
@@ -154,6 +231,37 @@ class _DishPageState extends ConsumerState<DishPage> {
   /// The sticky bottom bar: the quantity on one end, the action with the running
   /// total on the other, so the price of what she is about to add is inside the
   /// thing she presses.
+  /// One chip style for sizes and for extras: filled when chosen, outlined when
+  /// not, and visibly disabled when the cook has run out. The filter sheet taught
+  /// this the hard way — two selected styles in one screen read as two meanings.
+  Widget _choiceChip({
+    required Key key,
+    required String label,
+    required bool selected,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) =>
+      GestureDetector(
+        key: key,
+        onTap: enabled ? onTap : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : AppColors.surface,
+            borderRadius: AppRadius.pillAll,
+            border: Border.all(color: selected ? AppColors.primary : AppColors.border),
+          ),
+          child: Text(
+            label,
+            style: AppTextStyles.caption11Strong(
+              enabled
+                  ? (selected ? AppColors.onPrimary : AppColors.textSecondary)
+                  : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+
   Widget _bar(BuildContext context, double total) {
     return SafeArea(
       top: false,
@@ -181,7 +289,7 @@ class _DishPageState extends ConsumerState<DishPage> {
                       height: 52,
                       child: FilledButton(
                         key: const ValueKey<String>('dish-page-add'),
-                        onPressed: () => widget.onAdd(_qty),
+                        onPressed: () => widget.onAdd(_qty, _size, _chosenAddons),
                         child: Text(
                           '${context.l10n.t('kitchenAddToCart')} ${kitchenMoney(total)}',
                           key: const ValueKey<String>('dish-page-add-label'),
@@ -214,7 +322,8 @@ Future<void> showDishPage(
   BuildContext context, {
   required Kitchen kitchen,
   required KitchenDish dish,
-  required void Function(int qty) onAdd,
+  required void Function(int qty, DishSize? size, List<DishAddon> addons) onAdd,
+  DishExtras extras = DishExtras.none,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -227,7 +336,7 @@ Future<void> showDishPage(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(inner).height * 0.9,
       ),
-      child: DishPage(kitchen: kitchen, dish: dish, onAdd: onAdd),
+      child: DishPage(kitchen: kitchen, dish: dish, onAdd: onAdd, extras: extras),
     ),
   );
 }

@@ -112,12 +112,15 @@ class KitchenOrderLines extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  // The unit rides with the name rather than owning a column:
-                  // the quantity column is 40 points and «2 كيلو» does not fit
-                  // it, and the name is the one cell with room to spare. Empty
-                  // on rows written before the unit was frozen (20270211), so
+                  // The size rides with the name when she chose one, and the unit
+                  // only when she did not: a size already says how the dish is
+                  // sold, and printing «ملوخية · طبق · طبق» is the duplication
+                  // that put the dish's unit under a size's name.
+                  // Empty unit on rows written before the freeze (20270211), so
                   // those lines print exactly as they always did.
-                  item.unit.isEmpty ? item.name : '${item.name} · ${item.unit}',
+                  item.sizeName != null && item.sizeName!.isNotEmpty
+                      ? '${item.name} — ${item.sizeName}'
+                      : (item.unit.isEmpty ? item.name : '${item.name} · ${item.unit}'),
                   maxLines: dense ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: name,
@@ -155,6 +158,21 @@ class KitchenOrderLines extends StatelessWidget {
               ),
             ],
           ),
+          // The extras, each with the price it was charged at, under the dish they
+          // belong to. They are charged once per line, so this is the whole of
+          // what they add.
+          if (item.addons.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.s2, bottom: AppSpacing.s2),
+              child: Text(
+                <String>[
+                  for (final KitchenOrderAddon addon in item.addons)
+                    '+ ${addon.name} ${kitchenMoney(addon.price)}',
+                ].join('  '),
+                key: ValueKey<String>('$prefix-line-addons-${item.dishId}'),
+                style: AppTextStyles.caption11(AppColors.textSecondary),
+              ),
+            ),
           if (!dense || item != items.last) Divider(height: dense ? AppSpacing.s8 : AppSpacing.s12),
         ],
       ],

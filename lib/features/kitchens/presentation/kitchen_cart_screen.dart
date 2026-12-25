@@ -164,14 +164,16 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: <Widget>[
                                       Text(
-                                        line.dish.name,
+                                        line.size == null
+                                            ? line.dish.name
+                                            : '${line.dish.name} — ${line.size!.name}',
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: AppTextStyles.body13(),
                                       ),
                                       AppSpacing.h4,
                                       Text(
-                                        kitchenMoney(line.dish.price),
+                                        kitchenMoney(line.unitPrice),
                                         style: AppTextStyles.caption11(AppColors.textSecondary),
                                       ),
                                       AppSpacing.h8,
@@ -189,11 +191,11 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                               if (next >= line.qty) {
                                                 ref
                                                     .read(kitchenCartProvider.notifier)
-                                                    .increment(line.dish.id);
+                                                    .increment(line.signature);
                                               } else {
                                                 ref
                                                     .read(kitchenCartProvider.notifier)
-                                                    .decrement(line.dish.id);
+                                                    .decrement(line.signature);
                                               }
                                             },
                                           ),
@@ -213,7 +215,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                   key: ValueKey<String>('kitchen-cart-remove-${line.dish.id}'),
                                   tooltip: line.dish.name,
                                   onPressed: () =>
-                                      ref.read(kitchenCartProvider.notifier).remove(line.dish.id),
+                                      ref.read(kitchenCartProvider.notifier).remove(line.signature),
                                   icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                                 ),
                               ],

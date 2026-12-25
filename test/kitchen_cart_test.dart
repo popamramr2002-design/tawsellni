@@ -58,7 +58,10 @@ void main() {
 
     test('removing the last line empties the kitchen too', () {
       final KitchenCart cart = const KitchenCart().add(dish('d1'));
-      final KitchenCart empty = cart.remove('d1');
+      // A line is named by its signature now (20270215): a dish id alone cannot
+      // tell «ملوخية طبق» from «ملوخية كيلو».
+      final KitchenCart empty =
+          cart.remove(KitchenCartLine.keyOf('d1', null, const <DishAddon>[]));
       expect(empty.isEmpty, isTrue);
       expect(empty.kitchenId, isNull);
     });

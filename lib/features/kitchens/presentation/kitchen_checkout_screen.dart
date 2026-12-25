@@ -164,7 +164,7 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
         _stepButton(
           key: ValueKey<String>('kitchen-checkout-minus-${line.dish.id}'),
           icon: Icons.remove_rounded,
-          onTap: () => notifier.decrement(line.dish.id),
+          onTap: () => notifier.decrement(line.signature),
         ),
         SizedBox(
           width: 28,
@@ -178,7 +178,7 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
         _stepButton(
           key: ValueKey<String>('kitchen-checkout-plus-${line.dish.id}'),
           icon: Icons.add_rounded,
-          onTap: () => notifier.increment(line.dish.id),
+          onTap: () => notifier.increment(line.signature),
         ),
       ],
     );

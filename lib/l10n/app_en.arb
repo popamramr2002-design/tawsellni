@@ -2206,5 +2206,7 @@
   "kitchenFilterSummary": "{kitchens} kitchens · {dishes} dishes",
   "kitchenFilterEmpty": "No dishes match this filter",
   "kitchenFilterEmptyHint": "The filter is narrow — there are dishes outside these results.",
-  "kitchenDemoAddonExtra": "Something extra"
+  "kitchenDemoAddonExtra": "Something extra",
+  "dishSizeLabel": "Size",
+  "dishAddonsLabel": "Extras"
 }

@@ -334,9 +334,15 @@ class KitchenCartController extends Notifier<KitchenCart> {
 
   /// Adds a dish, naming the kitchen on the first line. A dish from another
   /// kitchen is refused here; the screen asks first and calls [startOver].
-  void add(KitchenDish dish, {String kitchenName = '', int qty = 1}) {
+  void add(
+    KitchenDish dish, {
+    String kitchenName = '',
+    int qty = 1,
+    DishSize? size,
+    List<DishAddon> addons = const <DishAddon>[],
+  }) {
     if (!state.accepts(dish)) return;
-    state = state.add(dish, qty: qty).named(kitchenName);
+    state = state.add(dish, qty: qty, size: size, addons: addons).named(kitchenName);
     _persist();
   }
 
@@ -345,20 +351,33 @@ class KitchenCartController extends Notifier<KitchenCart> {
     _persist();
   }
 
-  void increment(String dishId) {
-    state = state.setQty(dishId, state.qtyOf(dishId) + 1);
+  /// Steps one line, named by its [KitchenCartLine.signature]: with sizes in the
+  /// cart, a dish id no longer names a line.
+  void increment(String signature) {
+    final KitchenCartLine? line = state.lines[signature];
+    if (line == null) return;
+    state = state.setQty(signature, line.qty + 1);
     _persist();
   }
 
-  void decrement(String dishId) {
-    state = state.setQty(dishId, state.qtyOf(dishId) - 1);
+  void decrement(String signature) {
+    final KitchenCartLine? line = state.lines[signature];
+    if (line == null) return;
+    state = state.setQty(signature, line.qty - 1);
     _persist();
   }
 
-  void remove(String dishId) {
-    state = state.remove(dishId);
+  void remove(String signature) {
+    state = state.remove(signature);
     _persist();
   }
+
+  /// The dish tile's + and −: they act on the plain line (no size, no extras),
+  /// which is the only line a tile can mean. A dish with sizes is chosen on its
+  /// page instead, where the size can be picked.
+  void incrementDish(String dishId) => increment(KitchenCartLine.keyOf(dishId, null, const <DishAddon>[]));
+
+  void decrementDish(String dishId) => decrement(KitchenCartLine.keyOf(dishId, null, const <DishAddon>[]));
 
   void clear() {
     state = state.clear();
@@ -547,7 +566,16 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
             dishId: line.dish.id,
             name: line.dish.name,
             qty: line.qty,
-            unitPrice: line.dish.price,
+            // The size's price and unit when she chose a size; the server prices
+            // it again from the dish's own rows either way (20270215).
+            unitPrice: line.unitPrice,
+            unit: line.unit,
+            sizeId: line.size?.id,
+            sizeName: line.size?.name,
+            addons: <KitchenOrderAddon>[
+              for (final DishAddon a in line.addons)
+                KitchenOrderAddon(id: a.id, name: a.name, price: a.price),
+            ],
           ),
       ],
       address: state.address!.copyWith(phone: state.contactPhone),

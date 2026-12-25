@@ -93,13 +93,22 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
       context,
       kitchen: kitchen,
       dish: dish,
-      onAdd: (int qty) => _addFromPage(kitchen, dish, qty),
+      extras: ref.read(kitchenDishExtrasProvider(kitchen.id)).valueOrNull?[dish.id] ??
+          DishExtras.none,
+      onAdd: (int qty, DishSize? size, List<DishAddon> addons) =>
+          _addFromPage(kitchen, dish, qty, size, addons),
     );
     if (!mounted) return;
     if (fromLink) context.go(AppRoutes.kitchen(kitchenId));
   }
 
-  void _addFromPage(Kitchen kitchen, KitchenDish dish, int qty) {
+  void _addFromPage(
+    Kitchen kitchen,
+    KitchenDish dish,
+    int qty,
+    DishSize? size,
+    List<DishAddon> addons,
+  ) {
     final KitchenCart cart = ref.read(kitchenCartProvider);
     final bool foreign = !cart.accepts(dish) && cart.isNotEmpty;
     if (foreign) {
@@ -109,7 +118,9 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
       unawaited(_add(context, ref, kitchen, dish));
       return;
     }
-    ref.read(kitchenCartProvider.notifier).add(dish, kitchenName: kitchen.name, qty: qty);
+    ref
+        .read(kitchenCartProvider.notifier)
+        .add(dish, kitchenName: kitchen.name, qty: qty, size: size, addons: addons);
     Navigator.of(context).pop();
   }
 
@@ -291,9 +302,9 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                     ? () => _add(context, ref, kitchen, dish)
                     : null,
                 onIncrement: () =>
-                    ref.read(kitchenCartProvider.notifier).increment(dish.id),
+                    ref.read(kitchenCartProvider.notifier).incrementDish(dish.id),
                 onDecrement: () =>
-                    ref.read(kitchenCartProvider.notifier).decrement(dish.id),
+                    ref.read(kitchenCartProvider.notifier).decrementDish(dish.id),
               ),
               AppSpacing.h8,
             ],
