@@ -166,3 +166,38 @@ select
    table or it is retired — leaving it in place seeds a table nothing reads.
 6. **Three Dart reads** in `supabase_grocery_repository.dart` (lines 67, 85, 100)
    and nothing else in the app.
+
+## The door she cannot find (found live, 25 December)
+
+The live account-type picker offers five tiles: راكب · كابتن · صنايعي · ولي أمر ·
+مندوب توصيل. **There is no cook, no kitchen and no vendor.** A woman with a
+kitchen application sitting in the admin panel, signing in for the first time, is
+asked what kind of account she is and cannot answer. **No new cook can join the
+platform today.**
+
+The role itself is not missing: `UserRole.cook` exists (`app_user.dart:4`), the
+database enum has it (`20270109_kitchen_cook_role.sql:16`), and the label exists
+(`roleLabel_cook` = «طباخة»). **One tile is missing, not one role.**
+
+**The tile reads «عندي مطبخ أو متجر».** Not «بائع»: that is a role noun and it
+genders — a woman cooking at home is not «بائع», and «بائعة» on a signup screen is
+worse. The tile is not asking what she is called, it is asking what she has, and
+that sentence answers it for a mother, a shop and a supermarket at once, in the
+words each of them would use. **Inside her own screens she stays «طباخة» and
+«مطبخك»**: the door is generic, her screens are hers.
+
+**The kind — cook, shop, platform — is set by the admin at approval, never chosen
+at signup.** She never meets the word «vendor kind».
+
+### Three layers, and they ship together
+
+1. **The tile.** One entry, wired to the `cook` role that already exists.
+2. **The landing.** `needsRoleSelection` is `!roleSelected` and the router returns
+   `/role` **before every kitchen check** (`app_router.dart:177`) — so the app asks
+   her what she is at the exact moment it already knows. A pending applicant must
+   land on «طلبك قيد المراجعة», not on the picker.
+3. **The link.** `my_kitchens()` is membership-only, so an approved owner sees the
+   activation gate until an operator links her account (`link_kitchen_member`).
+
+**The third is the one that gets dropped.** If it is not done, the tile only moves
+her to a different empty screen — **a door that opens onto a wall.**
