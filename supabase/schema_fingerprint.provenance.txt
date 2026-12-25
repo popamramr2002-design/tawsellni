@@ -3,6 +3,6 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, via the "Refresh schema baseline" workflow (run 51814090310, commit f7e0752e6203ce404f98995a3242925ab4efcef7)
+source: production, via the "Refresh schema baseline" workflow (run 51827717232, commit e4c6b7ba958863fb1b9e4c5a7d7d666f14043f93)
 generated_from: production
-reason: the six kitchen and merchant migrations were applied to production: 20270279-20270284
+reason: 20270302 stopped the timeout cancelling: expire_stale_requests and escalate_stale_kitchen_dispatches now notify instead of cancelling
