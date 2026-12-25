@@ -315,9 +315,17 @@ class _PinBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    // No `textField: true` on this wrapper.
+    //
+    // The TextField below already declares itself as a text field. A second
+    // text-field node on top of it becomes a real <input> in the web build, and
+    // that input is what takes the keystrokes: the four boxes filled up, the
+    // controllers behind them stayed empty, and the screen answered «أكمل
+    // الأربعة أرقام أولًا» with the code visibly in the boxes. A captain could
+    // accept a ride, start it, and then never get past this screen. The label
+    // stays, so a screen reader still says which box this is.
     return Semantics(
       label: 'خانة ${index + 1} من 4',
-      textField: true,
       child: SizedBox(
         width: 62,
         child: TextField(
