@@ -90,8 +90,33 @@ grant execute on function public.captain_cash_block_balance() to authenticated;
 -- The debt thresholds stay on the wallet; this one stays on the cash.
 
 insert into public.app_settings (key, value)
-select 'captain_cash_in_hand_cap', to_jsonb(1000)
+select 'captain_cash_in_hand_cap', to_jsonb(2000)
 where not exists (select 1 from public.app_settings where key = 'captain_cash_in_hand_cap');
+
+-- The hour after which an unsettled captain stops taking cash orders. His day,
+-- in the database's own timezone, and a row because it is a business number.
+insert into public.app_settings (key, value)
+select 'captain_cash_settle_hour', to_jsonb(22)
+where not exists (select 1 from public.app_settings where key = 'captain_cash_settle_hour');
+
+create or replace function public.captain_cash_settle_hour()
+returns integer
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select coalesce(
+    (select (value #>> '{}')::int
+       from public.app_settings
+      where key = 'captain_cash_settle_hour'
+        and jsonb_typeof(value) = 'number'),
+    22
+  );
+$$;
+
+revoke all on function public.captain_cash_settle_hour() from public, anon;
+grant execute on function public.captain_cash_settle_hour() to authenticated;
 
 create or replace function public.captain_cash_in_hand_cap()
 returns numeric
@@ -105,7 +130,7 @@ as $$
        from public.app_settings
       where key = 'captain_cash_in_hand_cap'
         and jsonb_typeof(value) = 'number'),
-    1000
+    2000
   );
 $$;
 
@@ -356,3 +381,82 @@ end $$;
 
 revoke all on function public.admin_settle_captain_cash(uuid, numeric) from public, anon;
 grant execute on function public.admin_settle_captain_cash(uuid, numeric) to authenticated;
+
+
+-- ── The gate on accepting, in one place ────────────────────────────────────
+-- Three rules, and they are checked in this order because each one is stricter
+-- than the last in a different way:
+--
+--   1. **Settle-now line**: at or above half the cap he settles before taking
+--      another cash order. This is the one that actually keeps him moving — the
+--      cap is the outer wall, the half is the nudge.
+--   2. **Daily deadline**: past the settle hour with cash in hand, cash orders
+--      lock until he settles. No cron job: the lock is computed, so it cannot be
+--      missed by a scheduler that was down.
+--   3. **Projected cash**: what he holds plus what he has already committed on
+--      orders he accepted and has not collected yet, plus this order's cash, must
+--      fit under the cap. The committed part is why a captain near the cap cannot
+--      keep accepting small orders and shipping small amounts.
+--
+-- `due_amount` is frozen when the order is written at checkout, so the projection
+-- cannot drift after he accepts.
+create or replace function public.captain_can_take_cash_order(
+  p_captain uuid,
+  p_due numeric
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_cap        numeric(12, 2) := public.captain_cash_in_hand_cap();
+  v_settle_now numeric(12, 2) := round(public.captain_cash_in_hand_cap() * 0.5, 2);
+  v_hour       integer := public.captain_cash_settle_hour();
+  v_holding    numeric(12, 2);
+  v_committed  numeric(12, 2);
+begin
+  select coalesce(w.cash_in_hand, 0) into v_holding
+    from public.wallets w where w.user_id = p_captain;
+
+  select coalesce(sum(o.due_amount), 0) into v_committed
+    from public.kitchen_orders o
+    join public.trips t on t.request_id = o.request_id
+   where t.captain_id = p_captain
+     and o.cash_collected_at is null
+     and o.due_amount > 0
+     and o.status in ('dispatching', 'on_the_way', 'delivered');
+
+  if coalesce(v_holding, 0) >= v_settle_now then
+    return jsonb_build_object(
+      'ok', false, 'reason', 'settle_first',
+      'cash_in_hand', coalesce(v_holding, 0), 'settle_now_at', v_settle_now, 'cap', v_cap
+    );
+  end if;
+
+  if extract(hour from now()) >= v_hour and coalesce(v_holding, 0) > 0 then
+    return jsonb_build_object(
+      'ok', false, 'reason', 'past_daily_deadline',
+      'cash_in_hand', coalesce(v_holding, 0), 'settle_hour', v_hour
+    );
+  end if;
+
+  if coalesce(v_holding, 0) + coalesce(v_committed, 0) + coalesce(p_due, 0) > v_cap then
+    return jsonb_build_object(
+      'ok', false, 'reason', 'over_cap',
+      'cash_in_hand', coalesce(v_holding, 0), 'committed', coalesce(v_committed, 0),
+      'due', coalesce(p_due, 0), 'cap', v_cap
+    );
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'cash_in_hand', coalesce(v_holding, 0),
+    'committed', coalesce(v_committed, 0),
+    'cap', v_cap, 'settle_now_at', v_settle_now
+  );
+end $$;
+
+revoke all on function public.captain_can_take_cash_order(uuid, numeric) from public, anon;
+grant execute on function public.captain_can_take_cash_order(uuid, numeric) to authenticated;
