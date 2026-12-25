@@ -170,6 +170,24 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<double?> depositFor(double total) async {
+    try {
+      final dynamic result = await client.rpc(
+        'kitchen_deposit_for',
+        params: <String, dynamic>{'p_total': total},
+      );
+      if (result == null) return null;
+      return (result as num).toDouble();
+    } catch (error) {
+      // A deposit that cannot be read is a step that does not appear. The server
+      // prices the real one when the order is placed, and refuses if a panel row
+      // is missing — that refusal is the truth, this is only the preview.
+      developer.log('deposit preview failed', name: 'kitchens', error: error);
+      return null;
+    }
+  }
+
+  @override
   Future<Map<String, DishExtras>> dishExtras(String kitchenId) async {
     try {
       // `!inner` on the dish, so the filter is on the dish's kitchen and the

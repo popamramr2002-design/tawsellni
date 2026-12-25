@@ -131,6 +131,14 @@ class DemoKitchenRepository implements KitchenRepository {
   /// zero), and the demo's words already live there under `kitchenDemo*`.
   /// Two sizes on the mahshi and one extra, so the demo shows what a live menu
   /// will show rather than an empty dish page.
+  /// The same arithmetic the database does (20270218): 20% of the total,
+  /// clamped to 20..200, and never more than the order.
+  @override
+  Future<double?> depositFor(double total) async {
+    final double percent = total * 0.2;
+    return percent.clamp(20, 200) > total ? total : percent.clamp(20, 200);
+  }
+
   @override
   Future<Map<String, DishExtras>> dishExtras(String kitchenId) async => <String, DishExtras>{
         'dish-mahshi': DishExtras(

@@ -108,6 +108,13 @@ final FutureProvider<List<String>> dishUnitsProvider = FutureProvider<List<Strin
   },
 );
 
+/// The deposit on an order of this total, for the confirm step (20270218). Keyed
+/// by the total so a change to the cart asks once for the new number.
+final FutureProviderFamily<double?, double> kitchenDepositProvider =
+    FutureProvider.family<double?, double>(
+  (ref, double total) => ref.watch(kitchenRepositoryProvider).depositFor(total),
+);
+
 /// Sizes and extras for one kitchen's menu, keyed by dish id (20270215).
 final FutureProviderFamily<Map<String, DishExtras>, String> kitchenDishExtrasProvider =
     FutureProvider.family<Map<String, DishExtras>, String>((ref, String kitchenId) async {

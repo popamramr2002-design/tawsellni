@@ -2283,5 +2283,6 @@
   "dishAddonsLabel": "إضافات",
   "kitchenFilterToday": "أصناف النهارده",
   "cookDishToday": "طبخ النهارده",
-  "kitchenDemoCat11": "شوربات"
+  "kitchenDemoCat11": "شوربات",
+  "kitchenDepositLine": "عربون {deposit} ج.م دلوقتى، والباقى {rest} عند التسليم"
 }

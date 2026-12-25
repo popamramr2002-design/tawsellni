@@ -42,6 +42,11 @@ abstract class KitchenRepository {
   /// «كيلوجرام» on a second dish and split the customer's filter in two.
   Future<List<String>> dishUnits();
 
+  /// The deposit on an order of this total, from the panel's three rows
+  /// (20270218). Null when the panel cannot price it — the screen then shows no
+  /// payment step rather than a number nobody chose.
+  Future<double?> depositFor(double total);
+
   /// Every dish's sizes and extras in one kitchen, keyed by dish id (20270215).
   /// One call for the whole menu: the dish page needs both, and a round trip per
   /// dish would make a menu of twenty dishes twenty round trips.

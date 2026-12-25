@@ -334,3 +334,5 @@ skip 20270138_dish_sections_and_units.sql
 20270216_kitchen_today_flag.sql
 # 20270217_kitchen_soups_section.sql — شوربات, the eleventh category.
 20270217_kitchen_soups_section.sql
+# 20270218_kitchen_deposit.sql — the عربون from three panel rows, deducted, refunded or split.
+20270218_kitchen_deposit.sql

@@ -86,7 +86,10 @@ void main() {
       // prepaid part is a fraction of that same number, computed here. The
       // client's own arithmetic must never be what leaves the wallet, and no
       // parameter carries a total for it to trust.
-      expect(RegExp(r'v_paid\s*:=\s*round\(\s*v_total').hasMatch(body), isTrue);
+      // Since 20270218 the prepaid part is the deposit, computed from the same
+      // `v_total` by the panel's own function — still the server's arithmetic,
+      // still not the client's.
+      expect(RegExp(r'v_paid\s*:=\s*public\.kitchen_deposit_for\(\s*v_total').hasMatch(body), isTrue);
       expect(RegExp(r'p_total').hasMatch(body), isFalse);
     });
 

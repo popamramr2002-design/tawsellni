@@ -174,10 +174,17 @@ void main() {
     // and it appears to say there is none. The chips that do exist are the
     // prepaid percentage (20270204), which is a different question.
     expect(find.byKey(const ValueKey<String>('kitchen-payment-cash')), findsNothing);
+    // The three prepaid-percentage chips are gone (20270218): what is paid now
+    // is the deposit, printed as two numbers above the button rather than asked
+    // for as a choice. No chip here is a payment method, which is the rule this
+    // test has always held.
+    expect(find.byType(ChoiceChip), findsNothing);
+    // The deposit is a provider read, so it lands one frame after the screen.
+    await tester.pump();
     expect(
-      find.byType(ChoiceChip),
-      findsNWidgets(3),
-      reason: 'only 50 / 75 / 100 of the value, never a method',
+      find.byKey(const ValueKey<String>('kitchen-deposit-line')),
+      findsOneWidget,
+      reason: 'the deposit is shown before he commits, not after',
     );
     expect(find.byKey(const ValueKey<String>('kitchen-payment-wallet')), findsOneWidget);
     expect(

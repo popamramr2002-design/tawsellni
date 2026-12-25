@@ -441,30 +441,13 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                       ],
                     ),
                   ),
-                  AppSpacing.h16,
-                  Text(
-                    context.l10n.t('kitchenPayNowLabel'),
-                    style: AppTextStyles.h4(AppColors.textPrimary),
-                  ),
-                  AppSpacing.h8,
-                  // Three choices, and the rest is collected at the door. The
-                  // numbers come from the server's list (20270204), so an admin
-                  // who drops 50 or adds 25 changes this row without a release.
-                  Wrap(
-                    spacing: AppSpacing.s8,
-                    runSpacing: AppSpacing.s8,
-                    children: <Widget>[
-                      for (final int percent in const <int>[50, 75, 100])
-                        ChoiceChip(
-                          key: ValueKey<String>('kitchen-pay-percent-$percent'),
-                          label: Text('$percent%'),
-                          selected: ref.watch(kitchenCheckoutProvider).paidPercent == percent,
-                          onSelected: (_) => ref
-                              .read(kitchenCheckoutProvider.notifier)
-                              .selectPaidPercent(percent),
-                        ),
-                    ],
-                  ),
+                  // The deposit, before the button (20270218). A charge that
+                  // appears after he commits is a charge he did not agree to, so
+                  // the two numbers are here: what he pays now, and what is left
+                  // for the door. When the panel sets the percent to 0 the whole
+                  // block disappears — no zero-value payment step, no «عربون
+                  // 0.00» line.
+                  KitchenDepositLine(total: totals.total),
                   AppSpacing.h16,
                   _pickup(context, kitchen),
                   AppSpacing.h12,
@@ -608,6 +591,53 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                         !checkout.submitting
                     ? _submit
                     : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// «عربون 40 ج.م دلوقتى، والباقى 160 عند التسليم», or nothing at all.
+///
+/// Nothing is the important half: a zero deposit means the owner switched the
+/// feature off, and a shop that says «عربون 0.00» is a shop arguing with itself.
+/// The numbers come from `kitchen_deposit_for`, the same function the order uses,
+/// so the preview and the charge cannot disagree.
+class KitchenDepositLine extends ConsumerWidget {
+  const KitchenDepositLine({super.key, required this.total});
+
+  final double total;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final double? deposit = ref.watch(kitchenDepositProvider(total)).valueOrNull;
+    if (deposit == null || deposit <= 0) return const SizedBox.shrink();
+
+    final double rest = total - deposit;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.s16),
+      child: Container(
+        key: const ValueKey<String>('kitchen-deposit-line'),
+        padding: const EdgeInsets.all(AppSpacing.s12),
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: AppRadius.mdAll,
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.payments_rounded, size: 18, color: AppColors.primaryDark),
+            AppSpacing.w8,
+            Expanded(
+              child: Text(
+                context.l10n.t('kitchenDepositLine', <String, Object?>{
+                  'deposit': kitchenMoney(deposit),
+                  'rest': kitchenMoney(rest),
+                }),
+                style: AppTextStyles.body13Strong(AppColors.primaryDark),
               ),
             ),
           ],
