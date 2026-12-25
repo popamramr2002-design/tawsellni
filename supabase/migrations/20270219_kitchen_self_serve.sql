@@ -19,13 +19,21 @@
 --   2. **She gets her kitchen in the same transaction she applies in**, at a new
 --      `draft` status: hers in the panel immediately, invisible to customers, and
 --      unable to take an order. Documents then gate the work, not the signup.
---   3. **One function says whether a kitchen can take orders**, and returns the
---      reason as well as the answer, so the screen can say «مستنية توثيق الأوراق»
---      or «المطبخ مقفول» — two different sentences, one of them fixable tonight.
+--   3. **Her papers are the only thing that makes a kitchen public.** One rule,
+--      one door: a new kitchen starts public only if her documents are already
+--      approved (`kitchen_initial_status`), and a draft is published by the
+--      trigger in §7 when her last required paper is approved. No operator
+--      action publishes a kitchen, and `approve_kitchen_application` no longer
+--      touches status at all.
+--   4. **One function says whether a kitchen can take orders**, and returns the
+--      reason as well as the answer, so the screen can say «أوراقك لسه تحت
+--      التوثيق» or «المطبخ مقفول» — two different sentences, one of them
+--      fixable tonight.
 --
 -- The operator keeps every lever: commission, delivery fee, the public
--- description, closing her, and the approval that makes her public. What he loses
--- is the two manual steps that were the door.
+-- description, closing her, and the papers he verifies — which are now the only
+-- thing that publishes a kitchen. What he loses is the two manual steps that
+-- were the door.
 --
 -- Verification: parsed with libpg_query and terminated. No database is touched.
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -84,7 +92,29 @@ end $$;
 
 grant execute on function public.activate_role(public.user_role) to authenticated;
 
--- ── 3. She applies, and gets her kitchen in the same transaction ───────────
+-- ── 3. One rule for public: her papers ─────────────────────────────────────
+-- A kitchen is public exactly when her required documents are approved. One
+-- rule, answered in one place, so nobody can add a second door to the same
+-- room: at creation this decides the starting status, and the trigger in §7
+-- handles the day her last paper is approved afterwards.
+create or replace function public.kitchen_initial_status(p_user uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select case
+    when p_user is null then 'draft'
+    when public.role_docs_complete(p_user, 'cook') then 'active'
+    else 'draft'
+  end;
+$$;
+
+revoke all on function public.kitchen_initial_status(uuid) from public, anon;
+grant execute on function public.kitchen_initial_status(uuid) to authenticated, service_role;
+
+-- ── 3b. She applies, and gets her kitchen in the same transaction ───────────
 CREATE OR REPLACE FUNCTION public.submit_kitchen_application(p_full_name text, p_phone text, p_area text, p_cooks text, p_photo_urls text[] DEFAULT '{}'::text[], p_city text DEFAULT 'الجيزة'::text, p_street_address text DEFAULT NULL::text, p_lat double precision DEFAULT NULL::double precision, p_lng double precision DEFAULT NULL::double precision, p_cook_portrait_url text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -148,12 +178,12 @@ begin
     nullif(btrim(coalesce(p_cook_portrait_url, '')), '')
   ) returning id into v_id;
 
-  -- 20270219: she gets her kitchen in the same transaction. It is created as
-  -- `draft` — hers in the panel from this second, invisible to customers, and
-  -- unable to take an order: every customer view filters `status = 'active'` and
-  -- `place_kitchen_order` selects the kitchen `where status = 'active'`. It goes
-  -- public when her papers are approved, which is the distinction the owner
-  -- asked for: in immediately, working only once she is verified.
+  -- 20270219: she gets her kitchen in the same transaction — hers in the panel
+  -- from this second, invisible to customers unless her papers are already
+  -- approved, and unable to take an order until it is public: every customer
+  -- view filters `status = 'active'` and `place_kitchen_order` selects the
+  -- kitchen `where status = 'active'`. That is the distinction the owner asked
+  -- for: in immediately, working only once she is verified.
   --
   -- Only for a signed-in person. The public form stays for a walk-in, and a
   -- walk-in has no account to own a kitchen; the operator's approval still
@@ -175,7 +205,7 @@ begin
       coalesce(p_photo_urls, '{}'),
       case when array_length(coalesce(p_photo_urls, '{}'), 1) > 0 then p_photo_urls[1] else null end,
       nullif(btrim(coalesce(p_cook_portrait_url, '')), ''),
-      'draft'
+      public.kitchen_initial_status(v_uid)
     ) returning id into v_kitchen_id;
 
     insert into public.kitchen_members (kitchen_id, user_id, role)
@@ -352,8 +382,11 @@ create trigger trg_publish_kitchen_when_documents_approved
 -- ── 8. Approving the application does not make a second kitchen ────────────
 -- Re-derived from the live text in 20270140 (the 9-argument version the panel
 -- calls, with her portrait). Two things change and nothing else: an existing
--- kitchen for the same application is filled in rather than duplicated, and the
--- kitchen goes public only when its papers allow it.
+-- kitchen for the same application is filled in rather than duplicated, and this
+-- function never changes a kitchen's status. Publishing is the papers' job (§7),
+-- so the application record is bookkeeping — the decision, the money terms, the
+-- address, the link — and the kitchen goes public the day her last paper is
+-- approved, whether or not anybody pressed this button.
 CREATE OR REPLACE FUNCTION public.approve_kitchen_application(p_application_id uuid, p_name text DEFAULT NULL::text, p_commission_pct numeric DEFAULT 0, p_delivery_fee numeric DEFAULT 15, p_street_address text DEFAULT NULL::text, p_description text DEFAULT NULL::text, p_lat double precision DEFAULT NULL::double precision, p_lng double precision DEFAULT NULL::double precision, p_cook_portrait_url text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -411,11 +444,20 @@ begin
       'hint', 'this application has no usable phone number; correct it before approving');
   end if;
 
+  -- Who owns it, asked before the kitchen is written: a walk-in gets a kitchen
+  -- too, and its first status comes from the same rule a signed-in cook's does.
+  -- A deleted account is not an account: it does not take a kitchen.
+  select u.id into v_user_id
+  from public.users u
+  where u.deleted_at is null
+    and public.normalize_phone(u.phone) = v_phone
+  limit 1;
+
   -- 20270219: a signed-in cook already has her kitchen, created in the
-  -- transaction she applied in. Approving fills it in and publishes it; it does
-  -- not create a second kitchen for the same woman, and it does not strand the
-  -- membership she already has. The insert stays for a walk-in, who has no
-  -- account and therefore no kitchen yet.
+  -- transaction she applied in. Approving fills it in; it does not create a
+  -- second kitchen for the same woman, and it does not strand the membership she
+  -- already has. The insert stays for a walk-in, who has no account and
+  -- therefore no kitchen yet — and takes its status from the same rule.
   select k.id into v_kitchen_id
     from public.kitchens k
    where k.application_id = v_app.id
@@ -442,7 +484,8 @@ begin
   else
     insert into public.kitchens (
       application_id, name, cook_name, phone, area, city, description,
-      photo_urls, cover_url, commission_pct, delivery_fee, cook_portrait_url
+      photo_urls, cover_url, commission_pct, delivery_fee, cook_portrait_url,
+      status
     ) values (
       v_app.id,
       coalesce(nullif(trim(p_name), ''), v_app.full_name),
@@ -457,7 +500,8 @@ begin
       case when array_length(v_app.photo_urls, 1) > 0 then v_app.photo_urls[1] else null end,
       coalesce(p_commission_pct, 0),
       coalesce(p_delivery_fee, 15),
-      v_portrait
+      v_portrait,
+      public.kitchen_initial_status(v_user_id)
     ) returning id into v_kitchen_id;
   end if;
 
@@ -473,22 +517,12 @@ begin
     set status = 'approved', reviewed_at = now(), reviewed_by = auth.uid()
     where id = p_application_id;
 
-  -- Publishing is the papers' decision, not this button's. A kitchen whose
-  -- documents are still missing stays a draft, and goes public by itself when
-  -- the last one is approved (trg_publish_kitchen_when_documents_approved).
-  update public.kitchens
-     set status = 'active', updated_at = now()
-   where id = v_kitchen_id
-     and status = 'draft'
-     and (public.kitchen_can_take_orders(v_kitchen_id) ->> 'reason') = 'kitchen_not_public';
-
-  -- ── the link ──────────────────────────────────────────────────────────────
-  -- A deleted account is not an account: it does not take a kitchen.
-  select u.id into v_user_id
-  from public.users u
-  where u.deleted_at is null
-    and public.normalize_phone(u.phone) = v_phone
-  limit 1;
+  -- Nothing here touches the kitchen's status. Her papers publish her, through
+  -- the trigger in §7: one rule, one door. This function records the operator's
+  -- decision and writes what he decided (name, commission, delivery fee,
+  -- description, photos, address, pin). An approval that could also publish
+  -- would be a second door to the same room, and the day the two disagreed
+  -- nobody would know which one ran.
 
   if v_user_id is not null then
     update public.kitchen_applications set user_id = v_user_id where id = v_app.id;
