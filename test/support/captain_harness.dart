@@ -69,7 +69,6 @@ Trip? demoStoreTrip(String id) {
   return null;
 }
 
-
 /// Captain repository that records writes and can fail on demand.
 class RecordingCaptainRepository extends CaptainRepository {
   RecordingCaptainRepository({
@@ -92,9 +91,11 @@ class RecordingCaptainRepository extends CaptainRepository {
   final List<bool> availability = <bool>[];
 
   @override
-  Future<PinVerification> verifyRidePin({required String tripId, required String pin}) async {
+  Future<PinVerification> verifyRidePin(
+      {required String tripId, required String pin}) async {
     if (failPin) throw const AppException('تعذّر التحقق من رمز الرحلة.');
-    final PinVerification result = await super.verifyRidePin(tripId: tripId, pin: pin);
+    final PinVerification result =
+        await super.verifyRidePin(tripId: tripId, pin: pin);
     pins.add(result);
     return result;
   }
@@ -107,14 +108,17 @@ class RecordingCaptainRepository extends CaptainRepository {
   }
 
   @override
-  Future<List<RideRequest>> nearbyRequests({Map<String, Set<String>>? serviceVehicles}) =>
+  Future<List<RideRequest>> nearbyRequests(
+          {Map<String, Set<String>>? serviceVehicles}) =>
       failNearby
-          ? Future<List<RideRequest>>.error(const AppException('تعذّر تحميل الطلبات القريبة.'))
+          ? Future<List<RideRequest>>.error(
+              const AppException('تعذّر تحميل الطلبات القريبة.'))
           : super.nearbyRequests(serviceVehicles: serviceVehicles);
 
   @override
   Future<void> setActive(bool active) {
-    if (failAvailability) throw const AppException('تعذّر تحديث حالة الاستقبال.');
+    if (failAvailability)
+      throw const AppException('تعذّر تحديث حالة الاستقبال.');
     availability.add(active);
     return super.setActive(active);
   }
@@ -169,12 +173,12 @@ class FailingDocumentsRepository extends DocumentsRepository {
       : super(client: null, demo: true, userId: DemoStore.captainId);
 
   @override
-  Future<VehicleInfo?> vehicle() =>
-      Future<VehicleInfo?>.error(const AppException('تعذّر تحميل بيانات المركبة.'));
+  Future<VehicleInfo?> vehicle() => Future<VehicleInfo?>.error(
+      const AppException('تعذّر تحميل بيانات المركبة.'));
 
   @override
-  Future<List<VehicleInfo>> vehicles() =>
-      Future<List<VehicleInfo>>.error(const AppException('تعذّر تحميل بيانات المركبة.'));
+  Future<List<VehicleInfo>> vehicles() => Future<List<VehicleInfo>>.error(
+      const AppException('تعذّر تحميل بيانات المركبة.'));
 }
 
 /// Vehicle with documents in every state, for the status list.
@@ -220,14 +224,25 @@ class FixedWalletRepository extends WalletRepository {
       );
 
   @override
-  Future<PaymentSettings> settings() async => PaymentSettings(minWithdrawal: minimum);
+  // Destinations, not just switches. `PaymentSettings.activeProviders` now
+  // requires a transfer target, because a provider with an empty number paints
+  // a card with nowhere to send the money — so a fixture with no numbers is a
+  // panel configuration that cannot exist, and the screens correctly show
+  // nothing for it.
+  Future<PaymentSettings> settings() async => PaymentSettings(
+        vodafoneNumber: '01000000001',
+        etisalatNumber: '01100000002',
+        instaPayAddress: 'captain@instapay',
+        minWithdrawal: minimum,
+      );
 
   @override
   Future<PayoutDetails?> payoutDetails() async => null;
 }
 
 class FailingWalletRepository extends WalletRepository {
-  FailingWalletRepository() : super(client: null, demo: true, userId: DemoStore.captainId);
+  FailingWalletRepository()
+      : super(client: null, demo: true, userId: DemoStore.captainId);
 
   @override
   Future<WalletSummary> summary() =>
@@ -245,16 +260,20 @@ ProviderContainer captainContainer({
   final WalletRepository walletRepository = wallet ?? demoCaptainWallet();
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
-      captainRepositoryProvider.overrideWithValue(captain ?? demoCaptainRepository()),
-      documentsRepositoryProvider.overrideWithValue(documents ?? demoDocumentsRepository()),
+      captainRepositoryProvider
+          .overrideWithValue(captain ?? demoCaptainRepository()),
+      documentsRepositoryProvider
+          .overrideWithValue(documents ?? demoDocumentsRepository()),
       walletRepositoryProvider.overrideWithValue(walletRepository),
       // The captain family short-circuits to its own demo repository while
       // `demoMode` is on, so it must be overridden too for the fixed numbers
       // in `FixedWalletRepository` to be the ones under test.
-      walletRepositoryFamilyProvider.overrideWith((Ref ref, bool captain) => walletRepository),
+      walletRepositoryFamilyProvider
+          .overrideWith((Ref ref, bool captain) => walletRepository),
       if (demoOrders)
         ordersRepositoryProvider.overrideWithValue(
-          OrdersRepository(client: null, demo: true, userId: DemoStore.captainId),
+          OrdersRepository(
+              client: null, demo: true, userId: DemoStore.captainId),
         ),
     ],
   );
@@ -312,8 +331,8 @@ Widget captainRouterApp(Widget child, ProviderContainer container) {
       ),
       GoRoute(
         path: '/captain/request/:id',
-        builder: (_, GoRouterState state) =>
-            Scaffold(body: Text('request-marker-${state.pathParameters['id']}')),
+        builder: (_, GoRouterState state) => Scaffold(
+            body: Text('request-marker-${state.pathParameters['id']}')),
       ),
     ],
   );
@@ -334,6 +353,7 @@ Widget captainRouterApp(Widget child, ProviderContainer container) {
 List<RideRequest> demoIncomingRequests() {
   DemoStore.instance.seedCaptainFeed();
   return DemoStore.instance.requests
-      .where((RideRequest r) => r.status.isOpen || r.status == RequestStatus.searching)
+      .where((RideRequest r) =>
+          r.status.isOpen || r.status == RequestStatus.searching)
       .toList();
 }
