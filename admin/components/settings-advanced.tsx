@@ -23,6 +23,7 @@ import {
   TIER_COLOR_DEFAULTS,
 } from '@/lib/constants';
 import { readSetting, requireClient, updateSettingsRow, writeSetting } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 
 type Notifications = { sms: boolean; email: boolean; push: boolean };
@@ -132,11 +133,13 @@ export function AdvancedSettings() {
 
       for (const method of PAYMENT_METHODS) {
         const active = methods[method.code] ?? true;
-        const { error: methodError } = await sb
+        const { data: methodRows, error: methodError } = await sb
           .from('payment_methods')
           .update({ active, updated_at: new Date().toISOString() })
-          .eq('code', method.code);
+          .eq('code', method.code)
+          .select('code');
         if (methodError) throw new Error(`تعذّر تحديث ${method.label}: ${methodError.message}`);
+        if (!wrote(methodRows)) throw new Error(`تعذّر تحديث ${method.label}: ${NOT_WRITTEN}`);
         const mirrorPatch: Record<string, boolean> = { [method.mirror]: active };
         // The Flutter wallet reads payment_* from the `payments` row.
         await updateSettingsRow('payments', mirrorPatch);
@@ -151,16 +154,20 @@ export function AdvancedSettings() {
       await writeSetting('payments', { ...currentPayments, enabled: enabledCodes });
 
       const { data: auth } = await sb.auth.getUser();
-      const { error: notifyError } = await sb.from('app_settings').upsert(
-        {
-          key: 'notifications',
-          value: notifications as unknown as Record<string, unknown>,
-          updated_at: new Date().toISOString(),
-          updated_by: auth.user?.id ?? null,
-        },
-        { onConflict: 'key' },
-      );
+      const { data: notifyRows, error: notifyError } = await sb
+        .from('app_settings')
+        .upsert(
+          {
+            key: 'notifications',
+            value: notifications as unknown as Record<string, unknown>,
+            updated_at: new Date().toISOString(),
+            updated_by: auth.user?.id ?? null,
+          },
+          { onConflict: 'key' },
+        )
+        .select('key');
       if (notifyError) throw new Error(`تعذّر حفظ الإشعارات: ${notifyError.message}`);
+      if (!wrote(notifyRows)) throw new Error(`تعذّر حفظ الإشعارات: ${NOT_WRITTEN}`);
 
       toast.success('تم حفظ المظهر والخطوط وطرق الدفع والإشعارات');
       reload();

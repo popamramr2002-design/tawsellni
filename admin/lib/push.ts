@@ -2,6 +2,7 @@
 
 import { APP_SCOPE } from './pwa';
 import { requireClient } from './settings';
+import { NOT_WRITTEN, wrote } from './write';
 import { getSupabase } from './supabase';
 
 /**
@@ -134,18 +135,22 @@ async function saveSubscription(subscription: PushSubscription): Promise<void> {
   if (!user) throw new Error('لازم تسجّل الدخول الأول.');
 
   const json = subscription.toJSON();
-  const { error } = await sb.from(PUSH_TABLE).upsert(
-    {
-      user_id: user.id,
-      endpoint: json.endpoint,
-      p256dh: json.keys?.p256dh ?? '',
-      auth: json.keys?.auth ?? '',
-      user_agent: navigator.userAgent.slice(0, 300),
-      last_seen_at: new Date().toISOString(),
-    },
-    { onConflict: 'endpoint' },
-  );
+  const { data: written, error } = await sb
+    .from(PUSH_TABLE)
+    .upsert(
+      {
+        user_id: user.id,
+        endpoint: json.endpoint,
+        p256dh: json.keys?.p256dh ?? '',
+        auth: json.keys?.auth ?? '',
+        user_agent: navigator.userAgent.slice(0, 300),
+        last_seen_at: new Date().toISOString(),
+      },
+      { onConflict: 'endpoint' },
+    )
+    .select('endpoint');
   if (error) throw new Error(explain(error));
+  if (!wrote(written)) throw new Error(NOT_WRITTEN);
 }
 
 /** What this device's state is right now. Safe to call on mount: it never prompts. */
@@ -227,8 +232,13 @@ export async function disablePush(): Promise<PushStatus> {
   if (!subscription) return OFF;
 
   const sb = requireClient();
-  const { error } = await sb.from(PUSH_TABLE).delete().eq('endpoint', subscription.endpoint);
+  const { data: written, error } = await sb
+    .from(PUSH_TABLE)
+    .delete()
+    .eq('endpoint', subscription.endpoint)
+    .select('endpoint');
   if (error) throw new Error(explain(error));
+  if (!wrote(written)) throw new Error(NOT_WRITTEN);
 
   await subscription.unsubscribe().catch(() => false);
   return OFF;

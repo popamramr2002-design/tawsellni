@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { Notice, PageHead } from '@/components/ui';
 import { AdvancedSettings } from '@/components/settings-advanced';
 import { NegotiationSettingsPanel } from '@/components/settings-negotiation';
@@ -234,16 +235,20 @@ export default function SettingsPage() {
     if (!sb) return;
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
-    const { error } = await sb.from('app_settings').upsert({
+    const { data: written, error } = await sb.from('app_settings').upsert({
       key: 'theme',
       // Spread first: a save must not drop keys another writer owns.
       value: { ...themeValue, theme_id: themeId },
       updated_at: new Date().toISOString(),
       updated_by: auth.user?.id ?? null,
-    });
+    }).select('key');
     setBusy(false);
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر حفظ السمة: ${NOT_WRITTEN}` });
       return;
     }
     setThemeValue((prev) => ({ ...prev, theme_id: themeId }));
@@ -258,15 +263,19 @@ export default function SettingsPage() {
     if (!sb) return;
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
-    const { error } = await sb.from('app_settings').upsert({
+    const { data: written, error } = await sb.from('app_settings').upsert({
       key: 'number_system',
       value: numberSystem,
       updated_at: new Date().toISOString(),
       updated_by: auth.user?.id ?? null,
-    });
+    }).select('key');
     setBusy(false);
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر حفظ نظام الأرقام: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({
@@ -290,7 +299,7 @@ export default function SettingsPage() {
     }
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
-    const { error } = await sb.from('app_settings').upsert({
+    const { data: written, error } = await sb.from('app_settings').upsert({
       key: 'booking_rules',
       value: {
         shipment_notes_min_chars: minChars,
@@ -299,10 +308,14 @@ export default function SettingsPage() {
       },
       updated_at: new Date().toISOString(),
       updated_by: auth.user?.id ?? null,
-    });
+    }).select('key');
     setBusy(false);
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر حفظ قواعد الحجز: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر حفظ قواعد الحجز: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({
@@ -342,7 +355,7 @@ export default function SettingsPage() {
     setSwitch('instapay', payments.instaPayEnabled);
     const enabled = [...enabledSet];
     setBusy(true);
-    const { error } = await sb.from('app_settings').upsert({
+    const { data: written, error } = await sb.from('app_settings').upsert({
       key: 'payments',
       value: {
         ...existingValue,
@@ -358,12 +371,14 @@ export default function SettingsPage() {
       payment_etisalat: payments.etisalatEnabled,
       payment_instapay: payments.instaPayEnabled,
       updated_at: new Date().toISOString(),
-    });
+    }).select('key');
     setBusy(false);
     setMessage(
       error
         ? { tone: 'error', text: `تعذّر حفظ أرقام الدفع: ${error.message}` }
-        : { tone: 'ok', text: 'تم حفظ إعدادات الدفع — التطبيق يقرأها فورًا.' },
+        : !wrote(written)
+          ? { tone: 'error', text: `تعذّر حفظ أرقام الدفع: ${NOT_WRITTEN}` }
+          : { tone: 'ok', text: 'تم حفظ إعدادات الدفع — التطبيق يقرأها فورًا.' },
     );
   };
 
@@ -392,7 +407,7 @@ export default function SettingsPage() {
     }
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
-    const { error } = await sb.from('app_settings').upsert({
+    const { data: written, error } = await sb.from('app_settings').upsert({
       key: 'ride_zones',
       value: {
         inside_city_km: inside,
@@ -405,12 +420,14 @@ export default function SettingsPage() {
       },
       updated_at: new Date().toISOString(),
       updated_by: auth.user?.id ?? null,
-    });
+    }).select('key');
     setBusy(false);
     setMessage(
       error
         ? { tone: 'error', text: `تعذّر حفظ نطاق الرحلات: ${error.message}` }
-        : { tone: 'ok', text: 'تم حفظ نطاق الرحلات — يظهر في شاشة الحجز بعد التحديث.' },
+        : !wrote(written)
+          ? { tone: 'error', text: `تعذّر حفظ نطاق الرحلات: ${NOT_WRITTEN}` }
+          : { tone: 'ok', text: 'تم حفظ نطاق الرحلات — يظهر في شاشة الحجز بعد التحديث.' },
     );
   };
 
@@ -441,12 +458,17 @@ export default function SettingsPage() {
       { key: 'shipment_auto_assign_deadline_minutes', value: autoAssign },
       { key: 'shipment_platform_fee_percent', value: fee },
     ].map((row) => ({ ...row, updated_at: updatedAt, updated_by: updatedBy }));
-    const { error } = await sb.from('app_settings').upsert(rows, { onConflict: 'key' });
+    const { data: written, error } = await sb
+      .from('app_settings')
+      .upsert(rows, { onConflict: 'key' })
+      .select('key');
     setBusy(false);
     setMessage(
       error
         ? { tone: 'error', text: `تعذّر حفظ إعدادات الشحن: ${error.message}` }
-        : { tone: 'ok', text: 'تم حفظ إعدادات الشحن — تسري على الشحنات الجديدة.' },
+        : !wrote(written)
+          ? { tone: 'error', text: `تعذّر حفظ إعدادات الشحن: ${NOT_WRITTEN}` }
+          : { tone: 'ok', text: 'تم حفظ إعدادات الشحن — تسري على الشحنات الجديدة.' },
     );
   };
 

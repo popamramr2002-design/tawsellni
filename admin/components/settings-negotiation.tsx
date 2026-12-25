@@ -13,6 +13,7 @@ import {
 } from '@/components/kit';
 import { useToast } from '@/components/toast';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 
 /**
@@ -115,15 +116,20 @@ export function NegotiationSettingsPanel() {
     try {
       const { data: auth } = await sb.auth.getUser();
       const stamp = { updated_at: new Date().toISOString(), updated_by: auth.user?.id ?? null };
-      const { error: saveError } = await sb.from('app_settings').upsert(
-        [
-          { key: 'negotiation_enabled', value: enabled, ...stamp },
-          { key: 'negotiation_min_percent', value: min, ...stamp },
-          { key: 'negotiation_max_percent', value: max, ...stamp },
-        ],
-        { onConflict: 'key' },
-      );
+      const { data: savedRows, error: saveError } = await sb
+        .from('app_settings')
+        .upsert(
+          [
+            { key: 'negotiation_enabled', value: enabled, ...stamp },
+            { key: 'negotiation_min_percent', value: min, ...stamp },
+            { key: 'negotiation_max_percent', value: max, ...stamp },
+          ],
+          { onConflict: 'key' },
+        )
+        .select('key');
       if (saveError) throw new Error(saveError.message);
+      // Three rows asked for, three rows back: a short answer is a refusal too.
+      if (!wrote(savedRows) || (savedRows as unknown[]).length < 3) throw new Error(NOT_WRITTEN);
       toast.success(
         enabled
           ? 'تم حفظ التفاوض — العميل يعدّل السعر داخل المدى، والكابتن يقدّم عرضه.'

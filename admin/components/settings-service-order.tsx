@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { Badge, ErrorState, Panel, Skeleton, btnCls, ghostCls } from '@/components/kit';
 
 type ServiceRow = {
@@ -68,11 +69,13 @@ export function ServiceOrderSettings() {
     try {
       for (let index = 0; index < rows.length; index += 1) {
         const row = rows[index];
-        const { error: updateError } = await sb
+        const { data: written, error: updateError } = await sb
           .from('services')
           .update({ sort_order: index + 1, updated_at: new Date().toISOString() })
-          .eq('id', row.id);
-        if (updateError) throw new Error(updateError.message);
+          .eq('id', row.id)
+          .select('id');
+        if (updateError) throw new Error(`تعذّر حفظ ترتيب «${row.name_ar}»: ${updateError.message}`);
+        if (!wrote(written)) throw new Error(`تعذّر حفظ ترتيب «${row.name_ar}»: ${NOT_WRITTEN}`);
       }
       setMessage({
         tone: 'ok',
