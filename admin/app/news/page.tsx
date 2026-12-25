@@ -83,7 +83,7 @@ export default function NewsPage() {
     });
     setBusy(false);
     if (error) {
-      setMessage({ tone: 'error', text: 'تعذّر نشر المنشور.' });
+      setMessage({ tone: 'error', text: `تعذّر نشر المنشور: ${error.message}` });
       return;
     }
     setTitle('');
@@ -102,7 +102,7 @@ export default function NewsPage() {
       .update({ [field]: !post[field] })
       .eq('id', post.id);
     if (error) {
-      setMessage({ tone: 'error', text: 'تعذّر تحديث المنشور.' });
+      setMessage({ tone: 'error', text: `تعذّر تحديث المنشور: ${error.message}` });
       return;
     }
     void load();
@@ -114,7 +114,7 @@ export default function NewsPage() {
     if (!sb) return;
     const { error } = await sb.from('posts').delete().eq('id', post.id);
     if (error) {
-      setMessage({ tone: 'error', text: 'تعذّر حذف المنشور.' });
+      setMessage({ tone: 'error', text: `تعذّر حذف المنشور: ${error.message}` });
       return;
     }
     setMessage({ tone: 'ok', text: 'تم حذف المنشور.' });
@@ -124,11 +124,15 @@ export default function NewsPage() {
   const loadComments = async (postId: string) => {
     const sb = getSupabase();
     if (!sb) return;
-    const { data } = await sb
+    const { data, error } = await sb
       .from('post_comments')
       .select('id, post_id, author_name, author_role, body, created_at')
       .eq('post_id', postId)
       .order('created_at');
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر تحميل التعليقات: ${error.message}` });
+      return;
+    }
     setComments((prev) => ({ ...prev, [postId]: (data ?? []) as Comment[] }));
   };
 
