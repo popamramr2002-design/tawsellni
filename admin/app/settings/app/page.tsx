@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { SETTINGS_CATALOGUE } from '@/lib/settings-catalogue';
+import { wiringOf } from '@/lib/settings-wiring';
 import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
 import { Notice } from '@/components/ui';
 
@@ -562,6 +563,14 @@ export default function AppSettingsPage() {
                     <div className="setting-label">
                       <div className="setting-title">
                         <strong>{row.label_ar ?? row.key}</strong>
+                        {/* The state in a word, on every row: he asked whether a
+                            number that nothing reads is waiting for a service or
+                            simply forgotten, and a colour cannot answer that. */}
+                        {wiringOf(row.key).wired ? (
+                          <Badge tone="neutral">شغال</Badge>
+                        ) : (
+                          <Badge tone="warn">لسه مش موصول</Badge>
+                        )}
                         {SETTINGS_CATALOGUE[row.key]?.noReader ? (
                           <Badge tone="danger">مفيش حاجة بتقراها</Badge>
                         ) : null}
@@ -579,6 +588,11 @@ export default function AppSettingsPage() {
                       {row.description_ar ? <p className="setting-desc">{row.description_ar}</p> : null}
                       {SETTINGS_CATALOGUE[row.key]?.noReader ? (
                         <p className="setting-desc">السبب: {SETTINGS_CATALOGUE[row.key].noReader}</p>
+                      ) : null}
+                      {!wiringOf(row.key).wired ? (
+                        <p className="setting-pending">
+                          التعديل هنا مش بيتطبق دلوقتي. {wiringOf(row.key).pending}
+                        </p>
                       ) : null}
                       <code className="setting-key">{row.key}</code>
                       {searching ? (

@@ -2215,6 +2215,15 @@ code {
   margin-top: var(--sp-2);
 }
 
+/* The line under a setting that nothing reads yet: the value can be set, and it
+   will count when the feature it belongs to lands. */
+.setting-pending {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--warning);
+  line-height: var(--lh-snug);
+}
+
 /* A line that stops someone trusting a control: small, red, next to the control
    itself rather than in a help panel. */
 .control-note-danger {
