@@ -31,6 +31,21 @@ alter table public.kitchen_orders
   add column if not exists due_amount   numeric(10, 2) not null default 0,
   add column if not exists due_method   text not null default 'cash';
 
+-- ── 1a. The rows that were written before these three columns existed ──────
+-- This has to run **before** the constraint below, not after it: on a scratch
+-- database there is nothing to backfill, so the order never mattered there, but
+-- production already carries orders whose paid and due are both zero and whose
+-- total is not. The constraint is the thing that refuses them, so the backfill
+-- goes first.
+--
+-- They are paid in full, which is what they were: the app took the whole amount
+-- at the door and had no notion of a deposit.
+update public.kitchen_orders
+   set paid_percent = 100,
+       paid_amount = total,
+       due_amount = 0
+ where paid_amount = 0 and due_amount = 0 and total > 0;
+
 do $$
 begin
   if not exists (
@@ -60,12 +75,6 @@ begin
   end if;
 end $$;
 
--- Rows written before this file are paid in full, which is what they were.
-update public.kitchen_orders
-   set paid_percent = 100,
-       paid_amount = total,
-       due_amount = 0
- where paid_amount = 0 and due_amount = 0 and total > 0;
 
 -- ── 2. The percentages are a row an admin can edit ─────────────────────────
 -- Same shape as every other v2 setting: `value` jsonb with the metadata beside
