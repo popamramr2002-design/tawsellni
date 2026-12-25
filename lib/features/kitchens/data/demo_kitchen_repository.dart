@@ -171,7 +171,7 @@ class DemoKitchenRepository implements KitchenRepository {
   /// the same way.
   @override
   Future<List<String>> dishSections() async => <String>[
-        for (int i = 1; i <= 10; i++) kArabicStrings['kitchenDemoCat$i']!,
+        for (int i = 1; i <= 11; i++) kArabicStrings['kitchenDemoCat$i']!,
       ];
 
   @override

@@ -1185,4 +1185,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'dishAddonsLabel': 'إضافات',
   'kitchenFilterToday': 'أصناف النهارده',
   'cookDishToday': 'طبخ النهارده',
+  'kitchenDemoCat11': 'شوربات',
 };

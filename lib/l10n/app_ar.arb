@@ -2282,5 +2282,6 @@
   "dishSizeLabel": "الحجم",
   "dishAddonsLabel": "إضافات",
   "kitchenFilterToday": "أصناف النهارده",
-  "cookDishToday": "طبخ النهارده"
+  "cookDishToday": "طبخ النهارده",
+  "kitchenDemoCat11": "شوربات"
 }

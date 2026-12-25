@@ -332,3 +332,5 @@ skip 20270138_dish_sections_and_units.sql
 20270215_dish_sizes_and_addons.sql
 # 20270216_kitchen_today_flag.sql — «أصناف النهارده», separate from availability.
 20270216_kitchen_today_flag.sql
+# 20270217_kitchen_soups_section.sql — شوربات, the eleventh category.
+20270217_kitchen_soups_section.sql
