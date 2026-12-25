@@ -458,57 +458,6 @@ export default function SettingsPage() {
       />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
-      <div className="card" style={{ marginBottom: 16 }}>
-          <h2 style={{ fontSize: 'var(--fs-md)', marginTop: 0 }}>إعدادات توصيل الركاب</h2>
-          <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginTop: 0 }}>
-            قواعد الحجز والركاب: عدد المحطات الإضافية، طريقة الدفع الافتراضية، والحد الأدنى لتفاصيل الشحنة.
-          </p>
-          {loading ? (
-            <p>جارٍ تحميل القواعد…</p>
-          ) : (
-            <div style={{ display: 'grid', gap: 14 }}>
-              <div className="field" style={{ margin: 0 }}>
-                <label>أقل عدد حروف لتفاصيل الشحنة (للشحن والطرود)</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={200}
-                  value={rules.shipmentNotesMinChars}
-                  onChange={(e) => setRules((prev) => ({ ...prev, shipmentNotesMinChars: e.target.value }))}
-                />
-              </div>
-              <div className="field" style={{ margin: 0 }}>
-                <label>عدد المحطات الإضافية المسموح بها</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={10}
-                  value={rules.maxExtraStops}
-                  onChange={(e) => setRules((prev) => ({ ...prev, maxExtraStops: e.target.value }))}
-                />
-              </div>
-              <div className="field" style={{ margin: 0 }}>
-                <label>طريقة الدفع الافتراضية</label>
-                <select
-                  value={rules.defaultPaymentMethod}
-                  onChange={(e) =>
-                    setRules((prev) => ({
-                      ...prev,
-                      defaultPaymentMethod: e.target.value === 'wallet' ? 'wallet' : 'cash',
-                    }))
-                  }
-                >
-                  <option value="cash">كاش</option>
-                  <option value="wallet">محفظة</option>
-                </select>
-              </div>
-              <button type="button" onClick={() => void saveRules()} disabled={busy || loading}>
-                {busy ? 'جارٍ الحفظ…' : 'حفظ قواعد الحجز'}
-              </button>
-            </div>
-          )}
-        </div>
-
       <div className="card" style={{ marginBottom: 16 }} data-testid="theme-picker-card">
         <h2 style={{ fontSize: 'var(--fs-md)', marginTop: 0 }}>سمة التطبيق</h2>
         <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginTop: 0 }}>
@@ -896,7 +845,7 @@ export default function SettingsPage() {
                 <label>الحد الأدنى للسحب (ج.م)</label>
                 <div className="text-xs text-muted" style={{ paddingTop: 8 }}>
                   يُدار من «إعدادات التطبيق» ← المحفظة: صف <code>min_withdrawal</code> الوحيد.
-                  الحقل القديم هنا كان نسخة تانية الرقم اللي كان بيتطبّق كان بتاع الإعدادات.
+                  الحقل القديم هنا كان نسخة تانية — الرقم اللي كان بيتطبّق فعلًا هو رقم الإعدادات.
                 </div>
               </div>
             </div>
@@ -914,7 +863,7 @@ export default function SettingsPage() {
         <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginTop: 0 }}>
           القيم الثلاث التي تحكم مسار الشحنة: مهلة دفع الكابتن، مهلة الإسناد التلقائي، ونسبة
           منصة عمهم من كل شحنة. تُقرأ من <code>app_settings</code> وتُطبَّق داخل
-          <code>captain_accept_shipment</code> و<code>captain_collect_cod</code>.
+          {' '}<code>captain_accept_shipment</code> و<code>captain_collect_cod</code>.
         </p>
         {loading ? (
           <p>جارٍ تحميل إعدادات الشحن…</p>
