@@ -124,6 +124,19 @@ class PlatformServicesCatalog {
 
   static const Duration _maxAge = Duration(minutes: 15);
 
+  /// Whether the last attempt to read the catalogue failed.
+  ///
+  /// The list keeps the last known services on failure, which is right for an
+  /// offline phone. What is not right is a phone that has *never* read the
+  /// table showing the two launch defaults as if the app only had two services:
+  /// [hasLoadedOnce] and this flag are what let the home screen say "could not
+  /// load" instead of quietly showing a smaller app.
+  static bool _lastAttemptFailed = false;
+
+  static bool get hasLoadedOnce => _remoteLoaded;
+
+  static bool get lastAttemptFailed => _lastAttemptFailed;
+
   static bool get isStale {
     final DateTime? at = _loadedAt ?? _lastAttemptAt;
     return at == null || DateTime.now().difference(at) > _maxAge;
@@ -186,9 +199,11 @@ class PlatformServicesCatalog {
       });
       _services = parsed;
       _remoteLoaded = true;
+      _lastAttemptFailed = false;
       _loadedAt = DateTime.now();
     } catch (_) {
       // An offline device or a missing table keeps the last known list.
+      _lastAttemptFailed = true;
     }
   }
 }

@@ -33,6 +33,7 @@ import '../../features/handyman/presentation/handyman_home_screen.dart';
 import '../../features/docs/presentation/onboarding_flow_screen.dart';
 import '../../features/docs/presentation/captain_registration_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/home/presentation/service_details_screen.dart';
 import '../../features/kitchens/presentation/cook_menu_screen.dart';
 import '../../features/kitchens/presentation/cook_hours_screen.dart';
 import '../../features/kitchens/presentation/cook_settings_screen.dart';
@@ -330,6 +331,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
           if (code == 'kitchens') return const KitchensHomeScreen();
           return PlatformServiceScreen(code: code);
         },
+        routes: <RouteBase>[
+          // The page a service tile opens: what it is, how its price is worked
+          // out, what it needs, and the button that starts it.
+          GoRoute(
+            path: 'details',
+            builder: (_, GoRouterState state) =>
+                ServiceDetailsScreen(code: state.pathParameters['code'] ?? ''),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.cook,

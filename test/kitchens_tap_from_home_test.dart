@@ -8,6 +8,7 @@ import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/home/presentation/home_screen.dart';
+import 'package:tawsellni/features/home/presentation/service_details_screen.dart';
 import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
 import 'package:tawsellni/features/kitchens/presentation/kitchens_home_screen.dart';
 import 'package:tawsellni/features/kitchens/presentation/widgets/kitchen_widgets.dart';
@@ -60,6 +61,12 @@ void main() {
           builder: (_, __) => const HomeScreen(),
         ),
         GoRoute(
+          path: '${AppRoutes.platformServicePattern}/details',
+          builder: (_, GoRouterState state) => ServiceDetailsScreen(
+            code: state.pathParameters['code'] ?? '',
+          ),
+        ),
+        GoRoute(
           path: AppRoutes.kitchens,
           builder: (_, __) => const KitchensHomeScreen(),
         ),
@@ -104,28 +111,21 @@ void main() {
     final Finder tile = find.byKey(const ValueKey<String>('home-card-kitchens'));
     expect(tile, findsOneWidget, reason: 'home no longer offers أكل بيتي');
 
-    // At 390 the rail starts with the first tile on the right edge, so the
-    // tile has to be swiped into view before a finger can reach it. The drag
-    // direction is not hard-coded: it nudges the rail and stops as soon as the
-    // tile is fully inside the viewport.
-    for (int attempt = 0; attempt < 8; attempt++) {
-      final Rect rect = tester.getRect(tile);
-      if (rect.left >= 0 && rect.right <= 390) break;
-      await tester.drag(
-        find.byWidgetPredicate(
-          (Widget widget) => widget is Scrollable && widget.axisDirection == AxisDirection.left,
-        ),
-        Offset(attempt < 4 ? 140 : -140, 0),
-      );
-      await tester.pump();
-    }
+    // The defect this screen was rebuilt for: at 390 every service is on
+    // screen, so the tile is reachable without a sideways swipe. If this ever
+    // needs a drag again, the grid has regressed into a rail.
     final Rect placed = tester.getRect(tile);
     expect(placed.left >= 0 && placed.right <= 390, isTrue,
-        reason: 'the أكل tile never came into view: $placed');
+        reason: 'أكل بيتي is off-screen at 390: $placed');
 
     await tester.tap(tile);
     await tester.pump();
-    // Not pumpAndSettle: the loading skeleton repeats forever by design.
+    await tester.pump(const Duration(milliseconds: 200));
+    // The tile opens the service's own page — what it is, what it costs, what
+    // it needs — and the flow starts from that page's button, not from the tile.
+    expect(find.byType(ServiceDetailsScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('service-details-start')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump(const Duration(milliseconds: 200));
 
