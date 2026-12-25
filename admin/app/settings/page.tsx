@@ -362,7 +362,7 @@ export default function SettingsPage() {
     setBusy(false);
     setMessage(
       error
-        ? { tone: 'error', text: 'تعذّر حفظ أرقام الدفع.' }
+        ? { tone: 'error', text: `تعذّر حفظ أرقام الدفع: ${error.message}` }
         : { tone: 'ok', text: 'تم حفظ إعدادات الدفع — التطبيق يقرأها فورًا.' },
     );
   };
