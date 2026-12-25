@@ -1,13 +1,12 @@
 -- ── The declaration, version 2026-13 ───────────────────────────────────────
--- His text, exactly as he corrected it. Against `2026-12` there are **two**
--- changes and no others: the opening «مطبخ بيتي» becomes «مطبخي / مطعمي», and
--- «مسؤولة» becomes «مسؤول/ة» so both forms are shown rather than one chosen.
+-- His text, exactly as he corrected it — twice — and not to be tidied: three
+-- changes from `2026-12` and no others.
+--   1. the opening «مطبخ بيتي» becomes «مطبخي / مطعمي», so a restaurant reads
+--      itself into the sentence and a home kitchen still does;
+--   2. «مسؤولة» becomes «مسؤول/ة», both forms shown rather than one chosen;
+--   3. «وبالتزم» becomes «والتزم».
 -- The pair appears once on purpose: he wrote «مطبخى / مطعمى» and kept it where it
 -- matters, with «مطبخي» as the generic word for the rest of the sentence.
---
--- «وبالتزم» stays exactly as `2026-12` had it. An earlier draft of this file
--- carried «وبالتزام», which came from a retyped sentence rather than from him;
--- he read it and corrected it back.
 --
 -- `2026-12` stays intact and stays returned, because every row already accepted
 -- carries the words that person actually agreed to. A new version is a new
@@ -29,7 +28,7 @@ as $$
       'سلامة الأكل اللي بيخرج من مطبخي، وبإني هبلّغ عن أي حالة تسمم أو شكوى فورًا. '
       'وبوافق إن المنصة تقدر توقف مطبخي لو ثبت إن فيه خطر على العميل.'
     when '2026-13' then
-      'أقرّ إني بطبخ في مطبخي / مطعمي، وبالتزم بنظافة المكان والمواد، وبإني مسؤول/ة عن '
+      'أقرّ إني بطبخ في مطبخي / مطعمي، والتزم بنظافة المكان والمواد، وبإني مسؤول/ة عن '
       'سلامة الأكل اللي بيخرج من مطبخي، وبإني هبلّغ عن أي حالة تسمم أو شكوى فورًا. '
       'وبوافق إن المنصة تقدر توقف مطبخي لو ثبت إن فيه خطر على العميل.'
     else null
@@ -40,7 +39,7 @@ revoke all on function public.kitchen_declaration_text(text) from public, anon;
 grant execute on function public.kitchen_declaration_text(text) to authenticated, anon;
 
 comment on function public.kitchen_declaration_text(text) is
-  'The food-safety declaration''s words, one branch per version. 2026-12 addresses the cook as feminine and says «مطبخ بيتي»; 2026-13 says «مطبخي / مطعمي» and «مسؤول/ة». Rows keep the version they accepted.';
+  'The food-safety declaration''s words, one branch per version. 2026-12 addresses the cook as feminine and says «مطبخ بيتي»; 2026-13 says «مطبخي / مطعمي», «مسؤول/ة» and «والتزم». Rows keep the version they accepted.';
 
 -- ── The properties ────────────────────────────────────────────────────────
 do $$
@@ -55,16 +54,20 @@ begin
   if v_old not like '%مسؤولة%' then
     raise exception 'declaration: 2026-12 no longer reads as it was accepted';
   end if;
-  if v_new not like '%مسؤول/ة%' or v_new not like '%مطبخي / مطعمي%' then
-    raise exception 'declaration: 2026-13 is missing one of his two edits';
+  if v_new not like '%مسؤول/ة%'
+     or v_new not like '%مطبخي / مطعمي%'
+     or v_new not like '%، والتزم %' then
+    raise exception 'declaration: 2026-13 is missing one of his three edits';
   end if;
-  -- Exactly two substrings separate the versions, and no more: undoing them has
-  -- to give back the sentence people already agreed to, character for character.
-  -- A third difference — a retyped word, a stray comma — fails here.
+  -- Exactly three substrings separate the versions, and no more: undoing them
+  -- has to give back the sentence people already agreed to, character for
+  -- character. A fourth difference — a retyped word, a stray comma — fails here.
   v_back := replace(
-    replace(v_new, 'مسؤول/ة', 'مسؤولة'),
-    'مطبخي / مطعمي', 'مطبخ بيتي');
+    replace(
+      replace(v_new, 'مسؤول/ة', 'مسؤولة'),
+      'مطبخي / مطعمي', 'مطبخ بيتي'),
+    'والتزم', 'وبالتزم');
   if v_back <> v_old then
-    raise exception 'declaration: 2026-13 differs from 2026-12 by more than the two edits';
+    raise exception 'declaration: 2026-13 differs from 2026-12 by more than the three edits';
   end if;
 end $$;
