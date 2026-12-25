@@ -26,8 +26,8 @@ fi
 grep '^#' "$fresh" || true
 tmp_expected="${report}.expected"
 tmp_fresh="${report}.fresh"
-grep -v '^#' "$expected" > "$tmp_expected" || true
-grep -v '^#' "$fresh" > "$tmp_fresh" || true
+grep -v '^#' "$expected" | grep -vx 'kind | def' > "$tmp_expected" || true
+grep -v '^#' "$fresh" | grep -vx 'kind | def' > "$tmp_fresh" || true
 
 diff -u "$tmp_expected" "$tmp_fresh" > "$report" || true
 
@@ -76,6 +76,7 @@ if new:
 
 print(f"no new divergence: {len(now)} known difference(s) between the record and production")
 PY
+presence_rc=$?
 
 # ---------------------------------------------------------------------------
 # The second comparison: the same object, a different body.
@@ -140,6 +141,7 @@ if changed:
 else:
     print('no changed definitions: every object both databases share has the same body')
 PY
+changed_rc=$?
 
 # ---------------------------------------------------------------------------
 # The six-number digest.
@@ -232,3 +234,13 @@ PY
     fi
   fi
 fi
+
+# Each comparison above reports its own verdict; the script fails if either one
+# did. Without this the first comparison's exit code is lost the moment a second
+# command runs after it, and the step goes green over a printed ::error:: - which
+# is how a gate becomes decoration.
+if [ "${presence_rc:-0}" -ne 0 ] || [ "${changed_rc:-0}" -ne 0 ]; then
+  echo "::error title=Schema divergence::the replay and production differ in a way the baselines do not explain; see the report above and the uploaded schema-diff.txt"
+  exit 1
+fi
+exit 0
