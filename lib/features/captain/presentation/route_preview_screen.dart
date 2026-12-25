@@ -172,15 +172,23 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                 ),
               ),
               Expanded(
-                child: Container(
+                // The sheet rides up over the map by 22px. `Transform.translate`
+                // rather than a negative margin: a negative margin trips an
+                // assertion in debug builds, which is why this screen had never
+                // been rendered in a test.
+                child: Transform.translate(
+                  offset: const Offset(0, -22),
+                  child: Container(
                   width: double.infinity,
-                  margin: const EdgeInsets.only(top: -22),
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, AppSpacing.md),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                   ),
                   child: SingleChildScrollView(
+                    // The last control sits above the sticky accept bar; without
+                    // this it scrolls under it and is drawn cut in half.
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xl),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -312,6 +320,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                       ],
                     ),
                   ),
+                ),
                 ),
               ),
               SafeArea(

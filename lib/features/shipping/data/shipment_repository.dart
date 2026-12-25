@@ -102,6 +102,15 @@ abstract class ShipmentRepository {
   /// Locks an available parcel to the signed-in captain (RPC 0054).
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId);
 
+  /// Puts one parcel away for this captain and keeps it away.
+  ///
+  /// A parcel belongs to every captain until one takes it, so this records the
+  /// captain's own "not this one" — `shipment_dismissals` (see the migration) —
+  /// and the auction feed leaves it out from then on. The parcel stays live for
+  /// the sender and every other captain, and the dismissal lapses when the
+  /// sender changes the parcel.
+  Future<void> dismissShipment(String shipmentId);
+
   /// The courier's cancel (RPC 20270164), one call with three outcomes:
   ///
   /// * before pickup — the parcel goes straight back to the pool, and a wallet

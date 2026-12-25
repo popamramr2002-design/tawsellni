@@ -165,6 +165,30 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         ];
         open.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
             '${b['created_at']}'.compareTo('${a['created_at']}'));
+
+        // A parcel this captain put away stays away until the sender changes it.
+        final Map<String, DateTime> dismissedAt = <String, DateTime>{};
+        try {
+          final List<dynamic> said = await client
+              .from('shipment_dismissals')
+              .select('shipment_id, shipment_updated_at')
+              .eq('captain_id', userId);
+          for (final dynamic raw in said) {
+            if (raw is! Map) continue;
+            final DateTime? at = _dateOrNull(raw['shipment_updated_at']);
+            if (at != null) dismissedAt['${raw['shipment_id']}'] = at;
+          }
+        } catch (_) {
+          // No dismissal table on this deployment: every parcel shows, which is
+          // what the board did before the button existed.
+        }
+        open.removeWhere((Map<String, dynamic> row) {
+          final DateTime? saidAt = dismissedAt['${row['id']}'];
+          if (saidAt == null) return false;
+          final DateTime? changedAt = _dateOrNull(row['updated_at']);
+          return changedAt == null || !changedAt.isAfter(saidAt);
+        });
+
         return <Shipment>[
           for (final Map<String, dynamic> row in open) await _toShipment(row),
         ];
@@ -214,6 +238,16 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         ];
       })
       .keepOnChannelFailure();
+
+  @override
+  Future<void> dismissShipment(String shipmentId) async {
+    // The record, not a session hide: `shipment_dismissals` remembers the parcel
+    // and the version of it this captain said no to, so it does not come back on
+    // the next app open and does come back if the sender changes it.
+    await client.rpc('dismiss_shipment', params: <String, dynamic>{
+      'p_shipment_id': shipmentId,
+    });
+  }
 
   @override
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId) =>

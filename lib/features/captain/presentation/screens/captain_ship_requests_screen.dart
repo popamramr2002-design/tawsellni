@@ -136,11 +136,22 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
     );
   }
 
-  /// Off this captain's list, for this session, with the reason it is only
-  /// that: the parcel stays on every other captain's board.
-  void _dismiss(Shipment shipment) {
-    setState(() => _dismissed.add(shipment.id));
-    showAppSnack(context, 'اتشالت من قائمتك. الشحنة لسه معروضة على كباتن تانيين.');
+  /// Puts the parcel away for this captain and keeps it away: the record lives
+  /// on the server (`shipment_dismissals`), so it is still gone tomorrow, and it
+  /// lapses by itself if the sender changes the parcel.
+  Future<void> _dismiss(Shipment shipment) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(shipmentRepositoryProvider).dismissShipment(shipment.id);
+      if (!mounted) return;
+      setState(() => _dismissed.add(shipment.id));
+      showAppSnack(context, 'اتشالت من قائمتك. الشحنة لسه معروضة على كباتن تانيين.');
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnack(context, 'تعذّر إخفاء الشحنة. أعد المحاولة', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _accept(Shipment shipment) async {
