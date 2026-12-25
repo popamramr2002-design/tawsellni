@@ -149,8 +149,14 @@ jobs:
       # fails on a file nobody was asked to touch. Regenerating first makes the
       # check prove the map matches the code instead of proving someone
       # remembered to run the generator.
-      - name: Regenerate the system map
-        run: cd admin && npm run system-map
+      - name: Regenerate the system map and refuse a stale one
+        run: |
+          cd admin && npm run system-map
+          cd ..
+          # Regenerating first means nobody has to remember; diffing after means
+          # a committed map that predates the screens still fails the build.
+          git diff --exit-code -- admin/lib/system-map.generated.json \
+            || { echo "::error title=Stale system map::admin/lib/system-map.generated.json is older than the screens. Run 'cd admin && npm run system-map' and commit the result."; exit 1; }
 
       - name: Unit tests
         run: cd admin && npm test
