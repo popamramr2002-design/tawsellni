@@ -93,13 +93,16 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
           ),
         ],
         body: StateViews.empty(
-          title: beyondMax ? 'المسافة أطول من حد التوصيل' : 'طازة غير متاحة في منطقتك',
+          title: beyondMax
+              ? context.l10n.t('marketBeyondMaxTitle')
+              : context.l10n.t('marketUnavailableTitle'),
           message: MarketZones.activeNames.isEmpty
               ? 'خدمة طازة غير مفعّلة حاليًا. جرّب لاحقًا.'
               : beyondMax
-                  ? 'التوصيل لحد ${quote?.maxKm?.fmt(0) ?? ''} كم، '
-                      'والمسافة ${quote?.distanceKm?.fmt(1) ?? ''} كم. '
-                      'اختر نقطة أقرب من الرئيسية ثم افتح طازة.'
+                  ? '${context.l10n.t('marketBeyondMaxFee', <String, Object?>{
+                        'max': quote?.maxKm?.fmt(0) ?? '',
+                        'distance': quote?.distanceKm?.fmt(1) ?? '',
+                      })} ${context.l10n.t('marketBeyondMaxPick')}'
                   : 'خدمة طازة تعمل حاليًا داخل: ${MarketZones.activeNames}. '
                       'اختر نقطة التقاء داخل إحدى هذه المناطق من الرئيسية ثم افتح طازة.',
           icon: Icons.storefront_outlined,
@@ -175,9 +178,12 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                                 Flexible(
                                   child: Text(
                                     outside
-                                        ? 'خارج المناطق • ${fee.fmt(0)} ج.م'
-                                            '${quote?.distanceKm != null ? ' • ${quote!.distanceKm!.fmt(1)} كم' : ''}'
-                                        : 'توصيل داخل ${zone.name} فقط • ${fee.fmt(0)} ج.م',
+                                        ? '${context.l10n.t('marketOutsideHeader', <String, Object?>{'fee': fee.fmt(0)})}'
+                                            '${quote?.distanceKm != null ? ' • ${context.l10n.t('unitKm', <String, Object?>{'value': quote!.distanceKm!.fmt(1)})}' : ''}'
+                                        : context.l10n.t('marketInsideHeader', <String, Object?>{
+                                            'zone': zone.name,
+                                            'fee': fee.fmt(0),
+                                          }),
                                     style: const TextStyle(
                                       fontFamily: AppTextStyles.fontFamily,
                                       color: Colors.white70,
@@ -400,12 +406,16 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
         padding: const EdgeInsets.only(top: AppSpacing.xs),
         child: Text(
           outside
-              ? 'خارج مناطق طازة — التوصيل محسوب بالمسافة: ${fee.fmt(2)} ج.م'
-                  '${quote?.distanceKm != null ? ' عن ${quote!.distanceKm!.fmt(1)} كم' : ''}'
-                  ' تُضاف عند إتمام الطلب، والحد الأدنى للطلب ${zone.minOrder.fmt(0)} ج.م.'
-              : 'التوصيل داخل ${zone.name} فقط — مصاريف التوصيل '
-                  '${fee.fmt(0)} ج.م تُضاف عند إتمام الطلب، '
-                  'والحد الأدنى للطلب ${zone.minOrder.fmt(0)} ج.م.',
+              ? context.l10n.t('marketOutsideFooter', <String, Object?>{
+                  'fee': fee.fmt(2),
+                  'km': quote?.distanceKm?.fmt(1) ?? '',
+                  'min': zone.minOrder.fmt(0),
+                })
+              : context.l10n.t('marketInsideFooter', <String, Object?>{
+                  'zone': zone.name,
+                  'fee': fee.fmt(0),
+                  'min': zone.minOrder.fmt(0),
+                }),
           style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -79,8 +80,10 @@ class _CartSheetState extends ConsumerState<CartSheet> {
     final GeoPoint? picked = await showAddressPicker(
       context,
       title: widget.outsideRegion
-          ? 'عنوان التوصيل'
-          : 'عنوان التوصيل داخل ${widget.zone.name}',
+          ? context.l10n.t('marketDeliveryAddress')
+          : context.l10n.t('marketDeliveryAddressInside', <String, Object?>{
+              'zone': widget.zone.name,
+            }),
       initial: _point,
     );
     if (picked == null || !mounted) return;
@@ -92,8 +95,10 @@ class _CartSheetState extends ConsumerState<CartSheet> {
       if (!mounted) return;
       if (quote != null && quote.beyondMax) {
         setState(() {
-          _zoneError = 'التوصيل لحد ${quote.maxKm?.fmt(0) ?? ''} كم، '
-              'والمسافة ${quote.distanceKm?.fmt(1) ?? ''} كم.';
+          _zoneError = context.l10n.t('marketBeyondMaxFee', <String, Object?>{
+            'max': quote.maxKm?.fmt(0) ?? '',
+            'distance': quote.distanceKm?.fmt(1) ?? '',
+          });
         });
         return;
       }
@@ -105,7 +110,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
       });
     } catch (_) {
       if (mounted) {
-        setState(() => _zoneError = 'تعذّر حساب سعر التوصيل. جرّب مرة أخرى.');
+        setState(() => _zoneError = context.l10n.t('marketPricingFailed'));
       }
     } finally {
       if (mounted) setState(() => _pricing = false);
@@ -136,8 +141,10 @@ class _CartSheetState extends ConsumerState<CartSheet> {
   Future<void> _checkout(MarketCart cart) async {
     final DeliveryQuote? quote = _quote;
     if (quote?.beyondMax ?? false) {
-      setState(() => _zoneError = 'التوصيل لحد ${quote!.maxKm?.fmt(0) ?? ''} كم، '
-          'والمسافة ${quote.distanceKm?.fmt(1) ?? ''} كم.');
+      setState(() => _zoneError = context.l10n.t('marketBeyondMaxFee', <String, Object?>{
+            'max': quote!.maxKm?.fmt(0) ?? '',
+            'distance': quote.distanceKm?.fmt(1) ?? '',
+          }));
       return;
     }
     if (cart.subtotal < widget.zone.minOrder) {
@@ -234,9 +241,15 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                       InfoRow(label: 'الإجمالي الفرعي', value: '${subtotal.fmt(2)} ج.م'),
                       InfoRow(
                         label: widget.outsideRegion
-                            ? 'مصاريف التوصيل بالمسافة'
-                                '${_quote?.distanceKm != null ? ' (${_quote!.distanceKm!.fmt(1)} كم · ${_quote?.minutes ?? ''} دقيقة)' : ''}'
-                            : 'مصاريف التوصيل (${widget.zone.name})',
+                            ? (_quote?.distanceKm == null
+                                ? context.l10n.t('marketFeeByDistance')
+                                : context.l10n.t('marketFeeByDistanceDetail',
+                                    <String, Object?>{
+                                      'km': _quote!.distanceKm!.fmt(1),
+                                      'minutes': _quote?.minutes ?? '',
+                                    }))
+                            : context.l10n.t('marketFeeInsideZone',
+                                <String, Object?>{'zone': widget.zone.name}),
                         value: '${_fee.fmt(2)} ج.م',
                       ),
                       if (_discount > 0)
@@ -262,7 +275,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                         readOnly: true,
                         onTap: _pricing ? null : _pickPoint,
                         decoration: InputDecoration(
-                          labelText: 'عنوان التوصيل',
+                          labelText: context.l10n.t('marketDeliveryAddress'),
                           prefixIcon: const Icon(Icons.home_rounded),
                           suffixIcon: const Icon(Icons.edit_location_alt_outlined, size: 18),
                           helperText: 'التوصيل داخل ${widget.zone.name} فقط — اضغط لتغيير الموقع',

@@ -2324,5 +2324,61 @@
   "drawer_shipments": "My shipments",
   "@drawer_shipments": {
     "description": "Drawer row under orders: the parcels the rider sent"
+  },
+  "marketDeliveryAddress": "Delivery address",
+  "@marketDeliveryAddress": {
+    "description": "Delivery address field label"
+  },
+  "marketFeeByDistance": "Delivery fee by distance",
+  "@marketFeeByDistance": {
+    "description": "Delivery fee measured by distance"
+  },
+  "marketFeeByDistanceDetail": "Delivery fee by distance ({km} km · {minutes} min)",
+  "@marketFeeByDistanceDetail": {
+    "description": "Delivery fee by distance with the distance and the minutes"
+  },
+  "marketBeyondMaxFee": "Delivery is limited to {max} km; this address is {distance} km away.",
+  "@marketBeyondMaxFee": {
+    "description": "Refusal: past the delivery ceiling, with the ceiling and the distance"
+  },
+  "marketPricingFailed": "Couldn't price the delivery. Try again.",
+  "@marketPricingFailed": {
+    "description": "The delivery could not be priced"
+  },
+  "marketBeyondMaxTitle": "The address is past the delivery limit",
+  "@marketBeyondMaxTitle": {
+    "description": "Title when the address is past the delivery ceiling"
+  },
+  "marketBeyondMaxPick": "Pick a closer point from home, then open طازة.",
+  "@marketBeyondMaxPick": {
+    "description": "Ask for a closer point"
+  },
+  "marketOutsideHeader": "Outside the regions • {fee} EGP",
+  "@marketOutsideHeader": {
+    "description": "Header line when the point is outside every region"
+  },
+  "marketOutsideFooter": "Outside طازة's regions — delivery is priced by distance: {fee} EGP for {km} km, added at checkout, and the minimum order is {min} EGP.",
+  "@marketOutsideFooter": {
+    "description": "Footer when the point is outside every region"
+  },
+  "marketInsideFooter": "Delivery inside {zone} only — the {fee} EGP delivery fee is added at checkout, and the minimum order is {min} EGP.",
+  "@marketInsideFooter": {
+    "description": "Footer inside a region"
+  },
+  "marketInsideHeader": "Delivery inside {zone} only • {fee} EGP",
+  "@marketInsideHeader": {
+    "description": "Header line inside a region"
+  },
+  "marketDeliveryAddressInside": "Delivery address inside {zone}",
+  "@marketDeliveryAddressInside": {
+    "description": "Delivery address field label inside a region"
+  },
+  "marketFeeInsideZone": "Delivery fee ({zone})",
+  "@marketFeeInsideZone": {
+    "description": "Delivery fee line inside a region"
+  },
+  "marketUnavailableTitle": "طازة isn't available in your area",
+  "@marketUnavailableTitle": {
+    "description": "Title when طازة is not offered at the chosen point"
   }
 }
