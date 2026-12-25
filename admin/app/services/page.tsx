@@ -369,7 +369,10 @@ export default function ServicesPage() {
             const scopes = summaries[card.id] ?? [];
             const classes = scopes.reduce((sum, scope) => sum + scope.classes.length, 0);
             const lowest = scopes.length > 0 ? Math.min(...scopes.map((scope) => scope.minFare)) : 0;
-            const broken = scopes.length === 0 || scopes.some((scope) => scope.rowActive && scope.classes.length === 0);
+            // Amber is for a scope that is on with nothing under it: that is a
+            // card a rider can open with no vehicle to choose. A service with no
+            // scope at all is reported in words, not as a fault.
+            const broken = scopes.some((scope) => scope.rowActive && scope.classes.length === 0);
             return (
               <ServiceUnit
                 key={card.id}
@@ -391,7 +394,11 @@ export default function ServicesPage() {
                 href={`/services/detail?code=${encodeURIComponent(card.code)}`}
                 facts={
                   scopes.length === 0 ? (
-                    <span className="fact is-warn">0 نطاق تسعير</span>
+                    // No scope row in `service_types` is a fact, not a fault: a
+                    // service can be priced in its own tables (schools, the
+                    // market, the kitchens). The panel says what it knows and
+                    // claims nothing about where the price lives.
+                    <span className="fact">مفيش نطاق تسعير في جداول التسعير</span>
                   ) : (
                     <>
                       <span className={cx('fact', broken && 'is-warn')}>
