@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { Badge, Empty, Notice, PageHead, money } from '@/components/ui';
 
 type Category = { id: string; name: string; slug: string; icon: string; sort_order: number; active: boolean };
@@ -71,19 +72,26 @@ export default function MarketPage() {
       setMessage({ tone: 'error', text: 'أكمل اسم المنتج والقسم والسعر.' });
       return;
     }
-    const { error } = await sb.from('market_products').insert({
-      category_id: form.category_id,
-      name: form.name.trim(),
-      price: Number(form.price),
-      unit: form.unit.trim() || 'كيلو',
-      stock: Number(form.stock || 0),
-      discount: Number(form.discount || 0),
-      image_url: form.image_url.trim() || null,
-      description: form.description.trim() || null,
-      active: true,
-    });
+    const { data: written, error } = await sb
+      .from('market_products')
+      .insert({
+        category_id: form.category_id,
+        name: form.name.trim(),
+        price: Number(form.price),
+        unit: form.unit.trim() || 'كيلو',
+        stock: Number(form.stock || 0),
+        discount: Number(form.discount || 0),
+        image_url: form.image_url.trim() || null,
+        description: form.description.trim() || null,
+        active: true,
+      })
+      .select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر إضافة المنتج: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر إضافة المنتج: ${NOT_WRITTEN}` });
       return;
     }
     setForm({ ...emptyForm, category_id: form.category_id });
@@ -98,15 +106,22 @@ export default function MarketPage() {
       setMessage({ tone: 'error', text: 'أكمل اسم القسم والمُعرّف (slug).' });
       return;
     }
-    const { error } = await sb.from('market_categories').insert({
-      name: categoryForm.name.trim(),
-      slug: categoryForm.slug.trim(),
-      icon: categoryForm.icon,
-      sort_order: categories.length + 1,
-      active: true,
-    });
+    const { data: written, error } = await sb
+      .from('market_categories')
+      .insert({
+        name: categoryForm.name.trim(),
+        slug: categoryForm.slug.trim(),
+        icon: categoryForm.icon,
+        sort_order: categories.length + 1,
+        active: true,
+      })
+      .select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر إضافة القسم: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر إضافة القسم: ${NOT_WRITTEN}` });
       return;
     }
     setCategoryForm({ name: '', slug: '', icon: 'shopping_basket' });
@@ -117,9 +132,17 @@ export default function MarketPage() {
   const patch = async (product: Product, changes: Partial<Product>) => {
     const sb = getSupabase();
     if (!sb) return;
-    const { error } = await sb.from('market_products').update(changes).eq('id', product.id);
+    const { data: written, error } = await sb
+      .from('market_products')
+      .update(changes)
+      .eq('id', product.id)
+      .select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر الحفظ: ${NOT_WRITTEN}` });
       return;
     }
     setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, ...changes } : p)));
