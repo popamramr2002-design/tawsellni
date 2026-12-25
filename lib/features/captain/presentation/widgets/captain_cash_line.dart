@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/format/numbers.dart';
+import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -33,23 +34,30 @@ class CaptainCashLine extends StatelessWidget {
     // Three numbers on one line: what he holds, what this order adds, and where
     // that leaves him against the cap. A captain should see the accumulation
     // before he presses — a refusal he reads afterwards is a wall, a running
-    // total is a rule he can work with.
-    final String running = 'معاك $held ج.م · هتاخد $due · الإجمالي $total من $cap';
+    // total is a rule he can work with. The cap and the settle line are the
+    // panel's numbers, never literals here.
+    final String running = context.l10n.t('captainCashRunning', <String, Object?>{
+      'held': held,
+      'due': due,
+      'total': total,
+      'cap': cap,
+    });
+
+    final double settleAt = cash.settleNowAt ?? 0;
+    final String settle = settleAt.fmt(0);
 
     // What he needs to hear on top of the numbers: the reason he cannot take it,
     // or the line he is about to cross.
-    final double settleAt = cash.settleNowAt ?? 0;
     final String? note = blocked
         ? switch (cash.reason) {
             'settle_first' =>
-              'سلّم اللي في إيدك الأول — عند ${settleAt.fmt(0)} مش هتقدر تاخد طلب كاش جديد.',
-            'past_daily_deadline' =>
-              'سلّم اللي في إيدك — وقت التسليم اليومي عدّى، وبكرة تكمل.',
-            'over_cap' => 'سلّم شوية الأول — الطلب ده هيرفع الكاش فوق الحد المسموح.',
-            _ => 'مش قادرين نتأكد إنك تقدر تاخد طلب كاش دلوقتي.',
+              context.l10n.t('captainCashSettleFirst', <String, Object?>{'settle': settle}),
+            'past_daily_deadline' => context.l10n.t('captainCashPastDeadline'),
+            'over_cap' => context.l10n.t('captainCashOverCap'),
+            _ => context.l10n.t('captainCashUnknown'),
           }
         : (settleAt > 0 && cash.cashInHand + cash.dueAmount >= settleAt
-            ? 'عند ${settleAt.fmt(0)} لازم تسلّم قبل أى طلب كاش جديد.'
+            ? context.l10n.t('captainCashSettleAt', <String, Object?>{'settle': settle})
             : null);
 
     return Padding(

@@ -125,24 +125,22 @@ class DemoKitchenRepository implements KitchenRepository {
 
   /// The same three the admin list ships with (20270138's seed), so a demo dish
   /// and a live dish are sold the same way.
+  ///
+  /// Read through the ARB rather than written here: this file holds no Arabic
+  /// copy of its own (`test/i18n_hardcoded_guard_test.dart` freezes that count at
+  /// zero), and the demo's words already live there under `kitchenDemo*`.
   @override
-  Future<List<String>> dishUnits() async =>
-      const <String>['كيلو', 'طبق', 'صينية'];
+  Future<List<String>> dishUnits() async => <String>[
+        kArabicStrings['kitchenDemoUnit1']!,
+        kArabicStrings['kitchenDemoUnit2']!,
+        kArabicStrings['kitchenDemoUnit3']!,
+      ];
 
   /// The same ten the migration seeds, so a demo dish and a live dish are filed
   /// the same way.
   @override
-  Future<List<String>> dishSections() async => const <String>[
-        'أكل بيتي جاهز',
-        'محشي وورق عنب',
-        'لحوم وطيور',
-        'مكرونة وأرز',
-        'خضار مطبوخة',
-        'سمك',
-        'حلويات شرقية',
-        'مخبوزات وفطير',
-        'مشروبات',
-        'وجبات إفطار',
+  Future<List<String>> dishSections() async => <String>[
+        for (int i = 1; i <= 10; i++) kArabicStrings['kitchenDemoCat$i']!,
       ];
 
   @override
