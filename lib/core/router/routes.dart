@@ -236,6 +236,11 @@ abstract final class AppRoutes {
   static String captainRequest(String requestId) => '/captain/request/$requestId';
   static String captainTrip(String tripId) => '/captain/trip/$tripId';
 
+  /// The record of a finished trip — a different screen from
+  /// [captainTrip], which is the live one. One `s`: `/captain/trip/<id>` is a
+  /// trip in progress, `/captain/trips/<id>` is what it was.
+  static String captainTripDetails(String tripId) => '/captain/trips/$tripId';
+
   // ---- Step 2 path builders ----
   static String rideTracking(String id) => '$rideTrackingBase/$id';
   static String rideChat(String id) => '$rideChatBase/$id';

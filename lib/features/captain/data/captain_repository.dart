@@ -14,6 +14,7 @@ import '../domain/entities/captain_models.dart';
 import '../domain/entities/captain_stats.dart';
 import '../domain/entities/pin_verification.dart';
 import '../domain/entities/ride_pin_gate.dart';
+import '../domain/trip_ledger.dart';
 import '../../../core/network/realtime.dart';
 
 /// Captain-specific operations: feed, online switch, offers, trip progression, levels.
@@ -51,6 +52,19 @@ class CaptainRepository {
       'id, request_id, captain_id, accepted_at, arrived_at, started_at, completed_at, '
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '
       'captain_rating, rider_rating, cancel_reason, created_at, updated_at';
+
+  /// A trip with the three things a readable record needs: the request (both
+  /// addresses, the payment method, the stops, the distance), the service's
+  /// name, and the customer.
+  ///
+  /// The rider is reached **through the request**, not embedded on the trip:
+  /// `trips` has exactly one foreign key to `users`, `captain_id`, so an embed
+  /// written on the trip row can only ever answer with the captain himself.
+  /// `requests.rider_id` is the key that names the customer.
+  static const String _tripDetailColumns =
+      '$_tripColumns, '
+      'request:requests($_requestColumns, service_type:service_types(name), '
+      'rider:users(name, phone, rating))';
   static const String _captainProfileColumns =
       'user_id, trips_count, complaints_count, experience_years, active, docs_verified, '
       'blocked_until, school_service_enabled';
@@ -721,7 +735,7 @@ class CaptainRepository {
     }
     final Map<String, dynamic>? row = await _db
         .from('trips')
-        .select('$_tripColumns, request:requests($_requestColumns, service_type:service_types(name)), rider:users(name, phone, rating)')
+        .select(_tripDetailColumns)
         .eq('captain_id', _uid)
         .isFilter('completed_at', null)
         .order('accepted_at', ascending: false)
@@ -744,7 +758,7 @@ class CaptainRepository {
     try {
       final List<dynamic> rows = await _db
           .from('trips')
-          .select(_tripColumns)
+          .select(_tripDetailColumns)
           .eq('captain_id', _uid)
           .not('completed_at', 'is', null)
           .order('accepted_at', ascending: false)
@@ -754,6 +768,76 @@ class CaptainRepository {
       // Keep the cause: the sentence names what failed instead of a
       // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
       throw AppException.from(error, stack: stack);
+    }
+  }
+
+  /// One trip, read in full — the record behind a card on «مشاويري».
+  ///
+  /// RLS scopes `trips` to the rider and the captain of that trip, so a captain
+  /// asking for someone else's id gets null rather than another person's work.
+  Future<Trip?> tripById(String tripId) async {
+    if (_demo) {
+      return DemoStore.instance.trips
+          .where((Trip t) => t.id == tripId)
+          .firstOrNull;
+    }
+    try {
+      final Map<String, dynamic>? row = await _db
+          .from('trips')
+          .select(_tripDetailColumns)
+          .eq('id', tripId)
+          .maybeSingle();
+      return row == null ? null : Trip.fromMap(row);
+    } catch (error, stack) {
+      throw AppException.from(error, stack: stack);
+    }
+  }
+
+  /// What the money of one trip actually did, read from `transactions`.
+  ///
+  /// Not inferred from `trips.commission_amount`: `complete_trip` writes the two
+  /// ledger rows, `rider_confirm_delivery` writes neither and leaves the
+  /// commission at zero, and only the ledger tells those apart. See
+  /// [TripLedger].
+  ///
+  /// A failed read answers [TripLedger.unread] instead of throwing: the fare and
+  /// the commission are already on the trip row, and one unreadable line must
+  /// not blank the whole record.
+  Future<TripLedger> tripLedger(String tripId) async {
+    if (_demo) {
+      final Trip? trip = DemoStore.instance.trips
+          .where((Trip t) => t.id == tripId)
+          .firstOrNull;
+      if (trip == null || trip.finalPrice <= 0) return TripLedger.none;
+      final double commission = trip.commissionAmount;
+      return TripLedger(
+        commission: commission > 0 ? commission : null,
+        net: trip.finalPrice - commission,
+        netMovedBalance: trip.paymentMethod == 'wallet',
+      );
+    }
+    try {
+      final List<dynamic> rows = await _db
+          .from('transactions')
+          .select('type, amount, affects_balance')
+          .eq('trip_id', tripId)
+          .eq('user_id', _uid);
+      double? commission;
+      double? net;
+      bool moved = false;
+      for (final dynamic raw in rows) {
+        final Map<String, dynamic> row = Json.map(raw);
+        final String type = Json.str(row['type']);
+        if (type == 'commission') {
+          commission = Json.dbl(row['amount']).abs();
+        } else if (type == 'trip_earning') {
+          net = Json.dbl(row['amount']);
+          moved = row['affects_balance'] == true;
+        }
+      }
+      return TripLedger(commission: commission, net: net, netMovedBalance: moved);
+    } catch (_) {
+      return TripLedger.unread;
     }
   }
 
