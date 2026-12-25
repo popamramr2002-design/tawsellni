@@ -18,6 +18,7 @@ import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
 import 'kitchen_dish_actions.dart';
 import 'widgets/kitchen_owner_entry.dart';
+import '../../../core/widgets/buttons.dart';
 import 'widgets/kitchen_widgets.dart';
 
 /// `/kitchens` — the home-food entry: every kitchen the operator published.
@@ -281,14 +282,14 @@ class _KitchensHomeScreenState extends ConsumerState<KitchensHomeScreen> {
             AppSpacing.h8,
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
+              child: GhostButton(
                 key: const ValueKey<String>('kitchen-filter-clear'),
+                label: context.l10n.t('kitchenFilterClear'),
                 onPressed: () => setState(() {
                   _filter = const DishFilter();
                   _maxPrice.clear();
                   _kitchenQuery.clear();
                 }),
-                child: Text(context.l10n.t('kitchenFilterClear')),
               ),
             ),
           ],

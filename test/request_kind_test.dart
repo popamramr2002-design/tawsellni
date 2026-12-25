@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tawsellni/core/l10n/app_localizations.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/request_kind.dart';
 import 'package:tawsellni/features/rider_orders/domain/entities/ride_request.dart';
 
@@ -37,10 +39,19 @@ void main() {
       }
     });
 
-    test('a fare, a price and cash are three different words', () {
-      expect(RequestKind.ride.priceLabel, 'سعر الراكب');
-      expect(RequestKind.shipment.priceLabel, 'سعر الشحنة');
-      expect(RequestKind.kitchen.priceLabel, 'المبلغ اللي هتحصّله');
+    test('a fare, a price and cash are three different words', () async {
+      // The words live in the ARB now: the enum carries the key and the screen
+      // translates it, because a domain enum has no `BuildContext`.
+      final AppLocalizations l10n = await AppLocalizations.delegate.load(const Locale('ar'));
+      expect(RequestKind.ride.priceLabel(l10n), 'سعر الراكب');
+      expect(RequestKind.shipment.priceLabel(l10n), 'سعر الشحنة');
+      expect(RequestKind.kitchen.priceLabel(l10n), 'المبلغ اللي هتحصّله');
+      // Three different keys, not three spellings of one.
+      expect(<String>{
+        RequestKind.ride.priceLabelKey,
+        RequestKind.shipment.priceLabelKey,
+        RequestKind.kitchen.priceLabelKey,
+      }.length, 3);
     });
   });
 

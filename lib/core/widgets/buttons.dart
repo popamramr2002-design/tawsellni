@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_buttons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_text_styles.dart';
@@ -229,6 +230,47 @@ class GhostButton extends StatelessWidget {
             ],
             Text(label, style: AppTextStyles.h4(foreground)),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The quiet version of a destructive action: outlined, in the danger colour.
+///
+/// `AppButtons.dangerQuiet()` has been in the theme since the delete row needed
+/// it; a screen that spells its own `OutlinedButton.styleFrom` next to a primary
+/// is the fourth button the roles exist to prevent.
+class QuietDangerButton extends StatelessWidget {
+  const QuietDangerButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.height = 46,
+    this.expand = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final double height;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: label,
+      child: SizedBox(
+        width: expand ? double.infinity : null,
+        height: height,
+        child: OutlinedButton(
+          key: ValueKey<String>('quiet-danger-$label'),
+          onPressed: onPressed,
+          style: AppButtons.dangerQuiet().copyWith(
+            minimumSize: WidgetStatePropertyAll<Size>(Size(0, height)),
+          ),
+          child: Text(label, overflow: TextOverflow.ellipsis),
         ),
       ),
     );

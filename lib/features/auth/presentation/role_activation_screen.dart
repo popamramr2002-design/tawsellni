@@ -917,18 +917,32 @@ class _ProgressRow extends StatelessWidget {
           AppSpacing.w4,
           _Pill(label: l10n.t('documentsLockedRole'), filled: false),
         ],
-        const Spacer(),
+        AppSpacing.w8,
         // Words, from the same counts the strip prints: «2 معتمد · 0 ناقص».
         // It was a bar with `approved+pending/total` beside it, and the two could
         // read differently — a full green bar above «0/2» is the same defect as
         // two counts on one page, one row down.
-        if (p.complete)
-          Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent),
-        if (p.complete) AppSpacing.w4,
-        Text(
-          '${p.approved} ${l10n.t('documentsGroupApproved')} · '
-          '${p.missing} ${l10n.t('documentsGroupMissing')}',
-          style: AppTextStyles.caption11Strong(),
+        //
+        // `Expanded`, not a `Spacer` and a fixed text: at 360 wide the row
+        // overflowed by 19 pixels and the striped overflow banner landed in the
+        // golden. The words take what is left and wrap.
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              if (p.complete)
+                Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent),
+              if (p.complete) AppSpacing.w4,
+              Flexible(
+                child: Text(
+                  '${p.approved} ${l10n.t('documentsGroupApproved')} · '
+                  '${p.missing} ${l10n.t('documentsGroupMissing')}',
+                  style: AppTextStyles.caption11Strong(),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

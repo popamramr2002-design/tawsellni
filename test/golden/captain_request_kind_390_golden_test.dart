@@ -89,7 +89,10 @@ void main() {
     // The money at the door, and what was already paid — never one number
     // pretending to be the whole order.
     expect(find.textContaining('مدفوع أونلاين 100 ج.م من 223'), findsOneWidget);
-    expect(find.textContaining('هتحصّل من العميل'), findsWidgets);
+    // The cash line says what it is, and the amount is its own figure beside it:
+    // «123 ج.م» and «هتحصّله من العميل». The sentence comes from the ARB now.
+    expect(find.textContaining('هتحصّله من العميل'), findsWidgets);
+    expect(find.textContaining('123'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('request-money')), findsOneWidget);
     expect(find.text('مسار الرحلة'), findsNothing);
     expect(find.text('سعر الراكب'), findsNothing);

@@ -410,14 +410,10 @@ class _ShipmentOfferCard extends StatelessWidget {
           AppSpacing.h12,
           Row(
             children: <Widget>[
-              OutlinedButton(
+              QuietDangerButton(
                 key: ValueKey<String>('ship-dismiss-${shipment.id}'),
+                label: context.l10n.t('captainNotInterested'),
                 onPressed: busy ? null : onDismiss,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 46),
-                  foregroundColor: AppColors.danger,
-                ),
-                child: Text(context.l10n.t('captainNotInterested')),
               ),
               const SizedBox(width: AppSpacing.s12),
               Expanded(

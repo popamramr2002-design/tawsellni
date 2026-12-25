@@ -83,7 +83,7 @@ void main() {
 
     await expectLater(
       find.byType(KitchenReceiptPaper),
-      matchesGoldenFile('baselines/kitchen_receipt_390.png'),
+      matchesGoldenFile('baselines/receipt_paper_390.png'),
     );
   });
   /// The mono copy, rendered from the same widget with its ink swapped.
@@ -120,7 +120,7 @@ void main() {
 
     await expectLater(
       find.byType(KitchenReceiptPaper),
-      matchesGoldenFile('baselines/kitchen_receipt_390_mono.png'),
+      matchesGoldenFile('baselines/receipt_paper_390_mono.png'),
     );
   });
 
@@ -140,7 +140,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byType(KitchenReceiptPaper),
-      matchesGoldenFile('baselines/kitchen_receipt_320.png'),
+      matchesGoldenFile('baselines/receipt_paper_320.png'),
     );
   });
 }

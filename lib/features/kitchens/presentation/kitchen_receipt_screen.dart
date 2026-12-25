@@ -5,11 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/format/numbers.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../../core/receipt/receipt_qr.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
@@ -139,7 +140,11 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s12),
+              padding: const EdgeInsets.only(
+                left: AppSpacing.s16,
+                right: AppSpacing.s16,
+                bottom: AppSpacing.s12,
+              ),
               child: Row(
                 children: <Widget>[
                   // The colour copy is the one that goes on WhatsApp.
@@ -233,7 +238,7 @@ class KitchenReceiptPaper extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.xsAll,
       ),
       // Twelve, not sixteen, on the sides: at 320 the five columns need the
       // room, and a margin is the cheapest thing on the page to give up.
@@ -332,11 +337,11 @@ class KitchenReceiptPaper extends StatelessWidget {
             _ => (context.l10n.t('receiptStatusPartial'), AppColors.warningBg, AppColors.warning),
           };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
       decoration: BoxDecoration(
         color: fill,
         border: Border.all(color: ink, width: mono ? 1.2 : 1),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.xsAll,
       ),
       child: Text(
         label,
@@ -378,7 +383,8 @@ class KitchenReceiptPaper extends StatelessWidget {
     // The padding gives way first at 320, before a header word or a column does:
     // «الكمية» broke into «الكمي / ة» at the wider padding, which is not a table
     // he can read and not a word he said.
-    const EdgeInsets cell = EdgeInsets.symmetric(horizontal: 3, vertical: 6);
+    const EdgeInsets cell =
+        EdgeInsets.symmetric(horizontal: AppSpacing.s4, vertical: AppSpacing.s6);
     return Table(
       key: const ValueKey<String>('receipt-table'),
       border: border,
@@ -511,7 +517,7 @@ class KitchenReceiptPaper extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.s12),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.textPrimary),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: AppRadius.xsAll,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -588,20 +594,9 @@ class KitchenReceiptPaper extends StatelessWidget {
           // The captain scans this at the door: the payload is the reference
           // itself, not a link that means nothing to anyone standing there.
           Center(
-            child: QrImageView(
+            child: ReceiptQr(
               key: const ValueKey<String>('receipt-qr'),
               data: reference,
-              size: 64,
-              padding: EdgeInsets.zero,
-              backgroundColor: AppColors.surface,
-              eyeStyle: const QrEyeStyle(
-                eyeShape: QrEyeShape.square,
-                color: Color(0xFF000000),
-              ),
-              dataModuleStyle: const QrDataModuleStyle(
-                dataModuleShape: QrDataModuleShape.square,
-                color: Color(0xFF000000),
-              ),
             ),
           ),
         ],
@@ -611,10 +606,10 @@ class KitchenReceiptPaper extends StatelessWidget {
 
   Widget _pill(String text, {required String key, bool strong = false}) => Container(
         key: ValueKey<String>(key),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.textPrimary),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: AppRadius.xsAll,
         ),
         child: Text(
           text,

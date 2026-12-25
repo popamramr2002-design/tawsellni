@@ -1082,7 +1082,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenFilterKitchen': 'المطبخ',
   'kitchenFilterClear': 'امسح الفلتر',
   'kitchenFilterEmpty': 'مفيش مطبخ بالمقاس ده',
-  'kitchenFilterEmptyHint': 'جرّب تشيل فلتر أو توسّع السعر.',
+  'kitchenFilterEmptyHint': 'مفيش نتايج بالفلتر ده — ممكن تشيل فلتر أو توسّع السعر.',
   'kitchenError_upload_failed': 'الصورة مطلعش ترفع. جرّبي تاني.',
   'cookChannelLive': 'متصل — الطلبات بتوصل لحظيًا',
   'cookChannelPolling': 'مش متصل لحظيًا — بنحدّث الطلبات كل {n} ثانية',

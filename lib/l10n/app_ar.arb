@@ -1823,7 +1823,7 @@
   "kitchenFilterKitchen": "المطبخ",
   "kitchenFilterClear": "امسح الفلتر",
   "kitchenFilterEmpty": "مفيش مطبخ بالمقاس ده",
-  "kitchenFilterEmptyHint": "جرّب تشيل فلتر أو توسّع السعر.",
+  "kitchenFilterEmptyHint": "مفيش نتايج بالفلتر ده — ممكن تشيل فلتر أو توسّع السعر.",
   "kitchenError_upload_failed": "الصورة مطلعش ترفع. جرّبي تاني.",
   "@kitchenError_upload_failed": {
     "description": "The cook's menu screen."
