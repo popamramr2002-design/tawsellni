@@ -1156,7 +1156,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'vehiclePlateRequired': 'اكتب رقم لوحة المركبة.',
   'vehicleColorRequired': 'اكتب لون المركبة.',
   'requestExpiredNoCaptain': 'انتهت مدة الطلب',
-  'unitKm': 'كم',
+  'unitKm': '{value} كم',
   'serviceUnavailableTitle': 'الخدمة غير متاحة',
   'serviceUnavailableBody': 'الخدمة دي مش متاحة دلوقتي. ارجع للرئيسية، وهتلاقيها أول ما تتفتح تاني.',
   'serviceUnavailableBack': 'رجوع للرئيسية',

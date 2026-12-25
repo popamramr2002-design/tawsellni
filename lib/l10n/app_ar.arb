@@ -2377,7 +2377,7 @@
   "@requestShowSubtitle": {
     "description": "Swipe action subtitle"
   },
-  "unitKm": "كم",
+  "unitKm": "{value} كم",
   "@unitKm": {
     "description": "The kilometre unit, Arabic"
   },
