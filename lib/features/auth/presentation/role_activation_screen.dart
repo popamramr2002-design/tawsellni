@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/buttons.dart';
 import '../../docs/domain/document_matrix.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../../docs/domain/role_document_specs.dart';
@@ -584,17 +585,18 @@ class _MatrixRow extends StatelessWidget {
                 if (row.group == MatrixGroup.mustUpload && owner != null)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
+                    child: KeyedSubtree(
                       key: ValueKey<String>('documents-matrix-upload-${row.key}'),
-                      onPressed: () {
-                        for (final MatrixPaper side in row.missingSides) {
-                          onUpload(owner, RoleDocumentSpec(side.kind, side.side));
-                        }
-                      },
-                      child: Text(l10n.t(
-                          row.missingSides.length > 1 || twoSides
-                              ? 'documentsUploadBoth'
-                              : 'documentsUploadOne')),
+                      child: GhostButton(
+                        label: l10n.t(row.missingSides.length > 1 || twoSides
+                            ? 'documentsUploadBoth'
+                            : 'documentsUploadOne'),
+                        onPressed: () {
+                          for (final MatrixPaper side in row.missingSides) {
+                            onUpload(owner, RoleDocumentSpec(side.kind, side.side));
+                          }
+                        },
+                      ),
                     ),
                   ),
               ],

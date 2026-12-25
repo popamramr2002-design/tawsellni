@@ -219,10 +219,9 @@ class DocumentsRepository {
         ));
       }
     } catch (error) {
-      throw AppException.backend(
-        error,
-        message: 'تعذّر تحميل مصفوفة المستندات. ${AppException.from(error).message}',
-      );
+      // The default sentence names the failure without a second copy of the
+      // same Arabic here; the screen shows its own retry state above the list.
+      throw AppException.backend(error);
     }
     return buildDocumentMatrix(rows: rows, documents: documents, heldRoles: heldRoles);
   }
