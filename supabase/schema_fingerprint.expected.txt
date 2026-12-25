@@ -1267,7 +1267,6 @@ constraint | support_messages.support_messages_pkey :: p PRIMARY KEY (id)
 constraint | order_messages.order_messages_from_user_fkey :: f FOREIGN KEY (from_user) REFERENCES users(id) ON DELETE SET NULL
 constraint | withdrawal_requests.withdrawal_requests_provider_check :: c CHECK (provider = ANY (ARRAY['vodafone_cash'::text, 'etisalat_cash'::text, 'instapay'::text]))
 constraint | shipments.shipments_payment_method_check :: c CHECK (payment_method IS NULL OR (payment_method = ANY (ARRAY['vodafone'::text, 'orange'::text, 'etisalat'::text, 'we'::text, 'instapay'::text, 'fawry'::text, 'visa'::text, 'mastercard'::text, 'meeza'::text, 'apple'::text, 'google'::text, 'cash'::text, 'wallet'::text, 'valu'::text, 'points'::text])))
-constraint | kitchens.kitchens_status_check :: c CHECK (status = ANY (ARRAY['active'::text, 'paused'::text, 'blocked'::text]))
 constraint | absence_reports.absence_reports_pkey :: p PRIMARY KEY (id)
 constraint | shipment_return_requests.shipment_return_requests_requested_by_fkey :: f FOREIGN KEY (requested_by) REFERENCES users(id) ON DELETE CASCADE
 constraint | user_addresses.user_addresses_pkey :: p PRIMARY KEY (id)
@@ -1552,6 +1551,7 @@ constraint | complaints.complaints_trip_id_fkey :: f FOREIGN KEY (trip_id) REFER
 constraint | user_addresses.user_addresses_floor_shape :: c CHECK (floor = ''::text OR floor = 'أرضي'::text OR floor ~ '^[0-9]{1,2}[A-Za-z\u0621-\u064A]?$'::text)
 constraint | shipment_return_requests.shipment_return_requests_reason_code_fkey :: f FOREIGN KEY (reason_code) REFERENCES shipment_return_reasons(code)
 constraint | post_likes.post_likes_pkey :: p PRIMARY KEY (post_id, user_id)
+constraint | kitchens.kitchens_status_check :: c CHECK (status = ANY (ARRAY['draft'::text, 'active'::text, 'paused'::text, 'blocked'::text]))
 constraint | user_notification_prefs.user_notification_prefs_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | linked_areas.linked_areas_area_b_fkey :: f FOREIGN KEY (area_b) REFERENCES neighborhoods(id) ON DELETE CASCADE
 constraint | user_contact_numbers.user_contact_numbers_pkey :: p PRIMARY KEY (id)
@@ -1705,7 +1705,6 @@ function | geo_km(p_lat1 double precision, p_lng1 double precision, p_lat2 doubl
 function | order_chat_open(p_order_kind text, p_order_id uuid) :: d43639bd4ff6107c9a6dc938e17e9e02
 function | check_shipment_payment_deadlines() :: bc34a73afd98d10011f627436320ae3f
 function | my_captain_verified() :: 7a3db5ff6281e430c2301810deaf69d2
-function | set_kitchen_open(p_kitchen_id uuid, p_open boolean) :: 948db45c30093435ca82d309f7674a7d
 function | my_delivery_agent_verified() :: 20af238f81632ecb9af6de4162e44870
 function | kitchen_health_certificate(p_kitchen_id uuid) :: 976955659580f1010057f139d9aaba39
 function | captain_cash_in_hand_cap() :: aa143dc1a0805cf678e40a3e7cdb60f2
@@ -1722,6 +1721,7 @@ function | captain_set_location(p_lat double precision, p_lng double precision, 
 function | is_admin_role() :: e24597a7e00fcb59c96259bc37b5eb60
 function | captain_cash_warning_balance() :: 5a24413c84057db5ee52d2de4aec84c3
 function | kitchen_deposit_for(p_total numeric) :: 43f1bb6339d9b1fa0ffccf84b2da58e4
+function | publish_kitchen_when_documents_approved() :: 9be2e6678f91b1288285d3379aa4990d
 function | kitchen_change_allowed_keys() :: 1febb8629b8829ba8e9c669809baf43a
 function | delivery_quote(p_lat double precision, p_lng double precision, p_source_lat double precision, p_source_lng double precision) :: b9ad246c79abb519b80e1e068d4e6413
 function | setting_number(p_key text, p_fallback numeric) :: 4d82193303334d3d8b6c7e555acc0c1f
@@ -1749,6 +1749,7 @@ function | notify_operator_order_accepted() :: 9813889baa7be54a2a619e156803c561
 function | log_audit() :: bfdfd2266ccd0fa127561ccb120931cd
 function | captain_level_discount(uid uuid) :: e62ec822721ab35700e44b05de290eca
 function | kitchen_order_handover(p_order_id uuid) :: b05b80e3518defa0b88f2f14f0612307
+function | submit_kitchen_application(p_full_name text, p_phone text, p_area text, p_cooks text, p_photo_urls text[], p_city text, p_street_address text, p_lat double precision, p_lng double precision, p_cook_portrait_url text) :: da83934d1285652c88320cd7969f66c7
 function | notify_otp_request_push() :: 8acf6e1e515067b30f4815212bfdc41a
 function | captain_pay_shipment(p_shipment_id uuid) :: f8ee4b0c35304456617219d4f2e4fbc4
 function | count_eligible_captains(p_lat double precision, p_lng double precision, p_female_only boolean, p_radius_meters integer) :: 3107c5a9cab2163ee3d0235a213cf9df
@@ -1769,6 +1770,7 @@ function | is_kitchen_member(p_kitchen_id uuid) :: 3800ea455c0f3e3263ac2aa4e9732
 function | captain_collect_cod(p_shipment_id uuid) :: 676ec08432717368b69d51bae3e58268
 function | _totp_match(p_secret text, p_code text) :: d08b11b37af560206c765a54e5a41b37
 function | complete_trip(p_trip_id uuid, p_final_price numeric) :: 2a7b1c9efa1909e076644d4f9090c339
+function | set_kitchen_open(p_kitchen_id uuid, p_open boolean) :: 08ba1132c9bfa0d97c0e054b43b6d87a
 function | validate_promo(p_code text, p_subtotal numeric, p_service text) :: 7b6825233d77ac43af8107e87d8194a3
 function | purge_deleted_accounts(p_grace_days integer) :: 7a19effc8ed15e8c00eac2684dec78fc
 function | set_delivery_service(p_enabled boolean) :: 33b98360137b5a3c2ec613ecf1dab04c
@@ -1778,6 +1780,7 @@ function | requests_wallet_must_cover_price() :: 869ad867f5793fcbdc395fd90330d65
 function | female_only_now() :: 9a4e68b3d6cac2773e734de154aad90f
 function | admin_2fa_begin() :: 9f504aee97c1f8e69fc96d73dd60b699
 function | mint_delivery_code() :: 8e306544720b62d12d00e1497aafd101
+function | kitchen_initial_status(p_user uuid) :: f2ecf0d49a332758e8012ef541fffd23
 function | idempotency_claim(p_key text, p_operation text) :: aac989b979132a4b54c276fd9d1170a7
 function | admin_update_setting(p_key text, p_value jsonb) :: db2f26120f98d96c3e6e0d3ffd1334c2
 function | rider_owns_request(p_request uuid) :: 20d2934ce4d2851fd507f630165ca2e6
@@ -1817,6 +1820,7 @@ function | negotiation_percent(p_key text, p_default numeric) :: 03f59b98b792c02
 function | role_docs_complete(p_user uuid, p_role user_role) :: 4eaa362134e7487b8ccd9a769de81f60
 function | enforce_female_only_offer() :: 5932cc2a12ac250a5006e87c06ce9671
 function | support_message_after_insert() :: 5d843378db5da855eb9847c89136c7fa
+function | activate_role(p_role user_role) :: 611f298ef4680112a235ff7dbc420d65
 function | captain_deliver_shipment(p_shipment_id uuid, p_proof_photo_url text) :: 1afa7d3d6c50cac251f3302731ef786c
 function | admin_settle_captain_cash(p_captain uuid, p_amount numeric) :: 1a56a433368cddf9fa18cdc98ef69add
 function | request_fare(p_service uuid, p_distance_km numeric, p_duration_min numeric, p_trip_mode trip_mode, p_extra_stops integer, p_variant text, p_surge numeric) :: 329fd99e944c427c51c8123a7206d0e8
@@ -1837,7 +1841,6 @@ function | captain_cash_settle_hour() :: ae12408e1567d9e0a0ec366bfbf7f524
 function | admin_manual_otp_pending() :: d796e5726428bc3873971b8e4d874983
 function | enforce_captain_cash_gate() :: c8879878f089ab94fb6c39ca4f46718d
 function | news_feed(p_user uuid) :: 8f1d1629aea94b4253d6f45a1378abf5
-function | activate_role(p_role user_role) :: 87cc6073fea7e98041fe9a24f73dd0e4
 function | kitchen_payment_percentages() :: f6ec24cf35e14eddd969e7a012c5d8b9
 function | set_captain_active(p_active boolean) :: 46759357ea53f778853269cdcfd93b7c
 function | kitchen_settle_on_collection() :: 645818bcc11d9b624b9128d8d170adb0
@@ -1851,11 +1854,12 @@ function | chat_voice_path_matches() :: eaa22b21dba3eeb191015d7dd4f80c12
 function | admin_overview() :: e070498dfd03aff1ff9fe374463f06c7
 function | negotiation_enabled() :: 981dbcd25ecb982b97dd45f9e681f2e2
 function | captain_offered_to_rider(p_captain uuid) :: d2638179252bb5d681e7d01f7d7ed830
-function | approve_kitchen_application(p_application_id uuid, p_name text, p_commission_pct numeric, p_delivery_fee numeric, p_street_address text, p_description text, p_lat double precision, p_lng double precision, p_cook_portrait_url text) :: 08423031bb0a1c423dd84acd31282fd8
 function | verify_ride_pin(p_trip_id uuid, p_pin text) :: 79d2ec56ae844481d0f95562bff080cc
+function | kitchen_can_take_orders(p_kitchen_id uuid) :: 47276d67280f00c29697cff445f1f638
 function | admin_2fa_confirm(p_code text) :: 1e14b9152c96490a0e0a4c45499ab344
 function | kitchen_delivery_view(p_request_id uuid) :: 327cf2332b936da550f71bc2d6e44c2c
 function | is_admin() :: 9f7dd5021a982a7c0cbb486216db2e4f
+function | approve_kitchen_application(p_application_id uuid, p_name text, p_commission_pct numeric, p_delivery_fee numeric, p_street_address text, p_description text, p_lat double precision, p_lng double precision, p_cook_portrait_url text) :: 27353ebea93a57c7adee18b6eb2fb1bb
 function | kitchen_open_now(p_kitchen_id uuid) :: e5a9971164fded6139ae983992f7c928
 function | _recovery_code() :: 2cb9293b30f75e77177514f6064f334f
 function | sync_service_type_active() :: 932cc1d9fa3e8834fd2fb730348444d8
@@ -1872,7 +1876,6 @@ function | set_updated_at() :: 75ee85bfb81cf640baf932f177bf1044
 function | admin_2fa_disable(p_code text) :: a6cd53c9d79350254a6113e026784a8d
 function | withdraw_kitchen_change(p_request_id uuid) :: db90e1c5b86e0286c00a5b607afd7918
 function | kitchen_opens_next_at(p_kitchen_id uuid) :: 14be4a6cccdefbede0a51d5bfb43a721
-function | submit_kitchen_application(p_full_name text, p_phone text, p_area text, p_cooks text, p_photo_urls text[], p_city text, p_street_address text, p_lat double precision, p_lng double precision, p_cook_portrait_url text) :: c52d323ab812193e8c8195dfb01cc09e
 function | guard_admin_role() :: abc717a76d40c7b88a882dc570cab6ad
 function | get_public_settings() :: a4b32c3f94d15eea67a700fefef94fed
 function | normalize_phone(p_phone text) :: e433b9d0541f87f9718ec18a7895f270
@@ -5836,6 +5839,7 @@ rls | grocery_orders :: enabled
 rls | artisan_profiles :: enabled
 rls | delivery_codes :: enabled
 rls | grocery_categories :: enabled
+trigger | documents.trg_publish_kitchen_when_documents_approved :: CREATE TRIGGER trg_publish_kitchen_when_documents_approved AFTER INSERT OR UPDATE OF status ON documents FOR EACH ROW EXECUTE FUNCTION publish_kitchen_when_documents_approved()
 trigger | requests.requests_updated_at :: CREATE TRIGGER requests_updated_at BEFORE UPDATE ON requests FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | services.services_updated_at :: CREATE TRIGGER services_updated_at BEFORE UPDATE ON services FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | user_roles.user_roles_updated_at :: CREATE TRIGGER user_roles_updated_at BEFORE UPDATE ON user_roles FOR EACH ROW EXECUTE FUNCTION set_updated_at()
