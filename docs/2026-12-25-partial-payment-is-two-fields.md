@@ -84,3 +84,30 @@ it, and that dependency belongs in the plan for both pieces.
 - **The cook must be told where her money is.** If her half is short because the
   customer only paid half, she sees that on the case, in the same words the admin
   sees — not discovering it when her balance differs from what she expected.
+
+## How a shortfall is closed: the admin credits a wallet
+
+His words, 25 December: **«والادمن يقدر بعد خل المنازعة من خلال السات اضافة رصيد
+للمحفظة الى الطباخة او الى العميل او الى المندوب.»**
+
+**The arbitration case carries a credit action, for any of the three parties** —
+the cook, the customer or the courier — from the same case.
+
+**It writes a `transactions` row like every other movement** (`0001_schema.sql:328`:
+`user_id, type, amount, status, ref, note`). The `type` says it came from a ruling,
+`ref` carries the case id, and **`note` carries the reason and is required, not
+optional**. **Never a bare balance edit:** `wallets.balance` is a running total,
+and an adjustment that only moves that number is invisible to everyone reading
+the ledger afterwards. That is precisely how five real parcel payments read as
+manual edits with nothing behind them.
+
+**In the UI the case must sit beside the action**, because the case is the note:
+«أضف 42.50 لمحفظة الطباخة — من نزاع الطلب رقم كذا». A wallet credit with no case
+attached is a number nobody can explain a month later.
+
+**So the loop closes:** the system computes the entitlement, the admin rules, the
+admin credits the wallet, the ledger records why. **Partial payment and the
+arbitration screen are therefore one piece of work, not two that can drift
+apart** — neither is scheduled without the other, because a shortfall with no
+credit action is a state with no way out, and a credit action with no case is a
+number with no reason.
