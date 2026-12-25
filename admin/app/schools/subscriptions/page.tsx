@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { Badge, Empty, Notice, PageHead, Stat, date, money } from '@/components/ui';
 
 type SeatStatus = 'pending' | 'active' | 'paused' | 'cancelled';
@@ -148,7 +149,7 @@ export default function SchoolsPage() {
       }
     }
     setBusyId(seat.id);
-    const { error } = await sb
+    const { data: written, error } = await sb
       .from('school_subscriptions')
       .update({
         captain_id: captain?.id ?? null,
@@ -157,10 +158,15 @@ export default function SchoolsPage() {
         status: captain ? (seat.status === 'pending' ? 'active' : seat.status) : 'pending',
         updated_at: new Date().toISOString(),
       })
-      .eq('id', seat.id);
+      .eq('id', seat.id)
+      .select('id');
     setBusyId(null);
     if (error) {
-      setMessage({ tone: 'error', text: 'تعذّر تعيين الكابتن للمقعد.' });
+      setMessage({ tone: 'error', text: `تعذّر تعيين الكابتن للمقعد: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر تعيين الكابتن للمقعد: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({
@@ -177,13 +183,18 @@ export default function SchoolsPage() {
     if (!sb) return;
     if (status === 'cancelled' && !window.confirm(`إلغاء مقعد ${seat.child_name}؟`)) return;
     setBusyId(seat.id);
-    const { error } = await sb
+    const { data: written, error } = await sb
       .from('school_subscriptions')
       .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', seat.id);
+      .eq('id', seat.id)
+      .select('id');
     setBusyId(null);
     if (error) {
-      setMessage({ tone: 'error', text: 'تعذّر تحديث حالة الاشتراك.' });
+      setMessage({ tone: 'error', text: `تعذّر تحديث حالة الاشتراك: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر تحديث حالة الاشتراك: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({ tone: 'ok', text: `تم تحديث مقعد ${seat.child_name} إلى «${statusLabel(status)}».` });

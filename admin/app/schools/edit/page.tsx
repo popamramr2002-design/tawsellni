@@ -25,6 +25,7 @@ import { useToast } from '@/components/toast';
 import { BUCKETS } from '@/lib/constants';
 import { dateOnly, money } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 
 const schema = z.object({
@@ -160,9 +161,10 @@ function SchoolEditScreen() {
         active: form.active,
       };
       const result = id
-        ? await sb.from('schools').update(payload).eq('id', id)
-        : await sb.from('schools').insert(payload);
+        ? await sb.from('schools').update(payload).eq('id', id).select('id')
+        : await sb.from('schools').insert(payload).select('id');
       if (result.error) throw new Error(result.error.message);
+      if (!wrote(result.data)) throw new Error(NOT_WRITTEN);
       toast.success(id ? 'تم حفظ بيانات المدرسة' : `تمت إضافة «${payload.name}»`);
       reset(form);
       router.push('/schools');
@@ -180,9 +182,17 @@ function SchoolEditScreen() {
       toast.error('لا يمكن الحذف: للمدرسة طلاب أو خطوط. أخفها بدل حذفها.');
       return;
     }
-    const { error: deleteError } = await sb.from('schools').delete().eq('id', id);
+    const { data: written, error: deleteError } = await sb
+      .from('schools')
+      .delete()
+      .eq('id', id)
+      .select('id');
     if (deleteError) {
       toast.error(`تعذّر الحذف: ${deleteError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر الحذف: ${NOT_WRITTEN}`);
       return;
     }
     toast.success('تم حذف المدرسة');

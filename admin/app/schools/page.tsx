@@ -24,6 +24,7 @@ import { useToast } from '@/components/toast';
 import { dateOnly, money } from '@/lib/format';
 import { statusOf } from '@/lib/status';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 
 type School = {
@@ -95,9 +96,17 @@ export default function SchoolsPage() {
 
   const toggleActive = async (school: School) => {
     const sb = requireClient();
-    const { error: updateError } = await sb.from('schools').update({ active: !school.active }).eq('id', school.id);
+    const { data: written, error: updateError } = await sb
+      .from('schools')
+      .update({ active: !school.active })
+      .eq('id', school.id)
+      .select('id');
     if (updateError) {
-      toast.error('تعذّر تحديث حالة المدرسة');
+      toast.error(`تعذّر تحديث حالة المدرسة: ${updateError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر تحديث حالة المدرسة: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(`«${school.name}» ${school.active ? 'أُخفيت من التطبيق' : 'أصبحت ظاهرة'}`);

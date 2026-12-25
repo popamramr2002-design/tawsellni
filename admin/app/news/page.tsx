@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { Badge, Empty, Notice, PageHead, date } from '@/components/ui';
 
 type Post = {
@@ -71,17 +72,24 @@ export default function NewsPage() {
     if (!sb) return;
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
-    const { error } = await sb.from('posts').insert({
-      author_id: auth.user?.id ?? null,
-      author_name: 'إدارة عمهم',
-      author_role: 'admin',
-      title: title.trim(),
-      body: body.trim(),
-      image_url: imageUrl.trim() || null,
-      pinned,
-      published: true,
-    });
+    const { data: written, error } = await sb
+      .from('posts')
+      .insert({
+        author_id: auth.user?.id ?? null,
+        author_name: 'إدارة عمهم',
+        author_role: 'admin',
+        title: title.trim(),
+        body: body.trim(),
+        image_url: imageUrl.trim() || null,
+        pinned,
+        published: true,
+      })
+      .select('id');
     setBusy(false);
+    if (!error && !wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر نشر المنشور: ${NOT_WRITTEN}` });
+      return;
+    }
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر نشر المنشور: ${error.message}` });
       return;
@@ -97,12 +105,17 @@ export default function NewsPage() {
   const togglePost = async (post: Post, field: 'published' | 'pinned') => {
     const sb = getSupabase();
     if (!sb) return;
-    const { error } = await sb
+    const { data: written, error } = await sb
       .from('posts')
       .update({ [field]: !post[field] })
-      .eq('id', post.id);
+      .eq('id', post.id)
+      .select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر تحديث المنشور: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر تحديث المنشور: ${NOT_WRITTEN}` });
       return;
     }
     void load();
@@ -112,9 +125,13 @@ export default function NewsPage() {
     if (!window.confirm('حذف المنشور وكل تعليقاته؟')) return;
     const sb = getSupabase();
     if (!sb) return;
-    const { error } = await sb.from('posts').delete().eq('id', post.id);
+    const { data: written, error } = await sb.from('posts').delete().eq('id', post.id).select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر حذف المنشور: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر حذف المنشور: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({ tone: 'ok', text: 'تم حذف المنشور.' });
