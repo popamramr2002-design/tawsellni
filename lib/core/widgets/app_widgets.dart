@@ -553,13 +553,24 @@ class ReasonPickerSheet extends StatelessWidget {
   }
 }
 
-void showAppSnack(BuildContext context, String message, {bool error = false}) {
+void showAppSnack(
+  BuildContext context,
+  String message, {
+  bool error = false,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: error ? AppColors.danger : null,
+        // A refusal that can be fixed in one tap carries that tap with it. A
+        // sentence alone sends the person hunting for the control it is about.
+        action: actionLabel != null && onAction != null
+            ? SnackBarAction(label: actionLabel, onPressed: onAction)
+            : null,
       ),
     );
 }

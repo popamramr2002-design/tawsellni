@@ -5,8 +5,10 @@ import '../../../../core/di/app_providers.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/location_permission_dialog.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../docs/domain/entities/captain_document.dart';
 import '../../../docs/domain/role_document_specs.dart';
@@ -17,13 +19,14 @@ import 'active_vehicle_gate.dart';
 
 /// Why the switch refused to take him online, and where he can fix it.
 class GoOnlineRefusal {
-  const GoOnlineRefusal(this.reason, {this.actionLabel, this.route});
+  const GoOnlineRefusal(this.reason, {this.actionLabel, this.route, this.onAction});
 
   /// The vehicle gate already said its piece in its own words.
   const GoOnlineRefusal.alreadySaid()
       : reason = '',
         actionLabel = null,
-        route = null;
+        route = null,
+        onAction = null;
 
   /// The sentence, in his language.
   final String reason;
@@ -32,7 +35,15 @@ class GoOnlineRefusal {
   final String? actionLabel;
   final String? route;
 
+  /// The fix that is not a route — opening the phone's own location settings,
+  /// for instance. A refusal whose answer is a system screen still owes him the
+  /// button that opens it, and that is what this is for.
+  final Future<void> Function()? onAction;
+
   bool get hasWords => reason.isNotEmpty;
+
+  /// Whether there is anything to tap.
+  bool get hasAction => actionLabel != null && (route != null || onAction != null);
 }
 
 /// The document's name as the upload screen words it, with its side when it has
@@ -122,7 +133,18 @@ Future<GoOnlineRefusal?> captainGoOnlineRefusal(
   }
   if (!locationReady) {
     if (!context.mounted) return const GoOnlineRefusal.alreadySaid();
-    return GoOnlineRefusal(context.l10n.t('captainLocationOff'));
+    // His sentence, and the button that opens the screen that fixes it: the
+    // permission prompt, the phone's location switch, or this app's settings
+    // page, whichever is the one that is actually off. `ensureLocationAccess`
+    // already picks between them, so this is a caller, not a second copy.
+    return GoOnlineRefusal(
+      context.l10n.t('captainLocationOff'),
+      actionLabel: context.l10n.t('captainLocationFixAction'),
+      onAction: () async {
+        if (!context.mounted) return;
+        await ensureLocationAccess(context, const LocationService());
+      },
+    );
   }
 
   // 4. The wallet floor, as the panel sets it.

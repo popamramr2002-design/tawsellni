@@ -15,6 +15,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/location_permission_dialog.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../../navigation/widgets/service_scaffold.dart';
@@ -369,7 +370,17 @@ class _CaptainDashboardScreenState
                           label: context.l10n.t('captainReadyAction'),
                           expand: false,
                           tone: AppButtonTone.neutral,
-                          onPressed: () => _toggle(true),
+                          // Two reasons, two fixes: a position that stopped is
+                          // fixed by sending one (pressing ready again), and a
+                          // location that is off is fixed in the phone's own
+                          // settings, which this opens.
+                          onPressed: () {
+                            if (locationReady) {
+                              unawaited(_toggle(true));
+                              return;
+                            }
+                            unawaited(ensureLocationAccess(context, const LocationService()));
+                          },
                         ),
                       ),
                     ],
@@ -397,7 +408,7 @@ class _CaptainDashboardScreenState
                           ),
                         ],
                       ),
-                      if (refusal.actionLabel != null && refusal.route != null)
+                      if (refusal.hasAction)
                         Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: AppButton(
@@ -405,7 +416,14 @@ class _CaptainDashboardScreenState
                             label: refusal.actionLabel!,
                             expand: false,
                             tone: AppButtonTone.neutral,
-                            onPressed: () => context.push(refusal.route!),
+                            onPressed: () {
+                              final Future<void> Function()? action = refusal.onAction;
+                              if (action != null) {
+                                unawaited(action());
+                                return;
+                              }
+                              context.push(refusal.route!);
+                            },
                           ),
                         ),
                     ],

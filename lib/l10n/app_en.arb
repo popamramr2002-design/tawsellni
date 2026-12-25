@@ -2422,6 +2422,26 @@
     "description": "Why he is unavailable: location is off (his words)"
   },
   "captainLocationStopped": "The app stopped sending your position. Open it again.",
+  "captainNotAvailable": "You are not available right now. Press \"I am ready\" first.",
+  "@captainNotAvailable": {
+    "description": "CAPTAIN_NOT_AVAILABLE refusal from the server"
+  },
+  "captainWalletBelowLimit": "Your wallet is below the limit. Top it up to receive requests.",
+  "@captainWalletBelowLimit": {
+    "description": "WALLET_BELOW_LIMIT refusal"
+  },
+  "captainVehicleNotApproved": "Your vehicle is not approved yet. Finish the vehicle details first.",
+  "@captainVehicleNotApproved": {
+    "description": "VEHICLE_NOT_APPROVED refusal"
+  },
+  "captainRequestNotDue": "This ride is scheduled for later, not now.",
+  "@captainRequestNotDue": {
+    "description": "REQUEST_NOT_DUE refusal"
+  },
+  "captainLocationFixAction": "Open location settings",
+  "@captainLocationFixAction": {
+    "description": "The button that opens the phone location settings"
+  },
   "@captainLocationStopped": {
     "description": "Why he is unavailable: the app stopped sending (his words)"
   },

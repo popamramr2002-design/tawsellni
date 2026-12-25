@@ -47,7 +47,19 @@ class _CaptainDrawerHeaderState extends ConsumerState<CaptainDrawerHeader> {
         final GoOnlineRefusal? refusal = await captainGoOnlineRefusal(context, ref);
         if (!mounted) return;
         if (refusal != null) {
-          if (refusal.hasWords) showAppSnack(context, refusal.reason, error: true);
+          if (refusal.hasWords) {
+            // The fix travels with the sentence: opening the location settings
+            // is one tap from the refusal, not a hunt through the phone.
+            showAppSnack(
+              context,
+              refusal.reason,
+              error: true,
+              actionLabel: refusal.hasAction ? refusal.actionLabel : null,
+              onAction: refusal.onAction == null
+                  ? null
+                  : () => unawaited(refusal.onAction!()),
+            );
+          }
           return;
         }
       }

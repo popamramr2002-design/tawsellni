@@ -504,20 +504,24 @@ begin
   -- position stopped two days ago was accepted, because nothing here asked.
   -- The state comes from the same definition every other path uses, and the
   -- refusal says which of the three it is instead of a generic failure.
+  -- The codes only. The sentence is a screen's job and lives in the ARB, where
+  -- the rest of the copy lives and where the i18n guard can see it: a sentence
+  -- raised from here reaches an English screen in Arabic and cannot be changed
+  -- without a migration.
   v_state := public.captain_availability_state(v_online, v_active, v_location_at);
   if v_state = 'no_location' then
-    raise exception 'الموقع مقفول، افتحه عشان تبقى متاح'
+    raise exception 'LOCATION_MISSING'
       using detail = format('availability=%s window_seconds=%s', v_state, public.captain_location_validity_seconds()),
             hint = 'Turn location on and let the app use it, then accept again.';
   elsif v_state = 'stale' then
-    raise exception 'التطبيق بطّل يبعت موقعك، افتحه تاني'
+    raise exception 'LOCATION_STALE'
       using detail = format('availability=%s location_updated_at=%s window_seconds=%s',
                             v_state, v_location_at, public.captain_location_validity_seconds()),
             hint = 'Open the app again so it starts sending your position.';
   elsif v_state <> 'available' then
-    raise exception 'انت مش متاح دلوقتي — دوس «أنا جاهز» الأول'
+    raise exception 'CAPTAIN_NOT_AVAILABLE'
       using detail = format('availability=%s', v_state),
-            hint = 'Press «أنا جاهز» on the captain dashboard.';
+            hint = 'Press the ready control on the captain dashboard.';
   end if;
   -- END GUARD
 

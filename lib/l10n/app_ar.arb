@@ -2427,6 +2427,26 @@
     "description": "حالة عدم الإتاحة: الموقع مقفول — بكلامه"
   },
   "captainLocationStopped": "التطبيق بطّل يبعت موقعك، افتحه تاني",
+  "captainNotAvailable": "انت مش متاح دلوقتي — دوس «أنا جاهز» الأول.",
+  "@captainNotAvailable": {
+    "description": "رفض CAPTAIN_NOT_AVAILABLE من السيرفر"
+  },
+  "captainWalletBelowLimit": "رصيد محفظتك تحت الحد — اشحن المحفظة الأول عشان تستقبل طلبات.",
+  "@captainWalletBelowLimit": {
+    "description": "رفض WALLET_BELOW_LIMIT"
+  },
+  "captainVehicleNotApproved": "مركبتك لسه مش معتمدة. استكمل بيانات المركبة الأول.",
+  "@captainVehicleNotApproved": {
+    "description": "رفض VEHICLE_NOT_APPROVED"
+  },
+  "captainRequestNotDue": "الرحلة دي مجدولة لوقت لاحق — مش دلوقتي.",
+  "@captainRequestNotDue": {
+    "description": "رفض REQUEST_NOT_DUE"
+  },
+  "captainLocationFixAction": "افتح إعدادات الموقع",
+  "@captainLocationFixAction": {
+    "description": "الزرار اللي بيفتح إعدادات الموقع"
+  },
   "@captainLocationStopped": {
     "description": "حالة عدم الإتاحة: التطبيق بطّل يبعت الموقع — بكلامه"
   },

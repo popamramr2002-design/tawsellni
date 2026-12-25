@@ -232,6 +232,21 @@ class AppErrors {
     'REQUEST_CLOSED': 'errorRequestClosed',
     'REQUEST_NOT_FOUND': 'errorRequestNotFound',
     'DOCS_NOT_APPROVED': 'errorDocsNotApproved',
+    // The availability refusals (20270300) arrive as codes, because a sentence
+    // raised in SQL reaches an English screen in Arabic and cannot be changed
+    // without a migration. Each one has its words in the ARB, and the screen
+    // that shows it also carries the button that fixes it.
+    'LOCATION_MISSING': 'captainLocationOff',
+    'LOCATION_STALE': 'captainLocationStopped',
+    'CAPTAIN_NOT_AVAILABLE': 'captainNotAvailable',
+    // Three refusals the captain could meet with no sentence at all: the code
+    // reached him as «حدث خطأ غير متوقع».
+    'VEHICLE_NOT_APPROVED': 'captainVehicleNotApproved',
+    'WALLET_BELOW_LIMIT': 'captainWalletBelowLimit',
+    'REQUEST_NOT_DUE': 'captainRequestNotDue',
+    // A missing panel row is the operator's problem, not the captain's: he gets
+    // the server sentence, and the log carries the code.
+    'CAPTAIN_LOCATION_WINDOW_MISSING': 'errorServer',
     'female_driver_required': 'femaleDriverRequired',
     'TRIP_NOT_FOUND': 'errorTripNotFound',
     'NOT_TRIP_CAPTAIN': 'errorNotTripCaptain',

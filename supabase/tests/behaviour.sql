@@ -1352,8 +1352,8 @@ begin
   if not v_refused then
     raise exception 'ASSERTION 16 FAILED: a captain whose position stopped accepted a live request - the accept guard is not running';
   end if;
-  if v_said not like '%التطبيق بطّل يبعت موقعك%' then
-    raise exception 'ASSERTION 16 FAILED: the refusal does not say the position stopped, it says: %', v_said;
+  if v_said not like 'LOCATION_STALE%' then
+    raise exception 'ASSERTION 16 FAILED: the refusal is not LOCATION_STALE (the app turns that code into his sentence), it says: %', v_said;
   end if;
 
   -- 4. A position arriving brings him straight back, and the same accept now
@@ -1388,8 +1388,8 @@ begin
   if not v_refused then
     raise exception 'ASSERTION 16 FAILED: a captain went available with a dead position';
   end if;
-  if v_said not like '%التطبيق بطّل يبعت موقعك%' then
-    raise exception 'ASSERTION 16 FAILED: going available with a dead position says %, not the sentence he asked for', v_said;
+  if v_said not like 'LOCATION_STALE%' then
+    raise exception 'ASSERTION 16 FAILED: going available with a dead position says %, not the code the app turns into his sentence', v_said;
   end if;
 
   -- The positive control: the same call with a position in hand gets past the
