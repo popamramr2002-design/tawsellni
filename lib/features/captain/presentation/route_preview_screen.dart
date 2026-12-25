@@ -139,6 +139,17 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
           // What he is being asked to carry decides the card: a kitchen order
           // is not a ride with different words on it.
           final RequestKind kind = r.kind;
+          // Two distances, two meanings: how far he must ride to reach the
+          // pickup, and how long the paid trip is. The screen was printing the
+          // trip's length under both labels, so a card said «يبعد عنك 4.2» and
+          // «طول الرحلة 4.2» — one number wearing two names.
+          final CaptainProfile? me = ref.watch(captainProfileProvider).valueOrNull;
+          final double? fromCaptainKm = (me?.lat == null || me?.lng == null)
+              ? null
+              : distanceBetween(
+                  GeoPoint(lat: me!.lat!, lng: me.lng!, address: ''),
+                  r.pickup,
+                );
           return Column(
             children: <Widget>[
               // No coordinate, no map. A grey grid where a destination should be
@@ -221,7 +232,9 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                           spacing: AppSpacing.xs,
                           runSpacing: AppSpacing.xs,
                           children: <Widget>[
-                            _chip(theme, Icons.near_me_rounded, 'يبعد عنك ${r.distanceKm.fmt(1)} كم'),
+                            if (fromCaptainKm != null)
+                              _chip(theme, Icons.near_me_rounded,
+                                  'يبعد عنك ${fromCaptainKm.fmt(1)} كم'),
                             // A trip of 0.0 km is a distance nobody measured, not
                             // a trip of no length: printing it tells him the order
                             // is broken and gives him nothing to do about it.
