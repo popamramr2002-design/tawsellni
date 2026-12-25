@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { money } from '@/lib/format';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 import {
   Badge,
@@ -132,19 +133,26 @@ export default function KitchenMenuPage() {
       });
       return;
     }
-    const { error } = await sb.from('kitchen_dishes').insert({
-      kitchen_id: kitchenId,
-      name: form.name.trim(),
-      section,
-      unit,
-      price: Number(form.price),
-      description: form.description.trim() || null,
-      photo_url: form.photo_url.trim() || null,
-      available: true,
-      sort_order: dishes.length + 1,
-    });
+    const { data: written, error } = await sb
+      .from('kitchen_dishes')
+      .insert({
+        kitchen_id: kitchenId,
+        name: form.name.trim(),
+        section,
+        unit,
+        price: Number(form.price),
+        description: form.description.trim() || null,
+        photo_url: form.photo_url.trim() || null,
+        available: true,
+        sort_order: dishes.length + 1,
+      })
+      .select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الإضافة: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر الإضافة: ${NOT_WRITTEN}` });
       return;
     }
     setForm(emptyForm);
@@ -155,9 +163,13 @@ export default function KitchenMenuPage() {
   const patch = async (dish: Dish, changes: Partial<Dish>) => {
     const sb = getSupabase();
     if (!sb) return;
-    const { error } = await sb.from('kitchen_dishes').update(changes).eq('id', dish.id);
+    const { data: written, error } = await sb.from('kitchen_dishes').update(changes).eq('id', dish.id).select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر الحفظ: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({ tone: 'ok', text: 'تم الحفظ.' });

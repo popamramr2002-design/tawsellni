@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { dateTime, money } from '@/lib/format';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 import { MapPick, type LatLng } from '@/components/map-pick';
 import {
@@ -235,12 +236,19 @@ export default function KitchensPage() {
       setMessage({ tone: 'error', text: 'حط الدبوس على الخريطة — من غيره الطلبات هتترفض.' });
       return;
     }
-    const { error } = await sb.from('kitchen_pickup').upsert(
-      { kitchen_id: pointFor.id, street_address: street, lat: pointPin.lat, lng: pointPin.lng },
-      { onConflict: 'kitchen_id' },
-    );
+    const { data: written, error } = await sb
+      .from('kitchen_pickup')
+      .upsert(
+        { kitchen_id: pointFor.id, street_address: street, lat: pointPin.lat, lng: pointPin.lng },
+        { onConflict: 'kitchen_id' },
+      )
+      .select('kitchen_id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر حفظ النقطة: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر حفظ النقطة: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({
@@ -254,9 +262,13 @@ export default function KitchensPage() {
   const patchKitchen = async (kitchen: Kitchen, changes: Partial<Kitchen>) => {
     const sb = getSupabase();
     if (!sb) return;
-    const { error } = await sb.from('kitchens').update(changes).eq('id', kitchen.id);
+    const { data: written, error } = await sb.from('kitchens').update(changes).eq('id', kitchen.id).select('id');
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
+      return;
+    }
+    if (!wrote(written)) {
+      setMessage({ tone: 'error', text: `تعذّر الحفظ: ${NOT_WRITTEN}` });
       return;
     }
     setMessage({ tone: 'ok', text: 'تم الحفظ.' });
