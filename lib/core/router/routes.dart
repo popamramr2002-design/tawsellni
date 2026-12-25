@@ -40,6 +40,9 @@ abstract final class AppRoutes {
 
   // ---- Existing rider destinations ----
   static const String home = '/home';
+
+  /// Where a link to a service the admin has switched off lands.
+  static const String serviceUnavailable = '/service-unavailable';
   static const String createOrder = '/order/create';
   static const String confirmOrder = '/order/confirm';
   static const String deliveries = '/deliveries';

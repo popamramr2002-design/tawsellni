@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/config/app_config.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,6 +69,17 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     ref.watch(platformServicesVersionProvider);
+    // The catalogue keeps its last list when a read fails; asking again when it
+    // is old is what stops one failed read from serving yesterday's services.
+    if (AppConfig.hasSupabase && PlatformServicesCatalog.isStale) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        PlatformServicesCatalog.refreshIfStale().then((_) {
+          if (ref.context.mounted) {
+            ref.read(platformServicesVersionProvider.notifier).state++;
+          }
+        });
+      });
+    }
     final List<PlatformService> services = PlatformServicesCatalog.active;
     final List<PlatformService> onDemand = services
         .where((PlatformService service) => !service.isSchool)

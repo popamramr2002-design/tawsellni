@@ -106,6 +106,38 @@ class PlatformServicesCatalog {
   static List<PlatformService> _services = defaults;
   static bool _remoteLoaded = false;
 
+  /// When the list was last read from the database.
+  ///
+  /// The read keeps the last list on failure, which is right — an offline phone
+  /// must still show the services it knows — but a list with no age on it turns
+  /// one failed read into yesterday's app: the admin switches a service off and
+  /// the tile stays until the next successful read, which may never come. So the
+  /// list carries its own age and the home screen asks again when it is old.
+  static DateTime? _loadedAt;
+
+  /// When a read was last attempted, successful or not.
+  ///
+  /// Without it a failed read would look stale on every rebuild, and a screen
+  /// that re-reads on every frame never settles. The age is about how long ago
+  /// we asked, not only how long ago it worked.
+  static DateTime? _lastAttemptAt;
+
+  static const Duration _maxAge = Duration(minutes: 15);
+
+  static bool get isStale {
+    final DateTime? at = _loadedAt ?? _lastAttemptAt;
+    return at == null || DateTime.now().difference(at) > _maxAge;
+  }
+
+  /// Re-reads only when the list is older than [_maxAge]. Safe to call from a
+  /// build: it returns immediately when the list is fresh, and it records the
+  /// attempt so a failing read does not turn into a rebuild loop.
+  static Future<void> refreshIfStale() async {
+    if (!isStale) return;
+    _lastAttemptAt = DateTime.now();
+    await applyRemote();
+  }
+
   /// Test seam: the rail reads the admin's `services` table, and a widget test
   /// has no admin. Passing null restores [defaults].
   @visibleForTesting
@@ -154,6 +186,7 @@ class PlatformServicesCatalog {
       });
       _services = parsed;
       _remoteLoaded = true;
+      _loadedAt = DateTime.now();
     } catch (_) {
       // An offline device or a missing table keeps the last known list.
     }

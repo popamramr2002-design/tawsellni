@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../features/rider_orders/data/platform_services.dart';
+import '../../features/home/presentation/service_unavailable_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -244,6 +246,22 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         return FeatureFlags.landingLocation(captain: user.isCaptain);
       }
 
+      // A service the admin switched off is unreachable, not merely untinted.
+      // The home rail already hides its tile; this is the door behind the tile,
+      // because a bookmark or a forwarded link opens the real form and the form
+      // creates a real order for a service nobody is offering.
+      //
+      // Only once the catalogue has actually been read: before that the list is
+      // the local default, and refusing on it would hide a service the admin has
+      // switched on. A failed read keeps the last list and the gate with it —
+      // showing a service that turned out to be off is the safer failure.
+      final String? serviceCode = _serviceCodeFor(location);
+      if (serviceCode != null &&
+          PlatformServicesCatalog.isRemoteLoaded &&
+          !PlatformServicesCatalog.active.any((PlatformService service) => service.code == serviceCode)) {
+        return AppRoutes.serviceUnavailable;
+      }
+
       // With `use_new_shells` on, an old shell URL is forwarded to its four-tab
       // branch; with the flag off this returns null and nothing moves.
       return FeatureFlags.shellRedirectFor(location, captain: user.isCaptain);
@@ -251,6 +269,10 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
     routes: <RouteBase>[
       GoRoute(path: '/', redirect: (_, __) => AppRoutes.home),
       GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
+      GoRoute(
+        path: AppRoutes.serviceUnavailable,
+        builder: (_, __) => const ServiceUnavailableScreen(),
+      ),
       GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
       GoRoute(path: AppRoutes.otp, builder: (_, __) => const OtpScreen()),
       GoRoute(
@@ -498,5 +520,25 @@ UserRole? _roleFromQuery(String? value) {
   for (final UserRole role in UserRole.values) {
     if (role.apiValue == value) return role;
   }
+  return null;
+}
+
+/// Which admin-owned service a route belongs to, or null for a route that is
+/// not a service. One list, so a new service is gated by adding its line here
+/// rather than by remembering to guard its screen.
+String? _serviceCodeFor(String location) {
+  bool under(String base) => location == base || location.startsWith('$base/');
+
+  // The cook's application is open to a stranger who has no account and is
+  // reached from a WhatsApp message; a closed kitchen service is exactly when
+  // she is being recruited, so this one is never gated.
+  if (location == AppRoutes.kitchensApply) return null;
+
+  if (under(AppRoutes.ship)) return 'ship';
+  if (under(AppRoutes.deliveryAgent)) return 'delivery_agent';
+  if (under(AppRoutes.grocery)) return 'grocery';
+  if (under(AppRoutes.kitchens)) return 'kitchens';
+  if (under(AppRoutes.school)) return 'school';
+  if (under(AppRoutes.market)) return 'grocery';
   return null;
 }
