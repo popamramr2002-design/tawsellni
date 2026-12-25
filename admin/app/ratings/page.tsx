@@ -360,7 +360,7 @@ export default function RatingsPage() {
                 {problem ? <Badge tone="danger">مشكلة</Badge> : null}
                 {rating.status === 'approved' ? <Badge tone="ok">معتمد</Badge> : null}
                 {rating.status === 'rejected' ? <Badge tone="neutral">مرفوض</Badge> : null}
-                <span style={{ marginInlineStart: 'auto', color: '#6b7280', fontSize: 12 }}>
+                <span className="text-xs" style={{ marginInlineStart: 'auto', color: '#6b7280' }}>
                   {date(rating.created_at)}
                 </span>
               </button>
@@ -368,7 +368,7 @@ export default function RatingsPage() {
               {rating.comment_removed_at ? (
                 <p style={{ margin: '8px 0', color: '#9ca3af' }}>
                   <s>{rating.comment ?? 'بدون تعليق'}</s>{' '}
-                  <span style={{ fontSize: 12 }}>
+                  <span className="text-xs">
                     — التعليق اتمسح في {date(rating.comment_removed_at)}
                   </span>
                 </p>
@@ -379,7 +379,7 @@ export default function RatingsPage() {
               )}
 
               {expanded ? (
-                <div style={{ background: '#f9fafb', borderRadius: 8, padding: 10, fontSize: 13 }}>
+                <div className="text-sm" style={{ background: '#f9fafb', borderRadius: 8, padding: 10 }}>
                   <h4 style={{ margin: '0 0 6px' }}>الرحلة</h4>
                   {trip ? (
                     <ul style={{ margin: 0, paddingInlineStart: 18 }}>
@@ -473,7 +473,7 @@ export default function RatingsPage() {
       </div>
 
       <h3 style={{ marginTop: 24 }}>مراجعو التقييمات («الأمن»)</h3>
-      <p style={{ color: '#6b7280', fontSize: 13 }}>
+      <p className="text-sm" style={{ color: '#6b7280' }}>
         المراجع بيعتمد ويرفض زي الأدمن، من غير ما يبقى أدمن. الصلاحية بتتفتح وتتقفل من هنا.
       </p>
       {reviewers.length === 0 ? (
