@@ -640,10 +640,15 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                                   icon: const Icon(Icons.call_rounded, size: 18),
                                 ),
                                 AppSpacing.w8,
+                                // The chat, not a WhatsApp link: a chat leaves
+                                // a record, works when the number is wrong or
+                                // has changed, and tells neither side the
+                                // other's number. It is the same conversation
+                                // the rider sees, on the same table the panel
+                                // reads.
                                 IconButton.filledTonal(
-                                  onPressed: trip.riderPhone == null
-                                      ? null
-                                      : () => launchUrl(Uri.parse('https://wa.me/${trip.riderPhone}')),
+                                  key: const ValueKey<String>('active-trip-chat'),
+                                  onPressed: () => context.push(AppRoutes.rideChat(trip.requestId)),
                                   icon: const Icon(Icons.chat_rounded, size: 18),
                                 ),
                               ],

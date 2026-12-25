@@ -69,10 +69,6 @@
     "space": 3,
     "type": 2
   },
-  "lib/features/rides/presentation/ride_chat_screen.dart": {
-    "space": 1,
-    "textField": 1
-  },
   "lib/features/rides/presentation/ride_rating_screen.dart": {
     "space": 1
   },
