@@ -334,3 +334,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270258_deposit_trigger_needs_the_pricing_flag.sql - only the function that priced a row may change what it costs.
 20270258_deposit_trigger_needs_the_pricing_flag.sql
+
+# 20270259_deposit_status_describes_and_does_not_decide.sql - the trigger derives the status and touches no money.
+20270259_deposit_status_describes_and_does_not_decide.sql
