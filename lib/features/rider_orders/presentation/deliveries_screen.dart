@@ -24,7 +24,11 @@ import '../../../core/errors/app_exception.dart';
 
 /// "توصيلاتي": current and scheduled deliveries with track/cancel actions.
 class DeliveriesScreen extends ConsumerWidget {
-  const DeliveriesScreen({super.key});
+  const DeliveriesScreen({super.key, this.openShipments = false});
+
+  /// Opens on «شحناتى»: the drawer row for parcels is a door to this screen,
+  /// not a second screen with its own list.
+  final bool openShipments;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,10 +75,6 @@ class DeliveriesScreen extends ConsumerWidget {
                 // is on, so the default screen keeps its three tabs exactly.
                 final bool groceryTab = FeatureFlags.groceryTrackingEnabled;
 
-                // The drawer opens this screen straight on «شحناتى».
-                final bool openShipments =
-                    GoRouterState.of(context).uri.queryParameters['tab'] ==
-                        'shipments';
                 return DefaultTabController(
                   length: groceryTab ? 5 : 4,
                   initialIndex: openShipments ? (groceryTab ? 4 : 3) : 0,

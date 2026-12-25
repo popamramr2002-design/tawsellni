@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +21,13 @@ import 'golden_harness.dart';
 /// Three baselines for the screens Part J added, so a regression in the captain
 /// chrome (app bar, drawer button, chips, cards) shows up as a diff.
 void main() {
-  setUpAll(loadGoldenFonts);
+  setUpAll(() async {
+    await loadGoldenFonts();
+    // The dashboard renders request cards with a timestamp; the app initializes
+    // this at startup, so the golden must too. Scoped to this file: doing it in
+    // the shared harness changed every other baseline's date text.
+    await initializeDateFormatting('ar', null);
+  });
 
   Future<void> pump(
     WidgetTester tester,

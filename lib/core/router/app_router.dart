@@ -384,7 +384,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const DesignSystemScreen(),
       ),
       GoRoute(path: AppRoutes.handyman, builder: (_, __) => const HandymanHomeScreen()),
-      GoRoute(path: AppRoutes.orders, builder: (_, __) => const DeliveriesScreen()),
+      GoRoute(
+        path: AppRoutes.orders,
+        builder: (_, GoRouterState state) => DeliveriesScreen(
+          openShipments: state.uri.queryParameters['tab'] == 'shipments',
+        ),
+      ),
       GoRoute(path: AppRoutes.settings, builder: (_, __) => const SettingsScreen()),
       GoRoute(
         path: AppRoutes.school,
