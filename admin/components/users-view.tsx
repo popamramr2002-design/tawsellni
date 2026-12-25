@@ -968,17 +968,26 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
       return;
     }
     setCommissionBusy(true);
-    const { error } = await sb.from('captain_commission_overrides').upsert(
-      {
-        captain_id: commissionDraft.user.id,
-        percentage: pct,
-        starts_at: startIso,
-        ends_at: endIso,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'captain_id' },
-    );
+    const { data: written, error } = await sb
+      .from('captain_commission_overrides')
+      .upsert(
+        {
+          captain_id: commissionDraft.user.id,
+          percentage: pct,
+          starts_at: startIso,
+          ends_at: endIso,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'captain_id' },
+      )
+      .select('captain_id');
     setCommissionBusy(false);
+    if (!error && !wrote(written)) {
+      toast.error(
+        `ماحفظتش عمولة «${commissionDraft.user.name}» — ${NOT_WRITTEN} — النسبة القديمة لسه زي ما هي`,
+      );
+      return;
+    }
     if (error) {
       // Say which field and why, never a bare failure.
       toast.error(
@@ -999,11 +1008,16 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     if (!commissionDraft) return;
     const sb = requireClient();
     setCommissionBusy(true);
-    const { error } = await sb
+    const { data: written, error } = await sb
       .from('captain_commission_overrides')
       .delete()
-      .eq('captain_id', commissionDraft.user.id);
+      .eq('captain_id', commissionDraft.user.id)
+      .select('captain_id');
     setCommissionBusy(false);
+    if (!error && !wrote(written)) {
+      toast.error(`ماتشالتش — ${NOT_WRITTEN}`);
+      return;
+    }
     if (error) {
       toast.error(`ماتشالتش — ${error.message}`);
       return;
@@ -1037,16 +1051,29 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
       return;
     }
     // Keep the multi-role rows in step with the primary role the admin picked.
+    // If this half is refused, say so: the primary role did change, but the
+    // roles tab still lists the old one, and the admin would not know.
+    let rolesSynced = true;
     try {
-      await sb.from('user_roles').update({ active: false }).eq('user_id', roleDraft.user.id);
-      await sb.from('user_roles').upsert(
-        { user_id: roleDraft.user.id, role: roleDraft.role, active: true, status: 'approved' },
-        { onConflict: 'user_id,role' },
-      );
+      const { data: roleRows, error: roleError } = await sb
+        .from('user_roles')
+        .upsert(
+          { user_id: roleDraft.user.id, role: roleDraft.role, active: true, status: 'approved' },
+          { onConflict: 'user_id,role' },
+        )
+        .select('role');
+      if (roleError || !wrote(roleRows)) rolesSynced = false;
+      else await sb.from('user_roles').update({ active: false }).eq('user_id', roleDraft.user.id).neq('role', roleDraft.role);
     } catch {
-      // Role already changed on `users`; the role list is refreshed below.
+      rolesSynced = false;
     }
-    toast.success(`دور «${roleDraft.user.name}» أصبح ${ROLE_LABELS[roleDraft.role] ?? roleDraft.role}`);
+    if (!rolesSynced) {
+      toast.error(
+        `اتغيّر الدور الأساسي لـ «${roleDraft.user.name}»، لكن قائمة الأدوار مااتزامنتش — ${NOT_WRITTEN}`,
+      );
+    } else {
+      toast.success(`دور «${roleDraft.user.name}» أصبح ${ROLE_LABELS[roleDraft.role] ?? roleDraft.role}`);
+    }
     setRoleDraft(null);
     reload();
     if (detailId === roleDraft.user.id) reloadDetail();
@@ -1092,8 +1119,20 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
           .neq('role', role);
         const nextRole = (others as { role: string }[] | null)?.[0]?.role;
         if (nextRole) {
+          const { data: switched, error: switchError } = await sb
+            .from('users')
+            .update({ role: nextRole, updated_at: now })
+            .eq('id', userId)
+            .select('id');
+          if (switchError || !wrote(switched)) {
+            toast.error(
+              `اتحظر دور ${ROLE_LABELS[role] ?? role}، لكن الحساب لسه على الدور المحظور — ${NOT_WRITTEN}`,
+            );
+            reloadDetail();
+            reload();
+            return;
+          }
           await sb.from('user_roles').update({ active: true, updated_at: now }).eq('user_id', userId).eq('role', nextRole);
-          await sb.from('users').update({ role: nextRole, updated_at: now }).eq('id', userId);
         }
       }
     } catch {
@@ -1143,17 +1182,28 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
       toast.error(`تعذّر تحديث الدور: ${NOT_WRITTEN}`);
       return;
     }
+    let requestClosed = true;
     try {
-      await sb
+      const { error: reqError } = await sb
         .from('role_activation_requests')
         .update({ status, reviewed_at: now, updated_at: now })
         .eq('user_id', userId)
         .eq('role', role)
-        .eq('status', 'pending');
+        .eq('status', 'pending')
+        .select('id');
+      // A table that predates this feature answers with an error; a policy that
+      // excludes the row answers with no rows. Only the second is worth saying.
+      if (reqError && reqError.code !== '42P01') requestClosed = false;
     } catch {
-      // Older databases may not have the requests table yet.
+      requestClosed = false;
     }
-    toast.success(status === 'approved' ? `تم اعتماد دور ${ROLE_LABELS[role] ?? role}` : `تم رفض دور ${ROLE_LABELS[role] ?? role}`);
+    if (!requestClosed) {
+      toast.error(
+        `اتغيّر دور ${ROLE_LABELS[role] ?? role}، لكن طلب التفعيل لسه مفتوح — ${NOT_WRITTEN}`,
+      );
+    } else {
+      toast.success(status === 'approved' ? `تم اعتماد دور ${ROLE_LABELS[role] ?? role}` : `تم رفض دور ${ROLE_LABELS[role] ?? role}`);
+    }
     reloadDetail();
     reloadPendingItems();
     reload();
@@ -1199,14 +1249,21 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const addNote = async () => {
     if (!detailId || !noteDraft.trim()) return;
     const sb = requireClient();
-    const { error: insertError } = await sb.from('admin_notes').insert({
-      user_id: detailId,
-      note: noteDraft.trim(),
-      // created_by defaults to auth.uid() in the database, so every note says
-      // which admin wrote it.
-    });
+    const { data: written, error: insertError } = await sb
+      .from('admin_notes')
+      .insert({
+        user_id: detailId,
+        note: noteDraft.trim(),
+        // created_by defaults to auth.uid() in the database, so every note says
+        // which admin wrote it.
+      })
+      .select('id');
     if (insertError) {
       toast.error(`تعذّر حفظ الملاحظة: ${insertError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر حفظ الملاحظة: ${NOT_WRITTEN}`);
       return;
     }
     toast.success('تم حفظ الملاحظة');
@@ -1280,7 +1337,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
       reason = window.prompt('سبب رفض المركبة (يظهر للكابتن):', 'صورة أو بيانات المركبة غير واضحة');
       if (reason === null) return;
     }
-    const { error: updateError } = await sb
+    const { data: written, error: updateError } = await sb
       .from('vehicles')
       .update({
         verified: approved,
@@ -1288,9 +1345,14 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
         is_active: approved ? vehicle.is_active : false,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', vehicle.id);
+      .eq('id', vehicle.id)
+      .select('id');
     if (updateError) {
       toast.error(`تعذّر تحديث المركبة: ${updateError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر تحديث المركبة: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(approved ? 'تم اعتماد المركبة' : 'تم رفض المركبة وإبلاغ الكابتن');
