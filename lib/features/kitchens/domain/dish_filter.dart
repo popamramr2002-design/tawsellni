@@ -71,4 +71,41 @@ class DishFilter {
     }
     return seen.toList(growable: false);
   }
+
+  /// The kitchens a customer still sees once the four parts of the filter are set.
+  ///
+  /// The four are his, in his order: **القسم، الوحدة، السعر، المطبخ**. The first
+  /// three narrow the dishes; the fourth narrows the kitchens by name. A kitchen
+  /// with nothing left after the dish filters is not shown, because a card whose
+  /// menu is empty under this filter is a dead end the customer has to tap to
+  /// discover.
+  ///
+  /// [query] is matched against the kitchen's name and area, case- and
+  /// whitespace-insensitively, and an empty query matches every kitchen.
+  static List<Kitchen> kitchensFor(
+    Iterable<Kitchen> kitchens,
+    Map<String, List<KitchenDish>> menus,
+    DishFilter filter, {
+    String query = '',
+  }) {
+    final String needle = query.trim();
+    final List<Kitchen> out = <Kitchen>[];
+    for (final Kitchen kitchen in kitchens) {
+      if (needle.isNotEmpty &&
+          !kitchen.name.contains(needle) &&
+          !kitchen.area.contains(needle)) {
+        continue;
+      }
+      final List<KitchenDish> menu = menus[kitchen.id] ?? const <KitchenDish>[];
+      // No filter on the dishes: every kitchen that passes the name stays.
+      if (filter.section == null &&
+          filter.unit == null &&
+          filter.maxPrice == null) {
+        out.add(kitchen);
+        continue;
+      }
+      if (filter.apply(menu).isNotEmpty) out.add(kitchen);
+    }
+    return out;
+  }
 }

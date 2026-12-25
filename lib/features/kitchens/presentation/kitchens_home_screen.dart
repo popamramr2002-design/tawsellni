@@ -7,9 +7,12 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_dropdown.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../navigation/widgets/service_page.dart';
 import '../../navigation/widgets/service_scaffold.dart';
+import '../domain/dish_filter.dart';
 import '../domain/entities/kitchen_cart.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
@@ -22,13 +25,34 @@ import 'widgets/kitchen_widgets.dart';
 /// This is the screen the «أكل» tile opens. It carries the two things a
 /// customer needs before tapping anything: where the kitchens are (an area, not
 /// an address) and how the cart is doing.
-class KitchensHomeScreen extends ConsumerWidget {
+class KitchensHomeScreen extends ConsumerStatefulWidget {
   const KitchensHomeScreen({super.key});
 
   static const String screenKey = 'kitchens-home-screen';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KitchensHomeScreen> createState() => _KitchensHomeScreenState();
+}
+
+class _KitchensHomeScreenState extends ConsumerState<KitchensHomeScreen> {
+  /// What the customer narrowed by: «القسم والوحدة والسعر والمطبخ», his four.
+  DishFilter _filter = const DishFilter();
+
+  /// The kitchen's name or area, typed.
+  final TextEditingController _kitchenQuery = TextEditingController();
+
+  /// The price ceiling, typed. Parsed on change; an empty box is no ceiling.
+  final TextEditingController _maxPrice = TextEditingController();
+
+  @override
+  void dispose() {
+    _kitchenQuery.dispose();
+    _maxPrice.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AsyncValue<List<Kitchen>> async = ref.watch(kitchensProvider(null));
     final Map<String, List<KitchenDish>> previews =
         ref.watch(kitchenPreviewsProvider).valueOrNull ??
@@ -66,7 +90,29 @@ class KitchensHomeScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              data: (List<Kitchen> kitchens) {
+              data: (List<Kitchen> allKitchens) {
+                final List<Kitchen> kitchens = DishFilter.kitchensFor(
+                  allKitchens,
+                  previews,
+                  _filter,
+                  query: _kitchenQuery.text,
+                );
+                if (kitchens.isEmpty && allKitchens.isNotEmpty) {
+                  // The operator has kitchens; this customer's filter has none.
+                  // Saying «مفيش مطابخ» here would be a lie about the app.
+                  return ServicePageBody(
+                    onRefresh: () async => ref.invalidate(kitchensProvider(null)),
+                    children: <Widget>[
+                      _filterBar(context, allKitchens),
+                      AppSpacing.h16,
+                      EmptyState(
+                        title: context.l10n.t('kitchenFilterEmpty'),
+                        message: context.l10n.t('kitchenFilterEmptyHint'),
+                        icon: Icons.filter_alt_off_rounded,
+                      ),
+                    ],
+                  );
+                }
                 if (kitchens.isEmpty) {
                   return ServicePageBody(
                     onRefresh: () async => ref.invalidate(kitchensProvider(null)),
@@ -87,12 +133,18 @@ class KitchensHomeScreen extends ConsumerWidget {
                 return ServicePageBody(
                   onRefresh: () async => ref.invalidate(kitchensProvider(null)),
                   children: <Widget>[
+                    _filterBar(context, allKitchens),
+                    AppSpacing.h12,
                     for (final Kitchen kitchen in kitchens) ...<Widget>[
                       KitchenCard(
                         kitchen: kitchen,
                         // A unit row is never a dish of its own: the head is the
-                        // tile, and its units are the choice behind it.
-                        dishes: headDishes(previews[kitchen.id] ?? const <KitchenDish>[])
+                        // tile, and its units are the choice behind it. Under a
+                        // filter the card shows only the dishes that pass it, so
+                        // the customer sees the same set the card was chosen for.
+                        dishes: _filter
+                            .apply(headDishes(
+                                previews[kitchen.id] ?? const <KitchenDish>[]))
                             .take(8)
                             .toList(growable: false),
                         menu: previews[kitchen.id] ?? const <KitchenDish>[],
@@ -137,6 +189,109 @@ class KitchensHomeScreen extends ConsumerWidget {
               },
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// «القسم | الوحدة | السعر | المطبخ» — his four, in his order.
+  ///
+  /// Every option is read from the kitchens on screen, never from a static list:
+  /// the category values are the `dish_sections` rows the cook picks from and the
+  /// unit values are `dish_units`, so a chip can never filter to a page that has
+  /// nothing behind it.
+  Widget _filterBar(BuildContext context, List<Kitchen> kitchens) {
+    final List<KitchenDish> all = <KitchenDish>[
+      for (final Kitchen kitchen in kitchens)
+        ...(ref.watch(kitchenPreviewsProvider).valueOrNull?[kitchen.id] ??
+            const <KitchenDish>[]),
+    ];
+    final List<String> sections = DishFilter.sectionsOf(all);
+    final List<String> units = DishFilter.unitsOf(all);
+    return AppCard(
+      key: const ValueKey<String>('kitchens-filter'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: AppDropdown<String>(
+                  fieldKey: const ValueKey<String>('kitchen-filter-section'),
+                  label: context.l10n.t('kitchenFilterSection'),
+                  value: _filter.section ?? '',
+                  items: <String>['', ...sections],
+                  labelOf: (String value) =>
+                      value.isEmpty ? context.l10n.t('kitchenFilterAll') : value,
+                  onChanged: (String? value) => setState(
+                    () => _filter = _filter.withSection(
+                      value == null || value.isEmpty ? null : value,
+                    ),
+                  ),
+                ),
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: AppDropdown<String>(
+                  fieldKey: const ValueKey<String>('kitchen-filter-unit'),
+                  label: context.l10n.t('kitchenFilterUnit'),
+                  value: _filter.unit ?? '',
+                  items: <String>['', ...units],
+                  labelOf: (String value) =>
+                      value.isEmpty ? context.l10n.t('kitchenFilterAll') : value,
+                  onChanged: (String? value) => setState(
+                    () => _filter = _filter.withUnit(
+                      value == null || value.isEmpty ? null : value,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: AppTextField(
+                  fieldKey: const ValueKey<String>('kitchen-filter-price'),
+                  controller: _maxPrice,
+                  label: context.l10n.t('kitchenFilterPrice'),
+                  keyboardType: TextInputType.number,
+                  onChanged: (String value) => setState(
+                    () => _filter = _filter.withMaxPrice(
+                      double.tryParse(value.trim().replaceAll(',', '.')),
+                    ),
+                  ),
+                ),
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: AppTextField(
+                  fieldKey: const ValueKey<String>('kitchen-filter-kitchen'),
+                  controller: _kitchenQuery,
+                  label: context.l10n.t('kitchenFilterKitchen'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+          if (!_filter.isEmpty || _kitchenQuery.text.trim().isNotEmpty) ...<Widget>[
+            AppSpacing.h8,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey<String>('kitchen-filter-clear'),
+                onPressed: () => setState(() {
+                  _filter = const DishFilter();
+                  _maxPrice.clear();
+                  _kitchenQuery.clear();
+                }),
+                child: Text(context.l10n.t('kitchenFilterClear')),
+              ),
+            ),
+          ],
         ],
       ),
     );
