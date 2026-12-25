@@ -5,12 +5,11 @@ import {
   Badge,
   EmptyState,
   ErrorState,
-  Field,
   Modal,
   PageHeader,
-  Panel,
+  ListRow,
+  ListRows,
   SkeletonTable,
-  Tabs,
   btnCls,
   cx,
   ghostCls,
@@ -419,7 +418,6 @@ export default function OrdersPage() {
     <>
       <PageHeader
         title="الطلبات المباشرة"
-        subtitle="كل الطلبات في شاشة واحدة: الرحلات، الشحنات، طازة وفواتير المدارس. تتحدّث تلقائيًا عند أي تغيير."
         actions={
           <button type="button" className={ghostCls} onClick={reload}>
             تحديث
@@ -427,64 +425,90 @@ export default function OrdersPage() {
         }
       />
 
+      <details className="screen-hint">
+        <summary>إيه اللي بتشوفه هنا؟</summary>
+        <p>
+          كل الطلبات في شاشة واحدة: الرحلات، الشحنات، طازة وفواتير المدارس. تتحدّث تلقائيًا عند أي تغيير.
+        </p>
+      </details>
+
       {error ? <div className="mb-4"><ErrorState message={error} onRetry={reload} /></div> : null}
 
-      <Panel
-        title="مراقبة الطلبات"
-        description={`${filtered.length} طلب معروض من ${rows.length} في الفترة المحددة`}
-        actions={
-          <div className="flex flex-wrap items-end gap-2">
-            <Field label="نوع الخدمة" className="w-32">
-              <select className={inputCls} value={kind} onChange={(event) => setKind(event.target.value as 'all' | Kind)}>
+      <div className="list-head">
+        <p className="list-count">
+          {filtered.length} طلب معروض من {rows.length} في الفترة المحددة
+        </p>
+        <div className="filter-bar">
+          <div role="tablist" className="tabs">
+            {([
+              ['active', 'جارية'],
+              ['completed', 'مكتملة'],
+              ['cancelled', 'ملغاة'],
+            ] as const).map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                type="button"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={cx('tab', tab === id && 'is-active')}
+              >
+                {label}
+                <span className="tab-count">{counts[id]}</span>
+              </button>
+            ))}
+          </div>
+          <div className="filter-picks">
+            <label className="visually-hidden" htmlFor="orders-kind">نوع الخدمة</label>
+            <select
+              id="orders-kind"
+              className={cx(inputCls, 'filter-pick')}
+              value={kind}
+              onChange={(event) => setKind(event.target.value as 'all' | Kind)}
+            >
                 <option value="all">كل الأنواع</option>
                 <option value="ride">مشوار</option>
                 <option value="shipment">شحنة</option>
                 <option value="grocery">طازة</option>
                 <option value="school">مدرسة</option>
-              </select>
-            </Field>
-            <Field label="الفترة" className="w-32">
-              <select className={inputCls} value={range} onChange={(event) => setRange(event.target.value as Range)}>
+            </select>
+            <label className="visually-hidden" htmlFor="orders-range">الفترة</label>
+            <select
+              id="orders-range"
+              className={cx(inputCls, 'filter-pick')}
+              value={range}
+              onChange={(event) => setRange(event.target.value as Range)}
+            >
                 <option value="today">اليوم</option>
                 <option value="week">٧ أيام</option>
                 <option value="month">٣٠ يومًا</option>
                 <option value="custom">مخصّصة</option>
-              </select>
-            </Field>
+            </select>
             {range === 'custom' ? (
               <>
-                <Field label="من" className="w-36">
+                <label className="visually-hidden" htmlFor="orders-from">من</label>
                   <input
-                    className={inputCls}
+                    id="orders-from"
+                    className={cx(inputCls, 'filter-pick')}
                     type="date"
                     dir="ltr"
                     value={customFrom}
                     onChange={(event) => setCustomFrom(event.target.value)}
                   />
-                </Field>
-                <Field label="إلى" className="w-36">
+                <label className="visually-hidden" htmlFor="orders-to">إلى</label>
                   <input
-                    className={inputCls}
+                    id="orders-to"
+                    className={cx(inputCls, 'filter-pick')}
                     type="date"
                     dir="ltr"
                     value={customTo}
                     onChange={(event) => setCustomTo(event.target.value)}
                   />
-                </Field>
               </>
             ) : null}
           </div>
-        }
-      >
-        <Tabs
-          active={tab}
-          onChange={(next) => setTab(next as 'active' | 'completed' | 'cancelled')}
-          items={[
-            { id: 'active', label: 'جارية', count: counts.active },
-            { id: 'completed', label: 'مكتملة', count: counts.completed },
-            { id: 'cancelled', label: 'ملغاة', count: counts.cancelled },
-          ]}
-        />
+        </div>
+      </div>
 
         {loading ? (
           <SkeletonTable rows={6} cols={6} />
@@ -540,24 +564,25 @@ export default function OrdersPage() {
               </table>
             </div>
 
-            <div className="flex flex-col gap-2 md:hidden">
+            <ListRows className="md:hidden">
               {filtered.map((row) => (
-                <article key={`${row.kind}-${row.id}`} className="list-card">
-                  <div className="flex items-center justify-between">
-                    <Badge tone={KIND_TONE[row.kind]}>{orderKindLabel(row.kind, serviceNames)}</Badge>
-                    <span className="text-2xs text-muted">{dateTime(row.created_at)}</span>
-                  </div>
-                  <div className="mt-1 text-sm text-ink">{row.user}</div>
-                  <div className="text-2xs text-muted">{statusOf(row.status).label} · {money(row.total)}</div>
-                  <button type="button" className={cx(ghostCls, 'mt-2')} onClick={() => setDetail(row)}>
-                    تفاصيل
-                  </button>
-                </article>
+                <ListRow
+                  key={`${row.kind}-${row.id}`}
+                  title={row.user}
+                  meta={
+                    <>
+                      {orderKindLabel(row.kind, serviceNames)} · {dateTime(row.created_at)}
+                    </>
+                  }
+                  amount={money(row.total)}
+                  status={<Badge tone={statusOf(row.status).tone}>{statusOf(row.status).label}</Badge>}
+                  onClick={() => setDetail(row)}
+                />
               ))}
-            </div>
+            </ListRows>
           </>
         )}
-      </Panel>
+      </div>
 
       <Modal
         open={detail != null}
