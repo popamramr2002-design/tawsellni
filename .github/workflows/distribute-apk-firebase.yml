@@ -1,0 +1,92 @@
+name: Distribute APK to Firebase App Distribution
+
+# The APK handed to testers by invitation, instead of a GitHub release link:
+# one place to install and update from, and an email when a new build is ready.
+# It distributes the APK the Build APK workflow just published, so there is one
+# build and one signature - this only changes where it is delivered. The fixed
+# release link keeps working exactly as it does now.
+#
+# Needs two things that do not exist yet:
+#   secret   FIREBASE_SERVICE_ACCOUNT  the service account JSON key
+#   variable FIREBASE_TESTERS          comma-separated tester emails
+# Until both are set the job says so and exits green: a step not yet taken, not
+# a broken build.
+on:
+  workflow_run:
+    workflows: [Build APK]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: firebase-app-distribution
+  cancel-in-progress: false
+
+jobs:
+  distribute:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      # A secret cannot be tested in an `if:` expression, so it is read into the
+      # environment here and turned into an output the later steps skip on.
+      - name: Is App Distribution set up?
+        id: creds
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TESTERS: ${{ vars.FIREBASE_TESTERS }}
+        run: |
+          set -euo pipefail
+          ready=true
+          if [ -z "${SA:-}" ]; then
+            echo "::notice title=No service account::FIREBASE_SERVICE_ACCOUNT is not set, so nothing can be uploaded to App Distribution. The GitHub release link is unaffected."
+            ready=false
+          fi
+          if [ -z "${TESTERS:-}" ]; then
+            echo "::notice title=No testers::The repository variable FIREBASE_TESTERS is empty, so there is nobody to invite. Add the tester emails (comma separated) under Settings -> Secrets and variables -> Actions -> Variables."
+            ready=false
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
+      - name: Download the APK this build published
+        if: steps.creds.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-apk-${{ github.event.workflow_run.run_number }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          merge-multiple: true
+          path: apk
+
+      - name: Upload it to App Distribution
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TESTERS: ${{ vars.FIREBASE_TESTERS }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          ls -la apk
+          test -f apk/app-release.apk
+          # The CLI reads its credentials from this file, never from an argument.
+          printf '%s' "$SA" > "$RUNNER_TEMP/service-account.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
+          {
+            echo "عمهم — نسخة من commit ${SHA:0:7}"
+            echo ""
+            echo "ثبّت من التطبيق، أو من الرابط اللي في الإيميل."
+          } > "$RUNNER_TEMP/release-notes.txt"
+          npx --yes firebase-tools@latest appdistribution:distribute apk/app-release.apk \
+            --app "1:602617972842:android:e8c89dfb4f9b3735a2e213" \
+            --testers "$TESTERS" \
+            --release-notes-file "$RUNNER_TEMP/release-notes.txt" \
+            | tee "$RUNNER_TEMP/distribute.log"
+          {
+            echo "## Distributed to App Distribution"
+            echo ""
+            grep -E "testing_uri|firebase_console_uri" "$RUNNER_TEMP/distribute.log" || true
+          } >> "$GITHUB_STEP_SUMMARY"
