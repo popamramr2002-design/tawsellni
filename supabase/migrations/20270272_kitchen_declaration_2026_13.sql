@@ -1,15 +1,13 @@
 -- ── The declaration, version 2026-13 ───────────────────────────────────────
--- His text, exactly as he wrote it. Against `2026-12` it changes the opening from
--- «مطبخ بيتي» to «مطبخي / مطعمي», and «مسؤولة» to «مسؤول/ة» so both forms are
--- shown rather than one chosen. The pair appears once on purpose: he wrote
--- «مطبخى / مطعمى» and kept it where it matters, with «مطبخي» as the generic word
--- for the rest of the sentence.
+-- His text, exactly as he corrected it. Against `2026-12` there are **two**
+-- changes and no others: the opening «مطبخ بيتي» becomes «مطبخي / مطعمي», and
+-- «مسؤولة» becomes «مسؤول/ة» so both forms are shown rather than one chosen.
+-- The pair appears once on purpose: he wrote «مطبخى / مطعمى» and kept it where it
+-- matters, with «مطبخي» as the generic word for the rest of the sentence.
 --
--- The second clause reads «وبالتزام بنظافة المكان والمواد» where `2026-12` read
--- «وبالتزم». That is the main agent's transcription of the sentence as it was put
--- to him, and he read the sentence and corrected only the two things above — so
--- it stays. The assertion at the end counts it, so nobody can later claim the
--- text drifted by accident.
+-- «وبالتزم» stays exactly as `2026-12` had it. An earlier draft of this file
+-- carried «وبالتزام», which came from a retyped sentence rather than from him;
+-- he read it and corrected it back.
 --
 -- `2026-12` stays intact and stays returned, because every row already accepted
 -- carries the words that person actually agreed to. A new version is a new
@@ -31,7 +29,7 @@ as $$
       'سلامة الأكل اللي بيخرج من مطبخي، وبإني هبلّغ عن أي حالة تسمم أو شكوى فورًا. '
       'وبوافق إن المنصة تقدر توقف مطبخي لو ثبت إن فيه خطر على العميل.'
     when '2026-13' then
-      'أقرّ إني بطبخ في مطبخي / مطعمي، وبالتزام بنظافة المكان والمواد، وبإني مسؤول/ة عن '
+      'أقرّ إني بطبخ في مطبخي / مطعمي، وبالتزم بنظافة المكان والمواد، وبإني مسؤول/ة عن '
       'سلامة الأكل اللي بيخرج من مطبخي، وبإني هبلّغ عن أي حالة تسمم أو شكوى فورًا. '
       'وبوافق إن المنصة تقدر توقف مطبخي لو ثبت إن فيه خطر على العميل.'
     else null
@@ -60,15 +58,13 @@ begin
   if v_new not like '%مسؤول/ة%' or v_new not like '%مطبخي / مطعمي%' then
     raise exception 'declaration: 2026-13 is missing one of his two edits';
   end if;
-  -- Exactly three substrings separate the versions, and no more: undoing them
-  -- has to give back the sentence people already agreed to, character for
-  -- character. A later edit cannot smuggle in an unrelated change.
+  -- Exactly two substrings separate the versions, and no more: undoing them has
+  -- to give back the sentence people already agreed to, character for character.
+  -- A third difference — a retyped word, a stray comma — fails here.
   v_back := replace(
-    replace(
-      replace(v_new, 'مسؤول/ة', 'مسؤولة'),
-      'مطبخي / مطعمي', 'مطبخ بيتي'),
-    'وبالتزام', 'وبالتزم');
+    replace(v_new, 'مسؤول/ة', 'مسؤولة'),
+    'مطبخي / مطعمي', 'مطبخ بيتي');
   if v_back <> v_old then
-    raise exception 'declaration: 2026-13 differs from 2026-12 by more than the three edits';
+    raise exception 'declaration: 2026-13 differs from 2026-12 by more than the two edits';
   end if;
 end $$;
