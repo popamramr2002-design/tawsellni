@@ -1,3 +1,4 @@
+import '../../../core/format/numbers.dart';
 import '../../../core/settings/app_settings.dart';
 import 'entities/captain_models.dart';
 
@@ -98,4 +99,29 @@ class CommissionCalculator {
   }
 
   double _round2(double value) => (value * 100).roundToDouble() / 100;
+}
+
+/// The three money lines as the captain reads them, rounded so they add up.
+///
+/// The arithmetic is exact — `commission` is rounded to two decimals and
+/// `netEarning` is the remainder — but printing all three at zero decimals made
+/// 75 − 2 = 74 on his card. A captain adding up three numbers and getting a
+/// different answer is the worst place in the app to be approximately right, so
+/// the total, the commission and the net are printed at one precision, and that
+/// precision is whatever the commission needs.
+///
+/// Returns `(total, commission, net)` already formatted, without a currency.
+({String total, String commission, String net}) moneyLines(CommissionBreakdown breakdown) {
+  final double commission = breakdown.commission;
+  final double net = breakdown.netEarning;
+  final double total = breakdown.finalPrice;
+  final bool hasCents = (commission - commission.roundToDouble()).abs() >= 0.005 ||
+      (net - net.roundToDouble()).abs() >= 0.005 ||
+      (total - total.roundToDouble()).abs() >= 0.005;
+  final int decimals = hasCents ? 2 : 0;
+  return (
+    total: total.fmt(decimals),
+    commission: commission.fmt(decimals),
+    net: net.fmt(decimals),
+  );
 }

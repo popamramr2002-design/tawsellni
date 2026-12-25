@@ -141,6 +141,13 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
           final RequestKind kind = r.kind;
           return Column(
             children: <Widget>[
+              // No coordinate, no map. A grey grid where a destination should be
+              // reads as a failure and costs the top half of the screen; the
+              // address, the distance and the way to reach the customer are what
+              // he needs, so they take the space instead.
+              if (!r.hasDropoffPin)
+                _NoPinHeader(request: r)
+              else
               SizedBox(
                 height: MediaQuery.of(context).size.height * 0.42,
                 child: Stack(
@@ -177,7 +184,9 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                 // assertion in debug builds, which is why this screen had never
                 // been rendered in a test.
                 child: Transform.translate(
-                  offset: const Offset(0, -22),
+                  // The sheet only rides up over a map. Over the no-pin header
+                  // it would cut the address line in half.
+                  offset: Offset(0, r.hasDropoffPin ? -22 : 0),
                   child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, AppSpacing.md),
@@ -232,7 +241,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                                 text: r.hasDropoffPin
                                     ? r.dropoff!.address
                                     : (r.dropoff?.address.trim().isNotEmpty ?? false)
-                                        ? '${r.dropoff!.address} — العنوان من غير نقطة على الخريطة، الماب مش هيوصل'
+                                        ? r.dropoff!.address
                                         : 'العنوان مش متسجل',
                               ),
                               if (!r.hasDropoffPin) ...<Widget>[
@@ -244,8 +253,8 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                                     AppSpacing.w8,
                                     Expanded(
                                       child: Text(
-                                        'العميل كتب العنوان من غير ما يحدد مكانه على الخريطة. '
-                                        'كلّم العميل قبل ما تتحرك.',
+                                        'العنوان مش على الخريطة. كلّم العميل وخُد منه اللوكيشن '
+                                        'قبل ما تتحرك.',
                                         key: const ValueKey<String>('request-no-pin-warning'),
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(color: AppColors.danger),
@@ -420,6 +429,61 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
       );
 }
 
+/// What stands in place of the map when the customer's address has no pin.
+class _NoPinHeader extends StatelessWidget {
+  const _NoPinHeader({required this.request});
+
+  final RideRequest request;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final String address = request.dropoff?.address.trim() ?? '';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+      color: AppColors.surfaceMuted,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              MapCircleButton(
+                icon: Icons.close_rounded,
+                tooltip: 'إغلاق',
+                onTap: () => context.canPop() ? context.pop() : context.go(AppRoutes.captainHome),
+              ),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  'مفيش موقع على الخريطة',
+                  key: const ValueKey<String>('request-no-map-title'),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          Row(
+            children: <Widget>[
+              Icon(Icons.place_rounded, size: 16, color: AppColors.danger),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  address.isEmpty ? 'العنوان مش متسجل' : address,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+              if (request.distanceKm > 0)
+                Text('${request.distanceKm.fmt(1)} كم', style: theme.textTheme.labelSmall),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BidSheet extends StatefulWidget {
   const _BidSheet({required this.catalogue, required this.riderPrice});
 
@@ -532,8 +596,9 @@ class _OfferBreakdown extends ConsumerWidget {
         .watch(commissionCalculatorProvider)
         .breakdown(price: total, level: me?.level);
     final double rate = breakdown.ratePercent;
-    final double commission = breakdown.commission;
-    final double net = breakdown.netEarning;
+    // One precision for the three lines, so what he reads adds up: 75 − 2 = 73
+    // was on this card while the net said 74.
+    final ({String total, String commission, String net}) money = moneyLines(breakdown);
     final double pricePerKm = request.distanceKm > 0 ? total / request.distanceKm : 0;
     double? distanceToPickup;
     if (me?.lat != null && me?.lng != null) {
@@ -556,12 +621,12 @@ class _OfferBreakdown extends ConsumerWidget {
         children: <Widget>[
           Text('تفاصيل العرض', style: theme.textTheme.titleSmall),
           AppSpacing.h8,
-          _row(theme, 'الإجمالي', '${total.fmt(0)} ج.م'),
+          _row(theme, 'الإجمالي', '${money.total} ج.م'),
           _row(theme, 'نسبة العمولة', '${rate.fmt(1)} %'),
-          _row(theme, 'مبلغ العمولة', '${commission.fmt(0)} ج.م'),
+          _row(theme, 'مبلغ العمولة', '${money.commission} ج.م'),
           // «كابتن» everywhere else in the app; one screen calling him «سائق»
           // reads like a different product.
-          _row(theme, 'صافي الكابتن', '${net.fmt(0)} ج.م'),
+          _row(theme, 'صافي الكابتن', '${money.net} ج.م'),
           _row(theme, 'سعر الكيلو', '${pricePerKm.fmt(0)} ج.م/كم'),
           _row(theme, 'مسافة الوصول للاستلام',
               distanceToPickup == null ? '—' : '${distanceToPickup.fmt(1)} كم'),
