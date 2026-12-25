@@ -2456,5 +2456,21 @@
   "kitchenReceiptLineTotalEgp": "Total (EGP)",
   "@kitchenReceiptLineTotalEgp": {
     "description": "Receipt column header: line total with the currency in the header"
+  },
+  "kitchenReceiptOrderNo": "Order no.",
+  "@kitchenReceiptOrderNo": {
+    "description": "Receipt header: the order number label"
+  },
+  "kitchenReceiptWhen": "Date and time",
+  "@kitchenReceiptWhen": {
+    "description": "Receipt header: when the order was placed"
+  },
+  "kitchenReceiptKitchen": "Kitchen",
+  "@kitchenReceiptKitchen": {
+    "description": "Receipt header: which kitchen"
+  },
+  "kitchenReceiptAddress": "Delivery address",
+  "@kitchenReceiptAddress": {
+    "description": "Receipt header: where it went"
   }
 }

@@ -1283,4 +1283,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenReceiptTitle': 'فاتورة الطلب',
   'kitchenReceiptPriceEgp': 'السعر (ج.م)',
   'kitchenReceiptLineTotalEgp': 'الإجمالي (ج.م)',
+  'kitchenReceiptOrderNo': 'رقم الطلب',
+  'kitchenReceiptWhen': 'التاريخ والوقت',
+  'kitchenReceiptKitchen': 'المطبخ',
+  'kitchenReceiptAddress': 'عنوان التوصيل',
 };

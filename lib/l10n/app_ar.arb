@@ -2524,5 +2524,21 @@
   "kitchenReceiptLineTotalEgp": "الإجمالي (ج.م)",
   "@kitchenReceiptLineTotalEgp": {
     "description": "Receipt column header: line total with the currency in the header"
+  },
+  "kitchenReceiptOrderNo": "رقم الطلب",
+  "@kitchenReceiptOrderNo": {
+    "description": "Receipt header: the order number label"
+  },
+  "kitchenReceiptWhen": "التاريخ والوقت",
+  "@kitchenReceiptWhen": {
+    "description": "Receipt header: when the order was placed"
+  },
+  "kitchenReceiptKitchen": "المطبخ",
+  "@kitchenReceiptKitchen": {
+    "description": "Receipt header: which kitchen"
+  },
+  "kitchenReceiptAddress": "عنوان التوصيل",
+  "@kitchenReceiptAddress": {
+    "description": "Receipt header: where it went"
   }
 }

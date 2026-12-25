@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
@@ -15,7 +16,12 @@ import 'golden_harness.dart';
 /// money, and how it was paid — at 390 wide, where the five columns have the
 /// least room to breathe.
 void main() {
-  setUpAll(loadGoldenFonts);
+  setUpAll(() async {
+    await loadGoldenFonts();
+    // The receipt prints the order's time through `Dates.full`, whose words come
+    // from the `ar` locale.
+    await initializeDateFormatting('ar', null);
+  });
 
   final KitchenOrder order = KitchenOrder(
     id: '4f2a91c8-1b7e-4f0a-9a3e-2d6c8b1f7a21',
@@ -81,6 +87,13 @@ void main() {
       extraOverrides: <Override>[
         kitchenOrderProvider(order.id)
             .overrideWith((Ref ref) => Stream<KitchenOrder?>.value(order)),
+        kitchenProvider('k-1').overrideWith(
+          (Ref ref) async => const Kitchen(
+            id: 'k-1',
+            name: 'مطبخ أم ياسين',
+            area: 'فيصل',
+          ),
+        ),
       ],
     );
     await tester.pumpWidget(

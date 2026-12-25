@@ -11,6 +11,7 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../grocery/presentation/widgets/grocery_widgets.dart';
+import '../../../core/utils/formatters.dart';
 import '../data/kitchen_repository.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
@@ -21,6 +22,27 @@ import 'widgets/kitchen_widgets.dart';
 ///
 /// The status is the kitchen's answer, streamed from `kitchen_orders` when
 /// realtime is on and polled otherwise; the screen never invents a step.
+Widget _headerLine(BuildContext context, String labelKey, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            context.l10n.t(labelKey),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          AppSpacing.w8,
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: AppTextStyles.body13(),
+            ),
+          ),
+        ],
+      ),
+    );
+
 class KitchenOrderScreen extends ConsumerWidget {
   const KitchenOrderScreen({super.key, required this.orderId});
 
@@ -31,6 +53,14 @@ class KitchenOrderScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<KitchenOrder?> async = ref.watch(kitchenOrderProvider(orderId));
+    // The order carries the kitchen's id, not its name: the name lives on the
+    // kitchen row and can change after the order, which is right — the receipt
+    // names the kitchen the customer actually ordered from.
+    final String kitchenName = ref
+            .watch(kitchenProvider(async.valueOrNull?.kitchenId ?? ''))
+            .valueOrNull
+            ?.name ??
+        '';
 
     return Scaffold(
       key: const ValueKey<String>(KitchenOrderScreen.screenKey),
@@ -79,13 +109,39 @@ class KitchenOrderScreen extends ConsumerWidget {
                         key: const ValueKey<String>('kitchen-order-status'),
                         style: AppTextStyles.h2(AppColors.primary),
                       ),
-                      AppSpacing.h4,
-                      Text(
-                        context.l10n.t(
-                          'kitchenOrderNumber',
-                          <String, Object?>{'id': order.id.split('-').first},
-                        ),
-                        style: AppTextStyles.caption11(AppColors.textSecondary),
+                    ],
+                  ),
+                ),
+                AppSpacing.h12,
+                // A receipt has to say which kitchen, when, and where. Without
+                // those three it cannot settle an argument, which is the only
+                // thing a receipt is for.
+                //
+                // The order number is deliberately absent: `kitchen_orders.id`
+                // is a UUID and there is no readable `reference` in this
+                // database yet. Printing the UUID's first segment looked like a
+                // number and was not one; the slot stays empty until the column
+                // is live.
+                AppCard(
+                  key: const ValueKey<String>('kitchen-receipt-header'),
+                  child: Column(
+                    children: <Widget>[
+                      _headerLine(
+                        context,
+                        'kitchenReceiptWhen',
+                        order.createdAt == null ? '—' : Dates.full(order.createdAt!),
+                      ),
+                      _headerLine(
+                        context,
+                        'kitchenReceiptKitchen',
+                        kitchenName,
+                      ),
+                      _headerLine(
+                        context,
+                        'kitchenReceiptAddress',
+                        order.address.details.trim().isEmpty
+                            ? order.address.label
+                            : '${order.address.label} — ${order.address.details}',
                       ),
                     ],
                   ),
