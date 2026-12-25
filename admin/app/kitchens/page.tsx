@@ -289,6 +289,7 @@ export default function KitchensPage() {
               );
             }
             return (
+              <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
@@ -373,6 +374,7 @@ export default function KitchensPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             );
           })()}
         </Panel>
@@ -390,7 +392,8 @@ export default function KitchensPage() {
               icon="🏠"
             />
           ) : (
-            <table className="table">
+            <div className="table-wrap">
+              <table className="table">
               <thead>
                 <tr>
                   <th>المطبخ</th>
@@ -512,6 +515,7 @@ export default function KitchensPage() {
                 ))}
               </tbody>
             </table>
+              </div>
           )}
         </Panel>
       ) : null}
