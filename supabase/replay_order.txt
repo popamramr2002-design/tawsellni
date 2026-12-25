@@ -331,3 +331,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270257_deposit_trigger_leaves_priced_rows_alone.sql - the cash rewrite touches only rows the order function priced.
 20270257_deposit_trigger_leaves_priced_rows_alone.sql
+
+# 20270258_deposit_trigger_needs_the_pricing_flag.sql - only the function that priced a row may change what it costs.
+20270258_deposit_trigger_needs_the_pricing_flag.sql
