@@ -108,5 +108,5 @@ begin
   end if;
 end $$;
 
-comment on constraint role_required_documents_key on public.role_required_documents is
+comment on index public.role_required_documents_key is
   'The matrix key: one requirement per role, per vehicle class, per document side (20270233). A key without vehicle_class collapses a truck captain into a scooter one, which is what 20270217 did to production and 20270233 undid.';
