@@ -512,5 +512,57 @@ begin
   raise notice 'ASSERTION 7 PASS: one place_kitchen_order, and a call at the old arity still resolves';
 end
 $arity$;
+-- ASSERTION 8: the settings are not writable by the public. `app_settings` holds
+-- the theme, the fees, the delivery cap and the deposit, and the app bundle that
+-- ships the anon key is public, so a write policy that does not go through
+-- `is_admin()` is a hole in the prices themselves. This reads the catalog rather
+-- than trusting a policy name, and then, where the `anon` role exists, it tries
+-- the write and counts the rows it touched.
+do $settings$
+declare
+  v_bad text;
+  v_n integer;
+begin
+  if not (select c.relrowsecurity from pg_class c where c.oid = 'public.app_settings'::regclass) then
+    raise exception 'ASSERTION 8 FAILED: app_settings has RLS switched off, so the anon key can rewrite every fee';
+  end if;
+
+  select string_agg(p.policyname || ' (' || p.cmd || ' to ' || array_to_string(p.roles, ',') || ')', ', ')
+    into v_bad
+  from pg_policies p
+  where p.schemaname = 'public'
+    and p.tablename = 'app_settings'
+    and p.cmd in ('ALL', 'INSERT', 'UPDATE', 'DELETE')
+    and p.roles && array['anon', 'authenticated', 'public']::name[]
+    and coalesce(p.qual, 'true') not in ('false')
+    and coalesce(p.qual, 'true') not like '%is_admin()%'
+    and coalesce(p.with_check, 'true') not in ('false')
+    and coalesce(p.with_check, 'true') not like '%is_admin()%';
+  if v_bad is not null then
+    raise exception 'ASSERTION 8 FAILED: app_settings has a write policy that never asks is_admin(): %', v_bad;
+  end if;
+
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    begin
+      set local role anon;
+      update public.app_settings set value = value where key = (select key from public.app_settings order by key limit 1);
+      get diagnostics v_n = row_count;
+      reset role;
+      if v_n <> 0 then
+        raise exception 'ASSERTION 8 FAILED: a write as anon touched % app_settings row(s)', v_n;
+      end if;
+    exception
+      when insufficient_privilege then
+        reset role;
+      when others then
+        reset role;
+        raise;
+    end;
+    raise notice 'ASSERTION 8 PASS: app_settings refuses the anon write (0 rows) and only an admin policy writes it';
+  else
+    raise notice 'ASSERTION 8 PASS: only an admin policy writes app_settings (no anon role here to try it)';
+  end if;
+end
+$settings$;
 
 rollback;
