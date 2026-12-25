@@ -1474,7 +1474,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'authRoleTypedKitchen': 'بيانات المطبخ',
   'roleDetailsTitle': 'بياناتك',
   'roleDetailsIntro': 'اكتب بياناتك مرة واحدة، وهنستخدمها في كل الأدوار اللي هتفعّلها.',
-  'roleDetailsVehicleSection': 'نوع المركبة وبياناتها',
+  'roleDetailsVehicleSection': 'بيانات المركبة',
   'roleDetailsPlate': 'رقم اللوحة',
   'roleDetailsPapersNote': 'المستندات اللي بترفعها في الخطوة اللي بعدها.',
   'roleDetailsContinue': 'كمّل للمستندات',
@@ -1512,4 +1512,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'docKind_tax_card': 'بطاقة ضريبية',
   'documentTaxCard': 'بطاقة ضريبية',
   'deliveryDocsMissing': 'مستنداتك ناقصة: {papers}. ارفعها الأول من «مستنداتي» عشان تقدر تستلم شحنات.',
+  'roleDetailsVehicleKind': 'نوع المركبة',
 };

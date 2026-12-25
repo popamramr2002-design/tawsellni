@@ -3109,7 +3109,7 @@
   "authRoleTypedKitchen": "Kitchen details",
   "roleDetailsTitle": "Your details",
   "roleDetailsIntro": "Type them once; they are used for every role you activate.",
-  "roleDetailsVehicleSection": "Your vehicle",
+  "roleDetailsVehicleSection": "Vehicle details",
   "roleDetailsPlate": "Plate number",
   "roleDetailsPapersNote": "The papers are the next step.",
   "roleDetailsContinue": "Continue to documents",
@@ -3146,5 +3146,6 @@
   "settingsVehiclesSubtitle": "Registered vehicles, and adding another",
   "docKind_tax_card": "Tax card",
   "documentTaxCard": "Tax card",
-  "deliveryDocsMissing": "Your papers are incomplete: {papers}. Upload them from «My documents» before you can take parcels."
+  "deliveryDocsMissing": "Your papers are incomplete: {papers}. Upload them from «My documents» before you can take parcels.",
+  "roleDetailsVehicleKind": "Vehicle type"
 }

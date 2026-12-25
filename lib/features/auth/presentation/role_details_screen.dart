@@ -370,8 +370,17 @@ class _VehicleCard extends StatelessWidget {
             ],
           ),
           AppSpacing.h4,
+          // The kinds are the admin's, so their words and their number are not
+          // ours to shorten. The group carries its own label so a wrapped row
+          // reads as the same choice continued rather than a chip left over, and
+          // the chips are packed tight so the common four fit one row at 390.
+          Text(
+            l10n.t('roleDetailsVehicleKind'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          AppSpacing.h4,
           Wrap(
-            spacing: AppSpacing.s8,
+            spacing: AppSpacing.s4,
             runSpacing: AppSpacing.s4,
             children: <Widget>[
               for (final VehicleType type in catalogue)
@@ -380,6 +389,10 @@ class _VehicleCard extends StatelessWidget {
                   label: Text(type.nameAr),
                   selected: draft.kind == type.key,
                   onSelected: (_) => onKind(type.key),
+                  labelPadding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
             ],
           ),
