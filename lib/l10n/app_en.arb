@@ -1184,6 +1184,10 @@
       }
     }
   },
+  "kitchenOpenUntil": "Open until {time}",
+  "kitchenOpensToday": "Opens today at {time}",
+  "kitchenOpensTomorrow": "Opens tomorrow at {time}",
+  "kitchenOpensDay": "Opens {day} at {time}",
   "kitchenOpenNow": "Open now",
   "kitchenClosedNow": "Closed now",
   "kitchenFilterAll": "All",

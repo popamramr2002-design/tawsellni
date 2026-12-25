@@ -1160,6 +1160,10 @@
       }
     }
   },
+  "kitchenOpenUntil": "مفتوح لحد {time}",
+  "kitchenOpensToday": "يفتح النهارده {time}",
+  "kitchenOpensTomorrow": "يفتح بكرة {time}",
+  "kitchenOpensDay": "يفتح {day} {time}",
   "kitchenOpenNow": "مفتوح دلوقتي",
   "kitchenClosedNow": "مقفول دلوقتي",
   "kitchenFilterAll": "الكل",

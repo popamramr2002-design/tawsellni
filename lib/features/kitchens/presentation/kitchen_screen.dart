@@ -300,7 +300,7 @@ class _Header extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            _StatusChip(open: kitchen.isOpen),
+            _StatusChip(kitchen: kitchen),
             AppSpacing.w8,
             Flexible(child: _RatingRow(kitchenId: kitchen.id)),
           ],
@@ -408,12 +408,13 @@ class _RatingRow extends ConsumerWidget {
 
 /// Open or closed, in one word, on the header where it is looked for.
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.open});
+  const _StatusChip({required this.kitchen});
 
-  final bool open;
+  final Kitchen kitchen;
 
   @override
   Widget build(BuildContext context) {
+    final bool open = kitchen.isOpen;
     final Color background = open ? AppColors.successBg : AppColors.dangerBg;
     final Color foreground = open ? AppColors.success : AppColors.danger;
     return Container(
@@ -424,7 +425,7 @@ class _StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        context.l10n.t(open ? 'kitchenOpenNow' : 'kitchenClosedNow'),
+        kitchenStatusLabel(context, kitchen),
         style: AppTextStyles.caption11(foreground),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/network/bounded_read.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -39,6 +40,46 @@ String kitchenErrorText(BuildContext context, String? code) {
   // cook ended up with a message she could do nothing with.
   if (code == 'server_error') return context.l10n.t('errorServer');
   return context.l10n.t('kitchenError_generic');
+}
+
+/// What her storefront says about being open: the hour, when there is one.
+///
+/// The database converts to Cairo wall-clock and the client only formats, so a
+/// customer reading from another zone still sees the hour the cook works. The
+/// three closed cases are not decoration: `opens_next_at` is the *next* open, so
+/// a kitchen shut until Friday must not be announced as opening tomorrow.
+///
+/// Null columns mean nobody has told us her hours. That is the old wording, not
+/// an invented time.
+String kitchenStatusLabel(BuildContext context, Kitchen kitchen) {
+  final DateTime? closes = kitchen.closesAtLocal;
+  if (kitchen.isOpen && closes != null) {
+    return context.l10n
+        .t('kitchenOpenUntil', <String, Object?>{'time': Dates.time(closes)});
+  }
+
+  final DateTime? opens = kitchen.opensAtLocal;
+  if (!kitchen.isOpen && opens != null) {
+    final DateTime? today = kitchen.todayLocal;
+    final int days = today == null
+        ? -1
+        : DateTime(opens.year, opens.month, opens.day)
+            .difference(DateTime(today.year, today.month, today.day))
+            .inDays;
+    final String time = Dates.time(opens);
+    if (days == 0) {
+      return context.l10n
+          .t('kitchenOpensToday', <String, Object?>{'time': time});
+    }
+    if (days == 1) {
+      return context.l10n
+          .t('kitchenOpensTomorrow', <String, Object?>{'time': time});
+    }
+    return context.l10n.t('kitchenOpensDay',
+        <String, Object?>{'day': Dates.weekday(opens), 'time': time});
+  }
+
+  return context.l10n.t(kitchen.isOpen ? 'kitchenOpenNow' : 'kitchenClosedNow');
 }
 
 /// The code a kitchen screen shows for a failed read.

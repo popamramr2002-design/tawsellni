@@ -25,6 +25,9 @@ class Kitchen {
     this.prepMinutes = 0,
     this.sortOrder = 0,
     this.createdAt,
+    this.opensAtLocal,
+    this.closesAtLocal,
+    this.todayLocal,
   });
 
   final String id;
@@ -53,6 +56,18 @@ class Kitchen {
   final int prepMinutes;
   final int sortOrder;
   final DateTime? createdAt;
+
+  /// When she opens next, and when she shuts, as **Cairo wall-clock with no
+  /// zone** — the database converts and the client only formats, because a
+  /// kitchen's hours belong to the kitchen and not to the phone reading them. A
+  /// customer in Dubai must see eleven at night in فيصل.
+  final DateTime? opensAtLocal;
+  final DateTime? closesAtLocal;
+
+  /// Today in the kitchen's own clock. The label compares this against the two
+  /// above to say «النهارده» or «بكرة», so it never guesses today from the
+  /// device.
+  final DateTime? todayLocal;
 
   /// A kitchen the operator paused, or one that closed for the night, still
   /// appears in the list — it is simply not orderable. Hiding it would make a
@@ -95,6 +110,9 @@ class Kitchen {
         prepMinutes: Json.integer(map['prep_minutes']),
         sortOrder: Json.integer(map['sort_order']),
         createdAt: Json.dateOrNull(map['created_at']),
+        opensAtLocal: Json.dateOrNull(map['opens_next_at_local']),
+        closesAtLocal: Json.dateOrNull(map['closes_next_at_local']),
+        todayLocal: Json.dateOrNull(map['today_local']),
       );
 }
 
