@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../order_call/presentation/order_call_button.dart';
 import '../../../order_chat/domain/order_chat_models.dart';
 import '../../../order_chat/presentation/order_chat_screen.dart';
 import '../../../support/presentation/support_chat_screen.dart';
@@ -313,14 +313,10 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
           ],
           if (handover.stage.hasCaptain) ...<Widget>[
             AppSpacing.h8,
-            if (handover.phone == null)
-              Text(
-                context.l10n.t('cookOrderHandoverNoPhone'),
-                key: const ValueKey<String>('cook-order-handover-no-phone'),
-                style: AppTextStyles.caption11(AppColors.textSecondary),
-              )
-            else
-              _captainNumber(context, handover.phone!),
+            // The call does not need his number, so a captain with no number
+            // recorded is still somebody she can ring. Before this, the missing
+            // number took the call button away with it.
+            _captainContact(context),
           ],
         ],
       ],
@@ -395,12 +391,17 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
 
   /// Who is coming for the food, and the one action she needs.
   ///
+  /// The call resolves him through the order's parties, not through a number on
+  /// this sheet: a number on a screen is handed to everyone who can see the
+  /// screen, and he asked for a way to reach the other side without either
+  /// number travelling.
+  ///
   /// It used to print his number here. A number on a screen is handed to
   /// everyone who can see the screen: screenshotted into a group, read over a
   /// shoulder, copied out by hand. He asked for a way to reach the other side
   /// without either number travelling, so the number is gone and the call is
   /// the only thing left on this row.
-  Widget _captainNumber(BuildContext context, String phone) => Container(
+  Widget _captainContact(BuildContext context) => Container(
         width: double.infinity,
         padding: const EdgeInsetsDirectional.fromSTEB(
           AppSpacing.s12,
@@ -421,25 +422,17 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
                 style: AppTextStyles.body13Strong(AppColors.textPrimary),
               ),
             ),
-            TextButton.icon(
+            OrderCallButton(
               key: const ValueKey<String>('cook-order-handover-call'),
-              onPressed: () => _call(phone),
-              icon: const Icon(Icons.call_rounded, size: 18),
-              label: Text(context.l10n.t('cookOrderHandoverCall')),
+              kind: OrderChatKind.kitchen,
+              orderId: order.id,
+              peerRole: OrderChatRole.courier,
+              reference: order.reference,
+              filled: false,
             ),
           ],
         ),
       );
-
-  Future<void> _call(String phone) async {
-    final Uri uri = Uri(scheme: 'tel', path: phone);
-    try {
-      await launchUrl(uri);
-    } catch (_) {
-      // No dialler, or the platform refused. Nothing on this sheet changes, and
-      // no number was on it to lose.
-    }
-  }
 
   /// The server's receipt, line by line, with its total last. Nothing is added
   /// up here: these four numbers are what `place_kitchen_order` wrote.

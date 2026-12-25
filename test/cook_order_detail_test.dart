@@ -397,8 +397,12 @@ void main() {
       expect(state(tester), 'الأكل مشي مع الكابتن، وهو في الطريق للعميل.');
     });
 
-    testWidgets('a captain with no number recorded says so instead of drawing an empty row',
+    testWidgets('a captain with no number recorded is still somebody she can ring',
         (WidgetTester tester) async {
+      // The call goes through the order's parties, not through a number, so a
+      // missing number no longer takes the call button with it. It used to, and
+      // that was the defect: the one screen where the number mattered printed
+      // it, and the case where it was absent left her stuck.
       await pumpSheet(
         tester,
         const KitchenHandover(
@@ -406,13 +410,12 @@ void main() {
           captainName: 'أحمد سيد',
         ),
       );
-      expect(find.byKey(const ValueKey<String>('cook-order-handover-phone')), findsNothing);
-      expect(find.byKey(const ValueKey<String>('cook-order-handover-call')), findsNothing);
+      expect(find.byKey(const ValueKey<String>('cook-order-handover-call')), findsOneWidget);
       expect(
         tester
-            .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-no-phone')))
+            .widget<Text>(find.byKey(const ValueKey<String>('cook-order-handover-phone')))
             .data,
-        'مفيش رقم متسجّل للكابتن.',
+        isNot(contains('01')),
       );
     });
   });

@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../order_call/presentation/order_call_button.dart';
 import '../../../order_chat/domain/order_chat_models.dart';
 import '../../../order_chat/presentation/order_chat_screen.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -203,6 +203,8 @@ class KitchenDeliveryView extends StatelessWidget {
           AppSpacing.h16,
           _StopCard(
             id: 'pickup',
+            orderId: delivery.orderId,
+            peerRole: OrderChatRole.cook,
             icon: Icons.storefront_rounded,
             tint: AppColors.primary,
             titleKey: 'kitchenDeliveryPickup',
@@ -215,6 +217,8 @@ class KitchenDeliveryView extends StatelessWidget {
           AppSpacing.h12,
           _StopCard(
             id: 'drop',
+            orderId: delivery.orderId,
+            peerRole: OrderChatRole.customer,
             icon: Icons.location_on_rounded,
             // Blue, not the brand green: two cards that look the same read as one
             // card, and the one thing this screen must never be is one address.
@@ -345,6 +349,8 @@ class KitchenDeliveryView extends StatelessWidget {
 class _StopCard extends StatelessWidget {
   const _StopCard({
     required this.id,
+    required this.orderId,
+    required this.peerRole,
     required this.icon,
     required this.tint,
     required this.titleKey,
@@ -359,6 +365,8 @@ class _StopCard extends StatelessWidget {
   /// `pickup` or `drop`. Every key on the card is built from it, so a test can
   /// name the half it is asking about without a second list of key strings.
   final String id;
+  final String orderId;
+  final OrderChatRole peerRole;
   final IconData icon;
   final Color tint;
   final String titleKey;
@@ -441,11 +449,12 @@ class _StopCard extends StatelessWidget {
                 ),
               ),
               if (phone != null)
-                TextButton.icon(
+                OrderCallButton(
                   key: ValueKey<String>('kitchen-delivery-$id-call'),
-                  onPressed: () => _call(phone!),
-                  icon: const Icon(Icons.call_rounded, size: 18),
-                  label: Text(context.l10n.t('kitchenDeliveryCall')),
+                  kind: OrderChatKind.kitchen,
+                  orderId: orderId,
+                  peerRole: peerRole,
+                  filled: false,
                 ),
             ],
           ),
@@ -454,15 +463,6 @@ class _StopCard extends StatelessWidget {
     );
   }
 
-  Future<void> _call(String number) async {
-    final Uri uri = Uri(scheme: 'tel', path: number);
-    try {
-      await launchUrl(uri);
-    } catch (_) {
-      // No dialler on this device. Nothing on this card changes, and no number
-      // was on it to lose.
-    }
-  }
 }
 
 class _StageChip extends StatelessWidget {

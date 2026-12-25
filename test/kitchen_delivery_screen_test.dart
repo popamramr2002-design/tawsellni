@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/l10n/app_localizations.dart';
@@ -26,7 +27,8 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(
+    ProviderScope(
+      child: MaterialApp(
       theme: AppTheme.light(),
       locale: const Locale('ar', 'EG'),
       supportedLocales: AppLocalizations.supportedLocales,
@@ -36,7 +38,8 @@ Future<void> _pump(
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: Scaffold(body: KitchenDeliveryView(delivery: delivery, due: due)),
+        home: Scaffold(body: KitchenDeliveryView(delivery: delivery, due: due)),
+      ),
     ),
   );
   await tester.pump();
