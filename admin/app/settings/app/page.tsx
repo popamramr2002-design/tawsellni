@@ -88,6 +88,56 @@ function unitOf(vt: string, key: string): string {
   return 'عدد';
 }
 
+/**
+ * A json row whose value is a flat object of scalars is a group of settings, not
+ * one value. «بيانات التطبيق العامة» holding currency, language, minimum order and
+ * the maintenance message as one editable string is a code blob in an operator's
+ * hands: one stray brace and the app reads nothing.
+ */
+type FlatEntry = { name: string; value: string | number | boolean };
+
+function safeParse(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+const isColour = (value: unknown): boolean => typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value);
+
+/** The field names inside a blob, in the operator's words where we have them. */
+const FIELD_LABELS: Record<string, string> = {
+  currency: 'العملة',
+  language: 'اللغة',
+  min_order: 'أقل قيمة طلب',
+  maintenance_message: 'رسالة وضع الصيانة',
+  accent: 'اللون المميز',
+  danger: 'لون التحذير',
+  primary: 'اللون الأساسي',
+  surface: 'لون الخلفية',
+  text: 'لون النص',
+  muted: 'لون النص الباهت',
+  border: 'لون الحدود',
+  sms: 'رسائل SMS',
+  push: 'إشعارات الموبايل',
+  email: 'إيميل',
+  enabled: 'مفعّل',
+  values: 'القيم',
+};
+
+function fieldLabel(name: string): string {
+  return FIELD_LABELS[name] ?? name;
+}
+
+function flatEntries(value: unknown): FlatEntry[] | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0) return null;
+  if (!entries.every(([, item]) => ['string', 'number', 'boolean'].includes(typeof item))) return null;
+  return entries.map(([name, item]) => ({ name, value: item as string | number | boolean }));
+}
+
 function toNumber(v: unknown): number | null {
   if (typeof v === 'number') return v;
   if (typeof v === 'string') {
@@ -278,6 +328,13 @@ export default function AppSettingsPage() {
     const label = (row.label_ar ?? row.key).replace(/[()٠-٩0-9\s]/g, '');
     const restated = description.replace(/[()٠-٩0-9\s]/g, '');
     return !(restated.startsWith(label) || label.startsWith(restated)) || restated.length > label.length * 1.6;
+  };
+
+  /** One field of a json group, written back into the object it belongs to. */
+  const setJsonField = (key: string, draft: string, name: string, value: string | number | boolean) => {
+    const parsed = safeParse(draft);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+    setDraft(key, JSON.stringify({ ...(parsed as Record<string, unknown>), [name]: value }, null, 0));
   };
 
   const getDraft = (row: SettingRow): string => {
@@ -495,17 +552,6 @@ export default function AppSettingsPage() {
             <Link href="/settings/history" className="btn btn-ghost">
               سجل التغييرات
             </Link>
-            <button
-              type="button"
-              onClick={() => void saveAll()}
-              disabled={changedKeys.length === 0 || hasErrors || busy}
-            >
-              {busy
-                ? 'جارٍ الحفظ…'
-                : changedKeys.length > 0
-                  ? `حفظ ${changedKeys.length} تغييرات`
-                  : 'حفظ التعديلات'}
-            </button>
           </>
         }
         meta={
@@ -593,14 +639,16 @@ export default function AppSettingsPage() {
                         {/* The state in a word, on every row: he asked whether a
                             number that nothing reads is waiting for a service or
                             simply forgotten, and a colour cannot answer that. */}
-                        {wiringOf(row.key).wired ? (
+                        {/* One state, one badge. A key with no reader at all is the
+                            stronger fact and it replaces the softer one: two badges
+                            on a row make the operator pick which to believe. */}
+                        {SETTINGS_CATALOGUE[row.key]?.noReader ? (
+                          <Badge tone="danger">مفيش حاجة بتقراها</Badge>
+                        ) : wiringOf(row.key).wired ? (
                           <Badge tone="neutral">شغال</Badge>
                         ) : (
                           <Badge tone="warn">لسه مش موصول</Badge>
                         )}
-                        {SETTINGS_CATALOGUE[row.key]?.noReader ? (
-                          <Badge tone="danger">مفيش حاجة بتقراها</Badge>
-                        ) : null}
                         {modified ? <Badge tone="warn">معدّل</Badge> : null}
                         {modified ? (
                           <button
@@ -644,6 +692,40 @@ export default function AppSettingsPage() {
                           onChange={(next) => setDraft(row.key, next ? 'true' : 'false')}
                           label={row.label_ar ?? row.key}
                         />
+                      ) : vt === 'json' && flatEntries(safeParse(draft)) ? (
+                        <div className="setting-fields">
+                          {flatEntries(safeParse(draft))!.map((field) => (
+                            <label key={field.name} className="setting-field">
+                              <span className="setting-field-name">{fieldLabel(field.name)}</span>
+                              {typeof field.value === 'boolean' ? (
+                                <Switch
+                                  checked={field.value}
+                                  onChange={(next) =>
+                                    setJsonField(row.key, draft, field.name, next)
+                                  }
+                                  label={fieldLabel(field.name)}
+                                />
+                              ) : (
+                                <input
+                                  type={isColour(field.value) ? 'color' : 'text'}
+                                  inputMode={typeof field.value === 'number' ? 'decimal' : undefined}
+                                  value={String(field.value)}
+                                  dir={isColour(field.value) ? 'ltr' : undefined}
+                                  onChange={(e) =>
+                                    setJsonField(
+                                      row.key,
+                                      draft,
+                                      field.name,
+                                      typeof field.value === 'number'
+                                        ? Number(e.target.value)
+                                        : e.target.value,
+                                    )
+                                  }
+                                />
+                              )}
+                            </label>
+                          ))}
+                        </div>
                       ) : vt === 'json' ? (
                         <textarea
                           value={draft}
@@ -742,6 +824,27 @@ export default function AppSettingsPage() {
               );
             })
           )}
+        </div>
+
+        {/* The save button sits under the rows it saves, not above the tabs: a
+            control that commits changes should not appear before them. */}
+        <div className="settings-savebar">
+          <span className="settings-savebar-count">
+            {changedKeys.length > 0
+              ? `${changedKeys.length} تغيير مش محفوظ`
+              : 'مفيش تغييرات مش محفوظة'}
+          </span>
+          <button
+            type="button"
+            onClick={() => void saveAll()}
+            disabled={changedKeys.length === 0 || hasErrors || busy}
+          >
+            {busy
+              ? 'جارٍ الحفظ…'
+              : changedKeys.length > 0
+                ? `حفظ ${changedKeys.length} تغييرات`
+                : 'حفظ التعديلات'}
+          </button>
         </div>
       </div>
 
