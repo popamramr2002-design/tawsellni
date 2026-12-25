@@ -540,8 +540,10 @@ export default function PricingPage() {
                   <tr key={row.id} className="border-b border-line/60">
                     <td className={cx(tdCls, 'whitespace-nowrap font-semibold')}>
                       {row.name}
-                      <span className="mr-1.5 font-mono text-2xs text-muted">{row.code}</span>
                       {!row.active ? <Badge tone="warn">مخفية</Badge> : null}
+                      <div className="text-2xs font-normal text-muted">
+                        الكود: <span className="font-mono" dir="ltr">{row.code}</span>
+                      </div>
                       {parentServiceName(row, cards) ? (
                         <div className="text-2xs font-normal text-muted">
                           فئة تسعير تابعة لخدمة: {parentServiceName(row, cards)}
@@ -853,7 +855,9 @@ export default function PricingPage() {
                 </tr>
               </thead>
               <tbody>
-                {levelDraft.map((level, index) => (
+                {levelDraft.map((level, index) => {
+                  const sameName = levelDraft.filter((other) => other.name.trim() === level.name.trim()).length;
+                  return (
                   <tr key={level.id} className="border-b border-line/60">
                     <td className={tdCls}>
                       <input
@@ -866,6 +870,11 @@ export default function PricingPage() {
                           setLevels(next);
                         }}
                       />
+                      {sameName > 1 ? (
+                        <Badge tone="warn">
+                          {`الاسم ده متكرر ${sameName} مرات — صف واحد لكل مستوى`}
+                        </Badge>
+                      ) : null}
                     </td>
                     <td className={tdCls}>
                       <input
@@ -910,7 +919,8 @@ export default function PricingPage() {
                       {`${Math.max(0, commissionDraft - Number(level.commission_discount))}٪`}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
