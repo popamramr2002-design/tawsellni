@@ -158,7 +158,7 @@ describe('مراقبة الطلبات', () => {
     expect(within(dialog).getByText(/فتح الموقع على الخريطة/)).toHaveAttribute('href', expect.stringContaining('maps.google.com'));
   });
 
-  it('يلغي رحلة عبر دالة cancel_request', async () => {
+  it('يلغي رحلة عبر دالة admin_cancel_request', async () => {
     const user = userEvent.setup();
     const mock = useSupabaseMock(makeMock());
     renderPage(<OrdersPage />);
@@ -169,7 +169,7 @@ describe('مراقبة الطلبات', () => {
     await user.click(screen.getByRole('button', { name: 'إلغاء الطلب' }));
     await user.click(within(screen.getAllByRole('dialog').at(-1) as HTMLElement).getByRole('button', { name: 'إلغاء الطلب' }));
 
-    await waitFor(() => expect(mock.client.rpc).toHaveBeenCalledWith('cancel_request', expect.objectContaining({ p_request_id: 'req-1' })));
+    await waitFor(() => expect(mock.client.rpc).toHaveBeenCalledWith('admin_cancel_request', expect.objectContaining({ p_request_id: 'req-1' })));
     expect(await screen.findByText('تم إلغاء الطلب')).toBeInTheDocument();
   });
 
