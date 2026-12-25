@@ -7,6 +7,7 @@ import 'package:tawsellni/features/rides/data/demo_ride_repository.dart';
 import 'package:tawsellni/features/rides/data/ride_repository.dart';
 import 'package:tawsellni/features/rides/domain/entities/ride_models.dart';
 import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
+import 'package:tawsellni/features/rides/domain/ride_vehicles.dart';
 import 'package:tawsellni/features/rides/providers/ride_providers.dart';
 
 import 'support/ride_harness.dart';
@@ -84,10 +85,16 @@ void main() {
     await tester.pumpAndSettle();
 
     await advanceBookingStep(tester);
+    // The cards are the panel's rows for «داخل المدينة», in the admin's order.
     expect(find.byKey(const ValueKey<String>('ride-vehicle-private')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-tricycle')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-quarter_ton')), findsOneWidget);
+    // The panel calls it «تروسيكل»; the app used to print its own «توك توك».
+    expect(find.text('تروسيكل'), findsWidgets);
+    expect(find.textContaining('توك توك'), findsNothing);
+    // A class the panel did not put in this zone is not offered.
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsNothing);
   });
 
   testWidgets('a travel tier swaps the vehicle list for van and bus', (WidgetTester tester) async {
@@ -97,11 +104,26 @@ void main() {
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
 
+    // «خارج المدينة» is its own list: the panel's rows for that zone, which are
+    // the long-distance fleet. «داخل المدينة» keeps the city six, so a class in
+    // one zone and not the other never leaks across.
     expect(find.text('خارج المدينة'), findsWidgets);
+    expect(
+      container
+          .read(bookingModeVehiclesProvider(RideMode.inter))
+          .map((RideVehicle v) => v.key)
+          .toList(),
+      <String>['private', 'van', 'bus'],
+    );
+    expect(
+      container
+          .read(bookingModeVehiclesProvider(RideMode.intra))
+          .map((RideVehicle v) => v.key),
+      isNot(contains('bus')),
+    );
     await advanceBookingStep(tester);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsOneWidget);
   });
 
   testWidgets('the price card shows the tier multiplier and the total',

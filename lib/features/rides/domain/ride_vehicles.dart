@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/logic/tier_detector.dart';
+import '../../vehicles/domain/entities/vehicle_type.dart';
 
 /// One selectable vehicle card on the booking screen.
 ///
-/// The list is built from [getVehicleFilter] (Step 5), so the tier decides the
-/// keys and this catalog only supplies the copy and the fare inputs. A key that
-/// the catalog does not know still renders, using the key itself as the label.
+/// Every field here is the panel's: the key, the name and the description come
+/// from `vehicle_types`, the fare from that class's own row in
+/// `service_vehicle_types`, and the order from the admin's `sort_order`. There
+/// is no catalog of classes in this file and no fare written in it — a class the
+/// admin did not put in this zone is not offered, and a class he added is.
 @immutable
 class RideVehicle {
   const RideVehicle({
@@ -14,113 +16,59 @@ class RideVehicle {
     required this.label,
     required this.description,
     required this.icon,
-    this.baseFare = 8,
-    this.perKm = 6,
-    this.etaMinutes = 8,
+    required this.baseFare,
+    required this.perKm,
     this.minFare = 0,
   });
 
-  /// `vehicles.type` value (`private`, `van`, `scooter`, `tricycle`, `bus`).
+  /// `vehicle_types.key` (`private`, `van`, `scooter`, `tricycle`, `quarter_ton`
+  /// …). The keys are the panel's; nothing here enumerates them.
   final String key;
   final String label;
   final String description;
   final IconData icon;
   final double baseFare;
   final double perKm;
-  final int etaMinutes;
 
-  /// The least the rider pays for this vehicle, from the `service_types` scope
-  /// row the admin priced. Read and carried, not applied yet: a floor raises the
-  /// price of very short trips, which is the operator's decision.
+  /// The least the rider pays for this vehicle, from the class's own row.
   final double minFare;
 
-  /// The same card with the fare the admin saved (`vehicle_details` or the
-  /// `service_types` scope row). Only `VehicleFareResolver` calls this; the
-  /// literals above are the fallback for a database that has neither.
-  RideVehicle withFare({
+  /// The card for one `service_vehicle_types` row, priced from that row.
+  ///
+  /// [baseFare], [perKm] and [minFare] are the values the resolver settled on;
+  /// the card never falls back to a number written in the app.
+  factory RideVehicle.fromOffer(
+    ServiceVehicleType offer, {
+    required IconData icon,
     required double baseFare,
     required double perKm,
     double minFare = 0,
-    String? label,
-    String? description,
-  }) =>
-      RideVehicle(
-        key: key,
-        label: label ?? this.label,
-        description: description ?? this.description,
-        icon: icon,
-        baseFare: baseFare,
-        perKm: perKm,
-        etaMinutes: etaMinutes,
-        minFare: minFare,
-      );
+  }) {
+    return RideVehicle(
+      key: offer.key,
+      label: offer.label,
+      description: offer.description,
+      icon: icon,
+      baseFare: baseFare,
+      perKm: perKm,
+      minFare: minFare,
+    );
+  }
 }
 
-class RideVehicleCatalog {
-  const RideVehicleCatalog._();
+/// The icon for a vehicle key. Icons are presentation, not data: the panel names
+/// the class, the app draws it. An unknown key gets the neutral car, so a class
+/// the admin adds tomorrow still renders.
+const Map<String, IconData> kVehicleIcons = <String, IconData>{
+  'private': Icons.local_taxi_rounded,
+  'scooter': Icons.two_wheeler_rounded,
+  'tricycle': Icons.electric_rickshaw_rounded,
+  'van': Icons.airport_shuttle_rounded,
+  'bus': Icons.directions_bus_rounded,
+  'quarter_ton': Icons.local_shipping_rounded,
+  'half_ton': Icons.local_shipping_rounded,
+  'truck': Icons.fire_truck_rounded,
+};
 
-  static const Map<String, RideVehicle> _all = <String, RideVehicle>{
-    'private': RideVehicle(
-      key: 'private',
-      label: 'ملاكي',
-      description: 'عربية ملاكي مكيّفة لأربعة أفراد',
-      icon: Icons.local_taxi_rounded,
-      baseFare: 10,
-      perKm: 7,
-      etaMinutes: 6,
-    ),
-    'scooter': RideVehicle(
-      key: 'scooter',
-      label: 'موتوسيكل',
-      description: 'أسرع داخل الزحمة لراكب واحد',
-      icon: Icons.two_wheeler_rounded,
-      baseFare: 6,
-      perKm: 4,
-      etaMinutes: 4,
-    ),
-    'tricycle': RideVehicle(
-      key: 'tricycle',
-      label: 'توك توك',
-      description: 'رخيص للرحلات القصيرة داخل الحي',
-      icon: Icons.electric_rickshaw_rounded,
-      baseFare: 5,
-      perKm: 3.5,
-      etaMinutes: 5,
-    ),
-    'van': RideVehicle(
-      key: 'van',
-      label: 'فان',
-      description: 'سبعة أفراد مع مساحة للشنط',
-      icon: Icons.airport_shuttle_rounded,
-      baseFare: 16,
-      perKm: 9,
-      etaMinutes: 11,
-    ),
-    'bus': RideVehicle(
-      key: 'bus',
-      label: 'أتوبيس',
-      description: 'رحلة جماعية بين المحافظات',
-      icon: Icons.directions_bus_rounded,
-      baseFare: 30,
-      perKm: 4.5,
-      etaMinutes: 25,
-    ),
-  };
-
-  /// The cards for a tier, in [getVehicleFilter] order.
-  static List<RideVehicle> forTier(RideTier tier) => <RideVehicle>[
-        for (final String key in getVehicleFilter(tier))
-          _all[key] ??
-              RideVehicle(
-                key: key,
-                label: key,
-                description: 'مركبة معتمدة',
-                icon: Icons.directions_car_rounded,
-              ),
-      ];
-
-  /// Every vehicle the catalog knows, keyed by `vehicles.type` value.
-  static Map<String, RideVehicle> get all => _all;
-
-  static RideVehicle? byKey(String key) => _all[key];
-}
+IconData vehicleIcon(String key) =>
+    kVehicleIcons[key] ?? Icons.directions_car_rounded;

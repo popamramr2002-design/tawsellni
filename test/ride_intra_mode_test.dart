@@ -51,7 +51,9 @@ void main() {
     expect(find.byKey(const ValueKey<String>('ride-vehicle-private')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-scooter')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-tricycle')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsNothing);
+    // The panel's «داخل المدينة» rows include فان and the two trucks; أتوبيس is
+    // not in that zone, so it is the one that must not appear.
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-van')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsNothing);
   });
 

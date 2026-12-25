@@ -330,48 +330,50 @@ String scopeForMode(String mode) => mode == 'inter' ? 'intercity' : 'inside_city
 
 /// Drops the vehicles the admin switched off and prices the rest.
 ///
-/// The scope flag (`inside_city:<name>` / `intercity:<name>`, set from Services
-/// or Vehicles) decides visibility; `ride:<key>` is only the fallback for older
-/// data. The fare of every surviving card comes from the admin through
-/// [VehicleFareResolver], so the price on the card is the price the panel set.
+/// The rows ARE the list: a class the admin did not put in this zone is not
+/// offered, the name on the card is the name he gave it, the order is his
+/// `sort_order`, and the fare is that class's own row. Nothing here enumerates
+/// vehicle keys and nothing here carries a price — both come from the panel.
 List<RideVehicle> _pricedRideVehicles(
-  List<RideVehicle> all,
-  String mode, {
-  Map<String, ServiceVehicleType> classFares = const <String, ServiceVehicleType>{},
-}) {
+  List<ServiceVehicleType> offers,
+  String mode,
+) {
   final String scope = scopeForMode(mode);
   final List<RideVehicle> out = <RideVehicle>[];
-  // When the admin's per-service rows have arrived, they ARE the list: a class
-  // he did not put in this zone is not offered, and the name he gave it is the
-  // name on the card. Before they arrive the old options decide, so a slow read
-  // never empties the screen.
-  final bool byPanel = classFares.isNotEmpty;
-  for (final RideVehicle vehicle in all) {
-    if (!VehicleOptionsSettings.isRideVehicleVisible(mode, vehicle.key)) continue;
-    if (byPanel && !classFares.containsKey(vehicle.key)) continue;
-    final ServiceVehicleType? offer = classFares[vehicle.key];
+  for (final ServiceVehicleType offer in offers) {
+    if (!VehicleOptionsSettings.isRideVehicleVisible(mode, offer.key)) continue;
+    // Priced from the row itself; the bare card carries no fare of its own.
+    final RideVehicle bare = RideVehicle.fromOffer(
+      offer,
+      icon: vehicleIcon(offer.key),
+      baseFare: 0,
+      perKm: 0,
+    );
     final FareLine fare = VehicleFareResolver.forRide(
-      vehicle,
+      bare,
       scopeCode: scope,
       classFare: offer,
     );
-    out.add(vehicle.withFare(
+    out.add(RideVehicle.fromOffer(
+      offer,
+      icon: vehicleIcon(offer.key),
       baseFare: fare.baseFare,
       perKm: fare.perKm,
       minFare: fare.minFare,
-      label: offer?.label,
-      description: (offer?.description.trim().isNotEmpty ?? false) ? offer!.description : null,
     ));
   }
-  if (byPanel) {
-    final Map<String, int> order = <String, int>{
-      for (final ServiceVehicleType offer in classFares.values) offer.key: offer.sortOrder,
-    };
-    out.sort((RideVehicle a, RideVehicle b) =>
-        (order[a.key] ?? 0).compareTo(order[b.key] ?? 0));
-  }
+  final Map<String, int> order = <String, int>{
+    for (final ServiceVehicleType offer in offers) offer.key: offer.sortOrder,
+  };
+  out.sort((RideVehicle a, RideVehicle b) =>
+      (order[a.key] ?? 0).compareTo(order[b.key] ?? 0));
   return List<RideVehicle>.unmodifiable(out);
 }
+
+/// The panel's rows for one scope, or an empty list while they are in flight.
+List<ServiceVehicleType> _offersFor(Ref ref, String scope) =>
+    ref.watch(serviceVehicleTypesProvider(scope)).valueOrNull ??
+    const <ServiceVehicleType>[];
 
 /// Vehicle cards allowed for the current tier (empty before the tier exists).
 final Provider<List<RideVehicle>> bookingVehiclesProvider =
@@ -380,19 +382,7 @@ final Provider<List<RideVehicle>> bookingVehiclesProvider =
   final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
   final String mode = tier == RideTier.intra ? 'intra' : 'inter';
-  // The admin's per-class rows for this service. They arrive asynchronously, so
-  // the cards render on the zone fare first and re-price the moment the rows
-  // land — a class with no fare of its own changes nothing.
-  final List<ServiceVehicleType> offers =
-      ref.watch(serviceVehicleTypesProvider(scopeForMode(mode))).valueOrNull ??
-          const <ServiceVehicleType>[];
-  return _pricedRideVehicles(
-    RideVehicleCatalog.forTier(tier),
-    mode,
-    classFares: <String, ServiceVehicleType>{
-      for (final ServiceVehicleType offer in offers) offer.key: offer,
-    },
-  );
+  return _pricedRideVehicles(_offersFor(ref, scopeForMode(mode)), mode);
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.
@@ -443,41 +433,23 @@ RideTier? tierForMode(RideMode mode, RideTier? detected) {
   };
 }
 
-/// The vehicle catalog entries a mode offers, keyed by vehicle key. «خارج
-/// المدينة» gets the long-distance fleet (ملاكي، فان، أتوبيس) and «داخل
-/// المدينة» the city fleet (ملاكي، موتوسيكل، توك توك).
-List<RideVehicle> vehiclesForMode(RideMode mode) {
-  final Set<String> allowed = getVehicleFilterForMode(mode).toSet();
-  // A vehicle the admin added to this scope's `variants` is offered too, so the
-  // panel can widen the fleet. Nothing is ever removed here: hiding stays the
-  // `vehicle_options` switch, which the rider screen already honours.
-  if (mode != RideMode.any) {
-    allowed.addAll(VehicleOptionsSettings.rideKeysForScope(scopeForMode(mode.name)));
-  }
-  final List<RideVehicle> out = <RideVehicle>[];
-  for (final RideVehicle vehicle in RideVehicleCatalog.all.values) {
-    if (allowed.contains(vehicle.key)) out.add(vehicle);
-  }
-  return out;
-}
 
 final ProviderFamily<RideTier?, RideMode> bookingModeTierProvider =
     Provider.family<RideTier?, RideMode>(
   (ref, RideMode mode) => tierForMode(mode, ref.watch(bookingTierProvider)),
 );
 
-/// Vehicle cards for a mode. `inter` offers the long-distance fleet, `intra`
-/// the city fleet, and `any` every vehicle the catalog knows (kept off-screen
-/// until a route exists).
+/// Vehicle cards for a mode, from the panel's rows for that zone. Empty until
+/// the rows arrive — there is no list in the app to fall back to.
 final ProviderFamily<List<RideVehicle>, RideMode> bookingModeVehiclesProvider =
     Provider.family<List<RideVehicle>, RideMode>((ref, RideMode mode) {
   ref.watch(catalogRefreshTickProvider);
   final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
-  final List<RideVehicle> vehicles = mode == RideMode.any
-      ? RideVehicleCatalog.forTier(tier)
-      : vehiclesForMode(mode);
-  return _pricedRideVehicles(vehicles, mode.name);
+  return _pricedRideVehicles(
+    _offersFor(ref, scopeForMode(mode.name)),
+    mode.name,
+  );
 });
 
 final ProviderFamily<RideVehicle?, RideMode> bookingModeVehicleProvider =

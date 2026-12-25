@@ -147,10 +147,10 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final List<RideVehicle> modeVehicles = ref.watch(bookingModeVehiclesProvider(_mode));
     // «خارج المدينة» appears only when its fleet exists, so a switch that
     // hides it cannot claim it. «داخل المدينة» is always shown first.
-    final bool hasInterVehicles = vehiclesForMode(RideMode.inter)
-        .any((vehicle) => VehicleOptionsSettings.isRideVehicleVisible('inter', vehicle.key));
-    final bool hasIntraVehicles = vehiclesForMode(RideMode.intra)
-        .any((vehicle) => VehicleOptionsSettings.isRideVehicleVisible('intra', vehicle.key));
+    final bool hasInterVehicles =
+        ref.watch(bookingModeVehiclesProvider(RideMode.inter)).isNotEmpty;
+    final bool hasIntraVehicles =
+        ref.watch(bookingModeVehiclesProvider(RideMode.intra)).isNotEmpty;
 
     final bool forSomeoneElse = _forSomeoneElse || isGuest;
     final String guestName = _guestNameController.text.trim();

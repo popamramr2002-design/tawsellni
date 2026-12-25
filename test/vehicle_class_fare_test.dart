@@ -19,9 +19,14 @@ void main() {
         perKm: perKm,
       );
 
-  // Whatever the city tier offers first: the resolver does not care which
-  // class it is, only that a class row can outrank the zone.
-  RideVehicle car() => RideVehicleCatalog.forTier(RideTier.intra).first;
+  // The resolver does not care which class it is, only that a class row can
+  // outrank the zone. The card is built from a panel row, as the screen does.
+  RideVehicle car() => RideVehicle.fromOffer(
+        offer(),
+        icon: vehicleIcon('van'),
+        baseFare: 0,
+        perKm: 0,
+      );
 
   test('a class fare from the panel beats the zone fare', () {
     final FareLine fare = VehicleFareResolver.forRide(

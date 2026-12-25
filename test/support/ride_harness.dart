@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tawsellni/features/vehicles/domain/entities/vehicle_type.dart';
+import 'package:tawsellni/features/vehicles/presentation/providers/vehicle_type_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +35,12 @@ ProviderContainer rideContainer({
       surgeRateProvider.overrideWithValue(surge),
       if (locationService != null)
         locationServiceProvider.overrideWithValue(locationService),
+      // The classes a zone offers are the panel's rows. In a test the panel is
+      // this fixture: the same six rows production has for «داخل المدينة» and
+      // the two the city fleet shares with «خارج المدينة».
+      for (final String scope in <String>['inside_city', 'intercity'])
+        serviceVehicleTypesProvider(scope)
+            .overrideWith((Ref ref) async => panelOffers(scope)),
     ],
   );
   addTearDown(container.dispose);
@@ -168,4 +176,46 @@ Future<void> advanceBookingStep(WidgetTester tester, {int times = 1}) async {
     await tester.tap(find.byKey(const ValueKey<String>('ride-cta')));
     await tester.pumpAndSettle();
   }
+}
+
+/// The panel's rows for a scope, as a test fixture. Production reads these from
+/// `service_vehicle_types`; nothing here is used by the app.
+List<ServiceVehicleType> panelOffers(String scope) {
+  VehicleType type(String key, String name) => VehicleType(
+        key: key,
+        nameAr: name,
+        nameEn: key,
+        icon: '',
+        descriptionAr: '$name داخل المدينة',
+        maxWeightKg: null,
+        active: true,
+        sortOrder: 0,
+        legacyKey: '',
+      );
+  ServiceVehicleType offer(String key, String name, double base, double perKm,
+          int order) =>
+      ServiceVehicleType(
+        serviceTypeId: scope,
+        vehicleType: type(key, name),
+        baseFare: base,
+        perKm: perKm,
+        minFare: 0,
+        sortOrder: order,
+        active: true,
+      );
+  if (scope == 'intercity') {
+    return <ServiceVehicleType>[
+      offer('private', 'ملاكي', 12, 6.5, 1),
+      offer('van', 'فان', 18, 9, 2),
+      offer('bus', 'أتوبيس', 30, 4.5, 3),
+    ];
+  }
+  return <ServiceVehicleType>[
+    offer('quarter_ton', 'ربع نقل', 20, 9, 1),
+    offer('half_ton', 'نصف نقل', 30, 12, 2),
+    offer('scooter', 'موتوسيكل', 7, 4, 3),
+    offer('tricycle', 'تروسيكل', 8, 4.5, 4),
+    offer('private', 'ملاكي', 12, 6.5, 5),
+    offer('van', 'فان', 18, 9, 6),
+  ];
 }
