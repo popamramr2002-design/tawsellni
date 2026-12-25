@@ -3,11 +3,11 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head 2503277, after 20270245 was applied
+source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head b308852, after 20270264 and 20270265 were applied
 generated_from: production
 reason: >-
-  The previous file was a snapshot of a REPLAY from 2026-12-23 (main at 31a1241),
-  so the comparison proved only that the replay equalled itself: it held the old
-  two-argument validate_promo and had no my_kitchen_change_requests at all, and
-  it would have passed whatever tonight's migrations contained. Regenerated from
-  the database that serves customers, with extension-owned objects excluded.
+  The in-app call landed in production: start_order_call, answer_order_call and
+  end_order_call on call_records, call_records added to supabase_realtime, and
+  the call_signals table with its two party-only policies. This baseline is
+  production read back after that apply, so the replay is graded against the
+  database that serves customers rather than against itself.

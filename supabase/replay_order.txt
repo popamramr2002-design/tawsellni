@@ -349,3 +349,9 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270263_rider_papers_optional.sql - a rider needs no papers, except to ask for a female captain.
 20270263_rider_papers_optional.sql
+
+# 20270264_in_app_call_lifecycle.sql - a call is a row that rings, is answered, and ends with its length; call_records joins the publication.
+20270264_in_app_call_lifecycle.sql
+
+# 20270265_call_signals.sql - the offer, the answer and the ICE candidates, readable and writable by the two parties of the call only.
+20270265_call_signals.sql
