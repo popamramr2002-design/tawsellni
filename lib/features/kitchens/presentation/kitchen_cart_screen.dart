@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/format/numbers.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/quantity_stepper.dart';
@@ -93,6 +96,39 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
     }
   }
 
+  /// Empties the basket, after asking.
+  ///
+  /// There is no undo, and this sits in the app bar where a thumb rests. The
+  /// question names what goes, and the coupon goes with it because a discount
+  /// with nothing to discount is a number that lies.
+  Future<void> _confirmClear(BuildContext context) async {
+    final bool go = await confirmAction(
+      context,
+      title: context.l10n.t('kitchenCartClearTitle'),
+      body: context.l10n.t('kitchenCartClearBody'),
+      confirmLabel: context.l10n.t('kitchenClearCart'),
+      confirmKey: 'kitchen-cart-clear-confirm',
+    );
+    if (!go || !mounted) return;
+    ref.read(kitchenCartProvider.notifier).clear();
+    _clearCoupon();
+  }
+
+  /// Removes one line, after asking. The dish is named in the question, so the
+  /// wrong row cannot be confirmed by reflex.
+  Future<void> _confirmRemove(
+      BuildContext context, String dishId, String dishName) async {
+    final bool go = await confirmAction(
+      context,
+      title: context.l10n.t('kitchenCartRemoveTitle'),
+      body: '$dishName\n${context.l10n.t('kitchenCartRemoveBody')}',
+      confirmLabel: context.l10n.t('delete'),
+      confirmKey: 'kitchen-cart-remove-confirm-$dishId',
+    );
+    if (!go || !mounted) return;
+    ref.read(kitchenCartProvider.notifier).remove(dishId);
+  }
+
   void _clearCoupon() {
     ref.read(kitchenCouponProvider.notifier).clear();
     ref.read(kitchenCouponDiscountProvider.notifier).state = null;
@@ -124,10 +160,7 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
           if (cart.isNotEmpty)
             TextButton(
               key: const ValueKey<String>('kitchen-cart-clear'),
-              onPressed: () {
-                ref.read(kitchenCartProvider.notifier).clear();
-                _clearCoupon();
-              },
+              onPressed: () => _confirmClear(context),
               child: Text(context.l10n.t('kitchenClearCart')),
             ),
         ],
@@ -243,11 +276,14 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                                 minWidth: 28,
                                                 minHeight: 28,
                                               ),
-                                              onPressed: () => ref
-                                                  .read(kitchenCartProvider
-                                                      .notifier)
-                                                  .remove(
-                                                      cart.items[i].dish.id),
+                                              // A basket is the one place people
+                                              // tap while walking. No undo, so
+                                              // the tap asks first.
+                                              onPressed: () => _confirmRemove(
+                                                  context,
+                                                  cart.items[i].dish.id,
+                                                  cart.items[i].dish
+                                                      .displayName),
                                               icon: Icon(
                                                 Icons.delete_outline_rounded,
                                                 color: AppColors.danger,
@@ -259,8 +295,13 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                         Row(
                                           children: <Widget>[
                                             Expanded(
+                                              // The unit is already on the name
+                                              // («ملوخية — كيلو»); printing it
+                                              // twice made the money column the
+                                              // noisiest line in the row.
                                               child: Text(
-                                                '${kitchenMoney(cart.items[i].dish.price)} · ${cart.items[i].dish.unit}',
+                                                kitchenMoney(
+                                                    cart.items[i].dish.price),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: AppTextStyles.caption11(
@@ -290,6 +331,23 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
                                               },
                                             ),
                                             AppSpacing.w8,
+                                            // What the total is a multiple of.
+                                            // A money column that leaves the
+                                            // multiplication to the customer is
+                                            // a column that gets argued with.
+                                            if (cart.items[i].qty >
+                                                1) ...<Widget>[
+                                              Text(
+                                                '×${Numbers.number(cart.items[i].qty)}',
+                                                key: ValueKey<String>(
+                                                  'kitchen-cart-multiplier-${cart.items[i].dish.id}',
+                                                ),
+                                                style: AppTextStyles.caption11(
+                                                  AppColors.textSecondary,
+                                                ),
+                                              ),
+                                              AppSpacing.w4,
+                                            ],
                                             Text(
                                               kitchenMoney(cart.items[i].total),
                                               key: ValueKey<String>(

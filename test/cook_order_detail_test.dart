@@ -52,6 +52,11 @@ class _FakeRoles implements KitchenOrderRolesReader {
 
   @override
   Future<KitchenDelivery?> delivery(String requestId) async => null;
+
+  /// The captain's due is a read of its own; this fake answers the cook's
+  /// sheet, where it is never asked for.
+  @override
+  Future<KitchenDeliveryDue?> deliveryDue(String requestId) async => null;
 }
 
 void main() {
