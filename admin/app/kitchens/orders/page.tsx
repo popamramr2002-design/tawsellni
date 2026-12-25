@@ -191,6 +191,7 @@ export default function KitchenOrdersPage() {
               icon="🧾"
             />
           ) : (
+            <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -254,6 +255,7 @@ export default function KitchenOrdersPage() {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </Panel>
       ) : null}
