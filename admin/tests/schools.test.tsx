@@ -138,6 +138,11 @@ describe('صفحة المدارس', () => {
     const monthly = await screen.findByLabelText('اشتراك شهري');
     await waitFor(() => expect(monthly).toHaveValue('900'));
     await user.clear(monthly);
+    // Wait for the clear to land before typing: on a loaded runner the field
+    // still held «900» when the first keystroke arrived, and the assertion then
+    // read «900950» — a red gate that had nothing to do with the change under
+    // test.
+    await waitFor(() => expect(monthly).toHaveValue(''));
     await user.type(monthly, '950');
     await user.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);
 

@@ -121,6 +121,11 @@ class AppException implements Exception {
 
     // The database answered and refused, and said why in its own code.
     if (error is PostgrestException) {
+      // A hint written for a person wins over the code's generic sentence: the
+      // cash gate raises CASH_GATE_REFUSED three different ways, and «سلّم الأول»
+      // is a thing he can do while «مش مسموح» is not.
+      final String? hint = _human(error.hint);
+      if (hint != null) return _Cause('backend', message: hint);
       final String code = error.code ?? '';
       final String? known = _knownIn(<String?>[code, error.message]);
       if (known != null) return _Cause(known);
@@ -252,6 +257,9 @@ class AppErrors {
     'weak_password': 'authPasswordShort',
     'signup_disabled': 'authEmailSignUpFailed',
     'wallet_attach_proof': 'walletAttachProof',
+    // 20270209's cash gate raises this on the accept. Its hint carries the
+    // reason in Arabic; the key is the fallback for when it does not arrive.
+    'CASH_GATE_REFUSED': 'errorCashGateRefused',
   };
 
   static const Map<String, String> _messages = <String, String>{

@@ -22,6 +22,14 @@ final FutureProvider<CaptainProfile> captainProfileProvider = FutureProvider<Cap
   (ref) => ref.watch(captainRepositoryProvider).profile(),
 );
 
+/// The cash line on the request screen (20270213). Auto-disposed with the screen
+/// and refreshed with the request, because what he is holding changes when he
+/// settles.
+final AutoDisposeFutureProviderFamily<CaptainCashPreview?, String> captainCashPreviewProvider =
+    FutureProvider.autoDispose.family<CaptainCashPreview?, String>(
+  (ref, String requestId) => ref.watch(captainRepositoryProvider).cashPreview(requestId),
+);
+
 final FutureProvider<List<CaptainLevel>> captainLevelsProvider =
     FutureProvider<List<CaptainLevel>>((ref) => ref.watch(captainRepositoryProvider).levels());
 

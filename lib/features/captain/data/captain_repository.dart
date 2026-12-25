@@ -12,6 +12,46 @@ import '../domain/entities/captain_models.dart';
 import '../domain/entities/captain_stats.dart';
 import '../domain/entities/pin_verification.dart';
 
+/// The cash a request would put in the captain's hand, and whether the gate
+/// would let him take it (20270213).
+///
+/// The numbers come from the same function the accept trigger uses, so the line
+/// on the screen and the refusal on the button can never disagree.
+class CaptainCashPreview {
+  const CaptainCashPreview({
+    required this.dueAmount,
+    required this.ok,
+    required this.reason,
+    required this.cashInHand,
+    this.cap,
+    this.settleNowAt,
+  });
+
+  /// What the customer pays him at the door. Never `total`.
+  final double dueAmount;
+
+  /// Whether the gate would allow the accept right now.
+  final bool ok;
+
+  /// `no_cash`, `settle_first`, `past_daily_deadline`, `over_cap`.
+  final String reason;
+
+  /// What he is already carrying.
+  final double cashInHand;
+
+  final double? cap;
+  final double? settleNowAt;
+
+  factory CaptainCashPreview.fromMap(Map<String, dynamic> map) => CaptainCashPreview(
+        dueAmount: Json.dbl(map['due_amount']),
+        ok: Json.boolean(map['ok'], true),
+        reason: Json.str(map['reason'], 'no_cash'),
+        cashInHand: Json.dbl(map['cash_in_hand']),
+        cap: map['cap'] == null ? null : Json.dbl(map['cap']),
+        settleNowAt: map['settle_now_at'] == null ? null : Json.dbl(map['settle_now_at']),
+      );
+}
+
 /// Captain-specific operations: feed, online switch, offers, trip progression, levels.
 class CaptainRepository {
   CaptainRepository({
@@ -389,6 +429,29 @@ class CaptainRepository {
       });
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر إرسال العرض.');
+    }
+  }
+
+  /// What this request would put in his hand, and whether the cash gate would
+  /// let him take it (20270213).
+  ///
+  /// Null when the request carries no kitchen cash at all, so the screen shows
+  /// nothing rather than a row of zeros: a ride is not a cash order.
+  Future<CaptainCashPreview?> cashPreview(String requestId) async {
+    if (_demo) return null;
+    try {
+      final dynamic result = await _db.rpc(
+        'captain_cash_preview',
+        params: <String, dynamic>{'p_request_id': requestId},
+      );
+      final Map<String, dynamic> row = Json.map(result);
+      if (row['error'] != null) return null;
+      final CaptainCashPreview preview = CaptainCashPreview.fromMap(row);
+      return preview.dueAmount <= 0 ? null : preview;
+    } catch (error) {
+      // A preview that fails is a line that does not appear. It is never a reason
+      // to block the screen: the accept itself still refuses, in the database.
+      return null;
     }
   }
 

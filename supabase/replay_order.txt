@@ -323,3 +323,5 @@ skip 20270138_dish_sections_and_units.sql
 # 20270212_kitchen_order_reference.sql — an order number a person can say: K-0001.
 # A real column written once on insert from a sequence, unique, backfilled oldest-first.
 20270212_kitchen_order_reference.sql
+# 20270213_captain_cash_preview.sql — the cash line before accept: same gate, read-only.
+20270213_captain_cash_preview.sql

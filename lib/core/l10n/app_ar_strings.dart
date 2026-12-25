@@ -1147,4 +1147,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'docKindHealthCertificate': 'الشهادة الصحية',
   'cookDishUnit': 'الوحدة (كيلو، طبق…)',
   'kitchenError_missing_unit': 'اختاري الوحدة اللي بتتباعي بيها الطبق.',
+  'errorCashGateRefused': 'مش قادر تاخد طلب كاش دلوقتي — سلّم الكاش اللي معاك الأول.',
 };

@@ -2204,5 +2204,6 @@
     "description": "Document kind label, read from the generated map."
   },
   "cookDishUnit": "الوحدة (كيلو، طبق…)",
-  "kitchenError_missing_unit": "اختاري الوحدة اللي بتتباعي بيها الطبق."
+  "kitchenError_missing_unit": "اختاري الوحدة اللي بتتباعي بيها الطبق.",
+  "errorCashGateRefused": "مش قادر تاخد طلب كاش دلوقتي — سلّم الكاش اللي معاك الأول."
 }
