@@ -12,8 +12,12 @@
 # fails the job, and a line naming a file that does not exist fails too (a
 # rename that forgot the order file, or a typo that dropped a file silently).
 #
-# Duplicate numbers are replay_migrations.sh's business - it reports them
-# against supabase/duplicate_numbers_baseline.txt - and are not repeated here.
+# Duplicate numbers are also checked here, without a database, because the
+# expensive check in replay_migrations.sh needs a Postgres container and a
+# twelve-minute round trip. On 2026-12-25 a merge brought four files that reused
+# numbers the tree had already spent (20270252, 20270264, 20270265, 20270266);
+# this catches that in a second. The baseline in
+# supabase/duplicate_numbers_baseline.txt still tolerates the historical ones.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -60,7 +64,23 @@ if (( ${#ghost[@]} > 0 )); then
   status=1
 fi
 
+dupbase=supabase/duplicate_numbers_baseline.txt
+dups=()
+while read -r num; do
+  [[ -n "$num" ]] || continue
+  if [[ -f "$dupbase" ]] && grep -qxF "$num" "$dupbase"; then continue; fi
+  dups+=("$num")
+done < <(ls supabase/migrations/*.sql | xargs -n1 basename | grep -oE '^[0-9]{4,8}' | sort | uniq -d)
+
+if (( ${#dups[@]} > 0 )); then
+  echo "::error::${#dups[@]} migration number(s) name more than one file, and are not in $dupbase"
+  for d in "${dups[@]}"; do
+    echo "  DUPLICATE $d: $(ls supabase/migrations | grep -E "^${d}_" | tr '\n' ' ')"
+  done
+  status=1
+fi
+
 if (( status == 0 )); then
-  echo "every migration is named, and every named migration exists"
+  echo "every migration is named, every named migration exists, and no number names two files"
 fi
 exit "$status"
