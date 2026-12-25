@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../../vehicles/presentation/providers/vehicle_type_providers.dart';
+import '../../vehicles/domain/entities/vehicle_type.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -332,12 +334,20 @@ String scopeForMode(String mode) => mode == 'inter' ? 'intercity' : 'inside_city
 /// or Vehicles) decides visibility; `ride:<key>` is only the fallback for older
 /// data. The fare of every surviving card comes from the admin through
 /// [VehicleFareResolver], so the price on the card is the price the panel set.
-List<RideVehicle> _pricedRideVehicles(List<RideVehicle> all, String mode) {
+List<RideVehicle> _pricedRideVehicles(
+  List<RideVehicle> all,
+  String mode, {
+  Map<String, ServiceVehicleType> classFares = const <String, ServiceVehicleType>{},
+}) {
   final String scope = scopeForMode(mode);
   final List<RideVehicle> out = <RideVehicle>[];
   for (final RideVehicle vehicle in all) {
     if (!VehicleOptionsSettings.isRideVehicleVisible(mode, vehicle.key)) continue;
-    final FareLine fare = VehicleFareResolver.forRide(vehicle, scopeCode: scope);
+    final FareLine fare = VehicleFareResolver.forRide(
+      vehicle,
+      scopeCode: scope,
+      classFare: classFares[vehicle.key],
+    );
     out.add(vehicle.withFare(
       baseFare: fare.baseFare,
       perKm: fare.perKm,
@@ -354,7 +364,19 @@ final Provider<List<RideVehicle>> bookingVehiclesProvider =
   final RideTier? tier = ref.watch(bookingTierProvider);
   if (tier == null) return const <RideVehicle>[];
   final String mode = tier == RideTier.intra ? 'intra' : 'inter';
-  return _pricedRideVehicles(RideVehicleCatalog.forTier(tier), mode);
+  // The admin's per-class rows for this service. They arrive asynchronously, so
+  // the cards render on the zone fare first and re-price the moment the rows
+  // land — a class with no fare of its own changes nothing.
+  final List<ServiceVehicleType> offers =
+      ref.watch(serviceVehicleTypesProvider(scopeForMode(mode))).valueOrNull ??
+          const <ServiceVehicleType>[];
+  return _pricedRideVehicles(
+    RideVehicleCatalog.forTier(tier),
+    mode,
+    classFares: <String, ServiceVehicleType>{
+      for (final ServiceVehicleType offer in offers) offer.key: offer,
+    },
+  );
 });
 
 /// The selected vehicle, defaulting to the first card of the tier.

@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../vehicles/domain/entities/vehicle_type.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/observability/app_logger.dart';
@@ -105,11 +106,27 @@ class ServiceFares {
 class VehicleFareResolver {
   const VehicleFareResolver._();
 
-  /// Ride vehicles: the `ride:<key>` entry first, then `<scope>:<label>`.
-  static FareLine forRide(RideVehicle vehicle, {required String scopeCode}) {
+  /// Ride vehicles: the per-class row from `service_vehicle_types` first, then
+  /// the `ride:<key>` / `<scope>:<label>` entry in `app_settings`, then the
+  /// zone's own fare.
+  ///
+  /// [classFare] is the admin's row for this vehicle inside this service, and
+  /// it outranks the zone on purpose: a فان and a موتوسيكل do not cost the same
+  /// to run, and a zone-level number can only ever describe one of them. A row
+  /// with no fare set is not an answer — it falls through to the zone, which is
+  /// why every class quoted the same price while the columns were empty.
+  static FareLine forRide(
+    RideVehicle vehicle, {
+    required String scopeCode,
+    ServiceVehicleType? classFare,
+  }) {
+    final double? classBase = classFare?.baseFare;
+    final double? classPerKm = classFare?.perKm;
     final VehicleDetail? own =
-        VehicleDetailsSettings.forKey('ride:${vehicle.key}') ??
-            VehicleDetailsSettings.forKey('$scopeCode:${vehicle.label}');
+        (classBase != null && classBase > 0)
+            ? VehicleDetail(baseFare: classBase, perKm: classPerKm ?? 0)
+            : VehicleDetailsSettings.forKey('ride:${vehicle.key}') ??
+                VehicleDetailsSettings.forKey('$scopeCode:${vehicle.label}');
     final ServiceFare? scope = ServiceFares.forCode(scopeCode);
     return _decide(
       own: own,
