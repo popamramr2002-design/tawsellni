@@ -1290,6 +1290,14 @@
   "routeNotAllowed": "That page is not available for your account.",
   "kitchenNotFoundBody": "The link may be old, or the kitchen was removed. Pick another kitchen from the list.",
   "kitchenError_kitchen_closed": "This kitchen is closed right now.",
+  "kitchenError_documents_pending": "Your documents are still being verified. Once they are, your kitchen goes live and orders reach you.",
+  "@kitchenError_documents_pending": {
+    "description": "The reason kitchen_can_take_orders gives when the required cook documents are not approved (20270250)."
+  },
+  "kitchenError_kitchen_not_public": "Your kitchen is not visible to customers yet.",
+  "@kitchenError_kitchen_not_public": {
+    "description": "The kitchen exists but is still a draft, so customers cannot see it yet (20270250)."
+  },
   "kitchenError_dish_unavailable": "A dish in your cart has sold out. Check the cart.",
   "kitchenError_dish_not_found": "A dish in your cart was removed by the kitchen.",
   "kitchenError_below_min_order": "The order is below the kitchen's minimum.",

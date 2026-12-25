@@ -310,3 +310,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270246_anon_grants_revoked.sql
 20270247_lost_columns_and_push_triggers.sql
 20270248_policies_match_production.sql
+# 20270250_kitchen_self_serve.sql — a role works when picked, a cook gets her kitchen at submit,
+# draft until her papers are approved, and one function says whether a kitchen can take orders.
+20270250_kitchen_self_serve.sql

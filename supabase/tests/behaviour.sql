@@ -876,4 +876,83 @@ begin
 end
 $promo$;
 
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 13. The cook door opens
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Everything above proves a function is shaped right. This one calls the door a
+-- real cook walks through: `submit_kitchen_application` for a throwaway account,
+-- and then asks whether she actually owns a kitchen she can work in.
+--
+-- It exists because `20270250` applied cleanly and did nothing: the insert
+-- skipped `kitchens.service_fee`, a `not null` column whose default `20270210`
+-- removed on purpose, and the first thing that found out was production. A
+-- migration nobody calls is a migration nobody has tested.
+do $cookdoor$
+declare
+  v_user uuid := gen_random_uuid();
+  v_result jsonb;
+  v_kitchen uuid;
+  v_status text;
+  v_fee numeric;
+  v_expected numeric;
+  v_role text;
+  v_street text;
+  v_reason text;
+begin
+  insert into public.users (id, role, phone, name)
+  values (v_user, 'cook', '+2010000000a9', 'cook door cook')
+  on conflict (id) do update set role = excluded.role;
+
+  perform set_config('request.jwt.claim.sub', v_user::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user)::text, true);
+
+  v_result := public.submit_kitchen_application(
+    'طباخة الاختبار', '01000000099', 'فيصل', 'كشري وملوخية',
+    array['https://example.com/a.jpg'], 'الجيزة', 'شارع الاختبار 12', 30.01, 31.20, null);
+
+  if v_result ? 'error' then
+    raise exception 'ASSERTION 13 FAILED: the door refused a real cook: %', v_result;
+  end if;
+
+  v_kitchen := (v_result ->> 'kitchen_id')::uuid;
+  if v_kitchen is null then
+    raise exception 'ASSERTION 13 FAILED: the application came back without a kitchen: %', v_result;
+  end if;
+
+  select k.status, k.service_fee into v_status, v_fee
+    from public.kitchens k where k.id = v_kitchen;
+  if v_status is distinct from 'draft' then
+    raise exception 'ASSERTION 13 FAILED: her kitchen is %, and a kitchen nobody verified must be a draft', coalesce(v_status, '(missing)');
+  end if;
+
+  -- Not "not null": the panel's number. A function that writes zero satisfies
+  -- the constraint and charges nobody, which is the bug this line exists for.
+  v_expected := public.service_fee_for('kitchen');
+  if v_fee is distinct from v_expected then
+    raise exception 'ASSERTION 13 FAILED: the kitchen carries a service fee of % instead of the panel''s %', v_fee, v_expected;
+  end if;
+
+  select m.role into v_role
+    from public.kitchen_members m
+   where m.kitchen_id = v_kitchen and m.user_id = v_user;
+  if v_role is distinct from 'owner' then
+    raise exception 'ASSERTION 13 FAILED: she is % on her own kitchen, not the owner', coalesce(v_role, '(missing)');
+  end if;
+
+  select p.street_address into v_street
+    from public.kitchen_pickup p where p.kitchen_id = v_kitchen;
+  if v_street is distinct from 'شارع الاختبار 12' then
+    raise exception 'ASSERTION 13 FAILED: the pickup street is %, not the one she typed', coalesce(v_street, '(missing)');
+  end if;
+
+  -- And the reason she cannot take orders yet is hers to act on, not a bare no.
+  v_reason := public.kitchen_can_take_orders(v_kitchen) ->> 'reason';
+  if v_reason is distinct from 'documents_pending' then
+    raise exception 'ASSERTION 13 FAILED: a draft with no papers answers %, not documents_pending', coalesce(v_reason, '(nothing)');
+  end if;
+
+  raise notice 'ASSERTION 13 PASS: a cook who applies owns a kitchen at draft, with the panel''s service fee, her own membership row, the address she typed, and documents_pending as the reason it cannot take orders yet';
+end
+$cookdoor$;
+
 rollback;
