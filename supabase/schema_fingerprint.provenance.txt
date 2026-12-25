@@ -3,10 +3,6 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, dumped with scripts/schema_fingerprint.sql over the session pooler, at repo head eddd9d2, after 20270266 was applied
+source: production, via the "Refresh schema baseline" workflow (run 51814090310, commit f7e0752e6203ce404f98995a3242925ab4efcef7)
 generated_from: production
-reason: >-
-  20270266 added the trigger that refuses female_driver_only = true unless the
-  account is a verified female, and replaced submit_gender_verification with the
-  same body plus a SELFIE_REQUIRED guard. This baseline is production read back
-  after that apply.
+reason: the six kitchen and merchant migrations were applied to production: 20270279-20270284
