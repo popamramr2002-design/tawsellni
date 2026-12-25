@@ -90,7 +90,7 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
                 ? feed.when(
                     loading: () => const LoadingSkeleton(itemCount: 3, height: 132),
                     error: (Object error, _) => ErrorState(
-                      message: 'تعذّر تحميل الشحنات المتاحة.',
+                      message: context.l10n.t('captainShipsLoadFailed'),
                       onRetry: () => ref.invalidate(availableShipmentsProvider),
                     ),
                     data: (List<Shipment> shipments) => shipments.isEmpty
@@ -101,9 +101,9 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
                           )
                         : _feed(shipments),
                   )
-                : const EmptyState(
-                    title: 'لا توجد شحنات في هذا التبويب',
-                    message: 'الشحنات التي تقبلها تظهر في شاشة التتبع وتختفي من هذه القائمة.',
+                : EmptyState(
+                    title: context.l10n.t('captainShipsEmpty'),
+                    message: context.l10n.t('captainShipsEmptyHint'),
                     icon: Icons.assignment_turned_in_outlined,
                   ),
           ),
@@ -147,10 +147,10 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
       await ref.read(shipmentRepositoryProvider).dismissShipment(shipment.id);
       if (!mounted) return;
       setState(() => _dismissed.add(shipment.id));
-      showAppSnack(context, 'اتشالت من قائمتك. الشحنة لسه معروضة على كباتن تانيين.');
+      showAppSnack(context, context.l10n.t('captainShipHidden'));
     } catch (error) {
       if (!mounted) return;
-      showAppSnack(context, 'تعذّر إخفاء الشحنة. أعد المحاولة', error: true);
+      showAppSnack(context, context.l10n.t('captainShipHideFailed'), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -198,11 +198,11 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
     if (!mounted) return;
     final bool confirmed = await ConfirmationDialog.show(
       context,
-      title: 'قبول الشحنة',
+      title: context.l10n.t('captainShipAccept'),
       message: cod
           ? 'ستستلم $price ج من المستلم عند التسليم. هل تقبل الشحنة؟'
           : 'ستُخصم $price ج من محفظتك عند القبول.$balanceLine هل تقبل الشحنة؟',
-      confirmLabel: 'نعم، اقبل',
+      confirmLabel: context.l10n.t('captainShipAcceptYes'),
     );
     if (!confirmed || !mounted) return;
 
@@ -214,8 +214,8 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
 
       if (!outcome.ok) {
         final String message = outcome.alreadyTaken
-            ? 'تم إسناد الشحنة إلى كابتن آخر'
-            : 'تعذّر قبول الشحنة. أعد المحاولة';
+            ? context.l10n.t('captainShipTaken')
+            : context.l10n.t('captainShipAcceptFailed');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message), key: const ValueKey<String>('ship-accept-error')),
         );
@@ -242,7 +242,7 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
   }
 
   String _deadlineLabel(DateTime? deadline) {
-    if (deadline == null) return 'انتهاء المهلة';
+    if (deadline == null) return context.l10n.t('captainGraceEnded');
     final String hh = deadline.hour.toString().padLeft(2, '0');
     final String mm = deadline.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
@@ -272,17 +272,17 @@ class _ShipmentOfferCard extends StatelessWidget {
     // already paid the platform, and what he takes from the recipient at the
     // door. One number labelled "the price" is ambiguous where it costs him.
     final double collect = cod ? (shipment.codAmount ?? shipment.price) : 0;
-    final String moneyLabel = cod ? 'هتحصّله من العميل' : 'مدفوعة للمنصة — مش بتتحصّل حاجة';
+    final String moneyLabel = cod ? context.l10n.t('captainCollectFromCustomerShort') : context.l10n.t('captainPaidToPlatform');
     final String moneyValue = cod ? '${collect.fmt(0)} ج' : '${shipment.price.fmt(0)} ج';
     // What the card was not given is said out loud. A bare «Drop» or a
     // recipient printed as «المستلم» is the same silent-nothing as a screen
     // that says «حصلت مشكلة»: the captain cannot tell data from a defect.
     final String pickupAddress =
-        shipment.from.label.trim().isEmpty ? 'نقطة الالتقاء مش متسجلة' : shipment.from.label;
+        shipment.from.label.trim().isEmpty ? context.l10n.t('captainPickupMissing') : shipment.from.label;
     final String dropAddress =
-        shipment.to.label.trim().isEmpty ? 'العنوان مش متسجل' : shipment.to.label;
+        shipment.to.label.trim().isEmpty ? context.l10n.t('captainAddressMissing') : shipment.to.label;
     final String recipient =
-        shipment.recipientName.isEmpty ? 'اسم المستلم مش متسجل' : shipment.recipientName;
+        shipment.recipientName.isEmpty ? context.l10n.t('captainRecipientMissing') : shipment.recipientName;
     final String parcel = shipment.packageDescription.trim().isEmpty
         ? '${shipment.size.label} • وصف الشحنة مش متسجل'
         : '${shipment.size.label} • ${shipment.packageDescription}';
@@ -292,7 +292,7 @@ class _ShipmentOfferCard extends StatelessWidget {
     final String distanceLine = shipment.distanceKm > 0
         ? 'المسافة ${shipment.distanceKm.fmt(1)} كم • سعر الكيلو '
             '${(shipment.price / shipment.distanceKm).fmt(1)} ج'
-        : 'المسافة مش معروفة، فسعر الكيلو مش ظاهر';
+        : context.l10n.t('captainDistanceUnknown');
     final String address = <String>[
       if (shipment.building.isNotEmpty) 'مبنى ${shipment.building}',
       if (shipment.floor.isNotEmpty) 'دور ${shipment.floor}',
@@ -301,7 +301,7 @@ class _ShipmentOfferCard extends StatelessWidget {
 
     return AppCard(
       key: ValueKey<String>('ship-request-${shipment.id}'),
-      semanticLabel: 'شحنة متاحة',
+      semanticLabel: context.l10n.t('captainShipAvailable'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -370,7 +370,7 @@ class _ShipmentOfferCard extends StatelessWidget {
             if (!callable) ...<Widget>[
               AppSpacing.h2,
               Text(
-                'المكالمة بتفتح بعد ما تقبل الشحنة.',
+                context.l10n.t('captainCallAfterAccept'),
                 key: ValueKey<String>('ship-not-callable-${shipment.id}'),
                 style: AppTextStyles.caption11(AppColors.textTertiary),
               ),
@@ -387,7 +387,7 @@ class _ShipmentOfferCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  cod ? 'الدفع عند الاستلام' : 'محفظة الكابتن',
+                  cod ? context.l10n.t('captainPayOnDelivery') : context.l10n.t('captainCaptainWallet'),
                   style: AppTextStyles.caption11(
                     cod ? AppColors.success : AppColors.primary,
                   ),
@@ -417,13 +417,13 @@ class _ShipmentOfferCard extends StatelessWidget {
                   minimumSize: const Size(0, 46),
                   foregroundColor: AppColors.danger,
                 ),
-                child: const Text('مش عايزها'),
+                child: Text(context.l10n.t('captainNotInterested')),
               ),
               const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: PrimaryButton(
                   key: ValueKey<String>('ship-accept-${shipment.id}'),
-                  label: 'قبول الشحنة',
+                  label: context.l10n.t('captainShipAccept'),
                   icon: Icons.check_circle_outline_rounded,
                   loading: busy,
                   onPressed: busy ? null : onAccept,
