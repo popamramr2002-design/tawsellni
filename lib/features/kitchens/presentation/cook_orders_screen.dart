@@ -127,17 +127,25 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
         ref.watch(cookOrdersProvider(kitchen.id));
     return orders.when(
       loading: () => const LoadingSkeleton(itemCount: 3, height: 132),
-      error: (Object error, StackTrace _) => ErrorState(
-        message: kitchenErrorText(
-            context, error is KitchenException ? error.code : 'generic'),
-        onRetry: () => ref.invalidate(cookOrdersProvider(kitchen.id)),
+      // Centred, not pinned to the top of the queue's box: «مفيش طلبات لسه» at
+      // the top of 600 points of nothing reads as a screen that failed to
+      // finish drawing, and a cook who has just opened her kitchen is exactly
+      // the person who needs to believe the screen.
+      error: (Object error, StackTrace _) => Center(
+        child: ErrorState(
+          message: kitchenErrorText(
+              context, error is KitchenException ? error.code : 'generic'),
+          onRetry: () => ref.invalidate(cookOrdersProvider(kitchen.id)),
+        ),
       ),
       data: (List<KitchenOrder> list) {
         if (list.isEmpty) {
-          return EmptyState(
-            title: context.l10n.t('cookOrdersEmpty'),
-            message: context.l10n.t('cookOrdersEmptyHint'),
-            icon: Icons.receipt_long_rounded,
+          return Center(
+            child: EmptyState(
+              title: context.l10n.t('cookOrdersEmpty'),
+              message: context.l10n.t('cookOrdersEmptyHint'),
+              icon: Icons.receipt_long_rounded,
+            ),
           );
         }
         return RefreshIndicator(

@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:tawsellni/features/kitchens/data/kitchen_repository.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
 import 'package:tawsellni/features/kitchens/presentation/cook_orders_screen.dart';
 import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
@@ -116,6 +117,63 @@ void main() {
       await expectLater(
         find.byType(CookOrdersScreen),
         matchesGoldenFile('baselines/cook_orders_${width.toInt()}.png'),
+      );
+    });
+
+    testWidgets('cook orders empty at $width', (WidgetTester tester) async {
+      useGoldenScreen(tester, width: width, height: 844);
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          myKitchensProvider.overrideWith((Ref ref) async => <CookKitchen>[
+                const CookKitchen(
+                  id: 'k-1',
+                  name: 'مطبخ أم سلمى',
+                  area: 'فيصل',
+                  isOpen: true,
+                  memberRole: 'owner',
+                ),
+              ]),
+          cookOrdersProvider.overrideWith(
+              (Ref ref, String kitchenId) async => <KitchenOrder>[]),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+          goldenApp(const CookOrdersScreen(), container: container));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      await expectLater(
+        find.byType(CookOrdersScreen),
+        matchesGoldenFile('baselines/cook_orders_empty_${width.toInt()}.png'),
+      );
+    });
+
+    testWidgets('cook orders failed read at $width',
+        (WidgetTester tester) async {
+      useGoldenScreen(tester, width: width, height: 844);
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          myKitchensProvider.overrideWith((Ref ref) async => <CookKitchen>[
+                const CookKitchen(
+                  id: 'k-1',
+                  name: 'مطبخ أم سلمى',
+                  area: 'فيصل',
+                  isOpen: true,
+                  memberRole: 'owner',
+                ),
+              ]),
+          cookOrdersProvider.overrideWith((Ref ref, String kitchenId) async =>
+              throw const KitchenException('offline')),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+          goldenApp(const CookOrdersScreen(), container: container));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      await expectLater(
+        find.byType(CookOrdersScreen),
+        matchesGoldenFile('baselines/cook_orders_failed_${width.toInt()}.png'),
       );
     });
   }
