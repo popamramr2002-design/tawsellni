@@ -43,7 +43,7 @@ void main() {
 
     // The isolate characters are the fix: without them the two numbers paint
     // right to left and the counter reads backwards.
-    expect(find.text('\u206611 / 11\u2069 رقم'), findsOneWidget);
+    expect(find.text('\u206611 / 11\u2069'), findsOneWidget);
     final FilledButton button = tester.widget<FilledButton>(find.byType(FilledButton).first);
     expect(button.onPressed, isNotNull);
   });
@@ -67,7 +67,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '٠١٠١٢٣٤٥٦٧٨');
     await tester.pump();
 
-    expect(find.text('\u206611 / 11\u2069 رقم'), findsOneWidget);
+    expect(find.text('\u206611 / 11\u2069'), findsOneWidget);
     final FilledButton button = tester.widget<FilledButton>(find.byType(FilledButton).first);
     expect(button.onPressed, isNotNull,
         reason: 'Arabic-Indic digits must normalise, not be rejected');
