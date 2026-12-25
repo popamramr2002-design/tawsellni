@@ -267,6 +267,20 @@ export default function AppSettingsPage() {
     return null;
   };
 
+  /**
+   * A description that says the title again is noise on a phone.
+   *
+   * «عدد الرحلات قبل التأمين» then «عدد الرحلات قبل تفعيل التأمين» is one fact
+   * written twice; the row keeps the second only when it adds something.
+   */
+  const showsDescription = (row: SettingRow): boolean => {
+    const description = (row.description_ar ?? '').trim();
+    if (!description) return false;
+    const label = (row.label_ar ?? row.key).replace(/[()٠-٩0-9\s]/g, '');
+    const restated = description.replace(/[()٠-٩0-9\s]/g, '');
+    return !(restated.startsWith(label) || label.startsWith(restated)) || restated.length > label.length * 1.6;
+  };
+
   const getDraft = (row: SettingRow): string => {
     if (drafts[row.key] !== undefined) return drafts[row.key];
     if (row.value_type === 'boolean') return row.value ? 'true' : 'false';
@@ -558,7 +572,7 @@ export default function AppSettingsPage() {
               const vt = row.value_type;
               const unit = unitOf(vt, row.key);
               return (
-                <section className="card setting-card" key={row.key}>
+                <section className="card setting-card" key={row.key} title={row.key}>
                   <div className="setting-row">
                     <div className="setting-label">
                       <div className="setting-title">
@@ -585,7 +599,12 @@ export default function AppSettingsPage() {
                           </button>
                         ) : null}
                       </div>
-                      {row.description_ar ? <p className="setting-desc">{row.description_ar}</p> : null}
+                      {/* A not-wired row carries one line: the consequence. A
+                          second line saying what the setting is belongs to rows
+                          whose number actually does something. */}
+                      {wiringOf(row.key).wired && showsDescription(row) ? (
+                        <p className="setting-desc">{row.description_ar}</p>
+                      ) : null}
                       {SETTINGS_CATALOGUE[row.key]?.noReader ? (
                         <p className="setting-desc">السبب: {SETTINGS_CATALOGUE[row.key].noReader}</p>
                       ) : null}
@@ -594,7 +613,10 @@ export default function AppSettingsPage() {
                           التعديل هنا مش بيتطبق دلوقتي. {wiringOf(row.key).pending}
                         </p>
                       ) : null}
-                      <code className="setting-key">{row.key}</code>
+                      {/* The key is not printed: it is English in an Arabic
+                          screen, and he has objected to that before. It stays as
+                          the row's title for a tooltip, and the search still
+                          matches it. */}
                       {searching ? (
                         <span className="setting-range">
                           في قسم «{CATEGORIES.find((c) => c.key === (row.category || 'general'))?.label ?? row.category}»
@@ -632,7 +654,7 @@ export default function AppSettingsPage() {
                       {err ? <span className="setting-error">{err}</span> : null}
                       {!err && (row.min_value != null || row.max_value != null) ? (
                         <span className="setting-range">
-                          من {row.min_value ?? '—'} إلى {row.max_value ?? '—'} {unit}
+                          من {row.min_value ?? '—'} إلى {row.max_value ?? '—'}
                         </span>
                       ) : null}
                     </div>
