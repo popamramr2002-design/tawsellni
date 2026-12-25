@@ -74,6 +74,17 @@ const sameNumbers = (a: Fare, b: Fare) =>
   Number(a.per_km ?? 0) === Number(b.per_km ?? 0) &&
   Number(a.min_fare ?? 0) === Number(b.min_fare ?? 0);
 
+/**
+ * `unknown` is the reporter's own word for "I could not name this". Printing it
+ * in three columns teaches him to ignore the table, so the screen says what it
+ * knows and says plainly what it does not.
+ */
+const knownOr = (value: string | null | undefined): string => {
+  const text = (value ?? '').trim();
+  if (text === '' || text.toLowerCase() === 'unknown') return 'مش معروف';
+  return text;
+};
+
 export default function BrokenPage() {
   const specs = useMemo(() => {
     const seen = new Map<string, SelectSpec>();
@@ -300,10 +311,10 @@ export default function BrokenPage() {
                 {errors.map((e) => (
                   <tr key={`${e.screen}-${e.kind}-${e.target}-${e.code}`}>
                     <td data-label="الشاشة" className="mono">
-                      {e.screen}
+                      {knownOr(e.screen)}
                     </td>
                     <td data-label="اللي فشل" className="mono" style={{ fontSize: 'var(--fs-xs)' }}>
-                      {e.target}
+                      {knownOr(e.target)}
                       {e.app_version ? ` · ${e.app_version}` : ''}
                     </td>
                     <td data-label="الكود">
@@ -317,6 +328,12 @@ export default function BrokenPage() {
                 ))}
               </tbody>
             </table>
+            {errors.some((e) => knownOr(e.screen) === 'مش معروف') ? (
+              <p className="panel-note">
+                الصفوف اللي مكتوب عليها «مش معروف» جاية من التطبيق من غير اسم شاشة: الفشل حصل في مسار
+                مش بيمرّر اسم الشاشة مع الخطأ. الكود وقعدة العدّاد لسه بيدلّوا على الفشل نفسه.
+              </p>
+            ) : null}
           </div>
         )}
       </Panel>

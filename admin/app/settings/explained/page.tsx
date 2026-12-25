@@ -296,7 +296,7 @@ export default function SettingsExplainedPage() {
     <>
       <PageHeader
         title="شرح الإعدادات"
-        subtitle="كل مفتاح: اسمه بالعربي، بيعمل إيه، وقيمته دلوقتي. القيم بتتعدّل من «إعدادات الواجهة»."
+        subtitle="كل مفتاح: اسمه بالعربي، بيعمل إيه، وقيمته دلوقتي. القيم بتتعدّل من «كل المفاتيح (متقدّم)»."
         actions={
           <Link href="/settings/app" className="btn btn-ghost">
             تعديل القيم
@@ -307,12 +307,16 @@ export default function SettingsExplainedPage() {
       {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 
       <KpiGrid>
-        <KpiTile label="إعدادات مشروحة" value={number(rows.length - undocumented.length)} />
         <KpiTile
           label="إعدادات بلا شرح"
           value={number(undocumented.length)}
-          hint="محدش يقدر يلمسها بأمان"
+          hint="مفتاح من غير معنى مكتوب — محدش يقدر يلمسها بأمان"
           warn={undocumented.length > 0}
+        />
+        <KpiTile
+          label="إعدادات مشروحة"
+          value={number(rows.length - undocumented.length)}
+          hint={`من ${number(rows.length)} مفتاح`}
         />
         <KpiTile
           label="التطبيق بيقراها ومش في الجدول"
