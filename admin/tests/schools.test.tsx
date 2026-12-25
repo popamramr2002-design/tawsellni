@@ -137,12 +137,11 @@ describe('صفحة المدارس', () => {
 
     const monthly = await screen.findByLabelText('اشتراك شهري');
     await waitFor(() => expect(monthly).toHaveValue('900'));
-    await user.clear(monthly);
-    // Wait for the clear to land before typing: on a loaded runner the field
-    // still held «900» when the first keystroke arrived, and the assertion then
-    // read «900950» — a red gate that had nothing to do with the change under
-    // test.
-    await waitFor(() => expect(monthly).toHaveValue(''));
+    // Select what is there and type over it. `clear()` does not survive here:
+    // the form is uncontrolled through react-hook-form and the field comes back
+    // with its loaded value on the re-render the clear causes, so the next
+    // keystrokes appended and the assertion read «900950».
+    await user.tripleClick(monthly);
     await user.type(monthly, '950');
     await user.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);
 
