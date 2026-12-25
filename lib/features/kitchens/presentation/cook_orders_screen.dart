@@ -393,8 +393,18 @@ class _CookOrderCard extends StatelessWidget {
                     child: Text(
                       // With no reference the line is the kitchen's own words, not a
                       // fragment of an id dressed up as an order number.
+                      // With no reference the line still has to tell two orders
+                      // apart, so it carries the time: «طلب · 09:47» rather than
+                      // «طلب جديد» twice, which makes a cook re-read both cards.
                       number == null || number.isEmpty
-                          ? context.l10n.t('cookOrderNoNumber')
+                          ? context.l10n.t(
+                              'cookOrderNoNumberAt',
+                              <String, Object?>{
+                                'time': order.createdAt == null
+                                    ? ''
+                                    : _time(order.createdAt!),
+                              },
+                            )
                           : context.l10n.t('cookOrderNumber',
                               <String, Object?>{'number': number}),
                       style: AppTextStyles.h4(AppColors.textPrimary),
@@ -407,7 +417,11 @@ class _CookOrderCard extends StatelessWidget {
                       size: 18, color: AppColors.textSecondary),
                 ],
               ),
-              if (order.createdAt != null) ...<Widget>[
+              // The time is on the title when there is no reference to put
+              // there; printing it twice on one card is noise.
+              if (order.createdAt != null &&
+                  number != null &&
+                  number.isNotEmpty) ...<Widget>[
                 AppSpacing.h4,
                 Text(
                   _time(order.createdAt!),

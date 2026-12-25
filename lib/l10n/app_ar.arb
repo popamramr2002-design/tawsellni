@@ -1186,7 +1186,7 @@
   "kitchenBrowseKitchens": "كل المطابخ",
   "kitchenClearCart": "تفريغ السلة",
   "kitchenCartRemoveTitle": "تشيل الصنف ده؟",
-  "kitchenCartAddMore": "أضف أصناف تانية",
+  "kitchenCartAddMore": "أصناف تانية",
   "kitchenCartRemoveBody": "هيتشال من السلة، وتقدر ترجعه من المطبخ في أي وقت.",
   "kitchenCartClearTitle": "تفريغ السلة كلها؟",
   "kitchenCartClearBody": "هيتشال كل اللي في السلة. لو مش متأكد، سيبها زي ما هي.",
@@ -1326,6 +1326,7 @@
   },
   "cookOrderNumber": "طلب رقم {number}",
   "cookOrderNoNumber": "طلب جديد",
+  "cookOrderNoNumberAt": "طلب · {time}",
   "@cookOrderNumber": {
     "description": "Order card header; {number} is the first six characters of the order id."
   },

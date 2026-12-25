@@ -1210,7 +1210,7 @@
   "kitchenBrowseKitchens": "Browse kitchens",
   "kitchenClearCart": "Empty cart",
   "kitchenCartRemoveTitle": "Remove this dish?",
-  "kitchenCartAddMore": "Add more dishes",
+  "kitchenCartAddMore": "More dishes",
   "kitchenCartRemoveBody": "It leaves the basket. You can add it again from the kitchen.",
   "kitchenCartClearTitle": "Empty the whole basket?",
   "kitchenCartClearBody": "Everything in the basket goes. If you are not sure, leave it.",
@@ -1350,6 +1350,7 @@
   },
   "cookOrderNumber": "Order {number}",
   "cookOrderNoNumber": "New order",
+  "cookOrderNoNumberAt": "Order · {time}",
   "@cookOrderNumber": {
     "description": "Order card header; {number} is the first six characters of the order id."
   },
