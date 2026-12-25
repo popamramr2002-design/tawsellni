@@ -3,6 +3,6 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-25
-source: production, via the "Refresh schema baseline" workflow (run 51857576525, commit eb8cd7094a31baba522b8d3d4fbd4863e6643262)
+source: production, via the "Refresh schema baseline" workflow (run 51864336967, commit d2d4c3fb0bd199d0e0185b2522d1c62e8d0162d2)
 generated_from: production
-reason: 20270300 reapplied with the refusal codes the app turns into sentences
+reason: 20270310 applied to production after the build that reads ratings.status

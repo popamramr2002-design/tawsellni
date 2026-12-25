@@ -143,6 +143,7 @@ column | order_chat_overview..is_open :: boolean
 column | topup_requests..proof_url :: text not null
 column | app_settings..value_type :: text not null default 'json'::text
 column | kitchen_links..kitchen_name :: text
+column | ratings..reviewed_at :: timestamp with time zone
 column | audit_logs..action :: text not null
 column | governorates..created_at :: timestamp with time zone not null default now()
 column | user_addresses..updated_at :: timestamp with time zone not null default now()
@@ -372,6 +373,7 @@ column | captain_commission_overrides..starts_at :: timestamp with time zone not
 column | role_activation_requests..role :: USER-DEFINED not null
 column | market_products..id :: uuid not null default gen_random_uuid()
 column | admin_push_secrets..updated_at :: timestamp with time zone not null default now()
+column | ratings..status :: text not null default 'pending'::text
 column | kitchen_applications..id :: uuid not null default gen_random_uuid()
 column | shipment_dismissals..captain_id :: uuid not null
 column | violations..created_at :: timestamp with time zone not null default now()
@@ -637,6 +639,7 @@ column | kitchen_ratings..created_at :: timestamp with time zone not null defaul
 column | user_addresses..id :: uuid not null default gen_random_uuid()
 column | shipments..rider_id :: uuid not null
 column | students..birth_date :: date
+column | ratings..review_note :: text
 column | shipments_v..id :: uuid
 column | kitchen_orders..paid_percent :: integer not null default 100
 column | governorates..service_active :: boolean not null default false
@@ -742,6 +745,7 @@ column | parent_messages..sender_id :: uuid not null
 column | requests..drop_address :: text
 column | service_vehicle_types..created_at :: timestamp with time zone not null default now()
 column | vehicle_types..name_en :: text not null default ''::text
+column | users..ratings_reviewer :: boolean not null default false
 column | kitchen_hours..weekday :: smallint not null
 column | kitchen_cards..cover_url :: text
 column | trips..accepted_at :: timestamp with time zone not null default now()
@@ -1051,6 +1055,7 @@ column | emergency_alerts..request_id :: uuid
 column | kitchen_ratings..stars :: integer not null
 column | support_thread_overview..last_message_role :: text
 column | kitchen_orders..dispatched_at :: timestamp with time zone
+column | ratings..reviewed_by :: uuid
 column | service_types..scope :: text not null default 'inside_city'::text
 column | delivery_codes..verified_at :: timestamp with time zone
 column | call_records..started_at :: timestamp with time zone
@@ -1493,6 +1498,7 @@ constraint | admin_roles.admin_roles_user_id_fkey :: f FOREIGN KEY (user_id) REF
 constraint | school_subscriptions.school_subscriptions_captain_id_fkey :: f FOREIGN KEY (captain_id) REFERENCES users(id) ON DELETE SET NULL
 constraint | grocery_products.grocery_products_pkey :: p PRIMARY KEY (id)
 constraint | school_subscriptions.school_subscriptions_monthly_price_check :: c CHECK (monthly_price >= 0::numeric)
+constraint | ratings.ratings_reviewed_by_fkey :: f FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
 constraint | market_order_items.market_order_items_product_id_fkey :: f FOREIGN KEY (product_id) REFERENCES market_products(id) ON DELETE RESTRICT
 constraint | topup_requests.topup_requests_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | kitchen_pickup.kitchen_pickup_kitchen_id_fkey :: f FOREIGN KEY (kitchen_id) REFERENCES kitchens(id) ON DELETE CASCADE
@@ -1602,6 +1608,7 @@ constraint | user_contact_numbers.user_contact_numbers_pkey :: p PRIMARY KEY (id
 constraint | linked_areas.linked_areas_pkey :: p PRIMARY KEY (id)
 constraint | kitchen_dishes.kitchen_dishes_parent_not_self :: c CHECK (parent_id IS NULL OR parent_id <> id)
 constraint | emergency_alerts.emergency_alerts_trip_id_fkey :: f FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE SET NULL
+constraint | ratings.ratings_status_check :: c CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))
 constraint | school_invoices.school_invoices_period_check :: c CHECK (period = ANY (ARRAY['monthly'::text, 'quarterly'::text, 'annual'::text]))
 constraint | school_subscriptions.school_subscriptions_school_id_fkey :: f FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
 constraint | school_attendance.school_attendance_marked_by_fkey :: f FOREIGN KEY (marked_by) REFERENCES users(id) ON DELETE SET NULL
@@ -1758,7 +1765,9 @@ function | order_chat_open(p_order_kind text, p_order_id uuid) :: d43639bd4ff610
 function | check_shipment_payment_deadlines() :: bc34a73afd98d10011f627436320ae3f
 function | my_captain_verified() :: 7a3db5ff6281e430c2301810deaf69d2
 function | admin_captains_without_class() :: 4c2c44bc317da2f5f711179961c2d6f0
+function | is_ratings_reviewer() :: 05219a1db709fad433086fbb2aa7edef
 function | kitchen_health_certificate(p_kitchen_id uuid) :: 976955659580f1010057f139d9aaba39
+function | my_approved_ratings(p_limit integer) :: ca221042ea04e29d47c7ca2aedc73fca
 function | captain_cash_in_hand_cap() :: aa143dc1a0805cf678e40a3e7cdb60f2
 function | my_commission_rate() :: 1205653ce0eb08f3c79271b64451e171
 function | my_roles() :: fc353f215403a0b4dd6920b6973e1218
@@ -1780,6 +1789,7 @@ function | request_expiry_minutes() :: 45f5b2aa431d6441c21dfe86e7a53c0c
 function | admin_restore_account(p_user_id uuid) :: 60aef7dcbe343bab6c279667ed3e08eb
 function | captain_has_offer(p_request uuid) :: 2456d82adc7b7941b28536173451dba4
 function | is_parent() :: ce47f9ca41cc0e584ac14c29f294bcbc
+function | refresh_user_rating(p_user uuid) :: e9fa98c9a24bd126739fc029dcb1a58f
 function | sync_role_activation(p_user uuid, p_role user_role) :: 846a29832f91fbce7de32adea49c167d
 function | requests_price_from_catalogue() :: b240fb2ec3af7361b133f4cf23fee5dd
 function | cancel_guest_request(p_request_id uuid, p_reason text) :: 81b478670bfdce77ac95962ae0b9c8c4
@@ -1839,6 +1849,7 @@ function | rider_owns_request(p_request uuid) :: 20d2934ce4d2851fd507f630165ca2e
 function | reject_kitchen_change(p_request_id uuid, p_note text) :: dd3659056931584cebf8e807eb68b413
 function | dispatch_kitchen_order_internal(p_order_id uuid) :: 8c0a64ab124efe452727f07af5b3b0fd
 function | kitchen_closes_next_at(p_kitchen_id uuid) :: 1153f5f51ad946bc70ecce667968fd5e
+function | set_ratings_reviewer(p_user uuid, p_on boolean) :: eb7aef97b9e66e4c2d7f61efeb1745e3
 function | company_commission_rate() :: 8a4646889f522c7ebc7b9125322e008c
 function | female_only_window_active(p_user uuid) :: 86db564d5c9d76eb339fcdaa9035834c
 function | delete_my_account(p_reason text) :: 3acfbedb23b9aeb8425ce6b473efe55a
@@ -1904,6 +1915,7 @@ function | kitchen_payment_percentages() :: f6ec24cf35e14eddd969e7a012c5d8b9
 function | kitchen_settle_on_collection() :: 645818bcc11d9b624b9128d8d170adb0
 function | guard_captain_profile_insert() :: d35895d1fe273b4b16ffb35b78bf15e0
 function | set_active_vehicle(p_vehicle uuid) :: 304acc9c3cc99c3a6a6cc549297f1668
+function | rate_trip(p_trip_id uuid, p_stars integer, p_comment text) :: 02f09f4c2a8efba15dcced7cc1e1d8b8
 function | delivery_max_km() :: 957af0cfe202d9bef9807d26d9fca480
 function | trg_offers_notify_rider() :: 2dc015900f17c2963b1ecbe22964e7f0
 function | activate_role(p_role user_role) :: 43d19498db70987891427654d566b9e6
@@ -1956,11 +1968,11 @@ function | courier_cancel_shipment(p_shipment_id uuid, p_route text, p_reason te
 function | required_documents_for(p_role text, p_vehicle_class text) :: 58b13149162e38a1e04e7a6d11389f42
 function | accept_offer(p_offer_id uuid) :: d7ba245f36239e144e4aa2945afb26d0
 function | review_document(p_document uuid, p_status doc_status, p_reason text) :: 161ec0a6be4e3bd41d5ce4fca7ada552
-function | rate_trip(p_trip_id uuid, p_stars integer, p_comment text) :: 90cc5f7d183875da0ae73172e0420298
 function | kitchen_dish_price_changed_notice() :: d4e6b15129c0bfb548b73842f9cd9245
 function | platform_report(p_from timestamp with time zone, p_to timestamp with time zone) :: ec8f2c84ff54fe6fc189df462c7ac834
 function | reject_topup(p_id uuid, p_note text) :: 5e8c11f821450a352edd8fea80920251
 function | my_kitchen_status() :: 76a088f35eef3bd408532c4bdc21447c
+function | review_rating(p_rating uuid, p_status text, p_note text) :: 299fd2ef6567c4410d5c8475c7e4acca
 function | suggest_price(p_service uuid, p_distance_km numeric, p_duration_min numeric) :: 49807c686264e97a165f7c1b1ae4537b
 function | set_captain_active(p_active boolean, p_lat double precision, p_lng double precision) :: d7f331bdc64a597982ae7dd7bc034370
 grant | linked_areas :: authenticated :: SELECT
@@ -5330,6 +5342,7 @@ index | trips.idx_trips_captain_accepted :: CREATE INDEX idx_trips_captain_accep
 index | grocery_categories.grocery_categories_slug_key :: CREATE UNIQUE INDEX grocery_categories_slug_key ON public.grocery_categories USING btree (slug)
 index | client_errors.client_errors_last_seen_idx :: CREATE INDEX client_errors_last_seen_idx ON public.client_errors USING btree (last_seen DESC)
 index | support_messages.support_messages_unread_idx :: CREATE INDEX support_messages_unread_idx ON public.support_messages USING btree (thread_id) WHERE (read_at IS NULL)
+index | ratings.ratings_review_queue_idx :: CREATE INDEX ratings_review_queue_idx ON public.ratings USING btree (status, created_at DESC)
 index | admin_push_subscriptions.admin_push_subscriptions_endpoint_key :: CREATE UNIQUE INDEX admin_push_subscriptions_endpoint_key ON public.admin_push_subscriptions USING btree (endpoint)
 index | complaints.complaints_status_idx :: CREATE INDEX complaints_status_idx ON public.complaints USING btree (status, created_at DESC)
 index | kitchen_dishes.kitchen_dishes_today_idx :: CREATE INDEX kitchen_dishes_today_idx ON public.kitchen_dishes USING btree (kitchen_id) WHERE is_today
@@ -5501,6 +5514,7 @@ index | kitchen_pending_members.kitchen_pending_members_pkey :: CREATE UNIQUE IN
 index | trips.idx_trips_captain_completed :: CREATE INDEX idx_trips_captain_completed ON public.trips USING btree (captain_id, completed_at DESC)
 index | notifications.notifications_pkey :: CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
 index | user_notification_prefs.user_notification_prefs_pkey :: CREATE UNIQUE INDEX user_notification_prefs_pkey ON public.user_notification_prefs USING btree (user_id)
+index | ratings.ratings_to_user_approved_idx :: CREATE INDEX ratings_to_user_approved_idx ON public.ratings USING btree (to_user) WHERE (status = 'approved'::text)
 index | trips.trips_pkey :: CREATE UNIQUE INDEX trips_pkey ON public.trips USING btree (id)
 index | notifications.notifications_user_unread_idx :: CREATE INDEX notifications_user_unread_idx ON public.notifications USING btree (user_id, created_at DESC) WHERE (read_at IS NULL)
 index | role_activation_requests.role_activation_status_idx :: CREATE INDEX role_activation_status_idx ON public.role_activation_requests USING btree (status, created_at DESC)
@@ -5576,6 +5590,7 @@ index | user_addresses.user_addresses_label_unique :: CREATE UNIQUE INDEX user_a
 index | kitchen_applications.kitchen_applications_pkey :: CREATE UNIQUE INDEX kitchen_applications_pkey ON public.kitchen_applications USING btree (id)
 index | saved_places.saved_places_user_idx :: CREATE INDEX saved_places_user_idx ON public.saved_places USING btree (user_id)
 index | kitchen_pickup.kitchen_pickup_pkey :: CREATE UNIQUE INDEX kitchen_pickup_pkey ON public.kitchen_pickup USING btree (kitchen_id)
+policy | ratings.read ratings :: SELECT ((from_user = auth.uid()) OR is_admin() OR is_ratings_reviewer())  PERMISSIVE
 policy | services.admins manage services :: ALL is_admin() is_admin() PERMISSIVE
 policy | messages.order parties read messages :: SELECT (is_admin() OR (EXISTS ( SELECT 1
    FROM requests r
@@ -5603,9 +5618,6 @@ policy | promo_codes.admin reads promos :: SELECT is_admin()  PERMISSIVE
 policy | client_errors.admins update client errors :: UPDATE is_admin() is_admin() PERMISSIVE
 policy | kitchen_pending_members.admin removes pending kitchen links :: DELETE is_admin()  PERMISSIVE
 policy | topup_requests.admins review topups :: UPDATE is_admin() is_admin() PERMISSIVE
-policy | ratings.read ratings :: SELECT ((from_user = auth.uid()) OR (to_user = auth.uid()) OR is_admin() OR (EXISTS ( SELECT 1
-   FROM users u
-  WHERE ((u.id = ratings.to_user) AND (u.role = 'captain'::user_role)))))  PERMISSIVE
 policy | shipment_dismissals.shipment dismissals: own rows read :: SELECT ((captain_id = auth.uid()) OR is_admin())  PERMISSIVE
 policy | kitchen_change_requests.kitchen_change_requests_read_own :: SELECT ((submitted_by = auth.uid()) OR is_admin() OR is_kitchen_member(kitchen_id))  PERMISSIVE
 policy | user_contact_numbers.user_contact_numbers owner write :: ALL (auth.uid() = user_id) (auth.uid() = user_id) PERMISSIVE
