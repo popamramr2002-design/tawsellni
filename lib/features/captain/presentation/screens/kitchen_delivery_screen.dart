@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -123,9 +124,29 @@ class KitchenDeliveryView extends StatelessWidget {
   /// as a failure.
   final bool dueSettled;
 
-  String get _number => delivery.orderId.length > 6
-      ? delivery.orderId.substring(0, 6)
-      : delivery.orderId;
+  /// The order's own reference — `K-0008` — which is what a customer reads out
+  /// and a captain quotes on the phone. A prefix of the uuid was a developer's
+  /// identifier: with a real id it looked plausible, and with anything else it
+  /// printed «طلب رقم order-».
+  ///
+  /// When the reference cannot be read the screen names the kitchen and the day
+  /// instead. It never shows a fragment of an id as if it were an order number.
+  String _title(BuildContext context) {
+    final String? reference = due?.reference?.trim();
+    if (reference != null && reference.isNotEmpty) {
+      return context.l10n.t('kitchenDeliveryOrderNumber', <String, Object?>{
+        'number': reference,
+      });
+    }
+    final DateTime? placedAt = due?.placedAt;
+    if (placedAt != null) {
+      return context.l10n.t('kitchenDeliveryOrderDay', <String, Object?>{
+        'kitchen': delivery.kitchenName,
+        'date': Dates.dayShort(placedAt),
+      });
+    }
+    return delivery.kitchenName;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -144,8 +165,7 @@ class KitchenDeliveryView extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  context.l10n.t('kitchenDeliveryOrderNumber',
-                      <String, Object?>{'number': _number}),
+                  _title(context),
                   key: const ValueKey<String>('kitchen-delivery-number'),
                   style: AppTextStyles.h2(AppColors.textPrimary),
                 ),

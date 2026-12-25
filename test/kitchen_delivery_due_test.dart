@@ -95,4 +95,43 @@ void main() {
     expect(find.byKey(const ValueKey<String>('kitchen-delivery-due-method')),
         findsNothing);
   });
+
+  testWidgets('the title is the order reference, never a fragment of the id',
+      (WidgetTester tester) async {
+    await pump(
+      tester,
+      due: const KitchenDeliveryDue(
+        total: 223,
+        paidAmount: 0,
+        dueAmount: 223,
+        dueMethod: 'cash',
+        reference: 'K-0042',
+      ),
+    );
+    final Finder number =
+        find.byKey(const ValueKey<String>('kitchen-delivery-number'));
+    expect(tester.widget<Text>(number).data, contains('K-0042'));
+    expect(tester.widget<Text>(number).data, isNot(contains('order-')));
+  });
+
+  testWidgets('with no reference the title names the kitchen, not an id',
+      (WidgetTester tester) async {
+    await pump(
+      tester,
+      due: const KitchenDeliveryDue(
+        total: 223,
+        paidAmount: 0,
+        dueAmount: 223,
+        dueMethod: 'cash',
+      ),
+    );
+    final Finder number =
+        find.byKey(const ValueKey<String>('kitchen-delivery-number'));
+    expect(tester.widget<Text>(number).data, contains('مطبخ أم ياسين'));
+    expect(
+      tester.widget<Text>(number).data,
+      isNot(contains('order-')),
+      reason: 'a prefix of a uuid is not an order number',
+    );
+  });
 }

@@ -1225,6 +1225,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenDeliveryPaidPart': 'مدفوع مقدمًا: {amount}',
   'kitchenDeliveryDueCash': 'الباقي كاش عند التسليم',
   'kitchenDeliveryOrderTotal': 'إجمالي الطلب',
+  'kitchenDeliveryOrderDay': 'طلب {kitchen} — {date}',
   'captainKitchenOrderDetails': 'تفاصيل الطلب',
   'captainDashboardOnline': 'متصل',
   'captainDashboardOffline': 'غير متصل',

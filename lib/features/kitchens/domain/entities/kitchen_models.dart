@@ -175,7 +175,8 @@ class KitchenDish {
 
   /// The name with its unit, for the cart, the order and the captain's card: a
   /// cook must never be handed «ملوخية» and have to guess which weight it is.
-  String get displayName => unit.trim().isEmpty ? name : '$name — ${unit.trim()}';
+  String get displayName =>
+      unit.trim().isEmpty ? name : '$name — ${unit.trim()}';
 
   bool get isUnit => parentId != null;
 
@@ -218,16 +219,18 @@ List<KitchenDish> headDishes(List<KitchenDish> all) => all
 /// The head is always in the list because it is the default unit — the one the
 /// control outside the dish page adds — so a dish with no children answers with
 /// itself and the dish page draws exactly as it did before.
-List<KitchenDish> dishUnits(List<KitchenDish> all, KitchenDish head) => <KitchenDish>[
+List<KitchenDish> dishUnits(List<KitchenDish> all, KitchenDish head) =>
+    <KitchenDish>[
       head,
       ...all.where((KitchenDish dish) => dish.parentId == head.id),
     ];
 
 /// The cheapest price a dish can be bought at, which is what the card shows when
 /// a dish has units: «من ٣٥» is honest, the head's price would hide the choice.
-double lowestPrice(List<KitchenDish> units) => units
-    .where((KitchenDish unit) => unit.available)
-    .fold<double>(double.infinity, (double low, KitchenDish unit) => unit.price < low ? unit.price : low);
+double lowestPrice(List<KitchenDish> units) =>
+    units.where((KitchenDish unit) => unit.available).fold<double>(
+        double.infinity,
+        (double low, KitchenDish unit) => unit.price < low ? unit.price : low);
 
 enum KitchenOrderStatus {
   pending,
@@ -335,7 +338,8 @@ class KitchenOrderItem {
 
   /// What every screen prints: the dish and the unit it was bought in. A cook
   /// must never be handed «ملوخية» and have to guess the weight.
-  String get displayName => unit.trim().isEmpty ? name : '$name — ${unit.trim()}';
+  String get displayName =>
+      unit.trim().isEmpty ? name : '$name — ${unit.trim()}';
 
   factory KitchenOrderItem.fromMap(Map<String, dynamic> map) =>
       KitchenOrderItem(
@@ -462,7 +466,13 @@ class KitchenOrder {
     this.slotLabel,
     this.notes,
     this.customerName,
+    this.reference,
   });
+
+  /// The number a customer, a cook and a captain all say out loud: `K-0008`.
+  /// Null on an order written before the column existed, and the screens say so
+  /// rather than inventing one from the id.
+  final String? reference;
 
   final String id;
   final String userId;
@@ -510,6 +520,7 @@ class KitchenOrder {
         slotLabel: slotLabel,
         notes: notes,
         customerName: customerName,
+        reference: reference,
       );
 
   factory KitchenOrder.fromMap(Map<String, dynamic> map) => KitchenOrder(
@@ -529,6 +540,7 @@ class KitchenOrder {
         slotLabel: Json.strOrNull(map['slot_label']),
         notes: Json.strOrNull(map['notes']),
         customerName: Json.strOrNull(map['customer_name']),
+        reference: Json.strOrNull(map['reference']),
       );
 }
 
@@ -630,8 +642,7 @@ class KitchenApplicationDraft {
   List<String> get problems {
     final List<String> out = <String>[];
     if (fullName.trim().length < 2) out.add('missing_name');
-    if (Digits.only(phone).length < 10)
-      out.add('invalid_phone');
+    if (Digits.only(phone).length < 10) out.add('invalid_phone');
     if (area.trim().length < 2) out.add('missing_area');
     if (streetAddress.trim().length < 5) out.add('missing_address');
     if ((lat == null) != (lng == null) || !hasPin) {

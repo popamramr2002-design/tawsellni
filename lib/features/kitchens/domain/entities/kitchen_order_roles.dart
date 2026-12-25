@@ -253,7 +253,17 @@ class KitchenDeliveryDue {
     required this.paidAmount,
     required this.dueAmount,
     required this.dueMethod,
+    this.reference,
+    this.placedAt,
   });
+
+  /// `K-0008` — the number everyone on this order can say out loud. Null when
+  /// the order predates the column, and the screen prints the kitchen and the
+  /// day instead of a fragment of a uuid.
+  final String? reference;
+
+  /// When the order was placed, for that fallback.
+  final DateTime? placedAt;
 
   /// The order's whole value, for context only.
   final double total;
@@ -279,6 +289,8 @@ class KitchenDeliveryDue {
       paidAmount: Json.dbl(map['paid_amount']),
       dueAmount: Json.dbl(map['due_amount']),
       dueMethod: Json.str(map['due_method']),
+      reference: Json.strOrNull(map['reference']),
+      placedAt: Json.dateOrNull(map['created_at']),
     );
   }
 }

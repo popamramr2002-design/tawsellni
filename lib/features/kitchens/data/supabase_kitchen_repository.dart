@@ -69,7 +69,7 @@ class SupabaseKitchenRepository implements KitchenRepository {
   static const String _orderColumns =
       'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee, '
       'discount, total, items, address, payment_method, created_at, slot_label, notes, '
-      'customer_name';
+      'customer_name, reference';
 
   /// Codes the database can return. Anything else becomes `generic`, so a new
   /// backend error never shows an untranslated token to a customer.
@@ -127,14 +127,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
       // both say more than a shrug did. One clause, not two — a second
       // `on PostgrestException` below this one is dead code, which is how the
       // first cut of this fix silently switched itself off.
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -158,14 +161,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
       // connection": a policy saying no is `unauthorized` and anything else is
       // the server failing. One clause, not two — a second `on
       // PostgrestException` below this one is dead code.
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -173,11 +179,13 @@ class SupabaseKitchenRepository implements KitchenRepository {
   @override
   Future<KitchenRating> rating(String kitchenId) async {
     try {
-      final dynamic result = await client
-          .rpc('kitchen_rating', params: <String, dynamic>{'kitchen_id': kitchenId})
-          .timeout(const Duration(seconds: 6));
-      final Map<String, dynamic> row =
-          result is List && result.isNotEmpty ? Json.map(result.first) : Json.map(result);
+      final dynamic result = await client.rpc('kitchen_rating',
+          params: <String, dynamic>{
+            'kitchen_id': kitchenId
+          }).timeout(const Duration(seconds: 6));
+      final Map<String, dynamic> row = result is List && result.isNotEmpty
+          ? Json.map(result.first)
+          : Json.map(result);
       return KitchenRating.fromMap(row);
     } catch (_) {
       // A rating that cannot be read is not a rating of zero. The screen hides
@@ -194,7 +202,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
   /// dish is promised as cooked today, which is the honest answer — nothing on
   /// the menu claims to be today's when the list of what was cooked cannot be
   /// read.
-  Future<List<KitchenDish>> _withTodayFlags(String kitchenId, List<KitchenDish> dishes) async {
+  Future<List<KitchenDish>> _withTodayFlags(
+      String kitchenId, List<KitchenDish> dishes) async {
     if (dishes.isEmpty) return dishes;
     final Set<String> today;
     try {
@@ -256,14 +265,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
       // both say more than a shrug did. One clause, not two — a second
       // `on PostgrestException` below this one is dead code, which is how the
       // first cut of this fix silently switched itself off.
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -282,8 +294,9 @@ class SupabaseKitchenRepository implements KitchenRepository {
           'p_cooks': draft.cooks.trim(),
           'p_photo_urls': draft.photoUrls,
           'p_city': draft.city.trim().isEmpty ? null : draft.city.trim(),
-          'p_street_address':
-              draft.streetAddress.trim().isEmpty ? null : draft.streetAddress.trim(),
+          'p_street_address': draft.streetAddress.trim().isEmpty
+              ? null
+              : draft.streetAddress.trim(),
           'p_lat': draft.lat,
           'p_lng': draft.lng,
           'p_cook_portrait_url': draft.cookPortraitUrl,
@@ -299,14 +312,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -359,14 +375,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -374,7 +393,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
   @override
   Future<List<KitchenOrder>> orders() async {
     final String? uid = userId;
-    if (uid == null || uid.isEmpty) throw const KitchenException('unauthorized');
+    if (uid == null || uid.isEmpty)
+      throw const KitchenException('unauthorized');
     try {
       final List<Map<String, dynamic>> rows = await client
           .from('kitchen_orders')
@@ -383,14 +403,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .order('created_at', ascending: false);
       return rows.map(KitchenOrder.fromMap).toList(growable: false);
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -398,7 +421,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
   @override
   Future<KitchenOrder?> orderById(String id) async {
     final String? uid = userId;
-    if (uid == null || uid.isEmpty) throw const KitchenException('unauthorized');
+    if (uid == null || uid.isEmpty)
+      throw const KitchenException('unauthorized');
     try {
       final Map<String, dynamic>? row = await client
           .from('kitchen_orders')
@@ -408,14 +432,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .maybeSingle();
       return row == null ? null : KitchenOrder.fromMap(row);
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -424,7 +451,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
   Stream<KitchenOrder?> watchOrder(String id) {
     final String? uid = userId;
     if (uid == null || uid.isEmpty) {
-      return Stream<KitchenOrder?>.error(const KitchenException('unauthorized'));
+      return Stream<KitchenOrder?>.error(
+          const KitchenException('unauthorized'));
     }
     return client
         .from('kitchen_orders')
@@ -448,19 +476,23 @@ class SupabaseKitchenRepository implements KitchenRepository {
     if (uid == null || uid.isEmpty) return const <CookKitchen>[];
     try {
       final dynamic result = await client.rpc('my_kitchens');
-      final List<dynamic> rows = result is List<dynamic> ? result : const <dynamic>[];
+      final List<dynamic> rows =
+          result is List<dynamic> ? result : const <dynamic>[];
       return rows
           .map((dynamic row) => CookKitchen.fromMap(Json.map(row)))
           .toList(growable: false);
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -476,14 +508,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .limit(50);
       return rows.map(KitchenOrder.fromMap).toList(growable: false);
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -499,14 +534,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -522,14 +560,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -550,7 +591,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
   @override
   Future<KitchenOwnerStatus> myKitchenStatus() async {
     final String? uid = userId;
-    if (uid == null || uid.isEmpty) return const KitchenOwnerStatus(state: KitchenOwnerState.none);
+    if (uid == null || uid.isEmpty)
+      return const KitchenOwnerStatus(state: KitchenOwnerState.none);
     try {
       final dynamic result = await client
           .rpc('my_kitchen_status')
@@ -563,7 +605,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
       if (result is List && result.isEmpty) {
         throw const KitchenException('offline');
       }
-      final Map<String, dynamic> row = result is List ? Json.map(result.first) : Json.map(result);
+      final Map<String, dynamic> row =
+          result is List ? Json.map(result.first) : Json.map(result);
       return KitchenOwnerStatus.fromMap(row);
     } on TimeoutException {
       throw const KitchenException('offline');
@@ -590,7 +633,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } catch (error, stack) {
       // A list that will not load must not stop a cook saving a dish: the editor
       // falls back to the unit already on the row.
-      developer.log('dish units failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('dish units failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       return const <String>[];
     }
   }
@@ -606,14 +650,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .order('sort_order', ascending: true);
       return rows.map(KitchenDish.fromMap).toList(growable: false);
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -626,7 +673,11 @@ class SupabaseKitchenRepository implements KitchenRepository {
       final Map<String, dynamic> payload = draft.toMap();
       final Map<String, dynamic> row;
       if (draft.isNew) {
-        row = await client.from('kitchen_dishes').insert(payload).select(_dishColumns).single();
+        row = await client
+            .from('kitchen_dishes')
+            .insert(payload)
+            .select(_dishColumns)
+            .single();
       } else {
         // The kitchen id is not sent on an update: the policy already decided
         // which rows she may touch, and a dish must not move between kitchens.
@@ -642,14 +693,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -659,14 +713,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
     try {
       await client.from('kitchen_dishes').delete().eq('id', dishId);
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -678,14 +735,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
         'available': available,
       }).eq('id', dishId);
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -711,14 +771,17 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('kitchen rpc refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen rpc refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
       // The cause is kept, not discarded. Throwing a bare `offline` threw away
       // the only evidence there was: a timeout, a malformed response and a real
       // bug all came out as the same sentence, and the cook was told to retry
       // something nobody could name.
-      developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen rpc failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -727,24 +790,28 @@ class SupabaseKitchenRepository implements KitchenRepository {
   Future<List<KitchenChangeRequest>> myKitchenChangeRequests() async {
     try {
       final dynamic result = await client.rpc('my_kitchen_change_requests');
-      final List<dynamic> rows = result is List<dynamic> ? result : const <dynamic>[];
+      final List<dynamic> rows =
+          result is List<dynamic> ? result : const <dynamic>[];
       return rows
           .map((dynamic row) => KitchenChangeRequest.fromMap(Json.map(row)))
           .toList(growable: false);
     } on PostgrestException catch (error) {
-      developer.log('kitchen change requests refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('kitchen change requests refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
-      developer.log('kitchen change requests failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('kitchen change requests failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
 
   @override
   Future<KitchenChangeRequest> submitKitchenChange(
-      String kitchenId,
-      KitchenChangeDraft draft,
-    ) async {
+    String kitchenId,
+    KitchenChangeDraft draft,
+  ) async {
     final String? problem = draft.firstProblem;
     if (problem != null) throw KitchenException(problem);
     try {
@@ -765,10 +832,13 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('submit_kitchen_change refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('submit_kitchen_change refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
-      developer.log('submit_kitchen_change failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('submit_kitchen_change failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }
@@ -785,10 +855,13 @@ class SupabaseKitchenRepository implements KitchenRepository {
     } on KitchenException {
       rethrow;
     } on PostgrestException catch (error) {
-      developer.log('withdraw_kitchen_change refused or failed', name: 'kitchens', error: error);
-      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+      developer.log('withdraw_kitchen_change refused or failed',
+          name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error),
+          detail: error.toString());
     } catch (error, stack) {
-      developer.log('withdraw_kitchen_change failed', name: 'kitchens', error: error, stackTrace: stack);
+      developer.log('withdraw_kitchen_change failed',
+          name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
   }

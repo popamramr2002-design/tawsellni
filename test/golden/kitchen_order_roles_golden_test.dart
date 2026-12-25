@@ -150,6 +150,7 @@ void main() {
             paidAmount: 0,
             dueAmount: 318,
             dueMethod: 'cash',
+            reference: 'K-0008',
           ),
         ),
       ),

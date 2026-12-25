@@ -36,6 +36,7 @@ void main() {
     paidAmount: 100,
     dueAmount: 123,
     dueMethod: 'cash',
+    reference: 'K-0042',
   );
 
   for (final double width in <double>[360, 390]) {

@@ -2267,6 +2267,7 @@
   "kitchenDeliveryPaidPart": "مدفوع مقدمًا: {amount}",
   "kitchenDeliveryDueCash": "الباقي كاش عند التسليم",
   "kitchenDeliveryOrderTotal": "إجمالي الطلب",
+  "kitchenDeliveryOrderDay": "طلب {kitchen} — {date}",
   "@kitchenDeliveryFeeIncluded": {
     "description": "A delivery fee that is already part of the total above it — the captain's card."
   },
