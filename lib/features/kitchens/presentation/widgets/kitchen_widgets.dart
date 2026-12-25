@@ -619,11 +619,14 @@ class DishTile extends StatelessWidget {
                                 AppColors.textSecondary),
                           ),
                         ],
-                        // The add sits on the price line, not on a column of its
-                        // own: the row reads name, then price, then add. As the
-                        // tallest and darkest thing in the row it was the first
-                        // thing the eye hit and the least important.
-                        const Spacer(),
+                        // The add sits on the price line and immediately after
+                        // the price, not on a column of its own and not pushed
+                        // to the far edge. As the tallest and darkest thing in
+                        // the row it was the first thing the eye hit; with a
+                        // Spacer it drifted far enough left to read as the next
+                        // row's control — a sold-out dish looked buyable because
+                        // its neighbour's «+» sat beside it.
+                        AppSpacing.w8,
                         if (!dish.available)
                           Text(
                             context.l10n.t('kitchenUnavailable'),
@@ -637,6 +640,11 @@ class DishTile extends StatelessWidget {
                             onDecrement: onDecrement,
                             dishId: dish.id,
                           )
+                        // Nothing can add it: the kitchen is closed. A greyed
+                        // «+» is still a control that promises something and
+                        // then does nothing, so it is not drawn.
+                        else if (onAdd == null)
+                          const SizedBox.shrink()
                         else
                           // Smaller than the price's own weight: the dish is
                           // the subject of the row, the add is the action.
@@ -701,6 +709,10 @@ class DishTile extends StatelessWidget {
                       ),
                     ),
                   )
+                // A closed kitchen draws no control at all: the tile keeps its
+                // photo, name and price, and ordering is simply absent.
+                else if (onAdd == null)
+                  const SizedBox.shrink()
                 else
                   PositionedDirectional(
                     end: AppSpacing.s4,
