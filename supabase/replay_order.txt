@@ -361,3 +361,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270266_female_captain_needs_verified_gender.sql - «سائقات فقط» is a request only a verified woman may make, and the verification needs a selfie.
 20270266_female_captain_needs_verified_gender.sql
+
+# 20270269_vehicle_documents.sql - a vehicle's papers belong to that vehicle; the person keeps the papers that were already there.
+20270269_vehicle_documents.sql
