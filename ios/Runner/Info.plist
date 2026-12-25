@@ -72,6 +72,8 @@
 	<string>نحتاج الكاميرا لتصوير وثائق الكابتن والملف الشخصي.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>نحتاج المعرض لاختيار صور الوثائق والملف الشخصي.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>نحتاج الميكروفون للمكالمة داخل التطبيق مع الطباخة أو الكابتن، من غير ما حد يشوف رقم التاني.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>نحتاج الوصول إلى جهات الاتصال لاختيار جهات طوارئ بسرعة.</string>
 	<key>GoogleMapsApiKey</key>

@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../order_call/presentation/order_call_button.dart';
+import '../../order_chat/domain/order_chat_models.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -103,17 +104,6 @@ class _TrackingBody extends ConsumerWidget {
 
   final Trip trip;
   final RideRequest? request;
-
-  Future<void> _launch(BuildContext context, Uri uri) async {
-    try {
-      final bool ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && context.mounted) {
-        showAppSnack(context, 'تعذّر فتح التطبيق المطلوب', error: true);
-      }
-    } catch (_) {
-      if (context.mounted) showAppSnack(context, 'تعذّر فتح التطبيق المطلوب', error: true);
-    }
-  }
 
   Future<void> _confirmReceipt(BuildContext context, WidgetRef ref) async {
     try {
@@ -236,20 +226,20 @@ class _TrackingBody extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton.filledTonal(
-                      onPressed: current.captain.phone == null
-                          ? null
-                          : () => _launch(context, Uri.parse('tel:${current.captain.phone}')),
-                      icon: const Icon(Icons.call_rounded),
+                    // The call and the chat, both in the app: neither hands
+                    // over his number, and the call works when the number is
+                    // wrong or has changed.
+                    OrderCallButton(
+                      key: const ValueKey<String>('tracking-call'),
+                      kind: OrderChatKind.ride,
+                      orderId: trip.requestId,
+                      peerRole: OrderChatRole.courier,
+                      iconOnly: true,
                     ),
                     AppSpacing.w8,
                     IconButton.filledTonal(
-                      onPressed: current.captain.phone == null
-                          ? null
-                          : () => _launch(
-                                context,
-                                Uri.parse('https://wa.me/${current.captain.phone}'),
-                              ),
+                      key: const ValueKey<String>('tracking-chat'),
+                      onPressed: () => context.push(AppRoutes.rideChat(trip.requestId)),
                       icon: const Icon(Icons.chat_rounded),
                     ),
                   ],

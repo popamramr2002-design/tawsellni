@@ -19,6 +19,11 @@
     <!-- contacts for emergency contacts phonebook -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
 
+    <!-- the in-app call: the microphone is the whole of it. No camera, no
+         recording, and nothing stored: the audio goes peer to peer. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+
     <!-- order/ride notifications (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>

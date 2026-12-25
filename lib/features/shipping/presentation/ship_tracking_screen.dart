@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../order_call/presentation/order_call_button.dart';
 import '../../order_chat/domain/order_chat_models.dart';
 import '../../order_chat/presentation/order_chat_screen.dart';
 import '../../../core/utils/formatters.dart';
@@ -153,7 +154,7 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
           ),
         ],
         AppSpacing.h16,
-        _ContactsCard(shipment: shipment),
+        _ContactsCard(shipment: shipment, isCarrier: isCarrier),
         AppSpacing.h16,
         AppCard(
           semanticLabel: 'حالة الشحنة',
@@ -1088,9 +1089,15 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
 enum _ProofChoice { camera, gallery, none }
 
 class _ContactsCard extends StatelessWidget {
-  const _ContactsCard({required this.shipment});
+  const _ContactsCard({required this.shipment, required this.isCarrier});
 
   final Shipment shipment;
+
+  /// Whether the person reading this is the one carrying the parcel. It decides
+  /// which of the two rows has somebody to reach: the sender reaches the
+  /// carrier, the carrier reaches the sender, and nobody needs a button that
+  /// rings themselves.
+  final bool isCarrier;
 
   @override
   Widget build(BuildContext context) {
@@ -1115,7 +1122,15 @@ class _ContactsCard extends StatelessWidget {
             if (shipment.senderName.isNotEmpty)
               Text(shipment.senderName, style: AppTextStyles.body13(AppColors.textSecondary)),
             if (shipment.senderPhone.isNotEmpty)
-              _PhoneRow(phone: shipment.senderPhone, id: 'sender'),
+              _PhoneRow(
+                phone: shipment.senderPhone,
+                id: 'sender',
+                shipmentId: shipment.id,
+                peerRole: OrderChatRole.customer,
+                // The sender is reading their own row: no button to call
+                // themselves.
+                reachable: isCarrier,
+              ),
             AppSpacing.h8,
           ],
           if (hasRecipient) ...<Widget>[
@@ -1123,7 +1138,18 @@ class _ContactsCard extends StatelessWidget {
             if (shipment.recipientName.isNotEmpty)
               Text(shipment.recipientName, style: AppTextStyles.body13(AppColors.textSecondary)),
             if (shipment.recipientPhone.isNotEmpty)
-              _PhoneRow(phone: shipment.recipientPhone, id: 'recipient'),
+              _PhoneRow(
+                phone: shipment.recipientPhone,
+                id: 'recipient',
+                shipmentId: shipment.id,
+                peerRole: OrderChatRole.customer,
+                // The recipient is not a party of the shipment: a name and a
+                // number on the parcel and no account to call. This row keeps
+                // the dialler, and it is the one place left in the app where a
+                // number still reaches one.
+                reachable: false,
+                allowDialler: isCarrier,
+              ),
             AppSpacing.h8,
           ],
           Text('عنوان التسليم', style: AppTextStyles.h4(AppColors.textPrimary)),
@@ -1198,10 +1224,30 @@ class _PendingActionsBannerState extends State<_PendingActionsBanner> {
 }
 
 class _PhoneRow extends StatelessWidget {
-  const _PhoneRow({required this.phone, required this.id});
+  const _PhoneRow({
+    required this.phone,
+    required this.id,
+    required this.shipmentId,
+    required this.peerRole,
+    this.reachable = true,
+    this.allowDialler = false,
+  });
 
   final String phone;
   final String id;
+  final String shipmentId;
+
+  /// Who the two actions reach: the carrier reaches the sender, the sender
+  /// reaches the carrier. The recipient row reaches the sender, who is the
+  /// party on this shipment.
+  final OrderChatRole peerRole;
+
+  /// Whether the other side of this row can be reached in the app.
+  final bool reachable;
+
+  /// Whether this row falls back to the dialler. Only true for a person who is
+  /// not a party of the order and therefore has nothing to call in the app.
+  final bool allowDialler;
 
   @override
   Widget build(BuildContext context) {
@@ -1216,19 +1262,35 @@ class _PhoneRow extends StatelessWidget {
             style: AppTextStyles.body13(AppColors.textSecondary),
           ),
         ),
-        IconButton.filledTonal(
-          key: ValueKey<String>('ship-$id-call'),
-          tooltip: 'اتصال',
-          onPressed: () => launchUrl(Uri.parse('tel:$phone')),
-          icon: const Icon(Icons.call_rounded, size: 18),
-        ),
-        AppSpacing.w8,
-        IconButton.filledTonal(
-          key: ValueKey<String>('ship-$id-whatsapp'),
-          tooltip: 'واتساب',
-          onPressed: () => launchUrl(Uri.parse('https://wa.me/$phone')),
-          icon: const Icon(Icons.chat_rounded, size: 18),
-        ),
+        if (reachable) ...<Widget>[
+          OrderCallButton(
+            key: ValueKey<String>('ship-$id-call'),
+            kind: OrderChatKind.shipment,
+            orderId: shipmentId,
+            peerRole: peerRole,
+            iconOnly: true,
+          ),
+          AppSpacing.w8,
+          IconButton.filledTonal(
+            key: ValueKey<String>('ship-$id-whatsapp'),
+            tooltip: context.l10n.t('orderChatOpen'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => OrderChatScreen(
+                  kind: OrderChatKind.shipment,
+                  orderId: shipmentId,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.chat_rounded, size: 18),
+          ),
+        ] else if (allowDialler)
+          IconButton.filledTonal(
+            key: ValueKey<String>('ship-$id-call'),
+            tooltip: context.l10n.t('callStart'),
+            onPressed: () => launchUrl(Uri.parse('tel:$phone')),
+            icon: const Icon(Icons.call_rounded, size: 18),
+          ),
       ],
     );
   }

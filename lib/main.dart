@@ -52,6 +52,7 @@ import 'features/shipping/data/shipment_addons_settings.dart';
 import 'features/support/presentation/notification_center.dart';
 import 'core/debug/unknown_values_banner.dart';
 import 'core/format/numbers.dart';
+import 'features/order_call/presentation/incoming_call_host.dart';
 
 
 /// One boot step with a floor under it.
@@ -326,7 +327,11 @@ class TawsellniApp extends ConsumerWidget {
                 textDirection: AppLocalizations.directionOf(locale),
                 // Debug builds put a strip above everything when the app met a
                 // value it could not parse; release builds return `child` as is.
-                child: UnknownValuesBanner(child: child ?? const SizedBox.shrink()),
+                // Above every screen: a call rings wherever the person is,
+                // not only on the order they happen to have open.
+                child: IncomingCallHost(
+                  child: UnknownValuesBanner(child: child ?? const SizedBox.shrink()),
+                ),
               ),
             ),
           ),

@@ -3095,5 +3095,65 @@
   "contactWithoutNumber": "Reach them from here",
   "@contactWithoutNumber": {
     "description": "Shown where a party's phone number used to be printed: the action reaches them without the number appearing"
+  },
+  "callTitle": "Call",
+  "@callTitle": {
+    "description": "Call screen: app bar title"
+  },
+  "callRinging": "Ringing…",
+  "@callRinging": {
+    "description": "Call screen: the other side has not picked up yet"
+  },
+  "callConnecting": "Connecting…",
+  "@callConnecting": {
+    "description": "Call screen: the media path is being built"
+  },
+  "callConnected": "Call in progress",
+  "@callConnected": {
+    "description": "Call screen: audio is flowing, shown beside the timer"
+  },
+  "callIncoming": "Incoming call",
+  "@callIncoming": {
+    "description": "Call screen: somebody is calling me"
+  },
+  "callAnswer": "Answer",
+  "@callAnswer": {
+    "description": "Call screen: the answer button"
+  },
+  "callDecline": "Decline",
+  "@callDecline": {
+    "description": "Call screen: the decline button"
+  },
+  "callHangUp": "Hang up",
+  "@callHangUp": {
+    "description": "Call screen: the hang up button"
+  },
+  "callEnded": "Call ended",
+  "@callEnded": {
+    "description": "Call screen: the call is over"
+  },
+  "callFailedTitle": "The call did not connect",
+  "@callFailedTitle": {
+    "description": "Call screen: it could not connect"
+  },
+  "callCannotStart": "Could not start the call. Try again or send a message.",
+  "@callCannotStart": {
+    "description": "Call screen: the server refused to start a call"
+  },
+  "callStart": "Call",
+  "@callStart": {
+    "description": "The call button on an order screen"
+  },
+  "callFailureMedia": "We could not open the audio. Try them in the conversation.",
+  "@callFailureMedia": {
+    "description": "Call screen: the microphone or the media path could not start"
+  },
+  "callFailureNetwork": "The network will not carry the call right now. Continue in the conversation.",
+  "@callFailureNetwork": {
+    "description": "Call screen: the call did not connect within the timeout"
+  },
+  "callUnknownCaller": "Caller",
+  "@callUnknownCaller": {
+    "description": "Incoming call: the caller's name could not be read"
   }
 }

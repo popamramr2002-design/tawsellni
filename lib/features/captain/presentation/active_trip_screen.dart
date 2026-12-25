@@ -13,6 +13,8 @@ import '../../../core/di/app_providers.dart';
 import '../../../core/observability/app_logger.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../order_call/presentation/order_call_button.dart';
+import '../../order_chat/domain/order_chat_models.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/router/app_router.dart';
@@ -633,11 +635,12 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                                     ],
                                   ),
                                 ),
-                                IconButton.filledTonal(
-                                  onPressed: trip.riderPhone == null
-                                      ? null
-                                      : () => launchUrl(Uri.parse('tel:${trip.riderPhone}')),
-                                  icon: const Icon(Icons.call_rounded, size: 18),
+                                OrderCallButton(
+                                  key: const ValueKey<String>('active-trip-call'),
+                                  kind: OrderChatKind.ride,
+                                  orderId: trip.requestId,
+                                  peerRole: OrderChatRole.customer,
+                                  iconOnly: true,
                                 ),
                                 AppSpacing.w8,
                                 // The chat, not a WhatsApp link: a chat leaves

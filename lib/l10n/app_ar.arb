@@ -3057,5 +3057,65 @@
   "contactWithoutNumber": "كلّمه من هنا",
   "@contactWithoutNumber": {
     "description": "Shown where a party's phone number used to be printed: the action reaches them without the number appearing"
+  },
+  "callTitle": "مكالمة",
+  "@callTitle": {
+    "description": "Call screen: app bar title"
+  },
+  "callRinging": "بيرن…",
+  "@callRinging": {
+    "description": "Call screen: the other side has not picked up yet"
+  },
+  "callConnecting": "بيتم الاتصال…",
+  "@callConnecting": {
+    "description": "Call screen: the media path is being built"
+  },
+  "callConnected": "المكالمة شغالة",
+  "@callConnected": {
+    "description": "Call screen: audio is flowing, shown beside the timer"
+  },
+  "callIncoming": "مكالمة واردة",
+  "@callIncoming": {
+    "description": "Call screen: somebody is calling me"
+  },
+  "callAnswer": "رد",
+  "@callAnswer": {
+    "description": "Call screen: the answer button"
+  },
+  "callDecline": "ارفض",
+  "@callDecline": {
+    "description": "Call screen: the decline button"
+  },
+  "callHangUp": "اقفل",
+  "@callHangUp": {
+    "description": "Call screen: the hang up button"
+  },
+  "callEnded": "المكالمة خلصت",
+  "@callEnded": {
+    "description": "Call screen: the call is over"
+  },
+  "callFailedTitle": "المكالمة مش متصلة",
+  "@callFailedTitle": {
+    "description": "Call screen: it could not connect"
+  },
+  "callCannotStart": "مش قادرين نبدأ المكالمة. جرّب تاني أو ابعت رسالة.",
+  "@callCannotStart": {
+    "description": "Call screen: the server refused to start a call"
+  },
+  "callStart": "اتصل",
+  "@callStart": {
+    "description": "The call button on an order screen"
+  },
+  "callFailureMedia": "مش قادرين نوصل الصوت. جرّب تكلمه في المحادثة.",
+  "@callFailureMedia": {
+    "description": "Call screen: the microphone or the media path could not start"
+  },
+  "callFailureNetwork": "الشبكة مش سامحة بالمكالمة دلوقتي. كمّل في المحادثة.",
+  "@callFailureNetwork": {
+    "description": "Call screen: the call did not connect within the timeout"
+  },
+  "callUnknownCaller": "متصل",
+  "@callUnknownCaller": {
+    "description": "Incoming call: the caller's name could not be read"
   }
 }

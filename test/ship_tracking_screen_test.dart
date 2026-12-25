@@ -267,8 +267,12 @@ void main() {
     expect(find.textContaining('دور 3'), findsOneWidget);
     expect(find.textContaining('شقة 4'), findsOneWidget);
     expect(find.text('اتصل قبل الوصول'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('ship-recipient-call')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('ship-recipient-whatsapp')), findsOneWidget);
+    // The recipient is not a party of the shipment: a name and a number on the
+    // parcel and no account to call or to chat with. This harness has no
+    // signed-in carrier, so neither action is offered; the dialler appears only
+    // for the person carrying the parcel.
+    expect(find.byKey(const ValueKey<String>('ship-recipient-call')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('ship-recipient-whatsapp')), findsNothing);
   });
 
   testWidgets('the price of the shipment is on the status card',
