@@ -187,9 +187,11 @@ class DemoKitchenRepository implements KitchenRepository {
     if (problem != null) throw KitchenException(problem);
     return 'demo-application';
   }
+  /// Demo has no server, and the declaration's words are the server's: the form
+  /// shows no declaration in demo rather than a sentence the app made up. A
+  /// text invented here would be the one thing a legal record must never be.
   @override
-  Future<String?> declarationText(String version) async =>
-      version == kCookDeclarationVersion ? _demoDeclaration : null;
+  Future<String?> declarationText(String version) async => null;
 
   @override
   Future<void> recordDeclaration(String applicationId, String version) async {}
@@ -487,11 +489,3 @@ class DemoKitchenRepository implements KitchenRepository {
   ) async =>
       'https://demo.invalid/kitchens/$kitchenId/photo.$extension';
 }
-
-/// The same words the server's `kitchen_declaration_text('2027-01')` returns.
-/// Demo mode has no server to ask, and a demo form with no declaration would
-/// show a screen the real form never shows.
-const String _demoDeclaration =
-    'أنا مسؤول عن نظافة المطبخ وطريقة تحضير الأكل وتخزينه، والأكل اللي بيخرج من مطبخي '
-    'لازم يكون نظيف وآمن.\n\n'
-    'ولو أي حد اشتكى إنه تعب بعد ما أكل من مطبخي، هبلّغ الإدارة فورًا وهوقف الشغل لحد ما الموضوع يبان.';

@@ -11,6 +11,7 @@ import 'package:tawsellni/features/docs/data/documents_repository.dart';
 import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
 import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
 import 'package:tawsellni/features/kitchens/data/demo_kitchen_repository.dart';
+import 'package:tawsellni/features/kitchens/data/kitchen_repository.dart';
 import 'package:tawsellni/features/kitchens/presentation/cook_apply_screen.dart';
 import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 
@@ -33,9 +34,24 @@ class _AsksForDeclaration extends DocumentsRepository {
       };
 }
 
+/// Demo mode has no server, so it holds no declaration words on purpose. This
+/// fake stands in for the server: the words are the approved ones, and the form
+/// must show exactly these and nothing else.
+class _DemoWithDeclaration extends DemoKitchenRepository {
+  @override
+  Future<String?> declarationText(String version) async =>
+      version == kCookDeclarationVersion ? _words : null;
+}
+
+const String _words =
+    '\u0623\u0646\u0627 \u0645\u0633\u0626\u0648\u0644 \u0639\u0646 \u0646\u0638\u0627\u0641\u0629 \u0627\u0644\u0645\u0637\u0628\u062e\u060c '
+    '\u0648\u0644\u0648 \u0623\u064a \u062d\u062f \u0627\u0634\u062a\u0643\u0649 \u0625\u0646\u0647 \u062a\u0639\u0628\u060c '
+    '\u0647\u0628\u0644\u0651\u063a \u0627\u0644\u0625\u062f\u0627\u0631\u0629 \u0641\u0648\u0631\u064b\u0627 '
+    '\u0648\u0647\u0648\u0642\u0641 \u0627\u0644\u0634\u063a\u0644 \u0644\u062d\u062f \u0645\u0627 \u0627\u0644\u0645\u0648\u0636\u0648\u0639 \u064a\u0628\u0627\u0646.';
+
 Widget _screen({DocumentsRepository? documents}) => ProviderScope(
       overrides: <Override>[
-        kitchenRepositoryProvider.overrideWithValue(DemoKitchenRepository()),
+        kitchenRepositoryProvider.overrideWithValue(_DemoWithDeclaration()),
         if (documents != null)
           documentsRepositoryProvider.overrideWithValue(documents),
       ],
