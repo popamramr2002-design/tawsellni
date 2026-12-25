@@ -117,11 +117,14 @@ class MoreScreen extends ConsumerWidget {
                 // The customer's own way into the ratings archive. Same sheet as
                 // the captain's: approved rows only, anonymous, with the date a
                 // reviewer approved each one.
+                // Both strings come from the ARB, which is where this feature
+                // already put them: the tile is the only place that read them
+                // off a literal, and the i18n guard counts literals, not keys.
                 _tile(
                   theme,
                   Icons.star_rounded,
-                  'التقييمات',
-                  'المعتمد بس، من غير اسم صاحبه ولا الرحلة',
+                  context.l10n.t('ratingsArchiveTitle'),
+                  context.l10n.t('ratingsArchiveNote'),
                   () => showApprovedRatingsSheet(context),
                 ),
                 const Divider(height: 1),
