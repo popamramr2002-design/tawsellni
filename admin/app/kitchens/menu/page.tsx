@@ -204,6 +204,7 @@ export default function KitchenMenuPage() {
                 icon="🥘"
               />
             ) : (
+              <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
@@ -342,6 +343,7 @@ export default function KitchenMenuPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </Panel>
         </>
