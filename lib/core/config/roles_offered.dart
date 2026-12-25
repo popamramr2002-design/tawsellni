@@ -26,12 +26,20 @@ class RolesOffered {
     UserRole.rider,
     UserRole.captain,
     UserRole.cook,
+    UserRole.merchant,
     UserRole.artisan,
     UserRole.deliveryAgent,
     UserRole.guardian,
   ];
 
-  static Set<UserRole> _enabled = all.toSet();
+  /// The merchant is the one role shipped dark: its own shop surface does not
+  /// exist yet, so a person who picked it would land on their documents and go
+  /// no further. It is in [all] so the panel can switch it on the day that
+  /// surface lands, and off again if it is not ready.
+  static Set<UserRole> _enabled = <UserRole>{
+    for (final UserRole role in all)
+      if (role != UserRole.merchant) role,
+  };
 
   /// The roles to offer right now, in [all]'s order.
   static List<UserRole> get enabled =>
@@ -78,5 +86,8 @@ class RolesOffered {
   /// Test seam: the boot step writes here.
   static void setForTest(Set<UserRole> roles) => _enabled = roles;
 
-  static void resetForTest() => _enabled = all.toSet();
+  static void resetForTest() => _enabled = <UserRole>{
+        for (final UserRole role in all)
+          if (role != UserRole.merchant) role,
+      };
 }

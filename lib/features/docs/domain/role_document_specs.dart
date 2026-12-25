@@ -72,6 +72,10 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
     RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.front),
     RoleDocumentSpec(DocumentKind.drivingLicense, DocumentSide.back),
   ],
+  // A shop owner. The papers are whatever the operator sets in the panel for
+  // this role — none are baked in here, because a merchant's obligations are a
+  // policy decision and the panel is where policy lives.
+  UserRole.merchant: <RoleDocumentSpec>[],
   UserRole.admin: <RoleDocumentSpec>[],
 };
 

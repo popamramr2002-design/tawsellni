@@ -1457,4 +1457,9 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentsLockedRole': 'مقفول',
   'documentsReadyToActivate': 'جاهز للتفعيل',
   'documentsRolesReadyShort': 'أدوار جاهزة',
+  'roleLabel_merchant': 'تاجر',
+  'authRoleMerchantDesc': 'افتح متجرك على المنصة، اعرض منتجاتك وأسعارك، واستقبل طلبات العملاء.',
+  'authRoleMerchantBullet1': 'متجر باسمك ومنتجاتك',
+  'authRoleMerchantBullet2': 'الأسعار والمخزون تحت إيدك',
+  'authRoleMerchantBullet3': 'طلبات توصلك على الموبايل',
 };

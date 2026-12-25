@@ -371,6 +371,10 @@ String roleLanding(UserRole role) => switch (role) {
       UserRole.guardian => AppRoutes.school,
       UserRole.deliveryAgent => AppRoutes.deliveryAgentWork,
       UserRole.cook => AppRoutes.cook,
+      // A merchant's own shop surface is not built yet. Until it is, the role
+      // lands on its documents rather than on the customer's storefront: a role
+      // that opens someone else's surface is worse than one that opens none.
+      UserRole.merchant => AppRoutes.roleActivation,
       UserRole.admin => AppRoutes.adminDashboard,
     };
 
@@ -386,6 +390,7 @@ String roleRegistration(UserRole role) => switch (role) {
       UserRole.guardian => AppRoutes.school,
       UserRole.deliveryAgent => AppRoutes.role,
       UserRole.cook => AppRoutes.kitchensApply,
+      UserRole.merchant => AppRoutes.roleActivation,
       UserRole.admin => AppRoutes.roleActivation,
     };
 
@@ -397,6 +402,7 @@ IconData roleIcon(UserRole role) => switch (role) {
       UserRole.guardian => Icons.child_care_rounded,
       UserRole.deliveryAgent => Icons.delivery_dining_rounded,
       UserRole.cook => Icons.soup_kitchen_rounded,
+      UserRole.merchant => Icons.storefront_rounded,
       UserRole.admin => Icons.admin_panel_settings_rounded,
     };
 

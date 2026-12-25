@@ -290,5 +290,14 @@ _RoleCardCopy _cardFor(BuildContext context, UserRole role) => switch (role) {
             context.l10n.t('authRoleCookBullet3'),
           ],
         ),
+      UserRole.merchant => _RoleCardCopy(
+          context.l10n.t('authRoleMerchantDesc'),
+          Icons.storefront_rounded,
+          <String>[
+            context.l10n.t('authRoleMerchantBullet1'),
+            context.l10n.t('authRoleMerchantBullet2'),
+            context.l10n.t('authRoleMerchantBullet3'),
+          ],
+        ),
       UserRole.admin => const _RoleCardCopy('', Icons.shield_rounded, <String>[]),
     };

@@ -3091,5 +3091,10 @@
   "documentsUploadAction": "Upload",
   "documentsLockedRole": "Locked",
   "documentsReadyToActivate": "Ready to activate",
-  "documentsRolesReadyShort": "roles ready"
+  "documentsRolesReadyShort": "roles ready",
+  "roleLabel_merchant": "Merchant",
+  "authRoleMerchantDesc": "Open your shop on the platform, list your products and prices, and take customer orders.",
+  "authRoleMerchantBullet1": "A shop under your own name",
+  "authRoleMerchantBullet2": "Prices and stock in your hands",
+  "authRoleMerchantBullet3": "Orders that reach you on your phone"
 }
