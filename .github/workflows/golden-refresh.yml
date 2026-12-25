@@ -5,6 +5,8 @@
 name: Golden refresh (temporary)
 
 on:
+  push:
+    branches: [goldens-privacy]
   workflow_dispatch:
 
 jobs:
