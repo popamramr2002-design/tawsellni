@@ -326,6 +326,12 @@ class ServiceDrawer extends ConsumerWidget {
       : <DrawerEntry>[
           _allRiderServices.first,
           _allRiderServices.firstWhere((DrawerEntry entry) => entry.id == 'kitchens'),
+          // «البقالة» is here for the same reason «أكل بيتي» is: it is a live
+          // product, and a door behind [kShowAllRiderServices] is not a door —
+          // the owner retired «طازة ماركت» so this could be the way in, and a
+          // row that only appears when a constant flips would have left him
+          // with no market at all. Ship and handyman stay behind the flag.
+          _allRiderServices.firstWhere((DrawerEntry entry) => entry.id == 'grocery'),
         ];
 
   static const List<DrawerEntry> account = <DrawerEntry>[
