@@ -106,6 +106,12 @@ final FutureProvider<List<RatingEntry>> ratingsArchiveProvider =
   (ref) => ref.watch(captainRepositoryProvider).ratings(),
 );
 
+/// The archive's one number — the same figure the profile shows.
+final FutureProvider<RatingSummary> ratingSummaryProvider =
+    FutureProvider<RatingSummary>(
+  (ref) => ref.watch(captainRepositoryProvider).ratingSummary(),
+);
+
 final FutureProvider<List<Violation>> violationsProvider =
     FutureProvider<List<Violation>>((ref) => ref.watch(captainRepositoryProvider).violations());
 

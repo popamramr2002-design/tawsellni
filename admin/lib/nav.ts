@@ -10,7 +10,7 @@ import type { IconName } from '@/components/icons';
  * Six groups, ordered by how often the owner opens them, with the codes page
  * pinned above the groups because he opens it many times a day.
  */
-export type NavBadge = 'codes' | 'payments' | 'complaints' | 'notifications' | 'docs';
+export type NavBadge = 'codes' | 'payments' | 'complaints' | 'notifications' | 'docs' | 'ratings';
 
 export type NavItem = {
   href: string;
@@ -69,6 +69,17 @@ export const NAV: NavGroup[] = [
         icon: 'users',
         keywords: 'users captains riders parents docs documents gender verification مستخدمين كباتن وثائق توثيق ركاب أولياء',
         badge: 'docs',
+      },
+      {
+        // Every rating waits here until an admin or a named reviewer approves
+        // it. The badge is the count of what is waiting: a rating is not
+        // published, does not count in anyone's average, and is not readable by
+        // the person it is about until someone decides.
+        href: '/ratings',
+        label: 'التقييمات',
+        icon: 'flag',
+        keywords: 'ratings reviews تقييمات مراجعة اعتماد رفض تقييم',
+        badge: 'ratings',
       },
       {
         // The matrix the app reads for every role's gate: which papers, which

@@ -920,6 +920,18 @@ class CaptainRepository {
         .toList();
   }
 
+  /// The number at the top of the archive: the average over the newest N
+  /// approved ratings, the count it covered, and N. Same row the profile prints.
+  Future<RatingSummary> ratingSummary() async {
+    if (_demo) {
+      return const RatingSummary(rating: 4.7, count: 12, window: 100);
+    }
+    final dynamic reply = await _db.rpc('my_rating_summary');
+    final Map<String, dynamic> row =
+        reply is List && reply.isNotEmpty ? Json.map(reply.first) : const <String, dynamic>{};
+    return RatingSummary.fromMap(row);
+  }
+
   Future<WalletSummary> earnings() async {
     if (_demo) {
       final double gross = DemoStore.instance.transactions

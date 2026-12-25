@@ -18,9 +18,10 @@ type Alerts = {
   topups: number;
   withdrawals: number;
   otp: number;
+  ratings: number;
 };
 
-const NO_ALERTS: Alerts = { complaints: 0, docs: 0, topups: 0, withdrawals: 0, otp: 0 };
+const NO_ALERTS: Alerts = { complaints: 0, docs: 0, topups: 0, withdrawals: 0, otp: 0, ratings: 0 };
 
 const STORAGE = {
   collapsed: 'admin-sidebar-collapsed',
@@ -198,13 +199,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     if (!sb) return;
     let alive = true;
     const load = async () => {
-      const [{ data: overview }, { data: state }, { data: manualOtp }] = await Promise.all([
+      const [{ data: overview }, { data: state }, { data: manualOtp }, { count: pendingRatings }] =
+        await Promise.all([
         sb.rpc('admin_overview'),
         sb.from('app_settings').select('value').eq('key', 'system_state').maybeSingle(),
         // Manual OTP: the requests waiting for the owner to send the code. The
         // RPC is admin-only and answers an empty list everywhere else, and a
         // project without 20270104 just errors into `null`.
         sb.rpc('admin_manual_otp_pending'),
+        // Ratings waiting for a decision (20270310). Counted here rather than in
+        // `admin_overview` so the badge works on a database that has the table
+        // and not yet the RPC body.
+        sb.from('ratings').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       ]);
       if (!alive) return;
       const row = (overview ?? {}) as Record<string, number>;
@@ -214,6 +220,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         topups: Number(row.pending_topups ?? 0),
         withdrawals: Number(row.pending_withdrawals ?? 0),
         otp: Array.isArray(manualOtp) ? manualOtp.length : 0,
+        ratings: Number(pendingRatings ?? 0),
       });
       const value = state?.value as unknown;
       setSystemState(value === 'maintenance' ? 'maintenance' : 'online');
@@ -262,6 +269,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           return alerts.complaints;
         case 'docs':
           return alerts.docs;
+        case 'ratings':
+          return alerts.ratings;
         case 'notifications':
           return notificationCount;
         default:
@@ -691,6 +700,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                     { label: 'سحوبات بانتظار التحويل', value: alerts.withdrawals, href: '/payments' },
                     { label: 'وثائق كباتن', value: alerts.docs, href: '/users' },
                     { label: 'شكاوى مفتوحة', value: alerts.complaints, href: '/complaints' },
+                    { label: 'تقييمات مستنية اعتماد', value: alerts.ratings, href: '/ratings' },
                   ].map((row) => (
                     <Link key={row.label} href={row.href} className="menu-row">
                       <span>{row.label}</span>

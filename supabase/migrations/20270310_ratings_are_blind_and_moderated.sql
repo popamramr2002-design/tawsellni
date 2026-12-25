@@ -80,6 +80,11 @@ alter table public.ratings
   add column if not exists reviewed_by uuid references public.users (id) on delete set null;
 alter table public.ratings add column if not exists reviewed_at timestamptz;
 alter table public.ratings add column if not exists review_note text;
+-- A comment can be taken down without touching the stars, and without deleting
+-- the row: if the author says «I never wrote that», it has to still be there.
+alter table public.ratings add column if not exists comment_removed_by uuid
+  references public.users (id) on delete set null;
+alter table public.ratings add column if not exists comment_removed_at timestamptz;
 
 comment on column public.ratings.status is
   'pending until a reviewer decides; only approved rows are published, counted in users.rating, or readable by the rated person. Rows that predate 20270310 are approved.';
@@ -87,6 +92,11 @@ comment on column public.ratings.reviewed_by is
   'The admin or ratings reviewer who decided. Null on rows that predate moderation.';
 comment on column public.ratings.review_note is
   'Why a rating was rejected, or a note kept with an approval. Shown to the author on rejection.';
+
+comment on column public.ratings.comment_removed_by is
+  'The admin or reviewer who took the words down. The row and the stars stay; the text is hidden, never deleted.';
+comment on column public.ratings.comment_removed_at is
+  'When the words were taken down. Null means the comment is still published.';
 
 create index if not exists ratings_review_queue_idx
   on public.ratings (status, created_at desc);
@@ -119,6 +129,27 @@ $$;
 comment on function public.is_ratings_reviewer() is
   'True for a flagged ratings reviewer. Admins pass every reviewer gate through is_admin() instead; callers check both.';
 
+-- ── 2b. how many ratings the average is taken over ─────────────────────────
+-- One rating per trip per person (`ratings` is unique on (trip_id, from_user)),
+-- so «the last N trips» and «the last N ratings» are the same list for any one
+-- person: the newest N approved ratings, by the time they were written.
+insert into public.app_settings (key, value)
+values ('ratings_window_trips', '100'::jsonb)
+on conflict (key) do nothing;
+
+create or replace function public.ratings_window_trips()
+returns integer
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select greatest(1, least(coalesce(public.setting_number('ratings_window_trips', 100), 100), 10000)::int);
+$$;
+
+comment on function public.ratings_window_trips() is
+  'How many of the newest approved ratings the average covers. Read from app_settings.ratings_window_trips (default 100), the row the admin panel edits.';
+
 -- ── 3. the average counts approved rows only ───────────────────────────────
 create or replace function public.refresh_user_rating(p_user uuid)
 returns void
@@ -132,13 +163,24 @@ begin
   end if;
   update public.users u
      set rating = coalesce((
-           select round(avg(r.stars)::numeric, 2)
-             from public.ratings r
-            where r.to_user = p_user and r.status = 'approved'
+           select round(avg(w.stars)::numeric, 2)
+             from (
+               select r.stars
+                 from public.ratings r
+                where r.to_user = p_user and r.status = 'approved'
+                order by r.created_at desc, r.id desc
+                limit public.ratings_window_trips()
+             ) w
          ), 5.0),
          ratings_count = (
-           select count(*) from public.ratings r
-            where r.to_user = p_user and r.status = 'approved'
+           select count(*)
+             from (
+               select r.id
+                 from public.ratings r
+                where r.to_user = p_user and r.status = 'approved'
+                order by r.created_at desc, r.id desc
+                limit public.ratings_window_trips()
+             ) w
          )
    where u.id = p_user;
 end $$;
@@ -155,20 +197,10 @@ update public.ratings
    and reviewed_by is null
    and reviewed_at is null;
 
--- Everyone's standing, once, from the rows that are now approved.
-update public.users u
-   set rating = coalesce(a.avg_stars, 5.0),
-       ratings_count = coalesce(a.total, 0)
-  from (
-    select u2.id,
-           round(avg(r.stars)::numeric, 2) as avg_stars,
-           count(r.id) as total
-      from public.users u2
-      left join public.ratings r
-        on r.to_user = u2.id and r.status = 'approved'
-     group by u2.id
-  ) a
- where a.id = u.id;
+-- Everyone's standing, once, through the same function the reviews use — so the
+-- number on a profile and the number in an archive can never be two different
+-- sums of the same rows.
+select public.refresh_user_rating(u.id) from public.users u;
 
 -- ── 4. rate_trip writes a pending row and moves no number ──────────────────
 create or replace function public.rate_trip(p_trip_id uuid, p_stars integer, p_comment text default null::text)
@@ -235,7 +267,12 @@ stable
 security definer
 set search_path = public
 as $$
-  select r.id, r.stars, r.comment, r.reviewed_at
+  select r.id,
+         r.stars,
+         -- A comment taken down reads as «بدون تعليق», not as an empty line and
+         -- not as the old text: the stars stay, the words do not.
+         case when r.comment_removed_at is null then r.comment end,
+         r.reviewed_at
     from public.ratings r
    where r.to_user = auth.uid()
      and r.status = 'approved'
@@ -244,7 +281,26 @@ as $$
 $$;
 
 comment on function public.my_approved_ratings(integer) is
-  'The caller''s approved ratings, with nothing that could identify who wrote one. The only date is the approval date; the trip date is never returned.';
+  'The caller''s approved ratings: stars, words, and the approval date. Never the author, never the trip, never the trip date.';
+
+-- The one number the archive prints at the top: the same figure the profile
+-- shows, because it is the same column, computed the same way.
+create or replace function public.my_rating_summary()
+returns table (rating numeric, ratings_count integer, window_trips integer)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(u.rating, 5.0),
+         coalesce(u.ratings_count, 0),
+         public.ratings_window_trips()
+    from public.users u
+   where u.id = auth.uid();
+$$;
+
+comment on function public.my_rating_summary() is
+  'The caller''s standing: the average over the newest N approved ratings, how many that was, and N itself.';
 
 -- ── 6. the reviewer's decision ─────────────────────────────────────────────
 create or replace function public.review_rating(
@@ -297,6 +353,46 @@ end $$;
 comment on function public.review_rating(uuid, text, text) is
   'Approve or reject one rating. Admin or ratings reviewer only. Recomputes the subject''s average and tells them the outcome.';
 
+-- ── 6b. taking the words down, without taking the rating down ──────────────
+create or replace function public.remove_rating_comment(p_rating uuid, p_note text default null)
+returns public.ratings
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.ratings;
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'UNAUTHORIZED'; end if;
+  if not (public.is_admin() or public.is_ratings_reviewer()) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  update public.ratings
+     set comment_removed_by = v_uid,
+         comment_removed_at = now(),
+         review_note = coalesce(p_note, review_note)
+   where id = p_rating
+     and comment_removed_at is null
+  returning * into v_row;
+
+  if v_row.id is null then
+    -- Either there is no such rating, or its words are already down; both are
+    -- the same answer to «take it down».
+    select * into v_row from public.ratings where id = p_rating;
+    if v_row.id is null then raise exception 'RATING_NOT_FOUND'; end if;
+    return v_row;
+  end if;
+
+  -- Status is deliberately untouched: taking words down is not approving.
+  -- Nothing is deleted: the row keeps the text for the appeal that may come.
+  return v_row;
+end $$;
+
+comment on function public.remove_rating_comment(uuid, text) is
+  'Admin or reviewer only: hide one rating''s words. The stars stay, the status is untouched, and the text is kept in the row for the record.';
+
 -- ── 7. naming a reviewer ───────────────────────────────────────────────────
 create or replace function public.set_ratings_reviewer(p_user uuid, p_on boolean)
 returns void
@@ -339,11 +435,17 @@ revoke all on function public.my_approved_ratings(integer) from public;
 revoke all on function public.my_approved_ratings(integer) from anon;
 revoke all on function public.review_rating(uuid, text, text) from public;
 revoke all on function public.review_rating(uuid, text, text) from anon;
+revoke all on function public.remove_rating_comment(uuid, text) from public;
+revoke all on function public.remove_rating_comment(uuid, text) from anon;
 revoke all on function public.set_ratings_reviewer(uuid, boolean) from public;
 revoke all on function public.set_ratings_reviewer(uuid, boolean) from anon;
 revoke all on function public.refresh_user_rating(uuid) from public;
 revoke all on function public.refresh_user_rating(uuid) from anon;
 
 grant execute on function public.my_approved_ratings(integer) to authenticated;
+revoke all on function public.my_rating_summary() from public;
+revoke all on function public.my_rating_summary() from anon;
+grant execute on function public.my_rating_summary() to authenticated;
 grant execute on function public.review_rating(uuid, text, text) to authenticated;
+grant execute on function public.remove_rating_comment(uuid, text) to authenticated;
 grant execute on function public.set_ratings_reviewer(uuid, boolean) to authenticated;

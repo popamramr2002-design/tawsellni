@@ -143,3 +143,20 @@ class CaptainStats {
 
   static double _round2(double value) => (value * 100).roundToDouble() / 100;
 }
+
+/// The one number an archive prints at its top: the caller's standing over the
+/// newest [window] approved ratings — the same column the profile shows, so a
+/// person never reads two different numbers for himself.
+class RatingSummary {
+  const RatingSummary({required this.rating, required this.count, required this.window});
+
+  final double rating;
+  final int count;
+  final int window;
+
+  factory RatingSummary.fromMap(Map<String, dynamic> map) => RatingSummary(
+        rating: map['rating'] is num ? (map['rating'] as num).toDouble() : 5,
+        count: map['ratings_count'] is num ? (map['ratings_count'] as num).toInt() : 0,
+        window: map['window_trips'] is num ? (map['window_trips'] as num).toInt() : 100,
+      );
+}
