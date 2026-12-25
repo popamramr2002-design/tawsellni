@@ -377,6 +377,8 @@ do $kitchenfee$
 declare
   v_before numeric;
   v_after numeric;
+  v_cancel jsonb;
+  v_cancel_out jsonb;
   v_customer uuid := '00000000-0000-4000-8000-0000000000d1';
   v_kitchen  uuid := '00000000-0000-4000-8000-0000000000d2';
   v_dish     uuid := '00000000-0000-4000-8000-0000000000d3';
@@ -519,6 +521,33 @@ begin
 
   raise notice 'ASSERTION 9 PASS: the kitchen got % (goods less commission), the split adds back to %',
     round(v_after - v_before, 2), v_row.total;
+
+  -- ASSERTION 10 (20270239): a refund cannot exceed what was collected. On a cash
+  -- order the deposit is a number on the order and no money ever moved, so
+  -- cancelling must refund zero and leave the customer's wallet alone.
+  v_before := coalesce((select balance from public.wallets where user_id = v_customer), 0);
+
+  v_cancel := public.place_kitchen_order(
+    v_kitchen, v_items,
+    jsonb_build_object('id','a3','label','home','details','cancel me','lat',30.0100,'lng',31.0100),
+    'cash', null, null, 'assert10-' || gen_random_uuid()::text, null, null, 100);
+  if not (v_cancel ? 'order_id') then
+    raise exception 'ASSERTION 10 FAILED: the cash order for the refund check was refused: %', v_cancel;
+  end if;
+
+  v_cancel_out := public.kitchen_cancel_order((v_cancel ->> 'order_id')::uuid, 'assertion 10');
+
+  if coalesce((v_cancel_out ->> 'refunded_to_customer')::numeric, -1) <> 0 then
+    raise exception 'ASSERTION 10 FAILED: a cash order that collected nothing refunded %',
+      v_cancel_out ->> 'refunded_to_customer';
+  end if;
+
+  v_after := coalesce((select balance from public.wallets where user_id = v_customer), 0);
+  if v_after <> v_before then
+    raise exception 'ASSERTION 10 FAILED: the customer wallet moved from % to % on a refund of nothing', v_before, v_after;
+  end if;
+
+  raise notice 'ASSERTION 10 PASS: a cash order refunds nothing, and the wallet does not move';
 
   raise notice 'ASSERTION 6 PASS: a kitchen order charges the region fee (%) inside a region and the quoted % outside it',
     25, v_quote ->> 'fee';

@@ -301,3 +301,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270236_kitchen_order_closed.sql
 20270237_kitchen_deposit_share_type.sql
 20270236_kitchen_order_closed.sql
+20270238_kitchen_order_notifications.sql
+20270239_kitchen_refund_follows_collection.sql
