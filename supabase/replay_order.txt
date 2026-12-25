@@ -256,4 +256,3 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270191_transactions_say_what_moved.sql
 20270192_wallet_ride_pays_the_captain.sql
 20270196_captain_request_dismissals.sql
-20270197_delivery_pricing_rows.sql
