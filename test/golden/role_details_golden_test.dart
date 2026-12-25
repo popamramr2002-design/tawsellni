@@ -83,10 +83,12 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
     // The screen asks the requirement table whether it owes papers, and the
-    // button's wording follows that answer. Let the future land before the frame
-    // is captured, or the same code renders two different buttons on two runs.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await tester.pumpAndSettle();
+    // button's wording follows that answer. This used to wait 20 ms of real time
+    // for it — a guess a loaded runner can lose, which captures the frame on the
+    // pre-answer wording and fails on a picture that is not a change. Drain the
+    // event loop instead: no duration to believe, and the tree is settled when
+    // this returns.
+    await settlePendingFutures(tester);
     await tester.pump(const Duration(seconds: 1));
 
     await expectLater(
@@ -145,10 +147,12 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
     // The screen asks the requirement table whether it owes papers, and the
-    // button's wording follows that answer. Let the future land before the frame
-    // is captured, or the same code renders two different buttons on two runs.
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await tester.pumpAndSettle();
+    // button's wording follows that answer. This used to wait 20 ms of real time
+    // for it — a guess a loaded runner can lose, which captures the frame on the
+    // pre-answer wording and fails on a picture that is not a change. Drain the
+    // event loop instead: no duration to believe, and the tree is settled when
+    // this returns.
+    await settlePendingFutures(tester);
     await tester.pump(const Duration(seconds: 1));
 
     await expectLater(
