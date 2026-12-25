@@ -71,6 +71,23 @@ export const NAV: NavGroup[] = [
         badge: 'docs',
       },
       {
+        // The matrix the app reads for every role's gate: which papers, which
+        // side, required or optional. Edited here instead of by migration, so a
+        // change is a click rather than a deploy.
+        href: '/documents/roles',
+        label: 'مستندات الأدوار',
+        icon: 'shield',
+        keywords: 'documents roles matrix مستندات أدوار ورق مطلوب اختياري أمامي خلفي',
+      },
+      {
+        // Which roles the picker offers. Turning one off stops offering it; it
+        // does not take it from anyone who already holds it.
+        href: '/settings/roles',
+        label: 'الأدوار المتاحة',
+        icon: 'shield',
+        keywords: 'roles available settings أدوار متاحة تشغيل إيقاف',
+      },
+      {
         href: '/vehicles/review',
         label: 'مراجعة مركبات الكباتن',
         icon: 'box',

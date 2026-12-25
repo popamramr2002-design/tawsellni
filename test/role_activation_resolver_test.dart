@@ -70,7 +70,7 @@ void main() {
           role: role.apiValue,
           requiredDocs: requiredRoleDocs(role),
           documents: approvedCaptainDocs,
-          roleStatus: 'pending',
+          roleStatus: 'approved',
         );
         expect(state.stage, RoleActivationStage.approved, reason: role.label);
         expect(state.docs.every((RoleRequiredDoc d) => d.status == DocumentStatus.approved), isTrue);
@@ -80,6 +80,18 @@ void main() {
           reason: '${role.label} should show the docs are fulfilled by captain',
         );
       }
+    });
+
+    test('the same papers do not open a role still waiting on a person', () {
+      // مندوب is the one role whose row stays `pending` until an admin answers
+      // it. Complete papers are not an approval, and the screen must say so.
+      final RoleActivationState state = resolveRoleActivation(
+        role: UserRole.deliveryAgent.apiValue,
+        requiredDocs: requiredRoleDocs(UserRole.deliveryAgent),
+        documents: approvedCaptainDocs,
+        roleStatus: 'pending',
+      );
+      expect(state.stage, RoleActivationStage.underReview);
     });
 
     test('shared docs pending under another role put the role under review', () {
@@ -172,6 +184,68 @@ void main() {
         roleStatus: 'approved',
       );
       expect(state.stage, RoleActivationStage.approved);
+    });
+  });
+
+  group('the admin decides what is required', () {
+    test('a role whose papers are all optional opens with none of them', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'merchant',
+        requiredDocs: <(DocumentKind, DocumentSide, bool)>[
+          (DocumentKind.commercialLicense, DocumentSide.single, false),
+          (DocumentKind.taxCard, DocumentSide.single, false),
+        ],
+        documents: const <RoleDocumentRow>[],
+        roleStatus: null,
+      );
+      expect(state.stage, RoleActivationStage.approved);
+      // Still listed, so the screen can ask for them without blocking.
+      expect(state.docs, hasLength(2));
+      expect(state.docs.every((RoleRequiredDoc d) => !d.required), isTrue);
+    });
+
+    test('an optional paper that is missing does not hold a role back', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'artisan',
+        requiredDocs: <(DocumentKind, DocumentSide, bool)>[
+          (DocumentKind.selfie, DocumentSide.single, true),
+          (DocumentKind.policeRecord, DocumentSide.single, false),
+        ],
+        documents: <RoleDocumentRow>[
+          _row('selfie', 'single', 'artisan', DocumentStatus.approved),
+        ],
+        roleStatus: 'approved',
+      );
+      expect(state.stage, RoleActivationStage.approved);
+      expect(state.statusOf(DocumentKind.policeRecord, DocumentSide.single),
+          DocumentStatus.missing);
+    });
+
+    test('a role waiting on a person says under review, not «upload»', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'delivery_agent',
+        requiredDocs: <(DocumentKind, DocumentSide, bool)>[
+          (DocumentKind.selfie, DocumentSide.single, true),
+          (DocumentKind.nationalId, DocumentSide.front, false),
+        ],
+        documents: <RoleDocumentRow>[
+          _row('selfie', 'single', 'delivery_agent', DocumentStatus.approved),
+        ],
+        roleStatus: 'pending',
+      );
+      expect(state.stage, RoleActivationStage.underReview);
+    });
+
+    test('but a missing required paper still asks for the upload', () {
+      final RoleActivationState state = resolveRoleActivation(
+        role: 'delivery_agent',
+        requiredDocs: <(DocumentKind, DocumentSide, bool)>[
+          (DocumentKind.selfie, DocumentSide.single, true),
+        ],
+        documents: const <RoleDocumentRow>[],
+        roleStatus: 'pending',
+      );
+      expect(state.stage, RoleActivationStage.needsUpload);
     });
   });
 }

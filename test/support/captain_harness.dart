@@ -159,12 +159,13 @@ class UnverifiedVehicleRepository extends DocumentsRepository {
       ];
 
   @override
-  Future<void> saveVehicle(
+  Future<String?> saveVehicle(
     Map<String, dynamic> payload, {
     String? vehicleId,
     bool create = false,
   }) async {
     saved.add(payload);
+    return 'harness-vehicle-${saved.length}';
   }
 }
 

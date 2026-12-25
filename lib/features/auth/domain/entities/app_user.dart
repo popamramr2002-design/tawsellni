@@ -1,7 +1,7 @@
 import '../../../../core/l10n/app_ar_strings.dart';
 import '../../../../core/utils/json_utils.dart';
 
-enum UserRole { rider, captain, artisan, guardian, deliveryAgent, cook, admin }
+enum UserRole { rider, captain, artisan, guardian, deliveryAgent, cook, merchant, admin }
 
 extension UserRoleX on UserRole {
   /// The role's name, from the generated string map (`roleLabel_<name>` in
@@ -13,6 +13,10 @@ extension UserRoleX on UserRole {
         UserRole.deliveryAgent => 'delivery_agent',
         _ => name,
       };
+
+  /// A shop owner: a supermarket, or any other shop. The shop's own type is a
+  /// column on the shop, not a role.
+  bool get isMerchant => this == UserRole.merchant;
 }
 
 class AppUser {
