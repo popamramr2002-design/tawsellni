@@ -3145,5 +3145,6 @@
   "settingsVehiclesTitle": "My vehicles",
   "settingsVehiclesSubtitle": "Registered vehicles, and adding another",
   "docKind_tax_card": "Tax card",
-  "documentTaxCard": "Tax card"
+  "documentTaxCard": "Tax card",
+  "deliveryDocsMissing": "Your papers are incomplete: {papers}. Upload them from «My documents» before you can take parcels."
 }
