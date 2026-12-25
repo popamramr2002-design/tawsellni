@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../order_chat/domain/order_chat_models.dart';
+import '../../../order_chat/presentation/order_chat_screen.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -73,7 +75,32 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
     return Scaffold(
       key: const ValueKey<String>(KitchenDeliveryScreen.screenKey),
       backgroundColor: AppColors.background,
-      appBar: AppPageBar(title: context.l10n.t('kitchenDeliveryTitle')),
+      appBar: AppPageBar(
+        title: context.l10n.t('kitchenDeliveryTitle'),
+        actions: <Widget>[
+          // The conversation on this order, from his side of it. He already has
+          // the cook's number and the customer's; the chat is the half that
+          // leaves a record and works when a number is wrong or changed.
+          IconButton(
+            key: const ValueKey<String>('kitchen-delivery-chat'),
+            tooltip: context.l10n.t('orderChatOpen'),
+            onPressed: () {
+              final KitchenDelivery? loaded = async.valueOrNull;
+              if (loaded == null) return;
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OrderChatScreen(
+                    kind: OrderChatKind.kitchen,
+                    orderId: loaded.orderId,
+                    reference: due.valueOrNull?.reference,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.forum_rounded, size: 21),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: async.when(
           loading: () => const LoadingSkeleton(itemCount: 3, height: 96),

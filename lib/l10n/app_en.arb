@@ -2822,5 +2822,13 @@
   "orderChatRoleSupport": "Support",
   "@orderChatRoleSupport": {
     "description": "Order chat: the admin's voice in a thread"
+  },
+  "orderChatDemoMe": "Me",
+  "@orderChatDemoMe": {
+    "description": "Order chat demo mode: the signed-in person's own name in a demo thread"
+  },
+  "orderChatDemoCook": "Umm Khaled",
+  "@orderChatDemoCook": {
+    "description": "Order chat demo mode: the counterpart's name in a demo thread"
   }
 }

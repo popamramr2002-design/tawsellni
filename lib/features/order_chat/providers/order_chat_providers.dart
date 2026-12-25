@@ -134,10 +134,12 @@ final ProviderFamily<AsyncValue<List<OrderChatThread>>, OrderChatOrder> orderCha
     if (support.isNotEmpty) {
       threads.add(
         OrderChatThread(
+          // No name: the screen names a support thread from the ARB
+          // (`orderChatRoleSupport`), so the word is written once.
           party: const OrderChatParty(
             userId: '',
             role: OrderChatRole.support,
-            name: 'الدعم',
+            name: '',
           ),
           messages: support,
         ),
