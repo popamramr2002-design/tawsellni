@@ -609,14 +609,37 @@ export function ClassRow({
   visible,
   price,
   onEdit,
+  art,
+  onEditArt,
 }: {
   name: string;
   visible: boolean;
   price: number | null;
   onEdit: () => void;
+  /** The class's own picture from `service_art`; the box itself opens the picker. */
+  art?: { image: string; icon: string };
+  onEditArt?: () => void;
 }) {
   return (
     <div className="class-row">
+      {onEditArt ? (
+        <button
+          type="button"
+          className="class-art"
+          aria-label={`صورة ${name}`}
+          onClick={onEditArt}
+        >
+          {art?.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={art.image} alt="" />
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 16l4-4 3 3 4-5 5 6" />
+              <path d="M4 5h16v14H4z" />
+            </svg>
+          )}
+        </button>
+      ) : null}
       <div className="class-id">
         <b>{name}</b>
         <span>{visible ? 'ظاهرة في التطبيق' : 'مخفية من التطبيق'}</span>
@@ -652,6 +675,8 @@ export function ScopeBlock({
   visibleOf,
   priceOf,
   onEditPrice,
+  artOf,
+  onEditArt,
   defaultOpen = false,
 }: {
   scope: {
@@ -666,6 +691,9 @@ export function ScopeBlock({
   visibleOf: (name: string) => boolean;
   priceOf: (name: string) => number | null;
   onEditPrice: (name: string) => void;
+  /** The class's stored picture, and the button that opens it. */
+  artOf?: (name: string) => { image: string; icon: string };
+  onEditArt?: (name: string) => void;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -709,6 +737,8 @@ export function ScopeBlock({
               visible={visibleOf(name)}
               price={priceOf(name)}
               onEdit={() => onEditPrice(name)}
+              art={artOf?.(name)}
+              onEditArt={onEditArt ? () => onEditArt(name) : undefined}
             />
           ))}
           {scope.classes.length === 0 ? (
@@ -750,6 +780,8 @@ export function ServiceUnit({
   sub,
   facts,
   onToggle,
+  onArt,
+  art,
   href,
   children,
 }: {
@@ -763,21 +795,44 @@ export function ServiceUnit({
   sub: string;
   facts: ReactNode;
   onToggle: (next: boolean) => void;
+  /** Opens the picture picker; the icon box itself is the button. */
+  onArt?: () => void;
+  art?: { image: string; icon: string };
   href: string;
   children?: ReactNode;
 }) {
   return (
     <article className={cx('service-unit', !active && 'is-hidden')}>
       <div className="unit-head">
-        <span className="unit-icon" aria-hidden>
-          {iconName ? (
-            <Icon name={iconName} size={21} />
-          ) : icon.length <= 2 ? (
-            icon
-          ) : (
-            name.trim().charAt(0)
-          )}
-        </span>
+        {onArt ? (
+          <button
+            type="button"
+            className="unit-icon unit-art"
+            aria-label={`صورة ${name}`}
+            onClick={onArt}
+          >
+            {art?.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={art.image} alt="" />
+            ) : iconName ? (
+              <Icon name={iconName} size={21} />
+            ) : icon.length <= 2 ? (
+              icon
+            ) : (
+              name.trim().charAt(0)
+            )}
+          </button>
+        ) : (
+          <span className="unit-icon" aria-hidden>
+            {iconName ? (
+              <Icon name={iconName} size={21} />
+            ) : icon.length <= 2 ? (
+              icon
+            ) : (
+              name.trim().charAt(0)
+            )}
+          </span>
+        )}
         <div className="unit-id">
           <div className="unit-name">
             <b>{name}</b>

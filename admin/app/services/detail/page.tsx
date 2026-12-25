@@ -522,9 +522,6 @@ function ServiceDetailScreen() {
             <Link href="/vehicles" className="svc-inline-link text-center">
               كتالوج المركبات ومواصفاتها
             </Link>
-            <Link href="/service-art" className="svc-inline-link text-center">
-              صور وأيقونات الخدمات
-            </Link>
             <Link href={`/services/edit?id=${card.id}`} className="svc-inline-link text-center">
               تعديل اسم الخدمة وتصنيفها
             </Link>

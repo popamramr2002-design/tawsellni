@@ -22,7 +22,9 @@
     "system-map": "node scripts/build-system-map.mjs",
     "verify:system-map": "node scripts/build-system-map.mjs --check",
     "verify:inline-styles": "node scripts/verify-inline-styles.mjs",
-    "verify:service-names": "node scripts/verify-service-names.mjs"
+    "verify:service-names": "node scripts/verify-service-names.mjs",
+    "verify:key-owners": "node scripts/verify-key-owners.mjs",
+    "verify:routes": "node scripts/verify-routes.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

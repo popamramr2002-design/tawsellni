@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   EmptyState,
@@ -42,6 +41,8 @@ type Trip = {
   captain_id: string | null;
   final_price: number | null;
   accepted_at: string;
+  completed_at: string | null;
+  commission_amount: number | null;
   distance_km: number | null;
 };
 
@@ -53,7 +54,7 @@ const loadReports = async (fromIso: string, toIso: string) => {
     sb.rpc('platform_report', { p_from: fromIso, p_to: toIso }),
     sb
       .from('trips')
-      .select('id, captain_id, final_price, accepted_at, distance_km')
+      .select('id, captain_id, final_price, accepted_at, completed_at, commission_amount, distance_km')
       .gte('accepted_at', fromIso)
       .lte('accepted_at', toIso)
       .limit(5000),
@@ -88,8 +89,9 @@ const loadReports = async (fromIso: string, toIso: string) => {
     .slice(0, 10)
     .map(([id]) => id);
   const names = new Map<string, string>();
-  if (topIds.length > 0) {
-    const { data } = await sb.from('users').select('id, name, phone').in('id', topIds);
+  const nameIds = [...captainTotals.keys()];
+  if (nameIds.length > 0) {
+    const { data } = await sb.from('users').select('id, name, phone').in('id', nameIds);
     for (const user of (data ?? []) as { id: string; name: string | null; phone: string | null }[]) {
       names.set(user.id, user.name ?? user.phone ?? '—');
     }
@@ -100,6 +102,28 @@ const loadReports = async (fromIso: string, toIso: string) => {
     trips: captainTotals.get(id)?.trips ?? 0,
     gross: captainTotals.get(id)?.gross ?? 0,
   }));
+
+  // Per-captain share of the money: the monthly numbers that used to live on
+  // `/finance`, over the same `trips` rows the rest of this page reads.
+  const share = new Map<string, { trips: number; gross: number; commission: number }>();
+  for (const trip of tripRows) {
+    if (!trip.captain_id || trip.completed_at === null) continue;
+    const entry = share.get(trip.captain_id) ?? { trips: 0, gross: 0, commission: 0 };
+    entry.trips += 1;
+    entry.gross += Number(trip.final_price ?? 0);
+    entry.commission += Number(trip.commission_amount ?? 0);
+    share.set(trip.captain_id, entry);
+  }
+  const captainShare = [...share.entries()]
+    .map(([id, entry]) => ({
+      id,
+      name: names.get(id) ?? '—',
+      trips: entry.trips,
+      gross: entry.gross,
+      commission: entry.commission,
+      net: entry.gross - entry.commission,
+    }))
+    .sort((a, b) => b.gross - a.gross);
 
   // 7 rows (Saturday first) × 24 hours, from trips.accepted_at.
   const heat: number[][] = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
@@ -114,6 +138,7 @@ const loadReports = async (fromIso: string, toIso: string) => {
     days: (report.data ?? []) as Day[],
     serviceTotals,
     topCaptains,
+    captainShare,
     heat,
     trips: tripRows.length,
   };
@@ -152,6 +177,7 @@ export default function ReportsPage() {
       km,
       gross,
       commission: sum('commission'),
+      net: sum('gross') - sum('commission'),
       avgPerKm: km > 0 ? gross / km : 0,
       riders: sum('new_riders'),
       captains: sum('new_captains'),
@@ -224,16 +250,11 @@ export default function ReportsPage() {
     <>
       <PageHeader
         title="التقارير"
-        subtitle="الإيرادات والخدمات وأفضل الكباتن وساعات الذروة لكل الخدمات، مع تصدير CSV. لملخّص شهر واحد ورحلاته، افتح «ملخص الشهر»."
+        subtitle="الإيرادات والخدمات وأفضل الكباتن وساعات الذروة لكل الخدمات، مع تصدير CSV. اختَر الفترة اللي عايزها، وشهر واحد يبقى من «هذا الشهر»."
         actions={
-          <>
-            <Link href="/finance" className={ghostCls}>
-              ملخص الشهر
-            </Link>
-            <button type="button" className={ghostCls} onClick={reload}>
-              تحديث
-            </button>
-          </>
+          <button type="button" className={ghostCls} onClick={reload}>
+            تحديث
+          </button>
         }
       />
 
@@ -290,6 +311,7 @@ export default function ReportsPage() {
         <Metric label="رحلات مكتملة" value={loading ? '…' : number(totals.trips)} hint={`${data?.trips ?? 0} رحلة في trips`} />
         <Metric label="إجمالي قيمة الرحلات" value={money(totals.gross)} />
         <Metric label="عمولات المنصة" value={money(totals.commission)} />
+        <Metric label="صافي أرباح الكباتن" value={money(totals.net)} />
         <Metric label="متوسط سعر الكيلومتر" value={money(totals.avgPerKm)} hint={`${number(totals.km, 1)} كم`} />
         <Metric label="إجمالي كل الخدمات" value={money(allServices)} hint="رحلات + شحن + طازة + مدارس" />
         <Metric label="إيداعات معتمدة" value={money(totals.topups)} />
@@ -382,6 +404,42 @@ export default function ReportsPage() {
             )}
           </Panel>
         </div>
+
+        <Panel
+          title="العمولات وأرباح الكباتن"
+          description="نفس أرقام ملخص الشهر، على الفترة المختارة: الرحلات المكتملة بس، وعمولة كل رحلة زي ما اتسجّلت وقت الإتمام."
+        >
+          {loading ? (
+            <Skeleton className="h-40" />
+          ) : (data?.captainShare.length ?? 0) === 0 ? (
+            <EmptyState icon="💰" title="لا رحلات مكتملة في الفترة" message="العمولة تُحسب لحظة إتمام الرحلة، فلا شيء يُعرض قبل أول رحلة مكتملة." />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className={tableCls}>
+                <thead>
+                  <tr className="border-b border-line">
+                    <th className={thCls}>الكابتن</th>
+                    <th className={thCls}>رحلات مكتملة</th>
+                    <th className={thCls}>إجمالي التحصيل</th>
+                    <th className={thCls}>عمولة المنصة</th>
+                    <th className={thCls}>صافي الكابتن</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(data?.captainShare ?? []).map((row) => (
+                    <tr key={row.id} className="border-b border-line/50">
+                      <td className={tdCls}>{row.name}</td>
+                      <td className={tdCls}>{number(row.trips)}</td>
+                      <td className={cx(tdCls, 'whitespace-nowrap')}>{money(row.gross)}</td>
+                      <td className={cx(tdCls, 'whitespace-nowrap')}>{money(row.commission)}</td>
+                      <td className={cx(tdCls, 'whitespace-nowrap')}>{money(row.net)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
 
         <Panel
           title="ساعات الذروة"

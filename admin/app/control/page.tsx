@@ -1,10 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { writeSetting } from '@/lib/settings';
-import { RIDE_VEHICLE_KEYS, RIDE_VEHICLE_LABELS } from '@/lib/catalogue';
 import { FEATURE_FLAGS, type FlagMeta } from '@/lib/constants';
 import { useServiceNames } from '@/lib/order-kinds';
 import { Badge, EmptyState, Panel, Tabs, Toggle, cx } from '@/components/kit';
@@ -34,21 +34,6 @@ const GENERAL_DEFAULTS: General = {
   maintenance_message: 'التطبيق في الصيانة، نعود قريبًا.',
 };
 
-const PHASES = [
-  {
-    id: 'mvp',
-    title: 'المرحلة الأولى — إطلاق محدود',
-    hint: 'توصيل الركاب فقط مفعّل، والمركبة الوحيدة الموتوسيكل. باقي الخدمات والمركبات جاهزة ومخفية.',
-    icon: 'scooter' as const,
-  },
-  {
-    id: 'expansion',
-    title: 'المرحلة الثانية — التوسّع',
-    hint: 'كل الخدمات والمركبات مفعّلة. تُفتح تدريجيًا من هنا بدون تحديث التطبيق.',
-    icon: 'flag' as const,
-  },
-];
-
 const SERVICE_ICONS: Record<string, string> = {
   scooter: '🛵',
   ride: '🛵',
@@ -57,20 +42,7 @@ const SERVICE_ICONS: Record<string, string> = {
   grocery: '🛒',
   school: '🎒',
 };
-const RIDE_SERVICE_CODES = ['scooter', 'ride'];
-
 const serviceIcon = (code: string) => SERVICE_ICONS[code] ?? '•';
-
-const SCOOTER_FLAGS = [
-  'ride_booking_enabled',
-  'ride_tracking_enabled',
-  'ride_chat_enabled',
-  'ride_rating_enabled',
-  'captain_vehicle_enabled',
-  'captain_trip_enabled',
-  'captain_pin_enabled',
-  'realtime_enabled',
-];
 
 export default function ControlPage() {
   const serviceNames = useServiceNames();
@@ -85,7 +57,6 @@ export default function ControlPage() {
   );
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [systemState, setSystemState] = useState<'online' | 'maintenance'>('online');
-  const [phase, setPhase] = useState<'mvp' | 'expansion'>('mvp');
   const [general, setGeneral] = useState<General>(GENERAL_DEFAULTS);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [auditError, setAuditError] = useState<string | null>(null);
@@ -101,7 +72,7 @@ export default function ControlPage() {
       sb
         .from('app_settings')
         .select('key, value')
-        .in('key', ['system_state', 'launch_phase', 'general', ...FEATURE_FLAGS.map((flag) => flag.key)]),
+        .in('key', ['system_state', 'general', ...FEATURE_FLAGS.map((flag) => flag.key)]),
       sb.from('services').select('id, code, name_ar, icon, sort_order, active').order('sort_order'),
       sb
         .from('audit_logs')
@@ -119,7 +90,6 @@ export default function ControlPage() {
     }
     setFlags(nextFlags);
     setSystemState(byKey.get('system_state') === 'maintenance' ? 'maintenance' : 'online');
-    setPhase(byKey.get('launch_phase') === 'expansion' ? 'expansion' : 'mvp');
     const savedGeneral = (byKey.get('general') ?? {}) as Partial<General>;
     setGeneral({ ...GENERAL_DEFAULTS, ...savedGeneral });
     setServices((serviceRows.data ?? []) as ServiceRow[]);
@@ -151,97 +121,6 @@ export default function ControlPage() {
       setMessage({ tone: 'ok', text: 'تم حفظ المزايا. التطبيق يقرأها عند التشغيل التالي أو عند التحديث.' });
     } catch (err) {
       setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'تعذّر حفظ المزايا.' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const applyPhase = async (next: 'mvp' | 'expansion') => {
-    const sb = getSupabase();
-    if (!sb) return;
-    setBusy(true);
-    try {
-      if (next === 'mvp') {
-        // Scooter stays on; every other service keeps its row and its data.
-        const { error } = await sb
-          .from('services')
-          .update({ active: false })
-          .not('code', 'in', `(${RIDE_SERVICE_CODES.join(',')})`);
-        if (error) throw new Error(`تعذّر تحديث الخدمات: ${error.message}`);
-        const { error: rideError } = await sb
-          .from('services')
-          .update({ active: true })
-          .in('code', RIDE_SERVICE_CODES);
-        if (rideError) throw new Error(`تعذّر تفعيل خدمة المشوار: ${rideError.message}`);
-      } else {
-        const codes = services.map((service) => service.code);
-        const { error } = await sb.from('services').update({ active: true }).in('code', codes);
-        if (error) throw new Error(`تعذّر تفعيل الخدمات: ${error.message}`);
-      }
-      // Vehicles of the `/ride` screen: phase 1 keeps the motorbike only.
-      const { data: optionsRow } = await sb
-        .from('app_settings')
-        .select('value')
-        .eq('key', 'vehicle_options')
-        .maybeSingle();
-      const currentOptions = (optionsRow?.value ?? {}) as Record<
-        string,
-        { visible?: boolean; hourly_rate?: number }
-      >;
-      const nextOptions: Record<string, { visible: boolean; hourly_rate: number }> = {};
-      for (const [key, value] of Object.entries(currentOptions)) {
-        if (value && typeof value === 'object') {
-          nextOptions[key] = { visible: value.visible !== false, hourly_rate: Number(value.hourly_rate ?? 0) };
-        }
-      }
-      for (const key of RIDE_VEHICLE_KEYS) {
-        const short = key.slice('ride:'.length);
-        const visible = next === 'expansion' ? true : short === 'scooter';
-        nextOptions[key] = {
-          visible,
-          hourly_rate: Number(nextOptions[key]?.hourly_rate ?? 0),
-        };
-        // The app reads the scope flag (`inside_city:موتوسيكل` …) first, so
-        // the phase switch must update it together with `ride:<key>`.
-        const label = RIDE_VEHICLE_LABELS[short];
-        if (!label) continue;
-        for (const scope of ['inside_city', 'intercity']) {
-          const scopeKey = `${scope}:${label}`;
-          nextOptions[scopeKey] = {
-            visible,
-            hourly_rate: Number(nextOptions[scopeKey]?.hourly_rate ?? 0),
-          };
-        }
-      }
-      await writeSetting('vehicle_options', nextOptions);
-      await writeSetting('launch_phase', next);
-
-      const nextFlags = { ...flags };
-      if (next === 'mvp') {
-        for (const key of SCOOTER_FLAGS) nextFlags[key] = true;
-        nextFlags.grocery_enabled = false;
-        nextFlags.school_parent_enabled = false;
-        nextFlags.school_tracking_enabled = false;
-        nextFlags.school_captain_enabled = false;
-        nextFlags.ship_booking_enabled = false;
-        nextFlags.ship_tracking_enabled = false;
-        nextFlags.use_new_shells = false;
-      }
-      for (const key of Object.keys(nextFlags)) {
-        await writeSetting(key, nextFlags[key]);
-      }
-      setFlags(nextFlags);
-      setPhase(next);
-      setMessage({
-        tone: 'ok',
-        text:
-          next === 'mvp'
-            ? 'تم تطبيق المرحلة الأولى: توصيل الركاب والموتوسيكل فقط مفعّلان، والباقي جاهز ومخفي.'
-            : 'تم تطبيق مرحلة التوسّع: كل الخدمات والمركبات مفعّلة.',
-      });
-      await load();
-    } catch (err) {
-      setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'تعذّر تطبيق المرحلة.' });
     } finally {
       setBusy(false);
     }
@@ -311,32 +190,23 @@ export default function ControlPage() {
       {serviceTab === 'shared' ? (
         <>
           <div className="split-2">
-        <Panel title="مرحلة الإطلاق" description="تبديل المرحلة يفعّل أو يعطّل الخدمات فعليًا في قاعدة البيانات.">
-          <div style={{ display: 'grid', gap: 8 }}>
-            {PHASES.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => void applyPhase(option.id as 'mvp' | 'expansion')}
-                disabled={busy || loading}
-                className={cx('accordion-head')}
-                style={{
-                  border: `1px solid ${phase === option.id ? 'var(--primary)' : 'var(--border)'}`,
-                  borderRadius: 12,
-                  background: phase === option.id ? 'var(--primary-soft)' : 'transparent',
-                  alignItems: 'flex-start',
-                  textAlign: 'start',
-                  gap: 10,
-                }}
-              >
-                <Icon name={option.icon} size={18} />
-                <span style={{ display: 'grid', gap: 2 }}>
-                  <strong style={{ fontSize: 'var(--fs-base)' }}>{option.title}</strong>
-                  <span style={{ fontSize: 'var(--fs-2xs)', color: 'var(--muted)', fontWeight: 500 }}>{option.hint}</span>
-                </span>
-                {phase === option.id ? <Badge tone="ok">الحالية</Badge> : null}
-              </button>
-            ))}
+        <Panel
+          title="المرحلة الحالية"
+          description="الخدمات تُدار من صفحة الخدمات، ومفتاح كل خدمة في صفها هناك."
+        >
+          <div className="flex flex-col gap-2">
+            <p className="m-0 text-sm text-ink">
+              {services.filter((service) => service.active).length === services.length
+                ? 'كل الخدمات ظاهرة في التطبيق.'
+                : `${services.filter((service) => service.active).length} من ${services.length} خدمة ظاهرة في التطبيق.`}
+            </p>
+            <p className="m-0 text-2xs text-muted">
+              المرحلة هنا للقراءة فقط: الإظهار والإخفاء في مكان واحد، صفحة الخدمات، عشان مفيش مفتاحين
+              لنفس الخدمة.
+            </p>
+            <Link href="/services" className="btn btn-ghost">
+              الخدمات
+            </Link>
           </div>
         </Panel>
 

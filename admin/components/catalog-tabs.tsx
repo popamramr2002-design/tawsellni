@@ -19,17 +19,10 @@ const TABS: { href: string; label: string; hint: string; icon: IconName; match: 
   },
   {
     href: '/vehicles',
-    label: 'كتالوج المركبات',
+    label: 'مواصفات الفئات',
     hint: 'المواصفات العامة',
     icon: 'scooter',
     match: ['/vehicles'],
-  },
-  {
-    href: '/service-art',
-    label: 'مظهر الخدمات',
-    hint: 'الصور والأيقونات',
-    icon: 'image',
-    match: ['/service-art'],
   },
 ];
 

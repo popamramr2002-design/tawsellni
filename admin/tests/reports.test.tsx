@@ -41,10 +41,13 @@ const days = [
   },
 ];
 
+// `completed_at` and `commission_amount` are what the merged «العمولات وأرباح
+// الكباتن» panel reads: the commission is the number recorded when the trip
+// completed, not a rate applied at render time.
 const trips = [
-  { id: 't1', captain_id: 'c1', final_price: 120, accepted_at: daysAgo(2), distance_km: 10 },
-  { id: 't2', captain_id: 'c1', final_price: 80, accepted_at: daysAgo(1), distance_km: 8 },
-  { id: 't3', captain_id: 'c2', final_price: 60, accepted_at: daysAgo(1), distance_km: 6 },
+  { id: 't1', captain_id: 'c1', final_price: 120, accepted_at: daysAgo(2), completed_at: daysAgo(2), commission_amount: 12, distance_km: 10 },
+  { id: 't2', captain_id: 'c1', final_price: 80, accepted_at: daysAgo(1), completed_at: daysAgo(1), commission_amount: 8, distance_km: 8 },
+  { id: 't3', captain_id: 'c2', final_price: 60, accepted_at: daysAgo(1), completed_at: null, commission_amount: null, distance_km: 6 },
 ];
 
 const makeMock = () =>
@@ -71,8 +74,11 @@ describe('تقارير المنصة', () => {
     renderPage(<ReportsPage />);
 
     expect(await screen.findByText('إجمالي كل الخدمات')).toBeInTheDocument();
-    expect(screen.getByText('رحلات مكتملة')).toBeInTheDocument();
+    // The metric labels now share words with the merged commission table, so
+    // this asserts presence, not uniqueness.
+    expect(screen.getAllByText('رحلات مكتملة').length).toBeGreaterThan(0);
     expect(screen.getByText('عمولات المنصة')).toBeInTheDocument();
+    expect(screen.getByText('صافي أرباح الكباتن')).toBeInTheDocument();
   });
 
   it('يرسم منحنى الإيراد والخط الزمني', async () => {
@@ -94,7 +100,10 @@ describe('تقارير المنصة', () => {
     // between skeleton and chart, and the query lands between the two.
     const charts = await screen.findAllByRole('img');
     expect(charts.some((chart) => chart.getAttribute('aria-label') === 'توزيع الإيراد حسب الخدمة')).toBe(true);
-    expect(screen.getByText('كابتن محمود')).toBeInTheDocument();
+    // Both names now appear twice: once in «أفضل 10 كباتن» and once in the
+    // merged commission table. `c2` has one trip and it never completed, so it
+    // stays out of the commission table and appears once.
+    expect(screen.getAllByText('كابتن محمود').length).toBeGreaterThan(0);
     expect(screen.getByText('كابتن سيد')).toBeInTheDocument();
   });
 
@@ -165,5 +174,51 @@ describe('تقارير المنصة', () => {
     const now = new Date();
     const expected = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
     await waitFor(() => expect(from.value).toBe(expected));
+  });
+});
+
+describe('العمولات وأرباح الكباتن', () => {
+  it('يجمع التحصيل والعمولة والصافي من الرحلات المكتملة', async () => {
+    useSupabaseMock(makeMock());
+    renderPage(<ReportsPage />);
+
+    const panel = await screen.findByText('العمولات وأرباح الكباتن');
+    const card = panel.closest('section') ?? panel.parentElement!;
+    const table = await within(card as HTMLElement).findByRole('table');
+
+    // c1: two completed trips, 120 + 80 = 200 collected, 12 + 8 = 20 commission, 180 net.
+    const row = within(table).getByText('كابتن محمود').closest('tr')!;
+    const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent?.trim());
+    expect(cells[1]).toBe('2');
+    expect(cells[2]).toContain('200');
+    expect(cells[3]).toContain('20');
+    expect(cells[4]).toContain('180');
+
+    // The trip that never completed stays out of the money, even though it is
+    // inside the period and counts in «رحلات».
+    expect(within(table).queryByText('كابتن سيد')).toBeNull();
+  });
+
+  it('مافيش صفوف في الشهر اللي مفيهوش رحلة مكتملة', async () => {
+    useSupabaseMock(
+      createSupabaseMock({
+        tables: {
+          shipments: { data: [], error: null },
+          grocery_orders: { data: [], error: null },
+          school_invoices: { data: [], error: null },
+          trips: {
+            data: [
+              { id: 't9', captain_id: 'c1', final_price: 90, accepted_at: daysAgo(1), completed_at: null, commission_amount: null, distance_km: 5 },
+            ],
+            error: null,
+          },
+          users: { data: [{ id: 'c1', name: 'كابتن محمود', phone: '0111' }], error: null },
+        },
+        rpc: { platform_report: [] },
+      }),
+    );
+    renderPage(<ReportsPage />);
+
+    expect(await screen.findByText('لا رحلات مكتملة في الفترة')).toBeInTheDocument();
   });
 });
