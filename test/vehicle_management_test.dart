@@ -31,6 +31,29 @@ void main() {
     expect(plate.controller!.text, 'ف ي ر 233');
   });
 
+  testWidgets('each photo tile names the slot it writes', (WidgetTester tester) async {
+    final ProviderContainer container = captainContainer();
+    await pumpVehicle(tester, container);
+
+    // The label a captain reads and the slot the tile writes must come from the
+    // same entry. When they do not, a front photo is stored as the back one and
+    // the admin reviews the wrong picture under «خلفية» — silently.
+    const Map<String, String> sides = <String, String>{
+      'front': 'أمامية',
+      'back': 'خلفية',
+      'plate': 'لوحة الأرقام',
+    };
+    sides.forEach((String side, String label) {
+      final Finder tile = find.byKey(ValueKey<String>('vehicle-photo-$side'));
+      expect(tile, findsOneWidget, reason: 'no tile for $side');
+      expect(
+        find.descendant(of: tile, matching: find.text(label)),
+        findsOneWidget,
+        reason: 'the $side tile does not print «$label»',
+      );
+    });
+  });
+
   testWidgets('a verified vehicle is read-only', (WidgetTester tester) async {
     final ProviderContainer container = captainContainer();
     await pumpVehicle(tester, container);
