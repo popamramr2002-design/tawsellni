@@ -289,3 +289,12 @@ skip 20270138_dish_sections_and_units.sql
 # nobody inherits a deadline that had already passed. Refuses nothing: lateness is
 # visible, and whether it stops a kitchen is the owner's decision.
 20270207_kitchen_health_certificate_deadline.sql
+# 20270208_kitchen_cash_collection.sql — the captain collects the remainder and
+# the money reaches her. `captain_collect_cod` cannot be pointed at a kitchen
+# order: it reads shipments and debits the captain by the platform FEE, because
+# for a parcel the platform already holds the goods money. Here his wallet is
+# debited the cash he is holding (due_amount) and hers is credited
+# total − commission in the same transaction, with the order carrying the moment
+# the cash was taken so a second press moves nothing. Refuses when the kitchen has
+# no linked owner, rather than crediting the wrong account.
+20270208_kitchen_cash_collection.sql
