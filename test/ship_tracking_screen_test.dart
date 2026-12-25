@@ -58,7 +58,7 @@ void main() {
     expect(find.text('خارج للتسليم'), findsNothing);
     expect(find.byKey(const ValueKey<String>('ship-carrier-card')), findsOneWidget);
     expect(find.text('محمود السيد'), findsOneWidget);
-    expect(find.text('إيسوزو دينا • ط ر 512'), findsOneWidget);
+    expect(find.text('إيسوزو نصف نقل • ط ر 512'), findsOneWidget);
   });
 
   testWidgets('draws the schematic map when tiles are switched off',
