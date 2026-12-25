@@ -223,7 +223,7 @@ export default function LocationsPage() {
       .update({ active: !gov.active })
       .eq('id', gov.id);
     if (updateError) {
-      toast.error('تعذّر تغيير حالة المحافظة');
+      toast.error(`تعذّر تغيير حالة المحافظة: ${updateError.message}`);
       return;
     }
     toast.success(`«${gov.name_ar}» ${gov.active ? 'أُخفيت من التطبيق' : 'أصبحت ظاهرة'}`);
@@ -237,7 +237,7 @@ export default function LocationsPage() {
       .update({ active: !hood.active })
       .eq('id', hood.id);
     if (updateError) {
-      toast.error('تعذّر تغيير حالة المنطقة');
+      toast.error(`تعذّر تغيير حالة المنطقة: ${updateError.message}`);
       return;
     }
     toast.success(`«${hood.name_ar}» ${hood.active ? 'أُخفيت من التطبيق' : 'أصبحت ظاهرة'}`);
