@@ -182,8 +182,8 @@
     "button": 2
   },
   "lib/features/kitchens/presentation/widgets/kitchen_widgets.dart": {
-    "space": 8,
-    "radius": 3
+    "space": 7,
+    "radius": 2
   },
   "lib/features/kitchens/presentation/widgets/kitchen_receipt.dart": {
     "space": 4

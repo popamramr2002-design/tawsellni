@@ -1199,7 +1199,7 @@
   "cookDishUnit": "Unit",
   "cookDishParent": "Same dish",
   "cookDishParentNone": "On its own",
-  "kitchenUnitCount": "{count, plural, one{1 unit} other{# units}}",
+  "kitchenUnitCount": "{count, plural, one{# size} other{# sizes}}",
   "kitchenFromPrice": "From {price}",
   "kitchenViewCart": "Cart",
   "kitchenSectionOther": "More dishes",

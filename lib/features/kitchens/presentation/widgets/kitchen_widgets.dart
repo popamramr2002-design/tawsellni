@@ -165,7 +165,7 @@ class KitchenPhotoTile extends StatelessWidget {
                       // A scrim under the words: a white label on a white dish
                       // photo is invisible, and this text sits on the picture.
                       color: Colors.black.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: AppRadius.pillAll,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

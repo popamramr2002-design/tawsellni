@@ -691,7 +691,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookDishUnit': 'الوحدة',
   'cookDishParent': 'نفس الصنف',
   'cookDishParentNone': 'صنف لوحده',
-  'kitchenUnitCount': '{count, plural, two{وحدتان} few{# وحدات} many{# وحدة} other{# وحدة}}',
+  'kitchenUnitCount': '{count, plural, two{حجمين} few{# أحجام} many{# حجم} other{# حجم}}',
   'kitchenFromPrice': 'من {price}',
   'kitchenViewCart': 'السلة',
   'kitchenSectionOther': 'أكلات تانية',
