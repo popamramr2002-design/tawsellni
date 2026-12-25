@@ -7,10 +7,12 @@ import '../../../core/network/supabase_providers.dart';
 import '../../../core/realtime/poll_fallback.dart';
 import '../../../core/settings/service_fees.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../market/data/delivery_quote.dart';
 import '../../market/data/market_zones.dart';
 import '../../profile/data/address_book_store.dart';
 import '../../profile/data/contact_phones_store.dart';
 import '../../profile/domain/entities/delivery_address.dart';
+import '../../rider_orders/domain/entities/ride_request.dart' show GeoPoint;
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../data/cart_storage.dart';
 import '../data/demo_grocery_repository.dart';
@@ -224,17 +226,36 @@ final Provider<GroceryTotals> cartTotalsProvider =
   // `app_settings.service_fee`. The constants in `cart_model.dart` only apply
   // when neither has been saved, and `place_grocery_order` applies the same
   // rule on the server so the cart and the receipt agree.
-  // One rule, and it is the customer's zone: the region that covers the
-  // pickup point the order is being placed from. Taking `zones.first` charged
-  // the first region in the list while the screen showed the covering one.
-  final MarketZone? zone = MarketZones.zoneFor(ref.watch(orderDraftProvider).pickup);
-  final double deliveryFee = zone?.deliveryFee ?? groceryDeliveryFee;
+  // The fee is the server's answer, never a number computed here: the same
+  // `delivery_quote` the receipt comes from. The region's fixed fee is only
+  // what is shown while there is no server to ask, and when the call fails the
+  // totals say so instead of presenting a guess as the price.
+  final AsyncValue<DeliveryQuote?> quoted = ref.watch(deliveryQuoteProvider);
+  final MarketZone? zone =
+      MarketZones.zoneFor(ref.watch(orderDraftProvider).pickup);
+  final double deliveryFee =
+      quoted.valueOrNull?.fee ?? zone?.deliveryFee ?? groceryDeliveryFee;
   return GroceryTotals.of(
     cart,
     discount: discount,
     deliveryFee: deliveryFee,
     serviceFee: ServiceFees.forService('grocery'),
+    pricingFailed: quoted.hasError,
   );
+});
+
+/// What the server says this delivery costs, for the point the order is going
+/// to. One source for the fee: the cart renders it and never recomputes it.
+///
+/// `null` where there is no server (demo, offline); the region's fee is shown
+/// then. A failed call surfaces as an error, so the cart can say it could not
+/// price instead of quietly charging something else.
+final FutureProvider<DeliveryQuote?> deliveryQuoteProvider =
+    FutureProvider<DeliveryQuote?>((ref) async {
+  final OrderDraft draft = ref.watch(orderDraftProvider);
+  final GeoPoint point = draft.dropoff ?? draft.pickup;
+  if (!point.isValid) return null;
+  return DeliveryQuotes.fetch(point);
 });
 
 /// Saved addresses available at checkout, adapted from the rider's address book

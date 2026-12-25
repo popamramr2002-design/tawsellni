@@ -128,12 +128,17 @@ class GroceryTotals {
     required this.discount,
     this.deliveryFee = groceryDeliveryFee,
     this.serviceFee = groceryServiceFee,
+    this.pricingFailed = false,
   });
 
   final double subtotal;
   final double discount;
   final double deliveryFee;
   final double serviceFee;
+
+  /// The server could not price this delivery. The fee shown is the region's,
+  /// and the cart says so instead of presenting it as the price.
+  final bool pricingFailed;
 
   double get payableSubtotal => (subtotal - discount).clamp(0, subtotal).toDouble();
 
@@ -148,11 +153,13 @@ class GroceryTotals {
     double discount = 0,
     double? deliveryFee,
     double? serviceFee,
+    bool pricingFailed = false,
   }) =>
       GroceryTotals(
         subtotal: cart.subtotal,
         discount: discount.clamp(0, cart.subtotal).toDouble(),
         deliveryFee: deliveryFee ?? groceryDeliveryFee,
         serviceFee: serviceFee ?? groceryServiceFee,
+        pricingFailed: pricingFailed,
       );
 }
