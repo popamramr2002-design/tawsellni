@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   static const String otp = '/otp';
   static const String role = '/role';
   static const String roleActivation = '/role-activation';
+  static const String roleDetails = '/role-details';
   static const String onboarding = '/onboarding';
   /// Gender + national-ID verification (sign-up and «حسابي»).
   static const String verifyIdentity = '/verify-identity';

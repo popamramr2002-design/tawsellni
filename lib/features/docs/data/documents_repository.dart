@@ -30,7 +30,8 @@ class DocumentsRepository {
 
   /// Explicit column lists (DEBT-042) — shared const per table.
   static const String _documentColumns =
-      'id, type, side, file_url, number, status, reject_reason, expires_at, created_at';
+      'id, type, side, file_url, number, status, reject_reason, expires_at, '
+      'created_at, vehicle_id';
   static const String _vehicleColumns =
       'id, type, brand, model, plate, color, year, chassis, motor, verified, '
       'is_active, reject_reason';
@@ -84,6 +85,10 @@ class DocumentsRepository {
     try {
       List<(DocumentKind, DocumentSide, bool)> requiredSpecs =
           <(DocumentKind, DocumentSide, bool)>[];
+      // An empty answer from the table is an instruction from the panel («this
+      // role owes nothing»), not a missing answer. The baked list below is only
+      // for the case where the table could not be read at all.
+      bool readFailed = false;
       try {
         final List<dynamic> rows = await _db
             .from('role_required_documents')
@@ -103,8 +108,9 @@ class DocumentsRepository {
         }
       } catch (_) {
         requiredSpecs = <(DocumentKind, DocumentSide, bool)>[];
+        readFailed = true;
       }
-      if (requiredSpecs.isEmpty) {
+      if (readFailed) {
         requiredSpecs = fallback
             .where((RoleDocumentSpec s) => s.required)
             .map((RoleDocumentSpec s) => (s.kind, s.side, s.required))
@@ -238,6 +244,77 @@ class DocumentsRepository {
     return buildDocumentMatrix(rows: rows, documents: documents, heldRoles: heldRoles);
   }
 
+  /// The papers each role owes, for a screen that has to show them before
+  /// anybody holds the role: the picker. Read from `role_required_documents`, so
+  /// what a card says a person must photograph is what the admin set — never a
+  /// list baked into the app.
+  Future<Map<UserRole, List<RoleDocumentSpec>>> requiredPapers() async {
+    final Map<UserRole, List<RoleDocumentSpec>> out =
+        <UserRole, List<RoleDocumentSpec>>{};
+    if (_demo) {
+      for (final MapEntry<UserRole, List<RoleDocumentSpec>> entry
+          in kRoleDocumentSpecs.entries) {
+        out[entry.key] = entry.value.where((RoleDocumentSpec s) => s.required).toList();
+      }
+      return out;
+    }
+    try {
+      final List<dynamic> raw = await _db
+          .from('role_required_documents')
+          .select('role, doc_kind, side, required')
+          .eq('required', true)
+          .order('sort_order', ascending: true);
+      for (final dynamic item in raw) {
+        final Map<String, dynamic> row = Json.map(item);
+        final UserRole? role = UserRole.values
+            .where((UserRole r) => r.apiValue == Json.str(row['role']))
+            .firstOrNull;
+        final DocumentKind? kind = DocumentKind.values
+            .where((DocumentKind k) => k.apiValue == Json.str(row['doc_kind']))
+            .firstOrNull;
+        if (role == null || kind == null) continue;
+        final DocumentSide side =
+            enumByName(DocumentSide.values, Json.str(row['side']), DocumentSide.single);
+        final List<RoleDocumentSpec> list = out.putIfAbsent(role, () => <RoleDocumentSpec>[]);
+        if (!list.any((RoleDocumentSpec s) => s.kind == kind && s.side == side)) {
+          list.add(RoleDocumentSpec(kind, side));
+        }
+      }
+    } catch (_) {
+      return <UserRole, List<RoleDocumentSpec>>{};
+    }
+    return out;
+  }
+
+  /// Whether the roles this person just picked owe a paper at all.
+  ///
+  /// The form's primary button asks this before it promises «كمّل المستندات»: a
+  /// passenger owes nothing, and sending him to a papers screen is a dead end.
+  /// Read from `role_required_documents` with `required = true`, so a role whose
+  /// papers the admin removed stops seeing the documents step.
+  ///
+  /// Null when the table could not be read — the caller keeps the documents step
+  /// rather than promising a door nobody checked.
+  Future<bool?> rolesOwePapers(List<UserRole> roles) async {
+    if (roles.isEmpty) return null;
+    if (_demo) {
+      return roles.any((UserRole role) =>
+          (kRoleDocumentSpecs[role] ?? const <RoleDocumentSpec>[])
+              .any((RoleDocumentSpec spec) => spec.required));
+    }
+    try {
+      final List<dynamic> rows = await _db
+          .from('role_required_documents')
+          .select('role')
+          .eq('required', true)
+          .inFilter('role', roles.map((UserRole r) => r.apiValue).toList())
+          .limit(1);
+      return rows.isNotEmpty;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Captain flow entry point kept for the onboarding screen.
   Future<RoleActivationState> captainActivation() => roleActivation(UserRole.captain);
 
@@ -299,6 +376,14 @@ class DocumentsRepository {
     String? number,
     DateTime? expiresAt,
     UserRole role = UserRole.captain,
+    /// The vehicle this paper belongs to. Null is the person's paper for the
+    /// role — a licence, an ID, a selfie — and also every vehicle paper uploaded
+    /// before `20270269` gave the row a vehicle.
+    String? vehicleId,
+    /// What the row says about itself. `missing` is for a number typed with no
+    /// paper yet: the value is kept for prefill, and nothing downstream may
+    /// read it as submitted.
+    String status = 'pending',
   }) async {
     if (_demo) {
       final List<CaptainDocument> docs = DemoStore.instance.documents;
@@ -309,7 +394,7 @@ class DocumentsRepository {
         side: side,
         fileUrl: storagePath,
         number: number,
-        status: DocumentStatus.pending,
+        status: status == 'missing' ? DocumentStatus.missing : DocumentStatus.pending,
         expiresAt: expiresAt,
       );
       if (index >= 0) {
@@ -327,22 +412,64 @@ class DocumentsRepository {
       'side': side.name,
       'file_url': storagePath,
       'number': number,
-      'status': 'pending',
+      'status': status,
       'expires_at': expiresAt?.toIso8601String().split('T').first,
       'reject_reason': null,
+      'vehicle_id': vehicleId,
     };
     try {
-      final Map<String, dynamic> row = Json.map(
-        await _db
+      // Read then write, not `upsert`: the uniqueness of a document row is now
+      // two partial indexes (one for the person's papers, one per vehicle), and
+      // PostgREST's `on_conflict` cannot name a partial index. The read also
+      // says which row this replaces, which a bare upsert left to the server.
+      final dynamic found = await _paperQuery(
+        kind: kind,
+        side: side,
+        role: role,
+        vehicleId: vehicleId,
+      ).maybeSingle();
+      final Map<String, dynamic>? existing =
+          found == null ? null : Json.map(found);
+      final Map<String, dynamic> row;
+      if (existing != null) {
+        row = Json.map(await _db
             .from('documents')
-            .upsert(payload, onConflict: 'user_id,role,type,side')
+            .update(payload)
+            .eq('id', Json.str(existing['id']))
+            .eq('user_id', _uid)
             .select(_documentColumns)
-            .single(),
-      );
+            .single());
+      } else {
+        row = Json.map(await _db
+            .from('documents')
+            .insert(payload)
+            .select(_documentColumns)
+            .single());
+      }
       return CaptainDocument.fromMap(row);
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر حفظ الوثيقة.');
     }
+  }
+
+  /// The one row a save replaces: the person's paper for this role, or this
+  /// vehicle's paper when [vehicleId] is given.
+  dynamic _paperQuery({
+    required DocumentKind kind,
+    required DocumentSide side,
+    required UserRole role,
+    String? vehicleId,
+  }) {
+    final dynamic base = _db
+        .from('documents')
+        .select('id')
+        .eq('user_id', _uid)
+        .eq('role', role.apiValue)
+        .eq('type', kind.apiValue)
+        .eq('side', side.name);
+    return vehicleId == null
+        ? base.isFilter('vehicle_id', null)
+        : base.eq('vehicle_id', vehicleId);
   }
 
   Future<String?> signedUrl(String? path) async {
@@ -426,12 +553,14 @@ class DocumentsRepository {
 
   /// Saves one vehicle. Without [vehicleId] the first existing vehicle is
   /// updated (onboarding), unless [create] asks for a new row.
-  Future<void> saveVehicle(
+  /// Returns the id of the row that was written, so a caller can attach that
+  /// vehicle's papers to it. Null in demo mode, where there is no row.
+  Future<String?> saveVehicle(
     Map<String, dynamic> payload, {
     String? vehicleId,
     bool create = false,
   }) async {
-    if (_demo) return;
+    if (_demo) return null;
     try {
       final Map<String, dynamic> data = <String, dynamic>{
         ...payload,
@@ -441,7 +570,7 @@ class DocumentsRepository {
       };
       if (vehicleId != null && vehicleId.isNotEmpty) {
         await _db.from('vehicles').update(data).eq('id', vehicleId).eq('captain_id', _uid);
-        return;
+        return vehicleId;
       }
       if (!create) {
         final Map<String, dynamic>? existing = await _db
@@ -457,14 +586,21 @@ class DocumentsRepository {
               .update(data)
               .eq('id', Json.str(existing['id']))
               .eq('captain_id', _uid);
-          return;
+          return Json.str(existing['id']);
         }
       }
       final bool hasActive = (await vehicles()).any((VehicleInfo v) => v.isActive);
-      await _db.from('vehicles').insert(<String, dynamic>{
-        ...data,
-        'is_active': !hasActive,
-      });
+      final Map<String, dynamic> inserted = Json.map(
+        await _db
+            .from('vehicles')
+            .insert(<String, dynamic>{
+              ...data,
+              'is_active': !hasActive,
+            })
+            .select('id')
+            .single(),
+      );
+      return Json.str(inserted['id']);
     } catch (error) {
       throw AppException.backend(error, message: 'تعذّر حفظ بيانات المركبة.');
     }

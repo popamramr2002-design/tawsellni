@@ -21,7 +21,9 @@ void main() {
       expect(RolesOffered.parse(<String, Object?>{}), isNull);
       expect(RolesOffered.parse(<String, Object?>{'roles': <String>[]}), isNull);
       expect(RolesOffered.parse(<String, Object?>{'roles': <String>['nonsense']}), isNull);
-      expect(RolesOffered.enabled.length, RolesOffered.all.length);
+      // The merchant ships dark: it is offered only when the panel says so.
+      expect(RolesOffered.enabled.length, RolesOffered.all.length - 1);
+      expect(RolesOffered.isEnabled(UserRole.merchant), isFalse);
     });
 
     test('the delivery agent is spelled the way the database spells it', () {

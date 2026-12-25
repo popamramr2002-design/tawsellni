@@ -8,13 +8,17 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/confirmation_dialog.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../navigation/widgets/service_scaffold.dart';
 import '../../../shipping/data/shipment_repository.dart';
+import '../../../shipping/domain/delivery_papers.dart';
 import '../../../shipping/domain/entities/shipment_models.dart';
+import '../../../auth/domain/entities/app_user.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../docs/domain/entities/captain_document.dart';
 import '../../../shipping/providers/shipment_providers.dart';
 import 'captain_ride_requests_screen.dart';
 import '../../../../core/format/numbers.dart';
@@ -123,6 +127,31 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
   }
 
   Future<void> _accept(Shipment shipment) async {
+    // A courier's papers are what stand between him and a parcel: the role opens
+    // at pick, and `my_delivery_agent_verified()` asks the requirement table.
+    // Saying «تعذّر قبول الشحنة» here would hide the one thing he can fix, so the
+    // refusal names the paper before the confirmation sheet opens. A captain
+    // accepting as a carrier is left to the captain's own gate.
+    final AppUser? me = ref.read(currentUserProvider);
+    final AppLocalizations l10n = context.l10n;
+    if ((me?.hasRole(UserRole.deliveryAgent) ?? false) &&
+        !(me?.hasRole(UserRole.captain) ?? false)) {
+      try {
+        final RoleActivationState state = await ref
+            .read(documentsRepositoryProvider)
+            .roleActivation(UserRole.deliveryAgent);
+        final String? refusal = missingDeliveryPapers(l10n, state);
+        if (refusal != null) {
+          if (!mounted) return;
+          showAppSnack(context, refusal, error: true);
+          return;
+        }
+      } catch (_) {
+        // A papers read that fails must not swallow the tap: the server still
+        // refuses, and it says so in its own words.
+      }
+    }
+
     final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
     final String price = shipment.price.fmt(0);
 
