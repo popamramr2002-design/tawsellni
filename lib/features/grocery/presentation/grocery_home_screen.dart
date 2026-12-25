@@ -141,7 +141,8 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
                   final List<GroceryProduct> visible = category == null
                       ? products
                       : products
-                          .where((GroceryProduct product) => product.categoryId == category)
+                          .where((GroceryProduct product) =>
+                              product.categoryId == category)
                           .toList(growable: false);
                   if (visible.isEmpty) {
                     return ServicePageBody(
@@ -168,11 +169,15 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         padding: EdgeInsets.zero,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: AppSpacing.s12,
-                          crossAxisSpacing: AppSpacing.s12,
-                          mainAxisExtent: 214,
+                        // Three across at 390: a shelf of six visible at once,
+                        // which is what browsing needs. Two across showed two
+                        // cards and a lot of white space around a 10-pound item.
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: AppSpacing.s8,
+                          crossAxisSpacing: AppSpacing.s8,
+                          mainAxisExtent: 196,
                         ),
                         itemCount: visible.length,
                         itemBuilder: (BuildContext context, int index) {
@@ -182,8 +187,11 @@ class _GroceryHomeScreenState extends ConsumerState<GroceryHomeScreen> {
                             onTap: () => context.pushGroceryProduct(product.id),
                             onAdd: product.available
                                 ? () {
-                                    ref.read(groceryCartProvider.notifier).add(product);
-                                    AppToast.success(context, 'أُضيف ${product.name} للسلة');
+                                    ref
+                                        .read(groceryCartProvider.notifier)
+                                        .add(product);
+                                    AppToast.success(
+                                        context, 'أُضيف ${product.name} للسلة');
                                   }
                                 : null,
                           );
@@ -207,10 +215,14 @@ class _CategoryChips extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String? selected = ref.watch(selectedGroceryCategoryProvider);
-    final AsyncValue<List<GroceryCategory>> categories = ref.watch(groceryCategoriesProvider);
+    final AsyncValue<List<GroceryCategory>> categories =
+        ref.watch(groceryCategoriesProvider);
 
-    return SizedBox(
-      height: 46,
+    // Wrapped, not scrolled sideways: a horizontal list at rest leaves the last
+    // chip half-visible at the edge, which reads as a layout bug rather than as
+    // "there is more". A Wrap shows every aisle, on as many lines as it needs.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 46),
       child: categories.when(
         loading: () => const Padding(
           padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
@@ -233,7 +245,8 @@ class _CategoryChips extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(Icons.error_outline_rounded, size: 18, color: AppColors.danger),
+                Icon(Icons.error_outline_rounded,
+                    size: 18, color: AppColors.danger),
                 AppSpacing.w8,
                 const Text('تعذّر تحميل الأقسام'),
                 TextButton(
@@ -246,34 +259,60 @@ class _CategoryChips extends ConsumerWidget {
           ),
         ),
         data: (List<GroceryCategory> list) {
-          return ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: AppSpacing.s8),
-                child: ChoiceChip(
-                  key: const ValueKey<String>('grocery-category-all'),
-                  label: const Text('الكل'),
-                  selected: selected == null,
-                  onSelected: (_) =>
-                      ref.read(selectedGroceryCategoryProvider.notifier).state = null,
-                ),
-              ),
-              for (final GroceryCategory category in list)
+          // One row that scrolls, with the trailing edge faded: the aisle that
+          // does not fit is seen going soft, which reads as «more this way». A
+          // hard cut at the edge reads as a broken layout, and a Wrap of nine
+          // aisles costs four rows of the first screen before any product.
+          return ShaderMask(
+            shaderCallback: (Rect bounds) => const LinearGradient(
+              // The app is RTL, so the list runs right to left and the edge
+              // that hides an aisle is the left one.
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: <Color>[Colors.transparent, Colors.black, Colors.black],
+              stops: <double>[0, 0.08, 1],
+            ).createShader(bounds),
+            blendMode: BlendMode.dstIn,
+            child: SizedBox(
+              height: 40,
+              child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+              children: <Widget>[
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: AppSpacing.s8),
                   child: ChoiceChip(
-                    key: ValueKey<String>('grocery-category-${category.id}'),
-                    avatar: Icon(groceryIcon(category.icon), size: 16),
-                    label: Text(category.name),
-                    selected: selected == category.id,
+                    key: const ValueKey<String>('grocery-category-all'),
+                    label: const Text('الكل'),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    selected: selected == null,
                     onSelected: (_) => ref
                         .read(selectedGroceryCategoryProvider.notifier)
-                        .state = selected == category.id ? null : category.id,
+                        .state = null,
                   ),
                 ),
-            ],
+                for (final GroceryCategory category in list)
+                  Padding(
+                    padding:
+                        const EdgeInsetsDirectional.only(end: AppSpacing.s8),
+                    child: ChoiceChip(
+                      key: ValueKey<String>('grocery-category-${category.id}'),
+                      avatar: Icon(groceryIcon(category.icon), size: 16),
+                      label: Text(category.name),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      selected: selected == category.id,
+                      onSelected: (_) => ref
+                          .read(selectedGroceryCategoryProvider.notifier)
+                          .state = selected == category.id ? null : category.id,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

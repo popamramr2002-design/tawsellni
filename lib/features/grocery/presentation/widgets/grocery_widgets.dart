@@ -12,6 +12,25 @@ import '../../../../core/format/numbers.dart';
 String groceryMoney(double value) =>
     Numbers.money(value, compact: value == value.roundToDouble());
 
+/// «10 ج.م / كيلو» — the price and what it buys, on one line.
+///
+/// A shopper scans for the number, and the unit next to it answers the question
+/// the number raises. It used to be a row of its own, which cost the grid a whole
+/// line per card and told nobody anything a glance could not.
+String groceryPriceWithUnit(GroceryProduct product) {
+  final String unit = product.unit.trim();
+  // No currency word on the card: «ج.م 14 / كيلو» is wider than a third of the
+  // screen and the unit was being cut to «كي…». The number and what it buys fit;
+  // the currency is stated on the cart, the product page and the total, and it
+  // is in the card's semantic label.
+  final String price = Numbers.money(
+    product.price,
+    withCurrency: false,
+    compact: product.price == product.price.roundToDouble(),
+  );
+  return unit.isEmpty ? price : '$price / $unit';
+}
+
 /// Maps the admin-editable icon name to a Material icon with a safe fallback.
 IconData groceryIcon(String name) => switch (name) {
       'eco' => Icons.eco_rounded,
@@ -104,16 +123,22 @@ class GroceryProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A shelf is browsed, not admired. At 390 the card is about 110 wide and
+    // three fit across, so the whole grid is visible without scrolling past two
+    // items that cost ten pounds each: the picture is an aid to recognition at
+    // 108, the name is two lines at the body size, and the price sits beside its
+    // unit on one line because «10 ج.م / كيلو» is what a shopper scans for.
     return AppCard(
       key: ValueKey<String>('grocery-product-${product.id}'),
-      padding: const EdgeInsets.all(AppSpacing.s8),
+      padding: const EdgeInsets.all(AppSpacing.s6),
+      radius: AppRadius.mdAll,
       onTap: onTap,
       semanticLabel: '${product.name}، ${groceryMoney(product.price)}',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          GroceryImage(url: product.imageUrl, height: 88, label: product.name),
-          AppSpacing.h8,
+          GroceryImage(url: product.imageUrl, height: 108, label: product.name),
+          AppSpacing.h6,
           Text(
             product.name,
             maxLines: 2,
@@ -122,11 +147,17 @@ class GroceryProductCard extends StatelessWidget {
           ),
           const Spacer(),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Expanded(
                 child: Text(
-                  groceryMoney(product.price),
-                  style: AppTextStyles.h4(AppColors.textPrimary),
+                  groceryPriceWithUnit(product),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body13().copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               Semantics(
@@ -138,16 +169,19 @@ class GroceryProductCard extends StatelessWidget {
                   borderRadius: AppRadius.smAll,
                   onTap: onAdd,
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 26,
+                    height: 26,
                     decoration: BoxDecoration(
-                      color: onAdd == null ? AppColors.surfaceMuted : AppColors.secondary,
+                      color: onAdd == null
+                          ? AppColors.surfaceMuted
+                          : AppColors.secondary,
                       borderRadius: AppRadius.smAll,
                     ),
                     child: Icon(
                       Icons.add_rounded,
-                      size: 20,
-                      color: onAdd == null ? AppColors.textTertiary : Colors.white,
+                      size: 16,
+                      color:
+                          onAdd == null ? AppColors.textTertiary : Colors.white,
                     ),
                   ),
                 ),
@@ -198,7 +232,9 @@ class GrocerySummaryRow extends StatelessWidget {
           Text(
             value,
             key: valueKey == null ? null : ValueKey<String>(valueKey!),
-            style: highlight ? AppTextStyles.h3(color) : AppTextStyles.body13(color),
+            style: highlight
+                ? AppTextStyles.h3(color)
+                : AppTextStyles.body13(color),
           ),
         ],
       ),

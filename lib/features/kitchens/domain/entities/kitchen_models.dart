@@ -140,6 +140,7 @@ class KitchenDish {
     this.photoUrl,
     this.available = true,
     this.sortOrder = 0,
+    this.isToday = false,
   });
 
   final String id;
@@ -166,6 +167,12 @@ class KitchenDish {
   final bool available;
   final int sortOrder;
 
+  /// She cooked it today (20270216). Separate from [available]: a dish can be on
+  /// the menu and not cooked today, or cooked today and sold out by noon. The
+  /// customer's browse reads it from `kitchen_dish_today`, because production's
+  /// menu view is not rebuilt to carry it.
+  final bool isToday;
+
   /// The name with its unit, for the cart, the order and the captain's card: a
   /// cook must never be handed «ملوخية» and have to guess which weight it is.
   String get displayName => unit.trim().isEmpty ? name : '$name — ${unit.trim()}';
@@ -184,6 +191,7 @@ class KitchenDish {
         photoUrl: Json.strOrNull(map['photo_url']),
         available: Json.boolean(map['available'], true),
         sortOrder: Json.integer(map['sort_order']),
+        isToday: Json.boolean(map['is_today']),
       );
 
   /// Stored inside `kitchen_orders.items` and inside the cart snapshot.

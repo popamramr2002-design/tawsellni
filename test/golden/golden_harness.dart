@@ -84,8 +84,8 @@ Future<void> loadGoldenFonts() async {
 /// [width] is a parameter because the wallet's two role layouts were reviewed at
 /// 390 — the width the phone in the owner's hand actually has — and a baseline
 /// that claims to show a screen at 390 has to have been rendered at 390.
-void useGoldenScreen(WidgetTester tester, {double width = 360}) {
-  tester.view.physicalSize = Size(width, 800);
+void useGoldenScreen(WidgetTester tester, {double width = 360, double height = 800}) {
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(() {
     tester.view.resetPhysicalSize();

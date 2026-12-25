@@ -186,6 +186,51 @@ class SupabaseKitchenRepository implements KitchenRepository {
     }
   }
 
+  /// Stamps today's flag onto a menu read.
+  ///
+  /// `is_today` is not a column on `kitchen_menu` and cannot become one:
+  /// production's menu view is not this repository's to rebuild, so the flag has
+  /// its own view (20270216) and is joined here by id. A failed read means no
+  /// dish is promised as cooked today, which is the honest answer — nothing on
+  /// the menu claims to be today's when the list of what was cooked cannot be
+  /// read.
+  Future<List<KitchenDish>> _withTodayFlags(String kitchenId, List<KitchenDish> dishes) async {
+    if (dishes.isEmpty) return dishes;
+    final Set<String> today;
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('kitchen_dish_today')
+          .select('id, is_today')
+          .eq('kitchen_id', kitchenId);
+      today = <String>{
+        for (final Map<String, dynamic> row in rows)
+          if (Json.boolean(row['is_today'])) Json.str(row['id']),
+      };
+    } catch (_) {
+      return dishes;
+    }
+    if (today.isEmpty) return dishes;
+    return <KitchenDish>[
+      for (final KitchenDish dish in dishes)
+        today.contains(dish.id)
+            ? KitchenDish(
+                id: dish.id,
+                kitchenId: dish.kitchenId,
+                name: dish.name,
+                description: dish.description,
+                section: dish.section,
+                unit: dish.unit,
+                parentId: dish.parentId,
+                price: dish.price,
+                photoUrl: dish.photoUrl,
+                available: dish.available,
+                sortOrder: dish.sortOrder,
+                isToday: true,
+              )
+            : dish,
+    ];
+  }
+
   @override
   Future<List<KitchenDish>> dishes(String kitchenId) async {
     try {
@@ -201,7 +246,10 @@ class SupabaseKitchenRepository implements KitchenRepository {
           .eq('kitchen_id', kitchenId)
           .order('sort_order')
           .order('name');
-      return rows.map(KitchenDish.fromMap).toList(growable: false);
+      return _withTodayFlags(
+        kitchenId,
+        rows.map(KitchenDish.fromMap).toList(growable: false),
+      );
     } on PostgrestException catch (error) {
       // The database answered and refused. That is not "no connection": a policy
       // saying no is `unauthorized` and anything else is the server failing, and
