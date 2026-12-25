@@ -55,6 +55,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
+    // Parcels have their own screen now: «طلباتي» holds orders, «شحناتى» holds
+    // what he sent.
+    await tester.tap(find.textContaining('شحناتى'));
+    await tester.pumpAndSettle();
+
     // The kind is on the card, and the state is the shipment's own wording.
     expect(find.text('شحنة'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('order-shipment-status-shp-1')), findsOneWidget);
@@ -82,7 +87,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.textContaining('المنتهية'));
+    await tester.tap(find.textContaining('شحناتى'));
     await tester.pumpAndSettle();
 
     // Nobody took it: no captain, no money, no journey — nothing to look back at.

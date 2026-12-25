@@ -31,15 +31,22 @@ void main() {
     );
   });
 
-  testWidgets('neither role carries a bottom navigation bar any more',
+  // The role-level six-tab bar is gone. The captain dashboard now carries its
+  // own three tabs by request, so the guard is about the *role* navigation: a
+  // bar that belongs to the shell, not one a screen owns.
+  testWidgets('no role carries a bottom navigation bar of its own',
       (WidgetTester tester) async {
     final ProviderContainer captain = captainDrawerContainer();
     useTallCaptainScreen(tester, height: 2400);
     await tester.pumpWidget(captainDrawerApp(const CaptainDashboardScreen(), captain));
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(find.byType(NavigationDestination), findsNothing);
+    // The dashboard's own tabs are labelled by the dashboard, not by the role.
+    expect(
+      find.byKey(const ValueKey<String>('dashboard-tabs')),
+      findsOneWidget,
+    );
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
 
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pumpAndSettle();

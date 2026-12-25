@@ -1,3 +1,4 @@
+import '../../../core/l10n/locale_controller.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -112,7 +113,7 @@ class _CaptainDashboardScreenState
     final String? blockedReason = _blockedReason ??
         (hasVerifiedVehicle
             ? null
-            : 'محتاج مركبة معتمدة قبل ما تتصل — من «بيانات المركبة».');
+            : context.l10n.t('captainDashboardNoVehicleReason'));
 
     return ServiceScaffold(
       serviceId: 'dashboard',
@@ -191,7 +192,9 @@ class _CaptainDashboardScreenState
                         ),
                         AppSpacing.w8,
                         Text(
-                          active ? 'متصل' : 'غير متصل',
+                          active
+                              ? context.l10n.t('captainDashboardOnline')
+                              : context.l10n.t('captainDashboardOffline'),
                           key: const ValueKey<String>('dashboard-availability-state'),
                           style: theme.textTheme.titleSmall,
                         ),

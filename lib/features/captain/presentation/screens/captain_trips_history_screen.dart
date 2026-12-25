@@ -170,7 +170,7 @@ class _CaptainTripsHistoryBodyState extends ConsumerState<CaptainTripsHistoryBod
               ),
               const Spacer(),
               Text(
-                '${trip.distanceKm.fmt(1)} كم',
+                '${trip.distanceKm.fmt(1)} ${context.l10n.t('unitKm')}',
                 style: theme.textTheme.labelSmall,
               ),
             ],

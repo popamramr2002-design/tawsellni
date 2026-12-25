@@ -2268,5 +2268,125 @@
   "captainKitchenOrderDetails": "تفاصيل الطلب",
   "@captainKitchenOrderDetails": {
     "description": "Button on the captain's trip screen, shown only for a kitchen delivery: opens the two addresses, the two numbers and the total to collect."
+  },
+  "captainDashboardOnline": "متصل",
+  "@captainDashboardOnline": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "captainDashboardOffline": "غير متصل",
+  "@captainDashboardOffline": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "captainDashboardNoVehicleReason": "محتاج مركبة معتمدة قبل ما تتصل — من «بيانات المركبة».",
+  "@captainDashboardNoVehicleReason": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "captainDashboardOrdersTab": "الطلبات",
+  "@captainDashboardOrdersTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "captainDashboardTripsTab": "مشاويري",
+  "@captainDashboardTripsTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "captainDashboardWalletTab": "المحفظة",
+  "@captainDashboardWalletTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestPrice": "ج.م",
+  "@requestPrice": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestTripDistance": "المشوار {km} كم",
+  "@requestTripDistance": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestTripDistanceUnknown": "مسافة المشوار مش محددة",
+  "@requestTripDistanceUnknown": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestPerKm": "{price} ج.م/كم",
+  "@requestPerKm": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestFromCaptain": "{km} كم منك",
+  "@requestFromCaptain": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestDistanceUnknown": "المسافة مش متاحة",
+  "@requestDistanceUnknown": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestScheduledAt": "مجدول {at}",
+  "@requestScheduledAt": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestReject": "رفض",
+  "@requestReject": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestAccept": "اقبل",
+  "@requestAccept": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestHide": "إخفاء",
+  "@requestHide": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestComplaint": "شكوى",
+  "@requestComplaint": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestShow": "عرض",
+  "@requestShow": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "walletAvailable": "المتاح",
+  "@walletAvailable": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "walletPending": "المعلّق",
+  "@walletPending": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "walletTotal": "الإجمالي",
+  "@walletTotal": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "shipmentsTab": "شحناتى ({count})",
+  "@shipmentsTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "shipmentsEmptyTitle": "لا توجد شحنات",
+  "@shipmentsEmptyTitle": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "shipmentsEmptyMessage": "اطلب شحنة من «شحن وطرود» وستظهر هنا مع حالتها وتتبعها.",
+  "@shipmentsEmptyMessage": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
+  "requestHideSubtitle": "يختفي من شاشتك وحدك، ويظل متاحًا لباقي الكباتن",
+  "@requestHideSubtitle": {
+    "description": "Swipe action subtitle"
+  },
+  "requestComplaintSubtitle": "تذهب للإدارة مع الطلب نفسه، والطلب يظل متاحًا",
+  "@requestComplaintSubtitle": {
+    "description": "Swipe action subtitle"
+  },
+  "requestShowSubtitle": "تفاصيل الطلب",
+  "@requestShowSubtitle": {
+    "description": "Swipe action subtitle"
+  },
+  "unitKm": "كم",
+  "@unitKm": {
+    "description": "The kilometre unit, Arabic"
+  },
+  "walletTripsOne": "رحلة",
+  "@walletTripsOne": {
+    "description": "One trip, singular"
+  },
+  "walletTripsMany": "رحلات",
+  "@walletTripsMany": {
+    "description": "More than one trip"
   }
 }

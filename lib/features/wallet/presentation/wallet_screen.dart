@@ -191,19 +191,19 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                       children: <Widget>[
                         Expanded(
                           child: _Metric(
-                            label: 'المتاح',
+                            label: context.l10n.t('walletAvailable'),
                             value: Money.format(data.available),
                           ),
                         ),
                         Expanded(
                           child: _Metric(
-                            label: 'المعلّق',
+                            label: context.l10n.t('walletPending'),
                             value: Money.format(data.pendingWithdrawals),
                           ),
                         ),
                         Expanded(
                           child: _Metric(
-                            label: 'الإجمالي',
+                            label: context.l10n.t('walletTotal'),
                             value: Money.format(data.balance),
                           ),
                         ),
@@ -220,7 +220,12 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                           label: 'عمولة الشهر',
                           value: Money.format(data.monthCommission, compact: true),
                         ),
-                        _Metric(label: data.monthTrips == 1 ? 'رحلة' : 'رحلات', value: Numbers.number(data.monthTrips)),
+                        _Metric(
+                          label: context.l10n.t(data.monthTrips == 1
+                              ? 'walletTripsOne'
+                              : 'walletTripsMany'),
+                          value: Numbers.number(data.monthTrips),
+                        ),
                       ],
                     ),
                     AppSpacing.h12,

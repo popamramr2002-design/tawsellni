@@ -1,3 +1,4 @@
+import '../../../../core/l10n/locale_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -84,8 +85,8 @@ class CaptainRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 fromCaptainKm == null
-                    ? 'المسافة مش متاحة'
-                    : '${fromCaptainKm.fmt(1)} كم منك',
+                    ? context.l10n.t('requestDistanceUnknown')
+                    : context.l10n.t('requestFromCaptain', <String, Object?>{'km': fromCaptainKm.fmt(1)}),
                 key: const ValueKey<String>('request-from-captain'),
                 style: theme.textTheme.labelSmall,
               ),
@@ -96,8 +97,8 @@ class CaptainRequestCard extends StatelessWidget {
                 // A date next to a distance reads like part of the distance, so
                 // a scheduled one says what it is.
                 request.isScheduled && request.scheduledAt != null
-                    ? 'مجدول ${Dates.full(request.scheduledAt!)}'
-                    : 'اتنشر ${Dates.relative(request.createdAt)}',
+                    ? context.l10n.t('requestScheduledAt', <String, Object?>{'at': Dates.full(request.scheduledAt!)})
+                    : Dates.relative(request.createdAt),
                 style: theme.textTheme.labelSmall,
               ),
             ],
@@ -148,17 +149,15 @@ class CaptainRequestCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
-                    '${request.offeredPrice.fmt(0)} ج.م',
+                    '${request.offeredPrice.fmt(0)} ${context.l10n.t('requestPrice')}',
                     key: const ValueKey<String>('request-price'),
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: AppColors.primaryDark,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: theme.textTheme.headlineSmall
+                        ?.copyWith(color: AppColors.primaryDark),
                   ),
                   Text(
                     tripKm > 0
-                        ? 'المشوار ${tripKm.fmt(1)} كم'
-                        : 'مسافة المشوار مش محددة',
+                        ? context.l10n.t('requestTripDistance', <String, Object?>{'km': tripKm.fmt(1)})
+                        : context.l10n.t('requestTripDistanceUnknown'),
                     key: const ValueKey<String>('request-trip-km'),
                     style: theme.textTheme.labelSmall,
                   ),
@@ -167,7 +166,8 @@ class CaptainRequestCard extends StatelessWidget {
               if (tripKm > 0) ...<Widget>[
                 AppSpacing.w8,
                 Text(
-                  '${(request.offeredPrice / tripKm).fmt(1)} ج.م/كم',
+                  context.l10n.t('requestPerKm',
+                      <String, Object?>{'price': (request.offeredPrice / tripKm).fmt(1)}),
                   key: const ValueKey<String>('request-per-km'),
                   style: theme.textTheme.labelSmall,
                 ),
@@ -195,7 +195,7 @@ class CaptainRequestCard extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                     foregroundColor: AppColors.danger,
                   ),
-                  child: const Text('رفض'),
+                  child: Text(context.l10n.t('requestReject')),
                 ),
               if (onHide != null && onAccept != null) AppSpacing.w8,
               if (onAccept != null)
@@ -205,7 +205,7 @@ class CaptainRequestCard extends StatelessWidget {
                     minimumSize: const Size(80, 36),
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: const Text('اقبل'),
+                  child: Text(context.l10n.t('requestAccept')),
                 ),
             ],
           ),
@@ -241,8 +241,8 @@ class CaptainRequestCard extends StatelessWidget {
             ListTile(
               key: const ValueKey<String>('request-action-hide'),
               leading: const Icon(Icons.visibility_off_outlined),
-              title: const Text('إخفاء'),
-              subtitle: const Text('يختفي من شاشتك وحدك، ويظل متاحًا لباقي الكباتن'),
+              title: Text(context.l10n.t('requestHide')),
+              subtitle: Text(context.l10n.t('requestHideSubtitle')),
               onTap: () {
                 Navigator.of(sheet).pop();
                 onHide?.call();
@@ -251,8 +251,8 @@ class CaptainRequestCard extends StatelessWidget {
             ListTile(
               key: const ValueKey<String>('request-action-complaint'),
               leading: const Icon(Icons.report_problem_outlined),
-              title: const Text('شكوى'),
-              subtitle: const Text('تذهب للإدارة مع الطلب نفسه، والطلب يظل متاحًا'),
+              title: Text(context.l10n.t('requestComplaint')),
+              subtitle: Text(context.l10n.t('requestComplaintSubtitle')),
               onTap: () {
                 Navigator.of(sheet).pop();
                 onComplaint?.call();
@@ -261,8 +261,8 @@ class CaptainRequestCard extends StatelessWidget {
             ListTile(
               key: const ValueKey<String>('request-action-show'),
               leading: const Icon(Icons.open_in_new_rounded),
-              title: const Text('عرض'),
-              subtitle: const Text('تفاصيل الطلب'),
+              title: Text(context.l10n.t('requestShow')),
+              subtitle: Text(context.l10n.t('requestShowSubtitle')),
               onTap: () {
                 Navigator.of(sheet).pop();
                 onShowDetails?.call();

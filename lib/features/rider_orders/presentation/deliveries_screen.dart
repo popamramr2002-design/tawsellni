@@ -33,15 +33,13 @@ class DeliveriesScreen extends ConsumerWidget {
     // only this one belongs to the person reading «طلباتي».
     final List<Shipment> sentShipments =
         ref.watch(mySentShipmentsProvider).valueOrNull ?? const <Shipment>[];
-    final List<Shipment> liveShipments =
-        sentShipments.where((Shipment s) => s.status.isLive).toList();
     // A parcel cancelled before any courier took it leaves nothing to look back
     // at: no captain, no money, no route. It stays in the database for the admin
     // and for a dispute, but it does not sit in his own list. Once a courier
     // carried it, it is a record and it stays.
-    final List<Shipment> doneShipments = sentShipments
-        .where((Shipment s) => !s.status.isLive)
-        .where((Shipment s) => !(s.status == ShipmentStatus.cancelled && s.carrierId.isEmpty))
+    final List<Shipment> listedShipments = sentShipments
+        .where((Shipment s) =>
+            !(s.status == ShipmentStatus.cancelled && s.carrierId.isEmpty))
         .toList();
 
     return ServiceScaffold(
@@ -74,7 +72,7 @@ class DeliveriesScreen extends ConsumerWidget {
                 final bool groceryTab = FeatureFlags.groceryTrackingEnabled;
 
                 return DefaultTabController(
-                  length: groceryTab ? 4 : 3,
+                  length: groceryTab ? 5 : 4,
                   child: Column(
                     children: <Widget>[
                       Padding(
@@ -90,10 +88,15 @@ class DeliveriesScreen extends ConsumerWidget {
                           dividerColor: Colors.transparent,
                           labelStyle: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, fontWeight: FontWeight.w700),
                           tabs: <Widget>[
-                            Tab(text: context.l10n.t('ordersTabCurrent', <String, Object?>{'count': current.length + liveShipments.length})),
+                            Tab(text: context.l10n.t('ordersTabCurrent', <String, Object?>{'count': current.length})),
                             Tab(text: 'المجدولة (${scheduled.length})'),
-                            Tab(text: context.l10n.t('ordersTabFinished', <String, Object?>{'count': finished.length + doneShipments.length})),
+                            Tab(text: context.l10n.t('ordersTabFinished', <String, Object?>{'count': finished.length})),
                             if (groceryTab) const Tab(text: 'البقالة'),
+                            // His own screen: «طلباتي» holds orders, «شحناتى»
+                            // holds the parcels he sent, with their state.
+                            Tab(
+                                text: context.l10n.t('shipmentsTab',
+                                    <String, Object?>{'count': listedShipments.length})),
                           ],
                         ),
                       ),
@@ -102,7 +105,7 @@ class DeliveriesScreen extends ConsumerWidget {
                           children: <Widget>[
                             _RequestList(
                               requests: current,
-                              shipments: liveShipments,
+                              shipments: const <Shipment>[],
                               emptyTitle: 'لا توجد توصيلات حالية',
                               emptyMessage: 'اطلب مشوارك الأول من الرئيسية وابدأ التتبع اللحظي.',
                               onRefresh: () async => ref.invalidate(myRequestsProvider),
@@ -116,12 +119,20 @@ class DeliveriesScreen extends ConsumerWidget {
                             ),
                             _RequestList(
                               requests: finished,
-                              shipments: doneShipments,
+                              shipments: const <Shipment>[],
                               emptyTitle: 'لا توجد توصيلات منتهية',
                               emptyMessage: 'رحلاتك المكتملة والملغاة هتظهر هنا.',
                               onRefresh: () async => ref.invalidate(myRequestsProvider),
                             ),
                             if (groceryTab) const _GroceryOrdersList(),
+                            _RequestList(
+                              requests: const <RideRequest>[],
+                              shipments: listedShipments,
+                              emptyTitle: context.l10n.t('shipmentsEmptyTitle'),
+                              emptyMessage: context.l10n.t('shipmentsEmptyMessage'),
+                              onRefresh: () async =>
+                                  ref.invalidate(mySentShipmentsProvider),
+                            ),
                           ],
                         ),
                       ),
