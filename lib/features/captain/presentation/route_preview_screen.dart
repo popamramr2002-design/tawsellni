@@ -15,8 +15,7 @@ import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/map_canvas.dart';
 import '../../../core/services/location_service.dart' show distanceBetween;
 import '../../rider_orders/data/negotiation_settings.dart';
-import '../../../core/settings/app_settings.dart';
-import '../../../features/rides/providers/ride_providers.dart' show appSettingsProvider;
+import '../domain/commission.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../domain/entities/captain_models.dart';
@@ -412,14 +411,19 @@ class _OfferBreakdown extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef widgetRef) {
-    final AppSettings settings =
-        widgetRef.watch(appSettingsProvider).valueOrNull ?? AppSettings.defaults;
     final CaptainProfile? me = widgetRef.watch(captainProfileProvider).valueOrNull;
     final ThemeData theme = Theme.of(context);
     final double total = request.offeredPrice;
-    final double rate = settings.commissionRides;
-    final double commission = total * rate / 100.0;
-    final double net = total - commission;
+    // The same calculator every other captain screen prints from, so the rate
+    // here is the rate the money charges: an admin's override lands on this
+    // screen too instead of showing the settings row and contradicting the
+    // receipt.
+    final CommissionBreakdown breakdown = widgetRef
+        .watch(commissionCalculatorProvider)
+        .breakdown(price: total, level: me?.level);
+    final double rate = breakdown.ratePercent;
+    final double commission = breakdown.commission;
+    final double net = breakdown.netEarning;
     final double pricePerKm = request.distanceKm > 0 ? total / request.distanceKm : 0;
     double? distanceToPickup;
     if (me?.lat != null && me?.lng != null) {

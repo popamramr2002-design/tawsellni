@@ -7,10 +7,9 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/format/numbers.dart';
-import '../../../core/settings/app_settings.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../rides/providers/ride_providers.dart' show appSettingsProvider;
+import '../../captain/presentation/providers/captain_providers.dart';
 import '../domain/entities/school_models.dart';
 import 'providers/school_providers.dart';
 
@@ -48,11 +47,12 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
     final AsyncValue<List<SchoolSubscription>> runs = ref.watch(captainSchoolRunsProvider);
     final AsyncValue<List<SchoolSubscription>> available = ref.watch(availableSchoolLinesProvider);
     final List<SchoolSubscription> myRuns = runs.valueOrNull ?? const <SchoolSubscription>[];
-    // The commission is the admin's `commission_rides`, the same row the
-    // database charges through `company_commission_rate()`.
-    final double commissionPercent = ref.watch(appSettingsProvider).valueOrNull
-            ?.commissionRides ??
-        AppSettings.fallbackCommissionRides;
+    // The rate the money actually charges him, from `my_commission_rate()`
+    // through the calculator, not the settings row: an admin's 0% window must
+    // reach this card too.
+    final double commissionPercent = ref
+        .watch(commissionCalculatorProvider)
+        .rateFor(ref.watch(captainProfileProvider).valueOrNull?.level);
     final double monthlyIncome = myRuns.fold<double>(
         0, (double sum, SchoolSubscription s) => sum + s.captainNet(commissionPercent));
 
