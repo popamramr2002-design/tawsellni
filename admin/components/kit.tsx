@@ -744,6 +744,7 @@ export function ScopeBlock({
 export function ServiceUnit({
   name,
   icon,
+  iconName,
   active,
   busy,
   sub,
@@ -753,7 +754,10 @@ export function ServiceUnit({
   children,
 }: {
   name: string;
+  /** The row's own emoji, when it carries one. */
   icon: string;
+  /** The panel icon the row's name maps to; the letter tile is the last resort. */
+  iconName?: IconName | null;
   active: boolean;
   busy?: boolean;
   sub: string;
@@ -766,7 +770,13 @@ export function ServiceUnit({
     <article className={cx('service-unit', !active && 'is-hidden')}>
       <div className="unit-head">
         <span className="unit-icon" aria-hidden>
-          {icon.length <= 2 ? icon : '🧩'}
+          {iconName ? (
+            <Icon name={iconName} size={21} />
+          ) : icon.length <= 2 ? (
+            icon
+          ) : (
+            name.trim().charAt(0)
+          )}
         </span>
         <div className="unit-id">
           <div className="unit-name">

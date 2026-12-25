@@ -712,14 +712,19 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
             </button>
 
-            <button
-              type="button"
-              className="lang-btn"
-              aria-label="تبديل اتجاه الواجهة"
-              onClick={() => setDir(dir === 'rtl' ? 'ltr' : 'rtl')}
-            >
-              {dir === 'rtl' ? 'RTL' : 'LTR'}
-            </button>
+            {/* A direction toggle is a build-time aid, not something the owner
+                needs: the panel is Arabic and RTL. It stays in development and
+                out of the deployed bar, where it printed two Latin letters. */}
+            {process.env.NODE_ENV !== 'production' ? (
+              <button
+                type="button"
+                className="lang-btn"
+                aria-label="تبديل اتجاه الواجهة"
+                onClick={() => setDir(dir === 'rtl' ? 'ltr' : 'rtl')}
+              >
+                {dir === 'rtl' ? 'RTL' : 'LTR'}
+              </button>
+            ) : null}
 
             <div className="menu-wrap">
               <button
@@ -731,7 +736,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               >
                 <span className="avatar">{(adminEmail[0] ?? 'A').toUpperCase()}</span>
                 <span className="profile-text">
-                  <strong>{adminEmail.split('@')[0] || 'أدمن'}</strong>
+                  <strong>أدمن</strong>
                   <small>أدمن رئيسي</small>
                 </span>
               </button>
