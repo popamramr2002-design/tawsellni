@@ -1263,6 +1263,14 @@ begin
     raise exception 'ASSERTION 16 FAILED: the panel window reads as %', v_window;
   end if;
 
+  -- The user row this assertion's captain needs: e1 belongs to no earlier
+  -- assertion, and captain_profiles.user_id is a foreign key to it.
+  insert into auth.users (id, phone) values (v_captain, '+2010000000p1')
+  on conflict (id) do nothing;
+  insert into public.users (id, role, phone, name)
+  values (v_captain, 'captain', '+2010000000p1', 'availability captain')
+  on conflict (id) do update set role = excluded.role;
+
   -- A captain who is online, approved, above the wallet floor, and standing at a
   -- point of his own (far from the other assertions' Cairo coordinates).
   insert into public.captain_profiles
