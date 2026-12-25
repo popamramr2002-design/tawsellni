@@ -510,6 +510,7 @@ column | service_types..hourly_rate :: numeric not null default 0
 column | service_freight_payers..note_ar :: text
 column | captain_profiles..location_updated_at :: timestamp with time zone
 column | order_messages..sender_role :: text not null
+column | ratings..comment_removed_at :: timestamp with time zone
 column | market_orders..discount_amount :: numeric not null default 0
 column | withdrawal_requests..reviewed_at :: timestamp with time zone
 column | user_safety_settings..updated_at :: timestamp with time zone not null default now()
@@ -726,6 +727,7 @@ column | kitchen_pending_members..role :: text not null default 'owner'::text
 column | shipments_v..scheduled_at :: timestamp with time zone
 column | trips..completed_at :: timestamp with time zone
 column | admin_notes..id :: uuid not null default gen_random_uuid()
+column | ratings..comment_removed_by :: uuid
 column | requests..rider_price :: numeric not null default 0
 column | parent_messages..line_id :: uuid not null
 column | kitchen_applications..street_address :: text
@@ -1517,6 +1519,7 @@ constraint | promo_codes.promo_codes_pkey :: p PRIMARY KEY (id)
 constraint | requests.requests_tier_check :: c CHECK (tier = ANY (ARRAY['intra'::text, 'inter'::text, 'travel'::text]))
 constraint | school_routes.school_routes_captain_id_fkey :: f FOREIGN KEY (captain_id) REFERENCES users(id) ON DELETE SET NULL
 constraint | topup_requests.topup_requests_reviewed_by_fkey :: f FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+constraint | ratings.ratings_comment_removed_by_fkey :: f FOREIGN KEY (comment_removed_by) REFERENCES users(id) ON DELETE SET NULL
 constraint | kitchen_pending_members.kitchen_pending_members_pkey :: p PRIMARY KEY (id)
 constraint | absence_reports.absence_reports_reason_check :: c CHECK (reason = ANY (ARRAY['sick'::text, 'travel'::text, 'emergency'::text, 'other'::text]))
 constraint | school_invoices.school_invoices_discount_check :: c CHECK (discount >= 0::numeric)
@@ -1747,6 +1750,7 @@ function | commission_rate_for(p_captain uuid) :: 9c95ac4520c3bf6b7a3df024ec46c9
 function | switch_active_role(p_role user_role) :: 445c0ec67b5e329205520c13660c1305
 function | review_gender_verification(p_verification uuid, p_status doc_status, p_reason text, p_verified_gender text) :: 9a3873c779c86d55e0967d559f9daf69
 function | notify_kitchen_orders_awaiting_acceptance() :: 550e3b9bb903cfb3e08be305b172e7e8
+function | ratings_window_trips() :: 2c92925ef50f262b2363fe26bbd796c0
 function | service_fee_for(p_service text, p_fallback numeric) :: 1f59d34c65937c181adca7a8efb2525a
 function | link_kitchen_member(p_kitchen_id uuid, p_phone text, p_make_active boolean) :: ece6562c507613fd69148c6cbf47ccc6
 function | nearby_captains(p_lat double precision, p_lng double precision, p_radius_meters integer) :: c43fc53ea719b62092268e1da5c4361c
@@ -1767,7 +1771,6 @@ function | my_captain_verified() :: 7a3db5ff6281e430c2301810deaf69d2
 function | admin_captains_without_class() :: 4c2c44bc317da2f5f711179961c2d6f0
 function | is_ratings_reviewer() :: 05219a1db709fad433086fbb2aa7edef
 function | kitchen_health_certificate(p_kitchen_id uuid) :: 976955659580f1010057f139d9aaba39
-function | my_approved_ratings(p_limit integer) :: ca221042ea04e29d47c7ca2aedc73fca
 function | captain_cash_in_hand_cap() :: aa143dc1a0805cf678e40a3e7cdb60f2
 function | my_commission_rate() :: 1205653ce0eb08f3c79271b64451e171
 function | my_roles() :: fc353f215403a0b4dd6920b6973e1218
@@ -1788,8 +1791,8 @@ function | cleanup_old_data() :: d8783006ec3b8db71df0b829fe4dcb1d
 function | request_expiry_minutes() :: 45f5b2aa431d6441c21dfe86e7a53c0c
 function | admin_restore_account(p_user_id uuid) :: 60aef7dcbe343bab6c279667ed3e08eb
 function | captain_has_offer(p_request uuid) :: 2456d82adc7b7941b28536173451dba4
+function | refresh_user_rating(p_user uuid) :: cdf79a5622e116a654e31e2c3962fb88
 function | is_parent() :: ce47f9ca41cc0e584ac14c29f294bcbc
-function | refresh_user_rating(p_user uuid) :: e9fa98c9a24bd126739fc029dcb1a58f
 function | sync_role_activation(p_user uuid, p_role user_role) :: 846a29832f91fbce7de32adea49c167d
 function | requests_price_from_catalogue() :: b240fb2ec3af7361b133f4cf23fee5dd
 function | cancel_guest_request(p_request_id uuid, p_reason text) :: 81b478670bfdce77ac95962ae0b9c8c4
@@ -1818,7 +1821,9 @@ function | count_eligible_captains(p_lat double precision, p_lng double precisio
 function | set_kitchen_hours(p_kitchen_id uuid, p_hours jsonb) :: 5e46443ebdce202386661cff66ad3165
 function | refresh_captain_level(p_captain uuid) :: 45c436d2adc693508b51b8c05cd72ec8
 function | eligible_captains_for_ride(p_rider_id uuid, p_ride_id uuid) :: 11769605954da32ea8c3ac2be4b18ab2
+function | remove_rating_comment(p_rating uuid, p_note text) :: 54f97e5e1dcc313afecaca1e4b1ec12d
 function | log_app_settings_change() :: af9d5cfdd3a38bbbc8eeb76d1bdc806e
+function | my_approved_ratings(p_limit integer) :: 19f5f11779845796fd3ff93147afea5b
 function | guard_gender_verification() :: 9a00416308b4fb609fa1d43edc7130d4
 function | set_school_service(p_enabled boolean) :: 9fd22b21e96608ccdec1060c544ef733
 function | admin_2fa_verify(p_code text) :: c1f41e06d08dfc96627a4c3e1826a18c
@@ -1958,6 +1963,7 @@ function | kitchen_opens_next_at(p_kitchen_id uuid) :: 14be4a6cccdefbede0a51d5bf
 function | guard_admin_role() :: abc717a76d40c7b88a882dc570cab6ad
 function | get_public_settings() :: a4b32c3f94d15eea67a700fefef94fed
 function | normalize_phone(p_phone text) :: e433b9d0541f87f9718ec18a7895f270
+function | my_rating_summary() :: 8f3c4ca64d6c2e8528363cdc844b0036
 function | _admin_2fa_check(p_user uuid, p_code text) :: 1b34e86dff5362ab15febae4e6a46949
 function | _base32(p_bytes bytea) :: ccb2e19a6fa833a831f396df156310bf
 function | negotiation_bounds(p_catalogue numeric) :: ed30179fb8e3677a2343b36f61ba95d8
