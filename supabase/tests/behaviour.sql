@@ -409,9 +409,11 @@ begin
   values (v_kitchen, 'her door', 30.0000, 31.0000)
   on conflict (kitchen_id) do update set lat = 30.0000, lng = 31.0000;
 
-  insert into public.kitchen_dishes (id, kitchen_id, name, price, available)
-  values (v_dish, v_kitchen, 'dish', 100.00, true)
-  on conflict (id) do update set price = 100.00, available = true;
+  -- `20270223` took the default off the unit: a published dish has to say how it
+  -- is sold, so the fixture says it.
+  insert into public.kitchen_dishes (id, kitchen_id, name, unit, price, available)
+  values (v_dish, v_kitchen, 'dish', 'طبق', 100.00, true)
+  on conflict (id) do update set unit = 'طبق', price = 100.00, available = true;
 
   v_items := jsonb_build_array(jsonb_build_object('dish_id', v_dish, 'qty', 1));
 
