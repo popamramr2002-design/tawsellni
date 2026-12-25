@@ -62,3 +62,65 @@ card, one button that changes with the state, and nothing else.
 
 No English, Latin numerals, no red except a real refusal, and the app's one
 accent colour, so her shop does not look like a different product.
+
+## طازة joins the same model (25 December, later the same night)
+
+His words: **«بالاسم والصورة مثلا تبويب لحوم وداخل التبويب لحمة كندوز او ضانى
+وهكذا، وطبعا التبويبات والاصناف سيضعها الادمن، وممكن نضيف حساب لمحلات وسوبر ماركت
+لاضافة منتجاتهم مثل المطبخ.»**
+
+So طازة becomes a **marketplace**, not a platform catalogue: shops and
+supermarkets get accounts **like the mother's** — sign in, add products, live
+immediately, admin notified, admin may delete with a reason.
+
+**One vendor model serves both.** The account, the product, the publish, the
+notice, the deletion and its trace are the same machinery for a mother's dish and
+a supermarket's shelf. **He does not get two systems that drift.**
+
+**But the difference he named is real and belongs in the table, not smoothed
+over:** a cook's dish is daily and perishable, a shop's product is a standing SKU
+with stock.
+
+### One table, three kinds, required fields per kind
+
+`vendor_products` carries `vendor_kind`, and the kinds are `cook`, `shop` and
+`platform`:
+
+| field | cook | shop | platform |
+| --- | --- | --- | --- |
+| `vendor_id` | required | required | null |
+| `category_id` | optional | **required** | **required** |
+| `sku` | — | **required**, unique per vendor | **required** |
+| `stock` | — | **required** | **required** |
+| `available_today` | **required** | — | — |
+| `unit`, `price`, `name_ar`, `image_url`, `description` | required | required | required |
+| `deleted_at`, `deleted_by`, `delete_reason` | the trace, every kind | | |
+
+**Those requirements are a check constraint, not a convention.** A table whose
+kinds are enforced by documentation becomes two tables within a year; a table
+whose kinds are enforced by a constraint cannot.
+
+### Categories
+
+**Admin-owned, with a name and an image** — «لحوم» as a tab, «لحمة كندوز» and
+«ضاني» inside it. `grocery_categories` already exists with `slug`, `name_ar`,
+`icon`, `sort_order`, `active`; it needs `image_url` and it is reused. **One set
+of tabs for the whole market, not a second categories table** — the customer
+does not care who owns a product when they are browsing.
+
+### Why this is a migration, not a second read
+
+طازة is live today on a **platform** catalogue (`grocery_products`, read by
+`supabase_grocery_repository`), so the obvious cheap move is a second table and a
+union on the market screen. **That is the expensive move.** The existing rows
+move into `vendor_products` as `vendor_kind = 'platform'`, and the market screen
+reads one table, once — because the product he described is a market where
+platform goods and a shop's goods stand on the same shelf, and a union makes that
+shelf two shelves stitched together at every query forever.
+
+**What it costs:** roughly a day for the data move and repointing the grocery
+repository, half a day for the category image in the admin screen, half a day for
+the stock-versus-availability branch in the product form. **It does not double the
+vendor work** — one account model, one product table, one publish path, one
+delete path. **What it does change is the packaging:** طازة and المطبخ are now one
+piece of work, not the mothers first and the market later.
