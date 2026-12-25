@@ -317,8 +317,8 @@
     "type": 3
   },
   "lib/features/captain/presentation/captain_profile_screen.dart": {
-    "space": 14,
-    "type": 16,
+    "space": 12,
+    "type": 14,
     "button": 1,
     "sheet": 1
   },
