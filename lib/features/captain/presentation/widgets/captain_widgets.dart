@@ -183,7 +183,7 @@ class CaptainRequestCard extends StatelessWidget {
                                     ? 'مدفوع بالكامل'
                                     : 'هتحصّل ${request.dueAmount!.fmt(0)} ج من العميل'
                               else
-                                kind.priceLabel,
+                                kind.priceLabel(context.l10n),
                               if ((request.itemsSummary ?? '').trim().isNotEmpty)
                                 request.itemsSummary!,
                             ].join(' · ')

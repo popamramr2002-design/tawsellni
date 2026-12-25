@@ -390,7 +390,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                             // written in full inside the card above.
                             kind.isKitchen && r.dueAmount != null
                                 ? (r.paidInFull ? 'مدفوع بالكامل' : 'هتحصّل من العميل')
-                                : kind.priceLabel,
+                                : kind.priceLabel(context.l10n),
                             key: const ValueKey<String>('request-money-label'),
                             style: theme.textTheme.labelSmall,
                           ),

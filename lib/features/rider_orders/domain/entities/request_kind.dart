@@ -1,3 +1,4 @@
+import '../../../../core/l10n/app_localizations.dart';
 import 'ride_request.dart';
 
 /// What a captain is being asked to carry, decided once and read by every card.
@@ -14,20 +15,27 @@ import 'ride_request.dart';
 enum RequestKind { ride, shipment, kitchen }
 
 extension RequestKindX on RequestKind {
-  String get label => switch (this) {
-        RequestKind.ride => 'رحلة',
-        RequestKind.shipment => 'شحنة',
-        RequestKind.kitchen => 'أوردر مطبخ',
+  /// The ARB key for this kind's name. A key, not a word: the copy lives in the
+  /// ARB with the rest of it, and a domain enum has no `BuildContext` to read a
+  /// translation with.
+  String get labelKey => switch (this) {
+        RequestKind.ride => 'requestKindRide',
+        RequestKind.shipment => 'requestKindShipment',
+        RequestKind.kitchen => 'requestKindKitchen',
       };
 
   /// What the money on the card is called. The captain collects it in every
   /// case, but it is a fare for a passenger, a price for a parcel and cash for a
   /// customer's food.
-  String get priceLabel => switch (this) {
-        RequestKind.ride => 'سعر الراكب',
-        RequestKind.shipment => 'سعر الشحنة',
-        RequestKind.kitchen => 'المبلغ اللي هتحصّله',
+  String get priceLabelKey => switch (this) {
+        RequestKind.ride => 'requestKindPriceRide',
+        RequestKind.shipment => 'requestKindPriceShipment',
+        RequestKind.kitchen => 'requestKindPriceKitchen',
       };
+
+  String label(AppLocalizations l10n) => l10n.t(labelKey);
+
+  String priceLabel(AppLocalizations l10n) => l10n.t(priceLabelKey);
 
   bool get isKitchen => this == RequestKind.kitchen;
 }

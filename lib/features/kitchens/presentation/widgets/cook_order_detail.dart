@@ -193,7 +193,7 @@ class _CookOrderDetailSheetState extends ConsumerState<CookOrderDetailSheet> {
                       ),
                     ),
                     icon: const Icon(Icons.receipt_long_rounded, size: 18),
-                    label: const Text('الإيصال'),
+                    label: Text(context.l10n.t('receiptTitle')),
                   ),
                   AppSpacing.h16,
                   _placedAt(context),
