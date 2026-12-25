@@ -124,6 +124,51 @@ screens need the same rule, or the keys move to field-level writes
 A constant used nowhere is not harmless: it is the number the next person reads
 and believes.
 
+## The price matrix is a second home for the fare, and it is the dead one
+
+Found while answering the vehicle-class price question. There are two price
+tables for one decision:
+
+- `service_types` — one row per service, with `base_fare`, `per_km`, `per_min`,
+  `min_fare`, `hourly_rate`. `request_fare()` prices from this row and nothing
+  else.
+- `service_vehicle_types` — one row per (service, vehicle class), with its own
+  base, per-km and minimum. This is the table the panel's «مصفوفة الأسعار»
+  edits.
+
+`resolved_class_fare(service, class)` reads the second table field by field and
+falls back to the service row, and it reports where each field came from:
+
+| inside_city | base | per_km | min | priced from |
+| --- | --- | --- | --- | --- |
+| scooter | 7 | 4.00 | 15 | class |
+| private | 12 | 6.50 | 25 | class |
+| tricycle | 8 | 4.50 | 18 | class |
+| van | 18 | 9.00 | 25 | class |
+| bus | 12 | 6.50 | 25 | zone (no row of its own) |
+
+**Nothing calls it.** `resolved_class_fare` has no callers in production, and
+`service_vehicle_types` is named by no function except that one. The money path
+is `request_fare(service, km, min, mode, stops, variant, surge)`, and it reads
+`service_types` only — `variant` changes nothing but the hourly rate for a
+multi-stop trip.
+
+Measured, not inferred: `request_fare(inside_city, 7 km, 20 min, one_way, 0,
+<class>, 0)` returns **77.50 for scooter, private, tricycle and van** — the same
+number four times. The trigger `requests_price_from_catalogue` writes that value
+into `suggested_price` and `rider_price` on insert, over the app's own quote. The
+app's own engine (`ride_pricing.dart:88`) computes `base + per_km * km` from the
+class row and ignores `per_min`, so its number is a third one.
+
+So a rider picking موتوسيكل and a rider picking فان are charged the same fare,
+and the panel's matrix changes what the card says, not what anyone pays.
+
+**Recommendation:** `request_fare` should call `resolved_class_fare` for the
+base, per-km and minimum, and the app's engine should stop computing its own
+number and read the server's. That is a money-path change on a live table and it
+needs a window where the function, the trigger and the app move together — not a
+patch in the night.
+
 ## What I changed in the panel
 
 - The four dead keys now say so, in the catalogue and on the screen they are
