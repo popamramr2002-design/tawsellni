@@ -43,6 +43,36 @@ Future<DeliveryAddress?> showAddressFormSheet(
 /// Field order follows how a driver asks: area, street, building, then floor and
 /// apartment, then the landmark — the line that actually finds the door in
 /// Egypt — and finally which of the rider's numbers the driver should call.
+/// What a readable address says, in the form's own fields.
+///
+/// «12 شارع 9، المعادي» is building 12, street «شارع 9», area «المعادي». Each
+/// field is filled on its own: the pin helps him type less, it does not argue
+/// with what he already wrote, and nothing here overwrites typed text.
+({String street, String area, String? building}) addressPartsFrom(
+  String readable, {
+  String governorateName = '',
+}) {
+  final List<String> parts = readable
+      .split(RegExp(r'[،,]'))
+      .map((String part) => part.trim())
+      .where((String part) => part.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return (street: '', area: governorateName.trim(), building: null);
+  // A leading number is the building: «12 شارع 9، المعادي».
+  String? building;
+  final Match? leading = RegExp(r'^(\d{1,4})\b').firstMatch(parts.first);
+  if (leading != null) {
+    building = leading.group(1);
+    final String rest = parts.first.substring(leading.end).trim();
+    if (rest.isNotEmpty) parts[0] = rest;
+  }
+  final String street = parts.first;
+  final String area = parts.length > 1
+      ? parts[1]
+      : (governorateName.trim().isNotEmpty ? governorateName.trim() : '');
+  return (street: street, area: area, building: building);
+}
+
 class AddressFormSheet extends ConsumerStatefulWidget {
   const AddressFormSheet({super.key, this.existing});
 
@@ -148,27 +178,39 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
       _pinBusy = true;
       _pinNote = null;
     });
-    final String? readable =
-        await ref.read(locationServiceProvider).reverseGeocodeOrNull(place.lat, place.lng);
+    // The picker already carries a readable label for the point it returns —
+    // the map's own answer, which needs no network round trip and no Play
+    // Services geocoder. Asking the geocoder first was the fault: on a phone
+    // where `placemarkFromCoordinates` returns nothing, the pin was dropped, the
+    // coordinates were kept, and the fields stayed empty while he typed the
+    // street by hand at the door.
+    String? readable = place.label.trim().isEmpty ? null : place.label.trim();
+    readable ??= await ref.read(locationServiceProvider).reverseGeocodeOrNull(place.lat, place.lng);
     if (!mounted) return;
     setState(() {
       _pinBusy = false;
       _readable = readable ?? '';
       if (readable == null) {
         _pinNote = _copy('addressFormPinFailed');
-      } else {
-        _pinNote = _copy('addressFormPinOk');
-        if (_area.text.trim().isEmpty && _street.text.trim().isEmpty) {
-          final List<String> parts = readable
-              .split('،')
-              .map((String part) => part.trim())
-              .where((String part) => part.isNotEmpty)
-              .toList();
-          if (parts.isNotEmpty) _street.text = parts.first;
-          if (parts.length > 1) _area.text = parts[1];
-        }
+        return;
       }
+      _pinNote = _copy('addressFormPinOk');
+      _fillFromAddress(readable, place.governorateName);
     });
+  }
+
+  /// Writes what the map said into the fields that are still empty.
+  ///
+  /// Each field is filled on its own: the old code needed area *and* street to be
+  /// empty before it wrote anything, so a person who had typed one of them got
+  /// nothing from the pin. Nothing already typed is overwritten — the pin helps
+  /// him type less, it does not argue with him.
+  void _fillFromAddress(String readable, String governorateName) {
+    final ({String street, String area, String? building}) parts =
+        addressPartsFrom(readable, governorateName: governorateName);
+    if (_street.text.trim().isEmpty && parts.street.isNotEmpty) _street.text = parts.street;
+    if (_area.text.trim().isEmpty && parts.area.isNotEmpty) _area.text = parts.area;
+    if (_building.text.trim().isEmpty && parts.building != null) _building.text = parts.building!;
   }
 
   Future<void> _save() async {
