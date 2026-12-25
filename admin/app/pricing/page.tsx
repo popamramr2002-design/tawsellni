@@ -459,7 +459,7 @@ export default function PricingPage() {
     <>
       <PageHeader
         title="التسعير والعمولة"
-        subtitle="أسعار الخدمات ومستويات العمولة تُحفظ في جداول يقرأها التطبيق فعلًا. قواعد الذروة والضريبة تُحفظ في app_settings كإعداد مستقبلي."
+        subtitle="أسعار الخدمات ومستويات العمولة تُحفظ في جداول يقرأها التطبيق فعلًا. قواعد الذروة والضريبة محفوظة كإعداد مستقبلي."
         actions={
           <button type="button" className={ghostCls} onClick={reload}>
             تحديث
@@ -478,7 +478,7 @@ export default function PricingPage() {
           value={`${commissionDraft}٪`}
           hint="صف commission_rides — تقرأه company_commission_rate()"
         />
-        <Metric label="خدمات مسعّرة" value={types.length} hint="صفوف جدول service_types" />
+        <Metric label="خدمات مسعّرة" value={types.length} hint="صف في جدول أنواع الخدمات" />
         <Metric label="مستويات الكباتن" value={levelDraft.length} />
         <Metric label="مضاعف الفئة المعروض" value={multiplier} hint={previewTier === 'intra' ? 'داخلي' : previewTier === 'inter' ? 'خارجي' : 'سفر'} />
       </div>
@@ -486,7 +486,7 @@ export default function PricingPage() {
       <div className="flex flex-col gap-4">
         <Panel
           title="أ) تسعيرة الرحلات — لكل خدمة"
-          description="base_fare + per_km × المسافة + per_min × الدقائق. أقل سعر يحكم الناتج النهائي."
+          description="السعر الأساسي + سعر الكيلومتر × المسافة + سعر الدقيقة × الدقائق. أقل سعر هو اللي يحكم الناتج النهائي."
           actions={
             <button type="button" className={btnCls} onClick={() => void saveFares()} disabled={busy === 'fares'}>
               {busy === 'fares' ? 'جارٍ الحفظ…' : 'حفظ الأسعار'}
@@ -610,8 +610,8 @@ export default function PricingPage() {
               ))}
             </div>
             <NotWired>
-              التطبيق يطبّق حاليًا ١.٠ / ١.٤ / ٢.٨ كثوابت في tier_detector.dart. القيم هنا تُحفظ في
-              app_settings.pricing_rules وتصبح نافذة بعد ربطها في Phase 12.
+              التطبيق يطبّق حاليًا ١.٠ / ١.٤ / ٢.٨ كثوابت داخله. القيم هنا محفوظة كإعداد، وتصبح
+              نافذة بعد ما يتغيّر التطبيق ليقرأها.
             </NotWired>
           </Panel>
 
@@ -717,7 +717,7 @@ export default function PricingPage() {
 
         <Panel
           title="د) العمولة والرسوم"
-          description="العمولة الفعلية = السعر × (المعدّل الأساسي − خصم المستوى). المستويات أدناه تُقرأ فعلًا من جدول levels."
+          description="العمولة الفعلية = السعر × (المعدّل الأساسي − خصم المستوى). المستويات تحت تُقرأ فعلًا من جدول المستويات."
           actions={
             <button type="button" className={btnCls} onClick={() => void saveLevels()} disabled={busy === 'levels'}>
               {busy === 'levels' ? 'جارٍ الحفظ…' : 'حفظ المستويات'}
@@ -787,8 +787,7 @@ export default function PricingPage() {
               </tbody>
             </table>
             <div className="mt-2 text-xs text-ink-muted">
-              صف <code>app_settings.service_fees</code>: مفتاح لكل خدمة، يقرأه التطبيق
-              و<code>service_fee_for()</code> في قاعدة البيانات.
+              صف واحد للإعداد، مفتاح لكل خدمة، يقرأه التطبيق ودالة الرسوم في قاعدة البيانات.
             </div>
           </div>
 
@@ -832,8 +831,7 @@ export default function PricingPage() {
               </tbody>
             </table>
             <div className="mt-2 text-xs text-ink-muted">
-              النسبة تُكتب ككسر: 0.01 يعني ١٪. هذه الصفوف هي <code>app_settings.shipment_addons</code>{' '}
-              التي يقرأها التطبيق.
+              النسبة تُكتب ككسر: 0.01 يعني ١٪. دي رسوم الشحن الإضافية اللي يقرأها التطبيق.
             </div>
           </div>
 
