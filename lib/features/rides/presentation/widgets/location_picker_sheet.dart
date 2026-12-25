@@ -26,6 +26,14 @@ import '../../domain/entities/ride_models.dart';
 import '../../providers/ride_providers.dart';
 import '../../../../core/format/numbers.dart';
 
+/// The sentence the picker shows when it has no name for a point.
+///
+/// It is a display fallback for a pin line, **not an address**. The address form
+/// reads it back and must treat it as nothing: a street field holding this
+/// sentence is a lie the customer saves and a captain drives to. Kept here so
+/// both screens compare against one value instead of two literals.
+const String kUnnamedPlaceLabel = 'موقع على الخريطة';
+
 /// What the picker may offer.
 ///
 /// Kept so existing callers (rides, shipping) compile unchanged; the picker is
@@ -34,8 +42,9 @@ enum LocationPickerMode { any, intra, inter }
 
 /// Opens the location picker and returns the chosen place, or `null` on dismiss.
 ///
-/// One view: an instant search field (Nominatim suggestions from three
-/// characters), the OpenStreetMap canvas, the pin, and the saved addresses the
+/// One view: a search field that looks up what the customer asks for when they
+/// ask (no suggestions while typing — the public Nominatim forbids client-side
+/// autocomplete), the OpenStreetMap canvas, the pin, and the saved addresses the
 /// rider already stored (one tap drops the pin on them).
 Future<RidePlace?> showRideLocationPicker(
   BuildContext context, {
@@ -86,9 +95,6 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   String? _error;
   List<SearchResult> _results = const <SearchResult>[];
 
-  /// Debounce timer for Nominatim (1 request/second limit).
-  Timer? _debounce;
-
   /// `true` while waiting for the rider to come back from system Settings.
   bool _awaitingSettings = false;
 
@@ -104,7 +110,6 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   @override
   void dispose() {
     _resume.detach();
-    _debounce?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -318,7 +323,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
             point == null
                 ? 'لم يتم وضع الدبوس بعد — ابحث أو اضغط على الخريطة.'
                 : (_pinnedAddress.isEmpty
-                    ? 'موقع على الخريطة'
+                    ? kUnnamedPlaceLabel
                     : (_approximate ? '$_pinnedAddress (تقديري)' : _pinnedAddress)),
             key: const ValueKey<String>('picker-map-pin-label'),
             maxLines: 2,
@@ -331,31 +336,30 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   }
 
   String _labelOf(SearchResult result) => result.displayName.isEmpty
-      ? 'موقع على الخريطة'
+      ? kUnnamedPlaceLabel
       : result.displayName;
 
+  /// Typing does nothing but clear a stale list.
+  ///
+  /// The search used to fire 700 ms after the third character — autocomplete
+  /// against a donated server whose usage policy forbids it outright: «Auto-
+  /// complete search... you must not implement such a service on the client side
+  /// using the API». The penalty is not the search box; it is the block, which
+  /// would take the reverse lookups with it and put every saved address back to
+  /// no text and no pin. So the customer asks: type, then the keyboard's search
+  /// key, one request, results.
   void _onQueryChanged(String value) {
     final String query = value.trim();
-    _debounce?.cancel();
-    if (query.length < 3) {
-      if (_results.isNotEmpty || _searching) {
-        setState(() {
-          _results = const <SearchResult>[];
-          _searching = false;
-        });
-      }
-      return;
+    if (query.length < 3 && (_results.isNotEmpty || _searching)) {
+      setState(() {
+        _results = const <SearchResult>[];
+        _searching = false;
+      });
     }
-    // Instant suggestions: the rider types three characters and Nominatim
-    // answers without pressing the keyboard's search key.
-    _debounce = Timer(const Duration(milliseconds: 700), () {
-      if (mounted) unawaited(_runSearch(query));
-    });
   }
 
   void _submitSearch(String value) {
     final String query = value.trim();
-    _debounce?.cancel();
     if (query.length < 3) return;
     unawaited(_runSearch(query));
   }
@@ -513,27 +517,26 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   /// that one answers «موقع على الخريطة» when the lookup fails, which then
   /// overwrote the address the rider had just picked from the search list.
   Future<void> _describe(GeoPoint point) async {
-    try {
-      final String? address = await ref
-          .read(locationServiceProvider)
-          .reverseGeocodeOrNull(point.lat, point.lng);
-      if (!mounted || address == null || address.trim().isEmpty) return;
-      setState(() {
-        _pinnedAddress = address;
-        _approximate = address != 'موقع على الخريطة';
-      });
-    } catch (_) {
-      // Keep the coordinates.
-    }
+    // OpenStreetMap first: it needs no key and works in a browser, and on the
+    // served build the device geocoder answered nothing at all. The device
+    // geocoder is the fallback — it knows local names Nominatim sometimes does
+    // not, and it is the only one of the two that works with no network.
+    String? address = await _searchService.reverseOnce(point.lat, point.lng);
+    address ??= await ref
+        .read(locationServiceProvider)
+        .reverseGeocodeOrNull(point.lat, point.lng);
+    if (!mounted || address == null || address.trim().isEmpty) return;
+    setState(() {
+      _pinnedAddress = address!.trim();
+      _approximate = false;
+    });
   }
 
   void _confirmPin() {
     final GeoPoint point = _pinned!;
     Navigator.of(context).pop(
       RidePlace(
-        label: _pinnedAddress.isEmpty
-            ? 'موقع على الخريطة'
-            : _pinnedAddress,
+        label: _pinnedAddress.isEmpty ? kUnnamedPlaceLabel : _pinnedAddress,
         lat: point.lat,
         lng: point.lng,
       ),

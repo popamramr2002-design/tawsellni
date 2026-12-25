@@ -3,10 +3,13 @@ import 'package:tawsellni/features/rides/data/address_search_service.dart';
 
 void main() {
   group('AddressSearchService', () {
-    test('can be constructed and disposed', () {
-      final service = AddressSearchService();
+    test('can be constructed, and holds no stream to dispose', () {
+      // The autocomplete stream is gone on purpose: the public Nominatim forbids
+      // client-side autocomplete, so there is nothing listening to keystrokes to
+      // tear down.
+      final AddressSearchService service = AddressSearchService();
       expect(service, isNotNull);
-      service.dispose();
+      expect(AddressSearchService.host, isNotEmpty);
     });
 
     test('SearchResult keeps the place coordinates', () {

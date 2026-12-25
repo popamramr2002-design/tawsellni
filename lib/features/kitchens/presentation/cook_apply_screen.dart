@@ -64,7 +64,6 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   final TextEditingController _search = TextEditingController();
   final AddressSearchService _searchService = AddressSearchService();
   final LocationService _locationService = LocationService();
-  Timer? _searchDebounce;
   List<SearchResult> _results = const <SearchResult>[];
   bool _searching = false;
   bool _locating = false;
@@ -179,8 +178,6 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
 
   @override
   void dispose() {
-    _searchDebounce?.cancel();
-    _searchService.dispose();
     _search.dispose();
     _name.dispose();
     _phone.dispose();
@@ -294,27 +291,34 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     });
   }
 
-  /// Three characters, then a pause: the same rule the customer's picker uses,
-  /// because Nominatim refuses short queries and a search per keystroke gets the
-  /// app throttled.
+  /// Typing does nothing but clear a stale list.
+  ///
+  /// This was an 800 ms autocomplete — the same pattern the customer's picker
+  /// used, and the public Nominatim forbids client-side autocomplete outright.
+  /// The cook asks: type, then the keyboard's search key, one request.
   void _onSearchChanged(String value) {
-    _searchDebounce?.cancel();
     final String query = value.trim();
-    if (query.length < 3) {
+    if (query.length < 3 && (_results.isNotEmpty || _searching)) {
       setState(() {
         _results = const <SearchResult>[];
         _searching = false;
       });
-      return;
     }
+  }
+
+  void _submitSearch(String value) {
+    final String query = value.trim();
+    if (query.length < 3) return;
+    unawaited(_runSearch(query));
+  }
+
+  Future<void> _runSearch(String query) async {
     setState(() => _searching = true);
-    _searchDebounce = Timer(const Duration(milliseconds: 800), () async {
-      final List<SearchResult> found = await _searchService.searchOnce(query);
-      if (!mounted) return;
-      setState(() {
-        _results = found;
-        _searching = false;
-      });
+    final List<SearchResult> found = await _searchService.searchOnce(query);
+    if (!mounted) return;
+    setState(() {
+      _results = found;
+      _searching = false;
     });
   }
 
@@ -516,6 +520,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     textInputAction: TextInputAction.search,
                     prefixIcon: Icons.search_rounded,
                     onChanged: _onSearchChanged,
+                    onSubmitted: _submitSearch,
                   ),
                   if (_searching) ...<Widget>[
                     AppSpacing.h4,

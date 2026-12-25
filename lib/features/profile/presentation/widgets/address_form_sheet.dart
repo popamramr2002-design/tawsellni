@@ -7,6 +7,7 @@ import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../rides/domain/entities/ride_models.dart';
+import '../../../rides/data/address_search_service.dart';
 import '../../../rides/presentation/widgets/location_picker_sheet.dart';
 import '../../../rides/providers/ride_providers.dart' show locationServiceProvider;
 import '../../data/address_book_store.dart';
@@ -48,6 +49,18 @@ Future<DeliveryAddress?> showAddressFormSheet(
 /// «12 شارع 9، المعادي» is building 12, street «شارع 9», area «المعادي». Each
 /// field is filled on its own: the pin helps him type less, it does not argue
 /// with what he already wrote, and nothing here overwrites typed text.
+/// The address text of a picked place, or `null` when there is none to read.
+///
+/// A picker with no name for a point answers [kUnnamedPlaceLabel], and an empty
+/// label is no better. Both are "nothing" here: the form says the map could not
+/// read the address and lets the person type, instead of filling «اسم الشارع»
+/// with a sentence about a map.
+String? readableAddressOrNull(String? label) {
+  final String text = (label ?? '').trim();
+  if (text.isEmpty || text == kUnnamedPlaceLabel) return null;
+  return text;
+}
+
 ({String street, String area, String? building}) addressPartsFrom(
   String readable, {
   String governorateName = '',
@@ -59,12 +72,20 @@ Future<DeliveryAddress?> showAddressFormSheet(
       .toList();
   if (parts.isEmpty) return (street: '', area: governorateName.trim(), building: null);
   // A leading number is the building: «12 شارع 9، المعادي».
+  //
+  // Geocoders write it two ways — «12 شارع السودان، فيصل» and «12، شارع السودان،
+  // فيصل» — and the second one used to leave the street as «12» and the area as
+  // the street. A part that is only a house number is consumed, not kept.
   String? building;
   final Match? leading = RegExp(r'^(\d{1,4})\b').firstMatch(parts.first);
   if (leading != null) {
     building = leading.group(1);
     final String rest = parts.first.substring(leading.end).trim();
-    if (rest.isNotEmpty) parts[0] = rest;
+    if (rest.isNotEmpty) {
+      parts[0] = rest;
+    } else if (parts.length > 1) {
+      parts.removeAt(0);
+    }
   }
   final String street = parts.first;
   final String area = parts.length > 1
@@ -109,6 +130,10 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
   bool _pinBusy = false;
   bool _saving = false;
   String? _saveError;
+
+  /// The OpenStreetMap lookups for this form; the same service the map picker
+  /// uses, so one place decides what a point is called.
+  late final AddressSearchService _searchService = AddressSearchService();
 
   bool get _isEdit => widget.existing != null;
 
@@ -178,13 +203,14 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
       _pinBusy = true;
       _pinNote = null;
     });
-    // The picker already carries a readable label for the point it returns —
-    // the map's own answer, which needs no network round trip and no Play
-    // Services geocoder. Asking the geocoder first was the fault: on a phone
-    // where `placemarkFromCoordinates` returns nothing, the pin was dropped, the
-    // coordinates were kept, and the fields stayed empty while he typed the
-    // street by hand at the door.
-    String? readable = place.label.trim().isEmpty ? null : place.label.trim();
+    // Three sources, in the order that actually answers on a phone and in a
+    // browser: the label the picker already carries, then OpenStreetMap (no key,
+    // works on the web, the same service as the search box), then the device
+    // geocoder. The picker's «موقع على الخريطة» is not a label — it is what the
+    // picker says when it has none — so it is filtered out here, or it would be
+    // typed into the street field as if it were an address.
+    String? readable = readableAddressOrNull(place.label);
+    readable ??= await _searchService.reverseOnce(place.lat, place.lng);
     readable ??= await ref.read(locationServiceProvider).reverseGeocodeOrNull(place.lat, place.lng);
     if (!mounted) return;
     setState(() {

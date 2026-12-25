@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../rides/data/address_search_service.dart';
 
 /// Booking rules the admin edits once and the whole rider flow obeys:
 /// the least shipment description a freight/parcel order needs, how many extra
@@ -53,6 +54,12 @@ class BookingRules {
         fallback: _defaultMaxExtraStops,
         min: 0,
         max: 10,
+      );
+      // Which geocoding service the map lookups go to. The public Nominatim
+      // asks that an app be able to move without a software update; this is the
+      // switch. Empty means the public server.
+      AddressSearchService.configure(
+        host: (map['geocoder_host'] ?? '').toString(),
       );
       final String method = (map['default_payment_method'] ?? '').toString();
       _defaultPaymentMethodValue =
