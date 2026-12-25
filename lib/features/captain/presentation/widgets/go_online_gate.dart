@@ -112,8 +112,8 @@ Future<GoOnlineRefusal?> captainGoOnlineRefusal(
     return const GoOnlineRefusal.alreadySaid();
   }
 
-  // 3. A position. Distribution only reaches a captain whose location is fresh,
-  //    so going online without one is going online invisible.
+  // 3. A position. His rule (24 Dec): «طول ما الموقع مش مفعل للمستخدم يعتبر غير
+  //    متاح.» No position is no readiness, and the sentence is his, word for word.
   bool locationReady;
   try {
     locationReady = await ref.read(captainLocationReadyProvider.future);
@@ -122,7 +122,7 @@ Future<GoOnlineRefusal?> captainGoOnlineRefusal(
   }
   if (!locationReady) {
     if (!context.mounted) return const GoOnlineRefusal.alreadySaid();
-    return GoOnlineRefusal(context.l10n.t('captainGoOnlineLocation'));
+    return GoOnlineRefusal(context.l10n.t('captainLocationOff'));
   }
 
   // 4. The wallet floor, as the panel sets it.

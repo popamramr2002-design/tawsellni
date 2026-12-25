@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/feature_flags.dart';
@@ -202,6 +204,9 @@ class CaptainAvailability extends StateNotifier<AsyncValue<bool>> {
     try {
       await _ref.read(captainRepositoryProvider).setActive(value);
       _ref.invalidate(captainProfileProvider);
+      // The heartbeat follows the switch: on starts sending positions, off stops.
+      // Rebuilding the live provider re-reads the server's verdict and reschedules.
+      _ref.invalidate(captainLiveAvailabilityProvider);
     } catch (error) {
       state = previous;
       rethrow;
@@ -211,3 +216,77 @@ class CaptainAvailability extends StateNotifier<AsyncValue<bool>> {
 
 final StateNotifierProvider<CaptainAvailability, AsyncValue<bool>> captainAvailabilityProvider =
     StateNotifierProvider<CaptainAvailability, AsyncValue<bool>>(CaptainAvailability.new);
+
+/// The server's answer to "am I available right now", and the heartbeat that
+/// keeps it true.
+///
+/// His rule (24 Dec): «طول ما الموقع مش مفعل للمستخدم يعتبر غير متاح.» Availability
+/// is a position arriving now, so while the switch is on the app sends one every
+/// half window — two beats inside one window, so a single lost beat does not
+/// expire him — and re-reads the server's verdict after each one. Nothing here
+/// invents a window: the interval comes from the answer, which carries the
+/// panel's number.
+class CaptainLiveAvailability extends StateNotifier<AsyncValue<CaptainAvailabilityState>> {
+  CaptainLiveAvailability(this._ref)
+      : super(const AsyncValue<CaptainAvailabilityState>.loading()) {
+    unawaited(refresh());
+  }
+
+  final Ref _ref;
+  Timer? _beat;
+
+  @override
+  void dispose() {
+    _beat?.cancel();
+    _beat = null;
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    try {
+      final CaptainAvailabilityState answer =
+          await _ref.read(captainRepositoryProvider).availability();
+      if (!mounted) return;
+      state = AsyncValue<CaptainAvailabilityState>.data(answer);
+      _schedule(answer);
+    } catch (error, stack) {
+      _beat?.cancel();
+      _beat = null;
+      if (mounted) state = AsyncValue<CaptainAvailabilityState>.error(error, stack);
+    }
+  }
+
+  void _schedule(CaptainAvailabilityState answer) {
+    _beat?.cancel();
+    _beat = null;
+    // Off means nothing to keep alive. On means one beat every half window.
+    // A window of zero means the server did not give one (demo, or an answer
+    // that did not arrive), and the app never beats against a window it was not
+    // given.
+    if (!answer.isOnline || answer.validitySeconds <= 0) return;
+    _beat = Timer.periodic(
+      Duration(seconds: answer.heartbeatSeconds),
+      (Timer timer) => unawaited(_beatOnce()),
+    );
+  }
+
+  Future<void> _beatOnce() async {
+    try {
+      final GeoPoint point = await const LocationService().currentPosition();
+      await _ref.read(captainRepositoryProvider).setCaptainLocation(point.lat, point.lng, true);
+      await refresh();
+    } catch (_) {
+      // A position that cannot be read is not a position: the beat stops, the
+      // server's own window expires him, and the screen says why. Nothing is
+      // invented here.
+      _beat?.cancel();
+      _beat = null;
+      await refresh();
+    }
+  }
+}
+
+final StateNotifierProvider<CaptainLiveAvailability, AsyncValue<CaptainAvailabilityState>>
+    captainLiveAvailabilityProvider =
+    StateNotifierProvider<CaptainLiveAvailability, AsyncValue<CaptainAvailabilityState>>(
+        CaptainLiveAvailability.new);

@@ -22,7 +22,6 @@ class AppSettings {
     this.offerCountdownSeconds = 25,
     this.redistributionCount = 3,
     this.maxDispatchDistanceKm = 10,
-    this.captainLocationValiditySeconds = 60,
     this.minRatingToReceive = 4,
     this.insuranceRequired = false,
     this.insuranceMinTrips = 50,
@@ -79,7 +78,13 @@ class AppSettings {
   final int offerCountdownSeconds;
   final int redistributionCount;
   final double maxDispatchDistanceKm;
-  final int captainLocationValiditySeconds;
+
+  /// The captain's location window is deliberately **not** here. It used to be,
+  /// as a parsed field with a 60-second default, and nothing read it: the panel
+  /// wrote the number and the app held its own copy of the same number. Since
+  /// 20270300 the window comes from the server with the availability answer
+  /// (`my_captain_availability().validity_seconds`), so there is one source and
+  /// no default that can quietly disagree with it.
   final double minRatingToReceive;
   final bool insuranceRequired;
   final int insuranceMinTrips;
@@ -206,8 +211,6 @@ class AppSettings {
       offerCountdownSeconds: i('offer_countdown_seconds', 25),
       redistributionCount: i('redistribution_count', 3),
       maxDispatchDistanceKm: n('max_dispatch_distance_km', 10),
-      captainLocationValiditySeconds:
-          i('captain_location_validity_seconds', 60),
       minRatingToReceive: n('min_rating_to_receive', 4),
       insuranceRequired: b('insurance_required', false),
       insuranceMinTrips: i('insurance_min_trips', 50),

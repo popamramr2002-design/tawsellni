@@ -206,6 +206,23 @@ class _CaptainDashboardScreenState
         ref.watch(nearbyRequestsProvider);
     final bool active =
         ref.watch(captainAvailabilityProvider).valueOrNull ?? false;
+    // «متاح» means a position that is arriving now, so the bar shows the
+    // server's verdict and not the switch (20270300). Location off is known on
+    // the phone before the server can say anything, and it is the first of his
+    // two sentences; a position that stopped arriving is the second.
+    final CaptainAvailabilityState? availability =
+        ref.watch(captainLiveAvailabilityProvider).valueOrNull;
+    final bool locationReady =
+        ref.watch(captainLocationReadyProvider).valueOrNull ?? true;
+    final bool available =
+        active && locationReady && (availability?.isAvailable ?? false);
+    final String? unavailableReason = !active
+        ? null
+        : !locationReady
+            ? context.l10n.t('captainLocationOff')
+            : (availability?.positionMissing ?? false)
+                ? context.l10n.t('captainLocationStopped')
+                : null;
     final CaptainProfile? me = profile.valueOrNull;
     final bool hasVerifiedVehicle = (me?.vehicle?.verified ?? false) ||
         (me?.vehicles.any((VehicleInfo v) => v.verified) ?? false);
@@ -278,7 +295,7 @@ class _CaptainDashboardScreenState
               // action. Nothing in the middle of the screen but orders.
               Material(
                 key: const ValueKey<String>('dashboard-availability'),
-                color: active
+                color: available
                     ? AppColors.accent.withValues(alpha: 0.12)
                     : AppColors.surfaceMuted,
                 borderRadius: BorderRadius.circular(AppRadius.md),
@@ -296,16 +313,16 @@ class _CaptainDashboardScreenState
                           height: 10,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: active
+                            color: available
                                 ? AppColors.accent
                                 : AppColors.textSecondary,
                           ),
                         ),
                         AppSpacing.w8,
                         Text(
-                          active
-                              ? context.l10n.t('captainDashboardOnline')
-                              : context.l10n.t('captainDashboardOffline'),
+                          available
+                              ? context.l10n.t('captainDashboardAvailable')
+                              : context.l10n.t('captainDashboardUnavailable'),
                           key: const ValueKey<String>('dashboard-availability-state'),
                           style: theme.textTheme.titleSmall,
                         ),
@@ -321,6 +338,44 @@ class _CaptainDashboardScreenState
                   ),
                 ),
               ),
+              // The reason he is not available, said once, in its own words,
+              // with the one action that fixes it. Two different reasons, two
+              // different sentences: location off is his phone, a position that
+              // stopped arriving is the app.
+              if (unavailableReason != null) ...<Widget>[
+                AppSpacing.h8,
+                AppCard(
+                  key: const ValueKey<String>('dashboard-availability-reason'),
+                  color: AppColors.warningBg,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(Icons.info_outline_rounded,
+                              size: 18, color: AppColors.warning),
+                          AppSpacing.w8,
+                          Expanded(
+                            child: Text(unavailableReason,
+                                key: const ValueKey<String>('dashboard-availability-why'),
+                                style: theme.textTheme.labelSmall),
+                          ),
+                        ],
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: AppButton(
+                          key: const ValueKey<String>('dashboard-availability-fix'),
+                          label: context.l10n.t('captainReadyAction'),
+                          expand: false,
+                          tone: AppButtonTone.neutral,
+                          onPressed: () => _toggle(true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               // The reason he cannot go online, said once, in its own words,
               // with the one button that fixes it.
               if (!active && refusal != null) ...<Widget>[

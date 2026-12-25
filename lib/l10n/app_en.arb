@@ -2417,6 +2417,26 @@
     "description": "Arabic copy for the captain dashboard rework"
   },
   "captainDashboardOffline": "Offline",
+  "captainLocationOff": "Location is off. Turn it on so you can be available.",
+  "@captainLocationOff": {
+    "description": "Why he is unavailable: location is off (his words)"
+  },
+  "captainLocationStopped": "The app stopped sending your position. Open it again.",
+  "@captainLocationStopped": {
+    "description": "Why he is unavailable: the app stopped sending (his words)"
+  },
+  "captainDashboardAvailable": "Available",
+  "@captainDashboardAvailable": {
+    "description": "Captain state: available (position arriving now)"
+  },
+  "captainDashboardUnavailable": "Not available",
+  "@captainDashboardUnavailable": {
+    "description": "Captain state: not available"
+  },
+  "captainReadyAction": "I'm ready",
+  "@captainReadyAction": {
+    "description": "The availability control itself"
+  },
   "@captainDashboardOffline": {
     "description": "Arabic copy for the captain dashboard rework"
   },

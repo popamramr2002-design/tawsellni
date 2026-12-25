@@ -194,7 +194,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(CaptainDrawer),
-        matching: find.text(testL10n.t('captain_drawer_offline')),
+        matching: find.text(testL10n.t('captainDashboardUnavailable')),
       ),
       findsOneWidget,
     );
@@ -205,7 +205,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(CaptainDrawer),
-        matching: find.text(testL10n.t('captain_drawer_online')),
+        matching: find.text(testL10n.t('captainDashboardAvailable')),
       ),
       findsOneWidget,
     );

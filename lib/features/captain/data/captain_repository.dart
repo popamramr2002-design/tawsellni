@@ -16,6 +16,7 @@ import '../domain/entities/pin_verification.dart';
 import '../domain/entities/ride_pin_gate.dart';
 import '../domain/trip_ledger.dart';
 import '../../../core/network/realtime.dart';
+import '../../../core/observability/app_logger.dart';
 
 /// Captain-specific operations: feed, online switch, offers, trip progression, levels.
 class CaptainRepository {
@@ -167,6 +168,12 @@ class CaptainRepository {
             prof['docs_verified'] != true) {
           return <RideRequest>[];
         }
+        // Availability is a live position, not the switch (20270300). A captain
+        // the server would not distribute to must not be shown work he cannot
+        // accept: the board and the accept have to agree, or the card promises
+        // a ride the server then refuses.
+        final CaptainAvailabilityState live = await availability();
+        if (!live.isAvailable) return <RideRequest>[];
       } catch (_) {
         // Fall through to the normal query on a profile read failure.
       }
@@ -382,28 +389,73 @@ class CaptainRepository {
   }
 
   // ---------- availability ----------
+  /// Going available carries the position in the same call.
+  ///
+  /// His rule (24 Dec): «طول ما الموقع مش مفعل للمستخدم يعتبر غير متاح.» So
+  /// availability and a live position are one fact, not two that can disagree:
+  /// `set_captain_active` stamps the position it is given and refuses with
+  /// LOCATION_MISSING / LOCATION_STALE when there is none. Location off means the
+  /// call is not made at all, and the sentence says which one it is instead of a
+  /// generic failure.
   Future<void> setActive(bool active) async {
     if (_demo) {
       DemoStore.instance.setActive(active);
       return;
     }
     try {
-      await _db.rpc('set_captain_active', params: <String, dynamic>{'p_active': active});
-      if (active) {
-        // Best-effort: stamp the captain's current position so distribution
-        // (location < 60s) can include them. Never blocks going online.
-        try {
-          final GeoPoint point = await const LocationService().currentPosition();
-          await setCaptainLocation(point.lat, point.lng, true);
-        } catch (_) {
-          // Location unavailable; captain still goes online, but will not
-          // receive requests until a position is stamped.
-        }
+      if (!active) {
+        await _db.rpc('set_captain_active', params: <String, dynamic>{'p_active': false});
+        return;
       }
+      final GeoPoint point;
+      try {
+        point = await const LocationService().currentPosition();
+      } catch (error, stack) {
+        AppLogger.instance.error(
+          'captain_go_online_position',
+          data: <String, Object?>{'error_type': error.runtimeType.toString()},
+          error: error,
+          stack: stack,
+        );
+        throw AppException(
+          kArabicStrings['captainLocationOff']!,
+          code: 'LOCATION_MISSING',
+          cause: error,
+        );
+      }
+      await _db.rpc('set_captain_active', params: <String, dynamic>{
+        'p_active': true,
+        'p_lat': point.lat,
+        'p_lng': point.lng,
+      });
     } catch (error, stack) {
       // Keep the cause: the sentence names what failed instead of a
       // bare «تعذّر تنفيذ الطلب من الخادم» that could describe anything.
       throw AppException.from(error, stack: stack);
+    }
+  }
+
+  /// The server's own answer to "am I available right now", and the window it
+  /// measured against (`my_captain_availability`, 20270300).
+  ///
+  /// The app shows this rather than its own switch, so «متاح» cannot mean a flag
+  /// the server would not distribute to, and the heartbeat interval comes from
+  /// the same answer instead of a second copy of the panel's number.
+  Future<CaptainAvailabilityState> availability() async {
+    if (_demo) {
+      final bool on = DemoStore.instance.captain.active;
+      return CaptainAvailabilityState(
+        state: on ? 'available' : 'off',
+        validitySeconds: 0,
+        isOnline: on,
+        active: on,
+      );
+    }
+    try {
+      final dynamic answer = await _db.rpc('my_captain_availability');
+      return CaptainAvailabilityState.fromMap(Json.map(answer));
+    } catch (error, stack) {
+      throw AppException.from(error, stack: stack, operation: 'captain_availability');
     }
   }
 

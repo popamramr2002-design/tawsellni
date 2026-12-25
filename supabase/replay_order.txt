@@ -392,6 +392,7 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # 20270284_delivery_agent_opens_at_pick.sql - a delivery agent opens the order at the pick, not at the drop.
 20270284_delivery_agent_opens_at_pick.sql
 
+
 # 20270292_kitchen_request_summary.sql - the captain's card carries the order's contents and its money.
 20270292_kitchen_request_summary.sql
 
@@ -409,3 +410,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270297_one_event_one_message.sql - one row per event: no duplicate on an admin cancel, and the kitchen hears its order died.
 20270297_one_event_one_message.sql
+
+# 20270300_captain_availability_follows_location.sql - availability is a live position: the go-available gate and the expiry read one panel window, and no path distributes or accepts on a stale one.
+20270300_captain_availability_follows_location.sql

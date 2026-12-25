@@ -145,7 +145,7 @@ class _CaptainDrawerHeaderState extends ConsumerState<CaptainDrawerHeader> {
               ),
               const SizedBox(width: 6),
               Text(
-                online ? l10n.t('captain_drawer_online') : l10n.t('captain_drawer_offline'),
+                online ? l10n.t('captainDashboardAvailable') : l10n.t('captainDashboardUnavailable'),
                 style: theme.textTheme.labelMedium?.copyWith(color: Colors.white),
               ),
               const Spacer(),

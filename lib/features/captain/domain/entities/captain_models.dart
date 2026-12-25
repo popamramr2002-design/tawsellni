@@ -198,3 +198,54 @@ class Violation {
         blockDays: Json.integer(map['block_days']),
       );
 }
+
+/// What the server says about the captain's availability, and the window it
+/// measured him against (`my_captain_availability`, 20270300).
+///
+/// «متاح» is not a switch he presses: it is a position that is arriving now. The
+/// state comes from the server so the app cannot show availability the server
+/// would not distribute to, and the window comes with it so the app never holds
+/// a second copy of the panel's number.
+class CaptainAvailabilityState {
+  const CaptainAvailabilityState({
+    required this.state,
+    required this.validitySeconds,
+    this.secondsSincePosition,
+    this.isOnline = false,
+    this.active = false,
+  });
+
+  /// off | no_location | stale | available.
+  final String state;
+  final int validitySeconds;
+  final int? secondsSincePosition;
+  final bool isOnline;
+  final bool active;
+
+  bool get isAvailable => state == 'available';
+
+  /// The position was never sent, or stopped arriving. Both are the same thing
+  /// to the person: the app is not telling the server where he is.
+  bool get positionMissing => state == 'no_location' || state == 'stale';
+
+  /// Half the window: two beats inside one window, so one lost beat does not
+  /// expire him. Never below five seconds. When the server has not answered yet
+  /// the interval is short and harmless; the window itself is never invented.
+  int get heartbeatSeconds =>
+      validitySeconds <= 0 ? 5 : (validitySeconds ~/ 2).clamp(5, 3600);
+
+  factory CaptainAvailabilityState.fromMap(Map<String, dynamic> map) =>
+      CaptainAvailabilityState(
+        state: Json.str(map['state'], 'off'),
+        validitySeconds: Json.integer(map['validity_seconds']),
+        secondsSincePosition: map['seconds_since_position'] == null
+            ? null
+            : Json.integer(map['seconds_since_position']),
+        isOnline: Json.boolean(map['is_online']),
+        active: Json.boolean(map['active']),
+      );
+
+  /// Demo and offline builds: the switch alone, with no window of its own.
+  static const CaptainAvailabilityState unknown =
+      CaptainAvailabilityState(state: 'off', validitySeconds: 0);
+}

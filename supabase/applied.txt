@@ -39,3 +39,4 @@
 2026-12-25  20270301  20270301_artisan_service_row.sql                 services gained artisan (quote, active) and the order is now ride 1, delivery_agent 2, ship 3, kitchens 4, grocery 5, artisan 6, school 7; read back inside the transaction
 2026-12-25  20270295  20270295_notifications_only_to_the_parties.sql      notification writes reach only the parties; the cleanup printed "notifications removed: 0 row(s) across 0 person(s)"
 2026-12-25  20270297  20270297_one_event_one_message.sql                 one event, one message per person; the fan-out functions replaced
+2026-12-25  20270300  20270300_captain_availability_follows_location.sql  set_captain_active refuses without a fresh position (LOCATION_MISSING / LOCATION_STALE); applied AFTER the app build that sends its position, because an older build against this rule cannot go available at all

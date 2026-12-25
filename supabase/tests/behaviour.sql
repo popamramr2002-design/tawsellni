@@ -959,6 +959,7 @@ begin
 end
 $cookdoor$;
 
+
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 14. A cancellation reaches the people in it, and nobody else
 -- ═══════════════════════════════════════════════════════════════════════════
@@ -1217,5 +1218,196 @@ begin
   raise notice 'ASSERTION 15 PASS: a cancelled kitchen order reaches every cook (stop now, or nothing to cook), carries the deposit split the refund actually uses, and reaches the customer when the platform cancelled it';
 end
 $kitchencancel$;
+
+-- ASSERTION 16: availability is a live position, and the panel's number is the
+-- only window. His rule (24 Dec, 21:22): «طول ما الموقع مش مفعل للمستخدم يعتبر
+-- غير متاح.» Three separate places each assumed another one enforced it, and a
+-- captain whose position was two days old accepted a live ride on 25 Dec.
+--
+-- Every part of this is written to go red if the thing it tests is deleted:
+--   * the freshness filter comes out of `nearby_captains`  -> the second half of
+--     the distribution check finds him again;
+--   * the guard comes out of `captain_accept_request`      -> the stale accept
+--     stops raising;
+--   * a default window is invented anywhere                -> the missing-row
+--     check stops raising.
+do $availability$
+declare
+  v_captain uuid := '00000000-0000-4000-8000-0000000000e1';
+  v_rider   uuid := '00000000-0000-4000-8000-0000000000e2';
+  v_service uuid;
+  v_request uuid;
+  v_trip    public.trips;
+  v_window  int;
+  v_state   text;
+  v_found   int;
+  v_answer  jsonb;
+  v_refused boolean;
+  v_said    text;
+begin
+  select id into v_service from public.service_types order by code limit 1;
+  if v_service is null then
+    raise exception 'BEHAVIOUR SETUP: service_types is empty, so no ride can be built';
+  end if;
+
+  v_window := public.captain_location_validity_seconds();
+  if v_window is null or v_window <= 0 then
+    raise exception 'ASSERTION 16 FAILED: the panel window reads as %', v_window;
+  end if;
+
+  -- A captain who is online, approved, above the wallet floor, and standing at a
+  -- point of his own (far from the other assertions' Cairo coordinates).
+  insert into public.captain_profiles
+    (user_id, docs_verified, active, is_online, current_lat, current_lng, location_updated_at)
+  values
+    (v_captain, true, true, true, 25.0000, 30.0000, now())
+  on conflict (user_id) do update
+    set docs_verified = true,
+        active = true,
+        is_online = true,
+        current_lat = 25.0000,
+        current_lng = 30.0000,
+        location_updated_at = now(),
+        availability_notified_at = null;
+
+  insert into public.wallets (user_id, balance) values (v_captain, 0)
+  on conflict (user_id) do update set balance = 0;
+
+  perform set_config('request.jwt.claim.sub', v_captain::text, true);
+
+  -- 1. A live position is available, and distribution sees him.
+  v_state := public.captain_availability_state(true, true, now());
+  if v_state <> 'available' then
+    raise exception 'ASSERTION 16 FAILED: a position stamped now reads as %, not available', v_state;
+  end if;
+
+  v_answer := public.my_captain_availability();
+  if (v_answer ->> 'state') <> 'available'
+     or (v_answer ->> 'validity_seconds')::int <> v_window then
+    raise exception 'ASSERTION 16 FAILED: the captain''s own availability answers % instead of available at % seconds',
+      v_answer, v_window;
+  end if;
+
+  select count(*) into v_found
+    from public.nearby_captains(25.0000, 30.0000, 5000) nc
+   where nc.captain_id = v_captain;
+  if v_found <> 1 then
+    raise exception 'ASSERTION 16 FAILED: a captain with a live position is missing from distribution';
+  end if;
+
+  -- 2. The same captain, one second past the panel's window, is not available
+  --    and distribution does not see him. This is the assertion the comment in
+  --    20270102 promised and nothing enforced.
+  update public.captain_profiles
+     set location_updated_at = now() - make_interval(secs => v_window + 1)
+   where user_id = v_captain;
+
+  v_state := public.captain_availability_state(true, true, now() - make_interval(secs => v_window + 1));
+  if v_state <> 'stale' then
+    raise exception 'ASSERTION 16 FAILED: a position % seconds old reads as %, not stale', v_window + 1, v_state;
+  end if;
+
+  select count(*) into v_found
+    from public.nearby_captains(25.0000, 30.0000, 5000) nc
+   where nc.captain_id = v_captain;
+  if v_found <> 0 then
+    raise exception 'ASSERTION 16 FAILED: a captain whose position is % seconds old is still in distribution - the freshness filter is not running',
+      v_window + 1;
+  end if;
+
+  -- 3. And he cannot accept. The request is a real one, priced by the trigger.
+  insert into public.requests
+    (rider_id, service_type_id, pickup_lat, pickup_lng, pickup_address, payment_method, status)
+  values
+    (v_rider, v_service, 25.0000, 30.0000, 'behaviour availability', 'cash', 'searching')
+  returning id into v_request;
+
+  v_refused := false;
+  begin
+    v_trip := public.captain_accept_request(v_request);
+  exception
+    when others then
+      v_said := sqlerrm;
+      v_refused := true;
+  end;
+
+  if not v_refused then
+    raise exception 'ASSERTION 16 FAILED: a captain whose position stopped accepted a live request - the accept guard is not running';
+  end if;
+  if v_said not like '%التطبيق بطّل يبعت موقعك%' then
+    raise exception 'ASSERTION 16 FAILED: the refusal does not say the position stopped, it says: %', v_said;
+  end if;
+
+  -- 4. A position arriving brings him straight back, and the same accept now
+  --    goes through: the guard must refuse a dead position, not every position.
+  perform public.captain_set_location(25.0000, 30.0000, true);
+
+  v_state := (public.my_captain_availability() ->> 'state');
+  if v_state <> 'available' then
+    raise exception 'ASSERTION 16 FAILED: after a new position the state is %, not available', v_state;
+  end if;
+
+  v_trip := public.captain_accept_request(v_request);
+  if v_trip.id is null or v_trip.captain_id <> v_captain then
+    raise exception 'ASSERTION 16 FAILED: a captain with a live position could not accept the request';
+  end if;
+
+  -- 5. Going available with a dead position is refused, with the words he asked
+  --    for, and the refusal is the location one - not the vehicle one behind it.
+  update public.captain_profiles
+     set location_updated_at = now() - make_interval(secs => v_window + 1)
+   where user_id = v_captain;
+
+  v_refused := false;
+  begin
+    perform public.set_captain_active(true);
+  exception
+    when others then
+      v_said := sqlerrm;
+      v_refused := true;
+  end;
+
+  if not v_refused then
+    raise exception 'ASSERTION 16 FAILED: a captain went available with a dead position';
+  end if;
+  if v_said not like '%التطبيق بطّل يبعت موقعك%' then
+    raise exception 'ASSERTION 16 FAILED: going available with a dead position says %, not the sentence he asked for', v_said;
+  end if;
+
+  -- The positive control: the same call with a position in hand gets past the
+  -- location gate and stops at the vehicle one, which is where it should stop.
+  v_refused := false;
+  begin
+    perform public.set_captain_active(true, 25.0000, 30.0000);
+  exception
+    when others then
+      v_said := sqlerrm;
+      v_refused := true;
+  end;
+  if v_refused and v_said not like '%VEHICLE_NOT_APPROVED%' then
+    raise exception 'ASSERTION 16 FAILED: a position in hand did not get past the location gate; it said: %', v_said;
+  end if;
+
+  -- 6. No default window. Deleting the row must fail loudly, not fall back.
+  delete from public.app_settings where key = 'captain_location_validity_seconds';
+
+  v_refused := false;
+  begin
+    perform public.captain_location_validity_seconds();
+  exception
+    when others then
+      v_refused := true;
+  end;
+  if not v_refused then
+    raise exception 'ASSERTION 16 FAILED: with the panel row deleted the window still answered - a default is hiding the missing setting';
+  end if;
+
+  insert into public.app_settings (key, value, category)
+  values ('captain_location_validity_seconds', to_jsonb(v_window), 'dispatch')
+  on conflict (key) do update set value = excluded.value;
+
+  raise notice 'ASSERTION 16 PASS: availability is a live position - distribution drops a stale captain, the accept is refused in his words, a new position brings him back, going available without one is refused, and the panel row is the only window';
+end
+$availability$;
 
 rollback;

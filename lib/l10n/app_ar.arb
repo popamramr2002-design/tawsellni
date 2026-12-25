@@ -2422,6 +2422,26 @@
     "description": "Arabic copy for the captain dashboard rework"
   },
   "captainDashboardOffline": "غير متصل",
+  "captainLocationOff": "الموقع مقفول، افتحه عشان تبقى متاح",
+  "@captainLocationOff": {
+    "description": "حالة عدم الإتاحة: الموقع مقفول — بكلامه"
+  },
+  "captainLocationStopped": "التطبيق بطّل يبعت موقعك، افتحه تاني",
+  "@captainLocationStopped": {
+    "description": "حالة عدم الإتاحة: التطبيق بطّل يبعت الموقع — بكلامه"
+  },
+  "captainDashboardAvailable": "متاح",
+  "@captainDashboardAvailable": {
+    "description": "حالة الكابتن: متاح (موقعه بيوصل دلوقتي)"
+  },
+  "captainDashboardUnavailable": "غير متاح",
+  "@captainDashboardUnavailable": {
+    "description": "حالة الكابتن: غير متاح"
+  },
+  "captainReadyAction": "أنا جاهز",
+  "@captainReadyAction": {
+    "description": "زرار الإتاحة نفسه — الإتاحة مش زرار"
+  },
   "@captainDashboardOffline": {
     "description": "Arabic copy for the captain dashboard rework"
   },
