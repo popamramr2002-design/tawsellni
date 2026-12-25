@@ -22,6 +22,7 @@ import {
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
 import { statusOf } from '@/lib/status';
+import { RIDE_VEHICLE_LABELS } from '@/lib/catalogue';
 import { dateOnly, dateTime, downloadCsv, isoStamp } from '@/lib/format';
 import { buildRoleDocumentGroups } from '@/lib/user-documents';
 import { SupportThread } from '@/components/support-thread';
@@ -229,6 +230,10 @@ const ROLE_LABELS: Record<string, string> = {
   cook: 'طباخة',
   admin: 'إدارة',
 };
+
+/** The vehicle class the panel prints: the Arabic name, never the database key. */
+const vehicleLabel = (type: string | null | undefined): string =>
+  type ? RIDE_VEHICLE_LABELS[type] ?? type : '—';
 
 const GENDER_LABELS: Record<string, string> = {
   male: 'ذكر',
@@ -478,7 +483,7 @@ const loadTab = async (
       model: string | null;
       plate: string | null;
     }[]) {
-      vehicleMap.set(vehicle.captain_id, `${vehicle.type} ${vehicle.plate ?? ''}`.trim());
+      vehicleMap.set(vehicle.captain_id, `${vehicleLabel(vehicle.type)} ${vehicle.plate ?? ''}`.trim());
     }
     rows = rows.map((row) => ({
       ...row,
@@ -1361,7 +1366,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             {pendingItems.vehicles.map(({ vehicle, captain }) => (
               <div key={`vehicle-${vehicle.id}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface2/60 p-2.5">
                 <div className="text-xs">
-                  <span className="font-semibold text-ink">مركبة {vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}</span>
+                  <span className="font-semibold text-ink">مركبة {vehicleLabel(vehicle.type)} {vehicle.brand ?? ''} {vehicle.model ?? ''}</span>
                   <span className="text-muted"> — {captain?.name ?? vehicle.captain_id}</span>
                 </div>
                 <div className="flex gap-1.5">
@@ -1894,7 +1899,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                               <div className="text-sm font-semibold text-ink">
-                                {vehicle.type} {vehicle.brand ?? ''} {vehicle.model ?? ''}
+                                {vehicleLabel(vehicle.type)} {vehicle.brand ?? ''} {vehicle.model ?? ''}
                               </div>
                               <div className="text-2xs text-muted">
                                 {vehicle.plate ?? '—'} · {vehicle.color ?? '—'} · {vehicle.year ?? '—'}
