@@ -298,3 +298,10 @@ skip 20270138_dish_sections_and_units.sql
 # the cash was taken so a second press moves nothing. Refuses when the kitchen has
 # no linked owner, rather than crediting the wrong account.
 20270208_kitchen_cash_collection.sql
+# 20270209_captain_cash_gate.sql — the cap becomes real. A before-insert trigger on
+# trips calls captain_can_take_cash_order for any request carrying a kitchen order
+# with cash due, because a captain reaches a delivery through more than one
+# function and a guard written into one of them is a guard the others walk around.
+# Reads the order's frozen due_amount, never a recomputation. Raises
+# CASH_GATE_REFUSED with a reason the screen can say out loud.
+20270209_captain_cash_gate.sql
