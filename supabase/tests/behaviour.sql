@@ -899,6 +899,10 @@ declare
   v_street text;
   v_reason text;
 begin
+  -- The app's `users` row hangs off `auth.users`, so the throwaway needs both.
+  insert into auth.users (id, phone) values (v_user, '+2010000000a9')
+  on conflict (id) do nothing;
+
   insert into public.users (id, role, phone, name)
   values (v_user, 'cook', '+2010000000a9', 'cook door cook')
   on conflict (id) do update set role = excluded.role;
