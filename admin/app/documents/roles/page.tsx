@@ -36,11 +36,22 @@ type Row = {
   id: string;
   role: string;
   vehicle_class: string | null;
+  kitchen_type: string | null;
   doc_kind: string;
   side: string;
   required: boolean;
   sort_order: number;
 };
+
+/** The two kitchen types `20270264` gave a kitchen; null means «every kitchen». */
+const KITCHEN_TYPES: { value: string; label: string }[] = [
+  { value: '', label: 'كل المطابخ' },
+  { value: 'home', label: 'مطبخ بيتي' },
+  { value: 'restaurant', label: 'مطعم' },
+];
+
+const kitchenLabel = (value: string | null) =>
+  KITCHEN_TYPES.find((k) => k.value === (value ?? ''))?.label ?? value ?? '—';
 
 const ROLES: { value: string; label: string }[] = [
   { value: 'rider', label: 'مندوب' },
@@ -85,7 +96,7 @@ export default function Page() {
     if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
     const { data, error } = await sb
       .from('role_required_documents')
-      .select('id, role, vehicle_class, doc_kind, side, required, sort_order')
+      .select('id, role, vehicle_class, kitchen_type, doc_kind, side, required, sort_order')
       .order('role', { ascending: true })
       .order('sort_order', { ascending: true });
     if (error) throw new Error(error.message);
@@ -149,6 +160,48 @@ export default function Page() {
     rows.reload();
   }
 
+  /**
+   * Moves a row one place up or down inside its role.
+   *
+   * The order a person photographs their papers in is the order he reads them
+   * here, so the number has to be movable — a read-only sort column in a screen
+   * whose job is ordering is a gap on the first day. Every row of that role is
+   * renumbered 1..n after the swap, because two rows sharing a number is the
+   * state that makes the order depend on which row the database returns first.
+   */
+  async function move(row: Row, dir: -1 | 1) {
+    const list: Row[] = byRole.get(row.role) ?? [];
+    const index = list.findIndex((r: Row) => r.id === row.id);
+    const target = index + dir;
+    if (index < 0 || target < 0 || target >= list.length) return;
+    const sb = getSupabase();
+    if (!sb) {
+      setNotice('لم يتم الحفظ: اتصال قاعدة البيانات غير مضبوط.');
+      return;
+    }
+    const next: Row[] = [...list];
+    [next[index], next[target]] = [next[target], next[index]];
+    setBusy(row.id);
+    for (let i = 0; i < next.length; i += 1) {
+      if (next[i].sort_order === i + 1) continue;
+      const { error } = await sb
+        .from('role_required_documents')
+        .update({ sort_order: i + 1 })
+        .eq('id', next[i].id);
+      if (error) {
+        setBusy(null);
+        setNotice(`لم يتم الترتيب: ${error.message}`);
+        rows.reload();
+        return;
+      }
+    }
+    setBusy(null);
+    setNotice(
+      `تم الترتيب: ${kindLabel(row.doc_kind)} — ${sideLabel(row.side)} بقت رقم ${target + 1} في ${roleLabel(row.role)}.`,
+    );
+    rows.reload();
+  }
+
   async function remove(row: Row) {
     setBusy(row.id);
     setNotice(null);
@@ -207,6 +260,7 @@ export default function Page() {
                       <th>الورقة</th>
                       <th>الجهة</th>
                       <th>الفئة</th>
+                      <th>المطبخ</th>
                       <th>إلزامي؟</th>
                       <th>الترتيب</th>
                       <th />
@@ -218,6 +272,7 @@ export default function Page() {
                         <td>{kindLabel(row.doc_kind)}</td>
                         <td>{sideLabel(row.side)}</td>
                         <td>{row.vehicle_class ?? '—'}</td>
+                        <td>{kitchenLabel(row.kitchen_type)}</td>
                         <td>
                           <input
                             type="checkbox"
@@ -228,7 +283,29 @@ export default function Page() {
                           />
                           {row.required ? <Badge tone="ok">إلزامي</Badge> : <Badge tone="neutral">اختياري</Badge>}
                         </td>
-                        <td>{row.sort_order}</td>
+                        <td>
+                          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              className={quietCls}
+                              disabled={busy === row.id}
+                              onClick={() => move(row, -1)}
+                              aria-label={`قدّم ${kindLabel(row.doc_kind)}`}
+                            >
+                              ↑
+                            </button>
+                            <span>{row.sort_order}</span>
+                            <button
+                              type="button"
+                              className={quietCls}
+                              disabled={busy === row.id}
+                              onClick={() => move(row, 1)}
+                              aria-label={`أخّر ${kindLabel(row.doc_kind)}`}
+                            >
+                              ↓
+                            </button>
+                          </span>
+                        </td>
                         <td>
                           <button
                             type="button"
@@ -264,6 +341,7 @@ function AddRow({
   const [kind, setKind] = useState(KINDS[0].value);
   const [side, setSide] = useState('single');
   const [vehicleClass, setVehicleClass] = useState('');
+  const [kitchenType, setKitchenType] = useState('');
   const [required, setRequired] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -281,6 +359,7 @@ function AddRow({
       side,
       required,
       vehicle_class: vehicleClass.trim() === '' ? null : vehicleClass.trim(),
+      kitchen_type: kitchenType === '' ? null : kitchenType,
       sort_order: 50,
     });
     setSaving(false);
@@ -314,6 +393,15 @@ function AddRow({
       </Field>
       <Field label="الفئة" hint="للكابتن بس: private / scooter / truck … وسيبها فاضية لو مش خاصة بفئة.">
         <input value={vehicleClass} onChange={(e) => setVehicleClass(e.target.value)} placeholder="—" />
+      </Field>
+      <Field label="المطبخ" hint="للمطبخ بس: مطبخ بيتي ولا مطعم. سيبها «كل المطابخ» لو الورقة على أي مطبخ.">
+        <select value={kitchenType} onChange={(e) => setKitchenType(e.target.value)}>
+          {KITCHEN_TYPES.map((k) => (
+            <option key={k.value} value={k.value}>
+              {k.label}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field label="إلزامي؟">
         <input
