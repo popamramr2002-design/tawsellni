@@ -71,3 +71,6 @@ apk/*.zip
 # Build artifacts (web)
 deploy_web/
 web/download/
+
+# Golden failure output: written by every red golden run, never source.
+test/golden/failures/

@@ -92,6 +92,18 @@ void useGoldenScreen(WidgetTester tester,
   // app never draws, and a review called a defect on it. Shadows are part of what
   // a baseline is for. Restored in an `addTearDown`, not a `tearDown`, because
   // the binding asserts before package:test's teardowns run.
+  //
+  // ONE BASELINE IS EXEMPT, and it must stay that way until the debt is paid:
+  // `ride_card_default.png` in `ride_history_golden_test.dart` sets
+  // `debugDisableShadows = true` for itself. Its committed image is what CI
+  // renders; a render on this machine is 0.23% (162px) away from it — local-SDK
+  // drift — so regenerating it here turns CI red, and this card's shadow is
+  // 5.63% (4006px), so it cannot keep the old image either. Do not "finish the
+  // shadow work" by flipping that override off: it will go red for a reason that
+  // is not in your change.
+  //
+  // It ends the day the local Flutter SDK matches the runner's. Then that file
+  // can be regenerated with shadows on and the override deleted.
   debugDisableShadows = false;
   addTearDown(() => debugDisableShadows = true);
   tester.view.physicalSize = Size(width, height);
