@@ -7,6 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/order_chat_models.dart';
 import '../providers/order_chat_providers.dart';
@@ -330,7 +331,7 @@ class _Bubble extends StatelessWidget {
                 speaker,
                 style: AppTextStyles.micro9(AppColors.textTertiary),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: AppSpacing.s2),
             ],
             if (message.isVoice)
               Row(
@@ -357,7 +358,7 @@ class _Bubble extends StatelessWidget {
                 message.body,
                 style: AppTextStyles.body13(mine ? Colors.white : AppColors.textPrimary),
               ),
-            const SizedBox(height: 2),
+            const SizedBox(height: AppSpacing.s2),
             Text(
               _time(message.createdAt),
               style: AppTextStyles.micro9(
@@ -396,24 +397,12 @@ class _Composer extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Expanded(
-            child: TextField(
-              key: const ValueKey<String>('order-chat-input'),
+            child: AppTextField(
+              fieldKey: const ValueKey<String>('order-chat-input'),
               controller: controller,
+              hint: context.l10n.t('orderChatHint'),
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => onSend(),
-              decoration: InputDecoration(
-                hintText: context.l10n.t('orderChatHint'),
-                filled: true,
-                fillColor: AppColors.background,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.s12,
-                  vertical: AppSpacing.s12,
-                ),
-                border: const OutlineInputBorder(
-                  borderRadius: AppRadius.pillAll,
-                  borderSide: BorderSide.none,
-                ),
-              ),
             ),
           ),
           AppSpacing.w8,
