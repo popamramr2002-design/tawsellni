@@ -521,6 +521,17 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
       sb.from('role_required_documents').select('role, doc_kind, side, required, sort_order').order('sort_order', { ascending: true }),
     ]);
 
+  // A read that fails here must be loud. `data ?? []` turned a missing column
+  // into «لا رحلات» on every captain's panel and nobody saw the error; the
+  // modal already renders ErrorState with a retry once the loader throws.
+  for (const res of [
+    userRes, captainRes, vehiclesRes, docsRes, genderRes, riderTripsRes,
+    captainTripIdsRes, ratingsToRes, ratingsFromRes, complaintsRes,
+    violationsRes, notesRes, rolesRes, roleRequestsRes, requiredDocsRes,
+  ]) {
+    if (res.error) throw new Error(res.error.message);
+  }
+
   // `requests` has no captain column: the captain sits on `trips`. Read the
   // captain's trip request ids first, then the requests themselves, so a
   // captain's own orders are not silently an empty list.
