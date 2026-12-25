@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T16:24:01.662Z",
+  "generatedAt": "2026-12-25T17:32:17.736Z",
   "sources": {
     "dartFiles": 407,
     "migrations": 260
@@ -14237,7 +14237,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 135
+      "files": 136
     },
     {
       "file": "lib/features/_placeholders/placeholder_screen.dart",
@@ -14736,7 +14736,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 137
+      "files": 138
     },
     {
       "file": "lib/features/auth/presentation/role_details_screen.dart",
@@ -14846,7 +14846,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 128
+      "files": 129
     },
     {
       "file": "lib/features/auth/presentation/role_selection_screen.dart",
@@ -15737,7 +15737,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 102
+      "files": 103
     },
     {
       "file": "lib/features/captain/presentation/captain_vehicle_screen.dart",
@@ -15818,7 +15818,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 107
+      "files": 108
     },
     {
       "file": "lib/features/captain/presentation/levels_screen.dart",
@@ -15899,7 +15899,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 102
+      "files": 103
     },
     {
       "file": "lib/features/captain/presentation/pin_entry_screen.dart",
@@ -16414,7 +16414,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 134
+      "files": 135
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
@@ -16524,7 +16524,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 134
+      "files": 135
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
@@ -16634,7 +16634,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 134
+      "files": 135
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
@@ -16753,7 +16753,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 136
+      "files": 137
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
@@ -16868,7 +16868,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 144
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
@@ -16978,7 +16978,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 134
+      "files": 135
     },
     {
       "file": "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
@@ -17594,7 +17594,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 96
+      "files": 97
     },
     {
       "file": "lib/features/grocery/presentation/checkout_screen.dart",
@@ -17792,7 +17792,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/grocery/presentation/order_tracking_screen.dart",
@@ -17868,7 +17868,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 90
+      "files": 91
     },
     {
       "file": "lib/features/grocery/presentation/product_detail_screen.dart",
@@ -17944,7 +17944,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 93
+      "files": 94
     },
     {
       "file": "lib/features/guide/presentation/guide_screen.dart",
@@ -18189,7 +18189,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/handyman/presentation/handyman_profile_screen.dart",
@@ -18299,7 +18299,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 141
+      "files": 142
     },
     {
       "file": "lib/features/handyman/presentation/handyman_provider_screen.dart",
@@ -18409,7 +18409,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 145
+      "files": 146
     },
     {
       "file": "lib/features/handyman/presentation/handyman_request_screen.dart",
@@ -18519,7 +18519,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 145
     },
     {
       "file": "lib/features/home/presentation/home_screen.dart",
@@ -18629,7 +18629,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/home/presentation/service_unavailable_screen.dart",
@@ -18849,7 +18849,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 136
+      "files": 137
     },
     {
       "file": "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -18959,7 +18959,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -19077,7 +19077,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 162
+      "files": 163
     },
     {
       "file": "lib/features/kitchens/presentation/cook_settings_screen.dart",
@@ -19187,7 +19187,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 142
+      "files": 143
     },
     {
       "file": "lib/features/kitchens/presentation/dish_page.dart",
@@ -19295,7 +19295,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 103
+      "files": 104
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
@@ -19503,7 +19503,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 99
+      "files": 100
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_screen.dart",
@@ -19613,7 +19613,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 141
+      "files": 142
     },
     {
       "file": "lib/features/kitchens/presentation/kitchens_home_screen.dart",
@@ -19723,7 +19723,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 142
+      "files": 143
     },
     {
       "file": "lib/features/market/presentation/market_screen.dart",
@@ -20906,7 +20906,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 137
+      "files": 138
     },
     {
       "file": "lib/features/rider_orders/presentation/deliveries_screen.dart",
@@ -21659,7 +21659,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 102
+      "files": 103
     },
     {
       "file": "lib/features/rides/presentation/ride_tracking_screen.dart",
@@ -21741,7 +21741,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 113
+      "files": 114
     },
     {
       "file": "lib/features/safety/screens/emergency_contacts_screen.dart",
@@ -21946,7 +21946,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 104
+      "files": 105
     },
     {
       "file": "lib/features/school/presentation/captain_school_trip_screen.dart",
@@ -22205,7 +22205,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 138
+      "files": 139
     },
     {
       "file": "lib/features/school/presentation/school_transport_screen.dart",
@@ -22747,7 +22747,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 145
     },
     {
       "file": "lib/features/shipping/presentation/ship_tracking_screen.dart",
@@ -22841,7 +22841,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 135
+      "files": 136
     },
     {
       "file": "lib/features/shipping/presentation/shipping_booking_screen.dart",
@@ -23181,7 +23181,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 133
+      "files": 134
     },
     {
       "file": "lib/features/support/presentation/support_chat_screen.dart",
