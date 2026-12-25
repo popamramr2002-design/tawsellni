@@ -578,6 +578,7 @@ column | market_orders..created_at :: timestamp with time zone not null default 
 column | kitchen_applications..created_at :: timestamp with time zone not null default now()
 column | trips..request_id :: uuid not null
 column | market_categories..name :: text not null
+column | kitchen_orders..deposit_proof_note :: text
 column | violations..type :: text not null
 column | shipments..add_ons :: ARRAY not null default '{}'::text[]
 column | service_types..min_fare :: numeric not null default 20
@@ -803,6 +804,7 @@ column | user_addresses..apartment :: text not null default ''::text
 column | role_required_documents..required :: boolean not null default true
 column | school_subscriptions..captain_phone :: text
 column | dish_units..created_at :: timestamp with time zone not null default now()
+column | kitchen_orders..deposit_proof_url :: text
 column | trips..commission_rate :: numeric not null default 10
 column | dish_units..sort_order :: integer not null default 0
 column | app_settings..admin_accent_color :: text not null default '#FF6B35'::text
@@ -1743,6 +1745,7 @@ function | kitchen_order_items_with_units(p_kitchen_id uuid, p_items jsonb) :: 8
 function | captain_pickup_shipment(p_shipment_id uuid) :: f234f37676026fc703997b8b6ffd1ff3
 function | kitchen_declaration_text(p_version text) :: dda2d78223b160516fba2ce1d5c22af2
 function | cancel_request(p_request_id uuid, p_reason text) :: 625c97165dfcfe4d29e4579f8e4fc8f7
+function | submit_kitchen_deposit_proof(p_order_id uuid, p_proof_url text) :: dd60f1c0574c0487a794b1a1a3f77662
 function | rider_delivery_code(p_request_id uuid) :: 80bc96622af72a8e624d2396fc321186
 function | verify_delivery_code(p_trip_id uuid, p_code text) :: a5a28e01713e49a0cc54fc146f33517f
 function | kitchen_delivery_due(p_request_id uuid) :: 34a0e328bbca36368fd7c004cf316346
@@ -1881,6 +1884,7 @@ function | monthly_report(p_user uuid, p_month timestamp with time zone) :: 7d3f
 function | order_party_role(p_order_kind text, p_order_id uuid, p_user uuid) :: 2fb0d29d66c5ed6cefe9e660609c9238
 function | set_updated_at() :: 75ee85bfb81cf640baf932f177bf1044
 function | admin_2fa_disable(p_code text) :: a6cd53c9d79350254a6113e026784a8d
+function | confirm_kitchen_deposit(p_order_id uuid, p_approved boolean, p_note text) :: da64b5b7cf7e8711063a934f2d026673
 function | withdraw_kitchen_change(p_request_id uuid) :: db90e1c5b86e0286c00a5b607afd7918
 function | kitchen_opens_next_at(p_kitchen_id uuid) :: 14be4a6cccdefbede0a51d5bfb43a721
 function | guard_admin_role() :: abc717a76d40c7b88a882dc570cab6ad

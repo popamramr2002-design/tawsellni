@@ -343,3 +343,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270261_delivery_agent_licence_both_sides.sql - the مندوب licence is two sides, and both are required.
 20270261_delivery_agent_licence_both_sides.sql
+
+# 20270262_kitchen_deposit_proof_and_confirmation.sql - the customer uploads the transfer, the admin confirms it.
+20270262_kitchen_deposit_proof_and_confirmation.sql
