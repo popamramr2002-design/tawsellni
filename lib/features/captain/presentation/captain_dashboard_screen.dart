@@ -87,8 +87,10 @@ class _CaptainDashboardScreenState
     final RequestAlert? alert = _alert;
     if (alert == null) return;
     unawaited(alert.ring(
-      title: 'طلب جديد على عمهم',
-      body: fresh == 1 ? 'وصلك طلب جديد. افتح لوحة الكابتن.' : 'وصلك $fresh طلبات جديدة.',
+      title: context.l10n.t('captainAlertNewTitle'),
+      body: fresh == 1
+          ? context.l10n.t('captainAlertNewOne')
+          : context.l10n.t('captainAlertNewMany', <String, Object?>{'count': fresh}),
     ));
     unawaited(alert.setBadge(_waiting));
     _repeat?.cancel();
@@ -105,8 +107,8 @@ class _CaptainDashboardScreenState
         return;
       }
       unawaited(_alert?.ring(
-        title: 'الطلب لسه مستني',
-        body: 'فيه $board طلب على اللوحة مستني ردك.',
+        title: context.l10n.t('captainAlertStillWaitingTitle'),
+        body: context.l10n.t('captainAlertStillWaiting', <String, Object?>{'count': board}),
       ));
     });
   }
@@ -212,7 +214,7 @@ class _CaptainDashboardScreenState
             ? null
             : GoOnlineRefusal(
                 context.l10n.t('captainDashboardNoVehicleReason'),
-                actionLabel: 'بيانات المركبة',
+                actionLabel: context.l10n.t('captainGoOnlineVehicleAction'),
                 route: AppRoutes.captainVehicle,
               ));
 
@@ -343,10 +345,12 @@ class _CaptainDashboardScreenState
                       if (refusal.actionLabel != null && refusal.route != null)
                         Align(
                           alignment: AlignmentDirectional.centerStart,
-                          child: TextButton(
+                          child: AppButton(
                             key: const ValueKey<String>('dashboard-availability-fix'),
+                            label: refusal.actionLabel!,
+                            expand: false,
+                            tone: AppButtonTone.neutral,
                             onPressed: () => context.push(refusal.route!),
-                            child: Text(refusal.actionLabel!),
                           ),
                         ),
                     ],
@@ -420,13 +424,15 @@ class _CaptainDashboardScreenState
                       ),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: TextButton(
+                        child: AppButton(
                           key: const ValueKey<String>('dashboard-alert-retry'),
+                          label: context.l10n.t('captainAlertRetry'),
+                          expand: false,
+                          tone: AppButtonTone.neutral,
                           onPressed: () async {
                             await _alert?.prepare();
                             if (mounted) setState(() {});
                           },
-                          child: const Text('جرّب تاني'),
                         ),
                       ),
                     ],

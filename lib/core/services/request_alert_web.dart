@@ -3,6 +3,7 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
+import '../l10n/app_ar_strings.dart';
 import 'request_alert_base.dart';
 
 /// The browser's own notification, a beep, and the count in the tab title.
@@ -18,9 +19,8 @@ class _WebRequestAlert implements RequestAlert {
   String? _blocked;
   bool _asked = false;
 
-  static const String _denied = 'المتصفح رافض إشعارات عمهم، فهتسمع الصوت وتشوف '
-      'الطلب في الشاشة بس، ومش هتشوف إشعار بره التاب. اسمح بالإشعارات من '
-      'إعدادات الموقع في المتصفح واضغط «جرّب تاني».';
+  static String get _denied => kArabicStrings['captainAlertBlocked']!;
+  static String get _appName => kArabicStrings['appName']!;
 
   @override
   bool get canNotifyWhenHidden => web.Notification.permission == 'granted';
@@ -68,7 +68,7 @@ class _WebRequestAlert implements RequestAlert {
   @override
   Future<void> setBadge(int count) async {
     try {
-      web.document.title = count > 0 ? '($count) عمهم' : 'عمهم';
+      web.document.title = count > 0 ? '($count) $_appName' : _appName;
     } catch (_) {
       // A document without a title is not a reason to break the board.
     }

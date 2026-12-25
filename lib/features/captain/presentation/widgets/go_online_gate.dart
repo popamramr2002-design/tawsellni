@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/di/app_providers.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/utils/formatters.dart';
@@ -35,25 +36,25 @@ class GoOnlineRefusal {
 }
 
 /// The document's name as the upload screen words it, with its side when it has
-/// two. Kept here as plain strings: the gate must not depend on a label getter
-/// that lives in a widget-only import.
-String _documentLabel(DocumentKind kind, DocumentSide side) {
-  final String name = switch (kind) {
-    DocumentKind.selfie => 'صورة شخصية',
-    DocumentKind.nationalId => 'بطاقة الرقم القومي',
-    DocumentKind.passport => 'جواز السفر',
-    DocumentKind.policeRecord => 'شهادة حسن السير والسلوك',
-    DocumentKind.drivingLicense => 'رخصة القيادة',
-    DocumentKind.vehicleLicense => 'رخصة المركبة',
-    DocumentKind.vehiclePhoto => 'صورة المركبة ولوحة الأرقام',
-    DocumentKind.healthCertificate => 'الشهادة الصحية',
-    DocumentKind.commercialLicense => 'السجل التجاري',
-    DocumentKind.licenseGrade => 'درجة الرخصة',
+/// two. Every name comes from the ARB, like the rest of the app's copy.
+String _documentLabel(BuildContext context, DocumentKind kind, DocumentSide side) {
+  final String key = switch (kind) {
+    DocumentKind.selfie => 'documentSelfie',
+    DocumentKind.nationalId => 'documentNationalId',
+    DocumentKind.passport => 'documentPassport',
+    DocumentKind.policeRecord => 'documentPoliceRecord',
+    DocumentKind.drivingLicense => 'documentDrivingLicense',
+    DocumentKind.vehicleLicense => 'documentVehicleLicense',
+    DocumentKind.vehiclePhoto => 'documentVehiclePhoto',
+    DocumentKind.healthCertificate => 'documentHealthCertificate',
+    DocumentKind.commercialLicense => 'documentCommercialLicense',
+    DocumentKind.licenseGrade => 'documentLicenseGrade',
   };
+  final String name = context.l10n.t(key);
   return switch (side) {
     DocumentSide.single => name,
-    DocumentSide.front => '$name — أمامي',
-    DocumentSide.back => '$name — خلفي',
+    DocumentSide.front => '$name — ${context.l10n.t('documentSideFront')}',
+    DocumentSide.back => '$name — ${context.l10n.t('documentSideBack')}',
   };
 }
 
@@ -77,26 +78,29 @@ Future<GoOnlineRefusal?> captainGoOnlineRefusal(
   // 1. His papers. `docsVerified` is the server's own answer to "are all the
   //    required papers approved", the selfie and a heavy class's extra papers
   //    among them. When it is false the app names what it can see is missing,
-  //    so the sentence is actionable instead of «وثائقك ناقصة».
+  //    so the sentence is actionable instead of "your documents are incomplete".
   if (!profile.docsVerified) {
     final DocumentSummary docs = await ref.read(documentsSummaryProvider.future);
+    if (!context.mounted) return const GoOnlineRefusal.alreadySaid();
     final List<String> missing = <String>[];
     for (final (DocumentKind, DocumentSide) entry in requiredRoleDocs(UserRole.captain)) {
       final DocumentKind kind = entry.$1;
       final DocumentSide requiredSide = entry.$2;
       if (docs.statusOf(kind, requiredSide) == DocumentStatus.approved) continue;
-      missing.add(_documentLabel(kind, requiredSide));
+      missing.add(_documentLabel(context, kind, requiredSide));
     }
     if (missing.isEmpty) {
-      return const GoOnlineRefusal(
-        'وثائقك لسه في مراجعة الإدارة. أول ما تتعتمد تقدر تنزل تشتغل.',
-        actionLabel: 'الوثائق',
+      return GoOnlineRefusal(
+        context.l10n.t('captainGoOnlineDocsUnderReview'),
+        actionLabel: context.l10n.t('captainGoOnlineDocsActionShort'),
         route: AppRoutes.onboarding,
       );
     }
     return GoOnlineRefusal(
-      'قبل ما تنزل، لسه محتاج: ${missing.join('، ')}. ارفعها واستنى اعتماد الإدارة.',
-      actionLabel: 'استكمال الوثائق',
+      '${context.l10n.t('captainGoOnlineDocsMissingPrefix')}'
+      '${missing.join('، ')}'
+      '${context.l10n.t('captainGoOnlineDocsMissingSuffix')}',
+      actionLabel: context.l10n.t('captainGoOnlineDocsAction'),
       route: AppRoutes.onboarding,
     );
   }
@@ -116,9 +120,8 @@ Future<GoOnlineRefusal?> captainGoOnlineRefusal(
     locationReady = false;
   }
   if (!locationReady) {
-    return const GoOnlineRefusal(
-      'فعّل الموقع واسمح لعمهم يستخدمه، وتأكد إنه شغال. من غير موقعك مفيش طلبات هتوصلك.',
-    );
+    if (!context.mounted) return const GoOnlineRefusal.alreadySaid();
+    return GoOnlineRefusal(context.l10n.t('captainGoOnlineLocation'));
   }
 
   // 4. The wallet floor, as the panel sets it.
@@ -132,10 +135,13 @@ Future<GoOnlineRefusal?> captainGoOnlineRefusal(
     return GoOnlineRefusal(AppErrors.message(error));
   }
   if (balance <= floor) {
+    if (!context.mounted) return const GoOnlineRefusal.alreadySaid();
     return GoOnlineRefusal(
-      'رصيد محفظتك ${Money.format(balance)} والحد الأدنى ${Money.format(floor)}. '
-      'اشحن المحفظة الأول عشان تنزل تشتغل.',
-      actionLabel: 'روح اشحن',
+      context.l10n.t('captainGoOnlineWalletLow', <String, Object?>{
+        'balance': Money.format(balance),
+        'floor': Money.format(floor),
+      }),
+      actionLabel: context.l10n.t('captainGoOnlineTopUp'),
       route: AppRoutes.captainWallet,
     );
   }

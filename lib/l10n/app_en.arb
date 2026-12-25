@@ -2620,5 +2620,104 @@
   "settingsThemeNoBackend": "This build is not connected to a server, so the change is on this device only.",
   "@settingsThemeNoBackend": {
     "description": "Settings: the theme could not be published because this build has no backend"
-  }
+  },
+
+  "captainGoOnlineDocsUnderReview": "Your documents are still with the admin. You can go online as soon as they are approved.",
+  "@captainGoOnlineDocsUnderReview": {
+    "description": "Captain switch: documents are uploaded and the admin has not approved them yet"
+  },
+  "captainGoOnlineDocsMissingPrefix": "Before you go online you still need: ",
+  "@captainGoOnlineDocsMissingPrefix": {
+    "description": "Captain switch: what is missing, followed by the list of papers"
+  },
+  "captainGoOnlineDocsMissingSuffix": ". Upload them and wait for the admin to approve.",
+  "@captainGoOnlineDocsMissingSuffix": {
+    "description": "Captain switch: closes the missing-papers sentence"
+  },
+  "captainGoOnlineDocsAction": "Finish your documents",
+  "@captainGoOnlineDocsAction": {
+    "description": "Captain switch: button that opens the document upload flow"
+  },
+  "captainGoOnlineDocsActionShort": "Documents",
+  "@captainGoOnlineDocsActionShort": {
+    "description": "Captain switch: short label for the same button when nothing specific is missing"
+  },
+  "captainGoOnlineVehicleAction": "Vehicle details",
+  "@captainGoOnlineVehicleAction": {
+    "description": "Captain switch: button that opens the vehicle screen"
+  },
+  "captainGoOnlineLocation": "Turn on location and let عمهم use it. Without your position no requests will reach you.",
+  "@captainGoOnlineLocation": {
+    "description": "Captain switch: location permission or fix is missing"
+  },
+  "captainGoOnlineWalletLow": "Your wallet balance is {balance} and the floor is {floor}. Top up before you go online.",
+  "@captainGoOnlineWalletLow": {
+    "description": "Captain switch: balance at or below the panel's floor",
+    "placeholders": {
+      "balance": { "type": "String" },
+      "floor": { "type": "String" }
+    }
+  },
+  "captainGoOnlineTopUp": "Top up",
+  "@captainGoOnlineTopUp": {
+    "description": "Captain switch: button that opens the wallet to top up"
+  },
+  "captainWalletReadFailed": "The wallet balance could not be read.",
+  "@captainWalletReadFailed": {
+    "description": "Captain switch: the wallet balance could not be read"
+  },
+  "captainAlertNewTitle": "New request on عمهم",
+  "@captainAlertNewTitle": {
+    "description": "Browser notification title when a request lands"
+  },
+  "captainAlertNewOne": "A new request arrived. Open the captain dashboard.",
+  "@captainAlertNewOne": {
+    "description": "Browser notification body for one new request"
+  },
+  "captainAlertNewMany": "{count} new requests arrived.",
+  "@captainAlertNewMany": {
+    "description": "Browser notification body for several new requests",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "captainAlertStillWaitingTitle": "The request is still waiting",
+  "@captainAlertStillWaitingTitle": {
+    "description": "Re-alert title while a request is still unanswered"
+  },
+  "captainAlertStillWaiting": "{count} requests on the board are waiting for your answer.",
+  "@captainAlertStillWaiting": {
+    "description": "Re-alert body while requests are still unanswered",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "captainAlertBlocked": "The browser is refusing عمهم notifications, so you will hear the sound and see the request on screen only, with no notification outside this tab. Allow notifications from the site settings in your browser, then press Retry.",
+  "@captainAlertBlocked": {
+    "description": "Shown when the browser refuses notifications: what he gets and what he does not"
+  },
+  "captainAlertRetry": "Retry",
+  "@captainAlertRetry": {
+    "description": "Button that asks the browser for notification permission again"
+  },
+  "documentSelfie": "Selfie",
+  "@documentSelfie": { "description": "Document name: a photo of the person" },
+  "documentNationalId": "National ID",
+  "@documentNationalId": { "description": "Document name: national ID" },
+  "documentPassport": "Passport",
+  "@documentPassport": { "description": "Document name: passport" },
+  "documentPoliceRecord": "Police record",
+  "@documentPoliceRecord": { "description": "Document name: police record" },
+  "documentDrivingLicense": "Driving licence",
+  "@documentDrivingLicense": { "description": "Document name: driving licence" },
+  "documentVehicleLicense": "Vehicle licence",
+  "@documentVehicleLicense": { "description": "Document name: vehicle licence" },
+  "documentVehiclePhoto": "The vehicle and its plates",
+  "@documentVehiclePhoto": { "description": "Document name: the vehicle with its plates" },
+  "documentHealthCertificate": "Health certificate",
+  "@documentHealthCertificate": { "description": "Document name: health certificate" },
+  "documentCommercialLicense": "Commercial register",
+  "@documentCommercialLicense": { "description": "Document name: commercial register" },
+  "documentLicenseGrade": "Licence grade",
+  "@documentLicenseGrade": { "description": "Document name: licence grade" },
+  "documentSideFront": "front",
+  "@documentSideFront": { "description": "Document side: front" },
+  "documentSideBack": "back",
+  "@documentSideBack": { "description": "Document side: back" }
 }

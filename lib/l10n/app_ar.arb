@@ -2700,5 +2700,104 @@
   "settingsThemeNoBackend": "التطبيق مش متصل بالسيرفر، فالتغيير على الجهاز بس.",
   "@settingsThemeNoBackend": {
     "description": "Settings: the theme could not be published because this build has no backend"
-  }
+  },
+
+  "captainGoOnlineDocsUnderReview": "وثائقك لسه في مراجعة الإدارة. أول ما تتعتمد تقدر تنزل تشتغل.",
+  "@captainGoOnlineDocsUnderReview": {
+    "description": "Captain switch: documents are uploaded and the admin has not approved them yet"
+  },
+  "captainGoOnlineDocsMissingPrefix": "قبل ما تنزل، لسه محتاج: ",
+  "@captainGoOnlineDocsMissingPrefix": {
+    "description": "Captain switch: what is missing, followed by the list of papers"
+  },
+  "captainGoOnlineDocsMissingSuffix": ". ارفعها واستنى اعتماد الإدارة.",
+  "@captainGoOnlineDocsMissingSuffix": {
+    "description": "Captain switch: closes the missing-papers sentence"
+  },
+  "captainGoOnlineDocsAction": "استكمال الوثائق",
+  "@captainGoOnlineDocsAction": {
+    "description": "Captain switch: button that opens the document upload flow"
+  },
+  "captainGoOnlineDocsActionShort": "الوثائق",
+  "@captainGoOnlineDocsActionShort": {
+    "description": "Captain switch: short label for the same button when nothing specific is missing"
+  },
+  "captainGoOnlineVehicleAction": "بيانات المركبة",
+  "@captainGoOnlineVehicleAction": {
+    "description": "Captain switch: button that opens the vehicle screen"
+  },
+  "captainGoOnlineLocation": "فعّل الموقع واسمح لعمهم يستخدمه، وتأكد إنه شغال. من غير موقعك مفيش طلبات هتوصلك.",
+  "@captainGoOnlineLocation": {
+    "description": "Captain switch: location permission or fix is missing"
+  },
+  "captainGoOnlineWalletLow": "رصيد محفظتك {balance} والحد الأدنى {floor}. اشحن المحفظة الأول عشان تنزل تشتغل.",
+  "@captainGoOnlineWalletLow": {
+    "description": "Captain switch: balance at or below the panel's floor",
+    "placeholders": {
+      "balance": { "type": "String" },
+      "floor": { "type": "String" }
+    }
+  },
+  "captainGoOnlineTopUp": "روح اشحن",
+  "@captainGoOnlineTopUp": {
+    "description": "Captain switch: button that opens the wallet to top up"
+  },
+  "captainWalletReadFailed": "تعذّر قراءة رصيد المحفظة.",
+  "@captainWalletReadFailed": {
+    "description": "Captain switch: the wallet balance could not be read"
+  },
+  "captainAlertNewTitle": "طلب جديد على عمهم",
+  "@captainAlertNewTitle": {
+    "description": "Browser notification title when a request lands"
+  },
+  "captainAlertNewOne": "وصلك طلب جديد. افتح لوحة الكابتن.",
+  "@captainAlertNewOne": {
+    "description": "Browser notification body for one new request"
+  },
+  "captainAlertNewMany": "وصلك {count} طلبات جديدة.",
+  "@captainAlertNewMany": {
+    "description": "Browser notification body for several new requests",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "captainAlertStillWaitingTitle": "الطلب لسه مستني",
+  "@captainAlertStillWaitingTitle": {
+    "description": "Re-alert title while a request is still unanswered"
+  },
+  "captainAlertStillWaiting": "فيه {count} طلب على اللوحة مستني ردك.",
+  "@captainAlertStillWaiting": {
+    "description": "Re-alert body while requests are still unanswered",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "captainAlertBlocked": "المتصفح رافض إشعارات عمهم، فهتسمع الصوت وتشوف الطلب في الشاشة بس، ومش هتشوف إشعار بره التاب. اسمح بالإشعارات من إعدادات الموقع في المتصفح واضغط «جرّب تاني».",
+  "@captainAlertBlocked": {
+    "description": "Shown when the browser refuses notifications: what he gets and what he does not"
+  },
+  "captainAlertRetry": "جرّب تاني",
+  "@captainAlertRetry": {
+    "description": "Button that asks the browser for notification permission again"
+  },
+  "documentSelfie": "صورة شخصية",
+  "@documentSelfie": { "description": "Document name: a photo of the person" },
+  "documentNationalId": "بطاقة الرقم القومي",
+  "@documentNationalId": { "description": "Document name: national ID" },
+  "documentPassport": "جواز السفر",
+  "@documentPassport": { "description": "Document name: passport" },
+  "documentPoliceRecord": "شهادة حسن السير والسلوك",
+  "@documentPoliceRecord": { "description": "Document name: police record" },
+  "documentDrivingLicense": "رخصة القيادة",
+  "@documentDrivingLicense": { "description": "Document name: driving licence" },
+  "documentVehicleLicense": "رخصة المركبة",
+  "@documentVehicleLicense": { "description": "Document name: vehicle licence" },
+  "documentVehiclePhoto": "صورة المركبة ولوحة الأرقام",
+  "@documentVehiclePhoto": { "description": "Document name: the vehicle with its plates" },
+  "documentHealthCertificate": "الشهادة الصحية",
+  "@documentHealthCertificate": { "description": "Document name: health certificate" },
+  "documentCommercialLicense": "السجل التجاري",
+  "@documentCommercialLicense": { "description": "Document name: commercial register" },
+  "documentLicenseGrade": "درجة الرخصة",
+  "@documentLicenseGrade": { "description": "Document name: licence grade" },
+  "documentSideFront": "أمامي",
+  "@documentSideFront": { "description": "Document side: front" },
+  "documentSideBack": "خلفي",
+  "@documentSideBack": { "description": "Document side: back" }
 }

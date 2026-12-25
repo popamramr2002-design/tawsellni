@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/demo/demo_store.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../core/l10n/app_ar_strings.dart';
 import '../../../core/services/location_service.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../vehicles/data/vehicle_type_cache.dart';
@@ -389,7 +390,7 @@ class CaptainRepository {
           .maybeSingle();
       return Json.dbl(row?['balance']);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر قراءة رصيد المحفظة.');
+      throw AppException.backend(error, message: kArabicStrings['captainWalletReadFailed']!);
     }
   }
 
