@@ -262,9 +262,12 @@ begin
     (v_cook, 'cook', '+2010000000c3', 'cash gate cook')
     on conflict (id) do update set role = excluded.role;
 
-  insert into public.kitchens (id, name, cook_name, phone, area, city, status)
-  values (v_kitchen, 'cash gate kitchen', 'cook', '+2010000000c3', 'فيصل', 'الجيزة', 'active')
-  on conflict (id) do nothing;
+  -- service_fee is not null with no default once 20270216 removes it: a kitchen
+  -- created without one would ship a fee nobody chose, which is the whole point
+  -- of that migration. The test supplies it explicitly.
+  insert into public.kitchens (id, name, cook_name, phone, area, city, status, service_fee)
+  values (v_kitchen, 'cash gate kitchen', 'cook', '+2010000000c3', 'فيصل', 'الجيزة', 'active', 3)
+  on conflict (id) do update set service_fee = 3;
 
   select id into v_service from public.service_types order by id limit 1;
 
@@ -394,9 +397,9 @@ begin
   values (v_customer, 'rider', '+2010000000d1', 'kitchen fee customer')
   on conflict (id) do update set role = excluded.role;
 
-  insert into public.kitchens (id, name, cook_name, phone, area, city, status, is_open, min_order, commission_pct)
-  values (v_kitchen, 'fee kitchen', 'cook', '+2010000000d9', 'فيصل', 'الجيزة', 'active', true, 0, 0)
-  on conflict (id) do update set is_open = true, min_order = 0, commission_pct = 0;
+  insert into public.kitchens (id, name, cook_name, phone, area, city, status, is_open, min_order, commission_pct, service_fee)
+  values (v_kitchen, 'fee kitchen', 'cook', '+2010000000d9', 'فيصل', 'الجيزة', 'active', true, 0, 0, 3)
+  on conflict (id) do update set is_open = true, min_order = 0, commission_pct = 0, service_fee = 3;
 
   insert into public.kitchen_pickup (kitchen_id, street_address, lat, lng)
   values (v_kitchen, 'her door', 30.0000, 31.0000)
