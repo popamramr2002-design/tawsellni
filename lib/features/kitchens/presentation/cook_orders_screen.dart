@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/numbers.dart';
+import '../../../core/network/bounded_read.dart';
 
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
@@ -133,8 +134,17 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
       // the person who needs to believe the screen.
       error: (Object error, StackTrace _) => Center(
         child: ErrorState(
+          // A read that never answered is not the generic «حصلت مشكلة»: a cook on
+          // a slow line is the most likely failure she has, and «مش قادر أجيب
+          // المطابخ» would name the wrong noun on her orders.
           message: kitchenErrorText(
-              context, error is KitchenException ? error.code : 'generic'),
+            context,
+            error is ReadTimedOut
+                ? 'orders_timeout'
+                : error is KitchenException
+                    ? error.code
+                    : 'generic',
+          ),
           onRetry: () => ref.invalidate(cookOrdersProvider(kitchen.id)),
         ),
       ),

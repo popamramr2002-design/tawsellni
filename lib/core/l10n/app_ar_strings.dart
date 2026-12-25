@@ -789,6 +789,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenError_timeout': 'مش قادر أجيب المطابخ. النت بطيء؟ جرّب تاني.',
   'kitchenError_timeout_kitchen': 'مش قادر أجيب المطبخ. جرّب تاني.',
   'kitchenError_generic': 'حصلت مشكلة. إعادة المحاولة بعد لحظة.',
+  'kitchenError_orders_timeout': 'مش قادر أجيب الطلبات. النت بطيء؟ جرّب تاني.',
   'kitchenDemoAreaFaisal': 'فيصل',
   'kitchenDemoCityGiza': 'الجيزة',
   'kitchenDemoName1': 'مطبخ أم سلمى',

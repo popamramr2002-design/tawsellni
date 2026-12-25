@@ -1297,6 +1297,7 @@
   "kitchenError_timeout": "Could not load the kitchens. Slow connection? Try again.",
   "kitchenError_timeout_kitchen": "Could not load this kitchen. Try again.",
   "kitchenError_generic": "Something went wrong. Try again.",
+  "kitchenError_orders_timeout": "Couldn't load the orders. Slow connection? Try again.",
   "kitchenDemoAreaFaisal": "Faisal",
   "kitchenDemoCityGiza": "Giza",
   "kitchenDemoName1": "Umm Salma's kitchen",
