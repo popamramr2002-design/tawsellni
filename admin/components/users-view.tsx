@@ -22,6 +22,7 @@ import {
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
 import { statusOf } from '@/lib/status';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { RIDE_VEHICLE_LABELS } from '@/lib/catalogue';
 import { dateOnly, dateTime, downloadCsv, isoStamp } from '@/lib/format';
 import { buildRoleDocumentGroups } from '@/lib/user-documents';
@@ -417,6 +418,11 @@ const loadTab = async (
       sb.from('user_roles').select('user_id').eq('role', tab),
       sb.from('users').select('id').eq('role', tab),
     ]);
+    // An empty answer used to become «no users in this tab» and «تحديث» replayed
+    // the same read, so a failure looked like a fact. A failed read is an error
+    // the page can show and retry.
+    if (assignments.error) throw new Error(`تعذّر قراءة أدوار الحسابات: ${assignments.error.message}`);
+    if (primaries.error) throw new Error(`تعذّر قراءة الدور الأساسي للحسابات: ${primaries.error.message}`);
     for (const row of (assignments.data ?? []) as { user_id: string }[]) roleIds.add(row.user_id);
     for (const row of (primaries.data ?? []) as { id: string }[]) roleIds.add(row.id);
   }
@@ -836,6 +842,14 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     [tab, page, debounced, isSpecial, pageSize],
   );
 
+  // «تحديث» re-reads the page the admin is on. When a change removes the last
+  // row of that page, the page stops existing and the table reads as empty, so a
+  // refresh that finds fewer pages comes back to the first one.
+  const refreshList = () => {
+    if (data && data.total > 0 && (page - 1) * pageSize >= data.total) setPage(1);
+    reload();
+  };
+
   const {
     data: docsData,
     loading: docsLoading,
@@ -893,12 +907,17 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
 
   const setStatus = async (user: UserRow, blocked: boolean) => {
     const sb = requireClient();
-    const { error: updateError } = await sb
+    const { data: written, error: updateError } = await sb
       .from('users')
       .update({ status: blocked ? 'blocked' : 'active', updated_at: new Date().toISOString() })
-      .eq('id', user.id);
+      .eq('id', user.id)
+      .select('id');
     if (updateError) {
       toast.error(`تعذّر التحديث: ${updateError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر التحديث: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(blocked ? `تم حظر «${user.name}»` : `تم رفع الحظر عن «${user.name}»`);
@@ -909,12 +928,17 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     const sb = requireClient();
     const { error: rpcError } = await sb.rpc('refresh_docs_verified', { p_captain: user.id });
     if (rpcError) {
-      const { error: directError } = await sb
+      const { data: written, error: directError } = await sb
         .from('captain_profiles')
         .update({ docs_verified: true })
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .select('user_id');
       if (directError) {
         toast.error(`تعذّر التحقق: ${directError.message}`);
+        return;
+      }
+      if (!wrote(written)) {
+        toast.error(`تعذّر التحقق: ${NOT_WRITTEN}`);
         return;
       }
       toast.success('تم تعليم الوثائق كمتحققة');
@@ -1042,13 +1066,18 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     const sb = requireClient();
     const now = new Date().toISOString();
     const blockedUntil = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
-    const { error: roleError } = await sb
+    const { data: written, error: roleError } = await sb
       .from('user_roles')
       .update({ status: 'suspended', active: false, blocked_until: blockedUntil, block_reason: reason || null, updated_at: now })
       .eq('user_id', userId)
-      .eq('role', role);
+      .eq('role', role)
+      .select('role');
     if (roleError) {
       toast.error(`تعذّر حظر الدور: ${roleError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر حظر الدور: ${NOT_WRITTEN}`);
       return;
     }
     // If the banned role was the active one, switch to another approved role.
@@ -1078,13 +1107,18 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const unbanRole = async (userId: string, role: string) => {
     const sb = requireClient();
     const now = new Date().toISOString();
-    const { error: roleError } = await sb
+    const { data: written, error: roleError } = await sb
       .from('user_roles')
       .update({ status: 'approved', active: false, blocked_until: null, block_reason: null, updated_at: now })
       .eq('user_id', userId)
-      .eq('role', role);
+      .eq('role', role)
+      .select('role');
     if (roleError) {
       toast.error(`تعذّر رفع الحظر: ${roleError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر رفع الحظر: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(`تم رفع الحظر عن دور ${ROLE_LABELS[role] ?? role}`);
@@ -1095,13 +1129,18 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const reviewRole = async (userId: string, role: string, status: 'approved' | 'rejected') => {
     const sb = requireClient();
     const now = new Date().toISOString();
-    const { error: roleError } = await sb
+    const { data: written, error: roleError } = await sb
       .from('user_roles')
       .update({ status, active: status === 'approved', updated_at: now })
       .eq('user_id', userId)
-      .eq('role', role);
+      .eq('role', role)
+      .select('role');
     if (roleError) {
       toast.error(`تعذّر تحديث الدور: ${roleError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر تحديث الدور: ${NOT_WRITTEN}`);
       return;
     }
     try {
@@ -1310,7 +1349,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
               type="button"
               className={ghostCls}
               onClick={() => {
-                reload();
+                refreshList();
                 if (tab === 'docs') reloadDocs();
                 if (tab === 'gender') reloadGender();
                 reloadDetail();
@@ -2365,7 +2404,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             <p className="m-0 mb-2 text-sm text-muted">
               الحساب: <strong className="text-ink">{roleDraft.user.name}</strong>
             </p>
-            <Field label="الدور النشط الجديد" hint="يمكن للمستخدم حمل أكثر من دور، وهذا الاختيار يحدد الدور الذي يعمل به الآن.">
+            <Field label="الدور النشط الجديد" hint="هذا الاختيار يفعّل الدور الجديد ويوقف باقي الأدوار. الأدوار الأخرى تفضل محفوظة في «كل الأدوار»، وترجّعها من هناك.">
               <select
                 className={inputCls}
                 value={roleDraft.role}
