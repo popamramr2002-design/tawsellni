@@ -118,7 +118,9 @@ void main() {
 
     test('the same keys exist in the dashboard source', () {
       final String dashboard = <String>[
-        File('admin/app/service-art/page.tsx').readAsStringSync(),
+        // The artwork screen is gone: a card's picture is edited on the card,
+        // so `service_art` is written by the services screen now.
+        File('admin/app/services/page.tsx').readAsStringSync(),
         File('admin/app/services/detail/page.tsx').readAsStringSync(),
         File('admin/app/market-zones/page.tsx').readAsStringSync(),
         File('admin/app/settings/page.tsx').readAsStringSync(),
