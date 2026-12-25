@@ -140,7 +140,12 @@ class SupabaseKitchenRepository implements KitchenRepository {
         <String>['jpg', 'jpeg', 'png', 'webp'].contains(extension)
             ? extension
             : 'jpg';
-    final String path = 'deposits/$orderId/${const Uuid().v4()}.$safe';
+    // The bucket's insert policy is `(storage.foldername(name))[1] =
+    // auth.uid()::text` — the first segment must be the uploader's id. A path
+    // starting with `deposits/` is refused by RLS before the function is ever
+    // called, which is why the folder goes *under* the user, not beside it.
+    final String path =
+        '${userId ?? client.auth.currentUser?.id}/deposits/$orderId/${const Uuid().v4()}.$safe';
     // The private bucket the wallet's manual payments already use: one place
     // for a screenshot of a transfer, not a second upload path beside it.
     await client.storage.from('payment-proofs').uploadBinary(
