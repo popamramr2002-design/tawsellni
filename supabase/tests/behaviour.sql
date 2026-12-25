@@ -959,4 +959,253 @@ begin
 end
 $cookdoor$;
 
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 14. A cancellation reaches the people in it, and nobody else
+-- ═══════════════════════════════════════════════════════════════════════════
+-- His complaint, 25 Dec 19:11: a captain was told that a customer had cancelled
+-- a request he had never accepted. `trg_requests_notify_cancel` wrote
+-- «الراكب لغى الطلب قبل ما تقبله» to every captain holding a pending offer, and
+-- the expiry sweep cancels requests too — so the same row told captains that a
+-- person had done what a machine did. The screen was never the problem: RLS
+-- gives a person only their own rows. The lie was written upstream.
+--
+-- Three cases, and the third is what keeps the fix from becoming silence:
+--   * a rider cancels with two captains holding pending offers — those two hear
+--     nothing at all, because they were never in it;
+--   * a rider cancels a ride a captain had taken — that captain hears exactly
+--     once, from the trip, and never twice;
+--   * the platform cancels a request nobody took — the rider still hears, with
+--     the reason, because the reverse mistake is worse than the first.
+do $notify$
+declare
+  v_rider   uuid := gen_random_uuid();
+  v_cap1    uuid := gen_random_uuid();
+  v_cap2    uuid := gen_random_uuid();
+  v_admin   uuid := gen_random_uuid();
+  v_service uuid;
+  v_open    uuid;
+  v_taken   uuid;
+  v_orphan  uuid;
+  v_n       integer;
+  v_body    text;
+begin
+  select id into v_service from public.service_types order by code limit 1;
+  if v_service is null then
+    raise exception 'ASSERTION 14 SETUP: service_types is empty, so no request can be built';
+  end if;
+
+  insert into auth.users (id, phone) values
+    (v_rider, '+2010000000e1'), (v_cap1, '+2010000000e2'),
+    (v_cap2, '+2010000000e3'), (v_admin, '+2010000000e4')
+  on conflict (id) do nothing;
+  insert into public.users (id, role, phone, name) values
+    (v_rider, 'rider',   '+2010000000e1', 'notify rider'),
+    (v_cap1,  'captain', '+2010000000e2', 'notify captain one'),
+    (v_cap2,  'captain', '+2010000000e3', 'notify captain two'),
+    (v_admin, 'admin',   '+2010000000e4', 'notify admin')
+  on conflict (id) do update set role = excluded.role;
+
+  -- ── case 1: two captains were offered it, nobody took it, the rider cancels
+  insert into public.requests
+    (rider_id, service_type_id, pickup_lat, pickup_lng, pickup_address, payment_method)
+  values (v_rider, v_service, 30.00, 31.00, 'notify open', 'cash')
+  returning id into v_open;
+
+  insert into public.offers (request_id, captain_id, price, status)
+  values (v_open, v_cap1, 40, 'pending'), (v_open, v_cap2, 45, 'pending');
+
+  perform set_config('request.jwt.claim.sub', v_rider::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_rider)::text, true);
+  perform public.cancel_request(v_open, 'غيّرت رأيي');
+
+  select count(*) into v_n
+    from public.notifications
+   where user_id in (v_cap1, v_cap2);
+  if v_n <> 0 then
+    raise exception 'ASSERTION 14 FAILED: % notification(s) reached captains who only held a pending offer on a request the rider cancelled', v_n;
+  end if;
+
+  -- ── case 2: a captain took the ride, so he is in it, and he hears once
+  insert into public.requests
+    (rider_id, service_type_id, pickup_lat, pickup_lng, pickup_address, payment_method, status)
+  values (v_rider, v_service, 30.00, 31.00, 'notify taken', 'cash', 'accepted')
+  returning id into v_taken;
+  insert into public.offers (request_id, captain_id, price, status)
+  values (v_taken, v_cap1, 40, 'accepted');
+  insert into public.trips (request_id, captain_id, status, final_price)
+  values (v_taken, v_cap1, 'accepted', 40);
+
+  perform public.cancel_request(v_taken, 'غيّرت رأيي');
+
+  select count(*) into v_n
+    from public.notifications
+   where user_id = v_cap1
+     and coalesce(kind, payload ->> 'kind') = 'trip_cancelled';
+  if v_n <> 1 then
+    raise exception 'ASSERTION 14 FAILED: the captain who had taken the ride got % cancellation row(s), expected exactly 1', v_n;
+  end if;
+  select count(*) into v_n
+    from public.notifications
+   where user_id = v_cap1
+     and coalesce(kind, payload ->> 'kind') = 'request_cancelled';
+  if v_n <> 0 then
+    raise exception 'ASSERTION 14 FAILED: the captain who took the ride also got % request_cancelled row(s) — one event, one row', v_n;
+  end if;
+
+  -- ── case 3: the platform cancels, nobody had taken it, the rider must hear
+  insert into public.requests
+    (rider_id, service_type_id, pickup_lat, pickup_lng, pickup_address, payment_method)
+  values (v_rider, v_service, 30.00, 31.00, 'notify orphan', 'cash')
+  returning id into v_orphan;
+
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin)::text, true);
+  perform public.admin_cancel_request(v_orphan, 'خطأ في العنوان');
+
+  select count(*), max(body) into v_n, v_body
+    from public.notifications
+   where user_id = v_rider
+     and coalesce(kind, payload ->> 'kind') = 'request_cancelled'
+     and (payload ->> 'request_id') = v_orphan::text;
+  if v_n <> 1 then
+    raise exception 'ASSERTION 14 FAILED: the rider got % row(s) when the platform cancelled a request nobody had taken, expected exactly 1', v_n;
+  end if;
+  if v_body is null or position('خطأ في العنوان' in v_body) = 0 then
+    raise exception 'ASSERTION 14 FAILED: the rider''s row does not carry the reason it was cancelled: %', coalesce(v_body, 'null');
+  end if;
+
+  raise notice 'ASSERTION 14 PASS: a cancellation reaches the rider the platform left waiting, reaches the captain who had taken the ride exactly once, and reaches no captain who only held a pending offer';
+end
+$notify$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 15. An order that dies tells the kitchen, and tells it what to do
+-- ═══════════════════════════════════════════════════════════════════════════
+-- `kitchen_order_notify` wrote the kitchen a row when an order arrived and the
+-- customer a row when it was accepted or closed. A cancellation wrote nothing,
+-- to anybody: food could be cooking for an order that no longer existed.
+--
+-- Three cases, and the money sentence is checked against the numbers the refund
+-- uses rather than against a rule: nothing paid means nothing to say about
+-- money; fifty paid and accepted means her half stays with the kitchen; an
+-- admin's cancellation reaches the customer, who was otherwise told nothing.
+do $kitchencancel$
+declare
+  v_cook    uuid := gen_random_uuid();
+  v_help    uuid := gen_random_uuid();
+  v_cust    uuid := gen_random_uuid();
+  v_admin   uuid := gen_random_uuid();
+  v_kitchen uuid := gen_random_uuid();
+  v_order   uuid;
+  v_n       integer;
+  v_title   text;
+  v_body    text;
+begin
+  insert into auth.users (id, phone) values
+    (v_cook, '+2010000000d1'), (v_help, '+2010000000d2'),
+    (v_cust, '+2010000000d3'), (v_admin, '+2010000000d4')
+  on conflict (id) do nothing;
+  insert into public.users (id, role, phone, name) values
+    (v_cook,  'cook',  '+2010000000d1', 'cancel cook'),
+    (v_help,  'cook',  '+2010000000d2', 'cancel helper'),
+    (v_cust,  'rider', '+2010000000d3', 'cancel customer'),
+    (v_admin, 'admin', '+2010000000d4', 'cancel admin')
+  on conflict (id) do update set role = excluded.role;
+
+  insert into public.kitchens (id, name, cook_name, phone, area, city, status, service_fee)
+  values (v_kitchen, 'cancel kitchen', 'cook', '+2010000000d1', 'فيصل', 'الجيزة', 'active', 3)
+  on conflict (id) do update set service_fee = 3;
+  insert into public.kitchen_members (kitchen_id, user_id, role)
+  values (v_kitchen, v_cook, 'owner'), (v_kitchen, v_help, 'helper')
+  on conflict do nothing;
+
+  perform set_config('request.jwt.claim.sub', v_cust::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cust)::text, true);
+
+  -- ── a pending order, nothing paid: nothing to cook, nothing to settle
+  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, status)
+  values (v_cust, v_kitchen, 200, 0, 'pending')
+  returning id into v_order;
+
+  delete from public.notifications where user_id in (v_cook, v_help, v_cust);
+  update public.kitchen_orders set status = 'cancelled' where id = v_order;
+
+  select count(*) into v_n
+    from public.notifications
+   where user_id in (v_cook, v_help)
+     and coalesce(kind, payload ->> 'kind') = 'kitchen_order_cancelled';
+  if v_n <> 2 then
+    raise exception 'ASSERTION 15 FAILED: % kitchen row(s) for a cancellation, expected one per member (2)', v_n;
+  end if;
+
+  select max(title), max(body) into v_title, v_body
+    from public.notifications
+   where user_id = v_cook and coalesce(kind, payload ->> 'kind') = 'kitchen_order_cancelled';
+  if v_title is distinct from 'طلب اتلغى قبل القبول' then
+    raise exception 'ASSERTION 15 FAILED: a pending cancellation is titled %, and she never took it', coalesce(v_title, 'null');
+  end if;
+  if position('مفيش حاجة تتطبخ' in v_body) = 0 then
+    raise exception 'ASSERTION 15 FAILED: the cook is not told there is nothing to cook: %', v_body;
+  end if;
+  if position('وقّفي التحضير' in v_body) > 0 then
+    raise exception 'ASSERTION 15 FAILED: the cook is told to stop cooking an order she never accepted: %', v_body;
+  end if;
+
+  select count(*) into v_n
+    from public.notifications
+   where user_id = v_cust and coalesce(kind, payload ->> 'kind') = 'kitchen_order_cancelled';
+  if v_n <> 0 then
+    raise exception 'ASSERTION 15 FAILED: the customer who cancelled got % row(s) about her own cancellation', v_n;
+  end if;
+
+  -- ── accepted, fifty collected: stop now, and her half stays with the kitchen
+  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, status)
+  values (v_cust, v_kitchen, 200, 50, 'accepted')
+  returning id into v_order;
+  insert into public.transactions (user_id, type, amount, status, ref, affects_balance)
+  values (v_cust, 'adjustment', -50, 'completed', 'kitchen_order:' || v_order::text, true);
+
+  delete from public.notifications where user_id in (v_cook, v_help, v_cust);
+  update public.kitchen_orders set status = 'cancelled' where id = v_order;
+
+  select max(title), max(body) into v_title, v_body
+    from public.notifications
+   where user_id = v_cook and coalesce(kind, payload ->> 'kind') = 'kitchen_order_cancelled';
+  if v_title is distinct from 'طلب اتلغى — وقّفي التحضير' then
+    raise exception 'ASSERTION 15 FAILED: an accepted cancellation is titled %', coalesce(v_title, 'null');
+  end if;
+  if position('وقّفي التحضير دلوقتي' in v_body) = 0 then
+    raise exception 'ASSERTION 15 FAILED: the instruction to stop now is missing: %', v_body;
+  end if;
+  -- Fifty collected, her half is fifty less the customer's rounded half.
+  if position('25.00 ج فضل معاك' in v_body) = 0 then
+    raise exception 'ASSERTION 15 FAILED: the money sentence does not match the refund split: %', v_body;
+  end if;
+
+  -- ── an admin cancels: the customer hears it, and it names the admin
+  insert into public.kitchen_orders (user_id, kitchen_id, total, paid_amount, status)
+  values (v_cust, v_kitchen, 200, 50, 'preparing')
+  returning id into v_order;
+  insert into public.transactions (user_id, type, amount, status, ref, affects_balance)
+  values (v_cust, 'adjustment', -50, 'completed', 'kitchen_order:' || v_order::text, true);
+
+  delete from public.notifications where user_id in (v_cook, v_help, v_cust);
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin)::text, true);
+  update public.kitchen_orders set status = 'cancelled' where id = v_order;
+
+  select count(*), max(body) into v_n, v_body
+    from public.notifications
+   where user_id = v_cust and coalesce(kind, payload ->> 'kind') = 'kitchen_order_cancelled';
+  if v_n <> 1 then
+    raise exception 'ASSERTION 15 FAILED: the customer got % row(s) when an admin cancelled her order, expected exactly 1', v_n;
+  end if;
+  if position('الإدارة' in v_body) = 0 then
+    raise exception 'ASSERTION 15 FAILED: the customer''s row does not say who cancelled: %', v_body;
+  end if;
+
+  raise notice 'ASSERTION 15 PASS: a cancelled kitchen order reaches every cook (stop now, or nothing to cook), carries the deposit split the refund actually uses, and reaches the customer when the platform cancelled it';
+end
+$kitchencancel$;
+
 rollback;

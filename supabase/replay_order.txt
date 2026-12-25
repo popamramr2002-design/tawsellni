@@ -403,3 +403,9 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270301_artisan_service_row.sql - the sixth tile gets its row, in the approved order.
 20270301_artisan_service_row.sql
+
+# 20270295_notifications_only_to_the_parties.sql - a cancelled request tells the rider, and never a captain who only held an offer.
+20270295_notifications_only_to_the_parties.sql
+
+# 20270297_one_event_one_message.sql - one row per event: no duplicate on an admin cancel, and the kitchen hears its order died.
+20270297_one_event_one_message.sql
