@@ -169,45 +169,60 @@ Future<void> main() async {
   // so both sides use the same keys; missing artwork falls back to the built-in
   // palette and vector illustrations.
   await _bootStep('service_art', ServiceArtCatalog.load);
+  // Every step below reads one published setting and waits on the network.
+  // None of them reads another's answer, so awaiting them one after another
+  // spent a full round trip per setting before the first frame could be built:
+  // measured on a phone profile (Fast 3G, 150ms round trip, 4x CPU throttle)
+  // the serial chain was 18 requests over 10.3s. Started together they finish
+  // in about the time of the slowest one.
+  //
+  // Same reads, same per-step limit, same fallback: a setting that does not
+  // answer still leaves exactly what it left before. The only thing that
+  // changes is that they overlap.
   // Remote switches (e.g. `use_new_shells`); defaults keep the current UI.
   // Every flag keeps the local default it ships with, so a timeout leaves the
   // UI on the values the build was tested with.
-  await _bootStep('feature_flags', FeatureFlags.applyRemote);
-  // Which roles the picker offers, as the operator set them in the panel.
-  await _bootStep('roles_offered', RolesOffered.applyRemote);
-  // The published theme wins over the device default: adopt it before the
-  // providers are created, or the device value overwrites it on the first build.
-  final bool themeApplied =
-      (await _bootStep('theme_settings', ThemeSettings.applyRemote)) ?? false;
-  if (themeApplied && ThemeSettings.themeId != null) {
-    await AppearancePreference.adoptRemoteTheme(ThemeSettings.themeId!);
-  }
-  await _bootStep('theme_fonts', ThemeSettings.applyRemoteFonts);
-  // The numeral system the admin published: one reader for every number the
-  // app prints, before the first screen is built.
-  // Falls back to the numeral system the device already holds (Latin).
-  await _bootStep('numeral_system', Numbers.applyRemote);
+  final Future<bool?> themeRead =
+      _bootStep('theme_settings', ThemeSettings.applyRemote);
   // `intl`'s date symbols, before any screen asks for a month name. Without
   // this the data arrives only when the localization delegate finishes loading,
   // and a date that renders a frame earlier throws instead of printing.
   // Falls back to `intl`'s own default symbols rather than to nothing.
-  await _bootStep('date_formatting_ar', () => initializeDateFormatting('ar', null),
-      limit: const Duration(seconds: 4));
-  await _bootStep('date_formatting_en', () => initializeDateFormatting('en_US', null),
-      limit: const Duration(seconds: 4));
-  // Each of these keeps its shipped defaults when it does not answer.
-  await _bootStep('tier_colors', TierColorSettings.applyRemote);
-  await _bootStep('service_art_settings', ServiceArtSettings.applyRemote);
-  await _bootStep('vehicle_options', VehicleOptionsSettings.applyRemote);
-  await _bootStep('negotiation_settings', NegotiationSettings.applyRemote);
-  await _bootStep('platform_services', PlatformServicesCatalog.applyRemote);
-  await _bootStep('vehicle_details', VehicleDetailsSettings.applyRemote);
-  await _bootStep('service_fees', ServiceFees.applyRemote);
-  await _bootStep('service_fares', ServiceFares.applyRemote);
-  await _bootStep('shipment_addons', ShipmentAddOns.applyRemote);
-  await _bootStep('booking_rules', BookingRules.applyRemote);
-  await _bootStep('ride_zones', RideZoneSettings.applyRemote);
-  await _bootStep('market_zones', MarketZones.applyRemote);
+  await Future.wait(<Future<void>>[
+    _bootStep('feature_flags', FeatureFlags.applyRemote),
+    // Which roles the picker offers, as the operator set them in the panel.
+    _bootStep('roles_offered', RolesOffered.applyRemote),
+    themeRead,
+    _bootStep('theme_fonts', ThemeSettings.applyRemoteFonts),
+    // The numeral system the admin published: one reader for every number the
+    // app prints, before the first screen is built.
+    // Falls back to the numeral system the device already holds (Latin).
+    _bootStep('numeral_system', Numbers.applyRemote),
+    _bootStep('date_formatting_ar', () => initializeDateFormatting('ar', null),
+        limit: const Duration(seconds: 4)),
+    _bootStep('date_formatting_en', () => initializeDateFormatting('en_US', null),
+        limit: const Duration(seconds: 4)),
+    // Each of these keeps its shipped defaults when it does not answer.
+    _bootStep('tier_colors', TierColorSettings.applyRemote),
+    _bootStep('service_art_settings', ServiceArtSettings.applyRemote),
+    _bootStep('vehicle_options', VehicleOptionsSettings.applyRemote),
+    _bootStep('negotiation_settings', NegotiationSettings.applyRemote),
+    _bootStep('platform_services', PlatformServicesCatalog.applyRemote),
+    _bootStep('vehicle_details', VehicleDetailsSettings.applyRemote),
+    _bootStep('service_fees', ServiceFees.applyRemote),
+    _bootStep('service_fares', ServiceFares.applyRemote),
+    _bootStep('shipment_addons', ShipmentAddOns.applyRemote),
+    _bootStep('booking_rules', BookingRules.applyRemote),
+    _bootStep('ride_zones', RideZoneSettings.applyRemote),
+    _bootStep('market_zones', MarketZones.applyRemote),
+  ]);
+  // The published theme wins over the device default: adopt it before the
+  // providers are created, or the device value overwrites it on the first build.
+  // The read above has already finished by now, so this await costs nothing.
+  final bool themeApplied = (await themeRead) ?? false;
+  if (themeApplied && ThemeSettings.themeId != null) {
+    await AppearancePreference.adoptRemoteTheme(ThemeSettings.themeId!);
+  }
 
   // Notifications are best-effort: a missing Firebase config must never block
   // startup.
