@@ -439,7 +439,12 @@ class _EtaCard extends StatelessWidget {
       icon = Icons.timer_outlined;
       accent = AppColors.primary;
     } else {
-      message = context.l10n.t('rideEtaSearching');
+      // A captain exists — he accepted — we just have no position from him yet.
+      // Saying «جاري البحث عن كابتن قريب…» here put two contradictory sentences
+      // on one screen: the status strip said «قبل الكابتن» and this card, above
+      // it, said nobody had accepted yet. The search sentence belongs to the
+      // branch above, where there is no captain at all.
+      message = context.l10n.t('rideEtaCaptainAssigned');
       icon = Icons.my_location_rounded;
       accent = AppColors.textSecondary;
     }

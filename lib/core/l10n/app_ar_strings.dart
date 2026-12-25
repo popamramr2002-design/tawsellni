@@ -216,6 +216,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'rideTripDuration': 'مدة الرحلة التقريبية: ~{minutes} دقيقة',
   'rideEtaTitle': 'الوصول المتوقع',
   'rideEtaSearching': 'جاري البحث عن كابتن قريب…',
+  'rideEtaCaptainAssigned': 'الكابتن قبل طلبك وفي طريقه إليك…',
   'rideEtaToPickup': 'الكابتن على بُعد {km} كم • يصل خلال ~{minutes} دقيقة',
   'rideEtaToDropoff': 'الرحلة جارية • الوصول للوجهة خلال ~{minutes} دقيقة',
   'rideEtaArrived': 'الكابتن عند نقطة الانطلاق — بانتظار بدء الرحلة',
