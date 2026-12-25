@@ -9,7 +9,6 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/page_bar.dart';
@@ -20,7 +19,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../../features/rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
-import '../data/captain_repository.dart';
+import 'widgets/captain_cash_line.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
 import '../../../core/format/numbers.dart';
@@ -270,7 +269,9 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                       // back as a refusal after he taps: 20270209 raises
                       // CASH_GATE_REFUSED on the accept. Saying it here is the
                       // difference between a rule and a trap.
-                      _CashLine(requestId: r.id),
+                      CaptainCashLine(
+                        cash: ref.watch(captainCashPreviewProvider(r.id)).valueOrNull,
+                      ),
                       Row(
                         children: <Widget>[
                           Column(
@@ -480,60 +481,4 @@ class _OfferBreakdown extends ConsumerWidget {
           ],
         ),
       );
-}
-
-
-/// The cash this request puts in his hand, said before he accepts it.
-///
-/// Silent on every request that carries no kitchen cash, which is most of them:
-/// a ride is not a cash order and a line of zeros on every ride would train him
-/// to ignore the one that matters. When the gate would refuse, it says why in his
-/// own words and the number he is already holding, because «مش مسموح» without a
-/// reason is a sentence he cannot act on.
-class _CashLine extends ConsumerWidget {
-  const _CashLine({required this.requestId});
-
-  final String requestId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final CaptainCashPreview? cash = ref.watch(captainCashPreviewProvider(requestId)).valueOrNull;
-    if (cash == null || cash.dueAmount <= 0) return const SizedBox.shrink();
-
-    final bool blocked = !cash.ok;
-    final String amount = cash.dueAmount.fmt(0);
-    final String held = cash.cashInHand.fmt(0);
-    final String text = !blocked
-        ? 'هتاخد $amount ج.م كاش من العميل — سلّمهم آخر اليوم.'
-        : switch (cash.reason) {
-            'settle_first' =>
-              'معاك $held ج.م كاش. سلّم اللي في إيدك الأول، وبعدها تقدر تاخد طلب كاش.',
-            'past_daily_deadline' =>
-              'وقت تسليم الكاش اليومي عدّى. سلّم اللي في إيدك وبكرة تكمل.',
-            'over_cap' =>
-              'الطلب ده هيرفع الكاش اللي معاك فوق الحد المسموح (${(cash.cap ?? 0).fmt(0)} ج.م).',
-            _ => 'مش قادرين نتأكد إنك تقدر تاخد طلب كاش دلوقتي.',
-          };
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            blocked ? Icons.info_outline_rounded : Icons.payments_rounded,
-            size: 18,
-            color: blocked ? AppColors.danger : AppColors.primaryDark,
-          ),
-          AppSpacing.w8,
-          Expanded(
-            child: Text(
-              text,
-              key: const ValueKey<String>('captain-cash-line'),
-              style: AppTextStyles.caption11(blocked ? AppColors.danger : AppColors.textSecondary),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

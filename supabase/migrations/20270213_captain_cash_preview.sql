@@ -60,12 +60,23 @@ begin
    limit 1;
 
   if v_due is null or v_due <= 0 then
-    return jsonb_build_object('due_amount', 0, 'ok', true, 'reason', 'no_cash');
+    return jsonb_build_object(
+      'due_amount', 0, 'ok', true, 'reason', 'no_cash',
+      'cap', public.captain_cash_in_hand_cap(),
+      'settle_now_at', round(public.captain_cash_in_hand_cap() * 0.5, 2)
+    );
   end if;
 
   v_gate := public.captain_can_take_cash_order(v_uid, v_due);
 
-  return coalesce(v_gate, '{}'::jsonb) || jsonb_build_object('due_amount', v_due);
+  -- The cap and the settle line travel on every answer, not only on a refusal:
+  -- the screen prints «الإجمالي 550 من 2000» before he presses, and a number that
+  -- appears only after a refusal is a number he cannot plan with.
+  return coalesce(v_gate, '{}'::jsonb) || jsonb_build_object(
+    'due_amount', v_due,
+    'cap', public.captain_cash_in_hand_cap(),
+    'settle_now_at', round(public.captain_cash_in_hand_cap() * 0.5, 2)
+  );
 end $$;
 
 revoke all on function public.captain_cash_preview(uuid) from public, anon;

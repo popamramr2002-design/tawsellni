@@ -1,15 +1,157 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:tawsellni/core/errors/app_exception.dart';
 import 'package:tawsellni/core/l10n/app_ar_strings.dart';
+import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/captain/data/captain_repository.dart';
+import 'package:tawsellni/features/captain/presentation/widgets/captain_cash_line.dart';
 
 /// The cash gate's refusal, and the line that says it before he taps (20270209,
 /// 20270213).
 ///
-/// Two things have to hold: the captain reads a sentence he can act on rather
-/// than the code, and the preview carries the numbers the screen prints.
+/// The line's job is the running total: what he holds, what this order adds, and
+/// where that leaves him against the cap — read before he presses, not after he
+/// is refused.
 void main() {
+  Future<void> pump(WidgetTester tester, Widget child) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('ar', 'EG'),
+        home: Scaffold(body: Padding(padding: const EdgeInsets.all(12), child: child)),
+      ),
+    );
+    await tester.pump();
+  }
+
+  group('the line reads as a running total', () {
+    testWidgets('three numbers, and where they sit against the cap', (WidgetTester tester) async {
+      await pump(
+        tester,
+        const CaptainCashLine(
+          cash: CaptainCashPreview(
+            dueAmount: 150,
+            ok: true,
+            reason: 'ok',
+            cashInHand: 400,
+            cap: 2000,
+            settleNowAt: 1000,
+          ),
+        ),
+      );
+
+      final String line = tester
+          .widget<Text>(find.byKey(const ValueKey<String>('captain-cash-line')))
+          .data!;
+      expect(line, contains('400'));
+      expect(line, contains('150'));
+      expect(line, contains('550'));
+      // The app's own formatter, separators included: «2,000» is how every other
+      // figure on a captain's screen reads.
+      expect(line, contains('2,000'));
+      // 550 is still under the settle line, so nothing else is said.
+      expect(find.byKey(const ValueKey<String>('captain-cash-note')), findsNothing);
+    });
+
+    testWidgets('crossing the settle line is said before he presses', (WidgetTester tester) async {
+      await pump(
+        tester,
+        const CaptainCashLine(
+          cash: CaptainCashPreview(
+            dueAmount: 150,
+            ok: true,
+            reason: 'ok',
+            cashInHand: 900,
+            cap: 2000,
+            settleNowAt: 1000,
+          ),
+        ),
+      );
+
+      // 900 + 150 = 1050, past the 1000 line: he may take this one, and then he
+      // must settle before the next. A wall he meets afterwards is not a rule.
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey<String>('captain-cash-note'))).data,
+        contains('1,000'),
+      );
+    });
+
+    testWidgets('a refusal says why, with the numbers still on the line', (WidgetTester tester) async {
+      await pump(
+        tester,
+        const CaptainCashLine(
+          cash: CaptainCashPreview(
+            dueAmount: 150,
+            ok: false,
+            reason: 'settle_first',
+            cashInHand: 1900,
+            cap: 2000,
+            settleNowAt: 1000,
+          ),
+        ),
+      );
+
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey<String>('captain-cash-line'))).data,
+        contains('1,900'),
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey<String>('captain-cash-note'))).data,
+        contains('1,000'),
+      );
+    });
+
+    testWidgets('the three numbers fit a 320-wide phone without clipping', (WidgetTester tester) async {
+      // The narrowest screen the app supports, with the widest numbers this line
+      // will ever print: an overflow here is a captain reading a chopped total.
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('ar', 'EG'),
+          home: const Scaffold(
+            body: Padding(
+              padding: EdgeInsets.all(12),
+              child: CaptainCashLine(
+                cash: CaptainCashPreview(
+                  dueAmount: 1250,
+                  ok: false,
+                  reason: 'settle_first',
+                  cashInHand: 1950,
+                  cap: 2000,
+                  settleNowAt: 1000,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('silent on a request with no kitchen cash', (WidgetTester tester) async {
+      await pump(
+        tester,
+        const CaptainCashLine(
+          cash: CaptainCashPreview(dueAmount: 0, ok: true, reason: 'no_cash', cashInHand: 0),
+        ),
+      );
+      expect(find.byKey(const ValueKey<String>('captain-cash-line')), findsNothing);
+    });
+
+    testWidgets('silent when the preview could not be read', (WidgetTester tester) async {
+      await pump(tester, const CaptainCashLine(cash: null));
+      expect(find.byKey(const ValueKey<String>('captain-cash-line')), findsNothing);
+    });
+  });
+
   group('the refusal reads as a thing he can do', () {
     test('the database hint wins over the generic sentence', () {
       final AppException error = AppException.from(
