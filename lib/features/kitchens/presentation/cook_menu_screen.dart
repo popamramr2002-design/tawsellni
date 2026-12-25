@@ -13,6 +13,7 @@ import '../../rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/kitchen_repository.dart';
@@ -441,6 +442,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   late final TextEditingController _section;
   late final TextEditingController _description;
   late final TextEditingController _prep;
+  String? _unit;
   String? _photoUrl;
   bool _uploading = false;
   String? _error;
@@ -455,6 +457,9 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       text: draft == null ? '' : draft.price.toStringAsFixed(draft.price == draft.price.roundToDouble() ? 0 : 2), // format-ok: an editable price field, which has to stay parseable
     );
     _section = TextEditingController(text: draft?.section ?? '');
+    // Her pick from the admin's list, or null when she has not picked yet — the
+    // dropdown then shows its hint rather than a unit she never chose.
+    _unit = (draft?.unit ?? '').isEmpty ? null : draft!.unit;
     _description = TextEditingController(text: draft?.description ?? '');
     // A new dish starts at the admin's default, so the field is never a blank she
     // has to guess at; an existing dish shows the number she gave it, and an
@@ -533,6 +538,20 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               fieldKey: const ValueKey<String>('cook-dish-section'),
               controller: _section,
               label: context.l10n.t('cookDishSection'),
+            ),
+            AppSpacing.h12,
+            // The unit is a choice, not a word she types: the admin owns the
+            // list (20270138) and a dish with no unit cannot be published
+            // (20270211), so the form asks for it here rather than letting the
+            // insert fail.
+            AppDropdown<String>(
+              fieldKey: const ValueKey<String>('cook-dish-unit'),
+              label: context.l10n.t('cookDishUnit'),
+              icon: Icons.straighten_rounded,
+              value: _unit,
+              items: ref.watch(dishUnitsProvider).valueOrNull ?? const <String>[],
+              labelOf: (String v) => v,
+              onChanged: (String? value) => setState(() => _unit = value),
             ),
             AppSpacing.h12,
             AppTextField(
@@ -657,6 +676,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       available: widget.dish?.available ?? true,
       sortOrder: widget.dish?.sortOrder ?? 0,
       prepMinutes: int.tryParse(_prep.text.trim()),
+      unit: _unit ?? '',
     );
     final String? problem = draft.firstProblem;
     if (problem != null) {

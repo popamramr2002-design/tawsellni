@@ -1145,4 +1145,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookDeclarationTitle': 'إقرار سلامة الأكل',
   'cookDeclarationFallback': 'أقرّ إني بطبخ في مطبخ بيتي، وبالتزم بنظافة المكان والمواد، وبإني مسؤولة عن سلامة الأكل اللي بيخرج من مطبخي.',
   'docKindHealthCertificate': 'الشهادة الصحية',
+  'cookDishUnit': 'الوحدة (كيلو، طبق…)',
+  'kitchenError_missing_unit': 'اختاري الوحدة اللي بتتباعي بيها الطبق.',
 };

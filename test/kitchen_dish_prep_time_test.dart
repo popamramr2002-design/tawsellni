@@ -24,11 +24,15 @@ void main() {
         prepMinutes: prepMinutes,
       );
 
+  // The unit is fixed here because this file is about the prep time: a draft
+  // that is also missing its unit would answer `missing_unit` first and the
+  // bound under test would never be reached (20270211).
   KitchenDishDraft draft({int? prepMinutes}) => KitchenDishDraft(
         kitchenId: 'k1',
         name: 'محشي',
         price: 45,
         prepMinutes: prepMinutes,
+        unit: 'كيلو',
       );
 
   Future<void> pump(WidgetTester tester, Widget child) async {

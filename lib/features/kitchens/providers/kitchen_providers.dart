@@ -93,6 +93,20 @@ final FutureProviderFamily<KitchenRating, String> kitchenRatingProvider =
   (ref, String id) => ref.watch(kitchenRepositoryProvider).rating(id),
 );
 
+/// The admin's unit list, read once for the dish form's dropdown. A failed read
+/// is an empty list rather than an error: the field then shows no options and
+/// the row still refuses a published dish with no unit, which is the rule that
+/// matters.
+final FutureProvider<List<String>> dishUnitsProvider = FutureProvider<List<String>>(
+  (ref) async {
+    try {
+      return await ref.watch(kitchenRepositoryProvider).dishUnits();
+    } catch (_) {
+      return const <String>[];
+    }
+  },
+);
+
 final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
     FutureProvider.family<List<KitchenDish>, String>(
   (ref, String kitchenId) => boundedRead(

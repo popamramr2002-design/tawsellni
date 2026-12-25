@@ -168,12 +168,20 @@ class KitchenDish {
     this.available = true,
     this.sortOrder = 0,
     this.prepMinutes,
+    this.unit = '',
   });
 
   final String id;
   final String kitchenId;
   final String name;
   final String? description;
+
+  /// How it is sold: كيلو, طبق, صينية — a row from the admin's `dish_units`
+  /// (20270134, 20270138). Never free text and never invented here: the cook
+  /// picks from that list, and a dish that is available with no unit is refused
+  /// by the database (20270211), because the receipt has a unit column and a
+  /// blank there is a receipt the customer cannot check.
+  final String unit;
 
   /// The grouping on the kitchen page. Empty means the default section.
   final String section;
@@ -201,6 +209,7 @@ class KitchenDish {
         sortOrder: Json.integer(map['sort_order']),
         prepMinutes:
             map['prep_minutes'] == null ? null : Json.integer(map['prep_minutes']),
+        unit: Json.str(map['unit']),
       );
 
   /// Stored inside `kitchen_orders.items` and inside the cart snapshot.
@@ -210,6 +219,7 @@ class KitchenDish {
         'name': name,
         'price': price,
         'photo_url': photoUrl,
+        'unit': unit,
       };
 }
 
@@ -331,12 +341,19 @@ class KitchenOrderItem {
     required this.name,
     required this.qty,
     required this.unitPrice,
+    this.unit = '',
   });
 
   final String dishId;
   final String name;
   final int qty;
   final double unitPrice;
+
+  /// The unit frozen at the moment the order was placed (20270211). The client
+  /// sends nothing here: the server reads it off the dish, so a dish that later
+  /// changes from كيلو to طبق does not rewrite a receipt the customer already
+  /// holds. Empty only on rows written before the freeze.
+  final String unit;
 
   double get total => unitPrice * qty;
 
@@ -346,6 +363,7 @@ class KitchenOrderItem {
         name: Json.str(map['name']),
         qty: Json.integer(map['qty'], 1),
         unitPrice: Json.dbl(map['price'], Json.dbl(map['unit_price'])),
+        unit: Json.str(map['unit']),
       );
 
   Map<String, dynamic> toMap() => <String, dynamic>{
@@ -353,6 +371,7 @@ class KitchenOrderItem {
         'name': name,
         'qty': qty,
         'price': unitPrice,
+        'unit': unit,
       };
 }
 
@@ -717,6 +736,7 @@ class KitchenDishDraft {
     this.available = true,
     this.sortOrder = 0,
     this.prepMinutes,
+    this.unit = '',
   });
 
   final String? id;
@@ -724,6 +744,14 @@ class KitchenDishDraft {
   final String name;
   final String description;
   final String section;
+
+  /// The unit she picked from the admin's list. Empty means she has not picked
+  /// one. The column has no default any more (20270211 dropped it) and carries a
+  /// foreign key to `dish_units(name)`, so an empty one is refused by the row
+  /// itself — which is why `toMap` writes it even when empty instead of leaving
+  /// it out: the field the form checks and the field the row checks are the same
+  /// one.
+  final String unit;
   final double price;
   final String? photoUrl;
   final bool available;
@@ -745,6 +773,8 @@ class KitchenDishDraft {
     if (prepMinutes != null && (prepMinutes! < 1 || prepMinutes! > 240)) {
       return 'invalid_prep_minutes';
     }
+    // The same rule the row enforces: a dish a customer can order has a unit.
+    if (available && unit.trim().isEmpty) return 'missing_unit';
     return null;
   }
 
@@ -758,6 +788,7 @@ class KitchenDishDraft {
         'available': available,
         'sort_order': sortOrder,
         'prep_minutes': prepMinutes,
+        'unit': unit.trim(),
       };
 
   KitchenDishDraft copyWith({
@@ -768,6 +799,7 @@ class KitchenDishDraft {
     String? photoUrl,
     bool? available,
     int? prepMinutes,
+    String? unit,
   }) =>
       KitchenDishDraft(
         id: id,
@@ -780,6 +812,7 @@ class KitchenDishDraft {
         available: available ?? this.available,
         sortOrder: sortOrder,
         prepMinutes: prepMinutes ?? this.prepMinutes,
+        unit: unit ?? this.unit,
       );
 
   factory KitchenDishDraft.fromDish(KitchenDish dish) => KitchenDishDraft(
@@ -793,6 +826,7 @@ class KitchenDishDraft {
         available: dish.available,
         sortOrder: dish.sortOrder,
         prepMinutes: dish.prepMinutes,
+        unit: dish.unit,
       );
 }
 

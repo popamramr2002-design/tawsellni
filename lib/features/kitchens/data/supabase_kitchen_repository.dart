@@ -63,7 +63,8 @@ class SupabaseKitchenRepository implements KitchenRepository {
       'id, name, area, city, description, cover_url, cook_portrait_url, photo_urls, is_open, '
       'min_order, delivery_fee, service_fee, prep_minutes, sort_order, created_at';
   static const String _dishColumns =
-      'id, kitchen_id, name, description, section, price, photo_url, available, sort_order, prep_minutes';
+      'id, kitchen_id, name, description, section, price, photo_url, available, sort_order, '
+      'prep_minutes, unit';
   static const String _orderColumns =
       'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee, '
       'discount, total, items, address, payment_method, created_at, slot_label, notes, '
@@ -165,6 +166,22 @@ class SupabaseKitchenRepository implements KitchenRepository {
       // something nobody could name.
       developer.log('kitchen rpc failed', name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
+    }
+  }
+
+  @override
+  Future<List<String>> dishUnits() async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('dish_units')
+          .select('name')
+          .eq('active', true)
+          .order('sort_order')
+          .order('name');
+      return rows.map((Map<String, dynamic> r) => Json.str(r['name'])).toList(growable: false);
+    } on PostgrestException catch (error) {
+      developer.log('dish units failed', name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
     }
   }
 

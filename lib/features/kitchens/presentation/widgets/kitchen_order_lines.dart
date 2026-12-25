@@ -112,7 +112,12 @@ class KitchenOrderLines extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  item.name,
+                  // The unit rides with the name rather than owning a column:
+                  // the quantity column is 40 points and «2 كيلو» does not fit
+                  // it, and the name is the one cell with room to spare. Empty
+                  // on rows written before the unit was frozen (20270211), so
+                  // those lines print exactly as they always did.
+                  item.unit.isEmpty ? item.name : '${item.name} · ${item.unit}',
                   maxLines: dense ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: name,

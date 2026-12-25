@@ -21,6 +21,13 @@
 --      dish itself before storing, so the client cannot set it and a later edit to
 --      the dish cannot change an old receipt.
 --
+-- The column's `default 'كيلو'` is dropped, and that is the third gap. A default
+-- is an opinion nobody chose: production has six dishes and every one of them
+-- reads «كيلو», because the column said so on insert, not because the cook said
+-- so. It is the same defect as `default 3` on the service fee. With the default
+-- gone and the foreign key to `dish_units(name)` in force, a dish cannot be
+-- written at all until she picks one — the row refuses it, not the form.
+--
 -- Existing dishes keep the unit they already carry — `20270134` gave them
 -- `'كيلو'` as a default, and `20270138` turned whatever they held into an option.
 -- Nothing is invented per dish here; the constraint only bites from now on, and a
@@ -29,6 +36,9 @@
 --
 -- Verification: parsed with libpg_query and terminated. No database is touched.
 -- ═══════════════════════════════════════════════════════════════════════════
+
+-- ── 0. The default goes: a unit is a choice, not a fallback ────────────────
+alter table public.kitchen_dishes alter column unit drop default;
 
 -- ── 1. A published dish must say how it is sold ────────────────────────────
 do $$

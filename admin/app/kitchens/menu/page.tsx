@@ -31,9 +31,11 @@ type Dish = {
   photo_url: string | null;
   available: boolean;
   sort_order: number;
+  /** How it is sold: a row from `dish_units`, the list the admin owns. */
+  unit: string;
 };
 
-const emptyForm = { name: '', section: '', price: '', description: '', photo_url: '' };
+const emptyForm = { name: '', section: '', price: '', description: '', photo_url: '', unit: '' };
 
 /**
  * One kitchen's menu: the dishes, their prices, their section and whether the
@@ -49,26 +51,32 @@ export default function KitchenMenuPage() {
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const feed = useAsync<{ kitchens: Kitchen[]; dishes: Dish[] }>(async () => {
+  const feed = useAsync<{ kitchens: Kitchen[]; dishes: Dish[]; units: string[] }>(async () => {
     const sb = getSupabase();
     if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
     const kitchens = await sb.from('kitchens').select('id, name, area').order('sort_order');
     if (kitchens.error) throw kitchens.error;
     const list = (kitchens.data ?? []) as Kitchen[];
+    // The units list the cook picks from, read once here so this form and the
+    // cook's form offer the same words (20270138).
+    const unitRows = await sb.from('dish_units').select('name').eq('active', true).order('sort_order');
+    if (unitRows.error) throw unitRows.error;
+    const units = ((unitRows.data ?? []) as { name: string }[]).map((u) => u.name);
     const kitchenId = selected || list[0]?.id || '';
-    if (!kitchenId) return { kitchens: list, dishes: [] };
+    if (!kitchenId) return { kitchens: list, dishes: [], units };
     const dishes = await sb
       .from('kitchen_dishes')
-      .select('id, kitchen_id, name, description, section, price, photo_url, available, sort_order')
+      .select('id, kitchen_id, name, description, section, price, photo_url, available, sort_order, unit')
       .eq('kitchen_id', kitchenId)
       .order('sort_order')
       .order('name');
     if (dishes.error) throw dishes.error;
-    return { kitchens: list, dishes: (dishes.data ?? []) as Dish[] };
+    return { kitchens: list, dishes: (dishes.data ?? []) as Dish[], units };
   }, [selected]);
 
   const kitchens = feed.data?.kitchens ?? [];
   const dishes = feed.data?.dishes ?? [];
+  const units = feed.data?.units ?? [];
   const kitchenId = selected || kitchens[0]?.id || '';
   const kitchen = kitchens.find((k) => k.id === kitchenId);
 
@@ -77,6 +85,13 @@ export default function KitchenMenuPage() {
     if (!sb || !kitchenId) return;
     if (!form.name.trim() || !form.price) {
       setMessage({ tone: 'error', text: 'اكتب اسم الأكلة والسعر.' });
+      return;
+    }
+    // No default on the column any more (20270211), so a dish without a unit
+    // would be refused by the row: it is asked for here instead of after the
+    // insert fails.
+    if (!form.unit) {
+      setMessage({ tone: 'error', text: 'اختار الوحدة اللي بتتباع بيها الأكلة.' });
       return;
     }
     const { error } = await sb.from('kitchen_dishes').insert({
@@ -88,6 +103,7 @@ export default function KitchenMenuPage() {
       photo_url: form.photo_url.trim() || null,
       available: true,
       sort_order: dishes.length + 1,
+      unit: form.unit,
     });
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الإضافة: ${error.message}` });
@@ -163,6 +179,16 @@ export default function KitchenMenuPage() {
                   value={form.section}
                   onChange={(e) => setForm({ ...form, section: e.target.value })}
                 />
+              </Field>
+              <Field label="الوحدة" hint="من القايمة اللي بيديرها الأدمن">
+                <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}>
+                  <option value="">اختر</option>
+                  {units.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field label="السعر (ج.م)">
                 <input

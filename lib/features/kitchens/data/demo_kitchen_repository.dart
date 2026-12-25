@@ -123,6 +123,12 @@ class DemoKitchenRepository implements KitchenRepository {
     return null;
   }
 
+  /// The same three the admin list ships with (20270138's seed), so a demo dish
+  /// and a live dish are sold the same way.
+  @override
+  Future<List<String>> dishUnits() async =>
+      const <String>['كيلو', 'طبق', 'صينية'];
+
   @override
   Future<List<KitchenDish>> dishes(String kitchenId) async => _dishes
       .where((KitchenDish dish) => dish.kitchenId == kitchenId)

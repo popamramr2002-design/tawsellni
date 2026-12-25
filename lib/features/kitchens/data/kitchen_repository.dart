@@ -36,6 +36,12 @@ abstract class KitchenRepository {
   /// The kitchen's menu, ordered by section then `sort_order`.
   Future<List<KitchenDish>> dishes(String kitchenId);
 
+  /// The units a dish may be sold by, from the admin's `dish_units` list
+  /// (20270138). Names, not ids: every screen prints the word, and the cook
+  /// picks from this list rather than typing one, so «كيلو» cannot become
+  /// «كيلوجرام» on a second dish and split the customer's filter in two.
+  Future<List<String>> dishUnits();
+
   /// The public rating: a count and an average, from `kitchen_rating(uuid)`.
   /// `KitchenRating.empty` is the honest answer for a kitchen nobody has rated.
   Future<KitchenRating> rating(String kitchenId);

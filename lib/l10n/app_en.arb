@@ -2130,5 +2130,7 @@
   "kitchenPayNowLabel": "How much now?",
   "cookDeclarationTitle": "Food safety declaration",
   "cookDeclarationFallback": "I confirm I cook in my own home kitchen, that I keep the place and the ingredients clean, and that I am responsible for the safety of the food that leaves my kitchen.",
-  "docKindHealthCertificate": "Health certificate"
+  "docKindHealthCertificate": "Health certificate",
+  "cookDishUnit": "Unit (kilo, plate…)",
+  "kitchenError_missing_unit": "Pick the unit this dish is sold by."
 }
