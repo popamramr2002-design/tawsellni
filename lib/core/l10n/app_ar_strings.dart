@@ -1455,4 +1455,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentsStartHereOpens': 'يفتح {roles} في نفس الوقت.',
   'documentsUploadAction': 'ارفع',
   'documentsLockedRole': 'مقفول',
+  'documentsReadyToActivate': 'جاهز للتفعيل',
+  'documentsRolesReadyShort': 'أدوار جاهزة',
 };

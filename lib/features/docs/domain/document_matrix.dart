@@ -383,3 +383,11 @@ List<MatrixPaper>? bestUnlock(List<MatrixPaper> papers, List<UserRole> heldRoles
 /// The roles a paper would open, in the order they are listed.
 List<UserRole> rolesOpenedBy(MatrixPaper paper, List<UserRole> heldRoles) =>
     paper.roles.where((UserRole r) => !heldRoles.contains(r)).toList();
+
+/// Roles he does not hold whose papers are already complete: he can activate
+/// them today. A lock is for a role he cannot have; this is the opposite, and
+/// the screen must not paint it as a lock.
+int readyToActivateCount(List<MatrixPaper> papers, List<UserRole> heldRoles) =>
+    roleProgress(papers, heldRoles)
+        .where((RoleProgress p) => !heldRoles.contains(p.role) && p.complete)
+        .length;

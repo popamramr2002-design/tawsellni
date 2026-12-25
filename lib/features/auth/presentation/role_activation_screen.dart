@@ -492,7 +492,7 @@ class _MatrixSection extends ConsumerWidget {
             _ProgressStrip(
               approved: countIn(MatrixGroup.haveIt),
               missing: countIn(MatrixGroup.mustUpload),
-              closedRoles: heldRolesClosed(papers, held),
+              readyRoles: readyToActivateCount(papers, held),
             ),
           ],
         ),
@@ -532,9 +532,7 @@ class _MatrixSection extends ConsumerWidget {
               _CountPill(
                 // «لو فعّلت دور تاني» counts roles, the way the strip does; the
                 // other groups count papers. One number per idea.
-                count: row.group == MatrixGroup.otherRole
-                    ? heldRolesClosed(papers, held)
-                    : rows.where((_PaperRow r) => r.group == row.group).length,
+                count: rows.where((_PaperRow r) => r.group == row.group).length,
                 tone: row.group,
               ),
             ],
@@ -561,12 +559,16 @@ class _ProgressStrip extends StatelessWidget {
   const _ProgressStrip({
     required this.approved,
     required this.missing,
-    required this.closedRoles,
+    required this.readyRoles,
   });
 
   final int approved;
   final int missing;
-  final int closedRoles;
+
+  /// Roles he does not hold whose papers are already complete. Counted the same
+  /// way the progress card paints them, so the strip and the card cannot answer
+  /// «how many roles are left» differently.
+  final int readyRoles;
 
   @override
   Widget build(BuildContext context) {
@@ -579,7 +581,7 @@ class _ProgressStrip extends StatelessWidget {
         _StripItem(color: AppColors.primary, text: '$missing ${l10n.t('documentsGroupMissing')}'),
         _StripItem(
             color: AppColors.textSecondary,
-            text: '$closedRoles ${l10n.t('documentsOtherRolesShort')}'),
+            text: '$readyRoles ${l10n.t('documentsRolesReadyShort')}'),
       ],
     );
   }
@@ -847,7 +849,7 @@ class _ProgressRow extends StatelessWidget {
       key: ValueKey<String>('documents-progress-${p.role.name}'),
       children: <Widget>[
         Icon(
-          held ? roleIcon(p.role) : Icons.lock_outline_rounded,
+          held || p.complete ? roleIcon(p.role) : Icons.lock_outline_rounded,
           size: 18,
           color: AppColors.textSecondary,
         ),
@@ -856,6 +858,11 @@ class _ProgressRow extends StatelessWidget {
         if (current) ...<Widget>[
           AppSpacing.w4,
           _Pill(label: l10n.t('documentsCurrentRole'), filled: false),
+        ] else if (!held && p.complete) ...<Widget>[
+          AppSpacing.w4,
+          // Every paper he needs is already approved: this is a role he can have
+          // today, and a lock would read as one he cannot.
+          _Pill(label: l10n.t('documentsReadyToActivate'), filled: true),
         ] else if (!held) ...<Widget>[
           AppSpacing.w4,
           _Pill(label: l10n.t('documentsLockedRole'), filled: false),

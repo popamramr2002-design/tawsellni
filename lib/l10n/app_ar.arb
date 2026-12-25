@@ -3051,5 +3051,7 @@
   "documentsStartHere": "ابدأ من هنا",
   "documentsStartHereOpens": "يفتح {roles} في نفس الوقت.",
   "documentsUploadAction": "ارفع",
-  "documentsLockedRole": "مقفول"
+  "documentsLockedRole": "مقفول",
+  "documentsReadyToActivate": "جاهز للتفعيل",
+  "documentsRolesReadyShort": "أدوار جاهزة"
 }

@@ -355,7 +355,8 @@ void main() {
     // The strip counts the same groups the list shows.
     expect(find.text('1 معتمد'), findsOneWidget);
     expect(find.text('1 ناقص ترفعه'), findsOneWidget);
-    expect(find.text('1 أدوار تانية'), findsOneWidget);
+    // The third part counts roles he does not hold whose papers are complete.
+    expect(find.text('0 أدوار جاهزة'), findsOneWidget);
     // A paper under review is not «ناقص ترفعه»: it has its own group.
     expect(find.text('ناقص ترفعه'), findsOneWidget);
     expect(find.text('لو فعّلت دور تاني'), findsOneWidget);
