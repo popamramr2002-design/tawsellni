@@ -115,7 +115,7 @@ void main() {
     // two papers a captain owes are listed, and they do not become this rider's
     // bill.
     expect(find.text('2 معتمد'), findsOneWidget);
-    expect(find.text('0 ناقص ترفعه'), findsOneWidget);
+    expect(find.text('0 ناقص'), findsOneWidget);
     // …and the strip says whose numbers they are.
     expect(find.text('راكب'), findsWidgets);
     // And the button that used to contradict it — «ارفع الناقص (2)» for papers a
@@ -127,7 +127,12 @@ void main() {
     // when the role it belongs to is printed in the same row. Remove the role
     // name and this fails.
     final Map<String, Set<int>> seen = <String, Set<int>>{};
-    final RegExp pair = RegExp(r'(\d+)\s+(معتمد|ناقص ترفعه|أدوار تقدر تفعلها دلوقتي)');
+    // The vocabulary follows the words the screen prints: what is approved,
+    // what is left, and the two actions that close it — a paper to upload and a
+    // declaration to agree to. A count that names one action while the row under
+    // it names another is exactly the defect this gate exists for.
+    final RegExp pair = RegExp(
+        r'(\d+)\s+(معتمد|ناقص|ترفعه|توافق عليه|أدوار تقدر تفعلها دلوقتي)');
     final RegExp number = RegExp(r'\d');
     final List<String> roleLabels = <String>[
       for (final UserRole role in UserRole.values) role.label,

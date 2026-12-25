@@ -3054,7 +3054,7 @@
   "documentsGroupApproved": "Approved",
   "documentsGroupOther": "If you add another role",
   "documentsMatrixInviteTitle": "Want to unlock every role? Upload these documents",
-  "documentsUploadMissing": "Upload what is missing ({count})",
+  "documentsUploadMissing": "Complete the missing ({count})",
   "@documentsUploadMissing": {
     "description": "The sticky action, with the number of papers still to upload.",
     "placeholders": {
@@ -3383,5 +3383,9 @@
   "cookDeclarationReview": "Read the declaration and agree",
   "cookDeclarationAgree": "I agree",
   "cookDeclarationRecorded": "Your declaration has been recorded.",
-  "declarationUnavailable": "We cannot load the declaration right now. Try again."
+  "declarationUnavailable": "We cannot load the declaration right now. Try again.",
+  "documentsOwedSplit": "{upload} to upload · {agree} to agree",
+  "documentsOwedAgree": "{agree} to agree",
+  "documentsOwedUpload": "{upload} to upload",
+  "documentsOwedNone": "{count} missing"
 }

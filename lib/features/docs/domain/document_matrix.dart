@@ -326,13 +326,25 @@ class RoleProgress {
     required this.approved,
     required this.pending,
     required this.missing,
+    required this.uploads,
+    required this.agreements,
     required this.total,
   });
 
   final UserRole role;
   final int approved;
   final int pending;
+
+  /// Everything still owed: [uploads] + [agreements]. One number for one
+  /// question — how much is left.
   final int missing;
+
+  /// What it takes to close it. A paper is photographed; a declaration is read
+  /// and agreed to, and nothing is uploaded. The screen said «ارفع» over both,
+  /// and a cook went looking for two files when only one of them is a file.
+  final int uploads;
+  final int agreements;
+
   final int total;
 
   bool get complete => total > 0 && approved == total;
@@ -353,7 +365,7 @@ List<RoleProgress> roleProgress(List<MatrixPaper> papers, List<UserRole> heldRol
   for (final UserRole role in UserRole.values) {
     final List<List<MatrixPaper>> owed = byRole[role] ?? const <List<MatrixPaper>>[];
     if (owed.isEmpty) continue;
-    int approved = 0, pending = 0, missing = 0;
+    int approved = 0, pending = 0, uploads = 0, agreements = 0;
     for (final List<MatrixPaper> sides in owed) {
       switch (groupOfSides(sides)) {
         case MatrixGroup.haveIt:
@@ -362,14 +374,20 @@ List<RoleProgress> roleProgress(List<MatrixPaper> papers, List<UserRole> heldRol
           pending++;
         case MatrixGroup.mustUpload:
         case MatrixGroup.otherRole:
-          missing++;
+          if (sides.first.kind == DocumentKind.foodSafetyDeclaration) {
+            agreements++;
+          } else {
+            uploads++;
+          }
       }
     }
     out.add(RoleProgress(
       role: role,
       approved: approved,
       pending: pending,
-      missing: missing,
+      missing: uploads + agreements,
+      uploads: uploads,
+      agreements: agreements,
       total: owed.length,
     ));
   }

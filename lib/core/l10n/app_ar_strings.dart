@@ -1592,7 +1592,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentsGroupApproved': 'معتمد',
   'documentsGroupOther': 'لو فعّلت دور تاني',
   'documentsMatrixInviteTitle': 'عايز تفعّل كل الأدوار؟ ارفع المستندات دي',
-  'documentsUploadMissing': 'ارفع الناقص ({count})',
+  'documentsUploadMissing': 'كمّل الناقص ({count})',
   'documentsUploadBoth': 'ارفع الصورتين',
   'documentsUploadOne': 'ارفع الصورة',
   'documentsProgressStrip': 'معتمد {approved} · ناقص {missing} · أدوار لسه مقفولة {roles}',
@@ -1701,4 +1701,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookDeclarationAgree': 'موافق',
   'cookDeclarationRecorded': 'تم تسجيل إقرارك.',
   'declarationUnavailable': 'مش قادرين نجيب نص الإقرار دلوقتي — جرّب تاني.',
+  'documentsOwedSplit': '{upload} ترفعه · {agree} توافق عليه',
+  'documentsOwedAgree': '{agree} توافق عليه',
+  'documentsOwedUpload': '{upload} ترفعه',
+  'documentsOwedNone': '{count} ناقص',
 };

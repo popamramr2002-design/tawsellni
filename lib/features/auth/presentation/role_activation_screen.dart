@@ -413,7 +413,9 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                   label: l10n.t('documentsUploadMissing', <String, Object?>{
                     'count': missingPapers,
                   }),
-                  icon: Icons.upload_rounded,
+                  // Not an upload arrow: half of what is missing is an
+                  // agreement, and an arrow pointing up promises a file.
+                  icon: Icons.playlist_add_check_rounded,
                   // The missing papers are the first group of the matrix, so the
                   // button takes him to the top of the list where they are.
                   onPressed: () {
@@ -569,6 +571,8 @@ class _MatrixSection extends ConsumerWidget {
               role: role,
               approved: progress?.approved ?? 0,
               missing: progress?.missing ?? 0,
+              uploads: progress?.uploads ?? 0,
+              agreements: progress?.agreements ?? 0,
               readyRoles: readyToActivateCount(papers, held),
             ),
           ],
@@ -658,11 +662,37 @@ class _MatrixSection extends ConsumerWidget {
 
 /// «3 معتمد · 3 ناقص · 4 أدوار تانية», with a dot per part: the strip is what
 /// makes the screen feel like it is going somewhere.
+/// What a role still owes, named by what closes it.
+///
+/// One counter over both actions made the screen say «ارفع الناقص (2)» while the
+/// row under it said «راجع الإقرار ووافق»: a man goes looking for two files and
+/// finds one. The words follow the kinds, so a role that owes only papers reads
+/// exactly as it did, and any role that owes a declaration — today the cook,
+/// tomorrow whichever the panel adds — reads right without a special case.
+String owedText(AppLocalizations l10n, int uploads, int agreements) {
+  if (uploads > 0 && agreements > 0) {
+    return l10n.t('documentsOwedSplit',
+        <String, Object?>{'upload': uploads, 'agree': agreements});
+  }
+  if (agreements > 0) {
+    return l10n.t('documentsOwedAgree', <String, Object?>{'agree': agreements});
+  }
+  if (uploads == 0) {
+    // Nothing left: a count, and no verb. «0 ترفعه» tells a man to upload
+    // nothing, which is a sentence with a hole in it.
+    return l10n.t('documentsOwedNone', <String, Object?>{'count': uploads});
+  }
+  return l10n.t('documentsOwedUpload',
+      <String, Object?>{'upload': uploads});
+}
+
 class _ProgressStrip extends StatelessWidget {
   const _ProgressStrip({
     required this.role,
     required this.approved,
     required this.missing,
+    required this.uploads,
+    required this.agreements,
     required this.readyRoles,
   });
 
@@ -672,6 +702,11 @@ class _ProgressStrip extends StatelessWidget {
 
   final int approved;
   final int missing;
+
+  /// The same count, split by what closes it: a photo to upload, a declaration
+  /// to agree to.
+  final int uploads;
+  final int agreements;
 
   /// Roles he does not hold whose papers are already complete. Counted the same
   /// way the progress card paints them, so the strip and the card cannot answer
@@ -687,7 +722,7 @@ class _ProgressStrip extends StatelessWidget {
       children: <Widget>[
         _StripItem(color: AppColors.textSecondary, text: role.label),
         _StripItem(color: AppColors.accent, text: '$approved ${l10n.t('documentsGroupApproved')}'),
-        _StripItem(color: AppColors.primary, text: '$missing ${l10n.t('documentsGroupMissing')}'),
+        _StripItem(color: AppColors.primary, text: owedText(l10n, uploads, agreements)),
         // Not «أدوار جاهزة»: a role he already holds is not ready, it is his.
         _StripItem(
             color: AppColors.textSecondary,
@@ -1012,7 +1047,7 @@ class _ProgressRow extends StatelessWidget {
               Flexible(
                 child: Text(
                   '${p.approved} ${l10n.t('documentsGroupApproved')} · '
-                  '${p.missing} ${l10n.t('documentsGroupMissing')}',
+                  '${owedText(l10n, p.uploads, p.agreements)}',
                   style: AppTextStyles.caption11Strong(),
                   textAlign: TextAlign.end,
                 ),
