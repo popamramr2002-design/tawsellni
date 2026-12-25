@@ -383,6 +383,21 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                     missingPapers == 0 ? AppSpacing.s32 : 96,
                   ),
                   children: <Widget>[
+                    _ProgressCard(
+                      papers: matrix,
+                      held: _held,
+                      current: subject,
+                    ),
+                    AppSpacing.h12,
+                    if (bestUnlock(matrix, _held) != null) ...<Widget>[
+                      _StartHereCard(
+                        sides: bestUnlock(matrix, _held)!,
+                        held: _held,
+                        onUpload: (UserRole role, RoleDocumentSpec spec) =>
+                            _uploadSpec(role, spec),
+                      ),
+                      AppSpacing.h12,
+                    ],
                     _RoleChips(
                       held: _held,
                       states: _states,
@@ -671,6 +686,8 @@ class _MatrixRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          _PaperThumb(paper: row.lead, approved: approved, pending: pending),
+          AppSpacing.w12,
           Icon(
             approved
                 ? Icons.check_circle_rounded
@@ -779,6 +796,215 @@ class _Pill extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
       ),
       child: Text(label, style: AppTextStyles.caption11Strong(color)),
+    );
+  }
+}
+
+/// «تقدّمك في كل دور»: one row per role, counted per paper — the same unit the
+/// strip and the sticky button use, so the three cannot disagree.
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({required this.papers, required this.held, required this.current});
+
+  final List<MatrixPaper> papers;
+  final List<UserRole> held;
+  final UserRole current;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    final List<RoleProgress> progress = roleProgress(papers, held);
+    if (progress.isEmpty) return const SizedBox.shrink();
+    return AppCard(
+      key: const ValueKey<String>('documents-progress-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.t('documentsProgressTitle'), style: AppTextStyles.label14Strong()),
+          AppSpacing.h4,
+          Text(l10n.t('documentsProgressHint'), style: AppTextStyles.caption11()),
+          AppSpacing.h12,
+          for (final RoleProgress role in progress) ...<Widget>[
+            _ProgressRow(progress: role, current: role.role == current),
+            AppSpacing.h8,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressRow extends StatelessWidget {
+  const _ProgressRow({required this.progress, required this.current});
+
+  final RoleProgress progress;
+  final bool current;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    final RoleProgress p = progress;
+    return Row(
+      key: ValueKey<String>('documents-progress-${p.role.name}'),
+      children: <Widget>[
+        Icon(roleIcon(p.role), size: 18, color: AppColors.textSecondary),
+        AppSpacing.w8,
+        Text(p.role.label, style: AppTextStyles.label14()),
+        if (current) ...<Widget>[
+          AppSpacing.w4,
+          _Pill(label: l10n.t('documentsCurrentRole'), filled: false),
+        ],
+        AppSpacing.w8,
+        Expanded(
+          child: ClipRRect(
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
+            child: Row(
+              children: <Widget>[
+                for (int i = 0; i < p.approved; i++)
+                  Expanded(child: _BarSegment(color: AppColors.accent)),
+                for (int i = 0; i < p.pending; i++)
+                  Expanded(child: _BarSegment(color: AppColors.warning)),
+                for (int i = 0; i < p.missing; i++)
+                  Expanded(child: _BarSegment(color: AppColors.border)),
+              ],
+            ),
+          ),
+        ),
+        AppSpacing.w8,
+        if (p.complete)
+          Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent)
+        else
+          Text('${p.approved + p.pending}/${p.total}', style: AppTextStyles.caption11Strong()),
+      ],
+    );
+  }
+}
+
+class _BarSegment extends StatelessWidget {
+  const _BarSegment({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      Container(height: AppSpacing.s6, color: color);
+}
+
+/// «ابدأ من هنا»: the paper that opens the most roles he does not hold. Picked
+/// from the matrix, never written by hand, and absent when nothing opens a new
+/// role.
+class _StartHereCard extends StatelessWidget {
+  const _StartHereCard({required this.sides, required this.held, required this.onUpload});
+
+  /// Both sides of the paper: the card offers the whole paper, not half of it.
+  final List<MatrixPaper> sides;
+  final List<UserRole> held;
+  final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    final MatrixPaper paper = sides.first;
+    final List<UserRole> opens = rolesOpenedBy(paper, held);
+    final String names = opens.map((UserRole r) => r.label).join(' و');
+    final UserRole? owner = paper.roles.where(held.contains).firstOrNull;
+    final List<MatrixPaper> missing = sides
+        .where((MatrixPaper s) =>
+            s.status == DocumentStatus.missing || s.status == DocumentStatus.rejected)
+        .toList();
+    return AppCard(
+      key: const ValueKey<String>('documents-start-here'),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(l10n.t('documentsStartHere'), style: AppTextStyles.caption11()),
+                AppSpacing.h4,
+                Text(
+                  sides.length > 1
+                      ? '${l10n.t(paper.kind.labelKey)} — ${l10n.t('docSidesBoth')}'
+                      : paper.titleOf(l10n),
+                  style: AppTextStyles.label14Strong(),
+                ),
+                AppSpacing.h4,
+                Text(l10n.t('documentsStartHereOpens', <String, Object?>{'roles': names}),
+                    style: AppTextStyles.caption11()),
+              ],
+            ),
+          ),
+          if (owner != null)
+            GhostButton(
+              label: l10n.t('documentsUploadAction'),
+              onPressed: () {
+                for (final MatrixPaper side in missing.isEmpty ? sides : missing) {
+                  onUpload(owner, RoleDocumentSpec(side.kind, side.side));
+                }
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The uploaded paper itself, small: a tick says a paper exists, a thumbnail
+/// shows him his own.
+class _PaperThumb extends StatelessWidget {
+  const _PaperThumb({required this.paper, required this.approved, required this.pending});
+
+  final MatrixPaper paper;
+  final bool approved;
+  final bool pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? url = paper.fileUrl;
+    final bool hasImage = url != null && url.trim().isNotEmpty;
+    return SizedBox(
+      width: AppSpacing.s32,
+      height: AppSpacing.s32,
+      child: Stack(
+        children: <Widget>[
+          ClipRRect(
+            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.sm)),
+            child: Container(
+              width: AppSpacing.s32,
+              height: AppSpacing.s32,
+              color: AppColors.background,
+              child: hasImage
+                  ? Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+                          Icon(Icons.image_outlined, size: 18, color: AppColors.textSecondary),
+                    )
+                  : Icon(
+                      approved
+                          ? Icons.check_circle_rounded
+                          : pending
+                              ? Icons.schedule_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                      size: 18,
+                      color: approved ? AppColors.accent : AppColors.textSecondary,
+                    ),
+            ),
+          ),
+          if (pending && hasImage)
+            PositionedDirectional(
+              bottom: 0,
+              end: 0,
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.s2),
+                decoration: BoxDecoration(
+                  color: AppColors.warning,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.schedule_rounded, size: AppSpacing.s10, color: Colors.white),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -3021,7 +3021,6 @@
     }
   },
   "documentsOtherRolesShort": "أدوار تانية",
-  "@@locale": "ar",
   "kitchenDepositProofTitle": "حوّلت العربون؟ ارفع صورة التحويل",
   "@kitchenDepositProofTitle": {
     "description": "Title of the card that asks the customer for the transfer screenshot"
@@ -3045,5 +3044,11 @@
   "kitchenDepositProofFailed": "الصورة ما وصلتش. جرّب تاني.",
   "@kitchenDepositProofFailed": {
     "description": "Upload failed"
-  }
+  },
+  "documentsProgressTitle": "تقدّمك في كل دور",
+  "documentsProgressHint": "الأخضر معتمد، والبرتقالي قيد المراجعة، والفاضي لسه.",
+  "documentsCurrentRole": "الحالي",
+  "documentsStartHere": "ابدأ من هنا",
+  "documentsStartHereOpens": "يفتح {roles} في نفس الوقت.",
+  "documentsUploadAction": "ارفع"
 }

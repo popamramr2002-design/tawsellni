@@ -169,6 +169,7 @@ class RoleDocumentRow {
     required this.role,
     required this.status,
     this.rejectReason,
+    this.fileUrl,
   });
 
   final String type;
@@ -176,6 +177,10 @@ class RoleDocumentRow {
   final String? role;
   final DocumentStatus status;
   final String? rejectReason;
+
+  /// Where the uploaded image lives, so the screen can show the paper itself
+  /// rather than a tick that claims there is one.
+  final String? fileUrl;
 
   String get effectiveRole {
     final String value = (role ?? '').trim();

@@ -99,4 +99,62 @@ void main() {
       expect(health.roles, <UserRole>[UserRole.cook]);
     });
   });
+
+  group('progress and the start-here paper', () {
+    test('progress counts papers per role, and the current role is not special', () {
+      final List<MatrixPaper> papers = buildDocumentMatrix(
+        heldRoles: <UserRole>[UserRole.captain, UserRole.deliveryAgent],
+        rows: <MatrixRow>[
+          _req(UserRole.captain, DocumentKind.drivingLicense, DocumentSide.front, 3),
+          _req(UserRole.captain, DocumentKind.drivingLicense, DocumentSide.back, 4),
+          _req(UserRole.captain, DocumentKind.vehiclePhoto, DocumentSide.single, 8),
+          _req(UserRole.deliveryAgent, DocumentKind.drivingLicense, DocumentSide.front, 3),
+          _req(UserRole.deliveryAgent, DocumentKind.drivingLicense, DocumentSide.back, 4),
+        ],
+        documents: <RoleDocumentRow>[
+          _doc('driving_license', 'front', 'captain', DocumentStatus.approved),
+          _doc('driving_license', 'back', 'captain', DocumentStatus.pending),
+        ],
+      );
+      final List<RoleProgress> progress = roleProgress(papers, <UserRole>[UserRole.captain]);
+      final RoleProgress captain =
+          progress.firstWhere((RoleProgress p) => p.role == UserRole.captain);
+      // Two papers: the licence (one, both sides) and the vehicle photo.
+      expect(captain.total, 2);
+      expect(captain.approved, 0);
+      expect(captain.pending, 1, reason: 'the licence has a side under review');
+      expect(captain.missing, 1);
+      expect(captain.complete, isFalse);
+      final RoleProgress rider =
+          progress.firstWhere((RoleProgress p) => p.role == UserRole.deliveryAgent);
+      expect(rider.total, 1, reason: 'the same licence, counted once');
+    });
+
+    test('the start-here paper is the one that opens the most roles he lacks', () {
+      final List<MatrixPaper> papers = buildDocumentMatrix(
+        heldRoles: <UserRole>[UserRole.rider],
+        rows: <MatrixRow>[
+          _req(UserRole.captain, DocumentKind.drivingLicense, DocumentSide.front, 3),
+          _req(UserRole.deliveryAgent, DocumentKind.drivingLicense, DocumentSide.front, 3),
+          _req(UserRole.captain, DocumentKind.vehiclePhoto, DocumentSide.single, 8),
+        ],
+        documents: const <RoleDocumentRow>[],
+      );
+      final List<MatrixPaper>? best = bestUnlock(papers, <UserRole>[UserRole.rider]);
+      expect(best, isNotNull);
+      expect(best!.first.kind, DocumentKind.drivingLicense,
+          reason: 'opens both كابتن and مندوب, the vehicle photo opens one');
+      expect(rolesOpenedBy(best.first, <UserRole>[UserRole.rider]).length, 2);
+
+      // Nothing to start from when every paper is already his.
+      final List<MatrixPaper> none = buildDocumentMatrix(
+        heldRoles: <UserRole>[UserRole.captain],
+        rows: <MatrixRow>[
+          _req(UserRole.captain, DocumentKind.selfie, DocumentSide.single, 1),
+        ],
+        documents: const <RoleDocumentRow>[],
+      );
+      expect(bestUnlock(none, <UserRole>[UserRole.captain]), isNull);
+    });
+  });
 }

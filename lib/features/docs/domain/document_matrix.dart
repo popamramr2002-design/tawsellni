@@ -24,6 +24,7 @@ class MatrixPaper {
     required this.group,
     required this.order,
     required this.sharedByEveryRole,
+    this.fileUrl,
   });
 
   final DocumentKind kind;
@@ -56,6 +57,10 @@ class MatrixPaper {
   /// all. Derived, never written down — a hardcoded «مشترك في كل الأدوار» turns
   /// into a lie the first time the operator adds a role in the panel.
   final bool sharedByEveryRole;
+
+  /// The uploaded image, when the account has one: the screen shows the paper
+  /// itself, not only a tick that says it exists.
+  final String? fileUrl;
 }
 
 /// Where a paper sits for this person, in the order the screen reads.
@@ -127,7 +132,8 @@ List<MatrixPaper> buildDocumentMatrix({
     // A role that requires the paper is not also listed as offering it.
     optionalIn.removeWhere(requiredIn.contains);
 
-    final DocumentStatus status = _statusOf(kind, side, requiredIn, documents);
+    final RoleDocumentRow? best = _bestDoc(kind, side, requiredIn, documents);
+    final DocumentStatus status = best?.status ?? DocumentStatus.missing;
     final bool owedByHeldRole = requiredIn.any(heldRoles.contains);
 
     final MatrixGroup group_;
@@ -150,6 +156,7 @@ List<MatrixPaper> buildDocumentMatrix({
       group: group_,
       order: order,
       sharedByEveryRole: withPapers.length > 1 && requiredIn.length == withPapers.length,
+      fileUrl: best?.fileUrl,
     ));
   });
 
@@ -163,10 +170,10 @@ List<MatrixPaper> buildDocumentMatrix({
   return papers;
 }
 
-/// The best status the account holds for this paper: approved wins, then
-/// pending, then rejected, then missing. A row from a role that requires the
-/// paper counts; so does a shared paper from any role.
-DocumentStatus _statusOf(
+/// The row that speaks for this paper: approved wins, then pending, then
+/// rejected. A row from a role that requires the paper counts; so does a shared
+/// paper from any role.
+RoleDocumentRow? _bestDoc(
   DocumentKind kind,
   DocumentSide side,
   List<UserRole> requiredIn,
@@ -183,9 +190,11 @@ DocumentStatus _statusOf(
     DocumentStatus.pending,
     DocumentStatus.rejected,
   ]) {
-    if (matches.any((RoleDocumentRow d) => d.status == status)) return status;
+    final RoleDocumentRow? hit =
+        matches.where((RoleDocumentRow d) => d.status == status).firstOrNull;
+    if (hit != null) return hit;
   }
-  return DocumentStatus.missing;
+  return null;
 }
 
 /// The numbers the invitation card and the bottom action show.
@@ -282,3 +291,83 @@ int heldRolesClosed(List<MatrixPaper> papers, List<UserRole> heldRoles) {
   }
   return closed.length;
 }
+
+/// One role's progress, counted per paper — the same unit the strip and the
+/// sticky button use, so the numbers cannot disagree.
+class RoleProgress {
+  const RoleProgress({
+    required this.role,
+    required this.approved,
+    required this.pending,
+    required this.missing,
+    required this.total,
+  });
+
+  final UserRole role;
+  final int approved;
+  final int pending;
+  final int missing;
+  final int total;
+
+  bool get complete => total > 0 && approved == total;
+}
+
+/// «تقدّمك في كل دور»: every role that has papers, with its three counts.
+List<RoleProgress> roleProgress(List<MatrixPaper> papers, List<UserRole> heldRoles) {
+  final Map<UserRole, List<List<MatrixPaper>>> byRole = <UserRole, List<List<MatrixPaper>>>{};
+  for (final List<MatrixPaper> sides in mergePaperSides(papers)) {
+    final Set<UserRole> roles = <UserRole>{
+      for (final MatrixPaper side in sides) ...side.roles,
+    };
+    for (final UserRole role in roles) {
+      byRole.putIfAbsent(role, () => <List<MatrixPaper>>[]).add(sides);
+    }
+  }
+  final List<RoleProgress> out = <RoleProgress>[];
+  for (final UserRole role in UserRole.values) {
+    final List<List<MatrixPaper>> owed = byRole[role] ?? const <List<MatrixPaper>>[];
+    if (owed.isEmpty) continue;
+    int approved = 0, pending = 0, missing = 0;
+    for (final List<MatrixPaper> sides in owed) {
+      switch (groupOfSides(sides)) {
+        case MatrixGroup.haveIt:
+          approved++;
+        case MatrixGroup.pendingReview:
+          pending++;
+        case MatrixGroup.mustUpload:
+        case MatrixGroup.otherRole:
+          missing++;
+      }
+    }
+    out.add(RoleProgress(
+      role: role,
+      approved: approved,
+      pending: pending,
+      missing: missing,
+      total: owed.length,
+    ));
+  }
+  return out;
+}
+
+/// «ابدأ من هنا»: the one paper that would open the most roles he does not
+/// hold. Chosen from the matrix, never by hand — when nothing opens a new role,
+/// there is nothing to start from and the card stays away.
+List<MatrixPaper>? bestUnlock(List<MatrixPaper> papers, List<UserRole> heldRoles) {
+  List<MatrixPaper>? best;
+  int bestCount = 0;
+  for (final List<MatrixPaper> sides in mergePaperSides(papers)) {
+    if (groupOfSides(sides) == MatrixGroup.haveIt) continue;
+    final int opens =
+        sides.first.roles.where((UserRole r) => !heldRoles.contains(r)).length;
+    if (opens > bestCount) {
+      bestCount = opens;
+      best = sides;
+    }
+  }
+  return bestCount > 0 ? best : null;
+}
+
+/// The roles a paper would open, in the order they are listed.
+List<UserRole> rolesOpenedBy(MatrixPaper paper, List<UserRole> heldRoles) =>
+    paper.roles.where((UserRole r) => !heldRoles.contains(r)).toList();

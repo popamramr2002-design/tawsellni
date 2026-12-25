@@ -187,8 +187,6 @@ class DocumentsRepository {
         RoleDocumentRow(type: 'selfie', side: 'single', role: 'captain', status: DocumentStatus.approved),
         RoleDocumentRow(type: 'national_id', side: 'front', role: 'captain', status: DocumentStatus.approved),
         RoleDocumentRow(type: 'national_id', side: 'back', role: 'captain', status: DocumentStatus.approved),
-        RoleDocumentRow(type: 'driving_license', side: 'front', role: 'captain', status: DocumentStatus.approved),
-        RoleDocumentRow(type: 'driving_license', side: 'back', role: 'captain', status: DocumentStatus.approved),
         RoleDocumentRow(type: 'vehicle_license', side: 'front', role: 'captain', status: DocumentStatus.pending),
       ]);
       return buildDocumentMatrix(
@@ -218,7 +216,7 @@ class DocumentsRepository {
       }
       final List<dynamic> rawDocs = await _db
           .from('documents')
-          .select('role, type, side, status')
+          .select('role, type, side, status, file_url')
           .eq('user_id', _uid);
       for (final dynamic item in rawDocs) {
         final Map<String, dynamic> row = Json.map(item);
@@ -227,6 +225,7 @@ class DocumentsRepository {
           side: Json.str(row['side']),
           role: Json.strOrNull(row['role']),
           status: enumByName(DocumentStatus.values, row['status'], DocumentStatus.missing),
+          fileUrl: Json.strOrNull(row['file_url']),
         ));
       }
     } catch (error) {
