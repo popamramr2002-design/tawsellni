@@ -8,7 +8,7 @@ import { getSupabase } from '@/lib/supabase';
 import { SETTINGS_CATALOGUE } from '@/lib/settings-catalogue';
 import { wiringOf } from '@/lib/settings-wiring';
 import { SETTINGS_TABS, tabOf } from '@/lib/settings-tabs';
-import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
 import { Notice } from '@/components/ui';
 
 type SettingRow = {
@@ -130,6 +130,26 @@ function fieldLabel(name: string): string {
   return FIELD_LABELS[name] ?? name;
 }
 
+/**
+ * Coded values a person reads.
+ *
+ * «اللغة ar» is a machine value on a screen for a human. The field shows the
+ * word and stores the code, and it is a picker because someone typing «AR» or
+ * «arabic» is a data bug waiting to happen.
+ */
+const FIELD_CHOICES: Record<string, { value: string; label: string }[]> = {
+  language: [
+    { value: 'ar', label: 'العربية' },
+    { value: 'en', label: 'English' },
+  ],
+  currency: [
+    { value: 'EGP', label: 'جنيه مصري (EGP)' },
+    { value: 'SAR', label: 'ريال سعودي (SAR)' },
+    { value: 'AED', label: 'درهم إماراتي (AED)' },
+    { value: 'USD', label: 'دولار (USD)' },
+  ],
+};
+
 function flatEntries(value: unknown): FlatEntry[] | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const entries = Object.entries(value as Record<string, unknown>);
@@ -177,9 +197,7 @@ export default function AppSettingsPage() {
   const [busy, setBusy] = useState(false);
 
   // modal confirm
-  const [confirmKey, setConfirmKey] = useState<string | null>(null);
-  const [confirmOld, setConfirmOld] = useState<unknown>(null);
-  const [confirmNew, setConfirmNew] = useState<unknown>(null);
+
 
   // history
   const [historyKey, setHistoryKey] = useState<string | null>(null);
@@ -372,21 +390,6 @@ export default function AppSettingsPage() {
 
   const hasErrors = changedKeys.some((k) => errors[k]);
 
-  const requestSave = (row: SettingRow) => {
-    const val = getDraft(row);
-    const e = validate(row, val);
-    if (e) {
-      setErrors((p) => ({ ...p, [row.key]: e }));
-      return;
-    }
-    const parsed = parseValue(row, val);
-    if (parsed === undefined) return;
-    const original = row.value;
-    setConfirmKey(row.key);
-    setConfirmOld(original);
-    setConfirmNew(parsed);
-  };
-
   /** The typed value a draft string means, or undefined when it is not valid JSON. */
   const parseValue = (row: SettingRow, val: string): unknown => {
     const vt = row.value_type;
@@ -407,25 +410,6 @@ export default function AppSettingsPage() {
     if (n === 1) return 'إعداد واحد';
     if (n === 2) return 'إعدادين';
     return `${n} إعدادات`;
-  };
-
-  const doSave = async () => {
-    if (!confirmKey) return;
-    const row = rowByKey.get(confirmKey);
-    if (!row) return;
-    const sb = getSupabase();
-    if (!sb) return;
-    setBusy(true);
-    const { error: err } = await sb.rpc('admin_update_setting', { p_key: confirmKey, p_value: confirmNew });
-    setBusy(false);
-    setConfirmKey(null);
-    if (err) {
-      setMessage('تعذّر الحفظ. حاول مرة أخرى.');
-      return;
-    }
-    setMessage(`تم حفظ «${row.label_ar ?? row.key}»`);
-    setDrafts((p) => { const n = { ...p }; delete n[confirmKey]; return n; });
-    void load();
   };
 
   /**
@@ -705,6 +689,20 @@ export default function AppSettingsPage() {
                                   }
                                   label={fieldLabel(field.name)}
                                 />
+                              ) : FIELD_CHOICES[field.name] ? (
+                                <select
+                                  value={String(field.value)}
+                                  onChange={(e) => setJsonField(row.key, draft, field.name, e.target.value)}
+                                >
+                                  {!FIELD_CHOICES[field.name].some((choice) => choice.value === String(field.value)) ? (
+                                    <option value={String(field.value)}>{String(field.value)}</option>
+                                  ) : null}
+                                  {FIELD_CHOICES[field.name].map((choice) => (
+                                    <option key={choice.value} value={choice.value}>
+                                      {choice.label}
+                                    </option>
+                                  ))}
+                                </select>
                               ) : (
                                 <input
                                   type={isColour(field.value) ? 'color' : 'text'}
@@ -755,15 +753,11 @@ export default function AppSettingsPage() {
                     </div>
                   </div>
 
+                  {/* One save on this screen: the bar under the rows. A row-level
+                      «حفظ» beside it made the operator guess which one commits
+                      what, and the bar said «مفيش تغييرات» while the row's button
+                      sat there enabled. */}
                   <div className="setting-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => requestSave(row)}
-                      disabled={!changed || !!err || busy}
-                    >
-                      حفظ
-                    </button>
                     <button
                       type="button"
                       className="btn btn-quiet btn-sm"
@@ -848,29 +842,7 @@ export default function AppSettingsPage() {
         </div>
       </div>
 
-      <Modal
-        open={!!confirmKey}
-        title="تأكيد التغيير"
-        onClose={() => setConfirmKey(null)}
-        width="max-w-md"
-        footer={
-          <>
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirmKey(null)}>
-              إلغاء
-            </button>
-            <button type="button" onClick={() => void doSave()} disabled={busy}>
-              {busy ? 'جارٍ الحفظ…' : 'تأكيد'}
-            </button>
-          </>
-        }
-      >
-        <p style={{ margin: 0, fontSize: 'var(--fs-sm)', lineHeight: 1.7 }}>
-          ستغيّر «{rowByKey.get(confirmKey ?? '')?.label_ar ?? confirmKey}» من{' '}
-          {fmt(confirmOld, rowByKey.get(confirmKey ?? '')?.value_type ?? '')} إلى{' '}
-          {fmt(confirmNew, rowByKey.get(confirmKey ?? '')?.value_type ?? '')}. ده هيأثر على كل طلب جديد
-          من دلوقتي.
-        </p>
-      </Modal>
+
     </>
   );
 }

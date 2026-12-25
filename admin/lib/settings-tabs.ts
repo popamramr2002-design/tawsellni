@@ -39,7 +39,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   },
   {
     id: 'pricing',
-    label: 'التسعير والعمولات',
+    label: 'التسعير',
     keys: [
       'commission_rides',
       'commission_delivery',
@@ -62,7 +62,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   },
   {
     id: 'payments',
-    label: 'المدفوعات والعربون',
+    label: 'المدفوعات',
     keys: [
       'payments',
       'card_payments_enabled',
@@ -117,7 +117,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   },
   {
     id: 'kitchen',
-    label: 'المطبخ وأكل البيتي',
+    label: 'المطبخ',
     keys: [
       'food_delivery_minutes',
       'kitchen_deposit_percent',
