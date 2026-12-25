@@ -1,0 +1,44 @@
+# Temporary: re-renders the four baselines the privacy patch changes, and
+# uploads them as an artifact so a person can look at the pictures before any
+# of them is committed. This file is deleted in the same commit that adds the
+# four PNGs. Nothing else in test/golden/baselines is touched.
+name: Golden refresh (temporary)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    name: re-render four baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Re-render
+        run: |
+          flutter test --update-goldens \
+            test/golden/captain_delivery_390_golden_test.dart \
+            test/golden/kitchen_order_roles_golden_test.dart
+
+      - name: What changed
+        run: git status --porcelain test/golden/baselines
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-baselines
+          if-no-files-found: error
+          path: |
+            test/golden/baselines/captain_delivery_360.png
+            test/golden/baselines/captain_delivery_390.png
+            test/golden/baselines/kitchen_order_cook.png
+            test/golden/baselines/kitchen_order_captain.png
