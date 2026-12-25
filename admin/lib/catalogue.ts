@@ -753,6 +753,14 @@ export const CLASS_FARE_LABELS: Record<ClassFareField, string> = {
   hourly_rate: 'بالساعة',
 };
 
+/** The vehicle classes, by key, with the name the database holds for each. */
+export async function loadVehicleTypes(): Promise<{ key: string; name_ar: string }[]> {
+  const sb = requireClient();
+  const { data, error } = await sb.from('vehicle_types').select('key, name_ar').order('sort_order');
+  if (error) throw new Error(`تعذّر تحميل فئات المركبات: ${error.message}`);
+  return (data ?? []) as { key: string; name_ar: string }[];
+}
+
 export async function loadClassFares(): Promise<ClassFare[]> {
   const sb = requireClient();
   const { data, error } = await sb

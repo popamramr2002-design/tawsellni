@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
+import { loadVehicleTypes } from '@/lib/catalogue';
 import { Badge, Empty, Notice, PageHead, Stat, date } from '@/components/ui';
 
 type Vehicle = {
@@ -28,18 +29,28 @@ type Row = Vehicle & { captain: Captain | null };
 
 type Filter = 'pending' | 'rejected' | 'approved' | 'all';
 
-const TYPE_LABELS: Record<string, string> = {
-  private: 'سيارة ملاكي',
-  van: 'فان',
-  scooter: 'موتوسيكل',
-  fine: 'كيوت',
-  tricycle: 'تروسيكل',
-  quarter_ton: 'ربع نقل',
-  half_ton: 'نص نقل',
-};
+// A class is named by its row. The map that used to live here carried «كيوت»
+// for a class the owner deleted, so a record of that type printed a name that
+// no longer exists anywhere.
 
 export default function VehicleReviewPage() {
   const [rows, setRows] = useState<Row[]>([]);
+  const [classNames, setClassNames] = useState<Record<string, string>>({});
+  // One read of the class rows: a record's type is a key, its name is data.
+  useEffect(() => {
+    let live = true;
+    loadVehicleTypes()
+      .then((list) => {
+        if (live) setClassNames(Object.fromEntries(list.map((row) => [row.key, row.name_ar])));
+      })
+      .catch(() => {
+        // A failed read prints the key; it never invents a name.
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const classNameOf = (key: string | null | undefined) => (key ? classNames[key] ?? key : 'مركبة');
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<Filter>('pending');
   const [loading, setLoading] = useState(true);
@@ -186,7 +197,7 @@ export default function VehicleReviewPage() {
                 <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
                   <div style={{ flex: 1, minWidth: 240 }}>
                     <div style={{ fontWeight: 700 }}>
-                      {vehicle.captain?.name ?? 'كابتن'} — {TYPE_LABELS[vehicle.type ?? ''] ?? vehicle.type ?? 'مركبة'}
+                      {vehicle.captain?.name ?? 'كابتن'} — {classNameOf(vehicle.type)}
                     </div>
                     <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>
                       {vehicle.brand ?? ''} {vehicle.model ?? ''} • {vehicle.plate ?? 'بدون لوحة'} •{' '}
