@@ -42,10 +42,10 @@ class CaptainCashLine extends StatelessWidget {
     final String? note = blocked
         ? switch (cash.reason) {
             'settle_first' =>
-              'عند ${settleAt.fmt(0)} لازم تسلّم قبل أى طلب كاش جديد.',
+              'سلّم اللي في إيدك الأول — عند ${settleAt.fmt(0)} مش هتقدر تاخد طلب كاش جديد.',
             'past_daily_deadline' =>
-              'وقت تسليم الكاش اليومي عدّى. سلّم اللي في إيدك وبكرة تكمل.',
-            'over_cap' => 'الطلب ده هيرفع الكاش اللي معاك فوق الحد المسموح.',
+              'سلّم اللي في إيدك — وقت التسليم اليومي عدّى، وبكرة تكمل.',
+            'over_cap' => 'سلّم شوية الأول — الطلب ده هيرفع الكاش فوق الحد المسموح.',
             _ => 'مش قادرين نتأكد إنك تقدر تاخد طلب كاش دلوقتي.',
           }
         : (settleAt > 0 && cash.cashInHand + cash.dueAmount >= settleAt
@@ -67,6 +67,18 @@ class CaptainCashLine extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                // A captain who is refused reads the first four words and nothing
+                // else, so on a refusal the reason leads and the arithmetic
+                // follows it. When he may take it the numbers lead, because the
+                // numbers are the news.
+                if (blocked && note != null) ...<Widget>[
+                  Text(
+                    note,
+                    key: const ValueKey<String>('captain-cash-note'),
+                    style: AppTextStyles.caption11Strong(AppColors.danger),
+                  ),
+                  const SizedBox(height: AppSpacing.s2),
+                ],
                 Text(
                   running,
                   key: const ValueKey<String>('captain-cash-line'),
@@ -74,14 +86,12 @@ class CaptainCashLine extends StatelessWidget {
                     blocked ? AppColors.danger : AppColors.textPrimary,
                   ),
                 ),
-                if (note != null) ...<Widget>[
+                if (!blocked && note != null) ...<Widget>[
                   const SizedBox(height: AppSpacing.s2),
                   Text(
                     note,
                     key: const ValueKey<String>('captain-cash-note'),
-                    style: AppTextStyles.caption11(
-                      blocked ? AppColors.danger : AppColors.textSecondary,
-                    ),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
                 ],
               ],
