@@ -132,15 +132,20 @@ class AppException implements Exception {
         // `raise exception '…'` — the sentence was written for a person.
         return _Cause('backend', message: _human(error.message));
       }
-      if (code == '23505' ||
-          code == '23503' ||
-          code == '23502' ||
-          code == '23514' ||
-          code == '22P02' ||
-          code == '22007' ||
-          code == '22003') {
-        return const _Cause('validation');
+      // Each constraint keeps its own cause. Collapsing them all into
+      // `validation` meant a captain whose live trip blocked his next accept
+      // read «حدث خطأ غير متوقع»: a cause with no sentence is worse than a
+      // vague one, and one shared sentence would have to lie about which
+      // constraint fired. The Postgres message names an index and is useless to
+      // a person, so it stays in the log where the cause code is recorded.
+      if (code == '23505') return const _Cause('duplicate');
+      if (code == '23503') return const _Cause('missing_reference');
+      if (code == '23502') return const _Cause('missing_value');
+      if (code == '23514') return const _Cause('refused_value');
+      if (code == '22P02' || code == '22007' || code == '22003') {
+        return const _Cause('bad_value');
       }
+      if (code == 'validation') return const _Cause('validation');
       return const _Cause('backend');
     }
 
@@ -255,6 +260,15 @@ class AppErrors {
     'session_expired': 'errorSessionExpired',
     'backend': 'errorServer',
     'unknown': 'errorGeneric',
+    // Database refusals, one sentence per cause. These used to collapse into a
+    // single `validation` code with no sentence at all, so every constraint in
+    // the app ended at «حدث خطأ غير متوقع».
+    'duplicate': 'errorDuplicate',
+    'missing_reference': 'errorMissingReference',
+    'missing_value': 'errorMissingValue',
+    'refused_value': 'errorRefusedValue',
+    'bad_value': 'errorBadValue',
+    'validation': 'errorValidation',
     'email_exists': 'authEmailExists',
     'email_invalid': 'authEmailInvalid',
     'weak_password': 'authPasswordShort',
