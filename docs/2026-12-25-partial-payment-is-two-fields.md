@@ -3,7 +3,7 @@
 Date: 25 December 2026. A recorded design, not a built feature. The owner asked
 for partial payment on kitchen orders (50% / 75% / 100% of the order value at
 checkout, the rest collected on delivery, the receipt showing paid, remaining
-and total). Nothing is implemented; the refund question below is still open.
+and total). Nothing is implemented; the refund split is decided below.
 
 ## The comment that predicted this feature
 
@@ -48,13 +48,39 @@ a code change — the same rows-not-constants rule as the rest of the settings.
 
 **5. Kitchen orders only.** Not rides, not shipments, not the market.
 
-## Open, waiting on his decision
+## The refund split, decided
 
-**When the order is cancelled after she accepts, is the half-split taken from
-what he paid, or from the whole order value? And if it is the whole, where does
-the rest come from when only 50% was ever collected?**
+His words, 25 December: **«من قيمة الطلب وايضا ستم الانهاء بواسطة الادمن ومحادثة
+الطرفين.»**
 
-**الحالة: في انتظار قراره.** A 50/50 split of an uncollected amount pays the cook
-money that does not exist, and that is the number that ends in a dispute with a
-woman running a kitchen from her home. The refund path is not built until this is
-answered.
+**1. The split is computed on the order value, not on what was collected.** Half
+of the whole order goes to the cook and half to the customer, exactly as the
+existing cancellation rule says. **The partial payment changes what was
+collected, not what is owed.**
+
+**2. When the collected amount does not cover what the split says is owed, the
+case goes to the admin**, who settles it with both parties in a conversation. No
+automatic charge to anyone, and no money invented.
+
+The objection raised against a 50/50 split of an uncollected amount — that it
+pays the cook money that does not exist — is answered by separating the two
+facts rather than by changing the split: **the system computes the entitlement,
+the admin closes the money.**
+
+**The settlement path is the admin's arbitration screen, not a new one.**
+`case_notes` and the shared case shell (the open work on arbitration with both
+parties in front of him) is where a shortfall is resolved, so the admin reads the
+same four blocks there as everywhere else. **That screen does not exist yet** —
+until it does, a shortfall is a state the order can be in with no path to close
+it, and that dependency belongs in the plan for both pieces.
+
+### Three consequences for whoever builds it
+
+- **The computation and the collection are two different things.** The order
+  records what is owed to each side; whether it has been collected is a separate
+  fact. **Never write a settlement that assumes the money is there.**
+- **A shortfall is a state, not an error.** An order where the split exceeds what
+  was paid is a normal case that needs the admin, not an exception to swallow.
+- **The cook must be told where her money is.** If her half is short because the
+  customer only paid half, she sees that on the case, in the same words the admin
+  sees — not discovering it when her balance differs from what she expected.
