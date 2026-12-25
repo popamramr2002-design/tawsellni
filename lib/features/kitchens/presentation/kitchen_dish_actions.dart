@@ -28,7 +28,8 @@ Future<List<KitchenDish>> kitchenDishUnits(
   KitchenDish dish,
 ) async {
   try {
-    final List<KitchenDish> menu = await ref.read(kitchenDishesProvider(kitchen.id).future);
+    final List<KitchenDish> menu =
+        await ref.read(kitchenDishesProvider(kitchen.id).future);
     return dishUnits(menu, dish);
   } catch (_) {
     return <KitchenDish>[dish];
@@ -46,6 +47,18 @@ Future<void> addKitchenDish(
   KitchenDish dish, {
   int qty = 1,
 }) async {
+  // Two refusals before any question is asked. The screens already hide the
+  // control in both cases, but the control is not the only caller: a dish page,
+  // a sheet and a deep link all arrive here, and a basket holding food that does
+  // not exist is refused by the cook at the worst possible moment.
+  if (!kitchen.orderable) {
+    AppToast.error(context, context.l10n.t('kitchenClosedNow'));
+    return;
+  }
+  if (!dish.available) {
+    AppToast.error(context, context.l10n.t('kitchenUnavailable'));
+    return;
+  }
   final KitchenCart cart = ref.read(kitchenCartProvider);
   if (!cart.accepts(dish) && cart.isNotEmpty) {
     final bool? replace = await showDialog<bool>(
@@ -67,9 +80,13 @@ Future<void> addKitchenDish(
       ),
     );
     if (replace != true) return;
-    ref.read(kitchenCartProvider.notifier).startOver(dish, kitchenName: kitchen.name);
+    ref
+        .read(kitchenCartProvider.notifier)
+        .startOver(dish, kitchenName: kitchen.name);
   } else {
-    ref.read(kitchenCartProvider.notifier).add(dish, kitchenName: kitchen.name, qty: qty);
+    ref
+        .read(kitchenCartProvider.notifier)
+        .add(dish, kitchenName: kitchen.name, qty: qty);
   }
   if (context.mounted) {
     AppToast.success(context, context.l10n.t('kitchenAddedToCart'));
