@@ -1902,6 +1902,7 @@
   "checkoutAddAddressToOrder": "A delivery address is needed to place the order.",
   "checkoutPickPhoneToOrder": "A contact number is needed to place the order.",
   "checkoutNoPhone": "No contact number. Add one from My numbers in your account.",
+  "contactPhoneFromMine": "These numbers come from «My numbers» — edit",
   "addressBookTitle": "Saved addresses",
   "addressBookEmptyTitle": "No saved addresses",
   "addressBookEmptyBody": "Saving home and work makes the next order quicker.",

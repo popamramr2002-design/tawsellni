@@ -221,16 +221,6 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     ],
                   ),
                   AppSpacing.h12,
-                  AppTextField(
-                    controller: _notes,
-                    hint: context.l10n.t('kitchenNotesHint'),
-                    label: context.l10n.t('kitchenNotesLabel'),
-                    fieldKey: const ValueKey<String>('kitchen-notes'),
-                    maxLines: 2,
-                    onChanged:
-                        ref.read(kitchenCheckoutProvider.notifier).setNotes,
-                  ),
-                  AppSpacing.h12,
                   Text(
                     context.l10n.t('kitchenReceiptTitle'),
                     style: AppTextStyles.h4(AppColors.textPrimary),
@@ -273,6 +263,16 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                         ),
                       ],
                     ),
+                  ),
+                  AppSpacing.h12,
+                  AppTextField(
+                    controller: _notes,
+                    hint: context.l10n.t('kitchenNotesHint'),
+                    label: context.l10n.t('kitchenNotesLabel'),
+                    fieldKey: const ValueKey<String>('kitchen-notes'),
+                    maxLines: 2,
+                    onChanged:
+                        ref.read(kitchenCheckoutProvider.notifier).setNotes,
                   ),
                   if (checkout.error != null) ...<Widget>[
                     AppSpacing.h12,

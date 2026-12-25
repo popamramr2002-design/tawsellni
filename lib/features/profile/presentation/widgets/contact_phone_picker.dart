@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/l10n/app_ar_strings.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/tokens.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -33,7 +36,8 @@ class ContactPhonePicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(contactPhonesProvider);
-    final List<ContactPhone> phones = ref.read(contactPhonesProvider.notifier).all;
+    final List<ContactPhone> phones =
+        ref.read(contactPhonesProvider.notifier).all;
     if (phones.isEmpty) {
       return AppCard(
         key: const ValueKey<String>('checkout-phone-card'),
@@ -48,7 +52,8 @@ class ContactPhonePicker extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(_copy('addressFormPhoneHeading'), style: AppTextStyles.h4(AppColors.textPrimary)),
+          Text(_copy('addressFormPhoneHeading'),
+              style: AppTextStyles.h4(AppColors.textPrimary)),
           AppSpacing.h8,
           Wrap(
             spacing: AppSpacing.s8,
@@ -62,6 +67,34 @@ class ContactPhonePicker extends ConsumerWidget {
                   onSelected: (_) => onSelected(phone.number),
                 ),
             ],
+          ),
+          // Where the numbers come from, and how to change them. The chips are
+          // a choice among numbers that already exist; without this line the
+          // screen reads as a field that will not accept typing.
+          AppSpacing.h8,
+          InkWell(
+            key: const ValueKey<String>('checkout-phone-edit'),
+            onTap: () => context.push(AppRoutes.myNumbers),
+            borderRadius: AppRadius.smAll,
+            // A tap target, not an `EdgeInsets`: the design guard reads any
+            // number inside one as a raw spacing value, and this line is the
+            // only thing in the file that would need it.
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(minHeight: AppControl.tapTarget),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    _copy('contactPhoneFromMine'),
+                    style: AppTextStyles.caption11(AppColors.primary),
+                  ),
+                  AppSpacing.w4,
+                  Icon(Icons.edit_outlined,
+                      size: AppControl.chipIcon, color: AppColors.primary),
+                ],
+              ),
+            ),
           ),
         ],
       ),

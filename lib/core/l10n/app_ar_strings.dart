@@ -1019,6 +1019,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'checkoutAddAddressToOrder': 'عنوان التوصيل مطلوب لإتمام الطلب.',
   'checkoutPickPhoneToOrder': 'رقم التواصل مطلوب لإتمام الطلب.',
   'checkoutNoPhone': 'مفيش رقم للتواصل. الرقم بيتضاف من «أرقامي» في حسابك.',
+  'contactPhoneFromMine': 'الأرقام دي من «أرقامي» — تعديل',
   'addressBookTitle': 'العناوين المحفوظة',
   'addressBookEmptyTitle': 'لا توجد عناوين محفوظة',
   'addressBookEmptyBody': 'حفظ البيت ومكان العمل بيخلي الطلب أسرع في المرات الجاية.',
