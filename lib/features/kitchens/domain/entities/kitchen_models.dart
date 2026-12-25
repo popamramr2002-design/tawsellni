@@ -786,6 +786,9 @@ class KitchenDishDraft {
     }
     // The same rule the row enforces: a dish a customer can order has a unit.
     if (available && unit.trim().isEmpty) return 'missing_unit';
+    // And a category: `kitchen_dishes.section` is a foreign key to the admin's
+    // list (20270138), so an empty one is refused by the row, not by a form.
+    if (section.trim().isEmpty) return 'missing_section';
     return null;
   }
 

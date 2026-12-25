@@ -51,7 +51,12 @@ export default function KitchenMenuPage() {
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const feed = useAsync<{ kitchens: Kitchen[]; dishes: Dish[]; units: string[] }>(async () => {
+  const feed = useAsync<{
+    kitchens: Kitchen[];
+    dishes: Dish[];
+    units: string[];
+    sections: string[];
+  }>(async () => {
     const sb = getSupabase();
     if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
     const kitchens = await sb.from('kitchens').select('id, name, area').order('sort_order');
@@ -62,8 +67,16 @@ export default function KitchenMenuPage() {
     const unitRows = await sb.from('dish_units').select('name').eq('active', true).order('sort_order');
     if (unitRows.error) throw unitRows.error;
     const units = ((unitRows.data ?? []) as { name: string }[]).map((u) => u.name);
+    // The categories, same table the cook's form and the customer's chips read.
+    const sectionRows = await sb
+      .from('dish_sections')
+      .select('name')
+      .eq('active', true)
+      .order('sort_order');
+    if (sectionRows.error) throw sectionRows.error;
+    const sections = ((sectionRows.data ?? []) as { name: string }[]).map((r) => r.name);
     const kitchenId = selected || list[0]?.id || '';
-    if (!kitchenId) return { kitchens: list, dishes: [], units };
+    if (!kitchenId) return { kitchens: list, dishes: [], units, sections };
     const dishes = await sb
       .from('kitchen_dishes')
       .select('id, kitchen_id, name, description, section, price, photo_url, available, sort_order, unit')
@@ -71,12 +84,13 @@ export default function KitchenMenuPage() {
       .order('sort_order')
       .order('name');
     if (dishes.error) throw dishes.error;
-    return { kitchens: list, dishes: (dishes.data ?? []) as Dish[], units };
+    return { kitchens: list, dishes: (dishes.data ?? []) as Dish[], units, sections };
   }, [selected]);
 
   const kitchens = feed.data?.kitchens ?? [];
   const dishes = feed.data?.dishes ?? [];
   const units = feed.data?.units ?? [];
+  const sections = feed.data?.sections ?? [];
   const kitchenId = selected || kitchens[0]?.id || '';
   const kitchen = kitchens.find((k) => k.id === kitchenId);
 
@@ -92,6 +106,10 @@ export default function KitchenMenuPage() {
     // insert fails.
     if (!form.unit) {
       setMessage({ tone: 'error', text: 'اختار الوحدة اللي بتتباع بيها الأكلة.' });
+      return;
+    }
+    if (!form.section) {
+      setMessage({ tone: 'error', text: 'اختار تصنيف الأكلة.' });
       return;
     }
     const { error } = await sb.from('kitchen_dishes').insert({
@@ -174,11 +192,18 @@ export default function KitchenMenuPage() {
               <Field label="اسم الأكلة">
                 <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </Field>
-              <Field label="القسم" hint="مثال: أكل رئيسي، حلو — سيبه فاضي لو مفيش أقسام">
-                <input
+              <Field label="التصنيف" hint="من القايمة اللي بيديرها الأدمن">
+                <select
                   value={form.section}
                   onChange={(e) => setForm({ ...form, section: e.target.value })}
-                />
+                >
+                  <option value="">اختر</option>
+                  {sections.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field label="الوحدة" hint="من القايمة اللي بيديرها الأدمن">
                 <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })}>
@@ -266,14 +291,21 @@ export default function KitchenMenuPage() {
                         />
                       </td>
                       <td>
-                        <input
+                        {/* A category the panel can show but not change is how
+                            «اكل بيتى» and «أكل بيتي» became two chips. */}
+                        <select
                           defaultValue={dish.section}
-                          style={{ width: 120 }}
-                          onBlur={(e) => {
-                            const section = e.target.value.trim();
-                            if (section !== dish.section) void patch(dish, { section });
-                          }}
-                        />
+                          onChange={(e) => void patch(dish, { section: e.target.value })}
+                        >
+                          {sections.includes(dish.section) ? null : (
+                            <option value={dish.section}>{dish.section}</option>
+                          )}
+                          {sections.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                       <td>
                         <input

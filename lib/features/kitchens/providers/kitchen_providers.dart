@@ -107,6 +107,19 @@ final FutureProvider<List<String>> dishUnitsProvider = FutureProvider<List<Strin
   },
 );
 
+/// The admin's category list, read once for the dish form and the customer's
+/// chips. A failed read is an empty list: the row's own foreign key still
+/// refuses a category that is not in the list, which is the rule that matters.
+final FutureProvider<List<String>> dishSectionsProvider = FutureProvider<List<String>>(
+  (ref) async {
+    try {
+      return await ref.watch(kitchenRepositoryProvider).dishSections();
+    } catch (_) {
+      return const <String>[];
+    }
+  },
+);
+
 final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
     FutureProvider.family<List<KitchenDish>, String>(
   (ref, String kitchenId) => boundedRead(

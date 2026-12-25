@@ -848,7 +848,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookMenuOpenToday': 'مفتوح النهارده — بتستقبلي طلبات',
   'cookDishName': 'اسم الطبق',
   'cookDishPrice': 'السعر',
-  'cookDishSection': 'القسم (رئيسي، حلو…)',
+  'cookDishSection': 'التصنيف',
   'cookDishDescription': 'وصف قصير',
   'cookDishPhotoAdd': 'ضيف صورة',
   'cookDishPhotoChange': 'غيّر الصورة',
@@ -1148,4 +1148,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookDishUnit': 'الوحدة (كيلو، طبق…)',
   'kitchenError_missing_unit': 'اختاري الوحدة اللي بتتباعي بيها الطبق.',
   'errorCashGateRefused': 'مش قادر تاخد طلب كاش دلوقتي — سلّم الكاش اللي معاك الأول.',
+  'kitchenError_missing_section': 'اختاري تصنيف الطبق من القايمة.',
 };

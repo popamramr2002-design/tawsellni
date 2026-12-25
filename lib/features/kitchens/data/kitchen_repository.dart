@@ -42,6 +42,11 @@ abstract class KitchenRepository {
   /// «كيلوجرام» on a second dish and split the customer's filter in two.
   Future<List<String>> dishUnits();
 
+  /// The categories a dish may be filed under, from the admin's `dish_sections`
+  /// list (20270138, seeded 20270214). The same rows the customer filters by, so
+  /// a category the cook picks is a chip the customer can press.
+  Future<List<String>> dishSections();
+
   /// The public rating: a count and an average, from `kitchen_rating(uuid)`.
   /// `KitchenRating.empty` is the honest answer for a kitchen nobody has rated.
   Future<KitchenRating> rating(String kitchenId);

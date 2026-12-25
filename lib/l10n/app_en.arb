@@ -98,8 +98,8 @@
   "homeLocationSet": "Location set: {address}",
   "homeMaxStops": "Up to {count} extra stops per trip",
   "@homeMaxStops": {
-      "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
-    },
+    "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
+  },
   "homeSetStop": "Set stop {ordinal}",
   "homeEditStop": "Edit stop {ordinal}",
   "homePickServiceFirst": "Pick a service and a destination first",
@@ -1096,33 +1096,66 @@
   "kitchenListEmptyHint": "New kitchens are added every week.",
   "kitchenListError": "Could not load the kitchens.",
   "cookAddressFetching": "Looking up the address…",
-  "@cookAddressFetching": {"description": "Shown under the address field while the pin's address is being looked up."},
+  "@cookAddressFetching": {
+    "description": "Shown under the address field while the pin's address is being looked up."
+  },
   "cookAddressLookupFailed": "We could not find an address for that spot. Type it yourself.",
-  "@cookAddressLookupFailed": {"description": "Shown under the address field when the reverse geocode fails or returns nothing."},
+  "@cookAddressLookupFailed": {
+    "description": "Shown under the address field when the reverse geocode fails or returns nothing."
+  },
   "cookFormMissing": "Still missing: {fields}.",
-  "@cookFormMissing": {"description": "Under the disabled submit button: the fields still missing, in form order.", "placeholders": {"fields": {"type": "String"}}},
+  "@cookFormMissing": {
+    "description": "Under the disabled submit button: the fields still missing, in form order.",
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
   "cookFieldCooks": "Dishes",
-  "@cookFieldCooks": {"description": "Short label for the dishes field, used inside a sentence."},
+  "@cookFieldCooks": {
+    "description": "Short label for the dishes field, used inside a sentence."
+  },
   "kitchenOwnerPendingTitle": "Your application is under review",
-  "@kitchenOwnerPendingTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerPendingBody": "Submitted on {date}. We will call you on WhatsApp when we are done.",
-  "@kitchenOwnerPendingBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerApproved": "Your kitchen",
-  "@kitchenOwnerApproved": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerApproved": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenApprovedUnlinkedTitle": "Your kitchen was approved",
-  "@kitchenApprovedUnlinkedTitle": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedTitle": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenApprovedUnlinkedBody": "Message us on WhatsApp so we can link the kitchen to your account. After that you can run your orders from here.",
-  "@kitchenApprovedUnlinkedBody": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedBody": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenOwnerRejectedTitle": "Your application was rejected",
-  "@kitchenOwnerRejectedTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRejectedBody": "{note}",
-  "@kitchenOwnerRejectedBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerResubmit": "Fix it and send it again",
-  "@kitchenOwnerResubmit": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerResubmit": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerUnavailable": "We could not read your kitchen's status.",
-  "@kitchenOwnerUnavailable": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerUnavailable": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRetry": "Try again",
-  "@kitchenOwnerRetry": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRetry": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOpenKitchen": "Open your kitchen",
   "kitchenInviteTitle": "Your kitchen deserves to be found",
   "kitchenInviteBody": "The homes around you are looking for home cooking. Your dishes, your price, and we carry it to the customer's door.",
@@ -1497,7 +1530,7 @@
   "@cookDishPrice": {
     "description": "The cook's menu screen."
   },
-  "cookDishSection": "Section (main, dessert…)",
+  "cookDishSection": "Category",
   "@cookDishSection": {
     "description": "The cook's menu screen."
   },
@@ -2027,11 +2060,19 @@
   "cookOrderColumnTotal": "Total",
   "kitchenDeliveryDistanceFromYou": "{km} km from you",
   "@kitchenDeliveryDistanceFromYou": {
-    "placeholders": { "km": { "type": "String" } }
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
   },
   "kitchenDeliveryDistanceFromKitchen": "{km} km from the kitchen",
   "@kitchenDeliveryDistanceFromKitchen": {
-    "placeholders": { "km": { "type": "String" } }
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
   },
   "kitchenDeliveryOpenMaps": "Open maps",
   "kitchenDeliveryMapFailed": "Could not open the maps app",
@@ -2068,7 +2109,6 @@
   "timeSuffixPm": "PM",
   "kitchenOpensToday": "Opens today at",
   "kitchenOpensTomorrow": "Opens tomorrow at",
-  "kitchenClosedNow": "Closed now",
   "walletCookMonthOrders": "Orders this month",
   "walletCookPending": "Awaiting collection",
   "walletCookPendingOrders": "Orders awaiting collection",
@@ -2133,5 +2173,6 @@
   "docKindHealthCertificate": "Health certificate",
   "cookDishUnit": "Unit (kilo, plate…)",
   "kitchenError_missing_unit": "Pick the unit this dish is sold by.",
-  "errorCashGateRefused": "You cannot take a cash order right now — settle the cash you are holding first."
+  "errorCashGateRefused": "You cannot take a cash order right now — settle the cash you are holding first.",
+  "kitchenError_missing_section": "Pick the dish category from the list."
 }

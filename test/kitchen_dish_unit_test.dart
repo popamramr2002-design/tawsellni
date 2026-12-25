@@ -34,6 +34,7 @@ void main() {
         kitchenId: 'k1',
         name: 'ملوخية',
         price: 50,
+        section: 'أكل بيتي جاهز',
       );
       expect(draft.firstProblem, 'missing_unit');
 
@@ -46,6 +47,7 @@ void main() {
         name: 'ملوخية',
         price: 50,
         available: false,
+        section: 'أكل بيتي جاهز',
       );
       expect(draft.firstProblem, isNull);
     });
@@ -54,8 +56,8 @@ void main() {
       // No default on the column any more (20270211): leaving the key out would
       // hand the insert to a fallback that no longer exists, so the draft always
       // sends the field the form validated.
-      const KitchenDishDraft draft =
-          KitchenDishDraft(kitchenId: 'k1', name: 'ملوخية', price: 50);
+      const KitchenDishDraft draft = KitchenDishDraft(
+          kitchenId: 'k1', name: 'ملوخية', price: 50, section: 'أكل بيتي جاهز');
       expect(draft.toMap()['unit'], '');
 
       expect(draft.copyWith(unit: 'كيلو').toMap()['unit'], 'كيلو');
@@ -68,8 +70,33 @@ void main() {
         'name': 'ملوخية',
         'price': 50,
         'unit': 'صينية',
+        'section': 'أكل بيتي جاهز',
       });
       expect(KitchenDishDraft.fromDish(dish).unit, 'صينية');
+    });
+  });
+
+  group('a dish has a category, because the row says so', () {
+    test('a draft with no category is refused with its own code', () {
+      const KitchenDishDraft draft = KitchenDishDraft(
+        kitchenId: 'k1',
+        name: 'ملوخية',
+        price: 50,
+        unit: 'كيلو',
+      );
+      expect(draft.firstProblem, 'missing_section');
+    });
+
+    test('the category is carried into the write', () {
+      const KitchenDishDraft draft = KitchenDishDraft(
+        kitchenId: 'k1',
+        name: 'ملوخية',
+        price: 50,
+        unit: 'كيلو',
+        section: 'محشي وورق عنب',
+      );
+      expect(draft.firstProblem, isNull);
+      expect(draft.toMap()['section'], 'محشي وورق عنب');
     });
   });
 

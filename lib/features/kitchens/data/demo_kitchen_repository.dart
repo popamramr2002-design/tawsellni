@@ -129,6 +129,22 @@ class DemoKitchenRepository implements KitchenRepository {
   Future<List<String>> dishUnits() async =>
       const <String>['كيلو', 'طبق', 'صينية'];
 
+  /// The same ten the migration seeds, so a demo dish and a live dish are filed
+  /// the same way.
+  @override
+  Future<List<String>> dishSections() async => const <String>[
+        'أكل بيتي جاهز',
+        'محشي وورق عنب',
+        'لحوم وطيور',
+        'مكرونة وأرز',
+        'خضار مطبوخة',
+        'سمك',
+        'حلويات شرقية',
+        'مخبوزات وفطير',
+        'مشروبات',
+        'وجبات إفطار',
+      ];
+
   @override
   Future<List<KitchenDish>> dishes(String kitchenId) async => _dishes
       .where((KitchenDish dish) => dish.kitchenId == kitchenId)

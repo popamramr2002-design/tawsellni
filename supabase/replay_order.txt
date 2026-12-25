@@ -325,3 +325,5 @@ skip 20270138_dish_sections_and_units.sql
 20270212_kitchen_order_reference.sql
 # 20270213_captain_cash_preview.sql — the cash line before accept: same gate, read-only.
 20270213_captain_cash_preview.sql
+# 20270214_kitchen_categories.sql — the ten categories, old names folded in, leftovers deactivated.
+20270214_kitchen_categories.sql

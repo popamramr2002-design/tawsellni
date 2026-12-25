@@ -170,6 +170,22 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
+  Future<List<String>> dishSections() async {
+    try {
+      final List<Map<String, dynamic>> rows = await client
+          .from('dish_sections')
+          .select('name')
+          .eq('active', true)
+          .order('sort_order')
+          .order('name');
+      return rows.map((Map<String, dynamic> r) => Json.str(r['name'])).toList(growable: false);
+    } on PostgrestException catch (error) {
+      developer.log('dish sections failed', name: 'kitchens', error: error);
+      throw KitchenException(kitchenServerCode(error), detail: error.toString());
+    }
+  }
+
+  @override
   Future<List<String>> dishUnits() async {
     try {
       final List<Map<String, dynamic>> rows = await client

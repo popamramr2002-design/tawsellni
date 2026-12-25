@@ -33,6 +33,7 @@ void main() {
         price: 45,
         prepMinutes: prepMinutes,
         unit: 'كيلو',
+        section: 'أكل بيتي جاهز',
       );
 
   Future<void> pump(WidgetTester tester, Widget child) async {

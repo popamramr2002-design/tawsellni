@@ -98,8 +98,8 @@
   "homeLocationSet": "تم تحديد موقعك: {address}",
   "homeMaxStops": "الحد الأقصى {count} محطات إضافية في الرحلة الواحدة",
   "@homeMaxStops": {
-      "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
-    },
+    "description": "Correct only while the maximum is 3 or more: at 2 the Arabic needs «محطتان», and at 1 «محطة واحدة». If this limit ever becomes configurable below three, turn the value into an ICU plural."
+  },
   "homeSetStop": "حدّد المحطة {ordinal}",
   "homeEditStop": "عدّل المحطة {ordinal}",
   "homePickServiceFirst": "اختر الخدمة والوجهة أولًا",
@@ -1096,33 +1096,66 @@
   "kitchenListEmptyHint": "بنضيف مطابخ جديدة كل أسبوع.",
   "kitchenListError": "تعذّر تحميل المطابخ.",
   "cookAddressFetching": "بنجيب العنوان…",
-  "@cookAddressFetching": {"description": "Shown under the address field while the pin's address is being looked up."},
+  "@cookAddressFetching": {
+    "description": "Shown under the address field while the pin's address is being looked up."
+  },
   "cookAddressLookupFailed": "مش قادرين نجيب عنوان المكان ده. اكتبي العنوان بنفسك.",
-  "@cookAddressLookupFailed": {"description": "Shown under the address field when the reverse geocode fails or returns nothing."},
+  "@cookAddressLookupFailed": {
+    "description": "Shown under the address field when the reverse geocode fails or returns nothing."
+  },
   "cookFormMissing": "كمّلي: {fields}.",
-  "@cookFormMissing": {"description": "Under the disabled submit button: the fields still missing, in form order.", "placeholders": {"fields": {"type": "String"}}},
+  "@cookFormMissing": {
+    "description": "Under the disabled submit button: the fields still missing, in form order.",
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
   "cookFieldCooks": "الأكلات",
-  "@cookFieldCooks": {"description": "Short label for the dishes field, used inside a sentence."},
+  "@cookFieldCooks": {
+    "description": "Short label for the dishes field, used inside a sentence."
+  },
   "kitchenOwnerPendingTitle": "طلبك تحت المراجعة",
-  "@kitchenOwnerPendingTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerPendingBody": "استني، اتقدم في {date}. هنكلمك على واتساب أول ما نخلص.",
-  "@kitchenOwnerPendingBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerPendingBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerApproved": "روحي لمطبخك",
-  "@kitchenOwnerApproved": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerApproved": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenApprovedUnlinkedTitle": "مطبخك اتقبل",
-  "@kitchenApprovedUnlinkedTitle": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedTitle": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenApprovedUnlinkedBody": "كمّلي معانا على واتساب عشان نربط المطبخ بحسابك، وبعدها تديري طلباتك من هنا.",
-  "@kitchenApprovedUnlinkedBody": {"description": "Shown to an approved cook whose kitchen is not linked to her account yet."},
+  "@kitchenApprovedUnlinkedBody": {
+    "description": "Shown to an approved cook whose kitchen is not linked to her account yet."
+  },
   "kitchenOwnerRejectedTitle": "طلبك اترفض",
-  "@kitchenOwnerRejectedTitle": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedTitle": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRejectedBody": "{note}",
-  "@kitchenOwnerRejectedBody": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRejectedBody": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerResubmit": "عدّلي وابعتيه تاني",
-  "@kitchenOwnerResubmit": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerResubmit": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerUnavailable": "مش قادرين نعرف حالة مطبخك دلوقتي.",
-  "@kitchenOwnerUnavailable": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerUnavailable": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOwnerRetry": "إعادة المحاولة",
-  "@kitchenOwnerRetry": {"description": "The storefront entry point for a user who already has a kitchen or an application."},
+  "@kitchenOwnerRetry": {
+    "description": "The storefront entry point for a user who already has a kitchen or an application."
+  },
   "kitchenOpenKitchen": "مطبخك على أكل بيتي",
   "kitchenInviteTitle": "مطبخك يستاهل يوصل",
   "@kitchenInviteTitle": {
@@ -1506,7 +1539,7 @@
   "@cookDishPrice": {
     "description": "The cook's menu screen."
   },
-  "cookDishSection": "القسم (رئيسي، حلو…)",
+  "cookDishSection": "التصنيف",
   "@cookDishSection": {
     "description": "The cook's menu screen."
   },
@@ -2036,11 +2069,19 @@
   "cookOrderColumnTotal": "الإجمالي",
   "kitchenDeliveryDistanceFromYou": "{km} كم من موقعك",
   "@kitchenDeliveryDistanceFromYou": {
-    "placeholders": { "km": { "type": "String" } }
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
   },
   "kitchenDeliveryDistanceFromKitchen": "{km} كم من المطبخ",
   "@kitchenDeliveryDistanceFromKitchen": {
-    "placeholders": { "km": { "type": "String" } }
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
   },
   "kitchenDeliveryOpenMaps": "افتح الخرائط",
   "kitchenDeliveryMapFailed": "تعذّر فتح تطبيق الخرائط",
@@ -2077,7 +2118,6 @@
   "timeSuffixPm": "م",
   "kitchenOpensToday": "يفتح النهاردة",
   "kitchenOpensTomorrow": "يفتح بكرة",
-  "kitchenClosedNow": "مقفول دلوقتي",
   "walletCookMonthOrders": "طلبات الشهر",
   "walletCookPending": "قيد التحصيل",
   "walletCookPendingOrders": "طلبات قيد التحصيل",
@@ -2205,5 +2245,6 @@
   },
   "cookDishUnit": "الوحدة (كيلو، طبق…)",
   "kitchenError_missing_unit": "اختاري الوحدة اللي بتتباعي بيها الطبق.",
-  "errorCashGateRefused": "مش قادر تاخد طلب كاش دلوقتي — سلّم الكاش اللي معاك الأول."
+  "errorCashGateRefused": "مش قادر تاخد طلب كاش دلوقتي — سلّم الكاش اللي معاك الأول.",
+  "kitchenError_missing_section": "اختاري تصنيف الطبق من القايمة."
 }

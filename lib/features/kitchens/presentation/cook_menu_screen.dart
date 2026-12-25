@@ -439,7 +439,7 @@ class _DishEditor extends ConsumerStatefulWidget {
 class _DishEditorState extends ConsumerState<_DishEditor> {
   late final TextEditingController _name;
   late final TextEditingController _price;
-  late final TextEditingController _section;
+  String? _section;
   late final TextEditingController _description;
   late final TextEditingController _prep;
   String? _unit;
@@ -456,7 +456,9 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _price = TextEditingController(
       text: draft == null ? '' : draft.price.toStringAsFixed(draft.price == draft.price.roundToDouble() ? 0 : 2), // format-ok: an editable price field, which has to stay parseable
     );
-    _section = TextEditingController(text: draft?.section ?? '');
+    // Her pick from the admin's category list, or null when the dish has none
+    // yet — the dropdown shows its hint rather than a category she never chose.
+    _section = (draft?.section ?? '').isEmpty ? null : draft!.section;
     // Her pick from the admin's list, or null when she has not picked yet — the
     // dropdown then shows its hint rather than a unit she never chose.
     _unit = (draft?.unit ?? '').isEmpty ? null : draft!.unit;
@@ -478,7 +480,6 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   void dispose() {
     _name.dispose();
     _price.dispose();
-    _section.dispose();
     _description.dispose();
     _prep.dispose();
     super.dispose();
@@ -534,10 +535,18 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               ],
             ),
             AppSpacing.h12,
-            AppTextField(
+            // The category is a choice, not a word she types: the row carries a
+            // foreign key to the admin's list (20270138), so a typed variant is
+            // an insert that fails, and «اكل بيتى» beside «أكل بيتي» is two chips
+            // for one thing on the customer's screen.
+            AppDropdown<String>(
               fieldKey: const ValueKey<String>('cook-dish-section'),
-              controller: _section,
               label: context.l10n.t('cookDishSection'),
+              icon: Icons.category_rounded,
+              value: _section,
+              items: ref.watch(dishSectionsProvider).valueOrNull ?? const <String>[],
+              labelOf: (String v) => v,
+              onChanged: (String? value) => setState(() => _section = value),
             ),
             AppSpacing.h12,
             // The unit is a choice, not a word she types: the admin owns the
@@ -670,7 +679,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       kitchenId: widget.kitchenId,
       name: _name.text,
       description: _description.text,
-      section: _section.text,
+      section: _section ?? '',
       price: price,
       photoUrl: _photoUrl,
       available: widget.dish?.available ?? true,
