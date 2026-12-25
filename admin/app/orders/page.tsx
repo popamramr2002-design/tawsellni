@@ -337,13 +337,29 @@ export default function OrdersPage() {
     const sb = requireClient();
     try {
       if (row.kind === 'ride') {
-        const { error: rpcError } = await sb.rpc('cancel_request', { p_request_id: row.id, p_reason: reason });
+        // `cancel_request` belongs to the rider: it refuses anyone who is not
+        // the request's owner, so calling it from here always failed and the
+        // fallback below cancelled the request and left the trip at `arrived`.
+        // A captain then held a live ride nobody could finish, and his next
+        // accept was refused by `trips_one_active_per_captain`.
+        const { error: rpcError } = await sb.rpc('admin_cancel_request', {
+          p_request_id: row.id,
+          p_reason: reason,
+        });
         if (rpcError) {
+          // A database without the admin RPC: do both writes here, never one.
           const { error: updateError } = await sb
             .from('requests')
-            .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+            .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
             .eq('id', row.id);
           if (updateError) throw new Error(updateError.message);
+          const { error: tripError } = await sb
+            .from('trips')
+            .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
+            .eq('request_id', row.id)
+            .is('completed_at', null)
+            .in('status', ['accepted', 'arriving', 'arrived', 'started', 'delivered']);
+          if (tripError) throw new Error(tripError.message);
         }
       } else if (row.kind === 'shipment') {
         const { error: updateError } = await sb
