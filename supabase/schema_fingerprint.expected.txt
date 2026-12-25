@@ -194,6 +194,7 @@ column | shipments_v..payment_channel :: text
 column | requests..shared_with :: ARRAY not null default '{}'::text[]
 column | kitchen_links..phone :: text
 column | user_roles..role :: USER-DEFINED not null
+column | kitchen_cards..closes_next_at_local :: timestamp without time zone
 column | governorates..lat :: double precision
 column | captain_request_dismissals..request_updated_at :: timestamp with time zone not null
 column | market_order_items..qty :: numeric not null default 1
@@ -497,6 +498,7 @@ column | market_orders..discount_amount :: numeric not null default 0
 column | withdrawal_requests..reviewed_at :: timestamp with time zone
 column | user_safety_settings..updated_at :: timestamp with time zone not null default now()
 column | kitchen_menu..section :: text
+column | kitchen_cards..opens_next_at_local :: timestamp without time zone
 column | offers..updated_at :: timestamp with time zone not null default now()
 column | otp_requests..consumed_at :: timestamp with time zone
 column | school_routes..matron_phone :: text
@@ -662,6 +664,7 @@ column | posts..pinned :: boolean not null default false
 column | kitchen_cards..name :: text
 column | call_records..order_id :: uuid not null
 column | user_addresses..created_at :: timestamp with time zone not null default now()
+column | kitchen_cards..today_local :: date
 column | notifications..title :: text not null
 column | user_notification_prefs..kinds :: jsonb not null default '{}'::jsonb
 column | kitchens..area :: text not null
@@ -1749,6 +1752,7 @@ function | kitchen_order_handover(p_order_id uuid) :: b05b80e3518defa0b88f2f14f0
 function | notify_otp_request_push() :: 8acf6e1e515067b30f4815212bfdc41a
 function | captain_pay_shipment(p_shipment_id uuid) :: f8ee4b0c35304456617219d4f2e4fbc4
 function | count_eligible_captains(p_lat double precision, p_lng double precision, p_female_only boolean, p_radius_meters integer) :: 3107c5a9cab2163ee3d0235a213cf9df
+function | set_kitchen_hours(p_kitchen_id uuid, p_hours jsonb) :: 5e46443ebdce202386661cff66ad3165
 function | refresh_captain_level(p_captain uuid) :: 45c436d2adc693508b51b8c05cd72ec8
 function | eligible_captains_for_ride(p_rider_id uuid, p_ride_id uuid) :: 11769605954da32ea8c3ac2be4b18ab2
 function | log_app_settings_change() :: af9d5cfdd3a38bbbc8eeb76d1bdc806e
@@ -1860,7 +1864,6 @@ function | dismiss_request(p_request_id uuid) :: 29434e62cabf36a93902f3bd3e74017
 function | kitchen_request_has_no_ride_pin() :: a4ccf9fb2e6225ed7d1fc55700c6d03a
 function | captain_collect_kitchen_cash(p_order_id uuid) :: 9cf64c16f5fc017a3f3e40789a52cb50
 function | order_message_after_insert() :: 4ba6a06d5cf78bdc14246dd200cf1a06
-function | set_kitchen_hours(p_kitchen_id uuid, p_days jsonb) :: a745e1b4be447fcc8e68df6fa7d784f0
 function | role_required_documents_seed_class() :: 2367433c8283a98d266b3ea69d598bb3
 function | claim_my_kitchen() :: a9ad2c010198810a7cfd69c7c8389950
 function | monthly_report(p_user uuid, p_month timestamp with time zone) :: 7d3f2a5c9b3123c0d3103e1f5606806f
@@ -5933,26 +5936,6 @@ view | kitchen_menu :: invoker=security_invoker=true ::  SELECT d.id,
    FROM kitchen_dishes d
      JOIN kitchens k ON k.id = d.kitchen_id
   WHERE k.status = 'active'::text;
-view | kitchen_cards :: invoker=security_invoker=true ::  SELECT id,
-    name,
-    area,
-    city,
-    description,
-    cover_url,
-    cook_portrait_url,
-    photo_urls,
-    is_open,
-    kitchen_open_now(id) AS is_open_now,
-    kitchen_opens_next_at(id) AS opens_next_at,
-    kitchen_closes_next_at(id) AS closes_next_at,
-    min_order,
-    delivery_fee,
-    service_fee,
-    prep_minutes,
-    sort_order,
-    created_at
-   FROM kitchens k
-  WHERE status = 'active'::text;
 view | shipments_v :: invoker=security_invoker=true ::  SELECT id,
     rider_id,
     carrier_id,
@@ -6036,6 +6019,29 @@ view | support_thread_overview :: invoker=security_invoker=true ::  SELECT t.id,
                  LIMIT 1) AS last_order_id
            FROM support_messages sm
           WHERE sm.thread_id = t.id) m ON true;
+view | kitchen_cards :: invoker=security_invoker=true ::  SELECT id,
+    name,
+    area,
+    city,
+    description,
+    cover_url,
+    cook_portrait_url,
+    photo_urls,
+    is_open,
+    kitchen_open_now(id) AS is_open_now,
+    kitchen_opens_next_at(id) AS opens_next_at,
+    kitchen_closes_next_at(id) AS closes_next_at,
+    (kitchen_opens_next_at(id) AT TIME ZONE 'Africa/Cairo'::text) AS opens_next_at_local,
+    (kitchen_closes_next_at(id) AT TIME ZONE 'Africa/Cairo'::text) AS closes_next_at_local,
+    (now() AT TIME ZONE 'Africa/Cairo'::text)::date AS today_local,
+    min_order,
+    delivery_fee,
+    service_fee,
+    prep_minutes,
+    sort_order,
+    created_at
+   FROM kitchens k
+  WHERE status = 'active'::text;
 view | kitchen_links :: invoker=security_invoker=true ::  SELECT m.kitchen_id,
     k.name AS kitchen_name,
     m.user_id,

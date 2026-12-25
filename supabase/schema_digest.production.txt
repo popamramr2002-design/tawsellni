@@ -1,7 +1,7 @@
 # Production's schema digest — six numbers, one per object kind.
 #
 # Read from the database that serves customers on 2026-12-25, through the session
-# pooler with psql, at repo head 99fda3b.
+# pooler with psql, at repo head 2503277 with 20270245 applied.
 #
 # This file records what production IS. It is never regenerated from the replay:
 # a digest taken from the replay proves only that the replay equals itself.
@@ -14,8 +14,8 @@
 #
 # The count that matters is `function`: it is the app's own functions, and a
 # change to any body is a change to this number.
-column  1235  b17b0549b6247c0a1ca9775c90a4d8ed
-function  231  c72e86855309efea2cea5c010e3fbbaa
+column  1238  f483051c9c33743bec9a5106fa22aeb3
+function  231  aca9404316f954a5a3e06808c935cc7d
 index  270  1d7f42e589a46aee23a0fe1f07b0d073
 policy  221  0c93192c03033fa24f6d7dab1744c114
 table  107  b1eb9db18befb71be44106293f127732
