@@ -2548,5 +2548,73 @@
   "groceryDeliveryMinutes": "وقت التوصيل {minutes} دقيقة",
   "@groceryDeliveryMinutes": {
     "description": "Cart line under the delivery fee: the minutes the fee was priced over"
+  },
+  "walletAvailableCaptain": "أرباحك المتاحة",
+  "@walletAvailableCaptain": {
+    "description": "Wallet header: the captain's available earnings, not a top-up balance"
+  },
+  "walletAvailableCustomer": "رصيدك المتاح",
+  "@walletAvailableCustomer": {
+    "description": "Wallet header: the customer's available top-up balance"
+  },
+  "walletCashInHand": "الكاش اللي في إيدك",
+  "@walletCashInHand": {
+    "description": "Captain wallet card: cash collected from customers and not handed over"
+  },
+  "walletCashCommitted": "منها {amount} لسه متحصّلش",
+  "@walletCashCommitted": {
+    "description": "Captain cash card: the part of the cash promised on accepted orders and not collected yet"
+  },
+  "walletCashLimits": "الحد {cap} · سلّم عند {settle}",
+  "@walletCashLimits": {
+    "description": "Captain cash card: the cap he may hold and the amount he must settle at"
+  },
+  "walletCashBlocked": "مش هتقدر تاخد طلب كاش جديد قبل ما تسلّم اللي في إيدك.",
+  "@walletCashBlocked": {
+    "description": "Captain cash card: the gate refuses another cash order right now"
+  },
+  "walletCashUnreadable": "الكاش لسه مش متاح.",
+  "@walletCashUnreadable": {
+    "description": "Captain cash card: the read failed, so no number is shown"
+  },
+  "walletCashNotDebt": "الكاش مش جزء من رصيدك، دين عليك للمنصة.",
+  "@walletCashNotDebt": {
+    "description": "Captain cash card: cash is a debt, never summed into the balance"
+  },
+  "walletMonthTitle": "الشهر الحالي",
+  "@walletMonthTitle": {
+    "description": "Captain wallet card: this month's earnings, commission, trips and km"
+  },
+  "walletToppedUp": "الشحن",
+  "@walletToppedUp": {
+    "description": "Customer wallet: total money he put in"
+  },
+  "walletSpent": "اللى دفعه",
+  "@walletSpent": {
+    "description": "Customer wallet: total money that left his wallet"
+  },
+  "walletTotalsUnreadable": "مش قادرين نحسب الشحن والمصروف دلوقتي.",
+  "@walletTotalsUnreadable": {
+    "description": "Customer wallet: the two totals could not be read"
+  },
+"walletMovementsCaptain": "آخر {count} حركة — إيداع، سحب، أرباح وعمولات",
+  "@walletMovementsCaptain": {
+    "description": "Captain wallet: what the movements list holds"
+  },
+  "walletMovementsCustomer": "آخر {count} حركة — إيداع، سحب، ومدفوعات",
+  "@walletMovementsCustomer": {
+    "description": "Customer wallet: what the movements list holds, with no earnings or commission"
+  },
+  "walletEmptyCaptain": "أرباحك وطلبات الإيداع والسحب ستظهر هنا.",
+  "@walletEmptyCaptain": {
+    "description": "Captain wallet: empty movements list"
+  },
+  "walletEmptyCustomer": "شحنك ومدفوعاتك وطلبات السحب ستظهر هنا.",
+  "@walletEmptyCustomer": {
+    "description": "Customer wallet: empty movements list"
+  },
+  "walletTxSpend": "مدفوعات",
+  "@walletTxSpend": {
+    "description": "Customer wallet: a debit row, stored as adjustment"
   }
 }

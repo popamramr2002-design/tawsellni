@@ -21,6 +21,17 @@ import '../../../core/format/numbers.dart';
 import '../data/wallet_repository.dart';
 import '../../../core/theme/app_text_styles.dart';
 
+/// The one display size for money on this screen.
+///
+/// The balance and the cash in hand are the two numbers a person reads from
+/// across the room; they share a style instead of each carrying its own, so the
+/// type scale stays in one place.
+const TextStyle _moneyDisplay = TextStyle(
+  fontFamily: AppTextStyles.fontFamily,
+  fontSize: 34,
+  fontWeight: FontWeight.w800,
+);
+
 /// Wallet, manual deposits/withdrawals and daily/monthly reports.
 /// Everything the wallet shows, with no app bar and no drawer, so the captain
 /// dashboard can render it inside a tab. [WalletScreen] wraps it for the route.
@@ -46,6 +57,8 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
     ref.invalidate(withdrawalsForProvider(_captain));
     ref.invalidate(walletSummaryProvider);
     ref.invalidate(walletTransactionsProvider);
+    ref.invalidate(captainCashPositionProvider);
+    ref.invalidate(customerWalletTotalsProvider);
   }
 
   bool _matches(WalletTransaction tx) => switch (_filter) {
@@ -133,7 +146,13 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                         AppSpacing.w8,
                         Expanded(
                           child: Text(
-                            'الرصيد المتاح',
+                            // The same number is two different things: a
+                            // captain's earnings and a customer's top-up
+                            // balance. Calling both «الرصيد المتاح» is how they
+                            // came to read as one figure.
+                            context.l10n.t(_captain
+                                ? 'walletAvailableCaptain'
+                                : 'walletAvailableCustomer'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelMedium?.copyWith(
@@ -173,12 +192,7 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                         Money.format(data.available),
                         maxLines: 1,
                         softWrap: false,
-                        style: TextStyle(
-                          fontFamily: AppTextStyles.fontFamily,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: _moneyDisplay.copyWith(color: AppColors.textPrimary),
                       ),
                     ),
                     // The arithmetic, on screen: a balance with a request under
@@ -209,42 +223,22 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                         ),
                       ],
                     ),
-                    AppSpacing.h12,
-                    Row(
-                      children: <Widget>[
-                        _Metric(
-                          label: 'أرباح الشهر',
-                          value: Money.format(data.monthEarnings, compact: true),
-                        ),
-                        _Metric(
-                          label: 'عمولة الشهر',
-                          value: Money.format(data.monthCommission, compact: true),
-                        ),
-                        _Metric(
-                          label: context.l10n.t(data.monthTrips == 1
-                              ? 'walletTripsOne'
-                              : 'walletTripsMany'),
-                          value: Numbers.number(data.monthTrips),
-                        ),
-                      ],
-                    ),
-                    AppSpacing.h12,
-                    Row(
-                      children: <Widget>[
-                        _Metric(
-                          label: 'كيلومترات الشهر',
-                          value: '${(month.valueOrNull?.distanceKm ?? 0).fmt(1)} كم',
-                        ),
-                        _Metric(
-                          label: 'متوسط سعر الكيلومتر',
-                          value: Money.format(month.valueOrNull?.avgPerKm ?? 0),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
             ),
+            // The role decides the layout, not only the queries. The flag used
+            // to pick data sources while every row rendered for everyone, which
+            // is how a customer ended up reading a captain's commission.
+            if (_captain) ...<Widget>[
+              AppSpacing.h12,
+              const _CashInHandCard(),
+              AppSpacing.h12,
+              _MonthCard(report: month.valueOrNull),
+            ] else ...<Widget>[
+              AppSpacing.h12,
+              const _CustomerTotalsCard(),
+            ],
             AppSpacing.h12,
             ActionPillRow(
               actions: <PillAction>[
@@ -292,8 +286,14 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
             AppSpacing.h16,
             SectionHeader(
               title: 'الحركات المالية',
-              subtitle:
-                  'آخر ${Numbers.number(WalletRepository.transactionLimit)} حركة — إيداع، سحب، أرباح وعمولات',
+              subtitle: context.l10n.t(
+                _captain ? 'walletMovementsCaptain' : 'walletMovementsCustomer',
+                // `count` is formatted by the resolver, so it takes the number
+                // and not a pre-formatted string.
+                <String, Object?>{
+                  'count': WalletRepository.transactionLimit,
+                },
+              ),
             ),
             // Wrapped, not scrolled: at the largest system font size a
             // horizontal strip hides the last chip off-screen, which reads as a
@@ -305,7 +305,10 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                 _FilterChip(label: 'الكل', selected: _filter == 0, onTap: () => setState(() => _filter = 0)),
                 _FilterChip(label: 'إيداع', selected: _filter == 1, onTap: () => setState(() => _filter = 1)),
                 _FilterChip(label: 'سحب', selected: _filter == 2, onTap: () => setState(() => _filter = 2)),
-                _FilterChip(label: 'أرباح', selected: _filter == 3, onTap: () => setState(() => _filter = 3)),
+                // «أرباح» filters to earnings and commission. A customer has
+                // neither, so the chip is a filter that can only empty the list.
+                if (_captain)
+                  _FilterChip(label: 'أرباح', selected: _filter == 3, onTap: () => setState(() => _filter = 3)),
               ],
             ),
             AppSpacing.h12,
@@ -318,9 +321,11 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
               data: (List<WalletTransaction> list) {
                 final List<WalletTransaction> filtered = list.where(_matches).toList();
                 if (filtered.isEmpty) {
-                  return const EmptyView(
+                  return EmptyView(
                     title: 'لا توجد حركات مالية',
-                    message: 'أرباحك وطلبات الإيداع والسحب ستظهر هنا.',
+                    message: context.l10n.t(_captain
+                        ? 'walletEmptyCaptain'
+                        : 'walletEmptyCustomer'),
                     icon: Icons.receipt_long_outlined,
                   );
                 }
@@ -329,7 +334,7 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                   child: Column(
                     children: <Widget>[
                       for (int i = 0; i < filtered.length; i++) ...<Widget>[
-                        _TransactionTile(tx: filtered[i]),
+                        _TransactionTile(tx: filtered[i], captain: _captain),
                         if (i != filtered.length - 1) const Divider(height: 1),
                       ],
                     ],
@@ -416,6 +421,274 @@ void refreshWallet(WidgetRef ref, bool captain) {
   ref.invalidate(walletTransactionsProvider);
 }
 
+/// What the captain is carrying in cash: its own card, its own number, and
+/// never summed into the balance above it.
+///
+/// Cash in his hand is not money he owns — it is a debt to the platform, and the
+/// one number on this screen that has to be impossible to read as savings. The
+/// figures come from `captain_can_take_cash_order`, the same function that
+/// refuses an accept, so the wallet and the accept screen cannot disagree.
+class _CashInHandCard extends ConsumerWidget {
+  const _CashInHandCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<CashPosition> cash = ref.watch(captainCashPositionProvider);
+    return AppCard(
+      key: const ValueKey<String>('wallet-cash-in-hand'),
+      color: AppColors.warning.withValues(alpha: 0.06),
+      borderColor: AppColors.warning.withValues(alpha: 0.35),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.payments_rounded, color: AppColors.warning, size: 20),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  context.l10n.t('walletCashInHand'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h8,
+          cash.when(
+            loading: () => const SizedBox(
+              height: 64,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            // The column, the function or both can be absent — the cash work
+            // lives on a branch that is not on main. Saying so is the honest
+            // answer; a zero would tell a captain he owes nothing.
+            error: (Object error, StackTrace stack) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  context.l10n.t('walletCashUnreadable'),
+                  key: const ValueKey<String>('wallet-cash-unreadable'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                AppSpacing.h4,
+                TextButton(
+                  onPressed: () => ref.invalidate(captainCashPositionProvider),
+                  child: Text(context.l10n.t('retry')),
+                ),
+              ],
+            ),
+            data: (CashPosition data) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    Money.format(data.inHand),
+                    key: const ValueKey<String>('wallet-cash-amount'),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: _moneyDisplay.copyWith(color: AppColors.textPrimary),
+                  ),
+                ),
+                if (data.committed > 0) ...<Widget>[
+                  AppSpacing.h2,
+                  Text(
+                    context.l10n.t('walletCashCommitted', <String, Object?>{
+                      'amount': Money.format(data.committed),
+                    }),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (data.cap != null && data.settleNowAt != null) ...<Widget>[
+                  AppSpacing.h8,
+                  Text(
+                    context.l10n.t('walletCashLimits', <String, Object?>{
+                      'cap': Money.format(data.cap!),
+                      'settle': Money.format(data.settleNowAt!),
+                    }),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (data.blocked) ...<Widget>[
+                  AppSpacing.h8,
+                  Row(
+                    children: <Widget>[
+                      Icon(Icons.block_rounded, size: 16, color: AppColors.warning),
+                      AppSpacing.w8,
+                      Expanded(
+                        child: Text(
+                          context.l10n.t('walletCashBlocked'),
+                          style: theme.textTheme.labelSmall
+                              ?.copyWith(color: AppColors.warning),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                AppSpacing.h8,
+                Text(
+                  context.l10n.t('walletCashNotDebt'),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The captain's month: earnings, commission, trips and the price of a km.
+/// Captain rows, on the captain's screen only.
+class _MonthCard extends StatelessWidget {
+  const _MonthCard({required this.report});
+
+  final WalletReport? report;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return AppCard(
+      key: const ValueKey<String>('wallet-month'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.insights_rounded, color: AppColors.primary, size: 20),
+              AppSpacing.w8,
+              Expanded(
+                child: Text(
+                  context.l10n.t('walletMonthTitle'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h12,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _Metric(
+                  label: 'أرباح الشهر',
+                  value: Money.format(report?.gross ?? 0, compact: true),
+                ),
+              ),
+              Expanded(
+                child: _Metric(
+                  label: 'عمولة الشهر',
+                  value: Money.format(report?.commission ?? 0, compact: true),
+                ),
+              ),
+              Expanded(
+                child: _Metric(
+                  label: context.l10n.t((report?.trips ?? 0) == 1
+                      ? 'walletTripsOne'
+                      : 'walletTripsMany'),
+                  value: Numbers.number(report?.trips ?? 0),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.h12,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _Metric(
+                  label: 'كيلومترات الشهر',
+                  value: '${(report?.distanceKm ?? 0).fmt(1)} كم',
+                ),
+              ),
+              Expanded(
+                child: _Metric(
+                  label: 'متوسط سعر الكيلومتر',
+                  value: Money.format(report?.avgPerKm ?? 0),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A customer's money in and money out, summed on the server.
+///
+/// Deliberately two different things side by side: «الشحن» is money he put in,
+/// «اللى دفعه» is money that left. Neither is an earning, and neither is a
+/// balance.
+class _CustomerTotalsCard extends ConsumerWidget {
+  const _CustomerTotalsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final AsyncValue<CustomerTotals> totals = ref.watch(customerWalletTotalsProvider);
+    return AppCard(
+      key: const ValueKey<String>('wallet-customer-totals'),
+      child: totals.when(
+        loading: () => const SizedBox(
+          height: 56,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        error: (Object error, StackTrace stack) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              context.l10n.t('walletTotalsUnreadable'),
+              key: const ValueKey<String>('wallet-totals-unreadable'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            AppSpacing.h4,
+            TextButton(
+              onPressed: () => ref.invalidate(customerWalletTotalsProvider),
+              child: Text(context.l10n.t('retry')),
+            ),
+          ],
+        ),
+        data: (CustomerTotals data) => Row(
+          children: <Widget>[
+            Expanded(
+              child: _Metric(
+                label: context.l10n.t('walletToppedUp'),
+                value: Money.format(data.toppedUp),
+              ),
+            ),
+            Expanded(
+              child: _Metric(
+                label: context.l10n.t('walletSpent'),
+                value: Money.format(data.spent),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Metric extends StatelessWidget {
   const _Metric({required this.label, required this.value});
 
@@ -425,30 +698,31 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.titleSmall?.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
+    // Not an Expanded: the arithmetic row already wraps this in one, and an
+    // Expanded inside an Expanded throws at build time. The caller owns the
+    // flex, this owns the look.
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleSmall?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 2,
-              style: text.labelSmall?.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 2,
+            style: text.labelSmall?.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
       ),
     );
   }
@@ -481,9 +755,14 @@ IconData _txIcon(WalletTransactionType type) => switch (type) {
     };
 
 class _TransactionTile extends StatelessWidget {
-  const _TransactionTile({required this.tx});
+  const _TransactionTile({required this.tx, required this.captain});
 
   final WalletTransaction tx;
+
+  /// A debit on a customer's wallet is a ride, a grocery order or a kitchen
+  /// order. It is stored as `adjustment`, whose label is «تسوية» — a word that
+  /// means nothing to the person who paid, so a customer reads «مدفوعات».
+  final bool captain;
 
   @override
   Widget build(BuildContext context) {
@@ -494,7 +773,12 @@ class _TransactionTile extends StatelessWidget {
         backgroundColor: color.withValues(alpha: 0.12),
         child: Icon(_txIcon(tx.type), color: color, size: 18),
       ),
-      title: Text(tx.type.label, style: theme.textTheme.bodyMedium),
+      title: Text(
+        !captain && tx.type == WalletTransactionType.adjustment
+            ? context.l10n.t('walletTxSpend')
+            : tx.type.label,
+        style: theme.textTheme.bodyMedium,
+      ),
       subtitle: Text(
         <String?>[tx.note, Dates.full(tx.createdAt)].whereType<String>().join(' • '),
         style: theme.textTheme.labelSmall,

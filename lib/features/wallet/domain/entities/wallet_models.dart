@@ -185,3 +185,53 @@ class WalletReport {
   static WalletReport empty(DateTime from, DateTime to) =>
       WalletReport(from: from, to: to, days: const <WalletReportDay>[]);
 }
+
+/// What a captain is carrying in cash, read from
+/// `captain_can_take_cash_order` with nothing due — the same function the
+/// accept screen gates on, so the two screens cannot disagree.
+///
+/// It is not part of [WalletSummary] on purpose: the balance is a debt and this
+/// is money in his hand. One number cannot answer both questions, and adding
+/// them would tell him he has money he does not have.
+class CashPosition {
+  const CashPosition({
+    required this.inHand,
+    this.committed = 0,
+    this.cap,
+    this.settleNowAt,
+    this.blocked = false,
+  });
+
+  /// `wallets.cash_in_hand`: collected from customers and not handed over yet.
+  final double inHand;
+
+  /// Cash already promised on orders he accepted and has not collected. It is
+  /// the reason a captain near the cap cannot keep accepting small orders, so
+  /// the card says it instead of showing one number that reads like a debt
+  /// twice.
+  final double committed;
+
+  /// `app_settings.captain_cash_in_hand_cap`.
+  final double? cap;
+
+  /// Half the cap: at or above this he must settle before taking more cash.
+  final double? settleNowAt;
+
+  /// The gate refuses another cash order right now.
+  final bool blocked;
+}
+
+/// A customer's money in and money out, summed by the server.
+///
+/// `wallet_report` cannot answer this: it folds a spend (`adjustment < 0`) into
+/// its withdrawals column, so a customer's groceries and his withdrawal
+/// requests arrive as one number.
+class CustomerTotals {
+  const CustomerTotals({required this.toppedUp, required this.spent});
+
+  /// Every top-up that moved his balance.
+  final double toppedUp;
+
+  /// Every debit: rides, groceries, kitchen orders.
+  final double spent;
+}

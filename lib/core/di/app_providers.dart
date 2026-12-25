@@ -130,6 +130,19 @@ final FutureProviderFamily<WalletReport, bool> walletMonthReportForProvider =
       .report(from: DateTime(now.year, now.month), to: now);
 });
 
+/// The captain's cash in hand. A plain provider, not a family: cash is a
+/// captain's question, and a customer's screen never asks it.
+final FutureProvider<CashPosition> captainCashPositionProvider =
+    FutureProvider<CashPosition>(
+  (ref) => ref.watch(walletRepositoryFamilyProvider(true)).cashPosition(),
+);
+
+/// A customer's money in and money out, summed on the server.
+final FutureProvider<CustomerTotals> customerWalletTotalsProvider =
+    FutureProvider<CustomerTotals>(
+  (ref) => ref.watch(walletRepositoryFamilyProvider(false)).customerTotals(),
+);
+
 final FutureProviderFamily<PaymentSettings, bool> paymentSettingsForProvider =
     FutureProvider.family<PaymentSettings, bool>(
   (ref, bool captain) => ref.watch(walletRepositoryFamilyProvider(captain)).settings(),

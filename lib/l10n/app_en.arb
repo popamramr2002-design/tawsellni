@@ -2480,5 +2480,73 @@
   "groceryDeliveryMinutes": "Delivery time {minutes} min",
   "@groceryDeliveryMinutes": {
     "description": "Cart line under the delivery fee: the minutes the fee was priced over"
+  },
+  "walletAvailableCaptain": "Your available earnings",
+  "@walletAvailableCaptain": {
+    "description": "Wallet header: the captain's available earnings, not a top-up balance"
+  },
+  "walletAvailableCustomer": "Your available balance",
+  "@walletAvailableCustomer": {
+    "description": "Wallet header: the customer's available top-up balance"
+  },
+  "walletCashInHand": "Cash in hand",
+  "@walletCashInHand": {
+    "description": "Captain wallet card: cash collected from customers and not handed over"
+  },
+  "walletCashCommitted": "{amount} of it not collected yet",
+  "@walletCashCommitted": {
+    "description": "Captain cash card: the part of the cash promised on accepted orders and not collected yet"
+  },
+  "walletCashLimits": "Limit {cap} · settle at {settle}",
+  "@walletCashLimits": {
+    "description": "Captain cash card: the cap he may hold and the amount he must settle at"
+  },
+  "walletCashBlocked": "You can't take another cash order until you hand over what you're holding.",
+  "@walletCashBlocked": {
+    "description": "Captain cash card: the gate refuses another cash order right now"
+  },
+  "walletCashUnreadable": "Cash in hand is not available yet.",
+  "@walletCashUnreadable": {
+    "description": "Captain cash card: the read failed, so no number is shown"
+  },
+  "walletCashNotDebt": "The cash is not part of your balance. It is a debt you owe the platform.",
+  "@walletCashNotDebt": {
+    "description": "Captain cash card: cash is a debt, never summed into the balance"
+  },
+  "walletMonthTitle": "This month",
+  "@walletMonthTitle": {
+    "description": "Captain wallet card: this month's earnings, commission, trips and km"
+  },
+  "walletToppedUp": "Topped up",
+  "@walletToppedUp": {
+    "description": "Customer wallet: total money he put in"
+  },
+  "walletSpent": "Spent",
+  "@walletSpent": {
+    "description": "Customer wallet: total money that left his wallet"
+  },
+  "walletTotalsUnreadable": "We can't total your top-ups and spending right now.",
+  "@walletTotalsUnreadable": {
+    "description": "Customer wallet: the two totals could not be read"
+  },
+"walletMovementsCaptain": "Last {count} movements — top-ups, withdrawals, earnings and commission",
+  "@walletMovementsCaptain": {
+    "description": "Captain wallet: what the movements list holds"
+  },
+  "walletMovementsCustomer": "Last {count} movements — top-ups, withdrawals and payments",
+  "@walletMovementsCustomer": {
+    "description": "Customer wallet: what the movements list holds, with no earnings or commission"
+  },
+  "walletEmptyCaptain": "Your earnings, top-ups and withdrawal requests will show up here.",
+  "@walletEmptyCaptain": {
+    "description": "Captain wallet: empty movements list"
+  },
+  "walletEmptyCustomer": "Your top-ups, payments and withdrawal requests will show up here.",
+  "@walletEmptyCustomer": {
+    "description": "Customer wallet: empty movements list"
+  },
+  "walletTxSpend": "Payment",
+  "@walletTxSpend": {
+    "description": "Customer wallet: a debit row, stored as adjustment"
   }
 }

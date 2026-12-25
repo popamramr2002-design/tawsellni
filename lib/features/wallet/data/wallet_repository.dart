@@ -341,4 +341,82 @@ class WalletRepository {
       throw AppException.backend(error, message: 'تعذّر تحميل التقرير.');
     }
   }
+
+  /// The captain's cash in hand, from the function the accept screen gates on.
+  ///
+  /// `p_due = 0` asks the gate nothing about a particular order, so it answers
+  /// with the position alone: what he holds, what he has already committed on
+  /// orders he accepted, the cap, and the line he has to settle at. Anything
+  /// computed here instead would be a second arithmetic that can drift from the
+  /// one that refuses an accept.
+  Future<CashPosition> cashPosition() async {
+    if (_demo) {
+      return const CashPosition(
+        inHand: 450,
+        committed: 120,
+        cap: 2000,
+        settleNowAt: 1000,
+      );
+    }
+    try {
+      final dynamic raw = await _client!.rpc(
+        'captain_can_take_cash_order',
+        params: <String, dynamic>{'p_captain': _uid, 'p_due': 0},
+      );
+      final Map<String, dynamic> row = Json.map(raw);
+      return CashPosition(
+        inHand: Json.dbl(row['cash_in_hand']),
+        committed: Json.dbl(row['committed']),
+        cap: row['cap'] == null ? null : Json.dbl(row['cap']),
+        settleNowAt:
+            row['settle_now_at'] == null ? null : Json.dbl(row['settle_now_at']),
+        blocked: row['ok'] == false,
+      );
+    } catch (error) {
+      // A refusal is still a position and comes back as data; a throw here is
+      // the function or the column being absent, which the card says out loud
+      // rather than printing 0 on a captain's phone.
+      // No message here on purpose: the card owns the sentence a person reads,
+      // and a second Arabic string in a data file is a second place for it to
+      // drift.
+      throw AppException.backend(error);
+    }
+  }
+
+  /// Money in from the customer and money out, summed by the server.
+  ///
+  /// Two aggregates rather than one, because they answer two questions: top-ups
+  /// that moved his balance, and debits — a ride, a grocery order, a kitchen
+  /// order all land as `adjustment` with a negative amount.
+  Future<CustomerTotals> customerTotals() async {
+    if (_demo) return const CustomerTotals(toppedUp: 1200, spent: 735);
+    try {
+      final sb.SupabaseClient client = _client!;
+      final List<dynamic> inRows = await client
+          .from('transactions')
+          .select('amount.sum()')
+          .eq('user_id', _uid)
+          .eq('type', 'topup')
+          .eq('affects_balance', true);
+      final List<dynamic> outRows = await client
+          .from('transactions')
+          .select('amount.sum()')
+          .eq('user_id', _uid)
+          .eq('type', 'adjustment')
+          .lt('amount', 0);
+      return CustomerTotals(
+        toppedUp: _aggregate(inRows),
+        spent: _aggregate(outRows).abs(),
+      );
+    } catch (error) {
+      throw AppException.backend(error);
+    }
+  }
+
+  /// PostgREST answers `amount.sum()` with one row keyed `sum`.
+  static double _aggregate(List<dynamic> rows) {
+    if (rows.isEmpty) return 0;
+    final Map<String, dynamic> row = Json.map(rows.first);
+    return Json.dbl(row['sum']);
+  }
 }
