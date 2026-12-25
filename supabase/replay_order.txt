@@ -337,3 +337,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270259_deposit_status_describes_and_does_not_decide.sql - the trigger derives the status and touches no money.
 20270259_deposit_status_describes_and_does_not_decide.sql
+
+# 20270260_ride_chat_moves_to_order_messages.sql - one ride, one conversation: the old rows move into order_messages.
+20270260_ride_chat_moves_to_order_messages.sql
