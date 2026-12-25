@@ -234,6 +234,10 @@ begin
 
   -- 20270235: no second credit to the kitchen. She was paid at `on_the_way`.
 
+  -- 20270235: her balance is reported, not changed. She was paid at `on_the_way`.
+  select coalesce(balance, 0) into v_kitchen_balance
+    from public.wallets where user_id = v_kitchen_user;
+
   update public.kitchen_orders
      set cash_collected_at = now(),
          cash_collected_by = v_captain
