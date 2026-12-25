@@ -151,11 +151,9 @@ class KitchenReceiptPaper extends StatelessWidget {
           ),
           AppSpacing.h4,
           Text(
-            // The date once and the time once: `Dates.full` already carries the
-            // day, so appending `dayTime` printed the date twice.
-            order.createdAt == null
-                ? '—'
-                : '${Dates.full(order.createdAt!)} · ${Dates.time(order.createdAt!)}',
+            // `Dates.full` is «d MMM yyyy، h:mm a» — the date *and* the time.
+            // Appending anything else printed the time twice.
+            order.createdAt == null ? '—' : Dates.full(order.createdAt!),
             key: const ValueKey<String>('receipt-when'),
             style: AppTextStyles.caption11(AppColors.textSecondary),
           ),
@@ -191,10 +189,10 @@ class KitchenReceiptPaper extends StatelessWidget {
       children: <Widget>[
         Row(
           children: <Widget>[
-            Expanded(flex: 4, child: Text('الصنف', style: head)),
+            Expanded(flex: 3, child: Text('الصنف', style: head)),
             Expanded(flex: 2, child: Text('الوحدة', style: head, textAlign: TextAlign.center)),
             Expanded(flex: 2, child: Text('السعر', style: head, textAlign: TextAlign.center)),
-            Expanded(flex: 1, child: Text('كمية', style: head, textAlign: TextAlign.center)),
+            Expanded(flex: 2, child: Text('الكمية', style: head, textAlign: TextAlign.center)),
             Expanded(flex: 3, child: Text('إجمالي الصنف', style: head, textAlign: TextAlign.end)),
           ],
         ),
@@ -205,13 +203,16 @@ class KitchenReceiptPaper extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  flex: 4,
+                  flex: 3,
                   child: Text(item.name, style: AppTextStyles.body13(AppColors.textPrimary)),
                 ),
                 Expanded(
                   flex: 2,
                   child: Text(
-                    item.unit.trim().isEmpty ? '—' : item.unit,
+                    // A blank unit cell reads as a missing feature. The unit is
+                    // the thing that stops the argument about whether a plate of
+                    // كشرى costs 60 or a kilo does, so it always says something.
+                    item.unit.trim().isEmpty ? 'وحدة غير محددة' : item.unit,
                     key: ValueKey<String>('receipt-unit-${item.dishId}'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                     textAlign: TextAlign.center,
@@ -226,7 +227,7 @@ class KitchenReceiptPaper extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  flex: 1,
+                  flex: 2,
                   child: Text(
                     '${item.qty}',
                     style: AppTextStyles.caption11(AppColors.textSecondary),
@@ -289,7 +290,7 @@ class KitchenReceiptPaper extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          _row(_paid == null ? 'المدفوع' : 'المدفوع', _paid),
+          _row('المدفوع', _paid),
           AppSpacing.h4,
           Row(
             children: <Widget>[

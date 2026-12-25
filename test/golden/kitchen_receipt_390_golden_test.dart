@@ -67,6 +67,8 @@ void main() {
     // Each line keeps the unit it was sold in.
     expect(find.text('طبق'), findsOneWidget);
     expect(find.text('كيلو'), findsOneWidget);
+    // The date carries the time once, not twice.
+    expect(find.textContaining('7:05'), findsOneWidget);
     // The sums and the two halves of the money.
     expect(find.text('الإجمالي'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('receipt-total')), findsOneWidget);
