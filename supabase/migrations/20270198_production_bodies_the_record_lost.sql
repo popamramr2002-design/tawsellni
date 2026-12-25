@@ -404,6 +404,10 @@ end $function$;
 revoke execute on function public.create_guest_request(jsonb) from public;
 grant execute on function public.create_guest_request(jsonb) to anon, authenticated, service_role;
 
+-- `get_public_settings` returns `setof app_settings` in the record and a
+-- two-column TABLE in production, so `create or replace` cannot cross it.
+drop function if exists public.get_public_settings();
+
 CREATE OR REPLACE FUNCTION public.get_public_settings()
  RETURNS TABLE(key text, value jsonb)
  LANGUAGE sql
@@ -412,6 +416,10 @@ CREATE OR REPLACE FUNCTION public.get_public_settings()
 AS $function$
   select key, value from public.app_settings where is_public = true;
 $function$;
+
+-- Restored after the drop. Production grants PUBLIC here, unlike
+-- create_guest_request, so the ACL is reproduced exactly.
+grant execute on function public.get_public_settings() to public, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.rate_trip(p_trip_id uuid, p_stars integer, p_comment text DEFAULT NULL::text)
  RETURNS void
