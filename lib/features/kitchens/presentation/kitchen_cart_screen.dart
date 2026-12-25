@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
@@ -157,6 +158,16 @@ class _KitchenCartScreenState extends ConsumerState<KitchenCartScreen> {
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         actions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('kitchen-cart-add-more'),
+            // Back to where the food is. The basket is one screen deep, and the
+            // system back button is not where anyone looks mid-order. In the app
+            // bar rather than the body: the body's fold is already tight, and a
+            // row there pushed the coupon card further under the totals.
+            tooltip: context.l10n.t('kitchenCartAddMore'),
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.add_rounded),
+          ),
           if (cart.isNotEmpty)
             TextButton(
               key: const ValueKey<String>('kitchen-cart-clear'),

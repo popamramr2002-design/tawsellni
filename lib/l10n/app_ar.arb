@@ -1186,6 +1186,7 @@
   "kitchenBrowseKitchens": "كل المطابخ",
   "kitchenClearCart": "تفريغ السلة",
   "kitchenCartRemoveTitle": "تشيل الصنف ده؟",
+  "kitchenCartAddMore": "أضف أصناف تانية",
   "kitchenCartRemoveBody": "هيتشال من السلة، وتقدر ترجعه من المطبخ في أي وقت.",
   "kitchenCartClearTitle": "تفريغ السلة كلها؟",
   "kitchenCartClearBody": "هيتشال كل اللي في السلة. لو مش متأكد، سيبها زي ما هي.",
@@ -2525,6 +2526,7 @@
     "description": "Payment method: InstaPay"
   },
   "kitchenReceiptTitle": "فاتورة الطلب",
+  "kitchenReceiptSummary": "{items} أصناف · {total}",
   "@kitchenReceiptTitle": {
     "description": "Title of the receipt section"
   },

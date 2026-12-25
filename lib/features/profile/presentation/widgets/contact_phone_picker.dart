@@ -85,9 +85,15 @@ class ContactPhonePicker extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    _copy('contactPhoneFromMine'),
-                    style: AppTextStyles.caption11(AppColors.primary),
+                  // Flexible, because the line is long in Arabic and a Row that
+                  // cannot shrink overflows the card on a narrow phone.
+                  Flexible(
+                    child: Text(
+                      _copy('contactPhoneFromMine'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption11(AppColors.primary),
+                    ),
                   ),
                   AppSpacing.w4,
                   Icon(Icons.edit_outlined,

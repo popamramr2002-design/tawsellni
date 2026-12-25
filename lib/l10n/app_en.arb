@@ -1210,6 +1210,7 @@
   "kitchenBrowseKitchens": "Browse kitchens",
   "kitchenClearCart": "Empty cart",
   "kitchenCartRemoveTitle": "Remove this dish?",
+  "kitchenCartAddMore": "Add more dishes",
   "kitchenCartRemoveBody": "It leaves the basket. You can add it again from the kitchen.",
   "kitchenCartClearTitle": "Empty the whole basket?",
   "kitchenCartClearBody": "Everything in the basket goes. If you are not sure, leave it.",
@@ -2457,6 +2458,7 @@
     "description": "Payment method: InstaPay"
   },
   "kitchenReceiptTitle": "Order receipt",
+  "kitchenReceiptSummary": "{items} items · {total}",
   "@kitchenReceiptTitle": {
     "description": "Title of the receipt section"
   },

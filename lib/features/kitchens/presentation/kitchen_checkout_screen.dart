@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/l10n/app_ar_strings.dart';
+import '../../../core/format/numbers.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/buttons.dart';
@@ -44,6 +46,13 @@ class KitchenCheckoutScreen extends ConsumerStatefulWidget {
 
 class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
   final TextEditingController _notes = TextEditingController();
+
+  /// The receipt starts closed. The customer built this basket two taps ago and
+  /// does not need to re-read four lines before paying; the closed line still
+  /// carries the count and the total, so nobody pays a number they have not
+  /// seen. What they must verify — the address and the payment method — is
+  /// above it, unshortened.
+  bool _receiptOpen = false;
 
   @override
   void dispose() {
@@ -221,46 +230,97 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     ],
                   ),
                   AppSpacing.h12,
-                  Text(
-                    context.l10n.t('kitchenReceiptTitle'),
-                    style: AppTextStyles.h4(AppColors.textPrimary),
-                  ),
-                  AppSpacing.h8,
-                  KitchenReceiptTable.fromCart(cart.items),
-                  AppSpacing.h12,
                   AppCard(
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        GrocerySummaryRow(
-                          label: context.l10n.t('kitchenSubtotal'),
-                          value: kitchenMoney(totals.subtotal),
-                          valueKey: 'kitchen-checkout-subtotal',
-                        ),
-                        GrocerySummaryRow(
-                          label: context.l10n.t('kitchenDeliveryFee'),
-                          value: kitchenMoney(totals.deliveryFee),
-                          valueKey: 'kitchen-checkout-delivery',
-                        ),
-                        if (totals.serviceFee > 0)
-                          GrocerySummaryRow(
-                            label: context.l10n.t('kitchenServiceFee'),
-                            value: kitchenMoney(totals.serviceFee),
-                            valueKey: 'kitchen-checkout-service',
+                        InkWell(
+                          key: const ValueKey<String>('kitchen-receipt-toggle'),
+                          onTap: () =>
+                              setState(() => _receiptOpen = !_receiptOpen),
+                          borderRadius: AppRadius.smAll,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.s4),
+                            child: Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        context.l10n.t('kitchenReceiptTitle'),
+                                        style: AppTextStyles.h4(
+                                            AppColors.textPrimary),
+                                      ),
+                                      AppSpacing.h2,
+                                      Text(
+                                        // The closed line: how many, and how
+                                        // much. Both, so it is a summary and not
+                                        // a door with the number behind it.
+                                        context.l10n.t(
+                                          'kitchenReceiptSummary',
+                                          <String, Object?>{
+                                            'items': Numbers.number(
+                                                cart.items.length),
+                                            'total': kitchenMoney(totals.total),
+                                          },
+                                        ),
+                                        key: const ValueKey<String>(
+                                            'kitchen-receipt-summary'),
+                                        style: AppTextStyles.caption11(
+                                            AppColors.textSecondary),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  _receiptOpen
+                                      ? Icons.expand_less_rounded
+                                      : Icons.expand_more_rounded,
+                                  size: AppControl.icon,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ],
+                            ),
                           ),
-                        if (totals.discount > 0)
-                          GrocerySummaryRow(
-                            label: context.l10n.t('kitchenDiscount'),
-                            value: '- ${kitchenMoney(totals.discount)}',
-                            valueKey: 'kitchen-checkout-discount',
-                            negative: true,
-                          ),
-                        const Divider(height: AppSpacing.s24),
-                        GrocerySummaryRow(
-                          label: context.l10n.t('kitchenTotal'),
-                          value: kitchenMoney(totals.total),
-                          valueKey: 'kitchen-checkout-total',
-                          highlight: true,
                         ),
+                        if (_receiptOpen) ...<Widget>[
+                          AppSpacing.h8,
+                          KitchenReceiptTable.fromCart(cart.items),
+                          AppSpacing.h8,
+                          GrocerySummaryRow(
+                            label: context.l10n.t('kitchenSubtotal'),
+                            value: kitchenMoney(totals.subtotal),
+                            valueKey: 'kitchen-checkout-subtotal',
+                          ),
+                          GrocerySummaryRow(
+                            label: context.l10n.t('kitchenDeliveryFee'),
+                            value: kitchenMoney(totals.deliveryFee),
+                            valueKey: 'kitchen-checkout-delivery',
+                          ),
+                          if (totals.serviceFee > 0)
+                            GrocerySummaryRow(
+                              label: context.l10n.t('kitchenServiceFee'),
+                              value: kitchenMoney(totals.serviceFee),
+                              valueKey: 'kitchen-checkout-service',
+                            ),
+                          if (totals.discount > 0)
+                            GrocerySummaryRow(
+                              label: context.l10n.t('kitchenDiscount'),
+                              value: '- ${kitchenMoney(totals.discount)}',
+                              valueKey: 'kitchen-checkout-discount',
+                              negative: true,
+                            ),
+                          const Divider(height: AppSpacing.s24),
+                          GrocerySummaryRow(
+                            label: context.l10n.t('kitchenTotal'),
+                            value: kitchenMoney(totals.total),
+                            valueKey: 'kitchen-checkout-total',
+                            highlight: true,
+                          ),
+                        ],
                       ],
                     ),
                   ),

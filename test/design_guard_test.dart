@@ -30,7 +30,8 @@ void main() {
     final Map<String, Map<String, int>> baseline = <String, Map<String, int>>{
       for (final MapEntry<String, dynamic> e in raw.entries)
         e.key: <String, int>{
-          for (final MapEntry<String, dynamic> k in (e.value as Map<String, dynamic>).entries)
+          for (final MapEntry<String, dynamic> k
+              in (e.value as Map<String, dynamic>).entries)
             k.key: (k.value as num).toInt(),
         },
     };
@@ -53,37 +54,75 @@ void main() {
       final Map<String, int>? allowed = baseline[file.key];
       for (final MapEntry<String, int> kind in file.value.entries) {
         final int was = allowed?[kind.key] ?? 0;
-        if (kind.value > was) grown.add('${file.key} ${kind.key}: ${kind.value} > $was');
-        if (kind.value < was) slack.add('${file.key} ${kind.key}: ${kind.value} < $was — lower the baseline');
+        if (kind.value > was)
+          grown.add('${file.key} ${kind.key}: ${kind.value} > $was');
+        if (kind.value < was)
+          slack.add(
+              '${file.key} ${kind.key}: ${kind.value} < $was — lower the baseline');
       }
     }
     for (final MapEntry<String, Map<String, int>> file in baseline.entries) {
       if (counted.containsKey(file.key)) continue;
       for (final MapEntry<String, int> kind in file.value.entries) {
-        if (kind.value > 0) vanished.add('${file.key} ${kind.key}: entry gone while ${kind.value} remained');
+        if (kind.value > 0)
+          vanished.add(
+              '${file.key} ${kind.key}: entry gone while ${kind.value} remained');
       }
     }
 
-    expect(grown, isEmpty, reason: 'A screen hard-coded a value the tokens name. Use the token.');
-    expect(slack, isEmpty, reason: 'Fewer raw values than the baseline allows: lower it, do not bank the room.');
-    expect(vanished, isEmpty, reason: 'A baseline entry cannot disappear while its count is above zero.');
+    expect(grown, isEmpty,
+        reason: 'A screen hard-coded a value the tokens name. Use the token.');
+    expect(slack, isEmpty,
+        reason:
+            'Fewer raw values than the baseline allows: lower it, do not bank the room.');
+    expect(vanished, isEmpty,
+        reason:
+            'A baseline entry cannot disappear while its count is above zero.');
+  });
+
+  test('a token inside an EdgeInsets is not a raw value', () {
+    final RegExp space = RegExp(designGuardPatterns['space']!);
+    // The token, and the 8 is part of its name.
+    expect(space.hasMatch('EdgeInsets.all(AppSpacing.s8)'), isFalse);
+    expect(space.hasMatch('EdgeInsets.symmetric(vertical: AppSpacing.s4)'),
+        isFalse);
+    expect(space.hasMatch('SizedBox(height: AppSpacing.h12)'), isFalse);
+    // The literal, which is the thing the guard exists for.
+    expect(space.hasMatch('EdgeInsets.all(8)'), isTrue);
+    expect(space.hasMatch('EdgeInsets.symmetric(vertical: 8)'), isTrue);
+    expect(space.hasMatch('EdgeInsets.fromLTRB(0, 8, 0, 0)'), isTrue);
+    expect(space.hasMatch('SizedBox(height: 12)'), isTrue);
   });
 }
 
+/// What counts as a hand-written value, per kind.
+///
+/// The rule is **numeric literals**, not any digit: `AppSpacing.s8` is the token,
+/// and the 8 is part of its name. A pattern that counts it made the guard lie —
+/// `EdgeInsets.all(AppSpacing.s8)` was reported as a raw value, the workaround
+/// was to stop using the token, and a guard people work around protects nothing.
+///
+/// So a space only counts when the number stands alone: right after the opening
+/// parenthesis, or preceded by anything that cannot be part of an identifier.
+const Map<String, String> designGuardPatterns = <String, String>{
+  'space': r'(EdgeInsets\.(all|symmetric|only|fromLTRB)\(\s*\d'
+      r'|EdgeInsets\.(all|symmetric|only|fromLTRB)\([^)]*[^A-Za-z0-9_.]\d'
+      r'|SizedBox\((height|width):\s*\d)',
+  'radius': r'BorderRadius\.circular\(\s*\d',
+  'colour': r'Color\(0x',
+  'type': r'(fontSize|fontWeight):',
+  'textField': r'(^|[^A-Za-z])TextField\(',
+  'dropdown': r'(DropdownButton|DropdownMenu|PopupMenuButton)',
+  'button': r'(FilledButton|OutlinedButton|TextButton)\(',
+  'sheet': r'showModalBottomSheet',
+};
+
 /// What can still be written by hand, and where.
 Map<String, Map<String, int>> _count() {
-  const Map<String, String> kinds = <String, String>{
-    'space': r'(EdgeInsets\.(all|symmetric|only|fromLTRB)\([^)]*\d|SizedBox\((height|width):\s*\d)',
-    'radius': r'BorderRadius\.circular\(\s*\d',
-    'colour': r'Color\(0x',
-    'type': r'(fontSize|fontWeight):',
-    'textField': r'(^|[^A-Za-z])TextField\(',
-    'dropdown': r'(DropdownButton|DropdownMenu|PopupMenuButton)',
-    'button': r'(FilledButton|OutlinedButton|TextButton)\(',
-    'sheet': r'showModalBottomSheet',
-  };
+  const Map<String, String> kinds = designGuardPatterns;
   final Map<String, Map<String, int>> result = <String, Map<String, int>>{};
-  for (final FileSystemEntity entity in Directory('lib/features').listSync(recursive: true)) {
+  for (final FileSystemEntity entity
+      in Directory('lib/features').listSync(recursive: true)) {
     if (entity is! File || !entity.path.endsWith('.dart')) continue;
     if (!entity.path.contains('/presentation/')) continue;
     final String path = entity.path.replaceAll(r'\', '/');
