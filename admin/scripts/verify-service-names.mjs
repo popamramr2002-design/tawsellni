@@ -24,6 +24,8 @@ const CLASS_NAMES = ['ملاكي', 'فان', 'أتوبيس', 'موتوسيكل',
 
 // The `ride:*` keys are the app's own addresses for a class; a component that
 // lists them is listing classes, so it must read them rather than type them.
+// Since the artwork moved onto the card and the class row, `artKeyForClass()`
+// in the catalogue derives the key from the row, so no screen lists one.
 const RIDE_KEY = /'ride:[a-z_]+'/;
 
 // Files that may hold a name: the catalogue's scope table is data-shaped (a
@@ -40,9 +42,6 @@ const FILE_EXEMPT = new Set([
   'app/system-map/page.tsx',
   // Category labels: «نقل» here is the mobility category, not the truck class.
   'lib/constants.ts',
-  // Known and reported: this screen lists the app's ride cards by hand, with a
-  // class name the database has since renamed. It is the next fix, not a pass.
-  'app/service-art/page.tsx',
 ]);
 
 const roots = ['app', 'components', 'lib', 'tests'];

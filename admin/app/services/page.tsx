@@ -21,9 +21,11 @@ import {
 import { CatalogTabs } from '@/components/catalog-tabs';
 import { useToast } from '@/components/toast';
 import { ConfirmButton } from '@/components/confirm';
+import { ArtPicker, emptyArt, type Art } from '@/components/art-picker';
 import { CATEGORY_OPTIONS, PRICING_OPTIONS, labelOf } from '@/lib/constants';
 import {
   CARD_ALIASES,
+  artKeyForClass,
   classKeyForName,
   cleanVariants,
   estimatedScopeFare,
@@ -39,7 +41,7 @@ import {
   type ServiceType,
   type VehicleOption,
 } from '@/lib/catalogue';
-import { requireClient } from '@/lib/settings';
+import { requireClient, writeSetting } from '@/lib/settings';
 import { serviceIcon } from '@/lib/service-icons';
 import { useAsync } from '@/lib/use-async';
 
@@ -75,6 +77,8 @@ type Catalog = {
   types: ServiceType[];
   options: Record<string, VehicleOption>;
   classFares: ClassFare[];
+  /** `app_settings.service_art`, keyed exactly as the app looks it up. */
+  art: Record<string, Art>;
 };
 
 const loadCatalog = async (): Promise<Catalog> => {
@@ -84,7 +88,7 @@ const loadCatalog = async (): Promise<Catalog> => {
     loadSettingsBundle(),
     loadClassFares(),
   ]);
-  return { cards, types, options: settings.options, classFares };
+  return { cards, types, options: settings.options, classFares, art: settings.art as Record<string, Art> };
 };
 
 const summarize = (
@@ -119,6 +123,7 @@ export default function ServicesPage() {
   const [editor, setEditor] = useState<{ rowId: string; scopeLabel: string; name: string } | null>(null);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
+  const [artTarget, setArtTarget] = useState<{ key: string; title: string; subtitle?: string } | null>(null);
 
   const { data: catalog, loading, error, reload } = useAsync(loadCatalog, []);
 
@@ -130,6 +135,7 @@ export default function ServicesPage() {
   const types = useMemo(() => catalog?.types ?? [], [catalog]);
   const options = useMemo(() => catalog?.options ?? {}, [catalog]);
   const classFares = useMemo(() => catalog?.classFares ?? [], [catalog]);
+  const arts = useMemo(() => catalog?.art ?? {}, [catalog]);
 
   const summaries = useMemo(
     () => Object.fromEntries(rows.map((card) => [card.id, summarize(card, allCards, types, options)])),
@@ -181,6 +187,28 @@ export default function ServicesPage() {
     }
     reload();
     toast.success(`«${row.name_ar}» اتحذفت`);
+  };
+
+  /**
+   * Writes one entry of `service_art` and leaves every other key alone: this
+   * row holds the pictures of every card and class in the app, so a blind
+   * overwrite would wipe the ones this screen never drew.
+   */
+  const saveArt = async (next: Art) => {
+    if (!artTarget) return;
+    const value: Record<string, Art> = {};
+    for (const [key, art] of Object.entries(arts)) {
+      if (key !== artTarget.key && (art.image || art.icon)) value[key] = art;
+    }
+    if (next.image || next.icon) value[artTarget.key] = next;
+    try {
+      await writeSetting('service_art', value);
+      toast.success(next.image || next.icon ? 'اتحفظت الصورة' : 'اتشالت الصورة، ورجع الرسم الافتراضي');
+      reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'الصورة ما اتحفظتش. القديمة لسه زي ما هي.');
+      throw err;
+    }
   };
 
   const openEditor = (scope: ScopeSummary, name: string) => {
@@ -352,6 +380,14 @@ export default function ServicesPage() {
                 busy={busyId === card.id}
                 sub={`${labelOf(CATEGORY_OPTIONS, card.category)} · ${labelOf(PRICING_OPTIONS, card.pricing_model)}`}
                 onToggle={() => void toggleActive(card)}
+                art={arts[card.code] ?? emptyArt()}
+                onArt={() =>
+                  setArtTarget({
+                    key: card.code,
+                    title: `صورة «${card.name_ar}»`,
+                    subtitle: 'الصورة اللي بتظهر على بطاقة الخدمة في تطبيق الراكب.',
+                  })
+                }
                 href={`/services/detail?code=${encodeURIComponent(card.code)}`}
                 facts={
                   scopes.length === 0 ? (
@@ -384,6 +420,14 @@ export default function ServicesPage() {
                     }}
                     priceOf={(name) => priceOf(scope.rowId, name)}
                     onEditPrice={(name) => openEditor(scope, name)}
+                    artOf={(name) => arts[artKeyForClass(scope.code, name)] ?? emptyArt()}
+                    onEditArt={(name) =>
+                      setArtTarget({
+                        key: artKeyForClass(scope.code, name),
+                        title: `صورة «${name}»`,
+                        subtitle: `البطاقة دي جوّه ${scope.label}. الصورة بتخص الفئة نفسها، مش الخدمة.`,
+                      })
+                    }
                   />
                 ))}
               </ServiceUnit>
@@ -391,6 +435,15 @@ export default function ServicesPage() {
           })}
         </div>
       )}
+
+      <ArtPicker
+        open={artTarget !== null}
+        title={artTarget?.title ?? ''}
+        subtitle={artTarget?.subtitle}
+        value={artTarget ? arts[artTarget.key] ?? emptyArt() : emptyArt()}
+        onClose={() => setArtTarget(null)}
+        onSave={saveArt}
+      />
 
       <Modal
         open={editor !== null}

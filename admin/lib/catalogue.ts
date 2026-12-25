@@ -770,6 +770,19 @@ export async function loadClassFares(): Promise<ClassFare[]> {
   return (data ?? []) as ClassFare[];
 }
 
+/**
+ * The `service_art` key for one class row.
+ *
+ * The app reads `ride:<vehicle key>` for the ride booking cards and
+ * `<scope code>:<class name>` for every other scope (`intercity:ملاكي`), so the
+ * panel derives the key from the class row it is drawing. Nothing lists these
+ * keys by hand any more: a new class gets its key the moment the row exists.
+ */
+export const artKeyForClass = (scopeCode: string, name: string): string =>
+  scopeCode === RIDE_SERVICE_CODE
+    ? `ride:${classKeyForName(name) ?? name.trim()}`
+    : `${scopeCode}:${name.trim()}`;
+
 /** The key `service_vehicle_types` stores for a name the panel shows. */
 export const classKeyForName = (name: string): string | null =>
   rideKeyForName(name) ?? legacyVehicleTypeForName(name);

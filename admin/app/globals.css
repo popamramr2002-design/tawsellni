@@ -3938,5 +3938,34 @@ button.btn-danger-ghost:hover {
 /* At and above the one breakpoint the class rows align into three columns. */
 @media (min-width: 1024px) {
   .service-list { max-width: 900px; margin-inline: auto; }
-  .class-row { display: grid; grid-template-columns: 1fr auto auto; }
+  /* art box · name · price · pencil: four cells, so the name is the one that
+     stretches and the other three keep their own width. */
+  .class-row { display: grid; grid-template-columns: auto 1fr auto auto; }
 }
+
+/* The picture box is the button: on a service unit and on a class row. It sits
+   above `.unit-veil` like the switch does, so tapping it never opens the page. */
+.unit-art {
+  border: 0; padding: 0; overflow: hidden; cursor: pointer;
+  position: relative; z-index: 2;
+}
+.unit-art img { width: 100%; height: 100%; object-fit: cover; }
+.unit-art:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.class-art {
+  width: 26px; height: 26px; flex: none; padding: 0; overflow: hidden;
+  border: 1px dashed var(--border); border-radius: 8px; background: var(--bg);
+  display: grid; place-items: center; color: var(--muted);
+  position: relative; z-index: 2; cursor: pointer;
+}
+.class-art img { width: 100%; height: 100%; object-fit: cover; }
+.class-art svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.class-art:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.art-tile {
+  border-radius: 14px; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--p-tint), var(--bg));
+  font-size: 22px; flex: none;
+}
+.art-tile-sm { width: 38px; height: 38px; }
+.art-tile-empty { width: 24px; height: 24px; stroke: var(--muted); fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.art-tile-lg { width: 64px; height: 64px; }
+.art-tile img { width: 100%; height: 100%; object-fit: cover; }

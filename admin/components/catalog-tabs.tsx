@@ -24,13 +24,6 @@ const TABS: { href: string; label: string; hint: string; icon: IconName; match: 
     icon: 'scooter',
     match: ['/vehicles'],
   },
-  {
-    href: '/service-art',
-    label: 'صور الخدمات',
-    hint: 'الصور والأيقونات',
-    icon: 'image',
-    match: ['/service-art'],
-  },
 ];
 
 export function CatalogTabs() {

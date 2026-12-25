@@ -89,13 +89,6 @@ export const NAV: NavGroup[] = [
         label: 'الخدمات',
         icon: 'tag',
         keywords: 'services خدمات تسعير فئات مركبات vehicles scooters موتوسيكل',
-        children: [
-          {
-            href: '/service-art',
-            label: 'صور الخدمات',
-            keywords: 'service art صور خدمات أيقونات',
-          },
-        ],
       },
       { href: '/pricing', label: 'التسعير والعمولة', icon: 'wallet', keywords: 'pricing commission levels تسعير عمولة مستويات' },
       {
@@ -255,13 +248,13 @@ export const groupOf = (href: string): NavGroup | undefined =>
  * Which sidebar row is lit for a path.
  *
  * A few pages were merged into a workspace but kept their old routes, so the
- * parent has to claim them: /vehicles and /service-art belong to /services,
+ * parent has to claim them: /vehicles belongs to /services,
  * /levels to /pricing, and a sub-page lights its parent too.
  */
 export const isActive = (pathname: string, href: string): boolean => {
   if (href === '/') return pathname === '/';
   if (href === '/services') {
-    return ['/services', '/vehicles', '/service-art', '/vehicle-min-years'].some(
+    return ['/services', '/vehicles', '/vehicle-min-years'].some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
     );
   }
