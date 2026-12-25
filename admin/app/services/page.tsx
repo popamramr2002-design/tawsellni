@@ -40,6 +40,7 @@ import {
   type VehicleOption,
 } from '@/lib/catalogue';
 import { requireClient } from '@/lib/settings';
+import { serviceIcon } from '@/lib/service-icons';
 import { useAsync } from '@/lib/use-async';
 
 /**
@@ -346,6 +347,7 @@ export default function ServicesPage() {
                 key={card.id}
                 name={card.name_ar}
                 icon={card.icon}
+                iconName={serviceIcon(card.icon)}
                 active={card.active}
                 busy={busyId === card.id}
                 sub={`${labelOf(CATEGORY_OPTIONS, card.category)} · ${labelOf(PRICING_OPTIONS, card.pricing_model)}`}
