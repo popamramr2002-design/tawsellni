@@ -1,0 +1,14 @@
+# Definitions the replay is allowed to produce differently from production.
+#
+# scripts/check_schema_fingerprint.sh compares every object that both databases
+# have by its whole line, not only by its name. Without this file a function
+# whose body changed would be a failure — which is the point, because that is how
+# `advance_trip` disagreed with the record for a day while the check stayed green.
+#
+# This file starts EMPTY, on purpose. An entry here is a promise that a difference
+# in an object's definition is understood and wanted, and it needs a reason:
+#
+#   function | some_function(args)  ## why the record and production may differ
+#
+# Prefer fixing the difference or refreshing the baseline from production. An
+# entry here is the exception, not the habit.
