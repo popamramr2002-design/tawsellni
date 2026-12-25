@@ -74,7 +74,12 @@ export default function KitchenMenuPage() {
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const feed = useAsync<{ kitchens: Kitchen[]; dishes: Dish[] }>(async () => {
+  const feed = useAsync<{
+    kitchens: Kitchen[];
+    dishes: Dish[];
+    sections: string[];
+    units: string[];
+  }>(async () => {
     const sb = getSupabase();
     if (!sb) throw new Error('لم يتم ضبط اتصال قاعدة البيانات.');
     const kitchens = await sb.from('kitchens').select('id, name, area').order('sort_order');
@@ -212,7 +217,7 @@ export default function KitchenMenuPage() {
                   value={form.section || sections[0] || ''}
                   onChange={(e) => setForm({ ...form, section: e.target.value })}
                 >
-                  {sections.map((name) => (
+                  {sections.map((name: string) => (
                     <option key={name} value={name}>
                       {name}
                     </option>
@@ -224,7 +229,7 @@ export default function KitchenMenuPage() {
                   value={form.unit || units[0] || ''}
                   onChange={(e) => setForm({ ...form, unit: e.target.value })}
                 >
-                  {(units.length ? units : ['كيلو']).map((name) => (
+                  {(units.length ? units : ['كيلو']).map((name: string) => (
                     <option key={name} value={name}>
                       {name}
                     </option>
@@ -321,7 +326,7 @@ export default function KitchenMenuPage() {
                             if (section && section !== dish.section) void patch(dish, { section });
                           }}
                         >
-                          {sections.map((name) => (
+                          {sections.map((name: string) => (
                             <option key={name} value={name}>
                               {name}
                             </option>
@@ -340,7 +345,7 @@ export default function KitchenMenuPage() {
                             if (unit && unit !== dish.unit) void patch(dish, { unit });
                           }}
                         >
-                          {(units.length ? units : [dish.unit || 'كيلو']).map((name) => (
+                          {(units.length ? units : [dish.unit || 'كيلو']).map((name: string) => (
                             <option key={name} value={name}>
                               {name}
                             </option>
