@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-25T17:32:17.736Z",
+  "generatedAt": "2026-12-25T17:48:24.317Z",
   "sources": {
-    "dartFiles": 407,
+    "dartFiles": 409,
     "migrations": 260
   },
   "totals": {
@@ -9,7 +9,7 @@
     "views": 7,
     "readByNoScreen": 47,
     "missingFromSchema": 0,
-    "screens": 110,
+    "screens": 111,
     "rpcs": 62
   },
   "tables": [
@@ -202,6 +202,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -334,6 +335,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/home/presentation/service_unavailable_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
@@ -440,6 +442,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -783,6 +786,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -949,6 +953,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -1032,6 +1037,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -1119,6 +1125,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -1310,6 +1317,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -1359,7 +1367,7 @@
           ]
         }
       ],
-      "screenCount": 108,
+      "screenCount": 109,
       "directScreenCount": 1,
       "screensReading": [
         "lib/core/router/not_found_screen.dart",
@@ -1410,6 +1418,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/home/presentation/service_unavailable_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
@@ -1737,6 +1746,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -1831,6 +1841,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -1882,7 +1893,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -1923,6 +1934,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -2016,6 +2028,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -2068,7 +2081,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2109,6 +2122,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -2220,6 +2234,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -2314,6 +2329,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -2361,7 +2377,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2402,6 +2418,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -2833,6 +2850,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -2884,7 +2902,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2925,6 +2943,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -3015,6 +3034,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -3063,7 +3083,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3101,6 +3121,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -3197,6 +3218,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -3261,7 +3283,7 @@
           ]
         }
       ],
-      "screenCount": 97,
+      "screenCount": 98,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3304,6 +3326,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -3450,6 +3473,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -3498,7 +3522,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3536,6 +3560,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -5124,6 +5149,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5176,7 +5202,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5217,6 +5243,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5319,6 +5346,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5368,7 +5396,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5409,6 +5437,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5511,6 +5540,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5602,6 +5632,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5652,7 +5683,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5693,6 +5724,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5786,6 +5818,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5835,7 +5868,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5876,6 +5909,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -5966,6 +6000,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -6014,7 +6049,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6052,6 +6087,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -6134,6 +6170,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -6182,7 +6219,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6220,6 +6257,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -6305,6 +6343,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -6352,7 +6391,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6393,6 +6432,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -6486,6 +6526,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -6580,6 +6621,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -6630,7 +6672,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6671,6 +6713,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -6991,6 +7034,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7038,7 +7082,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7079,6 +7123,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7199,6 +7244,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7251,7 +7297,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7292,6 +7338,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7394,6 +7441,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7530,6 +7578,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7619,6 +7668,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -7667,7 +7717,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7708,6 +7758,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7810,6 +7861,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -7861,7 +7913,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7902,6 +7954,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -8491,6 +8544,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -8580,6 +8634,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -8663,6 +8718,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -8750,6 +8806,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -8837,6 +8894,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -8876,7 +8934,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 86,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -8922,6 +8980,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -9012,6 +9071,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -9051,7 +9111,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9089,6 +9149,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -9223,6 +9284,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -9295,6 +9357,7 @@
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9359,6 +9422,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -9407,7 +9471,7 @@
           ]
         }
       ],
-      "screenCount": 87,
+      "screenCount": 88,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9454,6 +9518,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -9979,6 +10044,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10026,7 +10092,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10067,6 +10133,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10169,6 +10236,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10216,7 +10284,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10257,6 +10325,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10350,6 +10419,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10399,7 +10469,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10440,6 +10510,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10533,6 +10604,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10582,7 +10654,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10623,6 +10695,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10716,6 +10789,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10810,6 +10884,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10860,7 +10935,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10901,6 +10976,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -10994,6 +11070,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -11130,6 +11207,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -11219,6 +11297,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -11308,7 +11387,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 2,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11349,6 +11428,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -11771,6 +11851,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -11876,6 +11957,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -11927,7 +12009,7 @@
           ]
         }
       ],
-      "screenCount": 97,
+      "screenCount": 98,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11970,6 +12052,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -12074,6 +12157,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -12167,7 +12251,7 @@
           ]
         }
       ],
-      "screenCount": 71,
+      "screenCount": 72,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12205,6 +12289,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -12302,6 +12387,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -12407,6 +12493,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -12500,6 +12587,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -12589,6 +12677,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -12733,6 +12822,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -12782,7 +12872,7 @@
           ]
         }
       ],
-      "screenCount": 97,
+      "screenCount": 98,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12825,6 +12915,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -12929,6 +13020,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -12968,7 +13060,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13006,6 +13098,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -13091,6 +13184,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13185,6 +13279,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13275,6 +13370,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -13377,7 +13473,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13418,6 +13514,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13511,6 +13608,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13563,7 +13661,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13604,6 +13702,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13697,6 +13796,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13791,6 +13891,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13840,7 +13941,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13881,6 +13982,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -13974,6 +14076,7 @@
             "lib/features/handyman/presentation/handyman_provider_screen.dart",
             "lib/features/handyman/presentation/handyman_request_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/home/presentation/service_details_screen.dart",
             "lib/features/kitchens/presentation/cook_apply_screen.dart",
             "lib/features/kitchens/presentation/cook_hours_screen.dart",
             "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -14023,7 +14126,7 @@
           ]
         }
       ],
-      "screenCount": 81,
+      "screenCount": 82,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14064,6 +14167,7 @@
         "lib/features/handyman/presentation/handyman_provider_screen.dart",
         "lib/features/handyman/presentation/handyman_request_screen.dart",
         "lib/features/home/presentation/home_screen.dart",
+        "lib/features/home/presentation/service_details_screen.dart",
         "lib/features/kitchens/presentation/cook_apply_screen.dart",
         "lib/features/kitchens/presentation/cook_hours_screen.dart",
         "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -14472,7 +14576,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -14607,7 +14711,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -14981,7 +15085,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -15116,7 +15220,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -15251,7 +15355,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -15386,7 +15490,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 377
+      "files": 379
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -15521,7 +15625,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -15656,7 +15760,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -16034,7 +16138,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -16169,7 +16273,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -16304,7 +16408,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -17113,7 +17217,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -17248,7 +17352,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -17383,7 +17487,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -17518,7 +17622,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -18079,7 +18183,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -18629,7 +18733,88 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 141
+      "files": 142
+    },
+    {
+      "file": "lib/features/home/presentation/service_details_screen.dart",
+      "feature": "home",
+      "name": "service_details_screen.dart",
+      "tables": [
+        "app_settings",
+        "captain_profiles",
+        "captain_request_dismissals",
+        "complaints",
+        "documents",
+        "emergency_alerts",
+        "gender_verifications",
+        "governorates",
+        "levels",
+        "market_categories",
+        "market_orders",
+        "market_products",
+        "messages",
+        "neighborhoods",
+        "notifications",
+        "offers",
+        "post_comments",
+        "ratings",
+        "requests",
+        "role_required_documents",
+        "service_types",
+        "service_vehicle_types",
+        "services",
+        "support_messages",
+        "support_threads",
+        "topup_requests",
+        "transactions",
+        "trip_locations",
+        "trips",
+        "user_roles",
+        "user_safety_settings",
+        "users",
+        "vehicle_types",
+        "vehicles",
+        "violations",
+        "wallets",
+        "withdrawal_requests"
+      ],
+      "rpcs": [
+        "accept_offer",
+        "activate_role",
+        "advance_trip",
+        "attach_trip_proof",
+        "cancel_guest_request",
+        "cancel_request",
+        "captain_accept_request",
+        "captain_can_take_cash_order",
+        "captain_set_location",
+        "complete_trip",
+        "create_guest_request",
+        "delete_my_account",
+        "dismiss_request",
+        "get_guest_request",
+        "get_public_settings",
+        "log_client_error",
+        "monthly_report",
+        "my_commission_rate",
+        "news_feed",
+        "place_market_order",
+        "rate_trip",
+        "request_fare",
+        "rider_confirm_delivery",
+        "rider_delivery_code",
+        "set_active_vehicle",
+        "set_captain_active",
+        "set_school_service",
+        "submit_gender_verification",
+        "switch_active_role",
+        "toggle_post_like",
+        "validate_promo",
+        "verify_delivery_code",
+        "verify_ride_pin",
+        "wallet_report"
+      ],
+      "files": 100
     },
     {
       "file": "lib/features/home/presentation/service_unavailable_screen.dart",
@@ -19858,7 +20043,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 379
+      "files": 381
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -20119,7 +20304,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -20254,7 +20439,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -20389,7 +20574,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -20524,7 +20709,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -20659,7 +20844,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -20794,7 +20979,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -21041,7 +21226,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -21176,7 +21361,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -21311,7 +21496,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -21446,7 +21631,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -22340,7 +22525,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -22503,7 +22688,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -23385,7 +23570,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -23520,7 +23705,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -23793,7 +23978,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 375
+      "files": 377
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
