@@ -1,0 +1,24 @@
+-- 20270194_trip_payout_tx_type.sql — the ledger type the payout already writes
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Found on 2026-12-25 by the behaviour assertions in supabase/tests/behaviour.sql,
+-- which is the reason they exist: `complete_trip` (20270192) pays the captain of
+-- a wallet-paid ride by inserting a `transactions` row of type `trip_payout`,
+-- and `tx_type` has no such value. The enum is
+-- topup, withdraw, trip_earning, commission, refund, adjustment.
+--
+-- The effect in production today: every wallet-paid ride fails at the last
+-- statement of completion with
+--   invalid input value for enum tx_type: "trip_payout"
+-- The whole completion aborts, so no money moves and no ledger row is written —
+-- but the ride cannot close, the captain cannot be paid, and the rider sees a
+-- ride that never finished. A cash ride is unaffected.
+--
+-- The value is added rather than the function rewritten to reuse `adjustment`,
+-- because a payout to a captain and a rider's payment are different rows and a
+-- report that sums one must be able to exclude the other. Adding an enum value
+-- is additive: nothing that exists today changes meaning.
+--
+-- ALTER TYPE ... ADD VALUE is its own statement, not wrapped in a transaction:
+-- PostgreSQL refuses to use a new enum value in the same transaction that adds
+-- it, and the Supabase SQL editor sends this file as it is.
+alter type public.tx_type add value if not exists 'trip_payout';
