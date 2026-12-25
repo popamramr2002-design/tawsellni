@@ -106,6 +106,19 @@ class _KitchenFilterSheetState extends ConsumerState<KitchenFilterSheet> {
             style: AppTextStyles.h4(),
           ),
           AppSpacing.h16,
+          // «أصناف النهارده» is its own question, not a category: a cook can cook
+          // محشي today and not tomorrow without it leaving the menu.
+          Wrap(
+            spacing: AppSpacing.s8,
+            children: <Widget>[
+              _chip(
+                context.l10n.t('kitchenFilterToday'),
+                _draft.onlyToday,
+                () => setState(() => _draft = _draft.copyWith(onlyToday: !_draft.onlyToday)),
+              ),
+            ],
+          ),
+          AppSpacing.h16,
           _section(context.l10n.t('kitchenFilterCategory'), <Widget>[
             _chip(context.l10n.t('kitchenFilterAll'), _draft.categories.isEmpty,
                 () => setState(() => _draft = _draft.copyWith(categories: <String>{}))),

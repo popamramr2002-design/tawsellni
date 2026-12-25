@@ -330,3 +330,5 @@ skip 20270138_dish_sections_and_units.sql
 # 20270215_dish_sizes_and_addons.sql — sizes with their own price and unit, priced add-ons,
 # and an order line that freezes both.
 20270215_dish_sizes_and_addons.sql
+# 20270216_kitchen_today_flag.sql — «أصناف النهارده», separate from availability.
+20270216_kitchen_today_flag.sql

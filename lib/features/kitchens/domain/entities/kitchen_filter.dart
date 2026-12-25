@@ -18,6 +18,7 @@ class KitchenBrowseFilter {
     this.units = const <String>{},
     this.maxPrice,
     this.kitchenId,
+    this.onlyToday = false,
   });
 
   /// Empty means every category, not none.
@@ -32,16 +33,25 @@ class KitchenBrowseFilter {
   /// One kitchen, or null for all of them.
   final String? kitchenId;
 
+  /// «أصناف النهارده»: only what she cooked today (20270216).
+  final bool onlyToday;
+
   bool get isEmpty =>
-      categories.isEmpty && units.isEmpty && maxPrice == null && kitchenId == null;
+      categories.isEmpty &&
+      units.isEmpty &&
+      maxPrice == null &&
+      kitchenId == null &&
+      !onlyToday;
 
   int get activeCount =>
       (categories.isEmpty ? 0 : 1) +
       (units.isEmpty ? 0 : 1) +
       (maxPrice == null ? 0 : 1) +
-      (kitchenId == null ? 0 : 1);
+      (kitchenId == null ? 0 : 1) +
+      (onlyToday ? 1 : 0);
 
   bool matches(KitchenDish dish) {
+    if (onlyToday && !dish.isToday) return false;
     if (categories.isNotEmpty && !categories.contains(dish.section)) return false;
     if (units.isNotEmpty && !units.contains(dish.unit)) return false;
     if (maxPrice != null && dish.price > maxPrice!) return false;
@@ -57,6 +67,7 @@ class KitchenBrowseFilter {
     Set<String>? units,
     double? maxPrice,
     String? kitchenId,
+    bool? onlyToday,
     bool clearMaxPrice = false,
     bool clearKitchen = false,
   }) =>
@@ -65,6 +76,7 @@ class KitchenBrowseFilter {
         units: units ?? this.units,
         maxPrice: clearMaxPrice ? null : (maxPrice ?? this.maxPrice),
         kitchenId: clearKitchen ? null : (kitchenId ?? this.kitchenId),
+        onlyToday: onlyToday ?? this.onlyToday,
       );
 
   @override
@@ -72,6 +84,7 @@ class KitchenBrowseFilter {
       other is KitchenBrowseFilter &&
       other.maxPrice == maxPrice &&
       other.kitchenId == kitchenId &&
+      other.onlyToday == onlyToday &&
       _sameSet(other.categories, categories) &&
       _sameSet(other.units, units);
 
@@ -81,6 +94,7 @@ class KitchenBrowseFilter {
         Object.hashAllUnordered(units),
         maxPrice,
         kitchenId,
+        onlyToday,
       );
 
   static bool _sameSet(Set<String> a, Set<String> b) =>

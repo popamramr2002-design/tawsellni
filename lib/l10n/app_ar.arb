@@ -2280,5 +2280,7 @@
   "kitchenFilterEmptyHint": "الفلتر ضيّق شويّة — فيه أطباق تانية برّا النتيجة.",
   "kitchenDemoAddonExtra": "حاجة زيادة",
   "dishSizeLabel": "الحجم",
-  "dishAddonsLabel": "إضافات"
+  "dishAddonsLabel": "إضافات",
+  "kitchenFilterToday": "أصناف النهارده",
+  "cookDishToday": "طبخ النهارده"
 }

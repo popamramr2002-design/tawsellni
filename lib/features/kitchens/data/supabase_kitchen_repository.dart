@@ -64,7 +64,7 @@ class SupabaseKitchenRepository implements KitchenRepository {
       'min_order, delivery_fee, service_fee, prep_minutes, sort_order, created_at';
   static const String _dishColumns =
       'id, kitchen_id, name, description, section, price, photo_url, available, sort_order, '
-      'prep_minutes, unit';
+      'prep_minutes, unit, is_today';
   static const String _orderColumns =
       'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee, '
       'discount, total, items, address, payment_method, created_at, slot_label, notes, '

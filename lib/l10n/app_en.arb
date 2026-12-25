@@ -1494,7 +1494,7 @@
   "@cookMenuClosedToday": {
     "description": "The cook's menu screen."
   },
-  "cookDishAvailable": "Available",
+  "cookDishAvailable": "Available to order",
   "@cookDishAvailable": {
     "description": "On her own menu row: this dish can be ordered right now."
   },
@@ -2208,5 +2208,7 @@
   "kitchenFilterEmptyHint": "The filter is narrow — there are dishes outside these results.",
   "kitchenDemoAddonExtra": "Something extra",
   "dishSizeLabel": "Size",
-  "dishAddonsLabel": "Extras"
+  "dishAddonsLabel": "Extras",
+  "kitchenFilterToday": "Today's dishes",
+  "cookDishToday": "Cooked today"
 }

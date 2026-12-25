@@ -443,6 +443,8 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   late final TextEditingController _description;
   late final TextEditingController _prep;
   String? _unit;
+  bool _available = true;
+  bool _isToday = false;
   String? _photoUrl;
   bool _uploading = false;
   String? _error;
@@ -473,6 +475,8 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       text: draft?.prepMinutes?.toString() ??
           (widget.dish == null ? defaultPrep.toString() : ''),
     );
+    _available = draft?.available ?? true;
+    _isToday = draft?.isToday ?? false;
     _photoUrl = draft?.photoUrl;
   }
 
@@ -579,6 +583,24 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
             AppSpacing.h12,
+            // Two switches, two meanings (20270216): on the menu at all, and
+            // cooked today. One switch could not say «sold out today» and «not
+            // today's» at the same time.
+            SwitchListTile.adaptive(
+              key: const ValueKey<String>('cook-dish-available'),
+              value: _available,
+              onChanged: (bool next) => setState(() => _available = next),
+              title: Text(context.l10n.t('cookDishAvailable')),
+              contentPadding: EdgeInsets.zero,
+            ),
+            SwitchListTile.adaptive(
+              key: const ValueKey<String>('cook-dish-today'),
+              value: _isToday,
+              onChanged: (bool next) => setState(() => _isToday = next),
+              title: Text(context.l10n.t('cookDishToday')),
+              contentPadding: EdgeInsets.zero,
+            ),
+            AppSpacing.h12,
             AppTextField(
               fieldKey: const ValueKey<String>('cook-dish-description'),
               controller: _description,
@@ -682,10 +704,11 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       section: _section ?? '',
       price: price,
       photoUrl: _photoUrl,
-      available: widget.dish?.available ?? true,
+      available: _available,
       sortOrder: widget.dish?.sortOrder ?? 0,
       prepMinutes: int.tryParse(_prep.text.trim()),
       unit: _unit ?? '',
+      isToday: _isToday,
     );
     final String? problem = draft.firstProblem;
     if (problem != null) {

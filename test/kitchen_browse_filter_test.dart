@@ -100,6 +100,29 @@ void main() {
     expect(cleared.categories, <String>{'سمك'});
   });
 
+  test('today only keeps what she cooked today, and combines with the rest', () {
+    final KitchenDish todaysMahshi = dish(
+        id: 'd5', name: 'محشي النهارده', section: 'محشي وورق عنب', unit: 'كيلو', price: 90);
+    final KitchenDish today = KitchenDish(
+      id: todaysMahshi.id,
+      kitchenId: todaysMahshi.kitchenId,
+      name: todaysMahshi.name,
+      section: todaysMahshi.section,
+      unit: todaysMahshi.unit,
+      price: todaysMahshi.price,
+      isToday: true,
+    );
+
+    const KitchenBrowseFilter todayOnly = KitchenBrowseFilter(onlyToday: true);
+    expect(todayOnly.matches(today), isTrue);
+    expect(todayOnly.matches(mahshiKilo), isFalse);
+    expect(todayOnly.isEmpty, isFalse);
+
+    const KitchenBrowseFilter todayAndCheap =
+        KitchenBrowseFilter(onlyToday: true, maxPrice: 95);
+    expect(todayAndCheap.apply(<KitchenDish>[today, mahshiKilo]), <KitchenDish>[today]);
+  });
+
   test('two filters that mean the same thing are equal', () {
     // The provider is compared by value: a rebuilt but identical filter must not
     // rebuild the list.

@@ -169,6 +169,7 @@ class KitchenDish {
     this.sortOrder = 0,
     this.prepMinutes,
     this.unit = '',
+    this.isToday = false,
   });
 
   final String id;
@@ -182,6 +183,10 @@ class KitchenDish {
   /// by the database (20270211), because the receipt has a unit column and a
   /// blank there is a receipt the customer cannot check.
   final String unit;
+
+  /// She cooked it today (20270216). Separate from [available]: a dish can be on
+  /// the menu and not today, or today and sold out by noon.
+  final bool isToday;
 
   /// The grouping on the kitchen page. Empty means the default section.
   final String section;
@@ -210,6 +215,7 @@ class KitchenDish {
         prepMinutes:
             map['prep_minutes'] == null ? null : Json.integer(map['prep_minutes']),
         unit: Json.str(map['unit']),
+        isToday: Json.boolean(map['is_today']),
       );
 
   /// Stored inside `kitchen_orders.items` and inside the cart snapshot.
@@ -220,6 +226,7 @@ class KitchenDish {
         'price': price,
         'photo_url': photoUrl,
         'unit': unit,
+        'is_today': isToday,
       };
 }
 
@@ -861,6 +868,7 @@ class KitchenDishDraft {
     this.sortOrder = 0,
     this.prepMinutes,
     this.unit = '',
+    this.isToday = false,
   });
 
   final String? id;
@@ -884,6 +892,9 @@ class KitchenDishDraft {
   /// The promise she makes per dish. Null when she has not set one, which the
   /// order maths skips and the form says out loud.
   final int? prepMinutes;
+
+  /// Whether she cooked it today (20270216). Separate from [available].
+  final bool isToday;
 
   bool get isNew => id == null;
 
@@ -916,6 +927,7 @@ class KitchenDishDraft {
         'sort_order': sortOrder,
         'prep_minutes': prepMinutes,
         'unit': unit.trim(),
+        'is_today': isToday,
       };
 
   KitchenDishDraft copyWith({
@@ -927,6 +939,7 @@ class KitchenDishDraft {
     bool? available,
     int? prepMinutes,
     String? unit,
+    bool? isToday,
   }) =>
       KitchenDishDraft(
         id: id,
@@ -940,6 +953,7 @@ class KitchenDishDraft {
         sortOrder: sortOrder,
         prepMinutes: prepMinutes ?? this.prepMinutes,
         unit: unit ?? this.unit,
+        isToday: isToday ?? this.isToday,
       );
 
   factory KitchenDishDraft.fromDish(KitchenDish dish) => KitchenDishDraft(
@@ -954,6 +968,7 @@ class KitchenDishDraft {
         sortOrder: dish.sortOrder,
         prepMinutes: dish.prepMinutes,
         unit: dish.unit,
+        isToday: dish.isToday,
       );
 }
 
