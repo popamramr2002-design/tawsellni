@@ -310,7 +310,11 @@ class ServiceDrawer extends ConsumerWidget {
     // launched, and this one is live.
     DrawerEntry('kitchens', Icons.restaurant_menu_rounded, 'kitchenListTitle', AppRoutes.kitchens),
     DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
-    DrawerEntry('market', Icons.storefront_rounded, 'drawer_market', AppRoutes.market),
+    // «البقالة» is the market door. The owner retired «طازة ماركت» and kept the
+    // grocery flow, so the drawer row that pointed at the old screen points at
+    // this one — one entry, not two. `drawer_grocery` was an orphan string
+    // until now: a label for a door nobody had cut.
+    DrawerEntry('grocery', Icons.shopping_basket_rounded, 'drawer_grocery', AppRoutes.grocery),
     DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman),
   ];
 
@@ -535,6 +539,7 @@ void _go(BuildContext context, String location, String currentService) {
     AppRoutes.rideInter => 'delivery',
     AppRoutes.ship => 'ship',
     AppRoutes.market => 'market',
+    AppRoutes.grocery => 'grocery',
     AppRoutes.handyman => 'handyman',
     AppRoutes.wallet => 'wallet',
     AppRoutes.orders => 'orders',
