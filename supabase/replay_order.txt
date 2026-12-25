@@ -336,3 +336,6 @@ skip 20270138_dish_sections_and_units.sql
 20270217_kitchen_soups_section.sql
 # 20270218_kitchen_deposit.sql — the عربون from three panel rows, deducted, refunded or split.
 20270218_kitchen_deposit.sql
+# 20270219_kitchen_self_serve.sql — a role works when picked, a cook gets her kitchen at submit,
+# draft until her papers are approved, and one function says whether a kitchen can take orders.
+20270219_kitchen_self_serve.sql

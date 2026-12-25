@@ -72,7 +72,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                     Text(context.l10n.t('authRoleTitle'), style: theme.textTheme.headlineSmall),
                     AppSpacing.h8,
                     Text(
-                      'اختر نوع حسابك عشان نجهّز لك التجربة المناسبة. تقدر تغيّره لاحقًا من الإعدادات.',
+                      'اختر نوع حسابك عشان نجهّز لك التجربة المناسبة. تقدر تغيّره لاحقًا من القائمة الجانبية.',
                       style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
                     ),
                     AppSpacing.h24,

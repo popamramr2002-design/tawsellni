@@ -46,7 +46,7 @@ type Kitchen = {
   name: string;
   cook_name: string;
   area: string;
-  status: 'active' | 'paused' | 'blocked';
+  status: 'draft' | 'active' | 'paused' | 'blocked';
   is_open: boolean;
   min_order: number;
   delivery_fee: number;
@@ -109,6 +109,11 @@ export default function KitchensPage() {
   const kitchens = feed.data?.kitchens ?? [];
   const pickups = feed.data?.pickups ?? [];
   const pending = applications.filter((a) => a.status === 'pending');
+  // A draft kitchen is hers and not the customers': it exists from the moment she
+  // applies (20270219), it shows here so he can approve it, and it is not in the
+  // app until her papers are in. Counted, because a queue nobody sees is a queue
+  // that does not exist.
+  const drafts = kitchens.filter((k) => k.status === 'draft');
   const approved = applications.filter((a) => a.status === 'approved');
   const rejected = applications.filter((a) => a.status === 'rejected');
 
@@ -151,7 +156,12 @@ export default function KitchensPage() {
       setMessage({ tone: 'error', text: `تعذّر القبول: ${error.message}` });
       return;
     }
-    const result = (data ?? {}) as { error?: string; kitchen_id?: string };
+    const result = (data ?? {}) as {
+      error?: string;
+      kitchen_id?: string;
+      kitchen_status?: string;
+      documents_pending?: boolean;
+    };
     if (result.error) {
       // This one has a cause the operator can fix, so it gets its own sentence
       // instead of "approval failed" followed by a code.
@@ -165,7 +175,13 @@ export default function KitchensPage() {
       return;
     }
     setApproveFor(null);
-    setMessage({ tone: 'ok', text: 'تم قبول المطبخ. ضيف أكلاته من «أكل المطابخ».' });
+    setMessage({
+      tone: 'ok',
+      text:
+        result.kitchen_status === 'draft'
+          ? 'تم قبول الطلب. المطبخ لسه مستني توثيق أوراقها، وبعدها يظهر للعملاء لوحده — ضيف أكلاته من «أكل المطابخ» في أي وقت.'
+          : 'تم قبول المطبخ. ضيف أكلاته من «أكل المطابخ».',
+    });
     feed.reload();
   };
 
@@ -381,7 +397,11 @@ export default function KitchensPage() {
       {!feed.loading && !feed.error && tab === 'kitchens' ? (
         <Panel
           title="المطابخ"
-          description="العمولة والتوصيل وأقل طلب تتعدل هنا، وبتتطبق على كل طلب جديد."
+          description={
+            drafts.length > 0
+              ? `${drafts.length} مطبخ مستني توثيق الأوراق — ظاهر هنا، ومش ظاهر للعملاء لسه.`
+              : 'العمولة والتوصيل وأقل طلب تتعدل هنا، وبتتطبق على كل طلب جديد.'
+          }
         >
           {kitchens.length === 0 ? (
             <EmptyState
@@ -409,7 +429,14 @@ export default function KitchensPage() {
               <tbody>
                 {kitchens.map((kitchen) => (
                   <tr key={kitchen.id}>
-                    <td>{kitchen.name}</td>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {kitchen.name}
+                        {kitchen.status === 'draft' ? (
+                          <Badge tone="warn">مستني الأوراق</Badge>
+                        ) : null}
+                      </div>
+                    </td>
                     <td>{kitchen.area}</td>
                     <td>
                       <input
@@ -498,6 +525,7 @@ export default function KitchensPage() {
                           })
                         }
                       >
+                        <option value="draft">مستني الأوراق</option>
                         <option value="active">ظاهر</option>
                         <option value="paused">موقوف مؤقتًا</option>
                         <option value="blocked">محجوب</option>

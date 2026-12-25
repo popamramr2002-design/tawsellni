@@ -260,6 +260,12 @@ class AppErrors {
     // 20270209's cash gate raises this on the accept. Its hint carries the
     // reason in Arabic; the key is the fallback for when it does not arrive.
     'CASH_GATE_REFUSED': 'errorCashGateRefused',
+    // The kitchen gate's own codes (20270219). `set_kitchen_open` answers with
+    // one of these, so the cook's switch says what is missing instead of
+    // «حصلت مشكلة».
+    'documents_pending': 'kitchenError_documents_pending',
+    'kitchen_not_public': 'kitchenError_kitchen_not_public',
+    'kitchen_closed': 'kitchenError_kitchen_closed',
   };
 
   static const Map<String, String> _messages = <String, String>{
