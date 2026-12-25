@@ -123,8 +123,21 @@ export default function KitchenMenuPage() {
     // Both columns are `not null` and both are foreign keys to the admin's lists.
     // The panel used to send neither, so every insert answered 400 and the panel
     // kept saying «الأكلات (0)» over a failure it had swallowed.
+    //
+    // The unit is not defaulted any more. `units[0]` was «كيلو» and `['كيلو']` was
+    // the fallback when the list failed to load, so every dish saved from here
+    // read «كيلو» whether anyone chose it or not — the same defect as the column
+    // default the database dropped. A panel value that is missing refuses; it
+    // does not invent one.
     const section = (form.section || sections[0] || '').trim();
-    const unit = (form.unit || units[0] || '').trim();
+    const unit = form.unit.trim();
+    if (!units.length) {
+      setMessage({
+        tone: 'error',
+        text: 'قائمة الوحدات مجتش من السيرفر — ما ينفعش نحفظ أكلة بوحدة مش موجودة. جرّب تحديث الصفحة.',
+      });
+      return;
+    }
     if (!section || !unit) {
       setMessage({
         tone: 'error',
@@ -225,11 +238,15 @@ export default function KitchenMenuPage() {
                 </select>
               </Field>
               <Field label="الوحدة">
+                {/* No preselected unit: the first row is a prompt, not a value.
+                    «كيلو» used to be picked for the admin by being first in the
+                    list, which is how every dish ended up sold by the kilo. */}
                 <select
-                  value={form.unit || units[0] || ''}
+                  value={form.unit}
                   onChange={(e) => setForm({ ...form, unit: e.target.value })}
                 >
-                  {(units.length ? units : ['كيلو']).map((name: string) => (
+                  <option value="">{units.length ? 'اختر الوحدة' : 'قائمة الوحدات مش متاحة'}</option>
+                  {units.map((name: string) => (
                     <option key={name} value={name}>
                       {name}
                     </option>
@@ -345,7 +362,15 @@ export default function KitchenMenuPage() {
                             if (unit && unit !== dish.unit) void patch(dish, { unit });
                           }}
                         >
-                          {(units.length ? units : [dish.unit || 'كيلو']).map((name: string) => (
+                          {/* A row with no unit says so instead of showing the
+                              first option and pretending it holds it. The dish's
+                              own unit is in the list even when the admin retired
+                              it, because the row is still sold by it. */}
+                          {!dish.unit && <option value="">بدون وحدة</option>}
+                          {(dish.unit && !units.includes(dish.unit)
+                            ? [dish.unit, ...units]
+                            : units
+                          ).map((name: string) => (
                             <option key={name} value={name}>
                               {name}
                             </option>

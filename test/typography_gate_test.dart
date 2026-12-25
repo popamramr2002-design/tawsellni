@@ -126,4 +126,49 @@ void main() {
           'the step belongs in $owner.\n${grown.join('\n')}',
     );
   });
+
+  // ── The receipt's own gate ────────────────────────────────────────────────
+  // The owner looked at the receipt and said «حافظ على تناسق الخطوط لان فى خطوط
+  // واضحة وخطوط لا»: some text on the page was resolving to a system font and
+  // some was not. A font that arrives by fallback is a different shape and a
+  // different weight, which is exactly what he saw. Two rules keep it fixed, and
+  // both are source rules so they hold for a line nobody has written yet:
+  //
+  //   1. Every style on the receipt comes from the scale. `AppTextStyles` sets
+  //      the family on every step, so a `TextStyle(` built on the screen is a
+  //      style with no family — the fallback that started this.
+  //   2. Every number on the receipt goes through `Numbers`. `toStringAsFixed`
+  //      prints Latin digits whatever the app's numeral system is, so a page
+  //      that uses it prints two numeral systems at once.
+  test('the receipt takes every style from the scale and every number from Numbers',
+      () {
+    const String receipt =
+        'lib/features/kitchens/presentation/kitchen_receipt_screen.dart';
+    final List<String> lines = File(receipt).readAsLinesSync();
+    final List<String> offences = <String>[];
+    final RegExp ownStyle = RegExp(r'TextStyle\s*\(');
+    final RegExp ownNumber = RegExp(r'toStringAsFixed\s*\(|toString\(\)\s*[,)]');
+    final RegExp fallback = RegExp(r'fontFamilyFallback|fontFamily:');
+
+    for (int i = 0; i < lines.length; i++) {
+      final String line = lines[i];
+      if (line.trimLeft().startsWith('//')) continue;
+      if (ownStyle.hasMatch(line)) {
+        offences.add('$receipt:${i + 1} builds a TextStyle instead of using AppTextStyles');
+      }
+      if (ownNumber.hasMatch(line)) {
+        offences.add('$receipt:${i + 1} formats a number itself instead of using Numbers');
+      }
+      if (fallback.hasMatch(line)) {
+        offences.add('$receipt:${i + 1} names a font family; the scale owns it');
+      }
+    }
+
+    expect(
+      offences,
+      isEmpty,
+      reason: 'The receipt prints one family and one numeral system:\n'
+          '${offences.join('\n')}',
+    );
+  });
 }

@@ -27,6 +27,7 @@ class ShipmentBookingDraft {
     this.apartment = '',
     this.floor = '',
     this.deliveryNotes = '',
+    this.packageDescription = '',
     this.paymentChannel = ShipmentPaymentChannel.wallet,
     this.declaredValue = 0,
   });
@@ -50,6 +51,11 @@ class ShipmentBookingDraft {
   final String apartment;
   final String floor;
   final String deliveryNotes;
+
+  /// What the parcel is, in the sender's words. Written once, at booking, onto
+  /// `shipments.package_description`, because the captain decides on the parcel
+  /// before he accepts and the card reads that row.
+  final String packageDescription;
 
   /// Who settles the freight: the captain's wallet or the recipient on delivery.
   final ShipmentPaymentChannel paymentChannel;
@@ -95,6 +101,15 @@ abstract class ShipmentRepository {
 
   /// Locks an available parcel to the signed-in captain (RPC 0054).
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId);
+
+  /// Puts one parcel away for this captain and keeps it away.
+  ///
+  /// A parcel belongs to every captain until one takes it, so this records the
+  /// captain's own "not this one" — `shipment_dismissals` (see the migration) —
+  /// and the auction feed leaves it out from then on. The parcel stays live for
+  /// the sender and every other captain, and the dismissal lapses when the
+  /// sender changes the parcel.
+  Future<void> dismissShipment(String shipmentId);
 
   /// The courier's cancel (RPC 20270164), one call with three outcomes:
   ///

@@ -445,6 +445,7 @@ class Shipment {
     this.vehicleLabel = '',
     this.paymentMethod = 'cash',
     this.price = 0,
+    this.distanceKm = 0,
     this.declaredValue = 0,
     this.serviceFee = 0,
     this.addOnKeys = const <String>[],
@@ -456,6 +457,7 @@ class Shipment {
     this.proofPhotoUrl,
     this.proofSignatureUrl,
     this.notes = '',
+    this.packageDescription = '',
     this.senderName = '',
     this.senderPhone = '',
     this.recipientName = '',
@@ -486,6 +488,11 @@ class Shipment {
   final String vehicleLabel;
   final String paymentMethod;
   final double price;
+
+  /// The road between the two doors, as the booking quoted it. Zero on a row
+  /// booked before the field was written; the card says so rather than dividing
+  /// the price by nothing.
+  final double distanceKm;
   final double declaredValue;
   final double serviceFee;
   final List<String> addOnKeys;
@@ -502,6 +509,10 @@ class Shipment {
   final String? proofPhotoUrl;
   final String? proofSignatureUrl;
   final String notes;
+
+  /// What the parcel is, in the sender's words. Empty on every row booked
+  /// before the booking form started asking.
+  final String packageDescription;
 
   /// تفاصيل المرسل والمستلم وعنوان التسليم (للكابتن).
   final String senderName;
