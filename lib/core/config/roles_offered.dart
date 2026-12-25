@@ -23,11 +23,15 @@ class RolesOffered {
   /// Every role this build can render, in the order the picker shows them.
   /// `admin` is deliberately absent: it is not something a person picks.
   static const List<UserRole> all = <UserRole>[
+    // Grouped by the papers a role owes, not alphabetically: the three that
+    // drive come first, then the kitchen, then the trades, then the parent. Each
+    // stays its own tile — a rider and a captain are different accounts even
+    // when they owe the same papers.
     UserRole.rider,
     UserRole.captain,
+    UserRole.deliveryAgent,
     UserRole.cook,
     UserRole.artisan,
-    UserRole.deliveryAgent,
     UserRole.guardian,
   ];
 
