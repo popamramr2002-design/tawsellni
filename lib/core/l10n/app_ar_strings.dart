@@ -1134,4 +1134,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookOrderEditTimeLabel': 'كام دقيقة من دلوقتي؟',
   'cookOrderTimeChanged': 'الوقت بقى {time}، والعميل اتبلّغ.',
   'roleDoorCook': 'عندي مطبخ أو متجر',
+  'roleDoorCookSub': 'اعرض أكل البيت أو منتجات متجرك، والعميل يطلب منك مباشرة.',
+  'roleDoorCookBullet1': 'أطباق البيت',
+  'roleDoorCookBullet2': 'منتجات المتجر',
+  'roleDoorCookBullet3': 'المنشور يظهر فورًا',
 };

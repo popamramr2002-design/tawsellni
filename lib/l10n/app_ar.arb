@@ -2167,5 +2167,12 @@
   "roleDoorCook": "عندي مطبخ أو متجر",
   "@roleDoorCook": {
     "description": "The role tile's title: what she has, not what she is called."
-  }
+  },
+  "roleDoorCookSub": "اعرض أكل البيت أو منتجات متجرك، والعميل يطلب منك مباشرة.",
+  "@roleDoorCookSub": {
+    "description": "Subtitle under the cook/shop door tile."
+  },
+  "roleDoorCookBullet1": "أطباق البيت",
+  "roleDoorCookBullet2": "منتجات المتجر",
+  "roleDoorCookBullet3": "المنشور يظهر فورًا"
 }

@@ -2119,5 +2119,9 @@
   "cookOrderEditTimeTitle": "New time",
   "cookOrderEditTimeLabel": "How many minutes from now?",
   "cookOrderTimeChanged": "The time is now {time}, and the customer was told.",
-  "roleDoorCook": "I have a kitchen or a shop"
+  "roleDoorCook": "I have a kitchen or a shop",
+  "roleDoorCookSub": "Show home cooking or your shop's products, and customers order from you directly.",
+  "roleDoorCookBullet1": "Home dishes",
+  "roleDoorCookBullet2": "Shop products",
+  "roleDoorCookBullet3": "Live as soon as you publish"
 }

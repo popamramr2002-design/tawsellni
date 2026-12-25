@@ -178,12 +178,12 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                       // kind when the application is approved, so she never
                       // meets the word «vendor».
                       title: context.l10n.t('roleDoorCook'),
-                      subtitle: 'اعرض أكل البيت أو منتجات متجرك، والعميل يطلب منك مباشرة.',
+                      subtitle: context.l10n.t('roleDoorCookSub'),
                       icon: Icons.storefront_rounded,
-                      bullets: const <String>[
-                        'أطباق البيت',
-                        'منتجات المتجر',
-                        'المنشور يظهر فورًا',
+                      bullets: <String>[
+                        context.l10n.t('roleDoorCookBullet1'),
+                        context.l10n.t('roleDoorCookBullet2'),
+                        context.l10n.t('roleDoorCookBullet3'),
                       ],
                       selected: _selected.contains(UserRole.cook),
                       onTap: () => setState(() {
