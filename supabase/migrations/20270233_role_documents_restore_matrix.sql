@@ -54,21 +54,27 @@ cross join (values
 ) as d(kind, ord)
 on conflict do nothing;
 
--- ── 4. The six heavy classes take the captain's whole set (20270188) ──────
-insert into public.role_required_documents
-  (role, vehicle_class, doc_kind, side, required, enforced_from, sort_order)
-select r.role, c.key, r.doc_kind, r.side, r.required, r.enforced_from, r.sort_order
-  from (values ('truck'), ('half_ton'), ('quarter_ton'), ('dyna'), ('trailer'), ('bus')) as c(key)
-  cross join public.role_required_documents r
- where r.role = 'captain'::public.user_role
-   and r.vehicle_class is null
-   and not exists (
-     select 1 from public.role_required_documents d
-      where d.role = r.role
-        and d.vehicle_class = c.key
-        and d.doc_kind = r.doc_kind
-        and d.side = r.side
-   );
+-- ── 4. The six heavy classes take the core eight as well ──────────────────
+-- `20270188` did this by copying the captain's class-less rows, and that copy
+-- cannot be reproduced here: on production those class-less rows are exactly
+-- what `20270217` deleted, so the copy would find nothing to copy from. The
+-- eight papers are written out instead — the same eight `20270182` gives the
+-- four light classes, which is the requirement, not a memory of it. A heavy
+-- class therefore owes eleven: these eight plus the three from §3.
+insert into public.role_required_documents (role, vehicle_class, doc_kind, side, required, sort_order)
+select 'captain'::public.user_role, c.class, d.doc_kind::public.doc_kind, d.side::public.doc_side, true, d.sort_order
+from (values ('truck'), ('half_ton'), ('quarter_ton'), ('dyna'), ('trailer'), ('bus')) as c(class)
+cross join (values
+  ('vehicle_license', 'front', 1), ('vehicle_license', 'back', 2),
+  ('driving_license', 'front', 3), ('driving_license', 'back', 4),
+  ('national_id', 'front', 5),     ('national_id', 'back', 6),
+  ('selfie', 'single', 7),         ('vehicle_photo', 'single', 8)
+) as d(doc_kind, side, sort_order)
+where not exists (
+  select 1 from public.role_required_documents x
+   where x.role = 'captain'::public.user_role and x.vehicle_class = c.class
+     and x.doc_kind = d.doc_kind::public.doc_kind and x.side = d.side::public.doc_side
+);
 
 -- ── 5. The property, asserted: every class owes the core papers ───────────
 do $$
