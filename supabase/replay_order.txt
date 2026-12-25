@@ -257,4 +257,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270192_wallet_ride_pays_the_captain.sql
 20270193_kitchen_hours_and_open_now.sql
 20270194_trip_payout_tx_type.sql
+20270195_kitchen_ratings_and_notification_prefs.sql
 20270196_captain_request_dismissals.sql
