@@ -86,6 +86,44 @@ void main() {
       matchesGoldenFile('baselines/kitchen_receipt_390.png'),
     );
   });
+  /// The mono copy, rendered from the same widget with its ink swapped.
+  ///
+  /// This is the test the owner set: if any meaning disappears when the colour
+  /// goes, the mono version is wrong. It is a golden so a human can look at it,
+  /// and it asserts the words are still there — the state, the two halves of the
+  /// money, the method — because a chip that only says «مدفوع جزئياً» in amber is
+  /// a chip that says nothing on a thermal printer.
+  testWidgets('the printed receipt says the same thing without any colour',
+      (WidgetTester tester) async {
+    useGoldenScreen(tester, width: 390, height: 900);
+    await tester.pumpWidget(
+      goldenApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: KitchenReceiptPaper(
+              order: _order(),
+              kitchenName: 'مطبخ أم ياسين',
+              mono: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('مدفوع جزئياً'), findsOneWidget);
+    expect(find.text('الباقي عند التسليم'), findsOneWidget);
+    expect(find.text('المدفوع'), findsOneWidget);
+    expect(find.text('كاش عند التسليم'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('receipt-qr')), findsOneWidget);
+
+    await expectLater(
+      find.byType(KitchenReceiptPaper),
+      matchesGoldenFile('baselines/kitchen_receipt_390_mono.png'),
+    );
+  });
+
   testWidgets('the receipt at 320 does not wrap its header', (WidgetTester tester) async {
     useGoldenScreen(tester, width: 320, height: 900);
     await tester.pumpWidget(
