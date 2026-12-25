@@ -175,6 +175,10 @@ abstract final class AppRoutes {
   /// Her shop settings: what customers see, and the queue every edit goes
   /// through. Reached from her own panel, never from the customer drawer.
   static const String cookSettings = '/cook/settings';
+
+  /// Her opening hours, on their own screen: one save, and a row here that
+  /// shows the week without opening anything.
+  static const String cookHours = '/cook/hours';
   static const String kitchenBase = '/kitchens/k';
   static const String kitchenOrderBase = '/kitchens/order';
 
