@@ -292,6 +292,7 @@ class _Header extends StatelessWidget {
             url: kitchen.cookPortraitUrl ?? kitchen.coverUrl,
             height: 180,
             key: const ValueKey<String>('kitchen-portrait'),
+            fallbackLabel: kitchen.name,
           ),
         AppSpacing.h12,
         // The name is the app bar's, once. Printing it again 200 pixels lower

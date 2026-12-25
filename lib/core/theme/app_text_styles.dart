@@ -120,6 +120,20 @@ class AppTextStyles {
         color: color ?? AppColors.textTitle,
       );
 
+  /// The letter on a tile that stands in for a missing photo.
+  ///
+  /// The size is the tile's, not the type scale's: the letter has to fill a box
+  /// whose height the caller knows and the scale does not, and a monogram that
+  /// followed the scale would be a small letter floating in a big square. The
+  /// weight and the family are still the app's — [titleWeight], bundled face —
+  /// so the tile reads as part of the design and not as a fallback glyph.
+  static TextStyle monogram(double size, [Color? color]) => _base(
+        size: size,
+        weight: titleWeight,
+        height: 1,
+        color: color ?? AppColors.primary,
+      );
+
   /// 13 / 700 — list titles and labels that sit inside body-sized rows.
   static TextStyle h4([Color? color]) => _base(
         size: sizeH4,

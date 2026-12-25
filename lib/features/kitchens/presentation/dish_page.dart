@@ -94,6 +94,7 @@ class _DishPageState extends ConsumerState<DishPage> {
                     height: 208,
                     radius: 0,
                     icon: Icons.rice_bowl_rounded,
+                    fallbackLabel: dish.name,
                   ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
@@ -122,7 +123,8 @@ class _DishPageState extends ConsumerState<DishPage> {
                           // customer cannot actually pay for the whole dish.
                           Text(
                             many
-                                ? context.l10n.t('kitchenFromPrice', <String, Object?>{
+                                ? context.l10n
+                                    .t('kitchenFromPrice', <String, Object?>{
                                     'price': kitchenMoney(lowestPrice(_units)),
                                   })
                                 : kitchenMoney(dish.price),
@@ -131,7 +133,9 @@ class _DishPageState extends ConsumerState<DishPage> {
                           ),
                         ],
                       ),
-                      if ((dish.description ?? '').trim().isNotEmpty) ...<Widget>[
+                      if ((dish.description ?? '')
+                          .trim()
+                          .isNotEmpty) ...<Widget>[
                         AppSpacing.h8,
                         Text(
                           dish.description!,
@@ -143,14 +147,16 @@ class _DishPageState extends ConsumerState<DishPage> {
                         children: <Widget>[
                           // Her kitchen's name, so a dish opened from a link is
                           // never food from nowhere.
-                          Icon(Icons.storefront_rounded, size: 16, color: AppColors.textSecondary),
+                          Icon(Icons.storefront_rounded,
+                              size: 16, color: AppColors.textSecondary),
                           AppSpacing.w8,
                           Expanded(
                             child: Text(
                               widget.kitchen.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.caption11(AppColors.textSecondary),
+                              style: AppTextStyles.caption11(
+                                  AppColors.textSecondary),
                             ),
                           ),
                         ],
@@ -188,7 +194,8 @@ class _DishPageState extends ConsumerState<DishPage> {
                           _UnitRow(
                             unit: unit,
                             qty: _qtyOf(unit.id),
-                            onQty: (int next) => setState(() => _qty[unit.id] = next),
+                            onQty: (int next) =>
+                                setState(() => _qty[unit.id] = next),
                             onAdd: () => widget.onAdd(unit, _qtyOf(unit.id)),
                           ),
                           AppSpacing.h8,
@@ -232,7 +239,8 @@ class _DishPageState extends ConsumerState<DishPage> {
                   QuantityStepper(
                     value: _qtyOf(dish.id),
                     max: _maxPerAdd,
-                    onChanged: (int next) => setState(() => _qty[dish.id] = next),
+                    onChanged: (int next) =>
+                        setState(() => _qty[dish.id] = next),
                   ),
                   AppSpacing.w12,
                   Expanded(
@@ -314,7 +322,9 @@ class _UnitRow extends StatelessWidget {
                       : context.l10n.t('kitchenUnavailable'),
                   key: ValueKey<String>('dish-unit-price-${unit.id}'),
                   style: AppTextStyles.body13Strong(
-                    unit.available ? AppColors.primary : AppColors.textSecondary,
+                    unit.available
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
                   ),
                 ),
               ],

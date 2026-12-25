@@ -392,7 +392,12 @@ class _DishRow extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          KitchenImage(url: dish.photoUrl, height: 52, width: 52, radius: 10),
+          KitchenImage(
+              url: dish.photoUrl,
+              height: 52,
+              width: 52,
+              radius: 10,
+              fallbackLabel: dish.name),
           AppSpacing.w12,
           Expanded(
             child: Column(

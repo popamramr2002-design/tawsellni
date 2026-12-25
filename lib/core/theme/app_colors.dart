@@ -76,7 +76,8 @@ class AppPalette {
     }
     final Object? rawPrimary = map['primary'];
     if (rawPrimary == null) return false;
-    return _parseHex(rawPrimary.toString())?.toARGB32() == legacyPrimary.toARGB32();
+    return _parseHex(rawPrimary.toString())?.toARGB32() ==
+        legacyPrimary.toARGB32();
   }
 
   /// Keys accepted by [AppPalette.fromMap]; also used by the admin settings screen.
@@ -230,7 +231,8 @@ class AppColors {
   /// active theme's palette for that brightness instead of flipping a flag that
   /// only half the app read.
   static void setDark(bool value) => applyTheme(
-        ThemeRegistry.active.forBrightness(value ? Brightness.dark : Brightness.light),
+        ThemeRegistry.active
+            .forBrightness(value ? Brightness.dark : Brightness.light),
       );
 
   /// Back to the active theme, light.
@@ -269,6 +271,31 @@ class AppColors {
   static Color get background => _tokens.background;
   static Color get surface => _tokens.surface;
   static Color get surfaceMuted => _tokens.surfaceMuted;
+
+  /// The fills a no-photo tile may sit on, taken from the active theme rather
+  /// than mixed here: the brand's tint and the two calm status backgrounds.
+  ///
+  /// All three are pale in a light theme and deep in a dark one, so
+  /// [AppColors.primary] reads on every one of them in both brightnesses, and
+  /// none of them is `surfaceMuted` — the neutral grey of a disabled control is
+  /// exactly what a customer reads as a broken image.
+  static List<Color> get photoTints =>
+      <Color>[_tokens.tint, _tokens.successBg, _tokens.infoBg];
+
+  /// Which tint a name gets.
+  ///
+  /// Deterministic on the name, so a dish keeps its tile across builds, devices
+  /// and screens: a grid that reshuffled its colours on every open would look
+  /// like noise instead of a system.
+  static Color photoTintFor(String seed) {
+    final List<Color> tints = photoTints;
+    int hash = 0;
+    for (final int unit in seed.trim().codeUnits) {
+      hash = (hash * 31 + unit) & 0x3fffffff;
+    }
+    return tints[hash % tints.length];
+  }
+
   static Color get border => _tokens.border;
   static Color get inputBorder => _tokens.inputBorder;
 
@@ -292,7 +319,8 @@ class AppColors {
   /// A disabled primary button used to fill itself with [border] and keep
   /// [onPrimary] text, which is 1.5:1 in dark mode: the hairline colour is not
   /// a control fill. These are the two tokens it needs instead.
-  static Color get disabledFill => Color.lerp(_tokens.border, _tokens.surface, 0.6)!;
+  static Color get disabledFill =>
+      Color.lerp(_tokens.border, _tokens.surface, 0.6)!;
   static Color get disabledText => _tokens.muted;
   static Color get textOnPrimary => _tokens.onPrimary;
 
@@ -345,6 +373,9 @@ class AppColors {
   static LinearGradient get cardSheen => LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        colors: <Color>[primary.withValues(alpha: 0.08), const Color(0x00000000)],
+        colors: <Color>[
+          primary.withValues(alpha: 0.08),
+          const Color(0x00000000)
+        ],
       );
 }

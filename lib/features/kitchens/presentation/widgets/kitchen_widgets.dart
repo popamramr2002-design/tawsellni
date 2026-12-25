@@ -247,6 +247,30 @@ class KitchenPhotoTile extends StatelessWidget {
   }
 }
 
+/// The first letter of a name, for the tile that stands in for a photo.
+///
+/// The first letter of the dish's own name, not a glyph: a fork or a bowl in a
+/// grey box reads as an image that failed to load, while «م» on a tinted tile
+/// reads as a design for a dish whose photo is not in yet — which, on the
+/// morning a marketplace opens, is every dish in it.
+///
+/// Whitespace and punctuation are skipped so ««كرنب»» and «كرنب» both answer
+/// «ك». Latin, Arabic and digits all count as a letter; anything else falls
+/// through to the first character so the tile is never empty.
+String photoMonogram(String? label) {
+  final String text = (label ?? '').trim();
+  if (text.isEmpty) return '';
+  for (final int unit in text.runes) {
+    final String character = String.fromCharCode(unit);
+    if (RegExp('[0-9A-Za-z\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF'
+            '\uFB50-\uFDFF\uFE70-\uFEFF]')
+        .hasMatch(character)) {
+      return character;
+    }
+  }
+  return String.fromCharCode(text.runes.first);
+}
+
 class KitchenImage extends StatelessWidget {
   const KitchenImage({
     super.key,
@@ -255,6 +279,7 @@ class KitchenImage extends StatelessWidget {
     this.width,
     this.radius = 16,
     this.icon = Icons.restaurant_rounded,
+    this.fallbackLabel,
   });
 
   final String? url;
@@ -263,16 +288,40 @@ class KitchenImage extends StatelessWidget {
   final double radius;
   final IconData icon;
 
+  /// The name this photo belongs to. When there is no photo to draw, its first
+  /// letter becomes the tile — see [photoMonogram]. Left null, the tile keeps
+  /// the plain icon, which is what the cook-side slots want: there the box is
+  /// an empty slot waiting for a pick, not a picture that failed.
+  final String? fallbackLabel;
+
   @override
   Widget build(BuildContext context) {
-    final Widget placeholder = Container(
-      key: const ValueKey<String>('kitchen-image-placeholder'),
-      height: height,
-      width: width,
-      color: AppColors.primarySoft,
-      alignment: Alignment.center,
-      child: Icon(icon, size: height * 0.32, color: AppColors.primaryDark),
-    );
+    final String monogram = photoMonogram(fallbackLabel);
+    final Widget placeholder = monogram.isEmpty
+        ? Container(
+            key: const ValueKey<String>('kitchen-image-placeholder'),
+            height: height,
+            width: width,
+            color: AppColors.primarySoft,
+            alignment: Alignment.center,
+            child:
+                Icon(icon, size: height * 0.32, color: AppColors.primaryDark),
+          )
+        : Container(
+            key: const ValueKey<String>('kitchen-image-monogram'),
+            height: height,
+            width: width,
+            color: AppColors.photoTintFor(fallbackLabel!),
+            alignment: Alignment.center,
+            child: Text(
+              monogram,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.monogram(
+                  (height * 0.40).clamp(AppTextStyles.minSize, 56.0),
+                  AppColors.primary),
+            ),
+          );
     // The same fill without the icon: the box is opaque while the photo is on
     // its way, but a restaurant glyph under a picture that is about to arrive
     // reads as "no photo here".
@@ -384,7 +433,10 @@ class KitchenCard extends StatelessWidget {
                   borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(AppSpacing.md)),
                   child: KitchenImage(
-                      url: kitchen.coverUrl, height: 104, radius: 0),
+                      url: kitchen.coverUrl,
+                      height: 104,
+                      radius: 0,
+                      fallbackLabel: kitchen.name),
                 ),
                 if (!kitchen.orderable)
                   PositionedDirectional(
@@ -617,6 +669,7 @@ class DishTile extends StatelessWidget {
                 height: 64,
                 width: 64,
                 icon: Icons.rice_bowl_rounded,
+                fallbackLabel: dish.name,
               ),
               AppSpacing.w12,
               Expanded(
@@ -736,6 +789,7 @@ class DishTile extends StatelessWidget {
                   width: kDishStripTileWidth,
                   radius: 12,
                   icon: Icons.rice_bowl_rounded,
+                  fallbackLabel: dish.name,
                 ),
                 // A finished dish keeps its photo, its name and its price, and
                 // loses only the control. The photo is dimmed and nothing is
