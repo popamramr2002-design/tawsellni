@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,12 @@ class _FixedAuth extends AuthController {
 }
 
 void main() {
+  // The settings screen carries the hours row, and its summary is a clock the
+  // app formats through `intl`. `main()` initializes the Arabic locale data
+  // before the first frame; a test that drives the real router has to do the
+  // same or it renders the screen in a state the app is never in.
+  setUpAll(() => initializeDateFormatting('ar', null));
+
   testWidgets('the settings row in her panel opens her settings screen',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 2400);
@@ -45,7 +52,8 @@ void main() {
         authControllerProvider.overrideWith(() => _FixedAuth(cook)),
         guestModeProvider.overrideWith((Ref ref) => false),
         kitchenRepositoryProvider.overrideWithValue(DemoKitchenRepository()),
-        kitchenOwnerSnapshotProvider.overrideWith((Ref ref) => KitchenOwnerAnswer.owner),
+        kitchenOwnerSnapshotProvider
+            .overrideWith((Ref ref) => KitchenOwnerAnswer.owner),
       ],
     );
     addTearDown(container.dispose);
@@ -65,7 +73,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     final Finder row = find.byKey(const ValueKey<String>('cook-nav-settings'));
-    expect(row, findsOneWidget, reason: 'the settings destination is in her bar');
+    expect(row, findsOneWidget,
+        reason: 'the settings destination is in her bar');
 
     // The route the row pushes must be registered, and it must be the settings
     // screen that answers it. Driving the router is what proves the entry in
@@ -77,7 +86,8 @@ void main() {
     expect(
       router.routerDelegate.currentConfiguration.uri.path,
       AppRoutes.cookSettings,
-      reason: 'the route the row pushes must resolve, not fall back to the panel',
+      reason:
+          'the route the row pushes must resolve, not fall back to the panel',
     );
     expect(
       find.text('التعديلات محتاجة موافقة'),
