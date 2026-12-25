@@ -52,18 +52,12 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
+      # An artifact, not a release. This built a 213 MB debug APK and published
+      # it as its own release on every run: 100+ releases of the same file, and
+      # nobody downloads a debug build. Seven days is enough to diagnose a run.
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: admin-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 30
-
-      - name: Create release with APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: admin-apk-${{ github.run_number }}
-          name: Admin APK (debug) #${{ github.run_number }}
-          files: build/app/outputs/flutter-apk/app-debug.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          retention-days: 7
