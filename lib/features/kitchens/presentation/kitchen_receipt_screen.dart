@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../core/format/numbers.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -100,7 +102,7 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر تجهيز صورة الإيصال. جرّب تاني.')),
+          SnackBar(content: Text(context.l10n.t('receiptShareFailed'))),
         );
       }
     } finally {
@@ -116,7 +118,7 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppPageBar(title: 'الإيصال'),
+      appBar: AppPageBar(title: context.l10n.t('receiptTitle')),
       backgroundColor: AppColors.background,
       body: Column(
         children: <Widget>[
@@ -147,7 +149,7 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
                       key: const ValueKey<String>('receipt-share'),
                       onPressed: _sharing ? null : () => _export(mono: false),
                       icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      label: Text(_sharing ? 'بنجهّز…' : 'مشاركة'),
+                      label: Text(_sharing ? context.l10n.t('receiptPreparing') : context.l10n.t('receiptShare')),
                       style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                     ),
                   ),
@@ -160,7 +162,7 @@ class _KitchenReceiptScreenState extends ConsumerState<KitchenReceiptScreen> {
                       key: const ValueKey<String>('receipt-print'),
                       onPressed: _sharing ? null : () => _export(mono: true),
                       icon: const Icon(Icons.print_outlined, size: 18),
-                      label: const Text('طباعة'),
+                      label: Text(context.l10n.t('receiptPrint')),
                       style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                     ),
                   ),
@@ -233,7 +235,12 @@ class KitchenReceiptPaper extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(4),
       ),
-      padding: const EdgeInsets.all(AppSpacing.s16),
+      // Twelve, not sixteen, on the sides: at 320 the five columns need the
+      // room, and a margin is the cheapest thing on the page to give up.
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: AppSpacing.s16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -254,7 +261,7 @@ class KitchenReceiptPaper extends StatelessWidget {
   // ---------------------------------------------------------------- sections
 
   Widget _header(BuildContext context) {
-    final String name = kitchenName.trim().isEmpty ? 'عمهم' : kitchenName.trim();
+    final String name = kitchenName.trim().isEmpty ? context.l10n.t('receiptDefaultKitchen') : kitchenName.trim();
     final String initial = name.characters.first;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,16 +320,16 @@ class KitchenReceiptPaper extends StatelessWidget {
     // with the words in it, which is what a black-and-white print can carry.
     final (String label, Color fill, Color ink) = mono
         ? switch ((paid, due)) {
-            (null, _) => ('غير معروف', AppColors.surface, AppColors.textSecondary),
-            (_, final double d) when d <= 0 => ('مدفوع بالكامل', AppColors.surface, AppColors.textPrimary),
-            (final double p, _) when p <= 0 => ('غير مدفوع', AppColors.surface, AppColors.textPrimary),
-            _ => ('مدفوع جزئياً', AppColors.surface, AppColors.textPrimary),
+            (null, _) => (context.l10n.t('receiptUnknown'), AppColors.surface, AppColors.textSecondary),
+            (_, final double d) when d <= 0 => (context.l10n.t('receiptStatusPaid'), AppColors.surface, AppColors.textPrimary),
+            (final double p, _) when p <= 0 => (context.l10n.t('receiptStatusUnpaid'), AppColors.surface, AppColors.textPrimary),
+            _ => (context.l10n.t('receiptStatusPartial'), AppColors.surface, AppColors.textPrimary),
           }
         : switch ((paid, due)) {
-            (null, _) => ('غير معروف', AppColors.tint, AppColors.textSecondary),
-            (_, final double d) when d <= 0 => ('مدفوع بالكامل', AppColors.successBg, AppColors.success),
-            (final double p, _) when p <= 0 => ('غير مدفوع', AppColors.dangerBg, AppColors.danger),
-            _ => ('مدفوع جزئياً', AppColors.warningBg, AppColors.warning),
+            (null, _) => (context.l10n.t('receiptUnknown'), AppColors.tint, AppColors.textSecondary),
+            (_, final double d) when d <= 0 => (context.l10n.t('receiptStatusPaid'), AppColors.successBg, AppColors.success),
+            (final double p, _) when p <= 0 => (context.l10n.t('receiptStatusUnpaid'), AppColors.dangerBg, AppColors.danger),
+            _ => (context.l10n.t('receiptStatusPartial'), AppColors.warningBg, AppColors.warning),
           };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 3),
@@ -346,45 +353,52 @@ class KitchenReceiptPaper extends StatelessWidget {
   /// The columns are the same three as before, the header row is tinted and bold,
   /// and the rules are the design system's border colour so the table sits in the
   /// page rather than on top of it.
+  /// Five columns, in the owner's own words: «الصنف | الوحدة | الكمية | السعر |
+  /// الإجمالي».
+  ///
+  /// The unit had been folded into a chip beside the dish name. That was wrong
+  /// for the reason he gave: a table you cannot read across is not a table. Each
+  /// cell now sits in its own box, the numbers are right-aligned inside their
+  /// columns, and the money columns print the figure alone — the currency is in
+  /// the sums below, where it has room, not repeated in every narrow cell.
+  ///
+  /// It has to hold at 320. The padding and the header size are what give way
+  /// there, never a column and never a header word he did not say.
   Widget _items(BuildContext context) {
-    final TextStyle head = AppTextStyles.body13Strong(AppColors.textPrimary);
-    // Not const: the border colour is a theme token, and a token is read at
-    // build time so the table repaints when the theme does.
+    final TextStyle head = AppTextStyles.caption11Strong(AppColors.textPrimary);
+    final TextStyle figure = AppTextStyles.body13(AppColors.textPrimary);
+    // Not const: the border colour is a theme token, read at build time so the
+    // table repaints when the theme does.
     final TableBorder border = TableBorder(
       top: BorderSide(color: AppColors.textPrimary, width: 1.4),
       bottom: BorderSide(color: AppColors.textPrimary, width: 1.4),
       horizontalInside: BorderSide(color: _cellRule),
       verticalInside: BorderSide(color: _cellRule),
     );
-    const EdgeInsets cell = EdgeInsets.symmetric(
-      horizontal: AppSpacing.s8,
-      vertical: AppSpacing.s8,
-    );
+    // The padding gives way first at 320, before a header word or a column does:
+    // «الكمية» broke into «الكمي / ة» at the wider padding, which is not a table
+    // he can read and not a word he said.
+    const EdgeInsets cell = EdgeInsets.symmetric(horizontal: 3, vertical: 6);
     return Table(
       key: const ValueKey<String>('receipt-table'),
       border: border,
       columnWidths: const <int, TableColumnWidth>{
         0: FlexColumnWidth(),
-        1: FixedColumnWidth(88),
-        2: FixedColumnWidth(86),
+        1: FixedColumnWidth(46),
+        2: FixedColumnWidth(46),
+        3: FixedColumnWidth(48),
+        4: FixedColumnWidth(58),
       },
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: <TableRow>[
         TableRow(
           decoration: BoxDecoration(color: _headerFill),
           children: <Widget>[
-            Padding(
-              padding: cell,
-              child: Text('الصنف', style: head, textAlign: TextAlign.start),
-            ),
-            Padding(
-              padding: cell,
-              child: Text('الكمية × السعر', style: head, textAlign: TextAlign.end),
-            ),
-            Padding(
-              padding: cell,
-              child: Text('الإجمالي', style: head, textAlign: TextAlign.end),
-            ),
+            _head(context, cell, 'receiptColItem', head, TextAlign.start),
+            _head(context, cell, 'receiptColUnit', head, TextAlign.center),
+            _head(context, cell, 'receiptColQty', head, TextAlign.center),
+            _head(context, cell, 'receiptColPrice', head, TextAlign.center),
+            _head(context, cell, 'receiptColTotal', head, TextAlign.center),
           ],
         ),
         for (final KitchenOrderItem item in order.items)
@@ -392,32 +406,45 @@ class KitchenReceiptPaper extends StatelessWidget {
             children: <Widget>[
               Padding(
                 padding: cell,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      item.name,
-                      style: AppTextStyles.label14Strong(AppColors.textPrimary),
-                    ),
-                    AppSpacing.h2,
-                    _unitChip(item),
-                  ],
+                child: Text(
+                  item.name,
+                  style: AppTextStyles.label14Strong(AppColors.textPrimary),
                 ),
               ),
               Padding(
                 padding: cell,
                 child: Text(
-                  // The currency is on the line total, once per row: the unit
-                  // price column is a multiplication, not a price on its own.
-                  '${item.qty} × ${item.unitPrice.toStringAsFixed(2)}',
-                  style: AppTextStyles.body13(AppColors.textSecondary),
+                  item.unit.trim().isEmpty
+                      ? context.l10n.t('receiptNoUnit')
+                      : item.unit,
+                  key: ValueKey<String>('receipt-unit-${item.dishId}'),
+                  style: AppTextStyles.body13(AppColors.textPrimary),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              Padding(
+                padding: cell,
+                child: Text(
+                  // Through Numbers, like every other figure in the app: it
+                  // follows the admin's numeral system, so a receipt cannot
+                  // print Latin digits beside Arabic-Indic ones.
+                  Numbers.count(item.qty),
+                  style: figure,
                   textAlign: TextAlign.end,
                 ),
               ),
               Padding(
                 padding: cell,
                 child: Text(
-                  kitchenMoney(item.unitPrice * item.qty),
+                  Numbers.money(item.unitPrice, withCurrency: false),
+                  style: figure,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+              Padding(
+                padding: cell,
+                child: Text(
+                  Numbers.money(item.unitPrice * item.qty, withCurrency: false),
                   style: AppTextStyles.label14Strong(AppColors.textPrimary),
                   textAlign: TextAlign.end,
                 ),
@@ -428,30 +455,25 @@ class KitchenReceiptPaper extends StatelessWidget {
     );
   }
 
-  /// The unit is the star of this receipt: it settles whether a plate of كشرى
-  /// costs 60 or a kilo does. It rides beside the dish as a chip rather than
-  /// taking a column from the name, and it never prints blank.
-  Widget _unitChip(KitchenOrderItem item) => Container(
-        key: ValueKey<String>('receipt-unit-${item.dishId}'),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.textSecondary),
-          borderRadius: BorderRadius.circular(3),
-        ),
-        child: Text(
-          item.unit.trim().isEmpty ? 'وحدة غير محددة' : item.unit,
-          style: AppTextStyles.caption11Strong(AppColors.textPrimary),
-        ),
+  Widget _head(
+    BuildContext context,
+    EdgeInsets cell,
+    String key,
+    TextStyle style,
+    TextAlign align,
+  ) =>
+      Padding(
+        padding: cell,
+        child: Text(context.l10n.t(key), style: style, textAlign: align),
       );
 
   Widget _sums(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _sumRow('الأكل', order.subtotal),
-          if (order.deliveryFee > 0) _sumRow('التوصيل', order.deliveryFee),
-          if (order.serviceFee > 0) _sumRow('خدمة المنصة', order.serviceFee),
-          if (order.discount > 0) _sumRow('خصم', -order.discount),
+          _sumRow(context, context.l10n.t('receiptSumFood'), order.subtotal),
+          if (order.deliveryFee > 0) _sumRow(context, context.l10n.t('receiptSumDelivery'), order.deliveryFee),
+          if (order.serviceFee > 0) _sumRow(context, context.l10n.t('receiptSumService'), order.serviceFee),
+          if (order.discount > 0) _sumRow(context, context.l10n.t('receiptSumDiscount'), -order.discount),
           AppSpacing.h8,
           Container(
             padding: const EdgeInsets.only(top: AppSpacing.s8),
@@ -461,7 +483,7 @@ class KitchenReceiptPaper extends StatelessWidget {
             child: Row(
               children: <Widget>[
                 Expanded(
-                  child: Text('الإجمالي', style: AppTextStyles.h3(AppColors.textPrimary)),
+                  child: Text(context.l10n.t('receiptTotal'), style: AppTextStyles.h3(AppColors.textPrimary)),
                 ),
                 Text(
                   kitchenMoney(order.total),
@@ -479,10 +501,10 @@ class KitchenReceiptPaper extends StatelessWidget {
   Widget _payment(BuildContext context) {
     final bool inFull = (due ?? 1) <= 0;
     final (IconData icon, String method) = switch (order.paymentMethod) {
-      'cash' => (Icons.payments_outlined, 'كاش عند التسليم'),
-      'wallet' => (Icons.account_balance_wallet_outlined, 'محفظة'),
-      'instapay' => (Icons.bolt_outlined, 'إنستا باي'),
-      'visa' => (Icons.credit_card_outlined, 'بطاقة'),
+      'cash' => (Icons.payments_outlined, context.l10n.t('receiptPayCash')),
+      'wallet' => (Icons.account_balance_wallet_outlined, context.l10n.t('receiptPayWallet')),
+      'instapay' => (Icons.bolt_outlined, context.l10n.t('receiptPayInstapay')),
+      'visa' => (Icons.credit_card_outlined, context.l10n.t('receiptPayCard')),
       (final String other) => (Icons.payments_outlined, other),
     };
     return Container(
@@ -505,10 +527,10 @@ class KitchenReceiptPaper extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text('المدفوع', style: AppTextStyles.body13(AppColors.textSecondary)),
+                child: Text(context.l10n.t('receiptPaid'), style: AppTextStyles.body13(AppColors.textSecondary)),
               ),
               Text(
-                paid == null ? 'غير معروف' : kitchenMoney(paid!),
+                paid == null ? context.l10n.t('receiptUnknown') : kitchenMoney(paid!),
                 key: const ValueKey<String>('receipt-paid'),
                 // Green: money that is in. The word «المدفوع» is on the left, so
                 // a mono print loses nothing.
@@ -531,12 +553,12 @@ class KitchenReceiptPaper extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  inFull ? 'الباقي' : 'الباقي عند التسليم',
+                  inFull ? context.l10n.t('receiptDue') : context.l10n.t('receiptDueOnDelivery'),
                   style: AppTextStyles.body13Strong(AppColors.textPrimary),
                 ),
               ),
               Text(
-                inFull ? 'مدفوع بالكامل' : (due == null ? 'غير معروف' : kitchenMoney(due!)),
+                inFull ? context.l10n.t('receiptStatusPaid') : (due == null ? context.l10n.t('receiptUnknown') : kitchenMoney(due!)),
                 key: const ValueKey<String>('receipt-due'),
                 style: AppTextStyles.h2(_dueInk),
               ),
@@ -551,14 +573,14 @@ class KitchenReceiptPaper extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Text(
-            'شكراً لطلبك من عمهم',
+            context.l10n.t('receiptThanks'),
             key: const ValueKey<String>('receipt-thanks'),
             style: AppTextStyles.label14Strong(AppColors.textPrimary),
             textAlign: TextAlign.center,
           ),
           AppSpacing.h4,
           Text(
-            'عمهم · أكل بيتي · إيصال $reference',
+            context.l10n.t('receiptFooter', <String, Object?>{'reference': reference}),
             style: AppTextStyles.body13(AppColors.textSecondary),
             textAlign: TextAlign.center,
           ),
@@ -607,7 +629,7 @@ class KitchenReceiptPaper extends StatelessWidget {
         child: Container(height: 1, color: AppColors.textPrimary),
       );
 
-  Widget _sumRow(String label, double value) => Padding(
+  Widget _sumRow(BuildContext context, String label, double value) => Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.s4),
         child: Row(
           children: <Widget>[
