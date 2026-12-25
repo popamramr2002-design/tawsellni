@@ -1719,10 +1719,10 @@ function | log_request_status_change() :: df0045027b9bc57a0460d6b7e7406301
 function | my_kitchen_dish_removals() :: ca40bf073470966859777e0e88e25341
 function | kitchen_rating(p_kitchen_id uuid) :: 73918441adf11fc189c4fbf441624f7b
 function | reject_withdrawal(p_id uuid, p_note text) :: 892d577f9f4710d421b140148d1c5a6c
+function | kitchen_order_notify() :: 4d539809923a0f84e8d012149e0c1256
 function | dismiss_shipment(p_shipment_id uuid) :: 648daa2a07507a982e90ff5db9d98dfb
 function | payment_method_enabled(p_code text) :: c922b63e80104e9a68349eb300b73c7f
 function | guard_female_driver_preference() :: 18e6fd56565ff1bc17505417f133b305
-function | trg_requests_notify_cancel() :: 6cd1348e78d2e09a498494394ca912b1
 function | get_guest_request(p_id uuid) :: 134938bddaba078e965c0fa4bc6fb618
 function | kitchen_order_follow_trip() :: e48d7ce2e7becbfc0046a213c6fc4740
 function | admin_decide_return_freight(p_request_id uuid, p_approve boolean) :: e59cdc50a258a7edc41686606415d01c
@@ -1827,6 +1827,7 @@ function | advance_trip(p_trip_id uuid, p_status trip_status) :: 71384d5ab8024c0
 function | admin_2fa_status() :: cda3300760d9c761a0c3537ec8d0aac1
 function | requests_wallet_must_cover_price() :: 869ad867f5793fcbdc395fd90330d65d
 function | female_only_now() :: 9a4e68b3d6cac2773e734de154aad90f
+function | trg_trips_notify_stage() :: 6478cb3e4f9c1f317846d47db365bab7
 function | admin_2fa_begin() :: 9f504aee97c1f8e69fc96d73dd60b699
 function | mint_delivery_code() :: 8e306544720b62d12d00e1497aafd101
 function | kitchen_initial_status(p_user uuid) :: f2ecf0d49a332758e8012ef541fffd23
@@ -1844,7 +1845,6 @@ function | captain_accept_shipment(p_shipment_id uuid) :: f12bff1d4268ec31e7bbec
 function | notify_kitchen_orders_without_captain() :: 4a5c015b0fa6a143608c0c4dcc6d36fc
 function | is_admin_owner() :: 7f50fc3ca20459cff700e47408c6c53e
 function | current_role_of(uid uuid) :: 74d8afc46cf956c8139f25c1c1aef540
-function | kitchen_order_notify() :: 43d9330224336743248cd1b609096f67
 function | accept_school_line(p_line uuid) :: 3e7e0510d11d989b7061d7267c8ed652
 function | kitchen_dishes_parent_guard() :: f232a16cb63cc72cff7f07cd97d89a42
 function | answer_order_call(p_call_id uuid) :: 57662152cf1537d45b35755f16569b58
@@ -1859,7 +1859,6 @@ function | admin_scope_of() :: 7228392de63289ee8ff7f05c2179147b
 function | log_client_error(p_screen text, p_kind text, p_target text, p_code text, p_app_version text) :: e62004fddee31762053872d2b6643c62
 function | approve_kitchen_change(p_request_id uuid, p_note text) :: b4fc66f457342658662dc313273f2401
 function | offers_price_within_bounds() :: d2e3d59e79a7022ea5f6897a6afcb01f
-function | admin_cancel_request(p_request_id uuid, p_reason text) :: 7a3cafc247722c227c4a4638dad17328
 function | kitchen_dispatch_alert_push() :: 1d28049cad273235abe792c1df4fd832
 function | validate_promo(p_code text, p_subtotal numeric) :: 159ad0dcc5269c3b533a39a6eb86dd98
 function | user_addresses_limit() :: 2abbae340c32b47a74bf12ce1d7bdfcb
@@ -1909,6 +1908,7 @@ function | escalate_stale_kitchen_dispatches() :: 9cbc878ffd9875b5614a8603476acb
 function | chat_voice_path_matches() :: eaa22b21dba3eeb191015d7dd4f80c12
 function | admin_overview() :: e070498dfd03aff1ff9fe374463f06c7
 function | negotiation_enabled() :: 981dbcd25ecb982b97dd45f9e681f2e2
+function | trg_requests_notify_cancel() :: 63d5a554f0e19c3d11acacac98cb816a
 function | captain_offered_to_rider(p_captain uuid) :: d2638179252bb5d681e7d01f7d7ed830
 function | verify_ride_pin(p_trip_id uuid, p_pin text) :: 79d2ec56ae844481d0f95562bff080cc
 function | kitchen_can_take_orders(p_kitchen_id uuid) :: 47276d67280f00c29697cff445f1f638
@@ -1937,11 +1937,11 @@ function | set_updated_at() :: 75ee85bfb81cf640baf932f177bf1044
 function | admin_2fa_disable(p_code text) :: a6cd53c9d79350254a6113e026784a8d
 function | confirm_kitchen_deposit(p_order_id uuid, p_approved boolean, p_note text) :: da64b5b7cf7e8711063a934f2d026673
 function | withdraw_kitchen_change(p_request_id uuid) :: db90e1c5b86e0286c00a5b607afd7918
+function | admin_cancel_request(p_request_id uuid, p_reason text) :: b455eebdd92dbb4539bf65ed81207dcb
 function | kitchen_opens_next_at(p_kitchen_id uuid) :: 14be4a6cccdefbede0a51d5bfb43a721
 function | guard_admin_role() :: abc717a76d40c7b88a882dc570cab6ad
 function | get_public_settings() :: a4b32c3f94d15eea67a700fefef94fed
 function | normalize_phone(p_phone text) :: e433b9d0541f87f9718ec18a7895f270
-function | trg_trips_notify_stage() :: b47cf3c963143623b824f4a34adddac4
 function | _admin_2fa_check(p_user uuid, p_code text) :: 1b34e86dff5362ab15febae4e6a46949
 function | _base32(p_bytes bytea) :: ccb2e19a6fa833a831f396df156310bf
 function | negotiation_bounds(p_catalogue numeric) :: ed30179fb8e3677a2343b36f61ba95d8
