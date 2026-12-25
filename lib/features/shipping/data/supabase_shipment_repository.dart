@@ -10,6 +10,7 @@ import '../domain/entities/shipment_models.dart';
 import '../domain/ship_pricing.dart';
 import 'shipment_repository.dart';
 import '../../../core/network/realtime.dart';
+import '../../captain/domain/dismissals.dart';
 
 /// The real freight repository: `shipments` and `shipment_checkpoints`
 /// (migration 0033), plus `users`/`vehicles` for the carrier card.
@@ -29,8 +30,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
 
   /// Explicit column list (DEBT-042) — shared const per table.
   static const String _shipmentColumns =
-      'id, rider_id, status, tier, package_size, pickup_address, pickup_lat, pickup_lng, '
-      'drop_address, drop_lat, drop_lng, vehicle_type, payment_method, price, '
+      'id, rider_id, status, tier, package_size, package_description, pickup_address, pickup_lat, pickup_lng, '
+      'drop_address, drop_lat, drop_lng, distance_km, vehicle_type, payment_method, price, '
       'declared_value, add_ons, carrier_id, scheduled_at, created_at, proof_photo_url, '
       'proof_signature_url, cancel_reason, updated_at, sender_name, '
       'sender_phone, recipient_name, recipient_phone, building, apartment, '
@@ -93,6 +94,7 @@ class SupabaseShipmentRepository implements ShipmentRepository {
           'drop_address': draft.to.label,
           'stops_json': draft.stops.map((RidePlace p) => p.toMap()).toList(),
           'distance_km': draft.quote.distanceKm,
+          'package_description': draft.packageDescription.trim(),
           'vehicle_type': draft.vehicleKey,
           'add_ons': draft.addOnKeys.toList(),
           'price': draft.quote.total,
@@ -164,6 +166,33 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         ];
         open.sort((Map<String, dynamic> a, Map<String, dynamic> b) =>
             '${b['created_at']}'.compareTo('${a['created_at']}'));
+
+        // A parcel this captain put away stays away until the sender changes it.
+        final Map<String, DateTime> dismissedAt = <String, DateTime>{};
+        try {
+          final List<dynamic> said = await client
+              .from('shipment_dismissals')
+              .select('shipment_id, shipment_updated_at')
+              .eq('captain_id', userId);
+          for (final dynamic raw in said) {
+            if (raw is! Map) continue;
+            final DateTime? at = _dateOrNull(raw['shipment_updated_at']);
+            if (at != null) dismissedAt['${raw['shipment_id']}'] = at;
+          }
+        } catch (_) {
+          // No dismissal table on this deployment: every parcel shows, which is
+          // what the board did before the button existed.
+        }
+        open.removeWhere((Map<String, dynamic> row) {
+          // The same rule the request board uses, from one function: the two
+          // dismissal tables must expire together or a captain sees work he
+          // already put away.
+          return stillDismissed(
+            dismissedAt: dismissedAt['${row['id']}'],
+            changedAt: _dateOrNull(row['updated_at']),
+          );
+        });
+
         return <Shipment>[
           for (final Map<String, dynamic> row in open) await _toShipment(row),
         ];
@@ -213,6 +242,16 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         ];
       })
       .keepOnChannelFailure();
+
+  @override
+  Future<void> dismissShipment(String shipmentId) async {
+    // The record, not a session hide: `shipment_dismissals` remembers the parcel
+    // and the version of it this captain said no to, so it does not come back on
+    // the next app open and does come back if the sender changes it.
+    await client.rpc('dismiss_shipment', params: <String, dynamic>{
+      'p_shipment_id': shipmentId,
+    });
+  }
 
   @override
   Future<ShipmentActionOutcome> acceptShipment(String shipmentId) =>
@@ -336,6 +375,8 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       vehicleLabel: VehicleTypeCache.labelOf(vehicleKey),
       paymentMethod: '${row['payment_method'] ?? 'cash'}',
       price: _dbl(row['price']),
+      distanceKm: _dbl(row['distance_km']),
+      packageDescription: '${row['package_description'] ?? ''}',
       declaredValue: _dbl(row['declared_value']),
       addOnKeys: _stringList(row['add_ons']),
       carrier: carrier,

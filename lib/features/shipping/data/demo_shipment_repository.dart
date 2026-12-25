@@ -16,6 +16,10 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   final Map<String, Shipment> _shipments = <String, Shipment>{};
+
+  /// Parcels this captain put away. Demo-only state, kept on the repository
+  /// so the gesture survives a screen rebuild, the way the row would.
+  final Set<String> _dismissed = <String>{};
   final StreamController<Shipment> _controller = StreamController<Shipment>.broadcast();
 
   String? _currentId;
@@ -203,7 +207,10 @@ class DemoShipmentRepository implements ShipmentRepository {
   Stream<List<Shipment>> watchAvailableShipments() async* {
     List<Shipment> open() => <Shipment>[
           for (final Shipment shipment in _shipments.values)
-            if (shipment.status == ShipmentStatus.pending && shipment.carrierId.isEmpty) shipment,
+            if (shipment.status == ShipmentStatus.pending &&
+                shipment.carrierId.isEmpty &&
+                !_dismissed.contains(shipment.id))
+              shipment,
         ];
 
     yield open();
@@ -231,6 +238,13 @@ class DemoShipmentRepository implements ShipmentRepository {
 
     yield all();
     yield* _controller.stream.map((Shipment _) => all());
+  }
+
+  @override
+  Future<void> dismissShipment(String shipmentId) async {
+    // The demo feed is generated, not stored: hiding the row for the session
+    // is the whole of what a demo can promise.
+    _dismissed.add(shipmentId);
   }
 
   @override

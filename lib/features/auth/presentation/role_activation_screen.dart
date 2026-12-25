@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/config/roles_offered.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../docs/data/document_matrix_provider.dart';
 import '../../docs/domain/document_matrix.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../../docs/domain/role_document_specs.dart';
@@ -313,9 +314,12 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
     );
 
     final List<MatrixPaper> matrix =
-        ref.watch(_documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
-    final int missingPapers = missingPaperCount(matrix);
+        ref.watch(documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
     final UserRole subject = _activeRole;
+    // The count belongs to the role this screen is about: the strip, the role
+    // card and this button are one answer, so a rider whose own papers are all
+    // approved is never asked to upload two more for a role he has not opened.
+    final int missingPapers = missingPaperCount(matrix, subject);
     final RoleActivationState? state = _states[subject];
     final bool held = _held.contains(subject);
     final bool activating = _activating || !held;
@@ -412,6 +416,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                     ),
                     AppSpacing.h16,
                     _MatrixSection(
+                        role: subject,
                         onUpload: (UserRole role, RoleDocumentSpec spec) =>
                             _uploadSpec(role, spec)),
                     AppSpacing.h16,
@@ -454,15 +459,18 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 /// person to upload something he cannot upload is a screen lying about what it
 /// wants from him.
 class _MatrixSection extends ConsumerWidget {
-  const _MatrixSection({required this.onUpload});
+  const _MatrixSection({required this.onUpload, required this.role});
 
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+
+  /// The role the numbers describe.
+  final UserRole role;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
     final List<MatrixPaper> papers =
-        ref.watch(_documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
+        ref.watch(documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
     if (papers.isEmpty) return const SizedBox.shrink();
     final AppUser? user = ref.watch(currentUserProvider);
     final List<UserRole> held = <UserRole>{
@@ -470,8 +478,9 @@ class _MatrixSection extends ConsumerWidget {
       if (user != null) user.role,
     }.toList();
     final List<_PaperRow> rows = _PaperRow.merge(papers);
-    int countIn(MatrixGroup group) =>
-        rows.where((_PaperRow r) => r.group == group).length;
+    // One function: the strip reads the same progress the sticky button and the
+    // role card read, scoped to the role on screen.
+    final RoleProgress? progress = roleProgressOf(papers, role);
     final Set<UserRole> everyRole = <UserRole>{
       for (final MatrixPaper paper in papers) ...paper.roles,
     };
@@ -494,14 +503,32 @@ class _MatrixSection extends ConsumerWidget {
             ),
             AppSpacing.h8,
             _ProgressStrip(
-              approved: countIn(MatrixGroup.haveIt),
-              missing: countIn(MatrixGroup.mustUpload),
+              role: role,
+              approved: progress?.approved ?? 0,
+              missing: progress?.missing ?? 0,
               readyRoles: readyToActivateCount(papers, held),
             ),
           ],
         ),
       ),
     ];
+
+    /// The roles a group's papers are owed by, named rather than counted.
+    String rolesOf(List<_PaperRow> rows, MatrixGroup group, List<UserRole> held) {
+      final Set<UserRole> roles = <UserRole>{};
+      for (final _PaperRow row in rows.where((_PaperRow r) => r.group == group)) {
+        roles.addAll(row.lead.roles.where((UserRole r) => !held.contains(r)));
+      }
+      // Nothing outside the roles he holds: the group is about his own papers.
+      final List<String> names = <String>[
+        for (final UserRole role in UserRole.values)
+          if (roles.contains(role)) role.label,
+      ];
+      // «كابتن» / «كابتن ومحاسب»: the same joining the paper rows use.
+      if (names.isEmpty) return '';
+      if (names.length == 1) return names.single;
+      return '${names.sublist(0, names.length - 1).join('، ')} و${names.last}';
+    }
 
     MatrixGroup? lastGroup;
     List<Widget> group = <Widget>[];
@@ -523,22 +550,30 @@ class _MatrixSection extends ConsumerWidget {
           ..add(AppSpacing.h16)
           ..add(Row(
             children: <Widget>[
-              Text(
-                switch (row.group) {
-                  MatrixGroup.mustUpload => l10n.t('documentsGroupMissing'),
-                  MatrixGroup.pendingReview => l10n.t('documentsGroupPending'),
-                  MatrixGroup.haveIt => l10n.t('documentsGroupApproved'),
-                  MatrixGroup.otherRole => l10n.t('documentsGroupOther'),
-                },
-                style: AppTextStyles.label14Strong(),
+              Expanded(
+                child: Text(
+                  // The group names **who** the papers are for, not how many of
+                  // them there are. «ناقص ترفعه 2» sat under a strip that said
+                  // «0 ناقص ترفعه»: same words, two numbers, one page. A count
+                  // beside a word that already carries a count is the defect.
+                  switch (row.group) {
+                    MatrixGroup.mustUpload => l10n.t('documentsGroupMissingFor',
+                        <String, Object?>{'roles': rolesOf(rows, row.group, held)}),
+                    MatrixGroup.pendingReview => l10n.t('documentsGroupPending'),
+                    MatrixGroup.haveIt => l10n.t('documentsGroupApproved'),
+                    MatrixGroup.otherRole => l10n.t('documentsGroupOther'),
+                  },
+                  style: AppTextStyles.label14Strong(),
+                ),
               ),
-              AppSpacing.w8,
-              _CountPill(
-                // «لو فعّلت دور تاني» counts roles, the way the strip does; the
-                // other groups count papers. One number per idea.
-                count: rows.where((_PaperRow r) => r.group == row.group).length,
-                tone: row.group,
-              ),
+              if (row.group == MatrixGroup.otherRole) ...<Widget>[
+                AppSpacing.w8,
+                _CountPill(
+                  // «لو فعّلت دور تاني» counts roles, the way the strip does.
+                  count: rows.where((_PaperRow r) => r.group == row.group).length,
+                  tone: row.group,
+                ),
+              ],
             ],
           ));
       } else {
@@ -561,10 +596,15 @@ class _MatrixSection extends ConsumerWidget {
 /// makes the screen feel like it is going somewhere.
 class _ProgressStrip extends StatelessWidget {
   const _ProgressStrip({
+    required this.role,
     required this.approved,
     required this.missing,
     required this.readyRoles,
   });
+
+  /// The role these numbers are about. Printed with them: a bare «0 ناقص» on a
+  /// page that also says «ناقص 2» somewhere else is two answers to one question.
+  final UserRole role;
 
   final int approved;
   final int missing;
@@ -581,11 +621,13 @@ class _ProgressStrip extends StatelessWidget {
       spacing: AppSpacing.s12,
       runSpacing: AppSpacing.s4,
       children: <Widget>[
+        _StripItem(color: AppColors.textSecondary, text: role.label),
         _StripItem(color: AppColors.accent, text: '$approved ${l10n.t('documentsGroupApproved')}'),
         _StripItem(color: AppColors.primary, text: '$missing ${l10n.t('documentsGroupMissing')}'),
+        // Not «أدوار جاهزة»: a role he already holds is not ready, it is his.
         _StripItem(
             color: AppColors.textSecondary,
-            text: '$readyRoles ${l10n.t('documentsRolesReadyShort')}'),
+            text: '$readyRoles ${l10n.t('documentsRolesCanActivate')}'),
       ],
     );
   }
@@ -756,6 +798,10 @@ class _MatrixRow extends StatelessWidget {
       return l10n.t('docSharedExcept',
           <String, Object?>{'roles': missing.single.label});
     }
+    // A requirement row the panel saved with no role at all. The sentence used
+    // to read «مطلوب لدور .» — a hole where the name should be, which is worse
+    // than saying less. It says «مطلوب» and stops.
+    if (paper.roles.isEmpty) return l10n.t('docRequiredGeneral');
     final String names = _names(paper.roles.map((UserRole r) => r.label).toList());
     if (paper.roles.length > 1) {
       return l10n.t('docSharedSome', <String, Object?>{'roles': names});
@@ -871,40 +917,22 @@ class _ProgressRow extends StatelessWidget {
           AppSpacing.w4,
           _Pill(label: l10n.t('documentsLockedRole'), filled: false),
         ],
-        AppSpacing.w8,
-        Expanded(
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
-            child: Row(
-              children: <Widget>[
-                for (int i = 0; i < p.approved; i++)
-                  Expanded(child: _BarSegment(color: AppColors.accent)),
-                for (int i = 0; i < p.pending; i++)
-                  Expanded(child: _BarSegment(color: AppColors.warning)),
-                for (int i = 0; i < p.missing; i++)
-                  Expanded(child: _BarSegment(color: AppColors.border)),
-              ],
-            ),
-          ),
-        ),
-        AppSpacing.w8,
+        const Spacer(),
+        // Words, from the same counts the strip prints: «2 معتمد · 0 ناقص».
+        // It was a bar with `approved+pending/total` beside it, and the two could
+        // read differently — a full green bar above «0/2» is the same defect as
+        // two counts on one page, one row down.
         if (p.complete)
-          Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent)
-        else
-          Text('${p.approved + p.pending}/${p.total}', style: AppTextStyles.caption11Strong()),
+          Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent),
+        if (p.complete) AppSpacing.w4,
+        Text(
+          '${p.approved} ${l10n.t('documentsGroupApproved')} · '
+          '${p.missing} ${l10n.t('documentsGroupMissing')}',
+          style: AppTextStyles.caption11Strong(),
+        ),
       ],
     );
   }
-}
-
-class _BarSegment extends StatelessWidget {
-  const _BarSegment({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) =>
-      Container(height: AppSpacing.s6, color: color);
 }
 
 /// «ابدأ من هنا»: the paper that opens the most roles he does not hold. Picked
@@ -1030,16 +1058,6 @@ class _PaperThumb extends StatelessWidget {
     );
   }
 }
-
-final FutureProvider<List<MatrixPaper>> _documentMatrixProvider =
-    FutureProvider<List<MatrixPaper>>((Ref ref) async {
-  final AppUser? user = ref.watch(currentUserProvider);
-  final List<UserRole> held = <UserRole>{
-    if (user != null) ...user.roles,
-    if (user != null) user.role,
-  }.toList();
-  return ref.read(documentsRepositoryProvider).documentMatrix(held);
-});
 
 /// The role selector: one chip per role the account holds, plus «فعّل دور جديد».
 class _RoleChips extends StatelessWidget {

@@ -506,8 +506,9 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
   bool _uploading = false;
   String? _error;
 
-  /// The unit this dish is sold by, from the admin's list. Empty until the list
-  /// arrives, which leaves the database default in place.
+  /// The unit this dish is sold by, from the admin's list. Empty until she picks
+  /// one — the column has no default any more (20270223), so an empty unit is a
+  /// save that must not happen rather than a row that silently reads «كيلو».
   String _unit = '';
 
   /// The head dish this one is a unit of. Null means it stands alone.
@@ -515,6 +516,13 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
 
   /// The admin's `dish_units` list, as it arrives.
   List<String> _units = const <String>[];
+
+  /// How long this dish takes, typed by the cook.
+  ///
+  /// Empty is a real state and it is refused on save: an order's preparation
+  /// time is the longest of its dishes, and a dish with no time would make that
+  /// estimate unknown rather than short.
+  final TextEditingController _prep = TextEditingController();
 
   @override
   void initState() {
@@ -529,6 +537,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _photoUrl = draft?.photoUrl;
     _unit = draft?.unit ?? '';
     _parentId = draft?.parentId;
+    _prep.text = draft?.prepMinutes == null ? '' : '${draft!.prepMinutes}';
     _loadUnits();
     _loadSections();
   }
@@ -557,14 +566,12 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       final List<String> units =
           await ref.read(kitchenRepositoryProvider).dishUnits();
       if (!mounted) return;
-      setState(() {
-        _units = units;
-        // A new dish with no unit picked takes the list's first entry rather
-        // than saving with nothing: the column cannot be empty, and a form that
-        // lets her leave it empty is a form that fails after she has typed
-        // everything else. She can still change it.
-        if (_unit.isEmpty && units.isNotEmpty) _unit = units.first;
-      });
+      setState(() => _units = units);
+      // No unit is picked for her. The list's first entry is «كيلو», so
+      // preselecting it would put the same word on every new dish that the
+      // column default used to put there — the cook's choice would be a
+      // coincidence, not a choice. The field keeps its «اختر» hint and the save
+      // refuses with «الوحدة مطلوبة» until she picks one.
     } catch (_) {
       // Nothing to say: the editor still saves with the unit it already has.
     }
@@ -575,6 +582,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     _name.dispose();
     _price.dispose();
     _description.dispose();
+    _prep.dispose();
     super.dispose();
   }
 
@@ -658,6 +666,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
                     fieldKey: const ValueKey<String>('cook-dish-unit'),
                     label: context.l10n.t('cookDishUnit'),
                     value: _unit.isEmpty ? null : _unit,
+                    hint: context.l10n.t('cookDishUnitPick'),
                     items: <String>[
                       if (_unit.isNotEmpty && !_units.contains(_unit)) _unit,
                       ..._units,
@@ -689,6 +698,16 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
                   ),
                 ),
               ],
+            ),
+            AppSpacing.h12,
+            // How long it takes. The order's preparation time is the longest of
+            // its dishes, so the number the customer is promised starts here.
+            AppTextField(
+              fieldKey: const ValueKey<String>('cook-dish-prep'),
+              controller: _prep,
+              label: context.l10n.t('cookDishPrep'),
+              hint: context.l10n.t('cookDishPrepHint'),
+              keyboardType: TextInputType.number,
             ),
             AppSpacing.h12,
             AppTextField(
@@ -801,6 +820,7 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
       description: _description.text,
       section: _section,
       unit: _unit,
+      prepMinutes: int.tryParse(_prep.text.trim()),
       parentId: _parentId,
       price: price,
       photoUrl: _photoUrl,
