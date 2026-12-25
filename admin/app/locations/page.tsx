@@ -19,6 +19,7 @@ import {
 import { ConfirmButton } from '@/components/confirm';
 import { useToast } from '@/components/toast';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { useAsync } from '@/lib/use-async';
 
 type Governorate = {
@@ -172,9 +173,10 @@ export default function LocationsPage() {
         sort_order: Number(govDraft.sort_order) || 0,
       };
       const result = govDraft.id
-        ? await sb.from('governorates').update(payload).eq('id', govDraft.id)
-        : await sb.from('governorates').insert(payload);
+        ? await sb.from('governorates').update(payload).eq('id', govDraft.id).select('id')
+        : await sb.from('governorates').insert(payload).select('id');
       if (result.error) throw new Error(result.error.message);
+      if (!wrote(result.data)) throw new Error(NOT_WRITTEN);
       toast.success(govDraft.id ? 'تم حفظ المحافظة' : 'تمت إضافة المحافظة');
       setGovDraft(null);
       reload();
@@ -203,9 +205,10 @@ export default function LocationsPage() {
         sort_order: Number(hoodDraft.sort_order) || 0,
       };
       const result = hoodDraft.id
-        ? await sb.from('neighborhoods').update(payload).eq('id', hoodDraft.id)
-        : await sb.from('neighborhoods').insert(payload);
+        ? await sb.from('neighborhoods').update(payload).eq('id', hoodDraft.id).select('id')
+        : await sb.from('neighborhoods').insert(payload).select('id');
       if (result.error) throw new Error(result.error.message);
+      if (!wrote(result.data)) throw new Error(NOT_WRITTEN);
       toast.success(hoodDraft.id ? 'تم حفظ المنطقة' : 'تمت إضافة المنطقة');
       setHoodDraft(null);
       reload();
@@ -218,12 +221,17 @@ export default function LocationsPage() {
 
   const toggleGov = async (gov: Governorate) => {
     const sb = requireClient();
-    const { error: updateError } = await sb
+    const { data: written, error: updateError } = await sb
       .from('governorates')
       .update({ active: !gov.active })
-      .eq('id', gov.id);
+      .eq('id', gov.id)
+      .select('id');
     if (updateError) {
       toast.error(`تعذّر تغيير حالة المحافظة: ${updateError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر تغيير حالة المحافظة: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(`«${gov.name_ar}» ${gov.active ? 'أُخفيت من التطبيق' : 'أصبحت ظاهرة'}`);
@@ -232,12 +240,17 @@ export default function LocationsPage() {
 
   const toggleHood = async (hood: Neighborhood) => {
     const sb = requireClient();
-    const { error: updateError } = await sb
+    const { data: written, error: updateError } = await sb
       .from('neighborhoods')
       .update({ active: !hood.active })
-      .eq('id', hood.id);
+      .eq('id', hood.id)
+      .select('id');
     if (updateError) {
       toast.error(`تعذّر تغيير حالة المنطقة: ${updateError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر تغيير حالة المنطقة: ${NOT_WRITTEN}`);
       return;
     }
     toast.success(`«${hood.name_ar}» ${hood.active ? 'أُخفيت من التطبيق' : 'أصبحت ظاهرة'}`);
@@ -246,7 +259,11 @@ export default function LocationsPage() {
 
   const deleteGov = async (gov: Governorate) => {
     const sb = requireClient();
-    const { error: deleteError } = await sb.from('governorates').delete().eq('id', gov.id);
+    const { data: written, error: deleteError } = await sb
+      .from('governorates')
+      .delete()
+      .eq('id', gov.id)
+      .select('id');
     if (deleteError) {
       toast.error(
         deleteError.message.includes('foreign key')
@@ -255,15 +272,27 @@ export default function LocationsPage() {
       );
       return;
     }
+    if (!wrote(written)) {
+      toast.error(`تعذّر الحذف: ${NOT_WRITTEN}`);
+      return;
+    }
     toast.success('تم حذف المحافظة');
     reload();
   };
 
   const deleteHood = async (hood: Neighborhood) => {
     const sb = requireClient();
-    const { error: deleteError } = await sb.from('neighborhoods').delete().eq('id', hood.id);
+    const { data: written, error: deleteError } = await sb
+      .from('neighborhoods')
+      .delete()
+      .eq('id', hood.id)
+      .select('id');
     if (deleteError) {
       toast.error(`تعذّر الحذف: ${deleteError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر الحذف: ${NOT_WRITTEN}`);
       return;
     }
     toast.success('تم حذف المنطقة');
@@ -283,13 +312,17 @@ export default function LocationsPage() {
     const sb = requireClient();
     setBusy(true);
     try {
-      const { error: insertError } = await sb.from('linked_areas').insert({
-        area_a: linkDraft.area_a,
-        area_b: linkDraft.area_b,
-        same_city: linkDraft.same_city,
-        note: linkDraft.note.trim() || null,
-      });
+      const { data: written, error: insertError } = await sb
+        .from('linked_areas')
+        .insert({
+          area_a: linkDraft.area_a,
+          area_b: linkDraft.area_b,
+          same_city: linkDraft.same_city,
+          note: linkDraft.note.trim() || null,
+        })
+        .select('id');
       if (insertError) throw new Error(insertError.message);
+      if (!wrote(written)) throw new Error(NOT_WRITTEN);
       toast.success('تم ربط المنطقتين — تُحسب رحلاتهما كفئة داخلية.');
       setLinkDraft(null);
       reload();
@@ -302,9 +335,17 @@ export default function LocationsPage() {
 
   const unlink = async (link: Link) => {
     const sb = requireClient();
-    const { error: deleteError } = await sb.from('linked_areas').delete().eq('id', link.id);
+    const { data: written, error: deleteError } = await sb
+      .from('linked_areas')
+      .delete()
+      .eq('id', link.id)
+      .select('id');
     if (deleteError) {
       toast.error(`تعذّر إلغاء الربط: ${deleteError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر إلغاء الربط: ${NOT_WRITTEN}`);
       return;
     }
     toast.success('تم إلغاء الربط');
