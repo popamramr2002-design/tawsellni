@@ -1,5 +1,4 @@
 {
-  "@@locale": "en",
   "appName": "عمهم",
   "@appName": {
     "description": "Application name"
@@ -1023,9 +1022,6 @@
   "farePerHour": "Hourly rate",
   "fareComputed": "Computed fare",
   "fareMinFareNote": "Raised to the service minimum ({min} EGP)",
-  "fareTotal": "Total",
-  "fareYourPrice": "Your price",
-  "fareSuggested": "Suggested price",
   "@fareMinFareNote": {
     "description": "The service minimum lifted the fare",
     "placeholders": {
@@ -1034,6 +1030,9 @@
       }
     }
   },
+  "fareTotal": "Total",
+  "fareYourPrice": "Your price",
+  "fareSuggested": "Suggested price",
   "handymanIntro": "A handyman who comes to you: plumbing, electrical, air conditioning and carpentry. You see his work and his price before you book.",
   "handymanAllTrades": "All",
   "handymanAvailable": "Available now",
@@ -1188,8 +1187,17 @@
   },
   "kitchenOpenKitchen": "Open your kitchen",
   "kitchenInviteTitle": "Your kitchen deserves to be found",
+  "@kitchenInviteTitle": {
+    "description": "عنوان بطاقة الدعوة لأي حد عنده مطبخ، بتظهر تحت المطابخ في صفحة أكل بيتي."
+  },
   "kitchenInviteBody": "The homes around you are looking for home cooking. Your dishes, your price, and we carry it to the customer's door.",
+  "@kitchenInviteBody": {
+    "description": "سطر تحت عنوان الدعوة، بيقول اللي هيكسبه صاحب المطبخ من غير ما يطلب منه حاجة."
+  },
   "kitchenStoryTitle": "Her story",
+  "@kitchenStoryTitle": {
+    "description": "عنوان كلام صاحبة المطبخ على صفحة المطبخ، مكتوب بكلامها هي."
+  },
   "kitchenDishesEmpty": "This kitchen has no dishes yet.",
   "kitchenDishesError": "Could not load the menu.",
   "kitchenRatingEmpty": "No ratings yet",
@@ -1298,7 +1306,13 @@
   "cookSubmit": "Send the request",
   "cookSubmitting": "Sending…",
   "cookSubmittedTitle": "We got your request",
+  "@cookSubmittedTitle": {
+    "description": "Shown right after a cook applies. Her kitchen exists at that moment (20270250), so the words say so instead of promising a call."
+  },
   "cookSubmittedBody": "We will message you on WhatsApp shortly.",
+  "@cookSubmittedBody": {
+    "description": "The second line: the panel is hers now, the papers are the only thing left, and what approval changes is customers and orders."
+  },
   "cookErrorTitle": "We could not send it",
   "kitchenError_missing_name": "Please write your name.",
   "kitchenError_invalid_phone": "That phone number does not look right.",
@@ -1311,6 +1325,9 @@
   "kitchenNotFoundTitle": "That kitchen is not here",
   "walletWithdrawPending": "Withdrawals in review",
   "walletAvailable": "Available",
+  "@walletAvailable": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "routeNotAllowed": "That page is not available for your account.",
   "kitchenNotFoundBody": "The link may be old, or the kitchen was removed. Pick another kitchen from the list.",
   "kitchenError_kitchen_closed": "This kitchen is closed right now.",
@@ -1386,11 +1403,11 @@
     "description": "Explains the empty state."
   },
   "cookOrderNumber": "Order {number}",
-  "cookOrderNoNumber": "New order",
-  "cookOrderNoNumberAt": "Order · {time}",
   "@cookOrderNumber": {
     "description": "Order card header; {number} is the first six characters of the order id."
   },
+  "cookOrderNoNumber": "New order",
+  "cookOrderNoNumberAt": "Order · {time}",
   "cookOrderNotes": "Customer note: {notes}",
   "@cookOrderNotes": {
     "description": "The customer's note on her order card."
@@ -1456,7 +1473,13 @@
     "description": "Leaves the cook's session."
   },
   "cookNeverAppliedTitle": "Your kitchen is not open yet",
+  "@cookNeverAppliedTitle": {
+    "description": "Shown to a cook who has never applied. Not the same as an application under review."
+  },
   "cookNeverAppliedBody": "Apply now and start: your name, your area, and your kitchen's address on the map. Once your documents are verified, your kitchen goes live and orders reach you.",
+  "@cookNeverAppliedBody": {
+    "description": "The body of the never-applied state: what the form asks for and what approval changes."
+  },
   "cookApplyCta": "Apply now",
   "cookPendingTitle": "Your account is not active yet",
   "@cookPendingTitle": {
@@ -1639,10 +1662,10 @@
     "description": "The cook's menu screen."
   },
   "kitchenError_invalid_price": "That price is not valid.",
-  "kitchenError_missing_unit": "Choose the unit — a kilo, half a kilo, or the dish. Without it the dish cannot be saved.",
   "@kitchenError_invalid_price": {
     "description": "The cook's menu screen."
   },
+  "kitchenError_missing_unit": "Choose the unit — a kilo, half a kilo, or the dish. Without it the dish cannot be saved.",
   "kitchenError_upload_failed": "The photo did not upload. Try again.",
   "@kitchenError_upload_failed": {
     "description": "The cook's menu screen."
@@ -2186,6 +2209,9 @@
   "vehicleColorRequired": "Enter the vehicle colour.",
   "requestExpiredNoCaptain": "Expired — no captain took it",
   "unitKm": "{value} km",
+  "@unitKm": {
+    "description": "The kilometre unit, Arabic"
+  },
   "serviceUnavailableTitle": "This service is unavailable",
   "serviceUnavailableBody": "This service is switched off right now. Go back home — it will be there again as soon as it is turned on.",
   "serviceUnavailableBack": "Back to home",
@@ -2348,46 +2374,130 @@
     "description": "The delivery slot the customer picked at checkout, when the order carries one."
   },
   "kitchenDeliveryFeeIncluded": "Delivery fee, included above",
+  "@kitchenDeliveryFeeIncluded": {
+    "description": "A delivery fee that is already part of the total above it — the captain's card."
+  },
   "kitchenDeliveryDueUnreadable": "The amount due could not be read. Do not collect anything until it can.",
   "kitchenDeliveryPaidPart": "Paid up front: {amount}",
   "kitchenDeliveryDueCash": "The rest is cash at the door",
   "kitchenDeliveryOrderTotal": "Order total",
   "kitchenDeliveryOrderDay": "{kitchen} — {date}",
-  "@kitchenDeliveryFeeIncluded": {
-    "description": "A delivery fee that is already part of the total above it — the captain's card."
-  },
   "captainKitchenOrderDetails": "Order details",
   "@captainKitchenOrderDetails": {
     "description": "Button on the captain's trip screen, shown only for a kitchen delivery: opens the two addresses, the two numbers and the total to collect."
   },
   "captainDashboardOnline": "Online",
+  "@captainDashboardOnline": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "captainDashboardOffline": "Offline",
+  "@captainDashboardOffline": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "captainDashboardNoVehicleReason": "You need an approved vehicle before going online — from «Vehicle details».",
+  "@captainDashboardNoVehicleReason": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "captainDashboardOrdersTab": "Orders",
+  "@captainDashboardOrdersTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "captainDashboardTripsTab": "My trips",
+  "@captainDashboardTripsTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "captainDashboardWalletTab": "Wallet",
+  "@captainDashboardWalletTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestPrice": "EGP",
+  "@requestPrice": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestTripDistance": "Trip {km} km",
+  "@requestTripDistance": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestTripDistanceUnknown": "Trip distance not set",
+  "@requestTripDistanceUnknown": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestPerKm": "{price} EGP/km",
+  "@requestPerKm": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestFromCaptain": "{km} km from you",
+  "@requestFromCaptain": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestDistanceUnknown": "Distance unavailable",
+  "@requestDistanceUnknown": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestScheduledAt": "Scheduled {at}",
+  "@requestScheduledAt": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestReject": "Reject",
+  "@requestReject": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestAccept": "Accept",
+  "@requestAccept": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestHide": "Hide",
+  "@requestHide": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestComplaint": "Complaint",
+  "@requestComplaint": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestShow": "View",
+  "@requestShow": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "walletPending": "Pending",
+  "@walletPending": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "walletTotal": "Total",
+  "@walletTotal": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "shipmentsTab": "My shipments ({count})",
+  "@shipmentsTab": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "shipmentsEmptyTitle": "No shipments",
+  "@shipmentsEmptyTitle": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "shipmentsEmptyMessage": "Order a shipment from «Shipping and parcels» and it appears here with its state and tracking.",
+  "@shipmentsEmptyMessage": {
+    "description": "Arabic copy for the captain dashboard rework"
+  },
   "requestHideSubtitle": "Hides it on your screen only; other captains still see it",
+  "@requestHideSubtitle": {
+    "description": "Swipe action subtitle"
+  },
   "requestComplaintSubtitle": "Goes to the admin with the request; the request stays available",
+  "@requestComplaintSubtitle": {
+    "description": "Swipe action subtitle"
+  },
   "requestShowSubtitle": "Request details",
+  "@requestShowSubtitle": {
+    "description": "Swipe action subtitle"
+  },
   "walletTripsOne": "trip",
+  "@walletTripsOne": {
+    "description": "One trip, singular"
+  },
   "walletTripsMany": "trips",
+  "@walletTripsMany": {
+    "description": "More than one trip"
+  },
   "drawer_shipments": "My shipments",
   "@drawer_shipments": {
     "description": "Drawer row under orders: the parcels the rider sent"
@@ -2513,10 +2623,10 @@
     "description": "Payment method: InstaPay"
   },
   "kitchenReceiptTitle": "Order receipt",
-  "kitchenReceiptSummary": "{items} items · {total}",
   "@kitchenReceiptTitle": {
     "description": "Title of the receipt section"
   },
+  "kitchenReceiptSummary": "{items} items · {total}",
   "kitchenReceiptPriceEgp": "Price (EGP)",
   "@kitchenReceiptPriceEgp": {
     "description": "Receipt column header: unit price, currency in the header so the cell stays one line"
@@ -2756,9 +2866,29 @@
     "description": "Document side: back"
   },
   "kitchenDepositNow": "You pay {paid} now; the rest, {due}, in cash at the door",
+  "@kitchenDepositNow": {
+    "description": "The deposit the customer pays now, and the rest at the door",
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "due": {
+        "type": "String"
+      }
+    }
+  },
   "kitchenDepositAwaiting": "Your transfer is waiting for the admin to confirm it. Not paid until then.",
+  "@kitchenDepositAwaiting": {
+    "description": "A transfer is not paid until the kitchen confirms it"
+  },
   "kitchenDepositRefund": "If the kitchen declines, the deposit comes back in full. If the order is cancelled after it is accepted, half comes back to you and half goes to the kitchen.",
+  "@kitchenDepositRefund": {
+    "description": "What a cancellation does to the deposit"
+  },
   "kitchenDepositUnpriced": "We cannot read the deposit right now; it will be set before the order is confirmed.",
+  "@kitchenDepositUnpriced": {
+    "description": "Shown when the deposit cannot be read"
+  },
   "orderChatTitle": "Order conversation",
   "@orderChatTitle": {
     "description": "Order chat: app bar title for the conversation on one order"
@@ -2832,151 +2962,42 @@
     "description": "Order chat demo mode: the counterpart's name in a demo thread"
   },
   "kitchenDepositProofTitle": "Sent the deposit? Attach the transfer screenshot",
+  "@kitchenDepositProofTitle": {
+    "description": "Title of the card that asks the customer for the transfer screenshot"
+  },
   "kitchenDepositProofBody": "The admin reviews the transfer and confirms it. Until then the order waits and the deposit is not paid.",
+  "@kitchenDepositProofBody": {
+    "description": "What happens after the screenshot is uploaded"
+  },
   "kitchenDepositProofUpload": "Attach the transfer screenshot",
+  "@kitchenDepositProofUpload": {
+    "description": "Button: attach the transfer screenshot"
+  },
   "kitchenDepositProofReplace": "Replace the screenshot",
+  "@kitchenDepositProofReplace": {
+    "description": "Button: replace the attached screenshot"
+  },
   "kitchenDepositProofDone": "Screenshot received, waiting for the admin to confirm.",
+  "@kitchenDepositProofDone": {
+    "description": "After a successful upload"
+  },
   "kitchenDepositProofFailed": "The screenshot did not upload.",
-  "@kitchenInviteTitle": {
-    "description": "عنوان بطاقة الدعوة لأي حد عنده مطبخ، بتظهر تحت المطابخ في صفحة أكل بيتي."
+  "@kitchenDepositProofFailed": {
+    "description": "Upload failed"
   },
-  "@kitchenInviteBody": {
-    "description": "سطر تحت عنوان الدعوة، بيقول اللي هيكسبه صاحب المطبخ من غير ما يطلب منه حاجة."
-  },
-  "@kitchenStoryTitle": {
-    "description": "عنوان كلام صاحبة المطبخ على صفحة المطبخ، مكتوب بكلامها هي."
-  },
-  "@cookSubmittedTitle": {
-    "description": "Shown right after a cook applies. Her kitchen exists at that moment (20270250), so the words say so instead of promising a call."
-  },
-  "@cookSubmittedBody": {
-    "description": "The second line: the panel is hers now, the papers are the only thing left, and what approval changes is customers and orders."
-  },
-  "@walletAvailable": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@cookNeverAppliedTitle": {
-    "description": "Shown to a cook who has never applied. Not the same as an application under review."
-  },
-  "@cookNeverAppliedBody": {
-    "description": "The body of the never-applied state: what the form asks for and what approval changes."
-  },
-  "@unitKm": {
-    "description": "The kilometre unit, Arabic"
-  },
-  "@captainDashboardOnline": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@captainDashboardOffline": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@captainDashboardNoVehicleReason": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@captainDashboardOrdersTab": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@captainDashboardTripsTab": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@captainDashboardWalletTab": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestPrice": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestTripDistance": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestTripDistanceUnknown": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestPerKm": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestFromCaptain": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestDistanceUnknown": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestScheduledAt": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestReject": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestAccept": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestHide": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestComplaint": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestShow": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@walletPending": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@walletTotal": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@shipmentsTab": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@shipmentsEmptyTitle": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@shipmentsEmptyMessage": {
-    "description": "Arabic copy for the captain dashboard rework"
-  },
-  "@requestHideSubtitle": {
-    "description": "Swipe action subtitle"
-  },
-  "@requestComplaintSubtitle": {
-    "description": "Swipe action subtitle"
-  },
-  "@requestShowSubtitle": {
-    "description": "Swipe action subtitle"
-  },
-  "@walletTripsOne": {
-    "description": "One trip, singular"
-  },
-  "@walletTripsMany": {
-    "description": "More than one trip"
-  },
-  "@kitchenDepositNow": {
-    "description": "The deposit the customer pays now, and the rest at the door",
-    "placeholders": {
-      "paid": {
-        "type": "String"
-      },
-      "due": {
-        "type": "String"
-      }
-    }
-  },
-  "@kitchenDepositAwaiting": {
-    "description": "A transfer is not paid until the kitchen confirms it"
-  },
-  "@kitchenDepositRefund": {
-    "description": "What a cancellation does to the deposit"
-  },
-  "@kitchenDepositUnpriced": {
-    "description": "Shown when the deposit cannot be read"
-  },
+  "documentsMatrixTitle": "All documents",
   "@documentsMatrixTitle": {
     "description": "Header of the whole-matrix list on the documents screen."
   },
+  "documentsMatrixInvite": "To unlock every role, upload the documents you still owe.",
   "@documentsMatrixInvite": {
     "description": "The line inviting the person to unlock every role."
   },
+  "docSharedAll": "Shared by every role — uploaded once.",
   "@docSharedAll": {
     "description": "A paper every role needs; uploaded once."
   },
+  "docSharedSome": "Shared by {roles}.",
   "@docSharedSome": {
     "description": "A paper shared by some roles.",
     "placeholders": {
@@ -2985,6 +3006,7 @@
       }
     }
   },
+  "docRequiredFor": "Required for {roles}.",
   "@docRequiredFor": {
     "description": "A paper one or more roles need, not shared.",
     "placeholders": {
@@ -2993,12 +3015,58 @@
       }
     }
   },
+  "documentsHaveSection": "Already uploaded",
   "@documentsHaveSection": {
     "description": "Papers already uploaded."
   },
+  "documentsOtherRolesSection": "For other roles",
   "@documentsOtherRolesSection": {
     "description": "Papers only roles the person does not hold need."
   },
+  "documentsGroupMissing": "Still to upload",
+  "documentsGroupPending": "Under review",
+  "documentsGroupApproved": "Approved",
+  "documentsGroupOther": "If you add another role",
+  "documentsMatrixInviteTitle": "Want to unlock every role? Upload these documents",
+  "documentsUploadMissing": "Upload what is missing ({count})",
+  "@documentsUploadMissing": {
+    "description": "The sticky action, with the number of papers still to upload.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsUploadBoth": "Upload both sides",
+  "documentsUploadOne": "Upload the photo",
+  "documentsProgressStrip": "{approved} approved · {missing} missing · {roles} roles still locked",
+  "@documentsProgressStrip": {
+    "description": "Approved, missing and locked-role counts.",
+    "placeholders": {
+      "approved": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      },
+      "roles": {
+        "type": "int"
+      }
+    }
+  },
+  "documentsRoleOnly": "Only for {roles}",
+  "@documentsRoleOnly": {
+    "description": "A paper only one role needs.",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
+  },
+  "documentsOptionalPill": "Optional",
+  "documentsRequiredPill": "Required",
+  "docSidesBoth": "Front and back",
+  "docSharedExcept": "Shared by every role except {roles}.",
   "@docSharedExcept": {
     "placeholders": {
       "roles": {
@@ -3006,22 +3074,22 @@
       }
     }
   },
-  "@kitchenDepositProofTitle": {
-    "description": "Title of the card that asks the customer for the transfer screenshot"
+  "documentsOtherRolesShort": "other roles",
+  "documentsProgressTitle": "Your progress in every role",
+  "documentsProgressHint": "Green is approved, amber is under review, and empty is still to come.",
+  "documentsCurrentRole": "Current",
+  "documentsStartHere": "Start here",
+  "documentsStartHereOpens": "Opens {roles} at the same time.",
+  "@documentsStartHereOpens": {
+    "description": "The roles the start-here paper would open.",
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      }
+    }
   },
-  "@kitchenDepositProofBody": {
-    "description": "What happens after the screenshot is uploaded"
-  },
-  "@kitchenDepositProofUpload": {
-    "description": "Button: attach the transfer screenshot"
-  },
-  "@kitchenDepositProofReplace": {
-    "description": "Button: replace the attached screenshot"
-  },
-  "@kitchenDepositProofDone": {
-    "description": "After a successful upload"
-  },
-  "@kitchenDepositProofFailed": {
-    "description": "Upload failed"
-  }
+  "documentsUploadAction": "Upload",
+  "documentsLockedRole": "Locked",
+  "documentsReadyToActivate": "Ready to activate",
+  "documentsRolesReadyShort": "roles ready"
 }
