@@ -398,12 +398,12 @@ class SupabaseKitchenRepository implements KitchenRepository {
   }
 
   @override
-  Future<void> recordDeclaration(String applicationId, String version) async {
+  Future<void> recordDeclaration(String version, {String? applicationId}) async {
     await client.rpc(
       'record_kitchen_declaration',
       params: <String, dynamic>{
-        'p_application_id': applicationId,
         'p_version': version,
+        'p_application_id': applicationId,
       },
     );
   }

@@ -194,7 +194,7 @@ class DemoKitchenRepository implements KitchenRepository {
   Future<String?> declarationText(String version) async => null;
 
   @override
-  Future<void> recordDeclaration(String applicationId, String version) async {}
+  Future<void> recordDeclaration(String version, {String? applicationId}) async {}
 
 
   @override

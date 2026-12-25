@@ -1697,4 +1697,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookDeclarationAccept': 'قريت النص ده وأنا موافق عليه، وبتحمّل المسئولية اللي فيه.',
   'cookDeclarationMissing': 'لازم توافق على الإقرار قبل ما تبعت الطلب.',
   'declaration_not_recorded': 'طلبك وصل، بس الإقرار ماتسجّلش عندنا. كلّم الدعم قبل ما تبدأ تستقبل طلبات.',
+  'cookDeclarationReview': 'راجع الإقرار ووافق',
+  'cookDeclarationAgree': 'موافق',
+  'cookDeclarationRecorded': 'تم تسجيل إقرارك.',
+  'declarationUnavailable': 'مش قادرين نجيب نص الإقرار دلوقتي — جرّب تاني.',
 };

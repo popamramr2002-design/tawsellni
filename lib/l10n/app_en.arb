@@ -3379,5 +3379,9 @@
   "cookDeclarationTitle": "Food safety declaration",
   "cookDeclarationAccept": "I have read this and I accept it, and I carry the responsibility it names.",
   "cookDeclarationMissing": "Accept the declaration before sending the application.",
-  "declaration_not_recorded": "Your application arrived, but the declaration was not recorded. Contact support before you start taking orders."
+  "declaration_not_recorded": "Your application arrived, but the declaration was not recorded. Contact support before you start taking orders.",
+  "cookDeclarationReview": "Read the declaration and agree",
+  "cookDeclarationAgree": "I agree",
+  "cookDeclarationRecorded": "Your declaration has been recorded.",
+  "declarationUnavailable": "We cannot load the declaration right now. Try again."
 }

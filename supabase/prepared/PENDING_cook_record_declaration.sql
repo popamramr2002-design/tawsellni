@@ -13,12 +13,18 @@
 -- application matches the signed-in user's phone, last nine digits — because a
 -- declaration on someone else's application is a record that means nothing.
 --
+-- `p_application_id` is optional. The application form has just created one and
+-- passes it; the documents list is a list of papers, has no application in hand,
+-- and passes nothing — the function then attaches the acceptance to the caller's
+-- latest application. A cook with no application at all gets an error rather
+-- than a row nothing points at.
+--
 -- Unnumbered on purpose: the publish agent's allocator owns the number.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 create or replace function public.record_kitchen_declaration(
-  p_application_id uuid,
-  p_version        text
+  p_version        text,
+  p_application_id uuid default null
 )
 returns void
 language plpgsql
@@ -32,6 +38,21 @@ begin
   select public.kitchen_declaration_text(p_version) into v_text;
   if v_text is null then
     raise exception 'unknown_declaration_version';
+  end if;
+
+  if p_application_id is null then
+    select a.id
+      into p_application_id
+      from public.kitchen_applications a
+     where right(regexp_replace(coalesce(a.phone, ''), '[^0-9]', '', 'g'), 9)
+           = right(regexp_replace(coalesce(
+               (select u.phone from public.users u where u.id = auth.uid()),
+               ''), '[^0-9]', '', 'g'), 9)
+     order by a.created_at desc
+     limit 1;
+    if p_application_id is null then
+      raise exception 'no_application';
+    end if;
   end if;
 
   select exists (
@@ -55,5 +76,5 @@ begin
   on conflict (application_id, version) do nothing;
 end $$;
 
-revoke all on function public.record_kitchen_declaration(uuid, text) from public, anon;
-grant execute on function public.record_kitchen_declaration(uuid, text) to authenticated;
+revoke all on function public.record_kitchen_declaration(text, uuid) from public, anon;
+grant execute on function public.record_kitchen_declaration(text, uuid) to authenticated;

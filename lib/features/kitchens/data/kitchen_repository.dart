@@ -96,11 +96,16 @@ abstract class KitchenRepository {
   /// nobody can produce later.
   Future<String?> declarationText(String version);
 
-  /// Records that the cook accepted [version] on [applicationId].
+  /// Records that the cook accepted [version].
+  ///
+  /// [applicationId] is the application the form just created. The documents
+  /// screen has no application in hand — it is a list of papers, not a form — so
+  /// it passes nothing and the server attaches the acceptance to the caller's
+  /// latest application itself.
   ///
   /// The server writes the words it holds for that version, not words the app
   /// sends, so the row always says what was actually agreed.
-  Future<void> recordDeclaration(String applicationId, String version);
+  Future<void> recordDeclaration(String version, {String? applicationId});
 
   /// Creates the order and returns the stored row, with the server's receipt.
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft);

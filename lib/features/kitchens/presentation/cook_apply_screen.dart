@@ -413,7 +413,8 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
         try {
           await ref
               .read(kitchenRepositoryProvider)
-              .recordDeclaration(applicationId, kCookDeclarationVersion);
+              .recordDeclaration(kCookDeclarationVersion,
+                  applicationId: applicationId);
         } catch (_) {
           // The application exists; the acceptance does not. Saying «تم» here
           // would be a lie about a record the kitchen is judged by, so she is

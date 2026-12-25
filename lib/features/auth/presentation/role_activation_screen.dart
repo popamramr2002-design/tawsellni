@@ -13,6 +13,8 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/config/roles_offered.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../kitchens/data/kitchen_repository.dart';
+import '../../kitchens/providers/kitchen_providers.dart';
 import '../../docs/data/document_matrix_provider.dart';
 import '../../docs/domain/document_matrix.dart';
 import '../../docs/domain/entities/captain_document.dart';
@@ -256,6 +258,60 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
     context.push(widget.initialNext ?? roleRegistration(role));
   }
 
+  /// The declaration is not a paper: there is nothing to photograph, and «ارفع»
+  /// over it asks a cook for a file that does not exist.
+  ///
+  /// She reads the words the server holds and agrees; the server records the
+  /// version she agreed to, with the words it holds, so the row can always say
+  /// what was agreed and when.
+  Future<void> _acceptDeclaration(UserRole role) async {
+    final KitchenRepository kitchens = ref.read(kitchenRepositoryProvider);
+    String? text;
+    try {
+      text = await kitchens.declarationText(kCookDeclarationVersion);
+    } catch (_) {
+      text = null;
+    }
+    if (!mounted) return;
+    if (text == null || text.trim().isEmpty) {
+      showAppSnack(context, context.l10n.t('declarationUnavailable'), error: true);
+      return;
+    }
+    final bool? agreed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(dialogContext.l10n.t('cookDeclarationTitle')),
+        content: SingleChildScrollView(
+          child: Text(
+            text!,
+            key: const ValueKey<String>('documents-declaration-text'),
+            style: AppTextStyles.body13(),
+          ),
+        ),
+        actions: <Widget>[
+          GhostButton(
+            label: dialogContext.l10n.t('cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          PrimaryButton(
+            key: const ValueKey<String>('documents-declaration-agree'),
+            label: dialogContext.l10n.t('cookDeclarationAgree'),
+            expand: false,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !mounted) return;
+    try {
+      await kitchens.recordDeclaration(kCookDeclarationVersion);
+      if (mounted) showAppSnack(context, context.l10n.t('cookDeclarationRecorded'));
+      await _loadStates(showSpinner: false);
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    }
+  }
+
   Future<void> _uploadSpec(UserRole role, RoleDocumentSpec spec) async {
     final String key = '${role.apiValue}:${spec.key}';
     setState(() => _uploading[key] = true);
@@ -418,7 +474,8 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                     _MatrixSection(
                         role: subject,
                         onUpload: (UserRole role, RoleDocumentSpec spec) =>
-                            _uploadSpec(role, spec)),
+                            _uploadSpec(role, spec),
+                        onAccept: _acceptDeclaration),
                     AppSpacing.h16,
                     if (_errors[subject] != null)
                       _ErrorCard(
@@ -433,6 +490,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                         uploading: _uploading,
                         onUpload: (RoleDocumentSpec spec) =>
                             _uploadSpec(subject, spec),
+                        onAccept: () => _acceptDeclaration(subject),
                         onOpen: _opening ? null : () => _openRole(subject),
                         onRegister: () => _register(subject),
                         onRetry: () => _loadStates(showSpinner: false),
@@ -459,9 +517,14 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 /// person to upload something he cannot upload is a screen lying about what it
 /// wants from him.
 class _MatrixSection extends ConsumerWidget {
-  const _MatrixSection({required this.onUpload, required this.role});
+  const _MatrixSection({
+    required this.onUpload,
+    required this.onAccept,
+    required this.role,
+  });
 
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+  final void Function(UserRole role) onAccept;
 
   /// The role the numbers describe.
   final UserRole role;
@@ -584,6 +647,7 @@ class _MatrixSection extends ConsumerWidget {
         held: held,
         everyRole: everyRole,
         onUpload: onUpload,
+        onAccept: onAccept,
       ));
     }
     flush();
@@ -713,12 +777,14 @@ class _MatrixRow extends StatelessWidget {
     required this.held,
     required this.everyRole,
     required this.onUpload,
+    required this.onAccept,
   });
 
   final _PaperRow row;
   final List<UserRole> held;
   final Set<UserRole> everyRole;
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+  final void Function(UserRole role) onAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -728,6 +794,10 @@ class _MatrixRow extends StatelessWidget {
     final UserRole? owner = row.lead.roles.where(held.contains).firstOrNull;
     final bool required = row.sides.any((MatrixPaper s) => s.roles.isNotEmpty);
     final bool twoSides = row.sides.length > 1;
+    // A declaration is agreed, never photographed: the row offers «راجع الإقرار
+    // ووافق» instead of «ارفع», because there is no file to upload.
+    final bool isDeclaration =
+        row.lead.kind == DocumentKind.foodSafetyDeclaration;
     return Padding(
       key: ValueKey<String>('documents-matrix-${row.key}'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
@@ -770,10 +840,16 @@ class _MatrixRow extends StatelessWidget {
                     child: KeyedSubtree(
                       key: ValueKey<String>('documents-matrix-upload-${row.key}'),
                       child: GhostButton(
-                        label: l10n.t(row.missingSides.length > 1 || twoSides
-                            ? 'documentsUploadBoth'
-                            : 'documentsUploadOne'),
+                        label: isDeclaration
+                            ? l10n.t('cookDeclarationReview')
+                            : l10n.t(row.missingSides.length > 1 || twoSides
+                                ? 'documentsUploadBoth'
+                                : 'documentsUploadOne'),
                         onPressed: () {
+                          if (isDeclaration) {
+                            onAccept(owner);
+                            return;
+                          }
                           for (final MatrixPaper side in row.missingSides) {
                             onUpload(owner, RoleDocumentSpec(side.kind, side.side));
                           }
@@ -1146,6 +1222,7 @@ class _RoleDocuments extends StatelessWidget {
     required this.activating,
     required this.uploading,
     required this.onUpload,
+    required this.onAccept,
     required this.onOpen,
     required this.onRegister,
     required this.onRetry,
@@ -1157,6 +1234,7 @@ class _RoleDocuments extends StatelessWidget {
   final bool activating;
   final Map<String, bool> uploading;
   final void Function(RoleDocumentSpec) onUpload;
+  final VoidCallback onAccept;
   final VoidCallback? onOpen;
   final VoidCallback onRegister;
   final VoidCallback onRetry;
@@ -1282,6 +1360,7 @@ class _RoleDocuments extends StatelessWidget {
             doc: current?.find(spec.kind, spec.side),
             busy: uploading['${role.apiValue}:${spec.key}'] ?? false,
             onUpload: () => onUpload(spec),
+            onAccept: onAccept,
           ),
         if (required.isEmpty)
           Padding(
@@ -1299,6 +1378,7 @@ class _RoleDocuments extends StatelessWidget {
               doc: current?.find(spec.kind, spec.side),
               busy: uploading['${role.apiValue}:${spec.key}'] ?? false,
               onUpload: () => onUpload(spec),
+              onAccept: onAccept,
             ),
         ],
         // While activating a role, an approved document is not something to do
@@ -1315,6 +1395,7 @@ class _RoleDocuments extends StatelessWidget {
               doc: current?.find(spec.kind, spec.side),
               busy: false,
               onUpload: () => onUpload(spec),
+              onAccept: onAccept,
             ),
         ],
         AppSpacing.h20,
@@ -1379,6 +1460,7 @@ class _DocumentRow extends StatelessWidget {
     required this.doc,
     required this.busy,
     required this.onUpload,
+    required this.onAccept,
   });
 
   final UserRole role;
@@ -1386,6 +1468,7 @@ class _DocumentRow extends StatelessWidget {
   final RoleRequiredDoc? doc;
   final bool busy;
   final VoidCallback onUpload;
+  final VoidCallback onAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -1482,16 +1565,24 @@ class _DocumentRow extends StatelessWidget {
               child: TextButton(
                 key: ValueKey<String>(
                     'role-upload-${role.apiValue}:${spec.key}'),
-                onPressed: onUpload,
+                onPressed: spec.kind == DocumentKind.foodSafetyDeclaration
+                    ? onAccept
+                    : onUpload,
                 // Named, not «رفع». Four buttons all reading «رفع» is the same
                 // confusion for a sighted user and for a screen reader, which
                 // read «رفع, رفع, رفع, رفع».
                 child: Text(
-                  status == DocumentStatus.rejected
-                      ? l10n.t('documentsReuploadNamed',
-                          <String, Object?>{'document': spec.titleOf(context.l10n)})
-                      : l10n.t('documentsUploadNamed',
-                          <String, Object?>{'document': spec.titleOf(context.l10n)}),
+                  spec.kind == DocumentKind.foodSafetyDeclaration
+                      ? l10n.t('cookDeclarationReview')
+                      : (status == DocumentStatus.rejected
+                          ? l10n.t('documentsReuploadNamed',
+                              <String, Object?>{
+                                'document': spec.titleOf(context.l10n)
+                              })
+                          : l10n.t('documentsUploadNamed',
+                              <String, Object?>{
+                                'document': spec.titleOf(context.l10n)
+                              })),
                   textAlign: TextAlign.end,
                   maxLines: 2,
                   softWrap: true,

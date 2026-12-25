@@ -62,9 +62,15 @@ const Map<UserRole, List<RoleDocumentSpec>> kRoleDocumentSpecs =
   UserRole.cook: <RoleDocumentSpec>[
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.back),
-    RoleDocumentSpec(DocumentKind.healthCertificate, DocumentSide.single,
-        required: false),
-  ],
+    // The certificate is required in the table (the application still goes
+    // through without it; the kitchen going live is what waits), and the
+    // offline copy has to agree or a cook with no connection sees the old rule.
+    RoleDocumentSpec(DocumentKind.healthCertificate, DocumentSide.single),
+    // The declaration is a row like the others now (2027-01), and the offline
+    // copy has to agree with the table or a cook with no connection is shown a
+    // shorter list than the one he owes.
+    RoleDocumentSpec(DocumentKind.foodSafetyDeclaration, DocumentSide.single),
+],
   UserRole.deliveryAgent: <RoleDocumentSpec>[
     RoleDocumentSpec(DocumentKind.selfie, DocumentSide.single),
     RoleDocumentSpec(DocumentKind.nationalId, DocumentSide.front),
