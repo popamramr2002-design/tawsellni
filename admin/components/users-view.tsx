@@ -1063,7 +1063,17 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
         )
         .select('role');
       if (roleError || !wrote(roleRows)) rolesSynced = false;
-      else await sb.from('user_roles').update({ active: false }).eq('user_id', roleDraft.user.id).neq('role', roleDraft.role);
+      else {
+        // Turning the old roles off is a second write and can be refused on its
+        // own; if it is, the roles tab lists two active roles.
+        const { data: cleared, error: clearError } = await sb
+          .from('user_roles')
+          .update({ active: false })
+          .eq('user_id', roleDraft.user.id)
+          .neq('role', roleDraft.role)
+          .select('role');
+        if (clearError || !Array.isArray(cleared)) rolesSynced = false;
+      }
     } catch {
       rolesSynced = false;
     }
@@ -1132,7 +1142,17 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             reload();
             return;
           }
-          await sb.from('user_roles').update({ active: true, updated_at: now }).eq('user_id', userId).eq('role', nextRole);
+          const { data: activated, error: activateError } = await sb
+            .from('user_roles')
+            .update({ active: true, updated_at: now })
+            .eq('user_id', userId)
+            .eq('role', nextRole)
+            .select('role');
+          if (activateError || !wrote(activated)) {
+            toast.error(
+              `الحساب بقى على دور ${ROLE_LABELS[nextRole] ?? nextRole}، لكن صف الدور مااتفعّلش — ${NOT_WRITTEN}`,
+            );
+          }
         }
       }
     } catch {

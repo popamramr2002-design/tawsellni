@@ -7,6 +7,7 @@ import { VoiceNote } from '@/components/voice-note';
 import { useToast } from '@/components/toast';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 
 /**
  * The conversation between the parties on one order.
@@ -160,15 +161,19 @@ export function OrderChatPanel({
       // Support writes to one party at a time: the one who asked, addressed in
       // the pair they are in. The role says support, so it cannot be mistaken
       // for the other party's words.
-      const { error: insertError } = await sb.from('order_messages').insert({
-        order_kind: orderKind,
-        order_id: orderId,
-        from_user: adminId,
-        to_user: active.a.id,
-        sender_role: 'support',
-        body,
-      });
+      const { data: inserted, error: insertError } = await sb
+        .from('order_messages')
+        .insert({
+          order_kind: orderKind,
+          order_id: orderId,
+          from_user: adminId,
+          to_user: active.a.id,
+          sender_role: 'support',
+          body,
+        })
+        .select('id');
       if (insertError) throw new Error(insertError.message);
+      if (!wrote(inserted)) throw new Error(`تعذّر إرسال الرسالة: ${NOT_WRITTEN}`);
       setDraft('');
       await load();
     } catch (err) {

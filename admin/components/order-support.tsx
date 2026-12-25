@@ -6,6 +6,7 @@ import { Badge, EmptyState, Panel, btnCls, cx, ghostCls, inputCls } from '@/comp
 import { useToast } from '@/components/toast';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
 
 /**
@@ -137,15 +138,22 @@ export function OrderSupportPanel({
       return;
     }
     const sb = requireClient();
-    const { error: insertError } = await sb.from('admin_notes').insert({
-      user_id: person.id,
-      note: text,
-      tag: tag[person.id] || null,
-      order_kind: orderKind,
-      order_id: orderId,
-    });
+    const { data: written, error: insertError } = await sb
+      .from('admin_notes')
+      .insert({
+        user_id: person.id,
+        note: text,
+        tag: tag[person.id] || null,
+        order_kind: orderKind,
+        order_id: orderId,
+      })
+      .select('id');
     if (insertError) {
       toast.error(`تعذّر حفظ الملاحظة: ${insertError.message}`);
+      return;
+    }
+    if (!wrote(written)) {
+      toast.error(`تعذّر حفظ الملاحظة: ${NOT_WRITTEN}`);
       return;
     }
     toast.success('تم حفظ الملاحظة على حساب الشخص');

@@ -5,6 +5,7 @@ import { Badge, EmptyState, btnCls, cx, inputCls } from '@/components/kit';
 import { VoiceNote } from '@/components/voice-note';
 import { dateTime } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
+import { NOT_WRITTEN, wrote } from '@/lib/write';
 import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
 
 /**
@@ -109,7 +110,11 @@ export function SupportThread({
       // Opening the conversation is the admin reading it.
       const unread = list.filter((row) => row.sender_role === 'user' && row.read_at == null).map((row) => row.id);
       if (unread.length > 0) {
-        await sb.from('support_messages').update({ read_at: new Date().toISOString() }).in('id', unread);
+        await sb
+          .from('support_messages')
+          .update({ read_at: new Date().toISOString() })
+          .in('id', unread)
+          .select('id');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذّر تحميل المحادثة');
@@ -157,15 +162,19 @@ export function SupportThread({
         setThreadId(id);
       }
       const { data: auth } = await sb.auth.getUser();
-      const { error: insertError } = await sb.from('support_messages').insert({
-        thread_id: id,
-        sender_id: auth.user?.id ?? null,
-        sender_role: 'admin',
-        body,
-        order_kind: orderRef?.kind ?? null,
-        order_id: orderRef?.id ?? null,
-      });
+      const { data: inserted, error: insertError } = await sb
+        .from('support_messages')
+        .insert({
+          thread_id: id,
+          sender_id: auth.user?.id ?? null,
+          sender_role: 'admin',
+          body,
+          order_kind: orderRef?.kind ?? null,
+          order_id: orderRef?.id ?? null,
+        })
+        .select('id');
       if (insertError) throw new Error(insertError.message);
+      if (!wrote(inserted)) throw new Error(`تعذّر إرسال الرد: ${NOT_WRITTEN}`);
       setDraft('');
       await load();
       onActivity?.();
