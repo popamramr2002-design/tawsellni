@@ -379,6 +379,7 @@ class KitchenCheckoutState {
     this.submitting = false,
     this.error,
     this.lastOrderId,
+    this.paidPercent = 100,
   });
 
   final KitchenAddress? address;
@@ -394,6 +395,12 @@ class KitchenCheckoutState {
   final String? error;
   final String? lastOrderId;
 
+  /// What he chose to pay now, of the order value (20270204): 50, 75 or 100.
+  ///
+  /// Held here rather than in the screen so the receipt and the RPC read the
+  /// same choice, and so a rebuild cannot silently reset it to 100.
+  final int paidPercent;
+
   bool get ready => address != null;
 
   KitchenCheckoutState copyWith({
@@ -404,6 +411,7 @@ class KitchenCheckoutState {
     bool? submitting,
     String? error,
     String? lastOrderId,
+    int? paidPercent,
     bool clearError = false,
   }) =>
       KitchenCheckoutState(
@@ -414,6 +422,7 @@ class KitchenCheckoutState {
         submitting: submitting ?? this.submitting,
         error: clearError ? null : (error ?? this.error),
         lastOrderId: lastOrderId ?? this.lastOrderId,
+        paidPercent: paidPercent ?? this.paidPercent,
       );
 }
 
@@ -460,6 +469,10 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
   void selectPayment(String code) =>
       state = state.copyWith(paymentMethod: code, clearError: true);
 
+  /// «تدفع كام دلوقتي؟» — 50, 75 or 100 of the order value (20270204).
+  void selectPaidPercent(int percent) =>
+      state = state.copyWith(paidPercent: percent, clearError: true);
+
   /// Returns the created order, or `null` when validation or creation failed
   /// (the code is in [KitchenCheckoutState.error] for the screen to show).
   Future<KitchenOrder?> placeOrder() async {
@@ -493,6 +506,7 @@ class KitchenCheckoutController extends Notifier<KitchenCheckoutState> {
       ],
       address: state.address!.copyWith(phone: state.contactPhone),
       paymentMethod: state.paymentMethod,
+      paidPercent: state.paidPercent,
       couponCode: ref.read(kitchenCouponProvider),
       idempotencyKey: _submitKey ??= const Uuid().v4(),
       slotLabel: null,

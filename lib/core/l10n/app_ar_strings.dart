@@ -1141,4 +1141,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookOrderPaidPart': 'مدفوع {percent}% — الباقي {due} عند التسليم',
   'kitchenPaidNow': 'المدفوع دلوقتي',
   'kitchenDueOnDelivery': 'المتبقي عند التسليم',
+  'kitchenPayNowLabel': 'تدفع كام دلوقتي؟',
 };

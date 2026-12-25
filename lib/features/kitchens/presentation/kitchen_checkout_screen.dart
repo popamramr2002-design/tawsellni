@@ -442,6 +442,30 @@ class _KitchenCheckoutScreenState extends ConsumerState<KitchenCheckoutScreen> {
                     ),
                   ),
                   AppSpacing.h16,
+                  Text(
+                    context.l10n.t('kitchenPayNowLabel'),
+                    style: AppTextStyles.h4(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h8,
+                  // Three choices, and the rest is collected at the door. The
+                  // numbers come from the server's list (20270204), so an admin
+                  // who drops 50 or adds 25 changes this row without a release.
+                  Wrap(
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s8,
+                    children: <Widget>[
+                      for (final int percent in const <int>[50, 75, 100])
+                        ChoiceChip(
+                          key: ValueKey<String>('kitchen-pay-percent-$percent'),
+                          label: Text('$percent%'),
+                          selected: ref.watch(kitchenCheckoutProvider).paidPercent == percent,
+                          onSelected: (_) => ref
+                              .read(kitchenCheckoutProvider.notifier)
+                              .selectPaidPercent(percent),
+                        ),
+                    ],
+                  ),
+                  AppSpacing.h16,
                   _pickup(context, kitchen),
                   AppSpacing.h12,
                   AppTextField(
