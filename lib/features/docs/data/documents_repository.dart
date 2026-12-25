@@ -238,6 +238,48 @@ class DocumentsRepository {
     return buildDocumentMatrix(rows: rows, documents: documents, heldRoles: heldRoles);
   }
 
+  /// The papers each role owes, for a screen that has to show them before
+  /// anybody holds the role: the picker. Read from `role_required_documents`, so
+  /// what a card says a person must photograph is what the admin set — never a
+  /// list baked into the app.
+  Future<Map<UserRole, List<RoleDocumentSpec>>> requiredPapers() async {
+    final Map<UserRole, List<RoleDocumentSpec>> out =
+        <UserRole, List<RoleDocumentSpec>>{};
+    if (_demo) {
+      for (final MapEntry<UserRole, List<RoleDocumentSpec>> entry
+          in kRoleDocumentSpecs.entries) {
+        out[entry.key] = entry.value.where((RoleDocumentSpec s) => s.required).toList();
+      }
+      return out;
+    }
+    try {
+      final List<dynamic> raw = await _db
+          .from('role_required_documents')
+          .select('role, doc_kind, side, required')
+          .eq('required', true)
+          .order('sort_order', ascending: true);
+      for (final dynamic item in raw) {
+        final Map<String, dynamic> row = Json.map(item);
+        final UserRole? role = UserRole.values
+            .where((UserRole r) => r.apiValue == Json.str(row['role']))
+            .firstOrNull;
+        final DocumentKind? kind = DocumentKind.values
+            .where((DocumentKind k) => k.apiValue == Json.str(row['doc_kind']))
+            .firstOrNull;
+        if (role == null || kind == null) continue;
+        final DocumentSide side =
+            enumByName(DocumentSide.values, Json.str(row['side']), DocumentSide.single);
+        final List<RoleDocumentSpec> list = out.putIfAbsent(role, () => <RoleDocumentSpec>[]);
+        if (!list.any((RoleDocumentSpec s) => s.kind == kind && s.side == side)) {
+          list.add(RoleDocumentSpec(kind, side));
+        }
+      }
+    } catch (_) {
+      return <UserRole, List<RoleDocumentSpec>>{};
+    }
+    return out;
+  }
+
   /// Captain flow entry point kept for the onboarding screen.
   Future<RoleActivationState> captainActivation() => roleActivation(UserRole.captain);
 

@@ -3058,5 +3058,15 @@
   "authRoleMerchantDesc": "افتح متجرك على المنصة، اعرض منتجاتك وأسعارك، واستقبل طلبات العملاء.",
   "authRoleMerchantBullet1": "متجر باسمك ومنتجاتك",
   "authRoleMerchantBullet2": "الأسعار والمخزون تحت إيدك",
-  "authRoleMerchantBullet3": "طلبات توصلك على الموبايل"
+  "authRoleMerchantBullet3": "طلبات توصلك على الموبايل",
+  "roleLabelCaptainCourier": "كابتن / مندوب",
+  "authRoleCaptainCourierDesc": "وصّل الركاب أو الطلبات والطرود بمركبتك، وشغّل الخدمات اللي بتشتغل عليها من الإعدادات.",
+  "authRoleTypedSection": "بتكتبه بنفسك",
+  "authRoleUploadSection": "بترفعه بعد كده",
+  "authRoleTypedName": "الاسم",
+  "authRoleTypedPhone": "الموبايل",
+  "authRoleTypedAddress": "العنوان",
+  "authRoleTypedWork": "تفاصيل شغلك",
+  "authRoleTypedShop": "بيانات المتجر",
+  "authRoleTypedKitchen": "بيانات المطبخ"
 }

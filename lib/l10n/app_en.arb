@@ -3096,5 +3096,15 @@
   "authRoleMerchantDesc": "Open your shop on the platform, list your products and prices, and take customer orders.",
   "authRoleMerchantBullet1": "A shop under your own name",
   "authRoleMerchantBullet2": "Prices and stock in your hands",
-  "authRoleMerchantBullet3": "Orders that reach you on your phone"
+  "authRoleMerchantBullet3": "Orders that reach you on your phone",
+  "roleLabelCaptainCourier": "Captain / Courier",
+  "authRoleCaptainCourierDesc": "Carry riders, orders and parcels with your vehicle, and switch on the services you actually work from settings.",
+  "authRoleTypedSection": "You type it",
+  "authRoleUploadSection": "You upload it",
+  "authRoleTypedName": "Name",
+  "authRoleTypedPhone": "Phone",
+  "authRoleTypedAddress": "Address",
+  "authRoleTypedWork": "Your work details",
+  "authRoleTypedShop": "Shop details",
+  "authRoleTypedKitchen": "Kitchen details"
 }
