@@ -112,6 +112,23 @@ $$;
 revoke all on function public.captain_cash_in_hand_cap() from public, anon;
 grant execute on function public.captain_cash_in_hand_cap() to authenticated;
 
+-- The warning is derived, not stored: 80% of the cap, computed here so it cannot
+-- drift out of proportion with the number it belongs to. A second settings row
+-- that has to be kept in step with the first is the two-rows-for-one-number fault
+-- this codebase keeps removing.
+create or replace function public.captain_cash_warning_level()
+returns numeric
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select round(public.captain_cash_in_hand_cap() * 0.8, 2);
+$$;
+
+revoke all on function public.captain_cash_warning_level() from public, anon;
+grant execute on function public.captain_cash_warning_level() to authenticated;
+
 -- What he is carrying. Separate from `balance` on purpose: the wallet is a debt
 -- and this is cash, and a single number cannot answer both questions.
 alter table public.wallets
@@ -185,7 +202,13 @@ begin
     from public.wallets w
    where w.user_id = v_captain;
 
-  if coalesce(v_cash_now, 0) + v_order.due_amount > v_cap then
+  -- A plain comparison of what he already holds, NOT `+ due_amount`: adding the
+  -- order's own cash would make every order larger than the cap impossible to
+  -- deliver (a 2000 order at 50% is 1000 due, and no captain could ever take it).
+  -- The bound is cap + one order's due, and a smaller cap means a tighter bound.
+  -- The real gate is at accepting, which is the dispatch flow; this is the backstop
+  -- for a captain who accepted while under the cap and then kept going.
+  if coalesce(v_cash_now, 0) >= v_cap then
     return jsonb_build_object(
       'error', 'cash_cap_reached',
       'cash_in_hand', coalesce(v_cash_now, 0),
@@ -264,6 +287,7 @@ begin
     'block_at', v_block,
     'cash_in_hand', v_cash_now,
     'cash_cap', v_cap,
+    'cash_warning', v_cash_now >= public.captain_cash_warning_level(),
     'idempotent', false
   );
 end $$;
@@ -279,20 +303,22 @@ grant execute on function public.captain_collect_kitchen_cash(uuid) to authentic
 -- he is carrying. The operator confirms the cash; the function does the
 -- arithmetic in one transaction.
 
-create or replace function public.captain_settle_cash(p_amount numeric)
+create or replace function public.admin_settle_captain_cash(p_captain uuid, p_amount numeric)
 returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_captain uuid := auth.uid();
+  v_captain uuid := p_captain;
   v_holding numeric(12, 2);
   v_take    numeric(12, 2);
   v_balance numeric(12, 2);
 begin
-  if v_captain is null then
-    return jsonb_build_object('error', 'not_signed_in');
+  -- The operator confirms the cash he received. A captain who can clear his own
+  -- debt by pressing a button does not have a debt; he has a button.
+  if not public.is_admin() then
+    return jsonb_build_object('error', 'unauthorized');
   end if;
 
   select coalesce(cash_in_hand, 0) into v_holding
@@ -318,7 +344,7 @@ begin
   values (
     v_captain, 'adjustment', v_take, 'completed',
     'cash_settlement:' || v_captain::text,
-    'تسليم كاش المحفظة'
+    'تسليم كاش المحفظة — تأكيد الإدارة'
   );
 
   return jsonb_build_object(
@@ -328,5 +354,5 @@ begin
   );
 end $$;
 
-revoke all on function public.captain_settle_cash(numeric) from public, anon;
-grant execute on function public.captain_settle_cash(numeric) to authenticated;
+revoke all on function public.admin_settle_captain_cash(uuid, numeric) from public, anon;
+grant execute on function public.admin_settle_captain_cash(uuid, numeric) to authenticated;
