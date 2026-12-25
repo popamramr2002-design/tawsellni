@@ -147,6 +147,20 @@ class AppLocalizations {
         out = out.replaceAll('{${e.key}}', '${e.value}');
       }
     }
+    // A value that was not supplied renders as nothing, never as `{amount}`.
+    //
+    // The caller is a screen; the string can end up on a printed receipt or in a
+    // WhatsApp message. `هتحصّل {amount} ج من العميل` with the braces showing is
+    // worse than the same line with a gap in it, because one of them looks like
+    // a bug in the app and the other looks like a missing number. A missing
+    // value is a caller's mistake and it should be invisible to the customer, so
+    // it is stripped here rather than trusted to every call site.
+    if (out.contains('{')) {
+      out = out.replaceAll(RegExp(r'\{[A-Za-z0-9_]+\}'), '');
+      // The space the missing value leaves behind, collapsed. One space is kept:
+      // some strings are written with a leading one on purpose.
+      out = out.replaceAll(RegExp(r'  +'), ' ');
+    }
     return out;
   }
 
