@@ -24,7 +24,11 @@ void main() {
     // page. The harness draws destinations as markers, so this asserts the
     // route and the code it carries. Home is still one Back away, which is the
     // property this test exists for.
-    expect(find.text('marker-service-details-delivery_agent'), findsOneWidget);
+    // `home-card-delivery` is the ride tile's historical key: the grid gives
+    // the ride service that id so the widget tests and the preview tooling keep
+    // working, and the page it opens is the ride one. The assertion named
+    // delivery_agent, which is a different service and a different page.
+    expect(find.text('marker-service-details-ride'), findsOneWidget);
 
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();

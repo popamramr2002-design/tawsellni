@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
 
 /// `/home`'s top block: where the rider is starting from, the live order if
 /// there is one, and one question.
@@ -17,6 +18,7 @@ class HomeHeader extends StatelessWidget {
     required this.onAddressTap,
     required this.question,
     this.activeOrder,
+    this.roleLabel,
   });
 
   /// `homeGreeting` already filled with the rider's name — one small line, the
@@ -38,6 +40,11 @@ class HomeHeader extends StatelessWidget {
   /// The live-order card, which belongs above the question, not below it.
   final Widget? activeOrder;
 
+  /// The role the account is acting in, drawn as a chip beside the name —
+  /// «مرحبًا عمرو عبد السميع [راكب]». It names the role, never the person: the
+  /// name itself comes from `users.name` and carries no role word in it.
+  final String? roleLabel;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -46,9 +53,36 @@ class HomeHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          greeting,
-          style: theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+        Row(
+          children: <Widget>[
+            Flexible(
+              child: Text(
+                greeting,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    theme.textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+            if ((roleLabel ?? '').trim().isNotEmpty) ...<Widget>[
+              AppSpacing.w8,
+              Container(
+                key: const ValueKey<String>('home-role-chip'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.s8,
+                  vertical: AppSpacing.s2,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: AppRadius.pillAll,
+                ),
+                child: Text(
+                  roleLabel!.trim(),
+                  style: AppTextStyles.caption11Bold(AppColors.primaryDark),
+                ),
+              ),
+            ],
+          ],
         ),
         AppSpacing.h8,
         Material(

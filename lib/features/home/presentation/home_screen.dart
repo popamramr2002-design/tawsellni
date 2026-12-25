@@ -147,6 +147,8 @@ class HomeScreen extends ConsumerWidget {
               onAddressTap: () => context.push(AppRoutes.rideIntra),
               // Contextual: a rider with a live order is asked a different
               // question than one who is starting from scratch.
+              // The role the account is acting in, as a chip beside the name.
+              roleLabel: user?.role.label,
               question: active == null
                   ? l10n.t('homeQuestion')
                   : l10n.t('homeQuestionActive'),
@@ -186,7 +188,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            AppSpacing.h20,
+            AppSpacing.h24,
             HomeServiceGrid(
               services: onDemand,
               emptyMessage: l10n.t('homeNoServices'),
@@ -204,18 +206,19 @@ class HomeScreen extends ConsumerWidget {
               },
               onOpen: (PlatformService service) => _openService(context, service),
             ),
-            AppSpacing.h20,
+            AppSpacing.h24,
             HomePlannedCard(
               id: 'travel',
-              icon: Icons.add_road_rounded,
+              icon: Icons.route_rounded,
               title: l10n.t('ride_inter'),
               subtitle: l10n.t('ride_inter_desc'),
               // No catalogue row owns this card, so it wears the brand colour.
               colorTheme: '',
+              glyphSize: 56,
               onTap: () => context.push(AppRoutes.rideInter),
             ),
             if (school != null) ...<Widget>[
-              AppSpacing.h12,
+              AppSpacing.h16,
               HomePlannedCard(
                 id: 'school',
                 icon: school.iconData,
@@ -223,6 +226,7 @@ class HomeScreen extends ConsumerWidget {
                 subtitle: school.description,
                 colorTheme: school.colorTheme,
                 imageUrl: school.imageUrl,
+                glyphSize: 56,
                 onTap: () => _openService(context, school),
               ),
             ],

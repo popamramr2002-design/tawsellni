@@ -79,6 +79,7 @@ class HomeServiceTile extends StatelessWidget {
     this.imageUrl,
     required this.onTap,
     this.width = 96,
+    this.glyphSize = 44,
   });
 
   /// `home-card-<id>` — the key the widget tests and the preview tooling use.
@@ -95,6 +96,11 @@ class HomeServiceTile extends StatelessWidget {
   /// Fixed width for the horizontal rail; null lets the tile fill the cell it
   /// is given, which is what the home grid needs.
   final double? width;
+
+  /// The glyph's box. The rail's 44 is a strip of small tiles; the grid gives
+  /// the picture room to be the thing the eye lands on, which is what the
+  /// approved design shows.
+  final double glyphSize;
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +122,7 @@ class HomeServiceTile extends StatelessWidget {
               emoji: emoji,
               colorTheme: colorTheme,
               imageUrl: imageUrl,
+              size: glyphSize,
             ),
             AppSpacing.h8,
             Text(
@@ -184,6 +191,13 @@ class ServiceGlyph extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
+          // The tinted icon is what the box holds until the picture arrives, and
+          // what it falls back to when the picture never does. Without the
+          // placeholder the tile is an empty white square while it loads — which
+          // on a slow connection is most of the time a customer looks at it —
+          // and on a dead URL it is the empty square for good.
+          placeholder: (_, __) =>
+              _Tinted(icon: icon, emoji: emoji, tint: tint, size: size),
           errorWidget: (_, __, ___) =>
               _Tinted(icon: icon, emoji: emoji, tint: tint, size: size),
         ),
