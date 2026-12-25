@@ -9,6 +9,7 @@ import 'package:tawsellni/features/rides/domain/entities/ride_models.dart';
 import 'package:tawsellni/features/rides/presentation/ride_booking_screen.dart';
 import 'package:tawsellni/features/rides/domain/ride_vehicles.dart';
 import 'package:tawsellni/features/rides/providers/ride_providers.dart';
+import 'package:tawsellni/features/vehicles/domain/entities/vehicle_type.dart';
 
 import 'support/ride_harness.dart';
 import 'support/payment_picker.dart';
@@ -95,6 +96,33 @@ void main() {
     expect(find.textContaining('توك توك'), findsNothing);
     // A class the panel did not put in this zone is not offered.
     expect(find.byKey(const ValueKey<String>('ride-vehicle-bus')), findsNothing);
+  });
+
+  testWidgets('a class the panel has not priced says so on its card',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer(
+      insideCityOffers: <ServiceVehicleType>[
+        panelOffer('tricycle', 'تروسيكل', order: 1),
+        panelOffer('private', 'ملاكي', base: 12, perKm: 6.5, order: 2),
+      ],
+    );
+    _pickRoute(container, to: 'maadi');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+    await advanceBookingStep(tester);
+
+    // The row exists, so the class is offered — but it has no fare of its own,
+    // and borrowing the zone's number is what made every class cost the same.
+    expect(find.byKey(const ValueKey<String>('ride-vehicle-tricycle')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('ride-vehicle-unpriced-tricycle')),
+      findsOneWidget,
+    );
+    expect(container.read(bookingModeVehiclesProvider(RideMode.intra))
+        .firstWhere((RideVehicle v) => v.key == 'tricycle').fareKnown, isFalse);
+    expect(container.read(bookingModeVehiclesProvider(RideMode.intra))
+        .firstWhere((RideVehicle v) => v.key == 'private').fareKnown, isTrue);
   });
 
   testWidgets('a travel tier swaps the vehicle list for van and bus', (WidgetTester tester) async {

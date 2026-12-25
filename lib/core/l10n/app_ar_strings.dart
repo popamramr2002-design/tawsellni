@@ -70,6 +70,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'authChannelLastChoice': 'آخر اختيار',
   'authOtpSentNew': 'تم إرسال كود جديد عبر {channel}',
   'authOtpSentVia': 'تم إرسال الكود عبر {channel}',
+  'priceNotSet': 'السعر مش محدد',
   'authOtpEmpty': 'اكتب الكود اللي وصلك الأول، مفيش كود اتكتب.',
   'authOtpIncomplete': 'الكود {n} أرقام، ناقص {left}. كمّل الكود الأول.',
   'authOtpTitle': 'أدخل كود التحقق',

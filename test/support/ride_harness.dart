@@ -26,6 +26,7 @@ ProviderContainer rideContainer({
   bool tiles = false,
   bool realtime = true,
   LocationService? locationService,
+  List<ServiceVehicleType>? insideCityOffers,
 }) {
   FeatureFlags.setRealtimeEnabled(realtime);
   final ProviderContainer container = ProviderContainer(
@@ -39,8 +40,10 @@ ProviderContainer rideContainer({
       // this fixture: the same six rows production has for «داخل المدينة» and
       // the two the city fleet shares with «خارج المدينة».
       for (final String scope in <String>['inside_city', 'intercity'])
-        serviceVehicleTypesProvider(scope)
-            .overrideWith((Ref ref) async => panelOffers(scope)),
+        serviceVehicleTypesProvider(scope).overrideWith((Ref ref) async =>
+            scope == 'inside_city' && insideCityOffers != null
+                ? insideCityOffers
+                : panelOffers(scope)),
     ],
   );
   addTearDown(container.dispose);
@@ -219,3 +222,33 @@ List<ServiceVehicleType> panelOffers(String scope) {
     offer('van', 'فان', 18, 9, 6),
   ];
 }
+
+/// One panel row, priced or not. `base` null means the admin has not set a fare
+/// for this class in this zone.
+ServiceVehicleType panelOffer(
+  String key,
+  String name, {
+  double? base,
+  double? perKm,
+  double? minFare,
+  int order = 1,
+}) =>
+    ServiceVehicleType(
+      serviceTypeId: 'inside_city',
+      vehicleType: VehicleType(
+        key: key,
+        nameAr: name,
+        nameEn: key,
+        icon: '',
+        descriptionAr: '',
+        maxWeightKg: null,
+        active: true,
+        sortOrder: order,
+        legacyKey: '',
+      ),
+      baseFare: base,
+      perKm: perKm,
+      minFare: minFare,
+      sortOrder: order,
+      active: true,
+    );

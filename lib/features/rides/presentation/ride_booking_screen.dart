@@ -157,9 +157,13 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final String guestPhone = _guestPhoneController.text.trim();
     final bool guestReady = !forSomeoneElse ||
         (guestName.isNotEmpty && egyptianPhoneError(guestPhone) == null);
+    // A class with no fare of its own cannot be booked: the number the rider
+    // would commit to would belong to a different class.
+    final bool vehiclePriced = vehicle?.fareKnown ?? false;
     final bool canOrder = draft.hasRoute &&
         draft.paymentMethod != null &&
         vehicle != null &&
+        vehiclePriced &&
         guestReady;
     final double routeKm = ref.watch(bookingDistanceProvider);
     final RideTier? zoneTier =
@@ -172,7 +176,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final bool ctaEnabled =
         onLastStep ? canOrder : (_step == 0 ? routeReady : vehicleReady);
     final String? ctaHint = onLastStep
-        ? _ctaHint(draft)
+        ? (vehiclePriced
+            ? _ctaHint(draft)
+            : context.l10n.t('priceNotSet'))
         : (_step == 0
             ? (routeReady ? null : context.l10n.t('ridePickDestination'))
             : (vehicleReady ? null : context.l10n.t('ridePickVehicle')));
@@ -1263,7 +1269,17 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (pricingReady) ...<Widget>[
+                  if (!v.fareKnown) ...<Widget>[
+                    SizedBox(height: AppSpacing.s4),
+                    Text(
+                      context.l10n.t('priceNotSet'),
+                      key: ValueKey<String>('ride-vehicle-unpriced-${v.key}'),
+                      style: AppTextStyles.micro9(AppColors.textSecondary),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ] else if (pricingReady) ...<Widget>[
                     SizedBox(height: AppSpacing.s4),
                     Text(
                       '${price.fmt(0)} ${context.l10n.t('egp')}',

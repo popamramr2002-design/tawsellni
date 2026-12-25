@@ -19,6 +19,7 @@ class RideVehicle {
     required this.baseFare,
     required this.perKm,
     this.minFare = 0,
+    this.fareKnown = true,
   });
 
   /// `vehicle_types.key` (`private`, `van`, `scooter`, `tricycle`, `quarter_ton`
@@ -33,6 +34,11 @@ class RideVehicle {
   /// The least the rider pays for this vehicle, from the class's own row.
   final double minFare;
 
+  /// Whether this class has a fare of its own in this zone. When it does not,
+  /// the card says so and cannot be booked: quoting another class's price is
+  /// what made every class cost the same.
+  final bool fareKnown;
+
   /// The card for one `service_vehicle_types` row, priced from that row.
   ///
   /// [baseFare], [perKm] and [minFare] are the values the resolver settled on;
@@ -43,6 +49,7 @@ class RideVehicle {
     required double baseFare,
     required double perKm,
     double minFare = 0,
+    bool fareKnown = true,
   }) {
     return RideVehicle(
       key: offer.key,
@@ -52,6 +59,7 @@ class RideVehicle {
       baseFare: baseFare,
       perKm: perKm,
       minFare: minFare,
+      fareKnown: fareKnown,
     );
   }
 }

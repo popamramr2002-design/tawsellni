@@ -70,6 +70,7 @@
   "authChannelLastChoice": "Last choice",
   "authOtpSentNew": "A new code was sent via {channel}",
   "authOtpSentVia": "The code was sent via {channel}",
+  "priceNotSet": "Price not set",
   "authOtpEmpty": "Enter the code you received first — the box is empty.",
   "authOtpIncomplete": "The code is {n} digits and {left} are missing. Finish it first.",
   "authOtpTitle": "Enter the verification code",

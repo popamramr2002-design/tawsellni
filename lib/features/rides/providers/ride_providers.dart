@@ -360,6 +360,12 @@ List<RideVehicle> _pricedRideVehicles(
       baseFare: fare.baseFare,
       perKm: fare.perKm,
       minFare: fare.minFare,
+      // The row is the only thing that can price this class. A row with no
+      // fare is a gap the panel has to fill, not a licence to borrow the
+      // zone's number.
+      fareKnown: offer.baseFare != null ||
+          offer.perKm != null ||
+          offer.minFare != null,
     ));
   }
   final Map<String, int> order = <String, int>{
