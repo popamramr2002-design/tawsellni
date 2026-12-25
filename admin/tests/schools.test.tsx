@@ -138,6 +138,11 @@ describe('صفحة المدارس', () => {
     const monthly = await screen.findByLabelText('اشتراك شهري');
     await waitFor(() => expect(monthly).toHaveValue('900'));
     await user.clear(monthly);
+    // Wait for the clear to land before typing. Without this the type can start
+    // while the field still holds the loaded price and the result is '900950' —
+    // the race is real, and clearing a field is something the operator does, so
+    // the test keeps doing it rather than selecting over the value.
+    await waitFor(() => expect(monthly).toHaveValue(''));
     await user.type(monthly, '950');
     await user.click(screen.getAllByRole('button', { name: 'حفظ' })[0]);
 
