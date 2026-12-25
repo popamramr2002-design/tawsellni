@@ -124,3 +124,45 @@ the stock-versus-availability branch in the product form. **It does not double t
 vendor work** — one account model, one product table, one publish path, one
 delete path. **What it does change is the packaging:** طازة and المطبخ are now one
 piece of work, not the mothers first and the market later.
+
+## Before the move: what touches `grocery_products`
+
+It touches live rows, so it gets a report before it runs, the same window as the
+other data moves, with the migrations owner — **and not at four in the morning.**
+
+**The report first:** how many `grocery_products` rows, how many categories they
+point at, and whether anything references a product id that would break. A
+read-only count answers the first two in one paste:
+
+```sql
+select
+  (select count(*) from public.grocery_products)  as products,
+  (select count(*) from public.grocery_categories) as categories,
+  (select count(distinct category_id) from public.grocery_products) as categories_in_use,
+  (select count(*) from public.grocery_orders)     as orders,
+  (select count(*) from public.grocery_orders o
+    where jsonb_array_length(o.items) > 0)         as orders_with_items;
+```
+
+**What the code says will break, in order of how quietly it fails:**
+
+1. **`grocery_orders.items` is `jsonb`, with no foreign key** (`0035:51`). Historical
+   order lines carry product ids inside that JSON, so the move **must preserve
+   `id`** — `insert into vendor_products (id, …) select id, … from grocery_products`.
+   A new uuid per row turns every past order into a line pointing at nothing, and
+   nothing in the schema will complain.
+2. **`place_grocery_order` (`0050`)** re-prices every line from
+   `grocery_products.price`. Repoint it in the same migration or checkout prices
+   against a table that no longer exists.
+3. **Arabic search.** Two trigram indexes live on the old table
+   (`idx_grocery_products_name_trgm`, `idx_grocery_products_description_trgm`) and
+   one composite (`idx_grocery_products_category_active`). Recreate all three on
+   the new table; a missing trigram index does not error, it just makes search
+   slow and wrong-feeling.
+4. **RLS.** `grocery_products_read` and `grocery_products_admin` (`0035:115-121`)
+   need equivalents on the new table, plus the vendor's own-row policy that did
+   not exist because there were no vendors.
+5. **The seed** at `0035:154` inserts catalogue rows. Either it moves with the
+   table or it is retired — leaving it in place seeds a table nothing reads.
+6. **Three Dart reads** in `supabase_grocery_repository.dart` (lines 67, 85, 100)
+   and nothing else in the app.
