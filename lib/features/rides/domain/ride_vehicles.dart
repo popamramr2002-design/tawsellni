@@ -41,11 +41,13 @@ class RideVehicle {
     required double baseFare,
     required double perKm,
     double minFare = 0,
+    String? label,
+    String? description,
   }) =>
       RideVehicle(
         key: key,
-        label: label,
-        description: description,
+        label: label ?? this.label,
+        description: description ?? this.description,
         icon: icon,
         baseFare: baseFare,
         perKm: perKm,

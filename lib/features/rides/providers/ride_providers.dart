@@ -341,18 +341,34 @@ List<RideVehicle> _pricedRideVehicles(
 }) {
   final String scope = scopeForMode(mode);
   final List<RideVehicle> out = <RideVehicle>[];
+  // When the admin's per-service rows have arrived, they ARE the list: a class
+  // he did not put in this zone is not offered, and the name he gave it is the
+  // name on the card. Before they arrive the old options decide, so a slow read
+  // never empties the screen.
+  final bool byPanel = classFares.isNotEmpty;
   for (final RideVehicle vehicle in all) {
     if (!VehicleOptionsSettings.isRideVehicleVisible(mode, vehicle.key)) continue;
+    if (byPanel && !classFares.containsKey(vehicle.key)) continue;
+    final ServiceVehicleType? offer = classFares[vehicle.key];
     final FareLine fare = VehicleFareResolver.forRide(
       vehicle,
       scopeCode: scope,
-      classFare: classFares[vehicle.key],
+      classFare: offer,
     );
     out.add(vehicle.withFare(
       baseFare: fare.baseFare,
       perKm: fare.perKm,
       minFare: fare.minFare,
+      label: offer?.label,
+      description: (offer?.description.trim().isNotEmpty ?? false) ? offer!.description : null,
     ));
+  }
+  if (byPanel) {
+    final Map<String, int> order = <String, int>{
+      for (final ServiceVehicleType offer in classFares.values) offer.key: offer.sortOrder,
+    };
+    out.sort((RideVehicle a, RideVehicle b) =>
+        (order[a.key] ?? 0).compareTo(order[b.key] ?? 0));
   }
   return List<RideVehicle>.unmodifiable(out);
 }
