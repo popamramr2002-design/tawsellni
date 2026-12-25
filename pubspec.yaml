@@ -49,6 +49,10 @@ dependencies:
   cupertino_ui: ^1.1.7
   material_ui: ^1.11.0
   http: ^1.6.0
+  # The browser APIs the web request alert needs (Notification, Web Audio).
+  # Already in the lock file as a transitive dependency; declared because the app
+  # now imports it directly.
+  web: ^1.1.2
 
   # deep links (F11.1) — already present in pubspec.lock
   app_links: ^7.2.0

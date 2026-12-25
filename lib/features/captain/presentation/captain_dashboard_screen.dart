@@ -10,10 +10,13 @@ import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/services/location_service.dart';
+import '../../../core/services/request_alert.dart';
+import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
+import '../../rides/providers/ride_providers.dart' show appSettingsProvider;
 import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
@@ -45,9 +48,77 @@ class _CaptainDashboardScreenState
   int _tab = 0;
   DateTime _lastCheck = DateTime.now();
 
+  /// The requests this captain has already been told about, and how many are
+  /// still waiting for an answer: the badge on the orders tab and the count in
+  /// the tab title.
+  final Set<String> _seen = <String>{};
+  int _waiting = 0;
+  Timer? _repeat;
+  RequestAlert? _alert;
+
   /// Why the switch refused, in the server's own words. Shown once, next to
   /// the control that caused it, and cleared on the next attempt.
   GoOnlineRefusal? _blockedReason;
+
+  @override
+  void initState() {
+    super.initState();
+    // On web this is what asks the browser for its notification permission and
+    // unlocks the sound.
+    _alert = ref.read(requestAlertProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _alert?.prepare().then((_) {
+        if (mounted) setState(() {});
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _repeat?.cancel();
+    super.dispose();
+  }
+
+  /// A request landed while he was online: ring once, count it, and keep ringing
+  /// every `captain_alert_repeat_seconds` until the board empties or he opens
+  /// the tab. The cadence is the panel's number, not a constant.
+  void _announce(int fresh) {
+    _waiting += fresh;
+    final RequestAlert? alert = _alert;
+    if (alert == null) return;
+    unawaited(alert.ring(
+      title: 'طلب جديد على عمهم',
+      body: fresh == 1 ? 'وصلك طلب جديد. افتح لوحة الكابتن.' : 'وصلك $fresh طلبات جديدة.',
+    ));
+    unawaited(alert.setBadge(_waiting));
+    _repeat?.cancel();
+    final AppSettings settings =
+        ref.read(appSettingsProvider).valueOrNull ?? AppSettings.defaults;
+    final int seconds = settings.captainAlertRepeatSeconds;
+    if (seconds <= 0) return;
+    _repeat = Timer.periodic(Duration(seconds: seconds), (Timer timer) {
+      final bool online = ref.read(captainAvailabilityProvider).valueOrNull ?? false;
+      final int board = ref.read(nearbyRequestsProvider).valueOrNull?.length ?? 0;
+      if (!mounted || !online || board == 0) {
+        timer.cancel();
+        _repeat = null;
+        return;
+      }
+      unawaited(_alert?.ring(
+        title: 'الطلب لسه مستني',
+        body: 'فيه $board طلب على اللوحة مستني ردك.',
+      ));
+    });
+  }
+
+  /// He looked: the badge and the title go back to zero.
+  void _acknowledge() {
+    if (_waiting == 0) return;
+    _waiting = 0;
+    _repeat?.cancel();
+    _repeat = null;
+    unawaited(_alert?.setBadge(0));
+  }
 
   /// Hides one request from this captain's board. The rider and every other
   /// captain still see it, so nothing here cancels work.
@@ -109,9 +180,25 @@ class _CaptainDashboardScreenState
         ref.watch(captainProfileProvider);
     // The feed is a stream now (DEBT-022): no timer lives in this screen. Every
     // successful frame is the moment the list was last confirmed fresh.
-    ref.listen<AsyncValue<List<RideRequest>>>(nearbyRequestsProvider, (_, __) {
+    ref.listen<AsyncValue<List<RideRequest>>>(nearbyRequestsProvider,
+        (_, AsyncValue<List<RideRequest>> next) {
       if (!mounted) return;
       setState(() => _lastCheck = DateTime.now());
+      final List<RideRequest>? requests = next.valueOrNull;
+      if (requests == null) return;
+      int fresh = 0;
+      for (final RideRequest request in requests) {
+        if (_seen.add(request.id)) fresh++;
+      }
+      if (fresh == 0) {
+        if (_seen.length > 300) _seen.clear();
+        return;
+      }
+      // Only a captain who is online is being told about work; offline the board
+      // is not his yet and a ring would be noise.
+      final bool online = ref.read(captainAvailabilityProvider).valueOrNull ?? false;
+      if (!online) return;
+      _announce(fresh);
     });
     final AsyncValue<List<RideRequest>> nearby =
         ref.watch(nearbyRequestsProvider);
@@ -149,19 +236,27 @@ class _CaptainDashboardScreenState
       bottomBar: NavigationBar(
     key: const ValueKey<String>('dashboard-tabs'),
     selectedIndex: _tab,
-    onDestinationSelected: (int index) => setState(() => _tab = index),
-    destinations: const <NavigationDestination>[
+    onDestinationSelected: (int index) {
+      setState(() => _tab = index);
+      if (index == 0) _acknowledge();
+    },
+    destinations: <NavigationDestination>[
       NavigationDestination(
-        key: ValueKey<String>('dashboard-tab-orders'),
-        icon: Icon(Icons.list_alt_rounded),
+        key: const ValueKey<String>('dashboard-tab-orders'),
+        icon: Badge.count(
+          key: const ValueKey<String>('dashboard-tab-orders-badge'),
+          count: _waiting,
+          isLabelVisible: _waiting > 0,
+          child: const Icon(Icons.list_alt_rounded),
+        ),
         label: 'الطلبات',
       ),
-      NavigationDestination(
+      const NavigationDestination(
         key: ValueKey<String>('dashboard-tab-trips'),
         icon: Icon(Icons.route_rounded),
         label: 'مشاويري',
       ),
-      NavigationDestination(
+      const NavigationDestination(
         key: ValueKey<String>('dashboard-tab-wallet'),
         icon: Icon(Icons.account_balance_wallet_outlined),
         label: 'المحفظة',
@@ -302,6 +397,43 @@ class _CaptainDashboardScreenState
                 actionLabel: 'تحديث',
                 onAction: () => ref.invalidate(nearbyRequestsProvider),
               ),
+              // What he is actually getting, said out loud. A captain told he will
+              // be notified when the browser is refusing is worse off than one
+              // told nothing.
+              if ((_alert?.blockedReason ?? '').isNotEmpty) ...<Widget>[
+                AppCard(
+                  key: const ValueKey<String>('dashboard-alert-blocked'),
+                  color: AppColors.warningBg,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(Icons.notifications_off_rounded,
+                              size: 18, color: AppColors.warning),
+                          AppSpacing.w8,
+                          Expanded(
+                            child: Text(_alert!.blockedReason!,
+                                style: theme.textTheme.labelSmall),
+                          ),
+                        ],
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          key: const ValueKey<String>('dashboard-alert-retry'),
+                          onPressed: () async {
+                            await _alert?.prepare();
+                            if (mounted) setState(() {});
+                          },
+                          child: const Text('جرّب تاني'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.h8,
+              ],
               if (!active)
                 // Nothing is said here: the card at the top already carries the
                 // state and, when it applies, the reason. A second sentence

@@ -7,6 +7,7 @@ import '../../../../core/di/app_providers.dart';
 import '../../data/captain_repository.dart';
 import '../../../../core/config/environment.dart';
 import '../../../../core/services/location_service.dart';
+import '../../../../core/services/request_alert.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../rides/providers/ride_providers.dart';
 import '../../../docs/domain/entities/captain_document.dart';
@@ -125,6 +126,11 @@ final FutureProviderFamily<CaptainStats, CaptainPeriod> captainStatsProvider =
 /// Commission base rate from `app_settings.pricing_rules` when the row exists
 /// (DEBT-028), otherwise the shipped 10%. The level discount still comes from
 /// the captain's level, exactly like `commission_rate_for()` in SQL.
+/// The loud alert that a request landed. On web it is the browser's own
+/// notification plus a beep; off web the OS banner is FCM's and this is silent.
+final Provider<RequestAlert> requestAlertProvider =
+    Provider<RequestAlert>((ref) => createRequestAlert());
+
 /// Whether this device can hand the app a position right now: the permission is
 /// granted and a fix comes back. Distribution only reaches a captain whose
 /// location is fresh, so the switch refuses without one instead of taking him
