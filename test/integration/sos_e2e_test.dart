@@ -48,7 +48,16 @@ void main() {
   /// A ride the rider owns, with a real quote — SOS is only meaningful on a live
   /// ride, and `requests` has no default for the price columns.
   Future<String> placeRide() async {
-    final RideVehicle vehicle = RideVehicleCatalog.forTier(RideTier.intra).first;
+    // A card the way the screen builds one: from a panel row, not from a list
+    // written in the app.
+    final RideVehicle vehicle = RideVehicle(
+      key: 'private',
+      label: 'ملاكي',
+      description: '',
+      icon: vehicleIcon('private'),
+      baseFare: 12,
+      perKm: 6.5,
+    );
     final RideQuote quote = const RidePricingCalculator().quote(
       vehicle: vehicle,
       distanceKm: distanceKm(from.asLocation, to.asLocation),
