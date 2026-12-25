@@ -1418,4 +1418,6 @@ const Map<String, String> kArabicStrings = <String, String>{
   'orderChatRoleCourier': 'المندوب',
   'orderChatRoleCustomer': 'العميل',
   'orderChatRoleSupport': 'الدعم',
+  'orderChatDemoMe': 'أنا',
+  'orderChatDemoCook': 'أم خالد',
 };

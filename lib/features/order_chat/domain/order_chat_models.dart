@@ -76,16 +76,12 @@ class OrderChatParty {
         name: (json['name'] as String?)?.trim() ?? '',
       );
 
-  /// What the thread header shows. The server already falls back to the role's
-  /// Arabic noun, so an empty name here means the row had none at all.
-  String get displayName => name.isEmpty ? _roleNoun : name;
-
-  String get _roleNoun => switch (role) {
-        OrderChatRole.cook => 'الطباخة',
-        OrderChatRole.courier => 'المندوب',
-        OrderChatRole.support => 'الدعم',
-        OrderChatRole.customer => 'العميل',
-      };
+  /// The name the server sent, or empty when it had none.
+  ///
+  /// The Arabic noun for a role is copy, so it lives in the ARB files and is
+  /// filled by the screen (`orderChatRoleCook` and its siblings). A domain
+  /// object that carried it would be a second place to translate one word.
+  String get displayName => name.trim();
 }
 
 /// One message in one thread.

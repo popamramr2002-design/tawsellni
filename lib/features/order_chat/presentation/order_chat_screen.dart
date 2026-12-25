@@ -88,7 +88,7 @@ class _OrderChatScreenState extends ConsumerState<OrderChatScreen> {
     // is worse than no title at all.
     final String title = loaded != null && loaded.length == 1
         ? context.l10n.t('orderChatWith', <String, Object?>{
-            'name': loaded.first.party.displayName,
+            'name': _partyLabel(context, loaded.first.party),
           })
         : context.l10n.t('orderChatTitle');
 
@@ -187,8 +187,8 @@ class _OrderChatScreenState extends ConsumerState<OrderChatScreen> {
             }),
             label: Text(
               unread > 0
-                  ? '${threads[i].party.displayName} ($unread)'
-                  : threads[i].party.displayName,
+                  ? '${_partyLabel(context, threads[i].party)} ($unread)'
+                  : _partyLabel(context, threads[i].party),
               style: AppTextStyles.caption11(active ? Colors.white : AppColors.textPrimary),
             ),
             selectedColor: AppColors.primary,
@@ -223,7 +223,7 @@ class _OrderChatScreenState extends ConsumerState<OrderChatScreen> {
           mine: message.isMine(myId),
           speaker: message.role == OrderChatRole.support
               ? context.l10n.t('orderChatRoleSupport')
-              : thread.party.displayName,
+              : _partyLabel(context, thread.party),
         );
       },
     );
@@ -290,6 +290,22 @@ class _OrderChatScreenState extends ConsumerState<OrderChatScreen> {
       if (mounted) setState(() => _sending = false);
     }
   }
+}
+
+/// What to call one party on screen.
+///
+/// The server sends a name when the row has one. When it does not, the Arabic
+/// noun for the role comes from the ARB, not from the model: the same word
+/// written in two places is the word that drifts.
+String _partyLabel(BuildContext context, OrderChatParty party) {
+  final String name = party.displayName;
+  if (name.isNotEmpty) return name;
+  return context.l10n.t(switch (party.role) {
+    OrderChatRole.cook => 'orderChatRoleCook',
+    OrderChatRole.courier => 'orderChatRoleCourier',
+    OrderChatRole.support => 'orderChatRoleSupport',
+    OrderChatRole.customer => 'orderChatRoleCustomer',
+  });
 }
 
 class _Bubble extends StatelessWidget {

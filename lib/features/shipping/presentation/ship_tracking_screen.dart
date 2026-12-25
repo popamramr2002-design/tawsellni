@@ -11,6 +11,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../../order_chat/domain/order_chat_models.dart';
+import '../../order_chat/presentation/order_chat_screen.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/image_compressor.dart' as compressor;
@@ -68,6 +70,24 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
+        actions: <Widget>[
+          // The conversation on this shipment, for the sender and the carrier
+          // alike: this one screen is both of theirs, and the database decides
+          // which half each of them reads.
+          IconButton(
+            key: const ValueKey<String>('ship-tracking-chat'),
+            tooltip: context.l10n.t('orderChatOpen'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => OrderChatScreen(
+                  kind: OrderChatKind.shipment,
+                  orderId: widget.shipmentId,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.forum_rounded, size: 21),
+          ),
+        ],
       ),
       body: SafeArea(
         child: async.when(

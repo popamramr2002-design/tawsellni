@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../core/l10n/app_ar_strings.dart';
 import '../domain/order_chat_models.dart';
 import 'order_chat_repository.dart';
 
@@ -25,11 +26,17 @@ class DemoOrderChatRepository implements OrderChatRepository {
   @override
   Future<List<OrderChatParty>> parties(OrderChatKind kind, String orderId) async =>
       <OrderChatParty>[
-        OrderChatParty(userId: userId, role: OrderChatRole.customer, name: 'أنا'),
-        const OrderChatParty(
+        // Demo names, not copy, and still from the ARB: the guard that keeps
+        // Arabic out of the code does not care that a fixture wrote it.
+        OrderChatParty(
+          userId: userId,
+          role: OrderChatRole.customer,
+          name: kArabicStrings['orderChatDemoMe'] ?? '',
+        ),
+        OrderChatParty(
           userId: counterpartId,
           role: OrderChatRole.cook,
-          name: 'أم خالد',
+          name: kArabicStrings['orderChatDemoCook'] ?? '',
         ),
       ];
 
