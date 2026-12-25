@@ -36,12 +36,17 @@
 -- were the door.
 --
 -- `activate_role` changes here, and that is the point of the file. Its definition
--- hash in production before this migration is
+-- hash before this change is
 --   87cc6073fea7e98041fe9a24f73dd0e4
 -- and the hash this file produces is
---   41c10e102897c13464965552a6a75338
+--   611f298ef4680112a235ff7dbc420d65
 -- That pair is the record of what changed: a role is granted when it is picked,
 -- not queued behind a person who is no longer in the loop.
+--
+-- (An earlier draft of this header carried `41c10e102897c13464965552a6a75338` as
+-- the "after" hash. That body was superseded when `sync_role_activation` came
+-- back into the function; the number documented a version nobody will ever see,
+-- so it is recorded here and nowhere else.)
 --
 -- Verification: replayed into an empty database (168 files, 0 failed) and parsed
 -- with libpg_query. No production database is touched by this file.
