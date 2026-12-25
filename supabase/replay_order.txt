@@ -292,3 +292,4 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270227_dish_sizes_and_addons.sql
 20270228_kitchen_today_flag.sql
 20270229_kitchen_soups_section.sql
+20270230_kitchen_deposit.sql

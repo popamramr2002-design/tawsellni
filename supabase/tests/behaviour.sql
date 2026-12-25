@@ -448,6 +448,23 @@ begin
       coalesce(v_row.delivery_zone, 'nothing'), coalesce(v_row.delivery_distance_km::text, 'nothing');
   end if;
 
+  -- The deposit (20270230): what is paid now is the panel's number, deducted
+  -- from the total, and the two parts add back to it exactly. Also its two
+  -- clamps: never above the ceiling, and never more than the order itself.
+  if v_row.paid_amount is distinct from public.kitchen_deposit_for(v_row.total) then
+    raise exception 'ASSERTION 6 FAILED: paid now is %, but kitchen_deposit_for(%) says %',
+      v_row.paid_amount, v_row.total, public.kitchen_deposit_for(v_row.total);
+  end if;
+  if v_row.paid_amount + v_row.due_amount <> v_row.total then
+    raise exception 'ASSERTION 6 FAILED: the deposit % and the remainder % do not add back to the total %',
+      v_row.paid_amount, v_row.due_amount, v_row.total;
+  end if;
+  if public.kitchen_deposit_for(1000) <> 200 or public.kitchen_deposit_for(50) <> 20
+     or public.kitchen_deposit_for(1) <> 1 then
+    raise exception 'ASSERTION 6 FAILED: the deposit is not clamped as the panel says: % of 1000, % of 50, % of 1',
+      public.kitchen_deposit_for(1000), public.kitchen_deposit_for(50), public.kitchen_deposit_for(1);
+  end if;
+
   raise notice 'ASSERTION 6 PASS: a kitchen order charges the region fee (%) inside a region and the quoted % outside it',
     25, v_quote ->> 'fee';
 end

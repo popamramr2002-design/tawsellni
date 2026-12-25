@@ -28,6 +28,34 @@
 -- Verification: parsed with libpg_query and terminated. No database is touched.
 -- ═══════════════════════════════════════════════════════════════════════════
 
+-- ── 0. The upsert below needs a unique target ──────────────────────────────
+-- `on conflict (role, doc_kind, side)` requires a unique constraint on exactly
+-- those columns. `20261225` created the table with that primary key, but
+-- production's table does not carry it — the replay found that before this file
+-- could reach main, which is what a replay is for. It is added here, once, with
+-- duplicates removed first so the constraint can be built on a table that already
+-- has rows. If a unique constraint on those columns already exists, PostgreSQL
+-- refuses the second one and the refusal is caught: the target is what matters,
+-- not this name.
+do $$
+begin
+  delete from public.role_required_documents a
+   using public.role_required_documents b
+   where a.ctid < b.ctid
+     and a.role = b.role
+     and a.doc_kind = b.doc_kind
+     and a.side = b.side;
+
+  begin
+    alter table public.role_required_documents
+      add constraint role_required_documents_role_doc_kind_side_key
+      unique (role, doc_kind, side);
+  exception
+    when duplicate_object or duplicate_table or invalid_table_definition then
+      null;
+  end;
+end $$;
+
 -- ── 1. The documents a cook must give ──────────────────────────────────────
 -- `national_id` already exists in the `doc_kind` enum, so this seed is safe in
 -- one transaction. The health certificate needs a new enum value, and PostgreSQL
