@@ -2199,6 +2199,22 @@ code {
   background: var(--surface);
 }
 
+/* A group of switches with its own name: one decision, one heading. */
+.switch-group {
+  margin-bottom: var(--sp-3);
+}
+
+.switch-group-title {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.switch-group-save {
+  margin-top: var(--sp-2);
+}
+
 /* A line that stops someone trusting a control: small, red, next to the control
    itself rather than in a help panel. */
 .control-note-danger {

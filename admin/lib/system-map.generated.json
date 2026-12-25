@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-25T15:19:26.681Z",
+  "generatedAt": "2026-12-25T17:38:14.200Z",
   "sources": {
     "dartFiles": 405,
-    "migrations": 250
+    "migrations": 251
   },
   "totals": {
     "tables": 102,
@@ -25108,11 +25108,13 @@
     "delivered",
     "delivery_agent",
     "delivery_agent_profiles",
+    "delivery_code_required",
     "delivery_dining",
     "delivery_distance_km",
     "delivery_fee",
     "delivery_max_km",
     "delivery_minutes",
+    "delivery_photo_required",
     "delivery_pricing",
     "delivery_zone",
     "deposit",
@@ -25641,6 +25643,7 @@
     "requested",
     "requests",
     "require_delivery_code",
+    "require_delivery_photo",
     "require_ride_pin",
     "required",
     "resolved",
@@ -26040,6 +26043,12 @@
       ]
     },
     {
+      "key": "delivery_code_required",
+      "files": [
+        "20261225_delivery_proof_switches.sql"
+      ]
+    },
+    {
       "key": "delivery_fee",
       "files": [
         "20270124_one_source_of_truth.sql",
@@ -26052,6 +26061,12 @@
       "key": "delivery_max_km",
       "files": [
         "20270202_delivery_max_km.sql"
+      ]
+    },
+    {
+      "key": "delivery_photo_required",
+      "files": [
+        "20261225_delivery_proof_switches.sql"
       ]
     },
     {
@@ -26556,14 +26571,22 @@
     {
       "key": "require_delivery_code",
       "files": [
+        "20261225_delivery_proof_switches.sql",
         "20270141_record_drifted_functions.sql",
         "20270198_production_bodies_the_record_lost.sql"
+      ]
+    },
+    {
+      "key": "require_delivery_photo",
+      "files": [
+        "20261225_delivery_proof_switches.sql"
       ]
     },
     {
       "key": "require_ride_pin",
       "files": [
         "20261217_require_ride_pin_conditional.sql",
+        "20261225_delivery_proof_switches.sql",
         "20270198_production_bodies_the_record_lost.sql",
         "20270213_kitchen_no_ride_pin.sql"
       ]

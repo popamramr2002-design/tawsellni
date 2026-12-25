@@ -17,7 +17,9 @@ import path from 'node:path';
 /** key → the one screen that edits it. */
 const OWNERS = {
   // مركز التحكم: the switches and the platform state.
-  '/control': ['general', 'system_state'],
+  // Delivery proof: the admin's two masters. The rider's own choice lives in the
+  // app, and the admin's outranks it — see 20261225_delivery_proof_switches.sql.
+  '/control': ['general', 'system_state', 'delivery_photo_required', 'delivery_code_required'],
   // التسعير والعمولة: money rules for services, shipping and orders.
   '/pricing': [
     'pricing_rules',

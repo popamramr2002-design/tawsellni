@@ -57,6 +57,10 @@ export default function ControlPage() {
   );
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [systemState, setSystemState] = useState<'online' | 'maintenance'>('online');
+  // The two proof switches. The admin's master outranks the rider's own choice:
+  // off here means nobody is asked, whatever the rider picked.
+  const [proofPhoto, setProofPhoto] = useState(true);
+  const [proofCode, setProofCode] = useState(true);
   const [general, setGeneral] = useState<General>(GENERAL_DEFAULTS);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [auditError, setAuditError] = useState<string | null>(null);
@@ -72,7 +76,13 @@ export default function ControlPage() {
       sb
         .from('app_settings')
         .select('key, value')
-        .in('key', ['system_state', 'general', ...FEATURE_FLAGS.map((flag) => flag.key)]),
+        .in('key', [
+          'system_state',
+          'general',
+          'delivery_photo_required',
+          'delivery_code_required',
+          ...FEATURE_FLAGS.map((flag) => flag.key),
+        ]),
       sb.from('services').select('id, code, name_ar, icon, sort_order, active').order('sort_order'),
       sb
         .from('audit_logs')
@@ -90,6 +100,8 @@ export default function ControlPage() {
     }
     setFlags(nextFlags);
     setSystemState(byKey.get('system_state') === 'maintenance' ? 'maintenance' : 'online');
+    setProofPhoto(byKey.get('delivery_photo_required') !== false);
+    setProofCode(byKey.get('delivery_code_required') !== false);
     const savedGeneral = (byKey.get('general') ?? {}) as Partial<General>;
     setGeneral({ ...GENERAL_DEFAULTS, ...savedGeneral });
     setServices((serviceRows.data ?? []) as ServiceRow[]);
@@ -134,6 +146,24 @@ export default function ControlPage() {
       setMessage({ tone: 'ok', text: 'تم حفظ الحالة العامة. يسري على التطبيق فورًا عند التحديث.' });
     } catch (err) {
       setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'تعذّر حفظ الحالة العامة.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveProof = async () => {
+    setBusy(true);
+    try {
+      await writeSetting('delivery_photo_required', proofPhoto);
+      await writeSetting('delivery_code_required', proofCode);
+      setMessage({
+        tone: 'ok',
+        text: proofPhoto && proofCode
+          ? 'تم الحفظ: الصورة والكود مطلوبين زي ما هما، إلا لو المستخدم قافل حاجة منهم في إعدادات الأمان.'
+          : 'تم الحفظ: اللي قافلته هنا مش هيتطلب من أي حد، حتى لو المستخدم مختار إنه مطلوب.',
+      });
+    } catch (err) {
+      setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'تعذّر حفظ إثبات التسليم.' });
     } finally {
       setBusy(false);
     }
@@ -280,6 +310,31 @@ export default function ControlPage() {
 
           {tab === 'general' ? (
             <>
+              <div className="switch-group">
+                <div className="switch-group-title">إثبات التسليم</div>
+                <div className="split-2">
+                  <Toggle
+                    label="صورة التسليم"
+                    hint="لما تتقفل، مفيش مندوب بيتطلب منه صورة عند التسليم — حتى لو المستخدم مختار إنها مطلوبة."
+                    checked={proofPhoto}
+                    onChange={setProofPhoto}
+                    testId="proof-photo"
+                  />
+                  <Toggle
+                    label="كود التسليم"
+                    hint="لما تتقفل، مفيش كود بيتطلب من العميل عند التسليم — حتى لو المستخدم مختار إنه مطلوب."
+                    checked={proofCode}
+                    onChange={setProofCode}
+                    testId="proof-code"
+                  />
+                </div>
+                <div className="row switch-group-save">
+                  <button type="button" onClick={() => void saveProof()} disabled={busy || loading}>
+                    {busy ? 'جارٍ الحفظ…' : 'حفظ إثبات التسليم'}
+                  </button>
+                </div>
+              </div>
+
               <div className="split-2">
                 <label className="field" style={{ margin: 0 }}>
                   <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>حالة التطبيق</span>
