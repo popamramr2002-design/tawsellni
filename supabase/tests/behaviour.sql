@@ -293,10 +293,12 @@ begin
     (v_cook, v_service, 30.00, 31.00, 'cash gate', 'cash', 'accepted')
   returning id into v_req;
 
+  -- `20270216` added a check: the paid part and the due add back to the total,
+  -- so a row written here has to carry both halves.
   insert into public.kitchen_orders
-    (user_id, kitchen_id, request_id, total, due_amount, status)
+    (user_id, kitchen_id, request_id, total, paid_amount, due_amount, status)
   values
-    (v_cook, v_kitchen, v_req, 300.00, 150.00, 'on_the_way');
+    (v_cook, v_kitchen, v_req, 300.00, 150.00, 150.00, 'on_the_way');
 
   begin
     insert into public.trips (request_id, captain_id) values (v_req, v_captain);
@@ -323,10 +325,12 @@ begin
     (v_cook, v_service, 30.00, 31.00, 'cash gate frozen due', 'cash', 'accepted')
   returning id into v_req;
 
+  -- The frozen due is what the guard reads, and it is larger than the cap. The
+  -- total carries it because the split has to add up.
   insert into public.kitchen_orders
-    (user_id, kitchen_id, request_id, total, due_amount, status)
+    (user_id, kitchen_id, request_id, total, paid_amount, due_amount, status)
   values
-    (v_cook, v_kitchen, v_req, 300.00, 2500.00, 'on_the_way');
+    (v_cook, v_kitchen, v_req, 2500.00, 0.00, 2500.00, 'on_the_way');
 
   begin
     insert into public.trips (request_id, captain_id) values (v_req, v_captain);
@@ -353,9 +357,9 @@ begin
   returning id into v_req;
 
   insert into public.kitchen_orders
-    (user_id, kitchen_id, request_id, total, due_amount, status)
+    (user_id, kitchen_id, request_id, total, paid_amount, due_amount, status)
   values
-    (v_cook, v_kitchen, v_req, 2000.00, 1000.00, 'on_the_way');
+    (v_cook, v_kitchen, v_req, 2000.00, 1000.00, 1000.00, 'on_the_way');
 
   insert into public.trips (request_id, captain_id) values (v_req, v_captain);
 
