@@ -2265,5 +2265,17 @@
   "kitchenDemoCat7": "حلويات شرقية",
   "kitchenDemoCat8": "مخبوزات وفطير",
   "kitchenDemoCat9": "مشروبات",
-  "kitchenDemoCat10": "وجبات إفطار"
+  "kitchenDemoCat10": "وجبات إفطار",
+  "kitchenFilterButton": "فلتر",
+  "kitchenFilterTitle": "فلتر الأكل",
+  "kitchenFilterCategory": "التصنيف",
+  "kitchenFilterUnit": "الوحدة",
+  "kitchenFilterPrice": "السعر",
+  "kitchenFilterKitchen": "المطبخ",
+  "kitchenFilterUnder": "أقل من {amount} ج.م",
+  "kitchenFilterClear": "مسح الكل",
+  "kitchenFilterApply": "اعرض النتائج",
+  "kitchenFilterSummary": "{kitchens} مطبخ · {dishes} طبق",
+  "kitchenFilterEmpty": "مفيش أطباق بالفلتر ده",
+  "kitchenFilterEmptyHint": "الفلتر ضيّق شويّة — فيه أطباق تانية برّا النتيجة."
 }

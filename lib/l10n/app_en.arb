@@ -2193,5 +2193,17 @@
   "kitchenDemoCat7": "Oriental sweets",
   "kitchenDemoCat8": "Baked goods",
   "kitchenDemoCat9": "Drinks",
-  "kitchenDemoCat10": "Breakfast"
+  "kitchenDemoCat10": "Breakfast",
+  "kitchenFilterButton": "Filter",
+  "kitchenFilterTitle": "Filter the food",
+  "kitchenFilterCategory": "Category",
+  "kitchenFilterUnit": "Unit",
+  "kitchenFilterPrice": "Price",
+  "kitchenFilterKitchen": "Kitchen",
+  "kitchenFilterUnder": "Under {amount} EGP",
+  "kitchenFilterClear": "Clear all",
+  "kitchenFilterApply": "Show results",
+  "kitchenFilterSummary": "{kitchens} kitchens · {dishes} dishes",
+  "kitchenFilterEmpty": "No dishes match this filter",
+  "kitchenFilterEmptyHint": "The filter is narrow — there are dishes outside these results."
 }

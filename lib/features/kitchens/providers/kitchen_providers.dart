@@ -22,6 +22,7 @@ import '../data/demo_kitchen_repository.dart';
 import '../data/kitchen_repository.dart';
 import '../data/supabase_kitchen_repository.dart';
 import '../domain/entities/kitchen_cart.dart';
+import '../domain/entities/kitchen_filter.dart';
 import '../domain/entities/kitchen_models.dart';
 
 /// Demo when there is no project (or `DEMO_MODE`), Supabase otherwise — the same
@@ -119,6 +120,12 @@ final FutureProvider<List<String>> dishSectionsProvider = FutureProvider<List<St
     }
   },
 );
+
+/// What the customer narrowed the browse to. Screen state, not server state: the
+/// filter is applied to the dishes already fetched, so a chip press is instant
+/// and costs no request.
+final StateProvider<KitchenBrowseFilter> kitchenBrowseFilterProvider =
+    StateProvider<KitchenBrowseFilter>((ref) => const KitchenBrowseFilter());
 
 final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
     FutureProvider.family<List<KitchenDish>, String>(
