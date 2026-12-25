@@ -155,10 +155,17 @@ jobs:
           cd ..
           # Regenerating first means nobody has to remember; diffing after means
           # a committed map that predates the screens still fails the build.
-          git --no-pager diff --stat -- admin/lib/system-map.generated.json
-          git --no-pager diff -- admin/lib/system-map.generated.json | head -80
-          git diff --exit-code -- admin/lib/system-map.generated.json \
-            || { echo "::error title=Stale system map::admin/lib/system-map.generated.json is older than the screens. Run 'cd admin && npm run system-map' and commit the result."; exit 1; }
+          # The map carries the moment it was generated, so compare everything
+          # except that line. A real difference - a screen, a table, a function
+          # - still fails the build.
+          strip() { sed -E 's/^  "generatedAt": "[^"]*",$/"generatedAt": "x",/' "$1"; }
+          git show HEAD:admin/lib/system-map.generated.json > /tmp/map.committed.json
+          strip /tmp/map.committed.json > /tmp/map.committed.norm
+          strip admin/lib/system-map.generated.json > /tmp/map.fresh.norm
+          if ! diff -u /tmp/map.committed.norm /tmp/map.fresh.norm; then
+            echo "::error title=Stale system map::admin/lib/system-map.generated.json is older than the screens. Run 'cd admin && npm run system-map' and commit the result."
+            exit 1
+          fi
 
       - name: Unit tests
         run: cd admin && npm test
