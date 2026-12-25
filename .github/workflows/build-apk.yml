@@ -137,6 +137,34 @@ jobs:
             echo "::warning title=Push disabled::android/app/google-services.json is missing, so this APK cannot receive push notifications. Add the file from the Firebase console."
           fi
 
+      # The release APK has to be signed with the project's own key. Until
+      # 2026-12-25 it was signed with the debug config, so every runner produced
+      # a different certificate: a build could not be installed over the last
+      # one, and the Firebase API key had no stable SHA-1 to be restricted to.
+      # The four secrets are set in Settings -> Secrets -> Actions. When they are
+      # absent the build still runs, so the download link keeps working, but it
+      # is not shippable and this step says so out loud.
+      - name: Prepare the release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "::warning title=Not shippable::ANDROID_KEYSTORE_BASE64 is not set, so this APK is signed with a throwaway debug key. It cannot be updated in place and the Firebase API key cannot be restricted to it."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=${ANDROID_KEYSTORE_PASSWORD}"
+            echo "keyAlias=${ANDROID_KEY_ALIAS}"
+            echo "keyPassword=${ANDROID_KEY_PASSWORD}"
+          } > android/key.properties
+          echo "release keystore written for alias ${ANDROID_KEY_ALIAS}"
+
       - name: Build APK (universal)
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -165,6 +193,20 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
+
+      # Which key actually signed what we are about to publish. A release build
+      # that silently fell back to the debug key is the failure this makes
+      # visible, and the SHA-1 printed here is the one that goes into the Google
+      # Cloud API key restriction.
+      - name: Report the signing certificate
+        if: always()
+        run: |
+          set +e
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          if [ ! -f "$APK" ]; then echo "no app-release.apk to inspect"; exit 0; fi
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then echo "apksigner not found"; exit 0; fi
+          "$APKSIGNER" verify --print-certs "$APK" | grep -E "certificate DN|SHA-1|SHA-256"
 
       - name: Publish APK to GitHub Release
         env:

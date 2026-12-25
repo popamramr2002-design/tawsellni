@@ -63,6 +63,34 @@ jobs:
       - name: Replay the migrations
         run: bash scripts/replay_migrations.sh "$RUNNER_TEMP/migrations-replay"
 
+      # A file in supabase/migrations that nobody names in replay_order.txt is
+      # never replayed, and the run stays green without it. This is the check
+      # that makes that impossible.
+      - name: Every migration is named in replay_order.txt
+        if: always()
+        run: bash scripts/check_replay_order.sh
+
+      # The replay proves the schema can be built. This proves it still behaves:
+      # a wallet debit lands the exact amount, a double submit debits once, an
+      # insufficient balance is refused with no row written. It caught a real
+      # production bug on its first run: a `trip_payout` ledger row the enum did
+      # not have, which made every wallet ride impossible to complete.
+      - name: Behaviour assertions on the rebuilt database
+        if: always()
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/behaviour.sql
+
+      # A stale baseline is the failure that wasted a night on 2026-12-24: the
+      # job reported a schema regression that was really a day-old snapshot. The
+      # provenance line is what makes the next stale file announce itself.
+      - name: Which baseline this compares against
+        if: always()
+        run: |
+          if [ -f supabase/schema_fingerprint.provenance.txt ]; then
+            cat supabase/schema_fingerprint.provenance.txt
+          else
+            echo "::warning title=Unknown baseline::supabase/schema_fingerprint.expected.txt has no provenance file, so nobody can tell when or from where it was generated"
+          fi
+
       - name: Compare with the database that serves customers
         if: always()
         run: |

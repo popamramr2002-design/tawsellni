@@ -1,0 +1,95 @@
+name: Refresh schema baseline
+
+# The replay job compares a fresh replay against
+# supabase/schema_fingerprint.expected.txt. That file has to describe the
+# database that serves customers, and nothing in the repository could regenerate
+# it: it was hand-made from a replay run on 2026-12-23, went stale within a day,
+# and then reported a real night of work as a schema regression.
+#
+# This is the only supported way to refresh it. It dumps production with the
+# same script the comparison uses, records where the file came from in
+# supabase/schema_fingerprint.provenance.txt, and commits both.
+#
+# The rule this enforces: a baseline comes from production, never from the
+# replay. A baseline generated from the replay proves only that the replay equals
+# itself, which is the one question it is supposed to answer.
+#
+# Needs one repository secret: PRODUCTION_DATABASE_URL, a connection string for
+# the production database (the session pooler URI, with the postgres role).
+# Without it the job stops before touching anything.
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Why the baseline is being refreshed (recorded in the commit and in the provenance file)'
+        required: true
+        type: string
+
+jobs:
+  refresh:
+    name: dump production and commit the baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Postgres client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Refuse to run without production credentials
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          if [ -z "${PRODUCTION_DATABASE_URL:-}" ]; then
+            echo "::error title=No production credentials::PRODUCTION_DATABASE_URL is not set. Add it in Settings -> Secrets -> Actions. The baseline is never generated from the replay: that would prove only that the replay equals itself."
+            exit 1
+          fi
+
+      - name: Dump production's shape
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          set -o pipefail
+          psql "$PRODUCTION_DATABASE_URL" -At -F ' | ' -f scripts/schema_fingerprint.sql \
+            > supabase/schema_fingerprint.expected.txt
+          echo "baseline: $(wc -l < supabase/schema_fingerprint.expected.txt) objects from production"
+
+      - name: Record where it came from
+        env:
+          REASON: ${{ inputs.reason }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          {
+            echo "# Where supabase/schema_fingerprint.expected.txt came from"
+            echo "#"
+            echo "# Read this before believing a red replay run: a stale baseline reports"
+            echo "# a schema regression that is really this file being old."
+            echo "generated_at: $(date -u +%F)"
+            echo "source: production, via the \"Refresh schema baseline\" workflow (run $RUN_ID, commit $SHA)"
+            echo "generated_from: production"
+            echo "reason: $REASON"
+          } > supabase/schema_fingerprint.provenance.txt
+          cat supabase/schema_fingerprint.provenance.txt
+
+      - name: Commit the refreshed baseline
+        env:
+          REASON: ${{ inputs.reason }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add supabase/schema_fingerprint.expected.txt supabase/schema_fingerprint.provenance.txt
+          if git diff --cached --quiet; then
+            echo "production's shape has not changed since the last baseline"
+            exit 0
+          fi
+          git commit -m "chore(schema): refresh the fingerprint baseline from production" \
+                     -m "run $RUN_ID at $SHA" \
+                     -m "reason: $REASON"
+          git push
