@@ -3135,5 +3135,13 @@
   "roleDetailsAddressDeferred": "Your address is asked at your first order.",
   "roleDetailsAddVehicle": "Add another vehicle",
   "roleDetailsRemoveVehicle": "Remove vehicle",
-  "roleDetailsVehicleNumber": "Vehicle {n}"
+  "roleDetailsVehicleNumber": "Vehicle {n}",
+  "roleDetailsDrivingLicence": "Driving licence number",
+  "roleDetailsSaving": "Saving…",
+  "roleDetailsNeedKind": "Pick the vehicle type",
+  "roleDetailsNeedPlate": "Enter the plate number",
+  "roleDetailsKindsEmpty": "Vehicle types come from the admin, and none is available right now.",
+  "roleDetailsLicencesOnce": "Licences are recorded once, on the first vehicle.",
+  "settingsVehiclesTitle": "My vehicles",
+  "settingsVehiclesSubtitle": "Registered vehicles, and adding another"
 }

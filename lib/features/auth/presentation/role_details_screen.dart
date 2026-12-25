@@ -2,14 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/di/app_providers.dart';
+import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../docs/data/documents_repository.dart';
+import '../../docs/domain/entities/captain_document.dart';
+import '../../vehicles/domain/entities/vehicle_type.dart';
+import '../../vehicles/presentation/providers/vehicle_type_providers.dart';
 import '../domain/entities/app_user.dart';
 import 'providers/auth_controller.dart';
 
@@ -21,8 +28,8 @@ import 'providers/auth_controller.dart';
 /// for the business before the person has seen the app is a wall.
 ///
 /// **كابتن / مندوب is the one exception**, and only because a vehicle is what
-/// the role works with: he adds one here, and can add another, which is an
-/// addition and not a requirement — one approved vehicle is enough to work.
+/// the role works with: its kind, its plate and its papers. One vehicle is
+/// enough to work; another is an addition, not a requirement.
 class RoleDetailsScreen extends ConsumerStatefulWidget {
   const RoleDetailsScreen({super.key, this.roles = const <UserRole>[]});
 
@@ -35,20 +42,19 @@ class RoleDetailsScreen extends ConsumerStatefulWidget {
 class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   late final TextEditingController _name;
 
+  /// رخصة القيادة is his, not the vehicle's: one number and one expiry, and the
+  /// papers table holds one row per role. They sit on the first vehicle card
+  /// because that is the vehicle he works with.
+  final TextEditingController _drivingLicence = TextEditingController();
+  final TextEditingController _vehicleLicence = TextEditingController();
+  DateTime? _expiry;
+
   /// One entry per vehicle the person adds. Starts with one empty entry for a
   /// driver, so the first vehicle is a form he fills rather than a button he has
   /// to find.
   final List<_VehicleDraft> _vehicles = <_VehicleDraft>[];
 
-  /// The vehicle kinds the app already knows, by their ARB keys.
-  static const List<String> _vehicleKeys = <String>[
-    'roleDetailsVehicleMotorcycle',
-    'roleDetailsVehicleTuktuk',
-    'roleDetailsVehicleCar',
-    'roleDetailsVehicleVan',
-    'roleDetailsVehicleHalfTon',
-    'roleDetailsVehicleTruck',
-  ];
+  bool _saving = false;
 
   bool get _drives => widget.roles.any((UserRole role) =>
       role == UserRole.captain || role == UserRole.deliveryAgent);
@@ -64,15 +70,15 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _drivingLicence.dispose();
+    _vehicleLicence.dispose();
     for (final _VehicleDraft vehicle in _vehicles) {
       vehicle.dispose();
     }
     super.dispose();
   }
 
-  void _addVehicle() {
-    setState(() => _vehicles.add(_VehicleDraft()));
-  }
+  void _addVehicle() => setState(() => _vehicles.add(_VehicleDraft()));
 
   void _removeVehicle(int index) {
     if (_vehicles.length == 1) return;
@@ -81,10 +87,91 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
     });
   }
 
+  void _refuse(String message) {
+    showAppSnack(context, message, error: true);
+  }
+
+  /// Writes what the form holds. The vehicle row is what the board matches on
+  /// (`vehicles.type` is the catalogue key), so a kind the admin switched off
+  /// can never reach it.
+  Future<void> _continue() async {
+    if (_saving) return;
+    final AppLocalizations l10n = context.l10n;
+    for (final _VehicleDraft vehicle in _vehicles) {
+      if (vehicle.kind.isEmpty) {
+        _refuse(l10n.t('roleDetailsNeedKind'));
+        return;
+      }
+      if (vehicle.plate.text.trim().isEmpty) {
+        _refuse(l10n.t('roleDetailsNeedPlate'));
+        return;
+      }
+    }
+
+    setState(() => _saving = true);
+    final DocumentsRepository docs = ref.read(documentsRepositoryProvider);
+    try {
+      final String name = _name.text.trim();
+      if (name.isNotEmpty) {
+        await docs.saveCaptainBasics(fullName: name);
+      }
+      if (_drives) {
+        for (final _VehicleDraft vehicle in _vehicles) {
+          await docs.saveVehicle(<String, dynamic>{
+            'type': vehicle.kind,
+            'plate': vehicle.plate.text.trim(),
+          }, create: true);
+        }
+        final String driving = _drivingLicence.text.trim();
+        final String vehicleLicence = _vehicleLicence.text.trim();
+        if (driving.isNotEmpty || _expiry != null) {
+          await docs.saveDocument(
+            kind: DocumentKind.drivingLicense,
+            side: DocumentSide.single,
+            number: driving.isEmpty ? null : driving,
+            expiresAt: _expiry,
+            status: 'missing',
+          );
+        }
+        if (vehicleLicence.isNotEmpty || _expiry != null) {
+          await docs.saveDocument(
+            kind: DocumentKind.vehicleLicense,
+            side: DocumentSide.single,
+            number: vehicleLicence.isEmpty ? null : vehicleLicence,
+            expiresAt: _expiry,
+            status: 'missing',
+          );
+        }
+      }
+      if (!mounted) return;
+      context.go(AppRoutes.roleActivation);
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnack(context, AppErrors.message(error), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _pickExpiry() async {
+    final DateTime now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _expiry ?? DateTime(now.year + 1, now.month, now.day),
+      firstDate: now,
+      lastDate: DateTime(now.year + 10),
+      locale: const Locale('ar', 'EG'),
+    );
+    if (picked != null) setState(() => _expiry = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final AppUser? user = ref.watch(currentUserProvider);
+    final List<VehicleType> catalogue =
+        ref.watch(vehicleTypeCatalogueProvider).valueOrNull ??
+            const <VehicleType>[];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.t('roleDetailsTitle'))),
       body: SafeArea(
@@ -126,15 +213,28 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               AppSpacing.h24,
               Text(l10n.t('roleDetailsVehicleSection'),
                   style: AppTextStyles.label14Strong()),
+              if (catalogue.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.s8),
+                  child: Text(
+                    l10n.t('roleDetailsKindsEmpty'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
               AppSpacing.h8,
               for (int i = 0; i < _vehicles.length; i++) ...<Widget>[
                 _VehicleCard(
                   key: ValueKey<String>('role-details-vehicle-card-$i'),
                   index: i,
                   draft: _vehicles[i],
-                  kinds: _vehicleKeys,
+                  catalogue: catalogue,
                   canRemove: _vehicles.length > 1,
                   onRemove: () => _removeVehicle(i),
+                  drivingLicence: i == 0 ? _drivingLicence : null,
+                  vehicleLicence: i == 0 ? _vehicleLicence : null,
+                  expiry: i == 0 ? _expiry : null,
+                  onPickExpiry: i == 0 ? _pickExpiry : null,
+                  onKind: (String kind) => setState(() => _vehicles[i].kind = kind),
                 ),
                 AppSpacing.h8,
               ],
@@ -142,10 +242,18 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
               // vehicle is enough to work.
               OutlinedButton.icon(
                 key: const ValueKey<String>('role-details-add-vehicle'),
-                onPressed: _addVehicle,
+                onPressed: _saving ? null : _addVehicle,
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: Text(l10n.t('roleDetailsAddVehicle')),
               ),
+              if (_vehicles.length > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.s8),
+                  child: Text(
+                    l10n.t('roleDetailsLicencesOnce'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
             ],
             AppSpacing.h24,
             Text(
@@ -160,9 +268,11 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
             AppSpacing.h12,
             AppButton(
               key: const ValueKey<String>('role-details-continue'),
-              label: l10n.t('roleDetailsContinue'),
+              label: _saving
+                  ? l10n.t('roleDetailsSaving')
+                  : l10n.t('roleDetailsContinue'),
               icon: Icons.arrow_back_rounded,
-              onPressed: () => context.go(AppRoutes.roleActivation),
+              onPressed: _saving ? null : _continue,
             ),
           ],
         ),
@@ -171,7 +281,8 @@ class _RoleDetailsScreenState extends ConsumerState<RoleDetailsScreen> {
   }
 }
 
-/// One vehicle being added: its kind and its plate.
+/// One vehicle being added: its kind, its plate, and — on the first card — the
+/// two licence numbers and their expiry.
 class _VehicleDraft {
   _VehicleDraft();
 
@@ -186,16 +297,31 @@ class _VehicleCard extends StatelessWidget {
     super.key,
     required this.index,
     required this.draft,
-    required this.kinds,
+    required this.catalogue,
     required this.canRemove,
     required this.onRemove,
+    required this.onKind,
+    this.drivingLicence,
+    this.vehicleLicence,
+    this.expiry,
+    this.onPickExpiry,
   });
 
   final int index;
   final _VehicleDraft draft;
-  final List<String> kinds;
+
+  /// The types the admin kept active in `vehicle_types`. Nothing is hardcoded:
+  /// a kind he switches off must not be offered here.
+  final List<VehicleType> catalogue;
   final bool canRemove;
   final VoidCallback onRemove;
+  final ValueChanged<String> onKind;
+  final TextEditingController? drivingLicence;
+  final TextEditingController? vehicleLicence;
+  final DateTime? expiry;
+  final VoidCallback? onPickExpiry;
+
+  bool get _showsLicences => drivingLicence != null && vehicleLicence != null;
 
   @override
   Widget build(BuildContext context) {
@@ -223,12 +349,12 @@ class _VehicleCard extends StatelessWidget {
             spacing: AppSpacing.s8,
             runSpacing: AppSpacing.s4,
             children: <Widget>[
-              for (final String key in kinds)
+              for (final VehicleType type in catalogue)
                 ChoiceChip(
-                  key: ValueKey<String>('role-details-vehicle-$index-$key'),
-                  label: Text(l10n.t(key)),
-                  selected: draft.kind == key,
-                  onSelected: (_) => draft.kind = key,
+                  key: ValueKey<String>('role-details-vehicle-$index-${type.key}'),
+                  label: Text(type.nameAr),
+                  selected: draft.kind == type.key,
+                  onSelected: (_) => onKind(type.key),
                 ),
             ],
           ),
@@ -238,6 +364,38 @@ class _VehicleCard extends StatelessWidget {
             controller: draft.plate,
             label: l10n.t('roleDetailsPlate'),
           ),
+          if (_showsLicences) ...<Widget>[
+            AppSpacing.h8,
+            AppTextField(
+              key: ValueKey<String>('role-details-driving-licence-$index'),
+              controller: drivingLicence,
+              label: l10n.t('roleDetailsDrivingLicence'),
+            ),
+            AppSpacing.h8,
+            AppTextField(
+              key: ValueKey<String>('role-details-vehicle-licence-$index'),
+              controller: vehicleLicence,
+              label: l10n.t('roleDetailsVehicleLicence'),
+            ),
+            AppSpacing.h8,
+            InkWell(
+              key: ValueKey<String>('role-details-licence-expiry-$index'),
+              onTap: onPickExpiry,
+              borderRadius: AppRadius.mdAll,
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: l10n.t('roleDetailsLicenceExpiry'),
+                  suffixIcon: const Icon(Icons.event_rounded, size: 18),
+                ),
+                child: Text(
+                  expiry == null
+                      ? l10n.t('roleDetailsPickDate')
+                      : Dates.dayShort(expiry!),
+                  style: AppTextStyles.body13(),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

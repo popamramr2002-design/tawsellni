@@ -341,6 +341,10 @@ class DocumentsRepository {
     String? number,
     DateTime? expiresAt,
     UserRole role = UserRole.captain,
+    /// What the row says about itself. `missing` is for a number typed with no
+    /// paper yet: the value is kept for prefill, and nothing downstream may
+    /// read it as submitted.
+    String status = 'pending',
   }) async {
     if (_demo) {
       final List<CaptainDocument> docs = DemoStore.instance.documents;
@@ -351,7 +355,7 @@ class DocumentsRepository {
         side: side,
         fileUrl: storagePath,
         number: number,
-        status: DocumentStatus.pending,
+        status: status == 'missing' ? DocumentStatus.missing : DocumentStatus.pending,
         expiresAt: expiresAt,
       );
       if (index >= 0) {
@@ -369,7 +373,7 @@ class DocumentsRepository {
       'side': side.name,
       'file_url': storagePath,
       'number': number,
-      'status': 'pending',
+      'status': status,
       'expires_at': expiresAt?.toIso8601String().split('T').first,
       'reject_reason': null,
     };

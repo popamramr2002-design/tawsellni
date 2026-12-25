@@ -4,12 +4,13 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:tawsellni/core/di/app_providers.dart';
 import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/auth/presentation/role_details_screen.dart';
+import 'package:tawsellni/features/vehicles/domain/entities/vehicle_type.dart';
+import 'package:tawsellni/features/vehicles/presentation/providers/vehicle_type_providers.dart';
 
 import 'golden_harness.dart';
 
@@ -18,9 +19,18 @@ import 'golden_harness.dart';
 void main() {
   setUpAll(loadGoldenFonts);
 
-  testWidgets('role details — the busiest form, at 390x900',
+  /// The kinds the admin keeps active. The form must render these and only
+  /// these — a type switched off in the panel is not offered here.
+  const List<VehicleType> catalogue = <VehicleType>[
+    VehicleType(key: 'scooter', nameAr: 'موتوسيكل'),
+    VehicleType(key: 'tricycle', nameAr: 'توك توك'),
+    VehicleType(key: 'private', nameAr: 'سيارة ملاكي'),
+    VehicleType(key: 'van', nameAr: 'فان'),
+  ];
+
+  testWidgets('role details — the busiest form, at 390x1100',
       (WidgetTester tester) async {
-    useGoldenScreen(tester, width: 390, height: 900);
+    useGoldenScreen(tester, width: 390, height: 1100);
     AppColors.setDark(false);
     const AppUser user = AppUser(
       id: 'golden-details',
@@ -31,7 +41,11 @@ void main() {
       roleSelected: true,
     );
     final ProviderContainer container = ProviderContainer(
-      overrides: <Override>[currentUserProvider.overrideWithValue(user)],
+      overrides: <Override>[
+        currentUserProvider.overrideWithValue(user),
+        vehicleTypeCatalogueProvider
+            .overrideWith((Ref ref) => catalogue),
+      ],
     );
     addTearDown(container.dispose);
 

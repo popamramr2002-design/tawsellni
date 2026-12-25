@@ -1501,4 +1501,12 @@ const Map<String, String> kArabicStrings = <String, String>{
   'roleDetailsAddVehicle': 'إضافة مركبة تانية',
   'roleDetailsRemoveVehicle': 'شيل المركبة',
   'roleDetailsVehicleNumber': 'المركبة {n}',
+  'roleDetailsDrivingLicence': 'رقم رخصة القيادة',
+  'roleDetailsSaving': 'بيتحفظ…',
+  'roleDetailsNeedKind': 'اختار نوع المركبة',
+  'roleDetailsNeedPlate': 'اكتب رقم اللوحة',
+  'roleDetailsKindsEmpty': 'أنواع المركبات بتتحدد من الإدارة، ومفيش نوع متاح دلوقتي.',
+  'roleDetailsLicencesOnce': 'الرخص بتتسجل مرة واحدة على المركبة الأولى.',
+  'settingsVehiclesTitle': 'مركباتي',
+  'settingsVehiclesSubtitle': 'المركبات المسجلة، وإضافة مركبة تانية',
 };
