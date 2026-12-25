@@ -113,6 +113,7 @@ column | captain_profiles..current_lng :: double precision
 column | otp_requests..id :: uuid not null default gen_random_uuid()
 column | kitchen_cards..city :: text
 column | dish_sections..id :: uuid not null default gen_random_uuid()
+column | kitchen_orders..deposit_status :: text not null default 'none'::text
 column | request_status_history..id :: uuid not null default gen_random_uuid()
 column | order_chat_overview..message_count :: bigint
 column | order_chat_overview..order_kind :: text
@@ -371,6 +372,7 @@ column | otp_requests..attempts :: integer not null default 0
 column | notifications..created_at :: timestamp with time zone not null default now()
 column | parent_messages..sender_name :: text not null default ''::text
 column | shipments..proof_signature_url :: text
+column | requests..price_nudged_at :: timestamp with time zone
 column | role_required_documents..role :: USER-DEFINED not null
 column | grocery_products..id :: uuid not null default gen_random_uuid()
 column | shipments_v..notes :: text
@@ -1582,6 +1584,7 @@ constraint | captain_profiles.captain_profiles_operating_governorate_id_fkey :: 
 constraint | admin_push_subscriptions.admin_push_subscriptions_endpoint_key :: u UNIQUE (endpoint)
 constraint | school_invoices.school_invoices_school_id_fkey :: f FOREIGN KEY (school_id) REFERENCES schools(id) ON DELETE RESTRICT
 constraint | users.users_gender_check :: c CHECK (gender IS NULL OR (gender = ANY (ARRAY['male'::text, 'female'::text])))
+constraint | kitchen_orders.kitchen_orders_deposit_status_check :: c CHECK (deposit_status = ANY (ARRAY['none'::text, 'paid'::text, 'claimed'::text]))
 constraint | kitchens.kitchens_application_id_fkey :: f FOREIGN KEY (application_id) REFERENCES kitchen_applications(id) ON DELETE SET NULL
 constraint | kitchen_members.kitchen_members_kitchen_id_fkey :: f FOREIGN KEY (kitchen_id) REFERENCES kitchens(id) ON DELETE CASCADE
 constraint | withdrawal_requests.withdrawal_requests_pkey :: p PRIMARY KEY (id)
@@ -1690,6 +1693,7 @@ function | switch_active_role(p_role user_role) :: 445c0ec67b5e329205520c13660c1
 function | review_gender_verification(p_verification uuid, p_status doc_status, p_reason text, p_verified_gender text) :: 9a3873c779c86d55e0967d559f9daf69
 function | notify_kitchen_orders_awaiting_acceptance() :: 550e3b9bb903cfb3e08be305b172e7e8
 function | service_fee_for(p_service text, p_fallback numeric) :: 1f59d34c65937c181adca7a8efb2525a
+function | kitchen_order_deposit_status() :: b50fc1040da5fe2d8bfce26021675ede
 function | link_kitchen_member(p_kitchen_id uuid, p_phone text, p_make_active boolean) :: ece6562c507613fd69148c6cbf47ccc6
 function | submit_gender_verification(p_gender text, p_id_front text, p_id_back text, p_selfie text) :: b6e86a862087657ab9e4ea418f675bc9
 function | wallet_report(p_user uuid, p_from timestamp with time zone, p_to timestamp with time zone) :: 76aaa5d844ff8f7fc98c4aa63f8bd08d
@@ -1813,6 +1817,7 @@ function | kitchen_dispatch_alert_push() :: 1d28049cad273235abe792c1df4fd832
 function | validate_promo(p_code text, p_subtotal numeric) :: 159ad0dcc5269c3b533a39a6eb86dd98
 function | user_addresses_limit() :: 2abbae340c32b47a74bf12ce1d7bdfcb
 function | _totp_at(p_key bytea, p_step bigint) :: ff44fd1869cbbf2040ed2173378f4a21
+function | nudge_unanswered_requests() :: c89398cfb89d345e55281b3573551e16
 function | app_settings_log_change() :: a83121bdb2d5e160808b5a4675866e59
 function | request_expiry_sweep_minutes() :: 4f8d61733af0c5f290e89b950e8403b9
 function | set_kitchen_order_status(p_order_id uuid, p_status text, p_prep_minutes integer) :: e1130917989467f25b6ca7418d533d39
@@ -1820,6 +1825,7 @@ function | negotiation_percent(p_key text, p_default numeric) :: 03f59b98b792c02
 function | role_docs_complete(p_user uuid, p_role user_role) :: 4eaa362134e7487b8ccd9a769de81f60
 function | enforce_female_only_offer() :: 5932cc2a12ac250a5006e87c06ce9671
 function | support_message_after_insert() :: 5d843378db5da855eb9847c89136c7fa
+function | request_nudge_minutes() :: 64be343e872e72f44f91783c65d3d94b
 function | activate_role(p_role user_role) :: 611f298ef4680112a235ff7dbc420d65
 function | captain_deliver_shipment(p_shipment_id uuid, p_proof_photo_url text) :: 1afa7d3d6c50cac251f3302731ef786c
 function | admin_settle_captain_cash(p_captain uuid, p_amount numeric) :: 1a56a433368cddf9fa18cdc98ef69add
@@ -1833,6 +1839,7 @@ function | captain_mark_out_for_delivery(p_shipment_id uuid) :: 39d67f9abb2d4971
 function | female_only_effective_for_request(p_request uuid) :: 4838434a7e24e0eec314d5dcd59f8ebd
 function | _base32_decode(p_secret text) :: 034f536527cdfe7d6359a35cdacd9679
 function | delivery_rates() :: c33eec00f783b9a04048d5f860d02dcb
+function | order_chat_parties(p_order_kind text, p_order_id uuid) :: 618da107c6443e2aec36aacd3251ac5a
 function | sender_confirm_return(p_shipment_id uuid) :: f768bfbc9f68840aba9ffbbed2ff9a33
 function | fill_comment_author() :: bc91e016fa8c731d6e68050cc26d00c9
 function | create_guest_request(p_payload jsonb) :: 6b6cb547c8f0c71c082f5c2fc45d2cf6
@@ -5851,6 +5858,7 @@ trigger | kitchen_dishes.kitchen_dishes_notify_admin :: CREATE TRIGGER kitchen_d
 trigger | levels.levels_updated_at :: CREATE TRIGGER levels_updated_at BEFORE UPDATE ON levels FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | requests.requests_wallet_must_cover_price :: CREATE TRIGGER requests_wallet_must_cover_price BEFORE INSERT ON requests FOR EACH ROW EXECUTE FUNCTION requests_wallet_must_cover_price()
 trigger | users.claim_kitchen_pending_on_phone :: CREATE TRIGGER claim_kitchen_pending_on_phone AFTER UPDATE OF phone ON users FOR EACH ROW WHEN (new.phone IS DISTINCT FROM old.phone) EXECUTE FUNCTION trg_claim_kitchen_pending()
+trigger | kitchen_orders.kitchen_orders_deposit_status :: CREATE TRIGGER kitchen_orders_deposit_status BEFORE INSERT ON kitchen_orders FOR EACH ROW EXECUTE FUNCTION kitchen_order_deposit_status()
 trigger | captain_profiles.captain_profiles_verification_guard :: CREATE TRIGGER captain_profiles_verification_guard BEFORE UPDATE ON captain_profiles FOR EACH ROW EXECUTE FUNCTION guard_verification_flags()
 trigger | captain_profiles.captain_profiles_verification_insert_guard :: CREATE TRIGGER captain_profiles_verification_insert_guard BEFORE INSERT ON captain_profiles FOR EACH ROW EXECUTE FUNCTION guard_captain_profile_insert()
 trigger | shipments.shipments_updated_at :: CREATE TRIGGER shipments_updated_at BEFORE UPDATE ON shipments FOR EACH ROW EXECUTE FUNCTION set_updated_at()
