@@ -2388,5 +2388,9 @@
   "marketOutsideChangePoint": "Change the delivery point",
   "@marketOutsideChangePoint": {
     "description": "Button that opens the address picker outside every region"
+  },
+  "marketTotalNotOrderable": "Not orderable",
+  "@marketTotalNotOrderable": {
+    "description": "Beside a total that includes a delivery the app will not make"
   }
 }

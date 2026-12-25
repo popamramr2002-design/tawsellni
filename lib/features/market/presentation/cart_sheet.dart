@@ -268,10 +268,38 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                       Row(
                         children: <Widget>[
                           Text('الإجمالي', style: theme.textTheme.titleSmall),
+                          // A total that carries a delivery the app will not
+                          // make is still real information — the fee is what
+                          // that distance costs — but it must not read as a
+                          // price, so it is greyed and named.
+                          if (_quote?.beyondMax ?? false) ...<Widget>[
+                            AppSpacing.w8,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.errorContainer
+                                    .withValues(alpha: 0.6),
+                                borderRadius: AppRadius.smAll,
+                              ),
+                              child: Text(
+                                context.l10n.t('marketTotalNotOrderable'),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ],
                           const Spacer(),
                           Text(
                             '${total.fmt(2)} ج.م',
-                            style: theme.textTheme.titleLarge?.copyWith(color: AppColors.primaryDark),
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: (_quote?.beyondMax ?? false)
+                                  ? theme.disabledColor
+                                  : AppColors.primaryDark,
+                            ),
                           ),
                         ],
                       ),

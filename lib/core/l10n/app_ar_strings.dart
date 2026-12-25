@@ -1266,4 +1266,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'marketUnavailableTitle': 'طازة غير متاحة في منطقتك',
   'marketOutsideAddressHint': 'اضغط لتغيير موقع التوصيل — التوصيل محسوب بالمسافة',
   'marketOutsideChangePoint': 'تغيير موقع التوصيل',
+  'marketTotalNotOrderable': 'غير قابل للطلب',
 };

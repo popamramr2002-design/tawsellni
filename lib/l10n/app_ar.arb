@@ -2456,5 +2456,9 @@
   "marketOutsideChangePoint": "تغيير موقع التوصيل",
   "@marketOutsideChangePoint": {
     "description": "Button that opens the address picker outside every region"
+  },
+  "marketTotalNotOrderable": "غير قابل للطلب",
+  "@marketTotalNotOrderable": {
+    "description": "Beside a total that includes a delivery the app will not make"
   }
 }
