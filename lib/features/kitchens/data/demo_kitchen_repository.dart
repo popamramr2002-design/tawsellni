@@ -131,9 +131,7 @@ class DemoKitchenRepository implements KitchenRepository {
   @override
 
   @override
-  Future<String?> declarationText() async =>
-      'أقرّ إني بطبخ في مطبخ بيتي، وبالتزم بنظافة المكان والمواد، وبإني مسؤولة عن '
-      'سلامة الأكل اللي بيخرج من مطبخي.';
+  Future<String?> declarationText() async => null;
 
   @override
   Future<void> recordDeclaration(String applicationId) async {}

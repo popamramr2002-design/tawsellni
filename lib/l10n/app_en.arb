@@ -2129,5 +2129,6 @@
   "kitchenDueOnDelivery": "Due on delivery",
   "kitchenPayNowLabel": "How much now?",
   "cookDeclarationTitle": "Food safety declaration",
-  "cookDeclarationFallback": "I confirm I cook in my own home kitchen, that I keep the place and the ingredients clean, and that I am responsible for the safety of the food that leaves my kitchen."
+  "cookDeclarationFallback": "I confirm I cook in my own home kitchen, that I keep the place and the ingredients clean, and that I am responsible for the safety of the food that leaves my kitchen.",
+  "docKindHealthCertificate": "Health certificate"
 }

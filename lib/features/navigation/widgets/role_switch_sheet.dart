@@ -357,6 +357,12 @@ String _addRoleLocation(RoleSwitcher switcher, RoleRow row) {
   final bool alreadyCovered =
       switcher.held.any((RoleSwitchEntry entry) => entry.role == row.role);
   if (alreadyCovered) return row.location;
+  // A kitchen's first step is the application, never a document list: the ID is
+  // asked for after approval, and a documents screen in front of «كن طبّاخ»
+  // delays the one thing she came to do. This used to fall out of the cook
+  // having no specs at all; 20270205 gave her one, so the rule is explicit now
+  // rather than a side effect of an empty list.
+  if (row.role == UserRole.cook) return row.location;
   if (roleDocumentSpecs(row.role).isEmpty) return row.location;
   return '${AppRoutes.roleActivation}?role=${row.role.apiValue}'
       '&next=${Uri.encodeQueryComponent(row.location)}';

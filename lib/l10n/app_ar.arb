@@ -2198,5 +2198,9 @@
   "cookDeclarationFallback": "أقرّ إني بطبخ في مطبخ بيتي، وبالتزم بنظافة المكان والمواد، وبإني مسؤولة عن سلامة الأكل اللي بيخرج من مطبخي.",
   "@cookDeclarationFallback": {
     "description": "Shown if the declaration text cannot be read from the server."
+  },
+  "docKindHealthCertificate": "الشهادة الصحية",
+  "@docKindHealthCertificate": {
+    "description": "Document kind label, read from the generated map."
   }
 }

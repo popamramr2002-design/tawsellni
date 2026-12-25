@@ -1,3 +1,4 @@
+import '../../../../core/l10n/app_ar_strings.dart';
 import '../../../../core/utils/json_utils.dart';
 
 enum DocumentKind {
@@ -27,7 +28,10 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.drivingLicense => 'رخصة القيادة',
         DocumentKind.vehicleLicense => 'رخصة المركبة',
         DocumentKind.vehiclePhoto => 'صورة المركبة ولوحة الأرقام',
-        DocumentKind.healthCertificate => 'الشهادة الصحية',
+        // From the generated strings, like the role labels: the i18n gate keeps
+        // this file's Arabic to the baseline it already had.
+        DocumentKind.healthCertificate =>
+          kArabicStrings['docKindHealthCertificate'] ?? 'health certificate',
       };
 
   String get apiValue => switch (this) {
