@@ -162,6 +162,22 @@ class KitchenOrderScreen extends ConsumerWidget {
                         valueKey: 'kitchen-order-total',
                         highlight: true,
                       ),
+                      // The receipt's other two numbers. A total alone on a
+                      // half-paid order tells him he owes nothing, which is the
+                      // one thing a receipt must never say.
+                      if (order.hasSplit) ...<Widget>[
+                        GrocerySummaryRow(
+                          label: context.l10n.t('kitchenPaidNow'),
+                          value: kitchenMoney(order.paidAmount!),
+                          valueKey: 'kitchen-order-paid',
+                        ),
+                        GrocerySummaryRow(
+                          label: context.l10n.t('kitchenDueOnDelivery'),
+                          value: kitchenMoney(order.dueAmount!),
+                          valueKey: 'kitchen-order-due',
+                          highlight: order.dueAmount! > 0,
+                        ),
+                      ],
                     ],
                   ),
                 ),

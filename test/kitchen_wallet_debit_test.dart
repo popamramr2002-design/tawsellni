@@ -57,8 +57,10 @@ void main() {
       final String body = latestPlaceOrder();
       expect(body, contains('update public.wallets'));
       // Whitespace and the variable's name are the implementer's business; that
-      // the debit subtracts the server's own total is not.
-      expect(RegExp(r'balance\s*=\s*balance\s*-\s*v_total').hasMatch(body), isTrue);
+      // the debit subtracts the server's own number is not. Since 20270204 that
+      // number is `v_paid`, the prepaid part, not the total: a half-paid order
+      // takes half now and the captain collects the rest at the door.
+      expect(RegExp(r'balance\s*=\s*balance\s*-\s*v_paid').hasMatch(body), isTrue);
     });
 
     test('a missing wallet is refused, not created silently', () {
@@ -79,10 +81,12 @@ void main() {
 
     test('the exact amount is debited, and it is the server total', () {
       final String body = latestPlaceOrder();
-      expect(RegExp(r'balance\s*=\s*balance\s*-\s*v_total').hasMatch(body), isTrue);
-      // `v_total` is computed from kitchen_dishes inside the function; the
+      expect(RegExp(r'balance\s*=\s*balance\s*-\s*v_paid').hasMatch(body), isTrue);
+      // `v_total` is computed from kitchen_dishes inside the function, and the
+      // prepaid part is a fraction of that same number, computed here. The
       // client's own arithmetic must never be what leaves the wallet, and no
-      // parameter of this function carries a total for it to trust.
+      // parameter carries a total for it to trust.
+      expect(RegExp(r'v_paid\s*:=\s*round\(\s*v_total').hasMatch(body), isTrue);
       expect(RegExp(r'p_total').hasMatch(body), isFalse);
     });
 

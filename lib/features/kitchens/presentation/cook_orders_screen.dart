@@ -572,6 +572,21 @@ class _CookOrderCard extends StatelessWidget {
               ),
             ],
           ),
+          // What he paid and what is still coming at the door. She is exposed to
+          // the difference: settlement credits her on collection, so a half-paid
+          // order is a different risk from one paid in full, and she reads it
+          // before she cooks rather than after.
+          if (order.hasSplit && order.dueAmount! > 0) ...<Widget>[
+            AppSpacing.h4,
+            Text(
+              context.l10n.t('cookOrderPaidPart', <String, Object?>{
+                'percent': order.paidPercent,
+                'due': kitchenMoney(order.dueAmount!),
+              }),
+              key: ValueKey<String>('cook-order-card-split-${order.id}'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+          ],
           ..._actions(context),
             ],
           ),

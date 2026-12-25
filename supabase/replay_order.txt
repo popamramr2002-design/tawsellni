@@ -254,3 +254,21 @@ skip 20270138_dish_sections_and_units.sql
 # `set_kitchen_order_status` (after 20270110) and the sweep 20270169 registers.
 # Syntax check only.
 20270174_kitchen_prep_time.sql
+# 20270203_kitchen_claim.sql — the third wall behind the cook role. `my_kitchens()`
+# reads kitchen_members only, so an approved kitchen with no member row left her
+# panel on the activation gate. `claim_my_kitchen()` takes NO arguments: it reads
+# the phone from her own users row and matches the kitchen whose phone ends in the
+# same nine digits, on the rule my_kitchen_status() already uses. It writes the
+# member row and an approved-but-inactive cook role, refuses when she already
+# belongs to a kitchen, and never touches users.role.
+20270203_kitchen_claim.sql
+# 20270204_kitchen_partial_payment.sql — he pays 50/75/100 now, the rest at the
+# door. paid_percent / paid_amount / due_amount / due_method stored on the order,
+# with a constraint that refuses a row whose parts do not add up to total, and
+# due_amount as its own name because the captain collects a remainder. The
+# percentages are an app_settings row (kitchen_payment_percentages) with a reader,
+# not constants. place_kitchen_order is dropped and recreated with p_paid_percent
+# (a new arity would otherwise leave two candidates) and debits only the prepaid
+# part from a wallet. The refund split is deliberately not here: it needs the
+# arbitration screen.
+20270204_kitchen_partial_payment.sql

@@ -1138,4 +1138,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'roleDoorCookBullet1': 'أطباق البيت',
   'roleDoorCookBullet2': 'منتجات المتجر',
   'roleDoorCookBullet3': 'المنشور يظهر فورًا',
+  'cookOrderPaidPart': 'مدفوع {percent}% — الباقي {due} عند التسليم',
+  'kitchenPaidNow': 'المدفوع دلوقتي',
+  'kitchenDueOnDelivery': 'المتبقي عند التسليم',
 };

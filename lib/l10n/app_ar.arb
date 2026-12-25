@@ -2174,5 +2174,17 @@
   },
   "roleDoorCookBullet1": "أطباق البيت",
   "roleDoorCookBullet2": "منتجات المتجر",
-  "roleDoorCookBullet3": "المنشور يظهر فورًا"
+  "roleDoorCookBullet3": "المنشور يظهر فورًا",
+  "cookOrderPaidPart": "مدفوع {percent}% — الباقي {due} عند التسليم",
+  "@cookOrderPaidPart": {
+    "description": "Her card: what he paid and what is still coming at the door."
+  },
+  "kitchenPaidNow": "المدفوع دلوقتي",
+  "@kitchenPaidNow": {
+    "description": "Receipt line: the prepaid part."
+  },
+  "kitchenDueOnDelivery": "المتبقي عند التسليم",
+  "@kitchenDueOnDelivery": {
+    "description": "Receipt line: the remainder collected on delivery."
+  }
 }

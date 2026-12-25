@@ -424,6 +424,7 @@ class KitchenOrderDraft {
     required this.paymentMethod,
     this.couponCode,
     this.idempotencyKey,
+    this.paidPercent = 100,
     this.slotLabel,
     this.notes,
   });
@@ -434,6 +435,9 @@ class KitchenOrderDraft {
   final String paymentMethod;
   final String? couponCode;
   final String? idempotencyKey;
+
+  /// What he chose to pay now: 50, 75 or 100 of the order value (20270204).
+  final int paidPercent;
   final String? slotLabel;
   final String? notes;
 
@@ -463,6 +467,9 @@ class KitchenOrder {
     this.notes,
     this.customerName,
     this.readyAt,
+    this.paidPercent = 100,
+    this.paidAmount,
+    this.dueAmount,
   });
 
   final String id;
@@ -499,6 +506,21 @@ class KitchenOrder {
   /// order accepted before the column existed, and the screen then says nothing
   /// rather than inventing a time.
   final DateTime? readyAt;
+
+  /// What he chose to pay now: 50, 75 or 100 of the order value (20270176).
+  ///
+  /// Stored on the order, never recomputed: a percentage that moves because the
+  /// admin edited the list afterwards would rewrite a promise already made.
+  final int paidPercent;
+
+  /// The three numbers the receipt shows. Null on an order written before the
+  /// columns existed, and the screens then show the total alone rather than
+  /// inventing a split.
+  final double? paidAmount;
+  final double? dueAmount;
+
+  /// True only when the row actually carries a split to show.
+  bool get hasSplit => paidAmount != null && dueAmount != null;
 
   /// The same order in another state. Used by the demo repository, which has no
   /// backend to re-read the row from.
@@ -540,6 +562,9 @@ class KitchenOrder {
         notes: Json.strOrNull(map['notes']),
         readyAt: Json.dateOrNull(map['ready_at']),
         customerName: Json.strOrNull(map['customer_name']),
+        paidPercent: Json.integer(map['paid_percent'], 100),
+        paidAmount: map['paid_amount'] == null ? null : Json.dbl(map['paid_amount']),
+        dueAmount: map['due_amount'] == null ? null : Json.dbl(map['due_amount']),
       );
 }
 

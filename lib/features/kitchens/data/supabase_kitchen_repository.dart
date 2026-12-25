@@ -281,6 +281,9 @@ class SupabaseKitchenRepository implements KitchenRepository {
           'p_idempotency_key': draft.idempotencyKey,
           'p_scheduled_at': null,
           'p_notes': draft.notes,
+          // 20270204: what he chose to pay now. The server refuses a value that
+          // is not on the admin's list rather than trusting the client.
+          'p_paid_percent': draft.paidPercent,
         },
       );
       final Map<String, dynamic> row = result is List && result.isNotEmpty

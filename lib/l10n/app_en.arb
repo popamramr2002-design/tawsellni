@@ -2123,5 +2123,8 @@
   "roleDoorCookSub": "Show home cooking or your shop's products, and customers order from you directly.",
   "roleDoorCookBullet1": "Home dishes",
   "roleDoorCookBullet2": "Shop products",
-  "roleDoorCookBullet3": "Live as soon as you publish"
+  "roleDoorCookBullet3": "Live as soon as you publish",
+  "cookOrderPaidPart": "Paid {percent}% — {due} due on delivery",
+  "kitchenPaidNow": "Paid now",
+  "kitchenDueOnDelivery": "Due on delivery"
 }
