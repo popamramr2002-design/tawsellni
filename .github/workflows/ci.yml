@@ -4,9 +4,17 @@ on:
   push:
   workflow_dispatch:
 
+# A branch cancels its own superseded runs; main never does.
+#
+# `Deploy Web` triggers on `CI completed` and publishes only when that run
+# concluded success. With `cancel-in-progress: true` on every ref, a burst of
+# pushes to main cancelled every CI the deploy was waiting on, and the deploy
+# skipped itself - the live site fell four heads behind in one morning of three
+# agents pushing. Cancelling a superseded branch run costs nothing; cancelling a
+# main run costs the deploy its verdict.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   analyze-and-test:
