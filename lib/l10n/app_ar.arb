@@ -70,6 +70,8 @@
   "authChannelLastChoice": "آخر اختيار",
   "authOtpSentNew": "تم إرسال كود جديد عبر {channel}",
   "authOtpSentVia": "تم إرسال الكود عبر {channel}",
+  "authOtpEmpty": "اكتب الكود اللي وصلك الأول، مفيش كود اتكتب.",
+  "authOtpIncomplete": "الكود {n} أرقام، ناقص {left}. كمّل الكود الأول.",
   "authOtpTitle": "أدخل كود التحقق",
   "authOtpSubtitle": "بعتنا كود {n} أرقام عبر {channel} إلى {phone}",
   "authOtpDevCode": "كود التطوير: {code}",

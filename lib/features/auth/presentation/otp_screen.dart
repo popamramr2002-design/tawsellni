@@ -78,7 +78,21 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       context.go(AppRoutes.login);
       return;
     }
-    if (code.length != 4 || _loading) return;
+    // A press that answers with nothing is the worst answer here: the code has
+    // a clock on it, so silence costs the rider the time it took to notice.
+    if (code.length != AppConfig.otpLength) {
+      setState(() {
+        _hasError = true;
+        _error = code.isEmpty
+            ? context.l10n.t('authOtpEmpty')
+            : context.l10n.t('authOtpIncomplete', <String, Object?>{
+                'n': Numbers.number(AppConfig.otpLength),
+                'left': Numbers.number(AppConfig.otpLength - code.length),
+              });
+      });
+      return;
+    }
+    if (_loading) return;
     setState(() {
       _loading = true;
       _hasError = false;
