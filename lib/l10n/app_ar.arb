@@ -105,9 +105,9 @@
   "documentsRejectedLine": "بعض المستندات مرفوضة: {docs}. أعد رفعها للمراجعة.",
   "docUploadedSnack": "تم رفع {document} — قيد المراجعة",
   "dishSectionsFallback": "أكل بيتي جاهز|حلويات شرقية|خضار مطبوخة|سمك|شوربات|لحوم وطيور|محشي وورق عنب|مخبوزات وفطير|مشروبات|كاتشنج",
-  "authRoleCookDesc": "اطبخي من بيتك، حددي أكلاتك وأسعارك، وإحنا نوصلها للعميل.",
-  "authRoleCookBullet1": "مطبخك باسمك وأكلاتك",
-  "authRoleCookBullet2": "أسعارك انتي اللي تحطيها",
+  "authRoleCookDesc": "اطبخ من بيتك أو مطعمك، حدد الأكلات والأسعار، وإحنا نوصلها للعميل.",
+  "authRoleCookBullet1": "مطبخ باسمك وأكلاتك",
+  "authRoleCookBullet2": "الأسعار اللي تحددها بنفسك",
   "authRoleCookBullet3": "طلبات توصلك على الموبايل",
   "authRoleSubtitle": "تقدر تغيّر النوع لاحقًا من القائمة الجانبية، لكن كل حساب له شاشته وتدفقاته.",
   "authRoleRider": "عميل",
@@ -1549,7 +1549,7 @@
   "@roleLabel_deliveryAgent": {
     "description": "The name of the deliveryAgent role, shown on the role picker and the activation gate."
   },
-  "roleLabel_cook": "طباخة",
+  "roleLabel_cook": "مطبخ",
   "@roleLabel_cook": {
     "description": "The name of the cook role, shown on the role picker and the activation gate."
   },
