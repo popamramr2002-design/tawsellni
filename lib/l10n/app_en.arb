@@ -1611,6 +1611,7 @@
     "description": "The cook's menu screen."
   },
   "kitchenError_invalid_price": "That price is not valid.",
+  "kitchenError_missing_unit": "Choose the unit — a kilo, half a kilo, or the dish. Without it the dish cannot be saved.",
   "@kitchenError_invalid_price": {
     "description": "The cook's menu screen."
   },

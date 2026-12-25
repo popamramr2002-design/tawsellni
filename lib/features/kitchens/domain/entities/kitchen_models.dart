@@ -810,6 +810,11 @@ class KitchenDishDraft {
   String? get firstProblem {
     if (name.trim().length < 2) return 'missing_name';
     if (price < 0) return 'invalid_price';
+    // `unit` is `not null` in the database and a foreign key to the admin's
+    // list. Omitting it made the insert fail with a 400 the screen reported as
+    // a generic failure, so the rule lives here now and the editor says it in
+    // place instead of closing on a failed save.
+    if (unit.trim().isEmpty) return 'missing_unit';
     return null;
   }
 
@@ -819,9 +824,9 @@ class KitchenDishDraft {
         'description': description.trim().isEmpty ? null : description.trim(),
         'section': section.trim(),
         'price': price,
-        // Omitted rather than blank: `unit` is a foreign key to the admin's
-        // list, and an empty string is not a unit.
-        if (unit.trim().isNotEmpty) 'unit': unit.trim(),
+        // Always sent, never omitted: the column is `not null` with a foreign
+        // key to the admin's list, and an insert without it fails on production.
+        'unit': unit.trim(),
         'parent_id': parentId,
         'photo_url': photoUrl,
         'available': available,

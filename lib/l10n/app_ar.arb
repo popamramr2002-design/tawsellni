@@ -1593,6 +1593,7 @@
     "description": "The cook's menu screen."
   },
   "kitchenError_invalid_price": "السعر مش صح.",
+  "kitchenError_missing_unit": "اختاري الوحدة — كيلو، نص كيلو، أو الطبق. من غيرها الطبق مش هيتحفظ.",
   "@kitchenError_invalid_price": {
     "description": "The cook's menu screen."
   },

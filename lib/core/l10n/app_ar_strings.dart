@@ -896,6 +896,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookDishDeleted': 'الطبق اتشال من المنيو.',
   'cookDishSave': 'احفظ',
   'kitchenError_invalid_price': 'السعر مش صح.',
+  'kitchenError_missing_unit': 'اختاري الوحدة — كيلو، نص كيلو، أو الطبق. من غيرها الطبق مش هيتحفظ.',
   'kitchenError_upload_failed': 'الصورة مطلعش ترفع. جرّبي تاني.',
   'cookChannelLive': 'متصل — الطلبات بتوصل لحظيًا',
   'cookChannelPolling': 'مش متصل لحظيًا — بنحدّث الطلبات كل {n} ثانية',

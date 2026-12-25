@@ -536,7 +536,15 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     try {
       final List<String> units =
           await ref.read(kitchenRepositoryProvider).dishUnits();
-      if (mounted) setState(() => _units = units);
+      if (!mounted) return;
+      setState(() {
+        _units = units;
+        // A new dish with no unit picked takes the list's first entry rather
+        // than saving with nothing: the column cannot be empty, and a form that
+        // lets her leave it empty is a form that fails after she has typed
+        // everything else. She can still change it.
+        if (_unit.isEmpty && units.isNotEmpty) _unit = units.first;
+      });
     } catch (_) {
       // Nothing to say: the editor still saves with the unit it already has.
     }
