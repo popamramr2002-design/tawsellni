@@ -426,7 +426,7 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
                         for (final ContactPhone phone in phones)
                           ChoiceChip(
                             key: ValueKey<String>('address-form-phone-${phone.number}'),
-                            label: Text('${phone.label} · ${phone.number}'),
+                            label: Text('${phone.label} · ${phone.displayNumber}'),
                             selected: _phone == phone.number,
                             onSelected: (_) => setState(() => _phone = phone.number),
                           ),

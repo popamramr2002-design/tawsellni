@@ -87,6 +87,15 @@ class ContactPhone {
   static String normalise(String raw) =>
       Digits.only(raw).trim();
 
+  /// The number as a person writes it: 011… , not 2011… .
+  ///
+  /// Sign-in stores the account number in its international form, and the chip
+  /// was printing that next to a hint saying a mobile starts with 010/011/012/015.
+  /// A field whose own helper text contradicts its own value is wrong whichever
+  /// way it is read.
+  String get displayNumber =>
+      number.startsWith('20') && number.length == 12 ? '0${number.substring(2)}' : number;
+
   /// The last four digits, for a list row that must not print the whole number.
   String get lastFour => number.length <= 4 ? number : number.substring(number.length - 4);
 }

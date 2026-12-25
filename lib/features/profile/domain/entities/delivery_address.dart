@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/utils/json_utils.dart';
 import '../../../../core/l10n/app_ar_strings.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Arabic copy for the address book, read from the generated string map so no
 /// new literal enters the i18n baseline.
@@ -226,7 +227,10 @@ class DeliveryAddress {
   /// Empty is allowed (nobody is forced to say), but a value must be a floor:
   /// «أرضي», a number, or a number with a letter («3أ»).
   static String? validateFloor(String raw) {
-    final String value = raw.trim();
+    // An Egyptian keypad types ٠١٢٣. A floor field that refuses those refuses
+    // the people it was built for, so the digits are normalised before the rule
+    // is applied — and stored that way, so two spellings are one value.
+    final String value = Digits.latin(raw).trim();
     if (value.isEmpty) return null;
     if (value == _copy('addressFloorGround') || value == 'ground') return null;
     if (RegExp(r'^[0-9]{1,2}[a-zA-Z\u0621-\u064A]?$').hasMatch(value)) return null;
@@ -235,7 +239,7 @@ class DeliveryAddress {
 
   /// Empty is allowed; a value may carry one letter after the digits («12أ»).
   static String? validateApartment(String raw) {
-    final String value = raw.trim();
+    final String value = Digits.latin(raw).trim();
     if (value.isEmpty) return null;
     if (RegExp(r'^[0-9]{1,4}[a-zA-Z\u0621-\u064A]?$').hasMatch(value)) return null;
     return _copy('addressApartmentInvalid');
@@ -244,7 +248,7 @@ class DeliveryAddress {
   /// An Egyptian mobile: 11 digits starting 010/011/012/015. The same rule the
   /// sign-in flow uses, so a number saved here is a number that can be called.
   static String? validatePhone(String raw) {
-    final String value = raw.trim();
+    final String value = Digits.only(raw);
     if (value.isEmpty) return _copy('addressPhoneRequired');
     if (!RegExp(r'^01[0125][0-9]{8}$').hasMatch(value)) {
       return _copy('addressPhoneInvalid');

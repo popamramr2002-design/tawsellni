@@ -57,7 +57,7 @@ class ContactPhonePicker extends ConsumerWidget {
               for (final ContactPhone phone in phones)
                 ChoiceChip(
                   key: ValueKey<String>('checkout-phone-${phone.number}'),
-                  label: Text('${phone.label} · ${phone.number}'),
+                  label: Text('${phone.label} · ${phone.displayNumber}'),
                   selected: selected == phone.number,
                   onSelected: (_) => onSelected(phone.number),
                 ),
