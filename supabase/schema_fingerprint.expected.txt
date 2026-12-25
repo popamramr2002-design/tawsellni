@@ -1693,7 +1693,6 @@ function | switch_active_role(p_role user_role) :: 445c0ec67b5e329205520c13660c1
 function | review_gender_verification(p_verification uuid, p_status doc_status, p_reason text, p_verified_gender text) :: 9a3873c779c86d55e0967d559f9daf69
 function | notify_kitchen_orders_awaiting_acceptance() :: 550e3b9bb903cfb3e08be305b172e7e8
 function | service_fee_for(p_service text, p_fallback numeric) :: 1f59d34c65937c181adca7a8efb2525a
-function | kitchen_order_deposit_status() :: b50fc1040da5fe2d8bfce26021675ede
 function | link_kitchen_member(p_kitchen_id uuid, p_phone text, p_make_active boolean) :: ece6562c507613fd69148c6cbf47ccc6
 function | submit_gender_verification(p_gender text, p_id_front text, p_id_back text, p_selfie text) :: b6e86a862087657ab9e4ea418f675bc9
 function | wallet_report(p_user uuid, p_from timestamp with time zone, p_to timestamp with time zone) :: 76aaa5d844ff8f7fc98c4aa63f8bd08d
@@ -1818,6 +1817,7 @@ function | validate_promo(p_code text, p_subtotal numeric) :: 159ad0dcc5269c3b53
 function | user_addresses_limit() :: 2abbae340c32b47a74bf12ce1d7bdfcb
 function | _totp_at(p_key bytea, p_step bigint) :: ff44fd1869cbbf2040ed2173378f4a21
 function | nudge_unanswered_requests() :: c89398cfb89d345e55281b3573551e16
+function | kitchen_order_deposit_status() :: ec9c3340ca14de9cf1f72f6c6c817473
 function | app_settings_log_change() :: a83121bdb2d5e160808b5a4675866e59
 function | request_expiry_sweep_minutes() :: 4f8d61733af0c5f290e89b950e8403b9
 function | set_kitchen_order_status(p_order_id uuid, p_status text, p_prep_minutes integer) :: e1130917989467f25b6ca7418d533d39

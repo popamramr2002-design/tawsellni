@@ -328,3 +328,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270256_captain_settings_public.sql — the app can read the wallet floor the panel sets.
 20270256_captain_settings_public.sql
+
+# 20270257_deposit_trigger_leaves_priced_rows_alone.sql - the cash rewrite touches only rows the order function priced.
+20270257_deposit_trigger_leaves_priced_rows_alone.sql
