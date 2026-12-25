@@ -141,6 +141,10 @@ class Trip {
     this.riderPhone,
     this.pickupAddress,
     this.dropAddress,
+    this.pickupLat,
+    this.pickupLng,
+    this.dropLat,
+    this.dropLng,
     this.serviceName,
     this.notes,
     this.variant,
@@ -170,6 +174,16 @@ class Trip {
   final String? riderPhone;
   final String? pickupAddress;
   final String? dropAddress;
+
+  /// The two ends as `requests.pickup_lat/lng` and `requests.drop_lat/lng`
+  /// carry them — the points the customer picked on the map, not the words he
+  /// typed under them. Null when the request never got a pin, which is what a
+  /// hand-typed address looks like; the record then shows the words alone
+  /// rather than a pin dropped on a guessed spot.
+  final double? pickupLat;
+  final double? pickupLng;
+  final double? dropLat;
+  final double? dropLng;
   final String? serviceName;
   final String? notes;
 
@@ -197,6 +211,16 @@ class Trip {
   /// verdict on this trip (that is [riderRating]). Null when the read could not
   /// include the rider.
   final double? riderAverageRating;
+
+  /// Whether the row carries a pin for the pickup — a real coordinate pair,
+  /// not a zero a failed insert left behind.
+  bool get hasPickupPoint =>
+      pickupLat != null && pickupLng != null && (pickupLat != 0 || pickupLng != 0);
+
+  /// The same for the destination. A trip can have one without the other: the
+  /// customer pinned the pickup and typed the destination.
+  bool get hasDropPoint =>
+      dropLat != null && dropLng != null && (dropLat != 0 || dropLng != 0);
 
   /// A kitchen delivery, which is collected from a cook and delivered to a
   /// customer — the one case where the captain needs the two numbers and the
@@ -275,6 +299,10 @@ class Trip {
       riderAverageRating: rider['rating'] == null ? null : Json.dbl(rider['rating']),
       pickupAddress: Json.strOrNull(request['pickup_address']),
       dropAddress: Json.strOrNull(request['drop_address']),
+      pickupLat: Json.dblOrNull(request['pickup_lat']),
+      pickupLng: Json.dblOrNull(request['pickup_lng']),
+      dropLat: Json.dblOrNull(request['drop_lat']),
+      dropLng: Json.dblOrNull(request['drop_lng']),
       serviceName: Json.strOrNull(Json.map(request['service_type'])['name']),
       variant: Json.strOrNull(request['variant']),
       notes: Json.strOrNull(request['notes']),
@@ -314,6 +342,10 @@ class Trip {
         riderPhone: riderPhone,
         pickupAddress: pickupAddress,
         dropAddress: dropAddress,
+        pickupLat: pickupLat,
+        pickupLng: pickupLng,
+        dropLat: dropLat,
+        dropLng: dropLng,
         serviceName: serviceName,
         notes: notes,
         variant: variant,

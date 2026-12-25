@@ -3256,6 +3256,7 @@
   "tripDetailsOpenLabel": "تفاصيل الرحلة — {place}",
   "tripDetailsNoTime": "وقتها مش مسجّل",
   "tripDetailsRoute": "المسار",
+  "tripDetailsMapMissing": "الطلب ده ماتسجّلش بنقطة على الخريطة، فمفيش مسار يتعرض — العناوين اللي تحت هي اللي اتسجّلت.",
   "tripDetailsPickupMissing": "عنوان التحميل مش مسجّل على الطلب",
   "tripDetailsDropMissing": "عنوان النزول مش مسجّل على الطلب",
   "tripDetailsDistance": "المسافة",

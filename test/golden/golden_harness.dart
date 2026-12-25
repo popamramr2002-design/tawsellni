@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/theme/app_colors.dart';
+import 'package:tawsellni/core/widgets/map_canvas.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 
 /// Shared setup for the golden suites (`test/golden/`).
@@ -110,6 +111,12 @@ void useGoldenScreen(WidgetTester tester,
   // can be regenerated with shadows on and the override deleted.
   debugDisableShadows = false;
   addTearDown(() => debugDisableShadows = true);
+  // The map's on-disk tile cache asks `path_provider` for a directory, and a
+  // test has no platform: the call throws from an async gap and fails the test
+  // a second after the frame was captured. Caching is not what a golden is
+  // evidence for, so it is off for every baseline.
+  MapCanvas.tileCaching = false;
+  addTearDown(() => MapCanvas.tileCaching = true);
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(() {

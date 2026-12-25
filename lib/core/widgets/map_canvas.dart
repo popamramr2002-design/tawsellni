@@ -30,6 +30,15 @@ IconData vehicleIconFor(String? label) {
 /// Free and key-less: works on web, Android and iOS with pan/zoom and tap-to-pick
 /// coordinates. Tiles are © OpenStreetMap contributors.
 class MapCanvas extends StatefulWidget {
+  /// Whether the tile layer keeps its own on-disk cache.
+  ///
+  /// On a phone it does, and that is what makes a map load on a bad line.
+  /// A widget test has no platform, so the cache's first `path_provider` call
+  /// throws `MissingPluginException` from an async gap and takes the whole
+  /// suite down with it — which is why every golden turns it off before it
+  /// pumps a screen with a map on it.
+  static bool tileCaching = true;
+
   const MapCanvas({
     super.key,
     this.pickup,
@@ -100,7 +109,12 @@ class _MapCanvasState extends State<MapCanvas> {
     _controller.fitCamera(
       CameraFit.bounds(
         bounds: bounds,
-        padding: const EdgeInsets.all(48),
+        // A marker is 64 tall and anchored *above* its point, so a 48px pad
+        // left the far pin hanging out of the top edge — on the finished-trip
+        // record the destination was a red sliver cut by the card. The top pad
+        // is the marker's own height plus a breath; the bottom only has to
+        // clear the label under the dot.
+        padding: const EdgeInsets.fromLTRB(48, 72, 48, 28),
         maxZoom: 16,
       ),
     );
@@ -218,7 +232,11 @@ class _MapCanvasState extends State<MapCanvas> {
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.tawsellni.app',
                   maxNativeZoom: 19,
-                  tileProvider: NetworkTileProvider(),
+                  tileProvider: NetworkTileProvider(
+                    cachingProvider: MapCanvas.tileCaching
+                        ? null
+                        : const DisabledMapCachingProvider(),
+                  ),
                 ),
                 if (_routePoints.length >= 2)
                   PolylineLayer(
@@ -292,7 +310,13 @@ class _MapCanvasState extends State<MapCanvas> {
         width: 120,
         height: 64,
         alignment: Alignment.topCenter,
-        child: child,
+        // `alignment` puts the whole 120×64 box above the point, and the box is
+        // taller than the dot: a Column of `mainAxisSize.min` then sat at the
+        // *top* of it and left 32 empty pixels between the pin and its own
+        // coordinate. On the finished-trip record that read as a red pin
+        // floating above the end of the route line. Hugging the bottom puts the
+        // pin (or the label under it) on the point.
+        child: Align(alignment: Alignment.bottomCenter, child: child),
       );
 }
 

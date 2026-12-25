@@ -23,6 +23,16 @@ class Json {
     return fallback;
   }
 
+  /// The value, or null when the column is null — a coordinate that was never
+  /// written must not arrive as a 0 that reads as a place off the coast of
+  /// Ghana.
+  static double? dblOrNull(Object? value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
+
   static int integer(Object? value, [int fallback = 0]) {
     if (value is int) return value;
     if (value is num) return value.round();

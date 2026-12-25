@@ -11,12 +11,14 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/map_canvas.dart';
 import '../../../../core/widgets/rating_stars.dart';
 import '../../../navigation/widgets/service_scaffold.dart';
 import '../../../order_call/presentation/order_call_button.dart';
 import '../../../order_chat/domain/order_chat_models.dart';
 import '../../../order_chat/providers/order_chat_providers.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
+import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/trip_ledger.dart';
 import '../providers/captain_providers.dart';
 
@@ -222,11 +224,36 @@ class _HeaderCard extends StatelessWidget {
   }
 }
 
-/// Both ends of the trip, in words.
+/// Both ends of the trip: where they are on the map, then what they are called.
+///
+/// The map is the same [MapCanvas] the rest of the app draws — OpenStreetMap
+/// tiles, a pin at each end — so a finished trip is looked at the way a live one
+/// is. The pins are the coordinates the customer picked when he ordered
+/// (`requests.pickup_lat/lng`, `drop_lat/lng`), never a guess from the address
+/// text: a trip whose request never got a pin shows the words alone, and the
+/// card says so instead of drawing a pin somewhere wrong.
 class _RouteCard extends StatelessWidget {
   const _RouteCard({required this.trip});
 
   final Trip trip;
+
+  /// The pickup pin, when the request carries a real pair.
+  GeoPoint? get _pickupPoint => trip.hasPickupPoint
+      ? GeoPoint(
+          lat: trip.pickupLat!,
+          lng: trip.pickupLng!,
+          address: (trip.pickupAddress ?? '').trim(),
+        )
+      : null;
+
+  /// The destination pin. Absent on a request that only pinned the pickup.
+  GeoPoint? get _dropPoint => trip.hasDropPoint
+      ? GeoPoint(
+          lat: trip.dropLat!,
+          lng: trip.dropLng!,
+          address: (trip.dropAddress ?? '').trim(),
+        )
+      : null;
 
   @override
   Widget build(BuildContext context) {
@@ -234,6 +261,8 @@ class _RouteCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final String pickup = (trip.pickupAddress ?? '').trim();
     final String drop = (trip.dropAddress ?? '').trim();
+    final GeoPoint? pickupPoint = _pickupPoint;
+    final GeoPoint? dropPoint = _dropPoint;
     return AppCard(
       key: const ValueKey<String>('trip-details-route'),
       child: Column(
@@ -241,6 +270,23 @@ class _RouteCard extends StatelessWidget {
         children: <Widget>[
           Text(l10n.t('tripDetailsRoute'), style: theme.textTheme.titleSmall),
           AppSpacing.h12,
+          if (pickupPoint != null) ...<Widget>[
+            MapCanvas(
+              key: const ValueKey<String>('trip-details-map'),
+              pickup: pickupPoint,
+              dropoff: dropPoint,
+              height: 190,
+              borderRadius: AppRadius.mdAll,
+            ),
+            AppSpacing.h12,
+          ] else ...<Widget>[
+            Text(
+              l10n.t('tripDetailsMapMissing'),
+              key: const ValueKey<String>('trip-details-map-missing'),
+              style: AppTextStyles.caption11(AppColors.textSecondary),
+            ),
+            AppSpacing.h8,
+          ],
           EndpointText(
             key: const ValueKey<String>('trip-details-pickup'),
             color: AppColors.accent,

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T22:40:05.835Z",
+  "generatedAt": "2026-12-25T22:52:03.990Z",
   "sources": {
     "dartFiles": 413,
     "migrations": 267
@@ -17435,7 +17435,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 158
+      "files": 159
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",

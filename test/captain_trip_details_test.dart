@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/format/numbers.dart';
+import 'package:tawsellni/core/widgets/map_canvas.dart';
 import 'package:tawsellni/core/utils/formatters.dart';
 import 'package:tawsellni/features/captain/domain/trip_ledger.dart';
 import 'package:tawsellni/features/captain/presentation/providers/captain_providers.dart';
@@ -24,6 +25,10 @@ Trip recordedTrip({
   double commissionAmount = 12,
   String? paymentMethod = 'cash',
   DateTime? startedAt,
+  double? pickupLat = 30.0459,
+  double? pickupLng = 31.2243,
+  double? dropLat = 30.0626,
+  double? dropLng = 31.2497,
 }) {
   final DateTime end = DateTime(2026, 12, 25, 19, 12);
   return Trip(
@@ -43,6 +48,10 @@ Trip recordedTrip({
     captainRating: captainRating,
     pickupAddress: 'شارع الجيش، العتبة',
     dropAddress: 'مدينة نصر',
+    pickupLat: pickupLat,
+    pickupLng: pickupLng,
+    dropLat: dropLat,
+    dropLng: dropLng,
     serviceName: 'داخل المدينة',
     riderName: 'سلمى',
     riderPhone: '201000000002',
@@ -113,6 +122,59 @@ void main() {
     expect(textOf(tester, 'trip-details-commission'), contains(Money.format(12)));
     expect(textOf(tester, 'trip-details-net'), contains(Money.format(108)));
     expect(textOf(tester, 'trip-details-payment'), contains('نقدًا'));
+  });
+
+  testWidgets('the map pins the two ends, and the words under it are the addresses',
+      (WidgetTester tester) async {
+    await pumpDetails(tester, trip: recordedTrip());
+
+    final Finder map = find.byKey(const ValueKey<String>('trip-details-map'));
+    expect(map, findsOneWidget);
+    final MapCanvas canvas = tester.widget<MapCanvas>(map);
+    // The pins are the coordinates the customer picked, in the order the trip
+    // ran: the request's pickup, then its destination.
+    expect(canvas.pickup?.lat, 30.0459);
+    expect(canvas.pickup?.lng, 31.2243);
+    expect(canvas.dropoff?.lat, 30.0626);
+    expect(canvas.dropoff?.lng, 31.2497);
+    // The map does not replace the words: both addresses are still spelled out.
+    expect(find.text('شارع الجيش، العتبة'), findsOneWidget);
+    expect(find.text('مدينة نصر'), findsOneWidget);
+  });
+
+  testWidgets('a request that never got a pin shows the addresses and says so',
+      (WidgetTester tester) async {
+    await pumpDetails(
+      tester,
+      trip: recordedTrip(pickupLat: null, pickupLng: null, dropLat: null, dropLng: null),
+    );
+
+    expect(find.byKey(const ValueKey<String>('trip-details-map')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('trip-details-map-missing')),
+      findsOneWidget,
+    );
+    expect(find.text('شارع الجيش، العتبة'), findsOneWidget);
+    expect(find.text('مدينة نصر'), findsOneWidget);
+  });
+
+  test('a zero pair is not a pin', () {
+    final Trip trip = Trip.fromMap(<String, dynamic>{
+      'id': 't-9',
+      'request_id': 'req-9',
+      'captain_id': 'c-1',
+      'request': <String, dynamic>{
+        'pickup_address': 'الهرم',
+        'drop_address': 'فيصل',
+        'pickup_lat': 0,
+        'pickup_lng': 0,
+        'drop_lat': 29.9876,
+        'drop_lng': 31.2012,
+      },
+    });
+    expect(trip.hasPickupPoint, isFalse);
+    expect(trip.hasDropPoint, isTrue);
+    expect(trip.dropLat, 29.9876);
   });
 
   testWidgets('both ratings are labelled by who gave them',
