@@ -11,6 +11,19 @@ name: Migrations replay
 # It is deliberately NOT part of the deploy gate: it reports, and the deploy
 # keeps publishing the app that CI has proven. Making it blocking is the step
 # after the list is empty.
+#
+# READ THIS BEFORE BELIEVING A BRANCH REPLAY.
+#
+# A run takes its migrations AND its check AND its baselines from the branch it
+# runs on. A branch cut last week is graded by last week record: on 2026-12-25
+# three separate reports of production disagreeing were really a branch
+# comparing itself against its own stale snapshot - one reported a live function
+# as reverted, one reported eleven missing triggers, one reported a column drift
+# that had been fixed hours earlier. None of them was production.
+#
+# A branch replay answers whether these migrations apply to a real database. It
+# does NOT answer whether the record matches production. Only a run on main does,
+# because only main carries the current check and the current baseline.
 
 on:
   push:
