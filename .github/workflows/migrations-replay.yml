@@ -14,7 +14,7 @@ name: Migrations replay
 
 on:
   push:
-    branches: [main, feat/schema-fingerprint-hash]
+    branches: [main]
     paths:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
