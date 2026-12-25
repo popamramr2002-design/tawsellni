@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tawsellni/core/l10n/app_ar_strings.dart';
+import 'package:tawsellni/core/l10n/app_localizations.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
 import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
@@ -122,7 +124,12 @@ void main() {
       );
       expect(state.stage, RoleActivationStage.needsUpload);
       expect(state.rejectedDocs.length, 1);
-      expect(state.rejectedDocs.single.label, 'بطاقة الرقم القومي — أمامي');
+      expect(
+        state.rejectedDocs.single.labelOf(
+          const AppLocalizations(AppLocalizations.arabic, kArabicStrings),
+        ),
+        'بطاقة الرقم القومي — أمامي',
+      );
       expect(state.rejectedDocs.single.rejectReason, 'الصورة غير واضحة');
     });
 
