@@ -18,12 +18,15 @@ import 'kitchen_widgets.dart' show kitchenMoney;
 class KitchenReceiptTable extends StatelessWidget {
   const KitchenReceiptTable({super.key, required this.rows});
 
+  /// `name`, not `displayName`: the unit has its own column here, and
+  /// `displayName` appends «— كيلو» to the name, which would print the unit
+  /// twice on one row.
   factory KitchenReceiptTable.fromCart(List<KitchenCartLine> lines) =>
       KitchenReceiptTable(
         rows: <KitchenReceiptRow>[
           for (final KitchenCartLine line in lines)
             KitchenReceiptRow(
-              name: line.dish.displayName,
+              name: line.dish.name,
               unit: line.dish.unit,
               unitPrice: line.dish.price,
               qty: line.qty,
