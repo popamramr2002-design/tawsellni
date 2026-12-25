@@ -980,7 +980,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'addressFormPinSaved': 'الدبوس اتحفظ',
   'addressFormPickPin': 'تحديد الموقع على الخريطة',
   'addressFormChangePin': 'تغيير الموقع',
-  'addressFormPinFailed': 'الدبوس اتحفظ، لكن العنوان المكتوب ماقدرناش نجيبه من الخريطة. المنطقة والشارع مطلوب كتابتهم — العنوان المكتوب هو اللي السواق هيقرأه.',
+  'addressFormPinFailed': 'الخريطة مقدرتش تقرا العنوان في المكان ده. اكتب المنطقة والشارع بنفسك — العنوان اللي هتكتبه هو اللي السواق هيقرأه.',
   'addressFormPinOk': 'الدبوس اتحفظ، والعنوان المكتوب اتجاب من الخريطة، وقابل للتعديل.',
   'addressFormArea': 'المنطقة',
   'addressFormAreaHint': 'مثال: المعادي',

@@ -154,9 +154,10 @@ class GroceryProductCard extends StatelessWidget {
                   groceryPriceWithUnit(product),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  // No inline weight: the type scale owns it, and the price is
+                  // already the darkest ink on the card.
                   style: AppTextStyles.body13().copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

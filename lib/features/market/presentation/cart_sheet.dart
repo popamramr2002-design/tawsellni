@@ -304,18 +304,45 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                         ],
                       ),
                       AppSpacing.h12,
-                      TextField(
-                        controller: _address,
-                        readOnly: true,
+                      // A value with a way to change it, not an input that
+                      // refuses: the field was read-only but painted as a text
+                      // box, so it invited a tap that could not type. The row
+                      // says what the address is and the button below changes it.
+                      InkWell(
                         onTap: _pricing ? null : _pickPoint,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.t('marketDeliveryAddress'),
-                          prefixIcon: const Icon(Icons.home_rounded),
-                          suffixIcon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                          helperText: widget.outsideRegion
-                              ? context.l10n.t('marketOutsideAddressHint')
-                              : 'التوصيل داخل ${widget.zone.name} فقط — اضغط لتغيير الموقع',
-                          helperMaxLines: 2,
+                        borderRadius: AppRadius.mdAll,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.s12,
+                            vertical: AppSpacing.s12,
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              const Icon(Icons.home_rounded, size: 20),
+                              AppSpacing.w8,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      context.l10n.t('marketDeliveryAddress'),
+                                      style: theme.textTheme.labelSmall,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _address.text.isEmpty
+                                          ? context.l10n.t('marketOutsideAddressHint')
+                                          : _address.text,
+                                      style: theme.textTheme.bodyMedium,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.edit_location_alt_outlined, size: 18),
+                            ],
+                          ),
                         ),
                       ),
                       AppSpacing.h8,

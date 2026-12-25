@@ -1863,7 +1863,7 @@
   "addressFormPinSaved": "The pin is saved",
   "addressFormPickPin": "Set the location on the map",
   "addressFormChangePin": "Change the location",
-  "addressFormPinFailed": "The pin is saved, but the written address could not be read from the map. The area and street have to be typed — the written address is what the driver reads.",
+  "addressFormPinFailed": "The map could not read an address at this spot. Type the area and the street yourself — what you write is what the driver reads.",
   "addressFormPinOk": "The pin is saved and the written address came from the map; it can be edited.",
   "addressFormArea": "Area",
   "addressFormAreaHint": "For example: Maadi",
