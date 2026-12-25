@@ -1801,6 +1801,7 @@ function | log_audit() :: bfdfd2266ccd0fa127561ccb120931cd
 function | captain_level_discount(uid uuid) :: e62ec822721ab35700e44b05de290eca
 function | kitchen_order_handover(p_order_id uuid) :: b05b80e3518defa0b88f2f14f0612307
 function | submit_kitchen_application(p_full_name text, p_phone text, p_area text, p_cooks text, p_photo_urls text[], p_city text, p_street_address text, p_lat double precision, p_lng double precision, p_cook_portrait_url text) :: da83934d1285652c88320cd7969f66c7
+function | captain_accept_request(p_request_id uuid, p_price numeric) :: 627594d08229583f6a7bef28b4f72e24
 function | notify_otp_request_push() :: 8acf6e1e515067b30f4815212bfdc41a
 function | captain_pay_shipment(p_shipment_id uuid) :: f8ee4b0c35304456617219d4f2e4fbc4
 function | count_eligible_captains(p_lat double precision, p_lng double precision, p_female_only boolean, p_radius_meters integer) :: 3107c5a9cab2163ee3d0235a213cf9df
@@ -1891,7 +1892,6 @@ function | delivery_rates() :: c33eec00f783b9a04048d5f860d02dcb
 function | order_chat_parties(p_order_kind text, p_order_id uuid) :: 618da107c6443e2aec36aacd3251ac5a
 function | sender_confirm_return(p_shipment_id uuid) :: f768bfbc9f68840aba9ffbbed2ff9a33
 function | notify_captains_whose_location_stopped() :: 43c376046196f12cb28aef475f2c1eed
-function | captain_accept_request(p_request_id uuid, p_price numeric) :: a745b699ccad169134c8b36fa821aec1
 function | fill_comment_author() :: bc91e016fa8c731d6e68050cc26d00c9
 function | create_guest_request(p_payload jsonb) :: 6b6cb547c8f0c71c082f5c2fc45d2cf6
 function | reject_kitchen_application(p_application_id uuid, p_note text) :: b2260612acd6b0295ab9124de6614e5f
