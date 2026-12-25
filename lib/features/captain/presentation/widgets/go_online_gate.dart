@@ -49,6 +49,7 @@ String _documentLabel(BuildContext context, DocumentKind kind, DocumentSide side
     DocumentKind.healthCertificate => 'documentHealthCertificate',
     DocumentKind.commercialLicense => 'documentCommercialLicense',
     DocumentKind.licenseGrade => 'documentLicenseGrade',
+    DocumentKind.taxCard => 'documentTaxCard',
   };
   final String name = context.l10n.t(key);
   return switch (side) {

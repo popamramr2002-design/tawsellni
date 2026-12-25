@@ -18,6 +18,11 @@ enum DocumentKind {
   // so the rows were read and thrown away.
   commercialLicense,
   licenseGrade,
+  // The two papers a shop owes: its commercial register and its tax card. Both
+  // are rows in `role_required_documents` like every other paper — the app only
+  // has to know the kind exists, or `documentMatrix` skips the row and the
+  // merchant sees an empty screen.
+  taxCard,
 }
 
 enum DocumentSide { front, back, single }
@@ -41,12 +46,15 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.healthCertificate => 'health_certificate',
         DocumentKind.commercialLicense => 'commercial_license',
         DocumentKind.licenseGrade => 'license_grade',
+        DocumentKind.taxCard => 'tax_card',
       };
 
   bool get isRequired => this != DocumentKind.policeRecord && this != DocumentKind.passport;
 
   bool get hasExpiry =>
-      this == DocumentKind.drivingLicense || this == DocumentKind.vehicleLicense;
+      this == DocumentKind.drivingLicense ||
+      this == DocumentKind.vehicleLicense ||
+      this == DocumentKind.taxCard;
 
   bool get hasSides =>
       this == DocumentKind.nationalId ||
@@ -82,6 +90,7 @@ class CaptainDocument {
     this.status = DocumentStatus.missing,
     this.rejectReason,
     this.expiresAt,
+    this.vehicleId,
   });
 
   final String id;
@@ -92,6 +101,11 @@ class CaptainDocument {
   final DocumentStatus status;
   final String? rejectReason;
   final DateTime? expiresAt;
+
+  /// The vehicle this paper belongs to, when it belongs to one. Null is the
+  /// person's paper for the role — and every vehicle paper uploaded before
+  /// `20270269` gave the row a vehicle.
+  final String? vehicleId;
 
   bool get isExpired => expiresAt != null && expiresAt!.isBefore(DateTime.now());
   bool get expiringSoon =>
@@ -111,6 +125,7 @@ class CaptainDocument {
         status: enumByName(DocumentStatus.values, map['status'], DocumentStatus.missing),
         rejectReason: Json.strOrNull(map['reject_reason']),
         expiresAt: Json.dateOrNull(map['expires_at']),
+        vehicleId: Json.strOrNull(map['vehicle_id']),
       );
 }
 
@@ -233,14 +248,26 @@ RoleActivationState resolveRoleActivation({
         rejectReason: reason, fromRole: fromRole, required: isRequired));
   }
 
-  final bool allRequiredApproved = required.isEmpty ||
-      required.every((RoleRequiredDoc d) => d.status == DocumentStatus.approved);
-  final bool needsUpload = required.any((RoleRequiredDoc d) =>
+  // Only a paper the admin marked required may hold a role back. The optional
+  // ones are still listed — they are worth uploading — but «الالتزام هيحدده
+  // الادمن» means their absence is not the person's fault and not a door.
+  final List<RoleRequiredDoc> blocking =
+      required.where((RoleRequiredDoc d) => d.required).toList();
+  final bool allRequiredApproved = blocking.isEmpty ||
+      blocking.every((RoleRequiredDoc d) => d.status == DocumentStatus.approved);
+  final bool needsUpload = blocking.any((RoleRequiredDoc d) =>
       d.status == DocumentStatus.missing || d.status == DocumentStatus.rejected);
 
   final RoleActivationStage stage;
   if (roleStatus == 'suspended') {
     stage = RoleActivationStage.suspended;
+  } else if (roleStatus == 'pending') {
+    // Waiting on a person, not on a paper: a queue is answered by «تحت
+    // المراجعة». It only becomes «محتاج ترفع» when a required paper really is
+    // missing, because then uploading is the one thing that helps.
+    stage = needsUpload
+        ? RoleActivationStage.needsUpload
+        : RoleActivationStage.underReview;
   } else if (roleStatus == 'approved' || allRequiredApproved) {
     stage = RoleActivationStage.approved;
   } else if (needsUpload) {

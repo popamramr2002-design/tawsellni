@@ -158,6 +158,14 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+            ListTile(
+              key: const ValueKey<String>('settings-vehicles'),
+              leading: const Icon(Icons.two_wheeler_rounded),
+              title: Text(l10n.t('settingsVehiclesTitle')),
+              subtitle: Text(l10n.t('settingsVehiclesSubtitle')),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () => context.push(AppRoutes.captainVehicle),
+            ),
           ],
           const Divider(),
           SectionHeader(title: l10n.t('settingsAppearanceSection')),
