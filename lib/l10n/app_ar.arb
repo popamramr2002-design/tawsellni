@@ -3123,7 +3123,7 @@
   "@documentsMatrixTitle": {
     "description": "Header of the whole-matrix list on the documents screen."
   },
-  "documentsMatrixInvite": "للتمتع بكل الأدوار، ارفع المستندات اللي لسه ناقصة.",
+  "documentsMatrixInvite": "للتمتع بكل الأدوار، كمّل المستندات اللي لسه ناقصة.",
   "@documentsMatrixInvite": {
     "description": "The line inviting the person to unlock every role."
   },
@@ -3163,7 +3163,7 @@
   "documentsGroupPending": "قيد المراجعة",
   "documentsGroupApproved": "معتمد",
   "documentsGroupOther": "لو فعّلت دور تاني",
-  "documentsMatrixInviteTitle": "عايز تفعّل كل الأدوار؟ ارفع المستندات دي",
+  "documentsMatrixInviteTitle": "عايز تفعّل كل الأدوار؟ كمّل المستندات دي",
   "documentsUploadMissing": "كمّل الناقص ({count})",
   "documentsUploadBoth": "ارفع الصورتين",
   "documentsUploadOne": "ارفع الصورة",

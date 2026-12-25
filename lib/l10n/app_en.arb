@@ -3015,7 +3015,7 @@
   "@documentsMatrixTitle": {
     "description": "Header of the whole-matrix list on the documents screen."
   },
-  "documentsMatrixInvite": "To unlock every role, upload the documents you still owe.",
+  "documentsMatrixInvite": "To use every role, complete the documents still missing.",
   "@documentsMatrixInvite": {
     "description": "The line inviting the person to unlock every role."
   },
@@ -3053,7 +3053,7 @@
   "documentsGroupPending": "Under review",
   "documentsGroupApproved": "Approved",
   "documentsGroupOther": "If you add another role",
-  "documentsMatrixInviteTitle": "Want to unlock every role? Upload these documents",
+  "documentsMatrixInviteTitle": "Want every role? Complete these documents",
   "documentsUploadMissing": "Complete the missing ({count})",
   "@documentsUploadMissing": {
     "description": "The sticky action, with the number of papers still to upload.",

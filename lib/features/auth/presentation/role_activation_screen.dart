@@ -461,6 +461,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                         held: _held,
                         onUpload: (UserRole role, RoleDocumentSpec spec) =>
                             _uploadSpec(role, spec),
+                        onAccept: _acceptDeclaration,
                       ),
                       AppSpacing.h12,
                     ],
@@ -1064,12 +1065,22 @@ class _ProgressRow extends StatelessWidget {
 /// from the matrix, never written by hand, and absent when nothing opens a new
 /// role.
 class _StartHereCard extends StatelessWidget {
-  const _StartHereCard({required this.sides, required this.held, required this.onUpload});
+  const _StartHereCard({
+    required this.sides,
+    required this.held,
+    required this.onUpload,
+    required this.onAccept,
+  });
 
   /// Both sides of the paper: the card offers the whole paper, not half of it.
   final List<MatrixPaper> sides;
   final List<UserRole> held;
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+
+  /// The paper that opens the most roles can be the declaration — it opens the
+  /// cook role like the ID does — and a card that says «ارفع» over it is the
+  /// same wrong word in a second place.
+  final void Function(UserRole role) onAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -1106,8 +1117,14 @@ class _StartHereCard extends StatelessWidget {
           ),
           if (owner != null)
             GhostButton(
-              label: l10n.t('documentsUploadAction'),
+              label: paper.kind == DocumentKind.foodSafetyDeclaration
+                  ? l10n.t('cookDeclarationReview')
+                  : l10n.t('documentsUploadAction'),
               onPressed: () {
+                if (paper.kind == DocumentKind.foodSafetyDeclaration) {
+                  onAccept(owner);
+                  return;
+                }
                 for (final MatrixPaper side in missing.isEmpty ? sides : missing) {
                   onUpload(owner, RoleDocumentSpec(side.kind, side.side));
                 }
