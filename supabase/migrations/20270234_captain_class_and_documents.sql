@@ -165,7 +165,7 @@ security definer
 set search_path to 'public'
 as $function$
   select c.user_id,
-         coalesce(u.full_name, ''),
+         coalesce(u.name, ''),
          coalesce(u.phone, ''),
          coalesce(c.is_online, false),
          exists (select 1 from public.vehicles v where v.captain_id = c.user_id),
@@ -176,7 +176,7 @@ as $function$
     left join public.users u on u.id = c.user_id
    where c.vehicle_class is null
      and public.is_admin()
-   order by coalesce(u.full_name, '');
+   order by coalesce(u.name, '');
 $function$;
 
 revoke all on function public.admin_captains_without_class() from public, anon;
