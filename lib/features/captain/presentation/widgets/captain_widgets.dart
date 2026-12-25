@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../rider_orders/domain/entities/offer_and_trip.dart';
+import '../../../rider_orders/domain/entities/request_kind.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../domain/commission.dart';
 import '../../../../core/format/numbers.dart';
@@ -60,6 +61,9 @@ class CaptainRequestCard extends StatelessWidget {
     // how long the paid trip is. Never the same number, never the same wording.
     final double? fromCaptainKm = distanceFromCaptainKm;
     final double tripKm = request.distanceKm;
+    // The type decides what the card says. A kitchen order with a rider's fare
+    // and «بدون وجهة» on it is the card he photographed.
+    final RequestKind kind = request.kind;
     final Widget card = AppCard(
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
@@ -75,7 +79,10 @@ class CaptainRequestCard extends StatelessWidget {
                 style: theme.textTheme.titleSmall?.copyWith(fontSize: 13),
               ),
               const Spacer(),
-              StatusBadge(label: _area, color: AppColors.info),
+              StatusBadge(
+                label: kind.isKitchen ? 'مطبخ' : _area,
+                color: kind.isKitchen ? AppColors.accent : AppColors.info,
+              ),
             ],
           ),
           AppSpacing.h8,
@@ -114,10 +121,17 @@ class CaptainRequestCard extends StatelessWidget {
               children: <Widget>[
                 _routeLine(theme, Icons.add_location_alt_rounded, request.pickup.address, AppColors.accent),
                 const SizedBox(height: 6),
+                // A destination with no point behind it is said out loud: the
+                // map will not route him, and the card must not draw a stop that
+                // does not exist.
                 _routeLine(
                   theme,
                   Icons.place_rounded,
-                  request.dropoff?.address ?? 'بدون وجهة محددة',
+                  request.hasDropoffPin
+                      ? request.dropoff!.address
+                      : (request.dropoff?.address.trim().isNotEmpty ?? false)
+                          ? '${request.dropoff!.address} — من غير نقطة على الخريطة'
+                          : 'العنوان مش متسجل',
                   AppColors.danger,
                 ),
                 if (request.notes != null && request.notes!.isNotEmpty) ...<Widget>[
@@ -158,17 +172,25 @@ class CaptainRequestCard extends StatelessWidget {
                           ?.copyWith(color: AppColors.primaryDark),
                     ),
                     Text(
-                      <String>[
-                        if (tripKm > 0)
-                          context.l10n.t('requestTripDistance',
-                              <String, Object?>{'km': tripKm.fmt(1)})
-                        else
-                          context.l10n.t('requestTripDistanceUnknown'),
-                        if (tripKm > 0)
-                          context.l10n.t('requestPerKm', <String, Object?>{
-                            'price': (request.offeredPrice / tripKm).fmt(1),
-                          }),
-                      ].join(' · '),
+                      // A kitchen order is not priced by the kilometre: he is
+                      // paid the delivery fee and collects the customer's cash.
+                      kind.isKitchen
+                          ? <String>[
+                              kind.priceLabel,
+                              if ((request.itemsSummary ?? '').trim().isNotEmpty)
+                                request.itemsSummary!,
+                            ].join(' · ')
+                          : <String>[
+                              if (tripKm > 0)
+                                context.l10n.t('requestTripDistance',
+                                    <String, Object?>{'km': tripKm.fmt(1)})
+                              else
+                                context.l10n.t('requestTripDistanceUnknown'),
+                              if (tripKm > 0)
+                                context.l10n.t('requestPerKm', <String, Object?>{
+                                  'price': (request.offeredPrice / tripKm).fmt(1),
+                                }),
+                            ].join(' · '),
                       key: const ValueKey<String>('request-trip-km'),
                       style: theme.textTheme.labelSmall,
                       maxLines: 2,

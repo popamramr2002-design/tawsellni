@@ -16,6 +16,7 @@ import '../../../core/widgets/map_canvas.dart';
 import '../../../core/services/location_service.dart' show distanceBetween;
 import '../../rider_orders/data/negotiation_settings.dart';
 import '../domain/commission.dart';
+import '../../rider_orders/domain/entities/request_kind.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart';
 import '../domain/entities/captain_models.dart';
@@ -135,6 +136,9 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
               onAction: () => context.pop(),
             );
           }
+          // What he is being asked to carry decides the card: a kitchen order
+          // is not a ride with different words on it.
+          final RequestKind kind = r.kind;
           return Column(
             children: <Widget>[
               SizedBox(
@@ -181,9 +185,18 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         const SheetHandle(),
-                        Text('مسار الرحلة', style: theme.textTheme.titleMedium),
                         Text(
-                          r.serviceName.isEmpty ? 'توصيله عامة' : 'توصيله ${r.serviceName}',
+                          switch (kind) {
+                            RequestKind.ride => 'مسار الرحلة',
+                            RequestKind.shipment => 'تفاصيل الشحنة',
+                            RequestKind.kitchen => 'أوردر مطبخ',
+                          },
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(
+                          kind.isKitchen
+                              ? 'من المطبخ لباب العميل'
+                              : (r.serviceName.isEmpty ? 'توصيله عامة' : 'توصيله ${r.serviceName}'),
                           style: theme.textTheme.labelSmall,
                         ),
                         AppSpacing.h12,
@@ -192,7 +205,11 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                           runSpacing: AppSpacing.xs,
                           children: <Widget>[
                             _chip(theme, Icons.near_me_rounded, 'يبعد عنك ${r.distanceKm.fmt(1)} كم'),
-                            _chip(theme, Icons.route_rounded, 'طول الرحلة ${r.distanceKm.fmt(1)} كم'),
+                            // A trip of 0.0 km is a distance nobody measured, not
+                            // a trip of no length: printing it tells him the order
+                            // is broken and gives him nothing to do about it.
+                            if (r.distanceKm > 0)
+                              _chip(theme, Icons.route_rounded, 'طول الرحلة ${r.distanceKm.fmt(1)} كم'),
                             _chip(theme, Icons.schedule_rounded, Dates.relative(r.createdAt)),
                           ],
                         ),
@@ -204,8 +221,47 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                               const Divider(height: 18),
                               EndpointText(
                                 color: AppColors.danger,
-                                text: r.dropoff?.address ?? 'بدون وجهة',
+                                text: r.hasDropoffPin
+                                    ? r.dropoff!.address
+                                    : (r.dropoff?.address.trim().isNotEmpty ?? false)
+                                        ? '${r.dropoff!.address} — العنوان من غير نقطة على الخريطة، الماب مش هيوصل'
+                                        : 'العنوان مش متسجل',
                               ),
+                              if (!r.hasDropoffPin) ...<Widget>[
+                                const Divider(height: 18),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(Icons.wrong_location_rounded,
+                                        size: 16, color: AppColors.danger),
+                                    AppSpacing.w8,
+                                    Expanded(
+                                      child: Text(
+                                        'العميل كتب العنوان من غير ما يحدد مكانه على الخريطة. '
+                                        'كلّم العميل قبل ما تتحرك.',
+                                        key: const ValueKey<String>('request-no-pin-warning'),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(color: AppColors.danger),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              if (kind.isKitchen && (r.itemsSummary ?? '').trim().isNotEmpty) ...<Widget>[
+                                const Divider(height: 18),
+                                Row(
+                                  children: <Widget>[
+                                    Icon(Icons.restaurant_rounded, size: 16, color: AppColors.primary),
+                                    AppSpacing.w8,
+                                    Expanded(
+                                      child: Text(
+                                        'اللي هتحمله: ${r.itemsSummary}',
+                                        key: const ValueKey<String>('request-items'),
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                               if (r.notes != null && r.notes!.isNotEmpty) ...<Widget>[
                                 const Divider(height: 18),
                                 Row(
@@ -239,8 +295,10 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                             ],
                           ),
                         ),
-                        AppSpacing.h12,
-                        _OfferBreakdown(request: r),
+                        if (!kind.isKitchen) ...<Widget>[
+                          AppSpacing.h12,
+                          _OfferBreakdown(request: r),
+                        ],
                         AppSpacing.h12,
                         // Negotiation off → accept or leave; no bid action.
                         if (NegotiationSettings.enabled) ...<Widget>[
@@ -269,7 +327,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                             '${r.offeredPrice.fmt(0)} ج.م',
                             style: theme.textTheme.headlineSmall?.copyWith(color: AppColors.primaryDark),
                           ),
-                          Text('سعر الراكب', style: theme.textTheme.labelSmall),
+                          Text(kind.priceLabel, style: theme.textTheme.labelSmall),
                         ],
                       ),
                       AppSpacing.w16,
@@ -277,7 +335,15 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                         child: FilledButton.icon(
                           onPressed: _busy ? null : () => _accept(r),
                           icon: const Icon(Icons.check_rounded),
-                          label: Text(_busy ? 'جارٍ القبول…' : 'اقبل'),
+                          label: Text(
+                            _busy
+                                ? 'جارٍ القبول…'
+                                : switch (kind) {
+                                    RequestKind.ride => 'اقبل',
+                                    RequestKind.shipment => 'اقبل الشحنة',
+                                    RequestKind.kitchen => 'اقبل الأوردر',
+                                  },
+                          ),
                           style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                         ),
                       ),
