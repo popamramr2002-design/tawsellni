@@ -9,8 +9,10 @@ with checks as (
   select 'bucket school-logos',
          exists (select 1 from storage.buckets where id = 'school-logos' and public)
   union all
-  select 'bucket size limit 2MB',
-         (select bool_and(file_size_limit = 2097152) from storage.buckets
+  select 'bucket size limit 15MB',
+         -- 0038 created these at 2 MB; 20270320 raised every photo bucket to 15 MB
+         -- so a camera photo fits without being shrunk.
+         (select bool_and(file_size_limit = 15728640) from storage.buckets
            where id in ('service-images', 'vehicle-images', 'school-logos'))
   union all
   select 'policy service images write',

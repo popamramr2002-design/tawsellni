@@ -40,3 +40,6 @@
 2026-12-25  20270295  20270295_notifications_only_to_the_parties.sql      notification writes reach only the parties; the cleanup printed "notifications removed: 0 row(s) across 0 person(s)"
 2026-12-25  20270297  20270297_one_event_one_message.sql                 one event, one message per person; the fan-out functions replaced
 2026-12-25  20270300  20270300_captain_availability_follows_location.sql  set_captain_active refuses without a fresh position (LOCATION_MISSING / LOCATION_STALE); applied AFTER the app build that sends its position, because an older build against this rule cannot go available at all
+2026-12-26  20270310  20270310_ratings_are_blind_and_moderated.sql     remove_rating_comment, rate_trip, review_rating, my_approved_ratings present in production; ratings 0 rows (recorded late: applied before this file named it)
+2026-12-26  20270311  20270311_trip_points_and_actuals.sql              trip_points exists; trips.actual_distance_km and actual_duration_min present; trigger trips_set_actuals present; 0 rows (recorded late)
+2026-12-26  20270320  20270320_image_upload_limits.sql                  UPDATE 11; all 11 photo buckets read back at 15728640, chat-voice stays 5242880

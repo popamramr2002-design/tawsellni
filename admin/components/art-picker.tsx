@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import catalog from '../../shared/service_art_catalog.json';
 import { Field, Modal, btnCls, cx, ghostCls, inputCls } from '@/components/kit';
 import { getSupabase } from '@/lib/supabase';
+import { validateImage } from '@/lib/upload';
 
 /**
  * The picture of a thing, edited on the thing.
@@ -77,6 +78,11 @@ export function ArtPicker({
   }
 
   const upload = async (file: File) => {
+    const problem = validateImage(file);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     const sb = getSupabase();
     if (!sb) {
       setError('إعدادات Supabase غير مهيّأة.');

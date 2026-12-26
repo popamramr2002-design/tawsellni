@@ -1041,7 +1041,7 @@ account, one upload per bucket, and a save/reload assertion for each page.
 
 ## DEBT-026 — Admin image buckets are public
 
-`service-images`, `vehicle-images` and `school-logos` are public-read with a 2 MB
+`service-images`, `vehicle-images` and `school-logos` are public-read with a 15 MB
 and `image/*` limit, mirroring the existing `service-art` bucket. Public URLs are
 what the Flutter app renders, so this is deliberate for now.
 

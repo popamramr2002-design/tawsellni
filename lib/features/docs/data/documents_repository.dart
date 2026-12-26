@@ -36,7 +36,7 @@ class DocumentsRepository {
       'id, type, brand, model, plate, color, year, chassis, motor, verified, '
       'is_active, reject_reason';
 
-  static const int maxBytes = 5 * 1024 * 1024;
+  static const int maxBytes = 15 * 1024 * 1024;
 
   sb.SupabaseClient get _db {
     final sb.SupabaseClient? client = _client;
@@ -345,7 +345,7 @@ class DocumentsRepository {
     final compressor.CompressedImage compressed = await compressor.compressForUpload(file);
     final Uint8List bytes = compressed.bytes;
     if (bytes.lengthInBytes > maxBytes) {
-      throw const AppException('حجم الصورة أكبر من 5 ميجابايت.', code: 'file_too_large');
+      throw const AppException('حجم الصورة أكبر من 15 ميجابايت.', code: 'file_too_large');
     }
     final String ext = compressed.extension;
     final String mime = compressed.mimeType;

@@ -419,3 +419,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270311_trip_points_and_actuals.sql - the ride writes its own trail, and the trip stores the distance and duration that actually happened.
 20270311_trip_points_and_actuals.sql
+
+# 20270320_image_upload_limits.sql - a phone photo fits untouched: every photo bucket takes 15 MB, and the admin dashboard stops refusing anything over 2 MB.
+20270320_image_upload_limits.sql

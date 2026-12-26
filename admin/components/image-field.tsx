@@ -7,7 +7,7 @@ import { MAX_UPLOAD_BYTES, removePublicImage, uploadPublicImage, validateImage, 
 import { Field, ghostCls, cx } from './kit';
 
 /**
- * Image picker with a local preview, a 2 MB / image-only guard, and an upload to
+ * Image picker with a local preview, a 15 MB / image-only guard, and an upload to
  * one of the public storage buckets. The stored value is the public URL.
  */
 export function ImageField({

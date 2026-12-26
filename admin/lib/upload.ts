@@ -2,15 +2,16 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export const ALLOWED_BUCKETS = ['service-images', 'vehicle-images', 'school-logos'] as const;
 export type UploadBucket = (typeof ALLOWED_BUCKETS)[number];
 
-/** Client-side mirror of the bucket rule: image/* only, 2 MB max. */
+/** Client-side mirror of the bucket rule: image/* only, 15 MB max. */
 export function validateImage(file: File): string | null {
   if (!file.type.startsWith('image/')) return 'الملف ليس صورة. المسموح: PNG أو JPG أو WebP.';
   if (file.size > MAX_UPLOAD_BYTES) {
-    return `حجم الصورة ${(file.size / 1024 / 1024).toFixed(1)} ميجابايت — الحد الأقصى 2 ميجابايت.`;
+    const limit = MAX_UPLOAD_BYTES / 1024 / 1024;
+    return `حجم الصورة ${(file.size / 1024 / 1024).toFixed(1)} ميجابايت — الحد الأقصى ${limit} ميجابايت.`;
   }
   return null;
 }

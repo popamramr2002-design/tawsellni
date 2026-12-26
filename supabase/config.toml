@@ -14,7 +14,7 @@ major_version = 15
 
 [storage]
 enabled = true
-file_size_limit = "5MiB"
+file_size_limit = "15MiB"
 
 # OTP functions are called before a session exists, so JWT verification is disabled for them.
 # They authenticate the phone number themselves through the OTP table.
