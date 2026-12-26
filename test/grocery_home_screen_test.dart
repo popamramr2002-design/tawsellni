@@ -25,7 +25,7 @@ void main() {
     await tester.pumpWidget(groceryRouterApp(const GroceryHomeScreen(), container));
     await tester.pump();
 
-    expect(find.text('طازة — سوبر ماركت'), findsOneWidget);
+    expect(find.text('محلك'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('grocery-search')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('grocery-product-$tomatoId')), findsOneWidget);
     expect(find.text('طماطم بلدي'), findsOneWidget);
