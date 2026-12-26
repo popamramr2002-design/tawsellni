@@ -1802,4 +1802,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentsListAnd': '{head} و{last}',
   'addressLabelTaken': 'فيه عنوان تاني عندك بنفس الاسم — غيّر الاسم شوية.',
   'addressSyncPending': 'العنوان محفوظ على جهازك ولسه ما وصلش لحسابك — بنحاول نرفعه تاني كل مرة تفتح العناوين.',
+  'kitchenCancelOrder': 'إلغاء الطلب',
+  'kitchenCancelOrderHint': 'لو المطبخ بدأ يطبخ، الكاش بيتقفل على حسابك تلقائي والأدمن بيشوف السبب.',
+  'kitchenCancelled': 'الطلب اتلغى.',
+  'kitchenCancelCashLocked': 'الطلب اتلغى، والكاش اتقفل على حسابك لأن المطبخ كان بدأ يطبخ.',
 };

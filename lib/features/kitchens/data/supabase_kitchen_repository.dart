@@ -410,6 +410,25 @@ class SupabaseKitchenRepository implements KitchenRepository {
 
 
   @override
+  Future<bool> cancelMyOrder(String orderId, {String? reason}) async {
+    final dynamic result = await client.rpc(
+      'cancel_my_kitchen_order',
+      params: <String, dynamic>{
+        'p_order_id': orderId,
+        'p_reason': reason,
+      },
+    );
+    final Map<String, dynamic> map = result is Map
+        ? Map<String, dynamic>.from(result as Map)
+        : <String, dynamic>{};
+    final Object? error = map['error'];
+    if (error != null) {
+      throw KitchenException(error.toString());
+    }
+    return map['cash_locked'] == true;
+  }
+
+  @override
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft) async {
     validateKitchenDraft(draft);
     final String? uid = userId;

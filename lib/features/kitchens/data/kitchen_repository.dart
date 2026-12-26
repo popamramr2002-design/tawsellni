@@ -110,6 +110,13 @@ abstract class KitchenRepository {
   /// Creates the order and returns the stored row, with the server's receipt.
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft);
 
+  /// The customer cancels their own order (item 86).
+  ///
+  /// Returns true when the cancel happened after the kitchen had started
+  /// cooking, which is the case that locks cash on this person. The lock itself
+  /// is the server's: the screen only reports what the server decided.
+  Future<bool> cancelMyOrder(String orderId, {String? reason});
+
   /// The signed-in customer's kitchen orders, newest first.
   Future<List<KitchenOrder>> orders();
 

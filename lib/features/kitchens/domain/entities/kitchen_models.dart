@@ -386,6 +386,15 @@ extension KitchenOrderStatusX on KitchenOrderStatus {
   /// The `l10n` key for this state, resolved by the screen that shows it.
   String get labelKey => 'kitchenOrderStatus_$wire';
 
+  /// States a customer can still cancel from (item 86). The server decides
+  /// what cancelling costs; this only says whether the button is offered.
+  bool get customerCanCancel =>
+      this == KitchenOrderStatus.pending ||
+      this == KitchenOrderStatus.accepted ||
+      this == KitchenOrderStatus.preparing ||
+      this == KitchenOrderStatus.dispatching ||
+      this == KitchenOrderStatus.dispatchStalled;
+
   /// States where the kitchen has nothing left to do: the order is with the
   /// captain, or finished, or gone. Her screen shows these without buttons.
   bool get isSettled =>

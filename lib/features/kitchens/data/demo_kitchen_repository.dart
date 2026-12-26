@@ -204,6 +204,13 @@ class DemoKitchenRepository implements KitchenRepository {
   Future<List<String>> dishSections() async => const <String>[];
 
   @override
+  Future<bool> cancelMyOrder(String orderId, {String? reason}) async {
+    // The demo store has no server to lock anything: the order is closed in
+    // memory and the customer keeps cash.
+    return false;
+  }
+
+  @override
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft) async {
     validateKitchenDraft(draft);
     final Kitchen? kitchen = await kitchenById(draft.kitchenId);

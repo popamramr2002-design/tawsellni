@@ -222,6 +222,57 @@ class KitchenOrderScreen extends ConsumerWidget {
                   AppSpacing.h12,
                   _DepositProofCard(order: order),
                 ],
+                // The customer's own cancel (item 86). Offered until the
+                // order is closed; after the kitchen has started cooking it
+                // still works, and the server locks cash on this person and
+                // records why. The screen says which of the two happened
+                // instead of pretending they are the same.
+                if (order.status.customerCanCancel) ...<Widget>[
+                  AppSpacing.h16,
+                  GhostButton(
+                    key: const ValueKey<String>('kitchen-order-cancel'),
+                    label: context.l10n.t('kitchenCancelOrder'),
+                    onPressed: () async {
+                      final bool? confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (BuildContext dialogContext) => AlertDialog(
+                          title: Text(context.l10n.t('kitchenCancelOrder')),
+                          content: Text(context.l10n.t('kitchenCancelOrderHint')),
+                          actions: <Widget>[
+                            TextButton(
+                              onPressed: () => Navigator.of(dialogContext).pop(false),
+                              child: Text(context.l10n.t('cancel')),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(dialogContext).pop(true),
+                              child: Text(context.l10n.t('kitchenCancelOrder')),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true) return;
+                      try {
+                        final bool locked = await ref
+                            .read(kitchenRepositoryProvider)
+                            .cancelMyOrder(orderId);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(context.l10n.t(
+                              locked ? 'kitchenCancelCashLocked' : 'kitchenCancelled',
+                            )),
+                          ),
+                        );
+                        ref.invalidate(kitchenOrderProvider(orderId));
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('$error')),
+                        );
+                      }
+                    },
+                  ),
+                ],
                 AppSpacing.h24,
                 PrimaryButton(
                   key: const ValueKey<String>('kitchen-order-back'),

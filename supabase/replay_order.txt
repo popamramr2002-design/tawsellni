@@ -455,3 +455,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270326_user_cash_allowed.sql - cash is a per-person permission: the admin switches it per customer, and the database refuses a cash request or kitchen order from someone it is off for.
 20270326_user_cash_allowed.sql
+
+# 20270327_kitchen_cancel_and_cash_lock.sql - the customer can cancel their own kitchen order, and cancelling after the kitchen started cooking locks their cash and records why.
+20270327_kitchen_cancel_and_cash_lock.sql
