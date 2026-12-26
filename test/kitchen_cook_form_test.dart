@@ -114,7 +114,10 @@ void main() {
     expect(find.byKey(const ValueKey<String>('cook-declaration-text')), findsOneWidget);
     expect(find.text('أقرّ إني بطبخ في مطبخ بيتي.'), findsOneWidget);
     final Checkbox box = tester.widget<Checkbox>(
-      find.byKey(const ValueKey<String>('cook-declaration')),
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('cook-declaration-accept')),
+        matching: find.byType(Checkbox),
+      ),
     );
     expect(box.value, isFalse);
     // Nothing has been recorded yet.
@@ -147,7 +150,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('cook-declaration')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('cook-declaration-accept')), findsNothing);
     // Her ID is still asked for: the papers are independent of the declaration.
     expect(find.byKey(const ValueKey<String>('cook-id-front')), findsOneWidget);
   });
