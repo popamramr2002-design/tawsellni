@@ -112,37 +112,50 @@ class NotificationHost extends ConsumerWidget {
         messenger.showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
+            // Above the bottom bar, never on top of it. A notification is
+            // worth six seconds of the customer's screen; it is not worth
+            // standing on the button that places the order, which is what a
+            // zero-margin floating snackbar did on every form.
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 96),
             duration: const Duration(seconds: 6),
-            content: Row(
-              children: <Widget>[
-                const Icon(Icons.notifications_active_rounded, color: Colors.white),
-                AppSpacing.w8,
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        item.title,
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
-                      ),
-                      Text(
-                        item.body,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 12),
-                      ),
-                    ],
+            dismissDirection: DismissDirection.horizontal,
+            content: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: messenger.hideCurrentSnackBar,
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.notifications_active_rounded, color: Colors.white),
+                  AppSpacing.w8,
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          item.title,
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+                        ),
+                        Text(
+                          item.body,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             action: onOpen == null
                 ? null
                 : SnackBarAction(
                     label: 'عرض',
                     textColor: AppColors.accent,
-                    onPressed: onOpen!,
+                    onPressed: () {
+                      messenger.hideCurrentSnackBar();
+                      onOpen?.call();
+                    },
                   ),
           ),
         );

@@ -52,8 +52,13 @@ final FutureProviderFamily<List<Kitchen>, String?> kitchensProvider =
 );
 
 /// One kitchen, for its own page and for the cart header.
-final FutureProviderFamily<Kitchen?, String> kitchenProvider =
-    FutureProvider.family<Kitchen?, String>(
+/// `autoDispose`: a failed read must not outlive the screen it happened on.
+/// The menu view was missing a column, every kitchen failed, and the failure
+/// stayed in the provider — so reopening the kitchen after the fix showed the
+/// same «خطأ في الخادم» and issued no request at all. Only the retry button
+/// cleared it. Opening the screen asks again.
+final AutoDisposeFutureProviderFamily<Kitchen?, String> kitchenProvider =
+    FutureProvider.autoDispose.family<Kitchen?, String>(
   (ref, String id) => boundedRead(
     ref.watch(kitchenRepositoryProvider).kitchenById(id),
     operation: 'kitchen_card',
@@ -88,13 +93,13 @@ final FutureProvider<Map<String, List<KitchenDish>>> kitchenPreviewsProvider =
 /// The kitchen's menu.
 /// The kitchen's public rating, read separately from the card: a failure here
 /// must not take the page down, and a zero is a real answer.
-final FutureProviderFamily<KitchenRating, String> kitchenRatingProvider =
-    FutureProvider.family<KitchenRating, String>(
+final AutoDisposeFutureProviderFamily<KitchenRating, String> kitchenRatingProvider =
+    FutureProvider.autoDispose.family<KitchenRating, String>(
   (ref, String id) => ref.watch(kitchenRepositoryProvider).rating(id),
 );
 
-final FutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
-    FutureProvider.family<List<KitchenDish>, String>(
+final AutoDisposeFutureProviderFamily<List<KitchenDish>, String> kitchenDishesProvider =
+    FutureProvider.autoDispose.family<List<KitchenDish>, String>(
   (ref, String kitchenId) => boundedRead(
     ref.watch(kitchenRepositoryProvider).dishes(kitchenId),
     operation: 'kitchen_menu',
