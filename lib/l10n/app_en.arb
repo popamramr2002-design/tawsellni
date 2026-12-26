@@ -3502,6 +3502,17 @@
   "documentsOtherMissing": "{count, plural, zero{no papers missing} one{1 paper missing} other{{count} papers missing}}",
   "documentsOtherPending": "{count, plural, zero{nothing under review} one{1 paper under review} other{{count} papers under review}}",
   "documentsReadyRoles": "{count, plural, zero{no role ready yet} one{1 role you can activate now} other{{count} roles you can activate now}}",
+  "documentsYourRoles": "Your roles",
+  "documentsApprovedFolded": "Approved papers kept",
+  "documentsRoleWordMissing": "Needs papers from you",
+  "documentsRoleWordReview": "Waiting for review",
+  "documentsRoleWordDone": "All papers approved",
+  "documentsRoleWordSuspended": "Suspended",
+  "documentsNextUpload": "Upload {document}",
+  "documentsPaperMissing": "Missing",
+  "documentsPaperRejected": "Rejected",
+  "documentsListSeparator": ", ",
+  "documentsListAnd": "{head} and {last}",
   "addressLabelTaken": "You already have another address with this name — give it a different name.",
   "addressSyncPending": "This address is saved on your device and has not reached your account yet — we try again every time you open your addresses."
 }

@@ -11,6 +11,7 @@ import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/auth/presentation/role_activation_screen.dart';
 import 'package:tawsellni/features/docs/data/documents_repository.dart';
+import 'package:tawsellni/features/docs/domain/document_matrix.dart';
 import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
 import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
 
@@ -21,9 +22,15 @@ import 'golden_harness.dart';
 /// This is the capture for the defect he sent: «فتح شاشة كابتن» used to sit
 /// under a see-through app bar and read as clipped.
 class _Docs extends DocumentsRepository {
-  _Docs(this.state) : super(client: null, demo: true, userId: 'golden-docs');
+  _Docs(this.state, {this.matrix = const <MatrixPaper>[]})
+      : super(client: null, demo: true, userId: 'golden-docs');
 
   final RoleActivationState state;
+  final List<MatrixPaper> matrix;
+
+  @override
+  Future<List<MatrixPaper>> documentMatrix(List<UserRole> heldRoles) async =>
+      matrix;
 
   @override
   Future<RoleActivationState> roleActivation(UserRole role,
@@ -38,6 +45,31 @@ class _Docs extends DocumentsRepository {
   Future<void> requestRoleActivation(
       [UserRole role = UserRole.captain]) async {}
 }
+
+MatrixPaper _paper(
+  DocumentKind kind,
+  DocumentStatus status, {
+  DocumentSide side = DocumentSide.single,
+  List<UserRole> roles = const <UserRole>[UserRole.captain],
+  int order = 1,
+  String? fileUrl,
+}) =>
+    MatrixPaper(
+      kind: kind,
+      side: side,
+      status: status,
+      roles: roles,
+      optionalIn: const <UserRole>[],
+      group: switch (status) {
+        DocumentStatus.approved => MatrixGroup.haveIt,
+        DocumentStatus.pending => MatrixGroup.pendingReview,
+        DocumentStatus.missing => MatrixGroup.mustUpload,
+        DocumentStatus.rejected => MatrixGroup.mustUpload,
+      },
+      order: order,
+      sharedByEveryRole: false,
+      fileUrl: fileUrl,
+    );
 
 void main() {
   setUpAll(loadGoldenFonts);
@@ -76,7 +108,29 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         currentUserProvider.overrideWithValue(user),
-        documentsRepositoryProvider.overrideWithValue(_Docs(captain)),
+        documentsRepositoryProvider.overrideWithValue(_Docs(captain,
+            matrix: <MatrixPaper>[
+              _paper(DocumentKind.selfie, DocumentStatus.approved,
+                  order: 1, fileUrl: 'assets/images/demo_photo.png'),
+              _paper(DocumentKind.nationalId, DocumentStatus.approved,
+                  side: DocumentSide.front,
+                  order: 2,
+                  fileUrl: 'assets/images/demo_id.png'),
+              _paper(DocumentKind.nationalId, DocumentStatus.approved,
+                  side: DocumentSide.back,
+                  order: 3,
+                  fileUrl: 'assets/images/demo_id.png'),
+              _paper(DocumentKind.drivingLicense, DocumentStatus.approved,
+                  side: DocumentSide.front,
+                  order: 4,
+                  fileUrl: 'assets/images/demo_license.png'),
+              _paper(DocumentKind.vehicleLicense, DocumentStatus.approved,
+                  side: DocumentSide.front,
+                  order: 5,
+                  fileUrl: 'assets/images/demo_license.png'),
+              _paper(DocumentKind.vehiclePhoto, DocumentStatus.approved,
+                  order: 6, fileUrl: 'assets/images/demo_photo.png'),
+            ])),
       ],
     );
     addTearDown(container.dispose);
@@ -138,7 +192,21 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         currentUserProvider.overrideWithValue(user),
-        documentsRepositoryProvider.overrideWithValue(_Docs(guardian)),
+        documentsRepositoryProvider.overrideWithValue(_Docs(guardian,
+            matrix: <MatrixPaper>[
+              _paper(DocumentKind.selfie, DocumentStatus.approved,
+                  roles: const <UserRole>[UserRole.guardian],
+                  order: 1,
+                  fileUrl: 'assets/images/demo_photo.png'),
+              _paper(DocumentKind.nationalId, DocumentStatus.missing,
+                  side: DocumentSide.front,
+                  roles: const <UserRole>[UserRole.guardian],
+                  order: 2),
+              _paper(DocumentKind.nationalId, DocumentStatus.rejected,
+                  side: DocumentSide.back,
+                  roles: const <UserRole>[UserRole.guardian],
+                  order: 3),
+            ])),
       ],
     );
     addTearDown(container.dispose);
@@ -206,7 +274,29 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         currentUserProvider.overrideWithValue(user),
-        documentsRepositoryProvider.overrideWithValue(_Docs(captain)),
+        documentsRepositoryProvider.overrideWithValue(_Docs(captain,
+            matrix: <MatrixPaper>[
+              _paper(DocumentKind.selfie, DocumentStatus.approved,
+                  order: 1, fileUrl: 'assets/images/demo_photo.png'),
+              _paper(DocumentKind.nationalId, DocumentStatus.approved,
+                  side: DocumentSide.front,
+                  order: 2,
+                  fileUrl: 'assets/images/demo_id.png'),
+              _paper(DocumentKind.nationalId, DocumentStatus.approved,
+                  side: DocumentSide.back,
+                  order: 3,
+                  fileUrl: 'assets/images/demo_id.png'),
+              _paper(DocumentKind.drivingLicense, DocumentStatus.missing,
+                  side: DocumentSide.front, order: 4),
+              _paper(DocumentKind.drivingLicense, DocumentStatus.missing,
+                  side: DocumentSide.back, order: 5),
+              _paper(DocumentKind.vehicleLicense, DocumentStatus.pending,
+                  side: DocumentSide.front,
+                  order: 6,
+                  fileUrl: 'assets/images/demo_license.png'),
+              _paper(DocumentKind.vehiclePhoto, DocumentStatus.missing,
+                  order: 7),
+            ])),
       ],
     );
     addTearDown(container.dispose);
@@ -230,6 +320,95 @@ void main() {
     await expectLater(
       find.byType(RoleActivationScreen),
       matchesGoldenFile('baselines/documents_tall_ar.png'),
+    );
+  });
+
+  testWidgets('documents — the built screen, three roles, at 390x844',
+      (WidgetTester tester) async {
+    // The capture the design was chosen from, now from the real screen: an
+    // account holding كابتن, مطبخ and تاجر, one card each in the app's own order,
+    // and the soft bar with the pale tip where a paper is with the reviewer.
+    useGoldenScreen(tester, width: 390, height: 844);
+    AppColors.setDark(false);
+    const AppUser user = AppUser(
+      id: 'golden-docs',
+      phone: '201000000011',
+      name: 'عمرو عبدو',
+      role: UserRole.captain,
+      roles: <UserRole>[UserRole.captain, UserRole.cook, UserRole.merchant],
+      roleSelected: true,
+    );
+    final RoleActivationState captain = RoleActivationState(
+      role: 'captain',
+      stage: RoleActivationStage.underReview,
+      roleStatus: 'pending',
+      docs: <RoleRequiredDoc>[
+        const RoleRequiredDoc(
+            DocumentKind.selfie, DocumentSide.single, DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front,
+            DocumentStatus.approved),
+        const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.front,
+            DocumentStatus.pending),
+      ],
+    );
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        currentUserProvider.overrideWithValue(user),
+        documentsRepositoryProvider.overrideWithValue(_Docs(captain,
+            matrix: <MatrixPaper>[
+              _paper(DocumentKind.selfie, DocumentStatus.approved,
+                  order: 1,
+                  roles: const <UserRole>[
+                    UserRole.captain,
+                    UserRole.cook,
+                    UserRole.merchant
+                  ],
+                  fileUrl: 'assets/images/demo_photo.png'),
+              _paper(DocumentKind.nationalId, DocumentStatus.approved,
+                  side: DocumentSide.front,
+                  order: 2,
+                  roles: const <UserRole>[
+                    UserRole.captain,
+                    UserRole.cook,
+                    UserRole.merchant
+                  ],
+                  fileUrl: 'assets/images/demo_id.png'),
+              _paper(DocumentKind.vehicleLicense, DocumentStatus.pending,
+                  side: DocumentSide.front,
+                  order: 6,
+                  fileUrl: 'assets/images/demo_license.png'),
+              _paper(DocumentKind.healthCertificate, DocumentStatus.missing,
+                  roles: const <UserRole>[UserRole.cook], order: 20),
+              _paper(DocumentKind.foodSafetyDeclaration, DocumentStatus.missing,
+                  roles: const <UserRole>[UserRole.cook], order: 21),
+              _paper(DocumentKind.commercialLicense, DocumentStatus.missing,
+                  roles: const <UserRole>[UserRole.merchant], order: 30),
+              _paper(DocumentKind.taxCard, DocumentStatus.missing,
+                  roles: const <UserRole>[UserRole.merchant], order: 31),
+            ])),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: RoleActivationScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+
+    await expectLater(
+      find.byType(RoleActivationScreen),
+      matchesGoldenFile('baselines/documents_grouped_390.png'),
     );
   });
 }

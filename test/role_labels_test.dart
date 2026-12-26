@@ -38,7 +38,7 @@ void main() {
     // what he photographed: a space, a full stop, nothing between them. The
     // template cannot prevent that; the caller has to, and this is the caller.
     final String source = File(
-      'lib/features/auth/presentation/role_activation_screen.dart',
+      'lib/features/auth/presentation/documents_grouped_view.dart',
     ).readAsStringSync();
     expect(
       source.contains('if (paper.roles.isEmpty && paper.optionalIn.isEmpty)') &&

@@ -11,6 +11,7 @@ import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/auth/presentation/role_activation_screen.dart';
 import 'package:tawsellni/features/docs/data/documents_repository.dart';
+import 'package:tawsellni/features/docs/domain/document_matrix.dart';
 import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
 import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
 
@@ -23,6 +24,56 @@ import 'golden_harness.dart';
 /// exist. The row has to read «راجع الإقرار ووافق» and take an agreement.
 class _CookDocs extends DocumentsRepository {
   _CookDocs() : super(client: null, demo: true, userId: 'golden-cook');
+
+  @override
+  Future<List<MatrixPaper>> documentMatrix(List<UserRole> heldRoles) async =>
+      <MatrixPaper>[
+        MatrixPaper(
+          kind: DocumentKind.nationalId,
+          side: DocumentSide.front,
+          status: DocumentStatus.approved,
+          roles: const <UserRole>[UserRole.cook],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.haveIt,
+          order: 1,
+          sharedByEveryRole: false,
+          fileUrl: 'assets/images/demo_id.png',
+        ),
+        MatrixPaper(
+          kind: DocumentKind.nationalId,
+          side: DocumentSide.back,
+          status: DocumentStatus.approved,
+          roles: const <UserRole>[UserRole.cook],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.haveIt,
+          order: 2,
+          sharedByEveryRole: false,
+          fileUrl: 'assets/images/demo_id.png',
+        ),
+        MatrixPaper(
+          kind: DocumentKind.healthCertificate,
+          side: DocumentSide.single,
+          status: DocumentStatus.approved,
+          roles: const <UserRole>[UserRole.cook],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.haveIt,
+          order: 3,
+          sharedByEveryRole: false,
+          fileUrl: 'assets/images/demo_license.png',
+        ),
+        // Not a paper: there is nothing to photograph, so it is never offered
+        // as an upload and never listed among the papers a role has.
+        MatrixPaper(
+          kind: DocumentKind.foodSafetyDeclaration,
+          side: DocumentSide.single,
+          status: DocumentStatus.missing,
+          roles: const <UserRole>[UserRole.cook],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.mustUpload,
+          order: 4,
+          sharedByEveryRole: false,
+        ),
+      ];
 
   @override
   Future<RoleActivationState> roleActivation(UserRole role,
@@ -92,8 +143,8 @@ void main() {
     );
 
     // The row is there, and it is an agreement: no «ارفع» over a declaration.
-    // It sits in her own role's card — the section above lists the papers of
-    // roles she does not hold, and the declaration is hers.
+    // It sits in her own role's card, and the action the screen offers for it is
+    // the agreement, not an upload.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey<String>(
           'documents-row-cook-food_safety_declaration:single')),
@@ -106,7 +157,12 @@ void main() {
           'documents-row-cook-food_safety_declaration:single')),
       findsOneWidget,
     );
+    // The only thing left for her is the agreement, and the button says so.
     expect(find.text('راجع الإقرار ووافق'), findsWidgets);
+    // Nothing on this page asks her to upload a file that does not exist.
+    for (final Text text in tester.widgetList<Text>(find.byType(Text))) {
+      expect(text.data ?? '', isNot(contains('ارفع إقرار السلامة الغذائية')));
+    }
     expect(
       find.byKey(const ValueKey<String>(
           'documents-matrix-food_safety_declaration')),

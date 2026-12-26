@@ -3,22 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/di/app_providers.dart';
-import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/core/theme/app_theme.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/auth/presentation/role_activation_screen.dart';
+import 'package:tawsellni/features/docs/data/document_matrix_provider.dart';
 import 'package:tawsellni/features/docs/data/documents_repository.dart';
-import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
 import 'package:tawsellni/features/docs/domain/document_matrix.dart';
+import 'package:tawsellni/features/docs/domain/entities/captain_document.dart';
 import 'package:tawsellni/features/docs/domain/role_document_specs.dart';
 
-/// «مستنداتي» — one screen, one role as its subject.
+/// «مستنداتي» — every role he holds, one card each, on one page.
 ///
-/// His words: «كل دور بيعرض مستنداته لوحده والشاشة بقت تقيلة؛ عايز المستندات كلها
-/// في تاب واحد، ولما أختار دور تظهر مستنداته، الإلزامي إلزامي والباقي اختياري،
-/// و«فعّل دور جديد» يوريني اللي الدور ده ناقصه بس».
-
+/// His words: «عايز تصميم يجمع كل الأدوار فى المستندات» and «وايضا مش يكونوا فى
+/// تصميم عشوائي». The cards follow the app's own role order, each role owns its
+/// papers, approved papers are folded inside their own card, and nothing on the
+/// screen is a count.
 const AppUser _captain = AppUser(
   id: 'doc-user',
   phone: '201000000011',
@@ -28,58 +28,71 @@ const AppUser _captain = AppUser(
   roleSelected: true,
 );
 
-/// Answers with a fixed state per role, so a test says what a role's documents
-/// are instead of depending on the demo repository.
 class _FakeDocs extends DocumentsRepository {
   _FakeDocs(this.byRole) : super(client: null, demo: true, userId: 'doc-user');
 
   final Map<UserRole, RoleActivationState> byRole;
-  final List<UserRole> asked = <UserRole>[];
-
-  /// The whole-matrix list the screen shows above the role card. Empty by
-  /// default so the role-card tests see the card, not a scrolled list.
-  List<MatrixPaper> matrix = const <MatrixPaper>[];
 
   @override
-  Future<List<MatrixPaper>> documentMatrix(List<UserRole> heldRoles) async => matrix;
+  Future<RoleActivationState> roleActivation(UserRole role,
+          {List<RoleDocumentSpec>? specs}) async =>
+      byRole[role] ??
+      RoleActivationState(
+        role: role.apiValue,
+        stage: RoleActivationStage.needsUpload,
+        docs: <RoleRequiredDoc>[
+          for (final RoleDocumentSpec spec in roleDocumentSpecs(role)
+              .where((RoleDocumentSpec s) => s.required))
+            RoleRequiredDoc(spec.kind, spec.side, DocumentStatus.missing),
+        ],
+      );
 
   @override
-  Future<RoleActivationState> roleActivation(UserRole role, {List<RoleDocumentSpec>? specs}) async {
-    asked.add(role);
-    return byRole[role] ??
-        RoleActivationState(
-          role: role.apiValue,
-          stage: RoleActivationStage.needsUpload,
-          docs: <RoleRequiredDoc>[
-            for (final RoleDocumentSpec spec in roleDocumentSpecs(role).where((RoleDocumentSpec s) => s.required))
-              RoleRequiredDoc(spec.kind, spec.side, DocumentStatus.missing),
-          ],
-        );
-  }
+  Future<DocumentSummary> summary() async =>
+      DocumentSummary.from(const <CaptainDocument>[]);
 
   @override
-  Future<DocumentSummary> summary() async => DocumentSummary.from(const <CaptainDocument>[]);
-
-  @override
-  Future<void> requestRoleActivation([UserRole role = UserRole.captain]) async {}
+  Future<void> requestRoleActivation(
+      [UserRole role = UserRole.captain]) async {}
 }
 
-RoleActivationState _state(UserRole role, RoleActivationStage stage, List<RoleRequiredDoc> docs) =>
-    RoleActivationState(role: role.apiValue, stage: stage, docs: docs, roleStatus: 'approved');
+MatrixPaper _paper(
+  DocumentKind kind,
+  DocumentStatus status,
+  List<UserRole> roles, {
+  DocumentSide side = DocumentSide.single,
+  int order = 1,
+  List<UserRole> optionalIn = const <UserRole>[],
+}) =>
+    MatrixPaper(
+      kind: kind,
+      side: side,
+      status: status,
+      roles: roles,
+      optionalIn: optionalIn,
+      group: switch (status) {
+        DocumentStatus.approved => MatrixGroup.haveIt,
+        DocumentStatus.pending => MatrixGroup.pendingReview,
+        DocumentStatus.missing => MatrixGroup.mustUpload,
+        DocumentStatus.rejected => MatrixGroup.mustUpload,
+      },
+      order: order,
+      sharedByEveryRole: false,
+    );
 
-Future<_FakeDocs> pumpDocuments(
+Future<void> pumpDocuments(
   WidgetTester tester, {
   UserRole? initialRole,
-  required Map<UserRole, RoleActivationState> byRole,
-  AppUser user = _captain,
+  String? initialNext,
+  Map<UserRole, RoleActivationState> byRole = const <UserRole, RoleActivationState>{},
   List<MatrixPaper> matrix = const <MatrixPaper>[],
+  AppUser user = _captain,
 }) async {
-  final _FakeDocs docs = _FakeDocs(byRole);
-  docs.matrix = matrix;
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       currentUserProvider.overrideWithValue(user),
-      documentsRepositoryProvider.overrideWithValue(docs),
+      documentsRepositoryProvider.overrideWithValue(_FakeDocs(byRole)),
+      documentMatrixProvider.overrideWith((Ref ref) async => matrix),
     ],
   );
   addTearDown(container.dispose);
@@ -90,190 +103,219 @@ Future<_FakeDocs> pumpDocuments(
         theme: AppTheme.light(),
         home: Directionality(
           textDirection: TextDirection.rtl,
-          child: RoleActivationScreen(initialRole: initialRole),
+          child: RoleActivationScreen(
+            initialRole: initialRole,
+            initialNext: initialNext,
+          ),
         ),
       ),
     ),
   );
   await tester.pump();
   await tester.pumpAndSettle();
-  return docs;
 }
 
+/// Every word the screen paints, so a rule about numbers can be checked against
+/// the whole page rather than one label.
+List<String> _words(WidgetTester tester) => <String>[
+      for (final Text text in tester.widgetList<Text>(find.byType(Text)))
+        if (text.data != null) text.data!,
+    ];
+
 void main() {
-  testWidgets('the screen is about one role, and the role it was given opens first',
+  testWidgets('every role he holds is a card, in the app\'s own order, and nobody else',
       (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await pumpDocuments(
       tester,
-      initialRole: UserRole.artisan,
-      byRole: <UserRole, RoleActivationState>{},
-    );
-
-    // One card, for the subject role — not one per role the account holds.
-    expect(find.byKey(const ValueKey<String>('documents-role-card-artisan')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('documents-role-card-captain')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('documents-role-card-rider')), findsNothing);
-  });
-
-  testWidgets('required documents are marked mandatory, optional ones have their own section',
-      (WidgetTester tester) async {
-    await pumpDocuments(
-      tester,
-      initialRole: UserRole.artisan,
-      byRole: <UserRole, RoleActivationState>{},
-    );
-
-    expect(find.text('المستندات المطلوبة'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('documents-mandatory-artisan-selfie:single')),
-      findsOneWidget,
-    );
-    expect(find.text('مستندات اختيارية'), findsOneWidget);
-    // The police record is optional for an artisan and is not marked mandatory.
-    expect(
-      find.byKey(const ValueKey<String>('documents-mandatory-artisan-police_record:single')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('documents-row-artisan-police_record:single')),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a shared document approved under another role is counted once, not asked for again',
-      (WidgetTester tester) async {
-    await pumpDocuments(
-      tester,
-      initialRole: UserRole.guardian,
-      // She holds the guardian role, so this is her own document list — the
-      // view where "counted once" has to be visible. While activating a role
-      // she does not hold, an approved document is simply not listed.
       user: const AppUser(
         id: 'doc-user',
         phone: '201000000011',
         name: 'كريم',
         role: UserRole.captain,
-        roles: <UserRole>[UserRole.rider, UserRole.captain, UserRole.guardian],
+        roles: <UserRole>[UserRole.captain, UserRole.merchant],
         roleSelected: true,
       ),
-      byRole: <UserRole, RoleActivationState>{
-        UserRole.guardian: _state(UserRole.guardian, RoleActivationStage.needsUpload, <RoleRequiredDoc>[
-          // The selfie was approved while activating the captain role.
-          const RoleRequiredDoc(
-            DocumentKind.selfie,
-            DocumentSide.single,
-            DocumentStatus.approved,
-            fromRole: 'captain',
-          ),
-          const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front, DocumentStatus.missing),
-          const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.back, DocumentStatus.missing),
-        ]),
-      },
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.nationalId, DocumentStatus.approved,
+            <UserRole>[UserRole.captain, UserRole.merchant],
+            side: DocumentSide.front, order: 2),
+        _paper(DocumentKind.vehiclePhoto, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 8),
+        _paper(DocumentKind.taxCard, DocumentStatus.missing,
+            <UserRole>[UserRole.merchant], order: 30),
+      ],
     );
 
-    expect(find.textContaining('محسوب من دور كابتن'), findsOneWidget);
-    // And it is not offered for upload again.
+    // One card per role he holds, and only those.
+    expect(find.byKey(const ValueKey<String>('documents-role-card-captain')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('documents-role-card-merchant')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('documents-role-card-cook')),
+        findsNothing);
+    expect(find.byKey(const ValueKey<String>('documents-role-card-rider')),
+        findsNothing);
+
+    // The app's own order: كابتن before تاجر.
     expect(
-      find.byKey(const ValueKey<String>('role-upload-guardian:selfie:single')),
+      tester.getTopLeft(find.byKey(const ValueKey<String>('documents-role-card-captain'))).dy,
+      lessThan(tester
+          .getTopLeft(find.byKey(const ValueKey<String>('documents-role-card-merchant')))
+          .dy),
+    );
+
+    // The column has a name, so a designer can see what it is.
+    expect(find.text('أدوارك'), findsOneWidget);
+  });
+
+  testWidgets('a role\'s card carries its own papers and nobody else\'s',
+      (WidgetTester tester) async {
+    await pumpDocuments(
+      tester,
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.vehiclePhoto, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 8),
+        _paper(DocumentKind.healthCertificate, DocumentStatus.missing,
+            <UserRole>[UserRole.cook], order: 9),
+      ],
+    );
+
+    // The captain's own paper is in his card.
+    expect(
+      find.byKey(const ValueKey<String>('documents-row-captain-vehicle_photo:single')),
+      findsOneWidget,
+    );
+    // The cook's paper is not: it is not his, and he does not hold the role.
+    expect(
+      find.byKey(const ValueKey<String>('documents-row-captain-health_certificate:single')),
       findsNothing,
     );
-    // The national ID, still missing, is offered.
+    expect(find.byKey(const ValueKey<String>('documents-role-card-cook')), findsNothing);
+  });
+
+  testWidgets('approved papers are folded inside their role and never asked for again',
+      (WidgetTester tester) async {
+    await pumpDocuments(
+      tester,
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.nationalId, DocumentStatus.approved,
+            <UserRole>[UserRole.captain], side: DocumentSide.front, order: 2),
+        _paper(DocumentKind.vehiclePhoto, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 8),
+      ],
+    );
+
+    // Folded to one line: the approved paper is not a row in the list.
     expect(
-      find.byKey(const ValueKey<String>('role-upload-guardian:national_id:front')),
+      find.byKey(const ValueKey<String>('documents-row-captain-national_id:front')),
+      findsNothing,
+    );
+    expect(find.text('الورق المعتمد محفوظ'), findsWidgets);
+    // And nothing offers to upload it again.
+    expect(
+      find.byKey(const ValueKey<String>('role-upload-captain:national_id:front')),
+      findsNothing,
+    );
+
+    // One tap opens the fold: «معتمد» is something he can see.
+    await tester.tap(find.byKey(const ValueKey<String>('documents-folded-captain')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('documents-row-captain-national_id:front')),
       findsOneWidget,
     );
   });
 
-  testWidgets('a role the account does not hold shows only what it still needs',
+  testWidgets('a paper with the reviewer is not offered for upload',
       (WidgetTester tester) async {
     await pumpDocuments(
       tester,
-      initialRole: UserRole.deliveryAgent,
-      byRole: <UserRole, RoleActivationState>{
-        UserRole.deliveryAgent: _state(
-          UserRole.deliveryAgent,
-          RoleActivationStage.needsUpload,
-          <RoleRequiredDoc>[
-            const RoleRequiredDoc(DocumentKind.selfie, DocumentSide.single, DocumentStatus.approved),
-            const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front, DocumentStatus.missing),
-            const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.back, DocumentStatus.missing),
-          ],
-        ),
-      },
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.vehicleLicense, DocumentStatus.pending,
+            <UserRole>[UserRole.captain], side: DocumentSide.front, order: 1),
+        _paper(DocumentKind.vehiclePhoto, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 8),
+      ],
     );
 
-    // Approved stays approved: it is not in the list of things to do, it is
-    // listed read-only under «محسوب لك بالفعل» with no upload button.
-    expect(find.text('محسوب لك بالفعل'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey<String>('documents-row-delivery_agent-selfie:single')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('role-upload-delivery_agent:selfie:single')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey<String>('documents-mandatory-delivery_agent-national_id:front')),
-      findsOneWidget,
-    );
-    // The door to the registration flow, which is the second half of activating.
-    expect(
-      find.byKey(const ValueKey<String>('documents-register-delivery_agent')),
-      findsOneWidget,
-    );
+    // It is listed, with its own state…
+    final Finder row =
+        find.byKey(const ValueKey<String>('documents-row-captain-vehicle_license:front'));
+    expect(row, findsOneWidget);
+    expect(find.text('قيد المراجعة'), findsWidgets);
+    // …and tapping it does nothing: the screen does not ask for what it will
+    // refuse.
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('the approved role\'s own button sits below the app bar, not under it',
+  testWidgets('the button is the next real action, named, never a count',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
     await pumpDocuments(
       tester,
-      initialRole: UserRole.captain,
-      byRole: <UserRole, RoleActivationState>{
-        UserRole.captain: _state(UserRole.captain, RoleActivationStage.approved, <RoleRequiredDoc>[
-          const RoleRequiredDoc(DocumentKind.selfie, DocumentSide.single, DocumentStatus.approved),
-          const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.front, DocumentStatus.approved),
-          const RoleRequiredDoc(DocumentKind.nationalId, DocumentSide.back, DocumentStatus.approved),
-          const RoleRequiredDoc(DocumentKind.drivingLicense, DocumentSide.front, DocumentStatus.approved),
-          const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.front, DocumentStatus.approved),
-          const RoleRequiredDoc(DocumentKind.vehiclePhoto, DocumentSide.single, DocumentStatus.approved),
-        ]),
-      },
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.nationalId, DocumentStatus.approved,
+            <UserRole>[UserRole.captain], side: DocumentSide.front, order: 2),
+        _paper(DocumentKind.vehicleLicense, DocumentStatus.pending,
+            <UserRole>[UserRole.captain], side: DocumentSide.front, order: 3),
+        _paper(DocumentKind.licenseGrade, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 21),
+      ],
     );
 
-    // The defect he photographed: «فتح شاشة كابتن» clipped under the header.
-    final Finder button = find.byKey(const ValueKey<String>('role-open-captain'));
+    final Finder button = find.byKey(const ValueKey<String>('documents-upload-missing'));
     expect(button, findsOneWidget);
-    final double appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
-    expect(tester.getTopLeft(button).dy, greaterThanOrEqualTo(appBarBottom));
-    // The cause of the clip: the bar was see-through, so a scrolling button
-    // slid under it and read as cut. The bar is an opaque surface with no
-    // tint now, which is what keeps the button its own shape while it scrolls.
-    final AppBar bar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(bar.backgroundColor, AppColors.surface);
-    expect(bar.surfaceTintColor, Colors.transparent);
-    expect(bar.elevation, 0);
+    // The first thing he can actually do, in the platform's order — not the
+    // paper that is already with the reviewer.
+    expect(find.text('ارفع درجة رخصة القيادة'), findsOneWidget);
   });
 
-  testWidgets('«كمّل تسجيل الدور» continues into the flow the invitation named',
+  testWidgets('the whole screen carries no number at all',
       (WidgetTester tester) async {
-    // The seam with the role sheet: an invitation that already knew its
-    // destination passes it as `next`, and the documents screen must not
-    // reroute it. «كن مندوب توصيل» used to open /role directly; with documents
-    // in front of it, the last button has to land on the same place.
+    await pumpDocuments(
+      tester,
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.nationalId, DocumentStatus.approved,
+            <UserRole>[UserRole.captain], side: DocumentSide.front, order: 2),
+        _paper(DocumentKind.vehicleLicense, DocumentStatus.pending,
+            <UserRole>[UserRole.captain], side: DocumentSide.front, order: 3),
+        _paper(DocumentKind.licenseGrade, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 21),
+      ],
+    );
+
+    // His rule: «بدون نسبة تقدم», no fraction, no total. A digit anywhere on
+    // this page is the defect.
+    for (final String word in _words(tester)) {
+      expect(word, isNot(matches(RegExp(r'\d'))), reason: 'a number on the screen: $word');
+    }
+  });
+
+  testWidgets('activating a role he does not hold: its card, and the flow the invitation named',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         currentUserProvider.overrideWithValue(_captain),
-        documentsRepositoryProvider.overrideWithValue(_FakeDocs(<UserRole, RoleActivationState>{})),
+        documentsRepositoryProvider
+            .overrideWithValue(_FakeDocs(<UserRole, RoleActivationState>{})),
+        documentMatrixProvider.overrideWith((Ref ref) async => <MatrixPaper>[
+              _paper(DocumentKind.selfie, DocumentStatus.approved,
+                  <UserRole>[UserRole.deliveryAgent]),
+              _paper(DocumentKind.nationalId, DocumentStatus.missing,
+                  <UserRole>[UserRole.deliveryAgent],
+                  side: DocumentSide.front, order: 2),
+            ]),
       ],
     );
     addTearDown(container.dispose);
@@ -287,7 +329,10 @@ void main() {
             initialNext: '/role',
           ),
         ),
-        GoRoute(path: '/role', builder: (_, __) => const Scaffold(body: Text('marker-role-picker'))),
+        GoRoute(
+            path: '/role',
+            builder: (_, __) =>
+                const Scaffold(body: Text('marker-role-picker'))),
       ],
     );
     await tester.pumpWidget(
@@ -306,162 +351,110 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
+    // The role being activated has its own card, and the approved paper inside
+    // it is folded away rather than asked for.
+    expect(find.byKey(const ValueKey<String>('documents-role-card-delivery_agent')),
+        findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('role-upload-delivery_agent:selfie:single')),
+      findsNothing,
+    );
+    // The door to the rest of the flow is the button, and it lands where the
+    // invitation said.
     await tester.tap(find.byKey(const ValueKey<String>('documents-register-delivery_agent')));
     await tester.pumpAndSettle();
     expect(find.text('marker-role-picker'), findsOneWidget);
   });
 
-  testWidgets('the «another role» section lists only papers no role he holds asks for',
+  testWidgets('«درجة رخصة القيادة» says what it is, and the grades it can take',
       (WidgetTester tester) async {
     await pumpDocuments(
       tester,
-      initialRole: UserRole.captain,
-      byRole: <UserRole, RoleActivationState>{},
       matrix: <MatrixPaper>[
-        MatrixPaper(
-          kind: DocumentKind.nationalId,
-          side: DocumentSide.front,
-          status: DocumentStatus.approved,
-          roles: <UserRole>[UserRole.captain, UserRole.rider, UserRole.cook],
-          optionalIn: const <UserRole>[],
-          group: MatrixGroup.haveIt,
-          order: 2,
-          sharedByEveryRole: true,
-        ),
-        MatrixPaper(
-          kind: DocumentKind.drivingLicense,
-          side: DocumentSide.back,
-          status: DocumentStatus.missing,
-          roles: <UserRole>[UserRole.captain, UserRole.deliveryAgent],
-          optionalIn: const <UserRole>[],
-          group: MatrixGroup.mustUpload,
-          order: 4,
-          sharedByEveryRole: false,
-        ),
-        MatrixPaper(
-          kind: DocumentKind.healthCertificate,
-          side: DocumentSide.single,
-          status: DocumentStatus.missing,
-          roles: <UserRole>[UserRole.cook],
-          optionalIn: const <UserRole>[],
-          group: MatrixGroup.otherRole,
-          order: 9,
-          sharedByEveryRole: false,
-        ),
+        _paper(DocumentKind.licenseGrade, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 21),
       ],
     );
 
-    expect(find.text('عايز تفعّل كل الأدوار؟ كمّل المستندات دي'), findsOneWidget);
-    // The defect he photographed: a captain's page listing a cook's papers, the
-    // heading cut to «مطلوب كمان لـ» with no role named, and a count above them
-    // that belonged to another question. The section is about the roles he does
-    // not hold, and it says which.
-    expect(find.text('مستندات ناقصة لدور مطبخ'), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('documents-matrix-health_certificate')),
-        findsOneWidget);
-    // His own papers are the role card below, not this list: the same paper in
-    // both places was one paper counted twice.
-    expect(find.byKey(const ValueKey<String>('documents-matrix-national_id')), findsNothing);
-    expect(find.byKey(const ValueKey<String>('documents-matrix-driving_license')), findsNothing);
-    // Every number in the strip counts what the section lists.
-    expect(find.text('مستند واحد ناقص'), findsOneWidget);
-    expect(find.text('مفيش دور جاهز دلوقتي'), findsOneWidget);
-    // And the sentence beside the paper is derived from its roles.
-    expect(find.text('مطلوب لدور مطبخ.'), findsOneWidget);
-  });
-
-  testWidgets('«درجة الرخصة» says what it is, and the grades it can take',
-      (WidgetTester tester) async {
-    await pumpDocuments(
-      tester,
-      initialRole: UserRole.captain,
-      byRole: <UserRole, RoleActivationState>{
-        UserRole.captain: _state(UserRole.captain, RoleActivationStage.needsUpload,
-            <RoleRequiredDoc>[
-              const RoleRequiredDoc(
-                  DocumentKind.licenseGrade, DocumentSide.single, DocumentStatus.missing),
-            ]),
-      },
-      matrix: <MatrixPaper>[
-        MatrixPaper(
-          kind: DocumentKind.licenseGrade,
-          side: DocumentSide.single,
-          status: DocumentStatus.missing,
-          roles: <UserRole>[UserRole.captain],
-          optionalIn: const <UserRole>[],
-          group: MatrixGroup.mustUpload,
-          order: 21,
-          sharedByEveryRole: false,
-        ),
-      ],
-    );
-
-    // His question, in words: «ماهى درجة الرخصة؟». The name alone was the traffic
-    // department's, so the paper now says what it is and which grades exist.
+    // His question, in words: «ماهى درجة الرخصة؟».
     expect(find.text('درجة رخصة القيادة'), findsWidgets);
     expect(find.text('أولى أو ثانية أو ثالثة — زي ما هي مكتوبة في رخصتك.'), findsWidgets);
   });
 
-  testWidgets('the sticky button counts the rows the role card offers to upload',
-      (WidgetTester tester) async {
+  testWidgets('an optional paper is offered, and says so', (WidgetTester tester) async {
     await pumpDocuments(
       tester,
-      initialRole: UserRole.captain,
-      byRole: <UserRole, RoleActivationState>{
-        UserRole.captain: _state(UserRole.captain, RoleActivationStage.needsUpload,
-            <RoleRequiredDoc>[
-              // One side under review, one side still missing, one paper missing.
-              const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.front,
-                  DocumentStatus.pending),
-              const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.back,
-                  DocumentStatus.missing),
-              const RoleRequiredDoc(DocumentKind.licenseGrade, DocumentSide.single,
-                  DocumentStatus.missing),
-            ]),
-      },
+      user: const AppUser(
+        id: 'doc-user',
+        phone: '201000000011',
+        name: 'كريم',
+        role: UserRole.artisan,
+        roles: <UserRole>[UserRole.artisan],
+        roleSelected: true,
+      ),
       matrix: <MatrixPaper>[
-        MatrixPaper(
-          kind: DocumentKind.vehicleLicense,
-          side: DocumentSide.front,
-          status: DocumentStatus.pending,
-          roles: <UserRole>[UserRole.captain],
-          optionalIn: const <UserRole>[],
-          group: MatrixGroup.pendingReview,
-          order: 1,
-          sharedByEveryRole: false,
-        ),
-        MatrixPaper(
-          kind: DocumentKind.vehicleLicense,
-          side: DocumentSide.back,
-          status: DocumentStatus.missing,
-          roles: <UserRole>[UserRole.captain],
-          optionalIn: const <UserRole>[],
-          group: MatrixGroup.mustUpload,
-          order: 2,
-          sharedByEveryRole: false,
-        ),
-        MatrixPaper(
-          kind: DocumentKind.licenseGrade,
-          side: DocumentSide.single,
-          status: DocumentStatus.missing,
-          roles: <UserRole>[UserRole.captain],
-          optionalIn: const <UserRole>[],
-          group: MatrixGroup.mustUpload,
-          order: 21,
-          sharedByEveryRole: false,
-        ),
+        _paper(DocumentKind.policeRecord, DocumentStatus.missing,
+            const <UserRole>[], optionalIn: <UserRole>[UserRole.artisan]),
       ],
     );
 
-    // Two rows the card offers to upload, so the button says two. It said one
-    // while the card listed two, because the count merged the licence's sides
-    // and read «under review» for both.
-    expect(find.byKey(const ValueKey<String>('role-upload-captain:vehicle_license:back')),
+    expect(
+      find.byKey(const ValueKey<String>('documents-row-artisan-police_record:single')),
+      findsOneWidget,
+    );
+    expect(find.text('اختياري'), findsWidgets);
+  });
+
+  testWidgets('a role that asks for nothing says so in words', (WidgetTester tester) async {
+    await pumpDocuments(tester, matrix: const <MatrixPaper>[]);
+
+    expect(find.text('الدور ده مش بيطلب منك أي مستند إلزامي.'), findsWidgets);
+  });
+
+  testWidgets('one action, one place: «فعّل دور جديد» is never offered twice',
+      (WidgetTester tester) async {
+    // His catch: a screen showed the same action twice — a line above the cards
+    // and the primary button below it. Both states are checked here, and no
+    // action may appear twice in either.
+    Future<void> check() async {
+      for (final String key in <String>[
+        'documents-upload-missing',
+        'documents-activate-role',
+        'documents-register-captain',
+      ]) {
+        expect(
+          tester.widgetList(find.byKey(ValueKey<String>(key))).length,
+          lessThanOrEqualTo(1),
+          reason: '$key is offered more than once on one screen',
+        );
+      }
+    }
+
+    // Nothing left to do: the button carries it, and the line is gone.
+    await pumpDocuments(
+      tester,
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.nationalId, DocumentStatus.approved,
+            <UserRole>[UserRole.captain], side: DocumentSide.front, order: 2),
+      ],
+    );
+    expect(find.byKey(const ValueKey<String>('documents-activate-role')),
         findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('role-upload-captain:license_grade:single')),
+    expect(find.text('فعّل دور جديد'), findsOneWidget);
+    await check();
+
+    // A real paper to hand in: the button carries that, and the door to a new
+    // role stays as the line above — once, not twice.
+    await pumpDocuments(
+      tester,
+      matrix: <MatrixPaper>[
+        _paper(DocumentKind.licenseGrade, DocumentStatus.missing,
+            <UserRole>[UserRole.captain], order: 21),
+      ],
+    );
+    expect(find.byKey(const ValueKey<String>('documents-upload-missing')),
         findsOneWidget);
-    expect(find.text('كمّل الناقص (2)'), findsOneWidget);
-    // The card above says the same, in the same unit.
-    expect(find.text('0 معتمد · 1 قيد المراجعة · 2 ترفعه'), findsOneWidget);
+    expect(find.text('فعّل دور جديد'), findsOneWidget);
+    await check();
   });
 }

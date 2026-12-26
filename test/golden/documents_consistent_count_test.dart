@@ -111,67 +111,29 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    // One answer, in the unit the role card counts: the rider's three papers,
-    // all approved, and a role that asks for nothing said in words rather than
-    // as «0 معتمد · 0 ناقص».
-    expect(find.text('3 من 3 معتمدة'), findsOneWidget);
-    expect(find.text('معتمدة'), findsWidgets);
-    // The two papers a captain owes are listed as the captain's, under a heading
-    // that names him — not counted into this rider's bill.
-    expect(find.text('مستندات ناقصة لدور كابتن'), findsOneWidget);
-    expect(find.text('مستندين ناقصين'), findsOneWidget);
-    // …and the strip says whose numbers they are.
-    expect(find.text('راكب'), findsWidgets);
-    // And the button that used to contradict it — «ارفع الناقص (2)» for papers a
-    // captain owes — is gone.
+    // His three papers are folded inside his own card, and the two a captain
+    // owes are nowhere on this page: they are not his, and he does not hold the
+    // role.
+    expect(find.byKey(const ValueKey<String>('documents-role-card-rider')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('documents-role-card-captain')),
+        findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('documents-row-rider-driving_license:front')),
+      findsNothing,
+    );
+
+    // The button that used to contradict the page — «ارفع الناقص (2)» for papers
+    // a captain owes — is gone: he has nothing left to hand in, so the only
+    // action left is a new role.
     expect(find.byKey(const ValueKey<String>('documents-upload-missing')), findsNothing);
 
-    // The gate he asked for: one word, one number. The exception is per **line
-    // that names its role**, not per card: a row may carry its own count only
-    // when the role it belongs to is printed in the same row. Remove the role
-    // name and this fails.
-    final Map<String, Set<int>> seen = <String, Set<int>>{};
-    // The vocabulary follows the words the screen prints: what is approved,
-    // what is left, and the two actions that close it — a paper to upload and a
-    // declaration to agree to. A count that names one action while the row under
-    // it names another is exactly the defect this gate exists for.
-    final RegExp pair = RegExp(
-        r'(\d+)\s+(معتمد|ناقص|ترفعه|توافق عليه|أدوار تقدر تفعلها دلوقتي)');
-    final RegExp number = RegExp(r'\d');
-    final List<String> roleLabels = <String>[
-      for (final UserRole role in UserRole.values) role.label,
-    ];
-
-    for (final Element element in tester.elementList(find.byType(Text))) {
-      final Text text = element.widget as Text;
+    // His rule for this screen: no number anywhere at all. Not a total, not a
+    // fraction, not a percentage.
+    for (final Text text in tester.widgetList<Text>(find.byType(Text))) {
       final String data = text.data ?? '';
-      if (!pair.hasMatch(data)) continue;
-      // Walk up to the row this text sits in, and ask whether that row names a
-      // role. A line that carries a number without a role is the defect.
-      bool named = false;
-      element.visitAncestorElements((Element ancestor) {
-        final Iterable<Text> inRow = tester.widgetList<Text>(find.descendant(
-            of: find.byElementPredicate((Element e) => e == ancestor),
-            matching: find.byType(Text)));
-        if (inRow.any((Text t) => roleLabels.contains((t.data ?? '').trim()))) {
-          named = true;
-          return false;
-        }
-        return true;
-      });
-      if (!named) {
-        for (final RegExpMatch m in pair.allMatches(data)) {
-          seen.putIfAbsent(m.group(2)!, () => <int>{}).add(int.parse(m.group(1)!));
-        }
-      }
-    }
-    for (final MapEntry<String, Set<int>> entry in seen.entries) {
-      expect(
-        entry.value.length,
-        1,
-        reason: '«${entry.key}» appears with more than one number on this screen: '
-            '${entry.value.join(', ')}',
-      );
+      expect(data, isNot(matches(RegExp(r'\d'))),
+          reason: 'a number on the screen: $data');
     }
 
     // One name for the role, from the constant every screen reads.
