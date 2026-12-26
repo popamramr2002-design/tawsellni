@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/map_canvas.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../auth/domain/entities/app_user.dart';
@@ -392,27 +393,12 @@ class _SizePicker extends StatelessWidget {
       children: <Widget>[
         Text('حجم الشحنة', style: AppTextStyles.h4(AppColors.textPrimary)),
         AppSpacing.h8,
-        DropdownButtonFormField<ShipmentSize>(
-          key: const ValueKey<String>('ship-size-dropdown'),
-          initialValue: selected,
-          decoration: InputDecoration(
-            border: OutlineInputBorder(borderRadius: AppRadius.mdAll),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          ),
-          items: <DropdownMenuItem<ShipmentSize>>[
-            for (final ShipmentSize size in ShipmentSize.values)
-              DropdownMenuItem<ShipmentSize>(
-                key: ValueKey<String>('ship-size-${size.name}'),
-                value: size,
-                child: Row(
-                  children: <Widget>[
-                    Icon(size.icon, size: 18, color: AppColors.primary),
-                    AppSpacing.w8,
-                    Text('${size.label} · ${size.description}'),
-                  ],
-                ),
-              ),
-          ],
+        AppDropdown<ShipmentSize>(
+          fieldKey: const ValueKey<String>('ship-size-dropdown'),
+          value: selected,
+          items: ShipmentSize.values,
+          labelOf: (ShipmentSize size) => '${size.label} · ${size.description}',
+          iconOf: (ShipmentSize size) => size.icon,
           onChanged: (ShipmentSize? value) {
             if (value != null) onSelected(value);
           },

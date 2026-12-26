@@ -208,7 +208,6 @@
   "lib/features/docs/presentation/onboarding_flow_screen.dart": {
     "space": 8,
     "type": 2,
-    "dropdown": 14,
     "button": 6,
     "sheet": 1
   },
@@ -226,7 +225,6 @@
   },
   "lib/features/school/presentation/add_student_screen.dart": {
     "space": 1,
-    "dropdown": 3,
     "button": 1,
     "sheet": 1
   },
@@ -399,8 +397,7 @@
     "type": 1
   },
   "lib/features/shipping/presentation/shipping_booking_screen.dart": {
-    "space": 6,
-    "dropdown": 3
+    "space": 5
   },
   "lib/features/admin/presentation/screens/admin_services_screen.dart": {
     "space": 4,

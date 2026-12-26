@@ -11,6 +11,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/format/numbers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../core/widgets/buttons.dart';
@@ -335,14 +336,13 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
                           ],
                         ),
                         AppSpacing.h8,
-                        DropdownButtonFormField<String>(
-                          key: const ValueKey<String>('student-blood'),
-                          initialValue: _blood,
-                          decoration: const InputDecoration(labelText: 'فصيلة الدم'),
-                          items: <DropdownMenuItem<String>>[
-                            for (final String type in _bloodTypes)
-                              DropdownMenuItem<String>(value: type, child: Text(type)),
-                          ],
+                        AppDropdown<String>(
+                          fieldKey: const ValueKey<String>('student-blood'),
+                          value: _blood,
+                          label: 'فصيلة الدم',
+                          items: _bloodTypes,
+                          labelOf: (String type) => type,
+                          clearable: true,
                           onChanged: (String? value) => setState(() => _blood = value),
                         ),
                         AppSpacing.h12,

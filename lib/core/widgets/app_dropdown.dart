@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../format/field_validators.dart';
+import '../l10n/app_localizations.dart';
 import 'app_text_field.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
@@ -9,9 +10,9 @@ import '../theme/app_text_styles.dart';
 
 /// A labelled dropdown that looks like a field, and opens the way a list should.
 ///
-/// The app had two of these and used neither: this widget with no callers and
-/// `AppComboBox` with one. They are one widget now, and the behaviour follows
-/// the length of the list: a short list opens as a menu anchored to the field,
+/// The app used to have two of these, `AppDropdown` and a separate `AppComboBox`
+/// that added new entries. They are one widget now — the add action is
+/// [onAddNew] — and the behaviour follows the length of the list: a short list opens as a menu anchored to the field,
 /// because that is where the reader is looking, and a long one opens a
 /// searchable sheet, because a menu of thirty items is a scroll nobody can
 /// search. Both show the chosen value in the field itself.
@@ -36,6 +37,10 @@ class AppDropdown<T> extends StatefulWidget {
     this.reserveMessageSpace = false,
     this.menuThreshold = 6,
     this.disabledOf,
+    this.iconOf,
+    this.clearable = false,
+    this.onAddNew,
+    this.groupOf,
   });
 
   final List<T> items;
@@ -66,6 +71,30 @@ class AppDropdown<T> extends StatefulWidget {
   /// At or below this many items the list opens as a menu; above it, as a
   /// searchable sheet.
   final int menuThreshold;
+
+  /// The icon a row is drawn with, and the one the field shows once it is
+  /// chosen. Without it the rows are text, which is right for a list of names
+  /// and wrong for a list of vehicle sizes.
+  final IconData? Function(T value)? iconOf;
+
+  /// The heading a row belongs under, if the list is grouped.
+  ///
+  /// A scope list has two kinds of row in it: the ones the app will take an
+  /// order for and the ones it will not yet, and the difference is not visible
+  /// in the name. Grouping says it above the rows, and the disabled rows stay
+  /// visible so a person can see what is coming rather than wondering where
+  /// their governorate went.
+  final String? Function(T value)? groupOf;
+
+  /// Creates a value the list does not hold yet, from the text in the search
+  /// box, and selects it. The sheet offers the action at its foot when this is
+  /// given, so a list that can grow says so where the reader is looking.
+  final Future<T?> Function(BuildContext context, String query)? onAddNew;
+
+  /// Puts a clear action in the field, which is the one way back to the
+  /// element's original state (item 5). Off by default so a field that must
+  /// keep a value is not given a way to lose it by accident.
+  final bool clearable;
 
   /// An item the list shows but refuses. A vehicle type the app does not offer
   /// yet belongs in the list with «(قريباً)» beside it: hiding it hides a
@@ -115,15 +144,25 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
       position: position,
       items: widget.items.map((T item) {
         final bool off = widget.disabledOf?.call(item) ?? false;
+        final IconData? rowIcon = widget.iconOf?.call(item);
+        final Text label = Text(
+          widget.labelOf(item),
+          style: AppTextStyles.body13(
+            off ? AppColors.textSecondary : AppColors.textTitle,
+          ),
+        );
         return PopupMenuItem<T>(
           value: item,
           enabled: !off,
-          child: Text(
-            widget.labelOf(item),
-            style: AppTextStyles.body13(
-              off ? AppColors.textSecondary : AppColors.textTitle,
-            ),
-          ),
+          child: rowIcon == null
+              ? label
+              : Row(
+                  children: <Widget>[
+                    Icon(rowIcon, size: 18, color: AppColors.primary),
+                    AppSpacing.w8,
+                    Flexible(child: label),
+                  ],
+                ),
         );
       }).toList(),
     );
@@ -162,14 +201,44 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                     ),
                   ),
                   Flexible(
-                    child: ListView.builder(
+                    child: visible.isEmpty
+                        // A search with no match says so. A blank sheet reads as
+                        // a list that failed to load, and the reader cannot tell
+                        // the difference (item 3).
+                        ? ListTile(
+                            key: const ValueKey<String>('app-dropdown-no-results'),
+                            title: Text(
+                              AppLocalizations.of(context).t('comboNoResults'),
+                              style: AppTextStyles.body13(AppColors.textSecondary),
+                            ),
+                          )
+                        : ListView.builder(
                       shrinkWrap: true,
                       itemCount: visible.length,
                       itemBuilder: (BuildContext context, int index) {
                         final T item = visible[index];
                         final bool off = widget.disabledOf?.call(item) ?? false;
+                        final IconData? rowIcon = widget.iconOf?.call(item);
+                        final String? group = widget.groupOf?.call(item);
+                        final String? previousGroup = index == 0
+                            ? null
+                            : widget.groupOf?.call(visible[index - 1]);
+                        if (group != null && group != previousGroup) {
+                          return ListTile(
+                            dense: true,
+                            title: Text(
+                              group,
+                              style: AppTextStyles.caption11Strong(
+                                AppColors.textSecondary,
+                              ),
+                            ),
+                          );
+                        }
                         return ListTile(
                           enabled: !off,
+                          leading: rowIcon == null
+                              ? null
+                              : Icon(rowIcon, size: 18, color: AppColors.primary),
                           title: Text(
                             widget.labelOf(item),
                             style: AppTextStyles.body13(
@@ -184,6 +253,27 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                       },
                     ),
                   ),
+                  if (widget.onAddNew != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s8),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const ValueKey<String>('app-dropdown-add-new'),
+                          onPressed: () async {
+                            final T? created =
+                                await widget.onAddNew!(context, _query);
+                            if (created != null && sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop(created);
+                            }
+                          },
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: Text(
+                            AppLocalizations.of(context).t('comboAddNew'),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -193,6 +283,15 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
     );
     if (mounted) setState(() => _searching = false);
     if (chosen != null) widget.onChanged(chosen);
+  }
+
+  /// The icon in front of the value: the chosen row's own icon when the list
+  /// supplies one, otherwise the field's.
+  IconData? get _leadingIcon {
+    if (_hasValue && widget.iconOf != null) {
+      return widget.iconOf!(widget.value as T);
+    }
+    return widget.icon;
   }
 
   @override
@@ -239,9 +338,9 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
               ),
               child: Row(
                 children: <Widget>[
-                  if (widget.icon != null) ...<Widget>[
+                  if (_leadingIcon != null) ...<Widget>[
                     Icon(
-                      widget.icon,
+                      _leadingIcon,
                       size: 20,
                       color: widget.enabled
                           ? AppColors.textSecondary
@@ -259,6 +358,13 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                       ),
                     ),
                   ),
+                  if (widget.clearable && _hasValue)
+                    IconButton(
+                      key: const ValueKey<String>('app-dropdown-clear'),
+                      tooltip: AppLocalizations.of(context).t('comboClear'),
+                      icon: const Icon(Icons.clear_rounded, size: 20),
+                      onPressed: () => widget.onChanged(null),
+                    ),
                   // A spinner while the sheet is open says "loading", and
                   // nothing is loading: the list is right there. The chevron
                   // turns over instead, which is the same fact the sheet is

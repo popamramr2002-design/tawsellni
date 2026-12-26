@@ -6,7 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/page_bar.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../../core/widgets/app_combo_box.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 
@@ -76,10 +76,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             decoration: const InputDecoration(labelText: 'الاسم', prefixIcon: Icon(Icons.person_outline)),
           ),
           AppSpacing.h12,
-          AppComboBox<String>(
+          AppDropdown<String>(
             fieldKey: const ValueKey<String>('profile-nationality'),
             label: context.l10n.t('nationalityLabel'),
-            prefixIcon: Icons.public_rounded,
+            icon: Icons.public_rounded,
             items: _nationalities,
             labelOf: (String n) => n,
             value: _nationality,
@@ -111,6 +111,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               );
               controller.dispose();
               if (result == null || result.isEmpty) return null;
+              // The list is the screen's, not the field's: a nationality he
+              // just typed is still there the next time he opens the sheet.
+              if (!_nationalities.contains(result)) {
+                setState(() => _nationalities.add(result));
+              }
               return result;
             },
           ),

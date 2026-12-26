@@ -12,6 +12,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/format/field_validators.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_dropdown.dart';
@@ -256,34 +257,29 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
     }
   }
 
-  List<DropdownMenuItem<String>> _governorateItems() {
-    // `governorates` has one flag, `active`: the row was selected with
-    // `service_active`, which no such column exists, so the whole read failed and
-    // the list came back empty every time. An active governorate is the service.
-    final List<Map<String, dynamic>> active = _governorates
-        .where((Map<String, dynamic> g) => g['active'] == true)
-        .toList();
-    final List<Map<String, dynamic>> coming = _governorates
-        .where((Map<String, dynamic> g) => g['active'] != true)
-        .toList();
-    final List<DropdownMenuItem<String>> items = <DropdownMenuItem<String>>[];
-    if (active.isNotEmpty) {
-      items.add(const DropdownMenuItem<String>(enabled: false, value: null, child: Text('خدمة نشطة')));
-      items.addAll(active.map((Map<String, dynamic> g) => DropdownMenuItem<String>(
-            value: g['id'] as String,
-            child: Text(g['name_ar'] as String),
-          )));
+  // `governorates` has one flag, `active`: the row was selected with
+  // `service_active`, which no such column exists, so the whole read failed and
+  // the list came back empty every time. An active governorate is the service.
+  bool _governorateActive(String id) => _governorates.any(
+        (Map<String, dynamic> g) => g['id'] == id && g['active'] == true,
+      );
+
+  String _governorateName(String id) {
+    for (final Map<String, dynamic> g in _governorates) {
+      if (g['id'] == id) return g['name_ar'] as String;
     }
-    if (coming.isNotEmpty) {
-      items.add(const DropdownMenuItem<String>(enabled: false, value: null, child: Text('قريباً')));
-      items.addAll(coming.map((Map<String, dynamic> g) => DropdownMenuItem<String>(
-            enabled: false,
-            value: g['id'] as String,
-            child: Text(g['name_ar'] as String),
-          )));
-    }
-    return items;
+    return '';
   }
+
+  /// The live governorates first, then the ones that are coming, because the
+  /// grouped list reads top to bottom and the choice a person can act on should
+  /// not sit below the one they cannot.
+  List<String> get _governorateList => <String>[
+        for (final Map<String, dynamic> g in _governorates)
+          if (g['active'] == true) g['id'] as String,
+        for (final Map<String, dynamic> g in _governorates)
+          if (g['active'] != true) g['id'] as String,
+      ];
 
   @override
   void dispose() {
@@ -842,13 +838,15 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           ],
         ),
         AppSpacing.h12,
-        DropdownButtonFormField<String>(
-          initialValue: _governorateId,
-          decoration: const InputDecoration(
-            labelText: 'محافظة العمل',
-            prefixIcon: Icon(Icons.location_city_rounded),
-          ),
-          items: _governorateItems(),
+        AppDropdown<String>(
+          value: _governorateId,
+          label: 'محافظة العمل',
+          icon: Icons.location_city_rounded,
+          items: _governorateList,
+          labelOf: _governorateName,
+          groupOf: (String id) =>
+              _governorateActive(id) ? 'خدمة نشطة' : 'قريباً',
+          disabledOf: (String id) => !_governorateActive(id),
           onChanged: (String? value) => setState(() => _governorateId = value),
         ),
         AppSpacing.h4,
@@ -1025,12 +1023,13 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           style: theme.textTheme.bodySmall,
         ),
         AppSpacing.h12,
-        DropdownButtonFormField<String>(
-          initialValue: _brand.text.isEmpty ? null : _brand.text,
-          decoration: const InputDecoration(labelText: 'الماركة', prefixIcon: Icon(Icons.directions_car_rounded)),
-          items: _vehicleMakes.keys
-              .map((String make) => DropdownMenuItem<String>(value: make, child: Text(make)))
-              .toList(),
+        AppDropdown<String>(
+          value: _brand.text.isEmpty ? null : _brand.text,
+          label: 'الماركة',
+          icon: Icons.directions_car_rounded,
+          items: _vehicleMakes.keys.toList(),
+          labelOf: (String make) => make,
+          clearable: true,
           onChanged: (String? value) {
             setState(() {
               _brand.text = value ?? '';
@@ -1039,12 +1038,13 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
           },
         ),
         AppSpacing.h12,
-        DropdownButtonFormField<String>(
-          initialValue: _model.text.isEmpty ? null : _model.text,
-          decoration: const InputDecoration(labelText: 'الموديل', prefixIcon: Icon(Icons.tune_rounded)),
-          items: (_vehicleMakes[_brand.text] ?? <String>[])
-              .map((String model) => DropdownMenuItem<String>(value: model, child: Text(model)))
-              .toList(),
+        AppDropdown<String>(
+          value: _model.text.isEmpty ? null : _model.text,
+          label: 'الموديل',
+          icon: Icons.tune_rounded,
+          items: _vehicleMakes[_brand.text] ?? <String>[],
+          labelOf: (String model) => model,
+          clearable: true,
           onChanged: (String? value) => setState(() => _model.text = value ?? ''),
         ),
         AppSpacing.h12,
@@ -1077,16 +1077,17 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         Row(
           children: <Widget>[
             Expanded(
-              child: DropdownButtonFormField<int>(
-                initialValue: int.tryParse(_year.text),
-                decoration: const InputDecoration(labelText: 'سنة الإنتاج', prefixIcon: Icon(Icons.calendar_today_rounded)),
+              child: AppDropdown<int>(
+                value: int.tryParse(_year.text),
+                label: 'سنة الإنتاج',
+                icon: Icons.calendar_today_rounded,
                 items: List<int>.generate(
                   DateTime.now().year - (_minYears[_vehicleType] ?? 2005) + 1,
                   (int i) => DateTime.now().year - i,
                 )
                     .where((int y) => y >= (_minYears[_vehicleType] ?? 2005))
-                    .map((int y) => DropdownMenuItem<int>(value: y, child: Text('$y')))
                     .toList(),
+                labelOf: (int year) => '$year',
                 onChanged: (int? value) => setState(() => _year.text = value?.toString() ?? ''),
               ),
             ),
