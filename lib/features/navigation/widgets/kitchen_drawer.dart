@@ -16,6 +16,14 @@ import '../../kitchens/domain/entities/kitchen_models.dart';
 import '../../kitchens/providers/kitchen_providers.dart';
 import 'service_drawer.dart' show DrawerEntry, ServiceDrawer, openFromDrawer;
 
+/// How a portrait URL becomes an image.
+///
+/// A seam, not a test hook: the app resolves a URL with [NetworkImage], and the
+/// golden suite — which has no network and must not have one — overrides it with
+/// the bytes of a fixture. Nothing else about the header changes between the two.
+final Provider<ImageProvider Function(String)> portraitImageProvider =
+    Provider<ImageProvider Function(String)>((Ref ref) => (String url) => NetworkImage(url));
+
 /// The kitchen's drawer.
 ///
 /// One drawer, her work first, and every group foldable. The shape the owner
@@ -189,6 +197,40 @@ class _KitchenDrawerState extends ConsumerState<KitchenDrawer> {
     );
   }
 
+  /// Her photo, or her initial when there is none.
+  ///
+  /// The circle is a fixed 76 px whatever the type scale is: the header's name
+  /// has one line and an ellipsis, so a raised font can never push the name onto
+  /// a second line under an avatar that grew with it. The crop is anchored at the
+  /// top rather than the centre, because a portrait's subject is a face in the
+  /// upper half and a centre crop of a phone photo cuts the forehead off.
+  Widget _portraitAvatar(String? url, String name) {
+    const double size = AppControl.avatar * 2;
+    final Widget fallback = Container(
+      color: AppColors.surface,
+      alignment: Alignment.center,
+      child: name.isEmpty
+          ? Icon(Icons.person_outline, size: AppControl.avatar, color: AppColors.primaryDark)
+          : Text(name.characters.first, style: AppTextStyles.h3(AppColors.primaryDark)),
+    );
+    return ClipOval(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: url == null || url.isEmpty
+            ? fallback
+            : Image(
+                image: ref.watch(portraitImageProvider)(url),
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                // A URL that will not load is not a reason to show a broken box:
+                // she gets her initial, the same as a cook with no photo.
+                errorBuilder: (BuildContext _, Object __, StackTrace? ___) => fallback,
+              ),
+      ),
+    );
+  }
+
   /// Her name, her kitchen's own name, and one action that says where it goes.
   /// A letter in a circle over a chevron was a placeholder; this is identity.
   Widget _header(BuildContext context, AppLocalizations l10n, CookKitchen? kitchen) {
@@ -212,13 +254,7 @@ class _KitchenDrawerState extends ConsumerState<KitchenDrawer> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              CircleAvatar(
-                radius: AppControl.avatar,
-                backgroundColor: AppColors.surface,
-                child: name.isEmpty
-                    ? Icon(Icons.person_outline, color: AppColors.primaryDark, size: AppControl.avatar)
-                    : Text(name.characters.first, style: AppTextStyles.h3(AppColors.primaryDark)),
-              ),
+              _portraitAvatar(kitchen?.cookPortraitUrl, name),
               AppSpacing.w12,
               Expanded(
                 child: Column(

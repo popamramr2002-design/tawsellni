@@ -435,6 +435,7 @@ class CookKitchen {
     this.area = '',
     this.isOpen = true,
     this.memberRole = 'cook',
+    this.cookPortraitUrl,
   });
 
   final String id;
@@ -443,12 +444,20 @@ class CookKitchen {
   final bool isOpen;
   final String memberRole;
 
+  /// Her own portrait (`kitchens.cook_portrait_url`), the photo she uploads on
+  /// «بيانات المطبخ» under «صورتك». Null when she has not uploaded one — the
+  /// drawer draws her initial then, never a generic avatar.
+  final String? cookPortraitUrl;
+
   factory CookKitchen.fromMap(Map<String, dynamic> map) => CookKitchen(
         id: Json.str(map['kitchen_id']),
         name: Json.str(map['name']),
         area: Json.str(map['area']),
         isOpen: Json.boolean(map['is_open']),
         memberRole: Json.str(map['member_role'], 'cook'),
+        // The repository already selects `cook_portrait_url` on every kitchen
+        // read; this model was the layer that dropped it.
+        cookPortraitUrl: Json.strOrNull(map['cook_portrait_url']),
       );
 
   CookKitchen copyWith({bool? isOpen}) => CookKitchen(
@@ -457,6 +466,7 @@ class CookKitchen {
         area: area,
         isOpen: isOpen ?? this.isOpen,
         memberRole: memberRole,
+        cookPortraitUrl: cookPortraitUrl,
       );
 }
 

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/kitchens/domain/entities/kitchen_models.dart';
 import 'package:tawsellni/features/kitchens/presentation/cook_orders_screen.dart';
+import 'package:tawsellni/features/navigation/widgets/kitchen_drawer.dart' show portraitImageProvider;
 import 'package:tawsellni/features/kitchens/providers/kitchen_providers.dart';
 import 'package:tawsellni/features/navigation/widgets/service_drawer.dart';
 import 'package:tawsellni/features/profile/presentation/account_screen.dart';
@@ -27,7 +29,10 @@ void main() {
     await loadGoldenFonts();
   });
 
-  ProviderContainer container() => ProviderContainer(
+  final Uint8List portraitBytes =
+      File('test/golden/fixtures/portrait_stand_in.png').readAsBytesSync();
+
+  ProviderContainer container({String? portrait}) => ProviderContainer(
         overrides: <Override>[
           currentUserProvider.overrideWithValue(
             const AppUser(
@@ -40,13 +45,17 @@ void main() {
               ratingsCount: 12,
             ),
           ),
+          portraitImageProvider.overrideWithValue(
+            (String url) => MemoryImage(portraitBytes),
+          ),
           myKitchensProvider.overrideWith((Ref ref) async => <CookKitchen>[
-                const CookKitchen(
+                CookKitchen(
                   id: 'k-1',
                   name: 'مطبخ أم سلمى',
                   area: 'فيصل',
                   isOpen: true,
                   memberRole: 'owner',
+                  cookPortraitUrl: portrait,
                 ),
               ]),
           cookOrdersProvider.overrideWith(
@@ -200,5 +209,55 @@ void main() {
       find.byType(Scaffold).first,
       matchesGoldenFile('renders/kitchen_drawer_final_large_390.png'),
     );
+  });
+
+  Future<void> renderDrawer(
+    WidgetTester tester, {
+    required String? portrait,
+    required double scale,
+    required String file,
+  }) async {
+    useGoldenScreen(tester, width: 390, height: 844);
+    final ProviderContainer c = container(portrait: portrait);
+    addTearDown(c.dispose);
+    final Widget screen = scale == 1.0
+        ? const CookOrdersScreen()
+        : MediaQuery(
+            data: MediaQueryData(size: const Size(390, 844), textScaler: TextScaler.linear(scale)),
+            child: const CookOrdersScreen(),
+          );
+    await tester.pumpWidget(goldenApp(screen, container: c));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    if (portrait != null) {
+      // A golden captured before the image decodes is a picture of nothing. The
+      // first test to run pays the decode; precaching makes every run pay it.
+      await tester.runAsync(() async {
+        await precacheImage(
+          MemoryImage(portraitBytes),
+          tester.element(find.byType(CookOrdersScreen)),
+        );
+      });
+      await tester.pump();
+    }
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(Scaffold).first, matchesGoldenFile('renders/$file'));
+  }
+
+  testWidgets('header with a portrait, at 390', (WidgetTester tester) async {
+    await renderDrawer(tester, portrait: 'https://example.test/portrait.png', scale: 1.0, file: 'kitchen_drawer_portrait_390.png');
+  });
+
+  testWidgets('header with a portrait, at 1.4x', (WidgetTester tester) async {
+    await renderDrawer(tester, portrait: 'https://example.test/portrait.png', scale: 1.4, file: 'kitchen_drawer_portrait_large_390.png');
+  });
+
+  testWidgets('header with no portrait, at 390', (WidgetTester tester) async {
+    await renderDrawer(tester, portrait: null, scale: 1.0, file: 'kitchen_drawer_letter_390.png');
+  });
+
+  testWidgets('header with no portrait, at 1.4x', (WidgetTester tester) async {
+    await renderDrawer(tester, portrait: null, scale: 1.4, file: 'kitchen_drawer_letter_large_390.png');
   });
 }
