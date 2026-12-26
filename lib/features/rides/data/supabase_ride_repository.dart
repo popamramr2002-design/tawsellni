@@ -215,7 +215,10 @@ class SupabaseRideRepository implements RideRepository {
           'drop_address': draft.to.label,
           'stops_json': draft.stops.map((RidePlace p) => p.toMap()).toList(),
           'distance_km': draft.quote.distanceKm,
-          'rider_price': draft.quote.total,
+          // `rider_price` is not sent: the insert trigger writes it from
+          // `request_fare`, and a number the client made up has no business
+          // travelling with the request. `suggested_price` stays as the
+          // informational estimate the screen showed.
           'suggested_price': draft.quote.total,
           'status': 'searching',
           'payment_method': draft.paymentMethod,

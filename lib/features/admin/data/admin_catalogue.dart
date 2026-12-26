@@ -10,7 +10,10 @@ const kRideServiceCode = 'ride';
 /// vehicle from this screen wrote `ride:car` and left `ride:private` untouched,
 /// so the card stayed on the rider's screen.
 const kRideVehicleKeys = ['scooter', 'private', 'tricycle', 'van', 'bus'];
-const kRideVehicleLabels = ['موتوسيكل', 'ملاكي', 'توك توك', 'فان', 'أتوبيس'];
+/// Fallback only: the name of a class belongs to `vehicle_types.name_ar`, the row
+/// the panel edits. This list had drifted from it (`tricycle` is «تروسيكل» in the
+/// row), and the admin screen showed a name the panel never wrote.
+const kRideVehicleLabels = ['موتوسيكل', 'ملاكي', 'تروسيكل', 'فان', 'أتوبيس'];
 
 class AdminCatalogue {
   final SupabaseClient client;
@@ -26,6 +29,23 @@ class AdminCatalogue {
       final res = await client.from('services').select('code, name_ar, name_en, description, category, pricing_model, active, requires_tracking, requires_approval, sort_order, image_url').order('sort_order', ascending: true);
       return (res as List).map((e) => AdminServiceCard.fromMap(e as Map<String, dynamic>)).toList();
     } catch (_) { return const []; }
+  }
+
+  /// The Arabic name of every vehicle class, from the row the panel edits.
+  Future<Map<String, String>> loadVehicleTypeNames() async {
+    try {
+      final res = await client.from('vehicle_types').select('key, name_ar');
+      final out = <String, String>{};
+      for (final dynamic row in res as List) {
+        final Map<String, dynamic> map = Map<String, dynamic>.from(row as Map);
+        final String? key = map['key']?.toString();
+        final String? name = map['name_ar']?.toString();
+        if (key != null && name != null && name.trim().isNotEmpty) out[key] = name;
+      }
+      return out;
+    } catch (_) {
+      return const <String, String>{};
+    }
   }
 
   Future<Map<String, dynamic>> loadSetting(String key) async {
@@ -57,6 +77,8 @@ class AdminCatalogue {
 
   Future<List<AdminVehicle>> buildVehicles() async {
     final types = await loadServiceTypes();
+    // The class names come from `vehicle_types`, so the panel decides them.
+    final classNames = await loadVehicleTypeNames();
     final details = await loadVehicleDetails();
     final art = await loadServiceArt();
     final options = await loadVehicleOptions();
@@ -83,7 +105,7 @@ class AdminCatalogue {
         final detail = details[key] ?? const AdminVehicleDetail();
         final image = art[key];
         final opt = options[key] ?? const AdminVehicleOption();
-        byKey[key] = AdminVehicle(key: key, name: kRideVehicleLabels[i], serviceCodes: const [kRideServiceCode], seats: detail.seats, minWeight: detail.minWeightKg, maxWeight: detail.maxWeightKg, description: detail.description ?? '', image: image, visible: opt.visible, hourlyRate: opt.hourlyRate);
+        byKey[key] = AdminVehicle(key: key, name: classNames[kRideVehicleKeys[i]] ?? kRideVehicleLabels[i], serviceCodes: const [kRideServiceCode], seats: detail.seats, minWeight: detail.minWeightKg, maxWeight: detail.maxWeightKg, description: detail.description ?? '', image: image, visible: opt.visible, hourlyRate: opt.hourlyRate);
       }
     }
     final list = byKey.values.toList()..sort((a, b) => a.name.compareTo(b.name));

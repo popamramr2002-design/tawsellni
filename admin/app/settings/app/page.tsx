@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { dateTime } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
-import { Badge, EmptyState, ErrorState, Modal, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
+import { SETTINGS_CATALOGUE } from '@/lib/settings-catalogue';
+import { wiringOf } from '@/lib/settings-wiring';
+import { SETTINGS_TABS, tabOf } from '@/lib/settings-tabs';
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, SkeletonTable, Switch } from '@/components/kit';
 import { Notice } from '@/components/ui';
 
 type SettingRow = {
@@ -32,21 +35,7 @@ type HistoryRow = {
   note: string | null;
 };
 
-const CATEGORIES: { key: string; label: string }[] = [
-  { key: 'commission', label: 'العمولة' },
-  { key: 'pricing', label: 'التسعير' },
-  { key: 'cancellation', label: 'الإلغاء' },
-  { key: 'wallet', label: 'المحفظة' },
-  { key: 'dispatch', label: 'التوزيع' },
-  { key: 'captain', label: 'الكابتن' },
-  { key: 'insurance', label: 'التأمين' },
-  { key: 'payment', label: 'الدفع' },
-  { key: 'food', label: 'الأكل البيتي' },
-  { key: 'tutoring', label: 'الدروس' },
-  { key: 'trip', label: 'الرحلة' },
-  { key: 'refund', label: 'الاسترداد' },
-  { key: 'general', label: 'عام' },
-];
+
 
 const DEFAULTS: Record<string, unknown> = {
   commission_delivery: 12,
@@ -99,6 +88,76 @@ function unitOf(vt: string, key: string): string {
   return 'عدد';
 }
 
+/**
+ * A json row whose value is a flat object of scalars is a group of settings, not
+ * one value. «بيانات التطبيق العامة» holding currency, language, minimum order and
+ * the maintenance message as one editable string is a code blob in an operator's
+ * hands: one stray brace and the app reads nothing.
+ */
+type FlatEntry = { name: string; value: string | number | boolean };
+
+function safeParse(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+const isColour = (value: unknown): boolean => typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value);
+
+/** The field names inside a blob, in the operator's words where we have them. */
+const FIELD_LABELS: Record<string, string> = {
+  currency: 'العملة',
+  language: 'اللغة',
+  min_order: 'أقل قيمة طلب',
+  maintenance_message: 'رسالة وضع الصيانة',
+  accent: 'اللون المميز',
+  danger: 'لون التحذير',
+  primary: 'اللون الأساسي',
+  surface: 'لون الخلفية',
+  text: 'لون النص',
+  muted: 'لون النص الباهت',
+  border: 'لون الحدود',
+  sms: 'رسائل SMS',
+  push: 'إشعارات الموبايل',
+  email: 'إيميل',
+  enabled: 'مفعّل',
+  values: 'القيم',
+};
+
+function fieldLabel(name: string): string {
+  return FIELD_LABELS[name] ?? name;
+}
+
+/**
+ * Coded values a person reads.
+ *
+ * «اللغة ar» is a machine value on a screen for a human. The field shows the
+ * word and stores the code, and it is a picker because someone typing «AR» or
+ * «arabic» is a data bug waiting to happen.
+ */
+const FIELD_CHOICES: Record<string, { value: string; label: string }[]> = {
+  language: [
+    { value: 'ar', label: 'العربية' },
+    { value: 'en', label: 'English' },
+  ],
+  currency: [
+    { value: 'EGP', label: 'جنيه مصري (EGP)' },
+    { value: 'SAR', label: 'ريال سعودي (SAR)' },
+    { value: 'AED', label: 'درهم إماراتي (AED)' },
+    { value: 'USD', label: 'دولار (USD)' },
+  ],
+};
+
+function flatEntries(value: unknown): FlatEntry[] | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length === 0) return null;
+  if (!entries.every(([, item]) => ['string', 'number', 'boolean'].includes(typeof item))) return null;
+  return entries.map(([name, item]) => ({ name, value: item as string | number | boolean }));
+}
+
 function toNumber(v: unknown): number | null {
   if (typeof v === 'number') return v;
   if (typeof v === 'string') {
@@ -118,7 +177,9 @@ function fmt(v: unknown, vt: string): string {
 export default function AppSettingsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const sectionParam = searchParams.get('section') || 'commission';
+  // A ?section= may still name a category from before the tabs; only a tab id is
+  // honoured, and anything else opens the first tab.
+  const sectionParam = searchParams.get('section') || '';
 
   const [rows, setRows] = useState<SettingRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,13 +191,13 @@ export default function AppSettingsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [search, setSearch] = useState('');
-  const [activeSection, setActiveSection] = useState(sectionParam);
+  const [activeSection, setActiveSection] = useState(
+    SETTINGS_TABS.some((tab) => tab.id === sectionParam) ? sectionParam : SETTINGS_TABS[0].id,
+  );
   const [busy, setBusy] = useState(false);
 
   // modal confirm
-  const [confirmKey, setConfirmKey] = useState<string | null>(null);
-  const [confirmOld, setConfirmOld] = useState<unknown>(null);
-  const [confirmNew, setConfirmNew] = useState<unknown>(null);
+
 
   // history
   const [historyKey, setHistoryKey] = useState<string | null>(null);
@@ -179,42 +240,75 @@ export default function AppSettingsPage() {
     return m;
   }, [rows]);
 
+  /**
+   * The rows, gathered into the tabs he asked for.
+   *
+   * A tab is a fixed list of keys, not a database category: `dispatch` in the
+   * table mixes shipping with trips, and `general` mixes the theme with vehicles
+   * and zones. `verify-settings-tabs` fails if a key lands in two tabs or in
+   * none, so nothing can disappear between them.
+   */
   const grouped = useMemo(() => {
+    const byKey = new Map(rows.map((row) => [row.key, row]));
     const g: Record<string, SettingRow[]> = {};
-    for (const r of rows) {
-      const c = r.category || 'general';
-      (g[c] ??= []).push(r);
+    for (const tab of SETTINGS_TABS) {
+      g[tab.id] = tab.keys.map((key) => byKey.get(key)).filter((row): row is SettingRow => Boolean(row));
     }
     return g;
   }, [rows]);
 
+  /**
+   * Words that name a unit also find the settings measured in that unit.
+   *
+   * Someone looking for the kitchen dispatch wait types «وقت» or «دقيقة», not
+   * the setting's name. Without this, a setting whose label never says
+   * «دقيقة» answers «مفيش إعداد» even though it is a number of minutes.
+   */
+  const UNIT_SUFFIXES: Record<string, string[]> = {
+    وقت: ['_minutes', '_seconds', '_days', '_hours'],
+    دقيقة: ['_minutes'],
+    دقيقه: ['_minutes'],
+    دقايق: ['_minutes'],
+    دقائق: ['_minutes'],
+    ثانية: ['_seconds'],
+    ثواني: ['_seconds'],
+    يوم: ['_days'],
+    أيام: ['_days'],
+    ايام: ['_days'],
+    ساعة: ['_hours'],
+    ساعات: ['_hours'],
+  };
+
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return null;
+    const suffixes = UNIT_SUFFIXES[q] ?? [];
     return rows.filter((r) => {
       const name = (r.label_ar ?? r.key).toLowerCase();
-      return name.includes(q) || r.key.toLowerCase().includes(q);
+      const meaning = (r.description_ar ?? '').toLowerCase();
+      const key = r.key.toLowerCase();
+      return (
+        name.includes(q) ||
+        key.includes(q) ||
+        meaning.includes(q) ||
+        suffixes.some((suffix) => key.endsWith(suffix))
+      );
     });
   }, [rows, search]);
 
-  // when searching, jump to first match's section
-  useEffect(() => {
-    if (filteredRows && filteredRows.length > 0) {
-      const sec = filteredRows[0].category || 'general';
-      if (sec !== activeSection) setSection(sec);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  const searching = search.trim().length > 0;
 
+  /**
+   * A search looks through every setting, not only the open section.
+   *
+   * It used to filter the open section alone, so a key that lived in another
+   * section answered «مفيش إعدادات» — which is how «مهلة إرسال طلب المطبخ» stayed
+   * unfindable even after it had a name.
+   */
   const displayRows = useMemo(() => {
-    const base = grouped[activeSection] ?? [];
-    if (!search.trim()) return base;
-    const q = search.trim().toLowerCase();
-    return base.filter((r) => {
-      const name = (r.label_ar ?? r.key).toLowerCase();
-      return name.includes(q) || r.key.toLowerCase().includes(q);
-    });
-  }, [grouped, activeSection, search]);
+    if (searching) return filteredRows ?? [];
+    return grouped[activeSection] ?? grouped[SETTINGS_TABS[0].id] ?? [];
+  }, [grouped, activeSection, filteredRows, searching]);
 
   const isModified = (row: SettingRow): boolean => {
     const d = DEFAULTS[row.key];
@@ -240,6 +334,27 @@ export default function AppSettingsPage() {
     return null;
   };
 
+  /**
+   * A description that says the title again is noise on a phone.
+   *
+   * «عدد الرحلات قبل التأمين» then «عدد الرحلات قبل تفعيل التأمين» is one fact
+   * written twice; the row keeps the second only when it adds something.
+   */
+  const showsDescription = (row: SettingRow): boolean => {
+    const description = (row.description_ar ?? '').trim();
+    if (!description) return false;
+    const label = (row.label_ar ?? row.key).replace(/[()٠-٩0-9\s]/g, '');
+    const restated = description.replace(/[()٠-٩0-9\s]/g, '');
+    return !(restated.startsWith(label) || label.startsWith(restated)) || restated.length > label.length * 1.6;
+  };
+
+  /** One field of a json group, written back into the object it belongs to. */
+  const setJsonField = (key: string, draft: string, name: string, value: string | number | boolean) => {
+    const parsed = safeParse(draft);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+    setDraft(key, JSON.stringify({ ...(parsed as Record<string, unknown>), [name]: value }, null, 0));
+  };
+
   const getDraft = (row: SettingRow): string => {
     if (drafts[row.key] !== undefined) return drafts[row.key];
     if (row.value_type === 'boolean') return row.value ? 'true' : 'false';
@@ -262,7 +377,7 @@ export default function AppSettingsPage() {
   };
 
   const changedKeys = useMemo(() => {
-    return displayRows.filter((row) => {
+    return rows.filter((row) => {
       const d = getDraft(row);
       const original = row.value_type === 'boolean'
         ? (row.value ? 'true' : 'false')
@@ -271,58 +386,76 @@ export default function AppSettingsPage() {
         : typeof row.value === 'string' ? row.value.replace(/^"|"$/g, '') : String(row.value ?? '');
       return d !== original;
     }).map((r) => r.key);
-  }, [displayRows, drafts]);
+  }, [rows, drafts]);
 
   const hasErrors = changedKeys.some((k) => errors[k]);
 
-  const requestSave = (row: SettingRow) => {
-    const val = getDraft(row);
-    const e = validate(row, val);
-    if (e) {
-      setErrors((p) => ({ ...p, [row.key]: e }));
-      return;
-    }
-    let parsed: unknown;
+  /** The typed value a draft string means, or undefined when it is not valid JSON. */
+  const parseValue = (row: SettingRow, val: string): unknown => {
     const vt = row.value_type;
     if (vt === 'number' || vt === 'percentage' || vt === 'money' || vt === 'duration_seconds') {
-      parsed = Number(val);
-    } else if (vt === 'boolean') {
-      parsed = val === 'true';
-    } else if (vt === 'string') {
-      parsed = val;
-    } else {
-      try { parsed = JSON.parse(val); } catch { return; }
+      return Number(val);
     }
-    const original = row.value;
-    setConfirmKey(row.key);
-    setConfirmOld(original);
-    setConfirmNew(parsed);
+    if (vt === 'boolean') return val === 'true';
+    if (vt === 'string') return val;
+    try {
+      return JSON.parse(val);
+    } catch {
+      return undefined;
+    }
   };
 
-  const doSave = async () => {
-    if (!confirmKey) return;
-    const row = rowByKey.get(confirmKey);
-    if (!row) return;
+  /** «إعداد واحد» / «إعدادين» / «٥ إعدادات» — a count that reads as Arabic, not as a counter. */
+  const countAr = (n: number): string => {
+    if (n === 1) return 'إعداد واحد';
+    if (n === 2) return 'إعدادين';
+    return `${n} إعدادات`;
+  };
+
+  /**
+   * Saves every changed row, not only the first.
+   *
+   * The button said «حفظ ٣ تغييرات» and wrote one of them: the other two stayed
+   * dirty, the badge stayed up, and the screen said nothing had happened. One
+   * button, one confirm, one result that names how many rows were written.
+   */
+  const saveAll = async () => {
+    if (changedKeys.length === 0 || busy) return;
+    const invalid = changedKeys.filter((key) => {
+      const row = rowByKey.get(key);
+      return row ? validate(row, drafts[key] ?? '') !== null : true;
+    });
+    if (invalid.length > 0) {
+      setMessage(`فيه ${invalid.length} قيمة مش صالحة — صلّحها الأول.`);
+      return;
+    }
     const sb = getSupabase();
     if (!sb) return;
     setBusy(true);
-    const { error: err } = await sb.rpc('admin_update_setting', { p_key: confirmKey, p_value: confirmNew });
-    setBusy(false);
-    setConfirmKey(null);
-    if (err) {
-      setMessage('تعذّر الحفظ. حاول مرة أخرى.');
-      return;
+    const written: string[] = [];
+    const failed: string[] = [];
+    for (const key of changedKeys) {
+      const row = rowByKey.get(key);
+      if (!row) continue;
+      const parsed = parseValue(row, drafts[key] ?? '');
+      const { error } = await sb.rpc('admin_update_setting', { p_key: key, p_value: parsed });
+      if (error) failed.push(row.label_ar ?? key);
+      else written.push(key);
     }
-    setMessage(`تم حفظ «${row.label_ar ?? row.key}»`);
-    setDrafts((p) => { const n = { ...p }; delete n[confirmKey]; return n; });
+    setBusy(false);
+    if (written.length > 0) {
+      setDrafts((prev) => {
+        const next = { ...prev };
+        for (const key of written) delete next[key];
+        return next;
+      });
+    }
+    if (failed.length > 0) {
+      setMessage(`اتحفظ ${countAr(written.length)}، وفشل ${failed.length}: ${failed.join('، ')} — القيمة القديمة لسه شغّالة.`);
+    } else {
+      setMessage(`اتحفظ ${countAr(written.length)}. ده بيسري على كل طلب جديد من دلوقتي.`);
+    }
     void load();
-  };
-
-  const saveAll = () => {
-    // save first changed valid row's confirmation? We'll confirm per change not bulk; instead open confirm for first
-    if (changedKeys.length === 0) return;
-    const first = rowByKey.get(changedKeys[0]);
-    if (first) requestSave(first);
   };
 
   const revertToDefault = async (key: string) => {
@@ -383,7 +516,12 @@ export default function AppSettingsPage() {
     );
   }
 
-  const activeLabel = CATEGORIES.find((c) => c.key === activeSection)?.label ?? activeSection;
+  // A ?section= left over from the category days names no tab; fall back to the
+  // first one rather than render an empty screen.
+  const activeTab = SETTINGS_TABS.find((tab) => tab.id === activeSection) ?? SETTINGS_TABS[0];
+  const activeLabel = activeTab.label;
+  const activeRows = grouped[activeTab.id] ?? [];
+  const activePending = activeRows.filter((row) => !wiringOf(row.key).wired).length;
 
   return (
     <>
@@ -398,26 +536,22 @@ export default function AppSettingsPage() {
             <Link href="/settings/history" className="btn btn-ghost">
               سجل التغييرات
             </Link>
-            <button
-              type="button"
-              onClick={saveAll}
-              disabled={changedKeys.length === 0 || hasErrors || busy}
-            >
-              {busy
-                ? 'جارٍ الحفظ…'
-                : changedKeys.length > 0
-                  ? `حفظ ${changedKeys.length} تغييرات`
-                  : 'حفظ التعديلات'}
-            </button>
           </>
         }
         meta={
           changedKeys.length > 0 ? (
             <Badge tone="warn">{changedKeys.length} تغييرات مش محفوظة</Badge>
+          ) : searching ? (
+            <Badge tone="neutral">{displayRows.length} نتيجة في كل الأقسام</Badge>
           ) : (
-            <Badge tone="neutral">
-              {displayRows.length} إعداد في قسم «{activeLabel}»
-            </Badge>
+            <>
+              <Badge tone="neutral">
+                {activeRows.length} إعداد في «{activeLabel}»
+              </Badge>
+              {activePending > 0 ? (
+                <Badge tone="warn">{activePending} لسه مش موصولين</Badge>
+              ) : null}
+            </>
           )
         }
       />
@@ -425,43 +559,51 @@ export default function AppSettingsPage() {
       {message ? <Notice tone="ok">{message}</Notice> : null}
 
       <div className="settings-layout">
-        <aside className="settings-sidebar" aria-label="أقسام الإعدادات">
+        <div className="settings-tabs" role="tablist" aria-label="تبويبات الإعدادات">
           <input
             type="search"
-            placeholder="ابحث في الإعدادات…"
+            className="settings-search"
+            placeholder="ابحث في كل الإعدادات…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="بحث في الإعدادات"
-            style={{ marginBottom: 6 }}
           />
-          <nav style={{ display: 'grid', gap: 2 }}>
-            {CATEGORIES.map((c) => {
-              const count = (grouped[c.key] ?? []).length;
-              if (count === 0) return null;
-              const active = c.key === activeSection;
+          <div className="settings-tab-strip">
+            {SETTINGS_TABS.map((tab) => {
+              const list = grouped[tab.id] ?? [];
+              const pending = list.filter((row) => !wiringOf(row.key).wired).length;
+              const active = tab.id === activeSection;
               return (
                 <button
-                  key={c.key}
+                  key={tab.id}
                   type="button"
-                  onClick={() => setSection(c.key)}
-                  className={`nav-link${active ? ' active' : ''}`}
-                  aria-current={active ? 'true' : undefined}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSection(tab.id)}
+                  className={`settings-tab${active ? ' is-active' : ''}`}
                 >
-                  <span className="nav-text">{c.label}</span>
-                  <span className="nav-badge quiet">{count}</span>
+                  <span className="settings-tab-label">{tab.label}</span>
+                  <span className="settings-tab-count">
+                    {list.length}
+                    {pending > 0 ? ` · ${pending} مش موصول` : ''}
+                  </span>
                 </button>
               );
             })}
-          </nav>
-        </aside>
+          </div>
+        </div>
 
         <div className="settings-main">
           {displayRows.length === 0 ? (
             <Panel>
               <EmptyState
                 icon="🔎"
-                title="مفيش إعدادات في القسم ده"
-                message="جرّب قسم تاني، أو امسح كلمة البحث فوق."
+                title={searching ? 'مفيش إعداد بالاسم ده' : 'مفيش إعدادات في القسم ده'}
+                message={
+                  searching
+                    ? 'البحث بيدوّر في كل الإعدادات بالاسم العربي وبمفتاح الإعداد. جرّب كلمة أقصر.'
+                    : 'جرّب قسم تاني، أو امسح كلمة البحث فوق.'
+                }
               />
             </Panel>
           ) : (
@@ -473,11 +615,24 @@ export default function AppSettingsPage() {
               const vt = row.value_type;
               const unit = unitOf(vt, row.key);
               return (
-                <section className="card setting-card" key={row.key}>
+                <section className="card setting-card" key={row.key} title={row.key}>
                   <div className="setting-row">
                     <div className="setting-label">
                       <div className="setting-title">
                         <strong>{row.label_ar ?? row.key}</strong>
+                        {/* The state in a word, on every row: he asked whether a
+                            number that nothing reads is waiting for a service or
+                            simply forgotten, and a colour cannot answer that. */}
+                        {/* One state, one badge. A key with no reader at all is the
+                            stronger fact and it replaces the softer one: two badges
+                            on a row make the operator pick which to believe. */}
+                        {SETTINGS_CATALOGUE[row.key]?.noReader ? (
+                          <Badge tone="danger">مفيش حاجة بتقراها</Badge>
+                        ) : wiringOf(row.key).wired ? (
+                          <Badge tone="neutral">شغال</Badge>
+                        ) : (
+                          <Badge tone="warn">لسه مش موصول</Badge>
+                        )}
                         {modified ? <Badge tone="warn">معدّل</Badge> : null}
                         {modified ? (
                           <button
@@ -489,8 +644,29 @@ export default function AppSettingsPage() {
                           </button>
                         ) : null}
                       </div>
-                      {row.description_ar ? <p className="setting-desc">{row.description_ar}</p> : null}
-                      <code className="setting-key">{row.key}</code>
+                      {/* A not-wired row carries one line: the consequence. A
+                          second line saying what the setting is belongs to rows
+                          whose number actually does something. */}
+                      {wiringOf(row.key).wired && showsDescription(row) ? (
+                        <p className="setting-desc">{row.description_ar}</p>
+                      ) : null}
+                      {SETTINGS_CATALOGUE[row.key]?.noReader ? (
+                        <p className="setting-desc">السبب: {SETTINGS_CATALOGUE[row.key].noReader}</p>
+                      ) : null}
+                      {!wiringOf(row.key).wired ? (
+                        <p className="setting-pending">
+                          التعديل هنا مش بيتطبق دلوقتي. {wiringOf(row.key).pending}
+                        </p>
+                      ) : null}
+                      {/* The key is not printed: it is English in an Arabic
+                          screen, and he has objected to that before. It stays as
+                          the row's title for a tooltip, and the search still
+                          matches it. */}
+                      {searching ? (
+                        <span className="setting-range">
+                          في «{tabOf(row.key)?.label ?? 'عام'}»
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="setting-control">
@@ -500,6 +676,54 @@ export default function AppSettingsPage() {
                           onChange={(next) => setDraft(row.key, next ? 'true' : 'false')}
                           label={row.label_ar ?? row.key}
                         />
+                      ) : vt === 'json' && flatEntries(safeParse(draft)) ? (
+                        <div className="setting-fields">
+                          {flatEntries(safeParse(draft))!.map((field) => (
+                            <label key={field.name} className="setting-field">
+                              <span className="setting-field-name">{fieldLabel(field.name)}</span>
+                              {typeof field.value === 'boolean' ? (
+                                <Switch
+                                  checked={field.value}
+                                  onChange={(next) =>
+                                    setJsonField(row.key, draft, field.name, next)
+                                  }
+                                  label={fieldLabel(field.name)}
+                                />
+                              ) : FIELD_CHOICES[field.name] ? (
+                                <select
+                                  value={String(field.value)}
+                                  onChange={(e) => setJsonField(row.key, draft, field.name, e.target.value)}
+                                >
+                                  {!FIELD_CHOICES[field.name].some((choice) => choice.value === String(field.value)) ? (
+                                    <option value={String(field.value)}>{String(field.value)}</option>
+                                  ) : null}
+                                  {FIELD_CHOICES[field.name].map((choice) => (
+                                    <option key={choice.value} value={choice.value}>
+                                      {choice.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <input
+                                  type={isColour(field.value) ? 'color' : 'text'}
+                                  inputMode={typeof field.value === 'number' ? 'decimal' : undefined}
+                                  value={String(field.value)}
+                                  dir={isColour(field.value) ? 'ltr' : undefined}
+                                  onChange={(e) =>
+                                    setJsonField(
+                                      row.key,
+                                      draft,
+                                      field.name,
+                                      typeof field.value === 'number'
+                                        ? Number(e.target.value)
+                                        : e.target.value,
+                                    )
+                                  }
+                                />
+                              )}
+                            </label>
+                          ))}
+                        </div>
                       ) : vt === 'json' ? (
                         <textarea
                           value={draft}
@@ -523,21 +747,17 @@ export default function AppSettingsPage() {
                       {err ? <span className="setting-error">{err}</span> : null}
                       {!err && (row.min_value != null || row.max_value != null) ? (
                         <span className="setting-range">
-                          من {row.min_value ?? '—'} إلى {row.max_value ?? '—'} {unit}
+                          من {row.min_value ?? '—'} إلى {row.max_value ?? '—'}
                         </span>
                       ) : null}
                     </div>
                   </div>
 
+                  {/* One save on this screen: the bar under the rows. A row-level
+                      «حفظ» beside it made the operator guess which one commits
+                      what, and the bar said «مفيش تغييرات» while the row's button
+                      sat there enabled. */}
                   <div className="setting-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => requestSave(row)}
-                      disabled={!changed || !!err || busy}
-                    >
-                      حفظ
-                    </button>
                     <button
                       type="button"
                       className="btn btn-quiet btn-sm"
@@ -599,31 +819,30 @@ export default function AppSettingsPage() {
             })
           )}
         </div>
+
+        {/* The save button sits under the rows it saves, not above the tabs: a
+            control that commits changes should not appear before them. */}
+        <div className="settings-savebar">
+          <span className="settings-savebar-count">
+            {changedKeys.length > 0
+              ? `${changedKeys.length} تغيير مش محفوظ`
+              : 'مفيش تغييرات مش محفوظة'}
+          </span>
+          <button
+            type="button"
+            onClick={() => void saveAll()}
+            disabled={changedKeys.length === 0 || hasErrors || busy}
+          >
+            {busy
+              ? 'جارٍ الحفظ…'
+              : changedKeys.length > 0
+                ? `حفظ ${changedKeys.length} تغييرات`
+                : 'حفظ التعديلات'}
+          </button>
+        </div>
       </div>
 
-      <Modal
-        open={!!confirmKey}
-        title="تأكيد التغيير"
-        onClose={() => setConfirmKey(null)}
-        width="max-w-md"
-        footer={
-          <>
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirmKey(null)}>
-              إلغاء
-            </button>
-            <button type="button" onClick={() => void doSave()} disabled={busy}>
-              {busy ? 'جارٍ الحفظ…' : 'تأكيد'}
-            </button>
-          </>
-        }
-      >
-        <p style={{ margin: 0, fontSize: 'var(--fs-sm)', lineHeight: 1.7 }}>
-          ستغيّر «{rowByKey.get(confirmKey ?? '')?.label_ar ?? confirmKey}» من{' '}
-          {fmt(confirmOld, rowByKey.get(confirmKey ?? '')?.value_type ?? '')} إلى{' '}
-          {fmt(confirmNew, rowByKey.get(confirmKey ?? '')?.value_type ?? '')}. ده هيأثر على كل طلب جديد
-          من دلوقتي.
-        </p>
-      </Modal>
+
     </>
   );
 }

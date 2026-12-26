@@ -102,10 +102,18 @@ class VehicleOptionsSettings {
     'باص': 'bus',
   };
 
+  /// Fallback only, for a caller that has no row in hand.
+  ///
+  /// The name of a class belongs to `vehicle_types.name_ar` — the row the panel
+  /// edits — and this map had drifted from it: `tricycle` is «تروسيكل» in the
+  /// row and was «توك توك» here, so the visibility lookup asked for
+  /// `inside_city:توك توك`, a key that does not exist, and fell through to the
+  /// legacy `ride:tricycle` flag. Callers pass the row's own name; this stays for
+  /// older data with no row.
   static const Map<String, String> _rideLabelByKey = <String, String>{
     'scooter': 'موتوسيكل',
     'private': 'ملاكي',
-    'tricycle': 'توك توك',
+    'tricycle': 'تروسيكل',
     'van': 'فان',
     'bus': 'أتوبيس',
   };
@@ -128,15 +136,18 @@ class VehicleOptionsSettings {
   /// Visibility of a booking-screen vehicle for one ride mode. «داخل المدينة»
   /// reads `inside_city`, «خارج المدينة» reads `intercity`, and `any` shows a
   /// vehicle that is visible in either scope (or in the legacy ride flag).
-  static bool isRideVehicleVisible(String mode, String vehicleKey) {
+  static bool isRideVehicleVisible(String mode, String vehicleKey, {String? label}) {
     // Hiding the ride service or both ride scopes removes every booking card.
     if (!_rideServiceActive()) return false;
-    final String? label = _rideLabelByKey[vehicleKey];
-    if (label == null) return isVisible('ride:$vehicleKey');
-    if (mode == 'intra') return isVehicleVisible('inside_city', label);
-    if (mode == 'inter') return isVehicleVisible('intercity', label);
-    final VehicleOption? inside = _options['inside_city:$label'];
-    final VehicleOption? inter = _options['intercity:$label'];
+    // The row's name wins: it is what the panel shows and what the option keys
+    // are written with. The map is only for a caller with no row in hand.
+    final String? fromRow = (label ?? '').trim().isEmpty ? null : label!.trim();
+    final String? resolvedLabel = fromRow ?? _rideLabelByKey[vehicleKey];
+    if (resolvedLabel == null) return isVisible('ride:$vehicleKey');
+    if (mode == 'intra') return isVehicleVisible('inside_city', resolvedLabel);
+    if (mode == 'inter') return isVehicleVisible('intercity', resolvedLabel);
+    final VehicleOption? inside = _options['inside_city:$resolvedLabel'];
+    final VehicleOption? inter = _options['intercity:$resolvedLabel'];
     if (inside == null && inter == null) return isVisible('ride:$vehicleKey');
     final bool insideVisible =
         isScopeEnabled('inside_city') && (inside?.visible ?? false);

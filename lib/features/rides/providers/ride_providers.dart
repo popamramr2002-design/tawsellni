@@ -24,8 +24,9 @@ import '../../../core/services/saved_places_service.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../rider_orders/data/service_fares.dart';
 import '../../rider_orders/data/vehicle_options.dart';
+import '../../rider_orders/domain/entities/service_type.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart'
-    show catalogRefreshTickProvider;
+    show catalogRefreshTickProvider, ordersRepositoryProvider, serviceTypesProvider;
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
 import '../data/ride_repository.dart';
@@ -341,7 +342,8 @@ List<RideVehicle> _pricedRideVehicles(
   final String scope = scopeForMode(mode);
   final List<RideVehicle> out = <RideVehicle>[];
   for (final ServiceVehicleType offer in offers) {
-    if (!VehicleOptionsSettings.isRideVehicleVisible(mode, offer.key)) continue;
+    // The class's own name decides which option row it reads.
+    if (!VehicleOptionsSettings.isRideVehicleVisible(mode, offer.key, label: offer.label)) continue;
     // Priced from the row itself; the bare card carries no fare of its own.
     final RideVehicle bare = RideVehicle.fromOffer(
       offer,
@@ -526,6 +528,48 @@ final AutoDisposeFutureProviderFamily<String?, String> riderRidePinProvider =
     AppLogger.instance.error('rider_ride_pin_failed', error: error, stack: stack);
     return null;
   }
+/// The fare the server will actually charge, for the vehicle the rider picked.
+///
+/// The card used to show the device's own arithmetic — `base + per_km × km`,
+/// with no per-minute term — while the server charged the class row in full.
+/// Two numbers for one ride, and the rider finds out at the end. This asks the
+/// same function the insert trigger calls, so the number on the card is the
+/// number that is charged.
+///
+/// `null` while it loads or when the call fails: the card falls back to its own
+/// estimate rather than showing nothing, and the booking is still priced by the
+/// server at submission.
+final FutureProviderFamily<double?, RideMode> serverFareProvider =
+    FutureProvider.family<double?, RideMode>((ref, RideMode mode) async {
+  final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(mode));
+  final double km = ref.watch(bookingDistanceProvider);
+  if (vehicle == null || km <= 0) return null;
+  // Debounce on the route settling. Moving the pin rebuilds this provider, which
+  // disposes the previous future: its answer is dropped, not shown, so a fare for
+  // a route the rider has already left can never land on the card. Waiting here
+  // means one call when the pin stops, not one per adjustment.
+  final Future<List<ServiceType>> servicesFuture =
+      ref.watch(serviceTypesProvider.future);
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+  await Future<void>.delayed(const Duration(milliseconds: 700));
+  // The pin moved while we waited: the route this fare belongs to is gone, so do
+  // not even ask. A stale answer is worse than an estimate, because it is
+  // confidently wrong instead of roughly right.
+  if (disposed) return null;
+  final List<ServiceType> services = await servicesFuture;
+  if (disposed) return null;
+  final String code = scopeForMode(mode.name);
+  final ServiceType service = services.firstWhere(
+    (ServiceType item) => item.code == code,
+    orElse: () => ServiceType.fallback.first,
+  );
+  return ref.read(ordersRepositoryProvider).quoteFare(
+        service: service,
+        distanceKm: km,
+        durationMin: GeoMath.estimateMinutes(km),
+        variant: vehicle.key,
+      );
 });
 
 /// The rider's own delivery code, or `null` when there is nothing to show.

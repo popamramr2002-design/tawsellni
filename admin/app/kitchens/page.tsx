@@ -330,7 +330,7 @@ export default function KitchensPage() {
                       <td style={{ maxWidth: 240 }}>{application.cooks}</td>
                       <td>
                         {(application.photo_urls ?? []).length === 0 ? (
-                          <span style={{ color: 'var(--muted)' }}>—</span>
+                          <span className="text-muted">—</span>
                         ) : (
                           <div style={{ display: 'flex', gap: 4 }}>
                             {(application.photo_urls ?? []).slice(0, 3).map((url) => (

@@ -15,6 +15,14 @@ export type SettingDoc = {
   meaning: string;
   /** اللي بيتغيّر فعليًا لما الرقم يتغيّر — أو إن مفيش حاجة بتتغيّر. */
   effect: string;
+  /**
+   * Set only when nothing reads the key: the app, the database functions and the
+   * panel's own screens all ignore it. The value is the reason, in the user's
+   * words, and it is what the screen shows instead of pretending the control
+   * does something. `verify-setting-readers` fails on any key with no reader and
+   * no marker here, so a control that reads nothing cannot ship silently.
+   */
+  noReader?: string;
 };
 
 export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
@@ -139,7 +147,7 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
 
   // --- الإلغاء والانتظار ---------------------------------------------------
   free_cancel_minutes: {
-    label: 'مدة الإلغاء المجاني',
+    label: 'مدة الإلغاء المجاني (دقيقة)',
     meaning: 'كام دقيقة يقدر العميل يلغي فيها من غير رسوم.',
     effect: 'بعد المدة دي الإلغاء بياخد رسوم الإلغاء من محفظة العميل.',
   },
@@ -149,7 +157,7 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
     effect: 'بيتحسب على كل إلغاء متأخر جديد.',
   },
   wait_at_door_minutes: {
-    label: 'انتظار الكابتن عند الباب',
+    label: 'انتظار الكابتن عند الباب (دقيقة)',
     meaning: 'كام دقيقة يستنى الكابتن العميل قبل ما يمشي.',
     effect: 'بيحدد امتى الطلب يتعلّم «العميل مش موجود» وامتى رسوم الانتظار تتحسب.',
   },
@@ -184,7 +192,7 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
 
   // --- التوزيع -------------------------------------------------------------
   offer_countdown_seconds: {
-    label: 'مدة العد التنازلي للعرض',
+    label: 'مدة العد التنازلي للعرض (ثانية)',
     meaning: 'كام ثانية الكابتن عنده ليقبل الطلب قبل ما يتعرض على غيره.',
     effect: 'أقل = الطلب بيلف على كباتن أكتر بسرعة؛ أكتر = انتظار أطول للعميل.',
   },
@@ -199,7 +207,7 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
     effect: 'تقليلها بتقلل وقت الوصول وبتزوّد احتمال إن الطلب ما يلاقيش كابتن.',
   },
   captain_location_validity_seconds: {
-    label: 'مدة صلاحية موقع المندوب',
+    label: 'مدة صلاحية موقع المندوب (ثانية)',
     meaning:
       'كام ثانية موقع الكابتن يفضل معتبر «حالي». دي نفس المدة اللي بتحدد الكابتن يقدر ينزل «أنا جاهز» ولا لأ، وبيقفل بإتاحة تلقائي بعدها.',
     effect:
@@ -222,6 +230,11 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
     meaning: 'الكابتن بياخد تأمينه بعد كام رحلة.',
     effect: 'تقليلها بتسرّع تفعيل التأمين للكباتن الجدد.',
   },
+  insurance_monthly_min_trips: {
+    label: 'عدد الرحلات الشهري للتأمين',
+    meaning: 'الرحلات اللي الكابتن لازم يعملها في الشهر عشان التأمين يكمل. أقل من كده، التأمين مش بيكمل.',
+    effect: 'مفيش أثر لسه: التأمين نفسه لسه ما اتبناش، فمفيش حاجة بتقرا الرقم ده.',
+  },
   insurance_paid_by: {
     label: 'مين بيدفع التأمين',
     meaning: 'المنصة ولا الكابتن.',
@@ -231,8 +244,9 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
   // --- الدفع والعربون ------------------------------------------------------
   deposit_pct: {
     label: 'نسبة العربون',
-    meaning: 'نسبة من قيمة الطلب بتتدفع مقدمًا.',
-    effect: 'بتغيّر المبلغ اللي العميل بيدفعه قبل تنفيذ الطلب.',
+    meaning: 'رقم قديم لنسبة العربون. النسبة الشغّالة هي «نسبة عربون المطبخ» (kitchen_deposit_percent)، ودي اللي الحساب بيستخدمها.',
+    effect: 'مفيش أثر: محدش بيقرا المفتاح ده — لا التطبيق ولا أي دالة في القاعدة.',
+    noReader: 'رقم قديم اتغيّر مكانه: الحساب بيقرا kitchen_deposit_percent.',
   },
   deposit_min: {
     label: 'حد العربون الأدنى',
@@ -282,14 +296,14 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
     effect: 'بيحمي المحفظة من سحب كبير مفاجئ.',
   },
   payout_delay_days: {
-    label: 'مدة صرف المستحقات',
+    label: 'مدة صرف المستحقات (يوم)',
     meaning: 'كام يوم مستحقات الكابتن بتستنى قبل ما تبقى قابلة للسحب.',
     effect: 'أطول = حماية أكتر من النزاعات، وأقصر = رضا أكتر للكابتن.',
   },
 
   // --- الأكل البيتي والدروس ------------------------------------------------
   food_delivery_minutes: {
-    label: 'مدة توصيل الأكل',
+    label: 'مدة توصيل الأكل (دقيقة)',
     meaning: 'الوقت المتوقع لتوصيل طلب المطبخ.',
     effect: 'بيظهر للعميل كوقت وصول متوقع، وبيه يتحسب تنبيه تأخر الطباخة.',
   },
@@ -459,12 +473,12 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
 
   // --- التنبيهات ------------------------------------------------------------
   captain_alert_nudge_minutes: {
-    label: 'فاصل تنبيه المندوب',
+    label: 'فاصل تنبيه المندوب (دقيقة)',
     meaning: 'كل قد إيه التطبيق بيفكّر المندوب إن فيه طلب مستني.',
     effect: 'التطبيق بيقراه؛ رقم أقل يعني تنبيهات أكتر.',
   },
   captain_alert_repeat_seconds: {
-    label: 'تكرار التنبيه',
+    label: 'تكرار التنبيه (ثانية)',
     meaning: 'كل قد إيه التنبيه بيتكرر للمندوب اللي ما ردّش.',
     effect: 'التطبيق بيقراه؛ رقم أقل يعني إلحاح أكتر.',
   },
@@ -498,7 +512,7 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
     effect: 'التطبيق بيقراه وقت حساب العربون.',
   },
   kitchen_prep_default_minutes: {
-    label: 'زمن التحضير الافتراضي',
+    label: 'زمن التحضير الافتراضي (دقيقة)',
     meaning: 'المدة الافتراضية اللي بيوعد بيها المطبخ. محفوظة ومفيش حاجة بتقراها النهارده.',
     effect: 'مفيش أثر: المفتاح مش مقروء في التطبيق ولا في اللوحة.',
   },
@@ -508,12 +522,12 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
     effect: 'مفيش أثر: المفتاح مش مقروء في التطبيق ولا في اللوحة.',
   },
   kitchen_dispatch_timeout_minutes: {
-    label: 'مهلة إرسال طلب المطبخ',
+    label: 'مهلة إرسال طلب المطبخ (دقيقة)',
     meaning: 'قد إيه اللوحة بتستنى رد المطبخ قبل ما تعتبر الإرسال متأخر.',
     effect: 'اللوحة بتقراه في شاشة طلبات المطابخ.',
   },
   kitchen_health_certificate_days: {
-    label: 'صلاحية الشهادة الصحية',
+    label: 'صلاحية الشهادة الصحية (يوم)',
     meaning: 'مدة صلاحية الشهادة الصحية للمطبخ. محفوظة ومفيش حاجة بتقراها النهارده.',
     effect: 'مفيش أثر: المفتاح مش مقروء في التطبيق ولا في اللوحة.',
   },
@@ -530,14 +544,15 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
     effect: 'التطبيق بيقراه، ودالة الرسوم في القاعدة بتقراه كمان؛ تغييره بيغيّر إجمالي كل طلب جديد.',
   },
   shipment_payment_grace_minutes: {
-    label: 'مهلة دفع الشحنة',
+    label: 'مهلة دفع الشحنة (دقيقة)',
     meaning: 'قد إيه الشحنة بتستنى الدفع قبل ما تتلغى.',
     effect: 'اللوحة بتقراه في إعدادات الشحن؛ بيغيّر وقت إلغاء الشحنات غير المدفوعة.',
   },
   shipment_auto_assign_deadline_minutes: {
-    label: 'مهلة الإسناد التلقائي',
+    label: 'مهلة الإسناد التلقائي (دقيقة)',
     meaning: 'قد إيه الشحنة بتستنى مندوب قبل ما تتسند تلقائيًا.',
-    effect: 'اللوحة بتقراه في إعدادات الشحن؛ بيغيّر وقت الإسناد.',
+    effect: 'مفيش أثر: القيمة اللي التطبيق شغّال بيها مكتوبة جواه (٥ دقايق) ومش بيقرا المفتاح ده.',
+    noReader: 'التطبيق شايل الرقم جواه (٥) ومش بيقرا الصف ده.',
   },
   shipment_platform_fee_percent: {
     label: 'نسبة المنصة على الشحن',
@@ -554,12 +569,24 @@ export const SETTINGS_CATALOGUE: Record<string, SettingDoc> = {
   system_state: {
     label: 'حالة النظام',
     meaning: 'التطبيق شغّال، ولا في صيانة.',
-    effect: 'اللوحة بتكتبه والتطبيق بيقراه؛ «صيانة» بتوقف الاستخدام وبتعرض الرسالة.',
+    effect: 'مفيش أثر: التطبيق مش بيقرا المفتاح ده، فاختيار «صيانة» مش بيقفل حاجة. القفل الحقيقي لازم يتضاف في التطبيق الأول.',
+    noReader: 'التطبيق مش بيقرا system_state؛ «صيانة» هنا مش بتوقف حاجة.',
   },
   launch_phase: {
     label: 'مرحلة الإطلاق',
     meaning: 'مرحلة الإطلاق المكتوبة في القاعدة. محفوظة ومفيش حاجة بتقراها النهارده — الإظهار بيتحكم فيه من صفحة الخدمات.',
     effect: 'مفيش أثر: المفتاح مش مقروء في التطبيق ولا في اللوحة.',
+    noReader: 'محفوظ للتاريخ؛ الإظهار بيتحكم فيه من صفحة الخدمات.',
+  },
+  delivery_photo_required: {
+    label: 'صورة التسليم مطلوبة',
+    meaning: 'مفتاح الأدمن: هل مندوب لازم يصوّر التسليم قبل ما يقفل الطلب.',
+    effect: 'بيقراه advance_trip عن طريق delivery_photo_required().',
+  },
+  delivery_code_required: {
+    label: 'كود التسليم مطلوب',
+    meaning: 'مفتاح الأدمن: هل العميل لازم يدّي كود للمندوب عند التسليم.',
+    effect: 'بيقراه advance_trip عن طريق delivery_code_required().',
   },
   payments: {
     label: 'طرق الدفع',

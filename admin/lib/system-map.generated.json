@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T08:04:15.850Z",
+  "generatedAt": "2026-12-26T08:16:01.295Z",
   "sources": {
     "dartFiles": 423,
-    "migrations": 282
+    "migrations": 284
   },
   "totals": {
     "tables": 107,
@@ -13640,6 +13640,57 @@
       "migration": "20270163_vehicle_types_single_source.sql",
       "readers": [
         {
+          "file": "lib/features/admin/data/admin_catalogue.dart",
+          "feature": "admin",
+          "screen": false,
+          "screens": [
+            "lib/features/admin/presentation/screens/admin_dashboard_screen.dart",
+            "lib/features/admin/presentation/screens/admin_service_art_screen.dart",
+            "lib/features/admin/presentation/screens/admin_services_screen.dart",
+            "lib/features/admin/presentation/screens/admin_settings_screen.dart",
+            "lib/features/admin/presentation/screens/admin_vehicles_screen.dart",
+            "lib/features/auth/presentation/login_screen.dart",
+            "lib/features/auth/presentation/otp_screen.dart",
+            "lib/features/auth/presentation/role_selection_screen.dart",
+            "lib/features/captain/presentation/active_trip_screen.dart",
+            "lib/features/captain/presentation/captain_dashboard_screen.dart",
+            "lib/features/captain/presentation/captain_home_screen.dart",
+            "lib/features/captain/presentation/captain_mode_screen.dart",
+            "lib/features/captain/presentation/captain_profile_screen.dart",
+            "lib/features/captain/presentation/pin_entry_screen.dart",
+            "lib/features/captain/presentation/route_preview_screen.dart",
+            "lib/features/captain/presentation/scheduled_requests_screen.dart",
+            "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
+            "lib/features/design/presentation/design_system_screen.dart",
+            "lib/features/docs/presentation/captain_registration_screen.dart",
+            "lib/features/docs/presentation/onboarding_flow_screen.dart",
+            "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
+            "lib/features/market/presentation/market_screen.dart",
+            "lib/features/profile/presentation/account_screen.dart",
+            "lib/features/profile/presentation/edit_profile_screen.dart",
+            "lib/features/profile/presentation/more_screen.dart",
+            "lib/features/profile/presentation/my_numbers_screen.dart",
+            "lib/features/profile/presentation/payment_methods_screen.dart",
+            "lib/features/profile/presentation/saved_addresses_screen.dart",
+            "lib/features/rider_orders/presentation/deliveries_screen.dart",
+            "lib/features/rider_orders/presentation/offers_screen.dart",
+            "lib/features/rider_orders/presentation/order_confirm_screen.dart",
+            "lib/features/rider_orders/presentation/rating_screen.dart",
+            "lib/features/school/presentation/school_transport_screen.dart",
+            "lib/features/setup/presentation/connect_project_screen.dart",
+            "lib/features/support/presentation/support_screen.dart",
+            "lib/features/tracking/presentation/tracking_screen.dart",
+            "lib/features/wallet/presentation/wallet_screen.dart"
+          ],
+          "dynamic": [
+            "v",
+            "v",
+            "v"
+          ]
+        },
+        {
           "file": "lib/features/vehicles/data/vehicle_types_repository.dart",
           "feature": "vehicles",
           "screen": false,
@@ -13721,10 +13772,15 @@
           "dynamic": []
         }
       ],
-      "screenCount": 73,
+      "screenCount": 78,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/admin/presentation/screens/admin_dashboard_screen.dart",
+        "lib/features/admin/presentation/screens/admin_service_art_screen.dart",
+        "lib/features/admin/presentation/screens/admin_services_screen.dart",
+        "lib/features/admin/presentation/screens/admin_settings_screen.dart",
+        "lib/features/admin/presentation/screens/admin_vehicles_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -15073,7 +15129,8 @@
       "tables": [
         "app_settings",
         "service_types",
-        "services"
+        "services",
+        "vehicle_types"
       ],
       "rpcs": [],
       "files": 7
@@ -15085,7 +15142,8 @@
       "tables": [
         "app_settings",
         "service_types",
-        "services"
+        "services",
+        "vehicle_types"
       ],
       "rpcs": [],
       "files": 7
@@ -15097,7 +15155,8 @@
       "tables": [
         "app_settings",
         "service_types",
-        "services"
+        "services",
+        "vehicle_types"
       ],
       "rpcs": [],
       "files": 7
@@ -15109,7 +15168,8 @@
       "tables": [
         "app_settings",
         "service_types",
-        "services"
+        "services",
+        "vehicle_types"
       ],
       "rpcs": [],
       "files": 7
@@ -15121,7 +15181,8 @@
       "tables": [
         "app_settings",
         "service_types",
-        "services"
+        "services",
+        "vehicle_types"
       ],
       "rpcs": [],
       "files": 7
@@ -26025,6 +26086,11 @@
       "file": "lib/features/admin/data/admin_catalogue.dart"
     },
     {
+      "table": "vehicle_types",
+      "columns": "key, name_ar",
+      "file": "lib/features/admin/data/admin_catalogue.dart"
+    },
+    {
       "table": "app_settings",
       "columns": "value",
       "file": "lib/features/admin/data/admin_catalogue.dart"
@@ -27124,11 +27190,13 @@
     "delivered",
     "delivery_agent",
     "delivery_agent_profiles",
+    "delivery_code_required",
     "delivery_dining",
     "delivery_distance_km",
     "delivery_fee",
     "delivery_max_km",
     "delivery_minutes",
+    "delivery_photo_required",
     "delivery_pricing",
     "delivery_zone",
     "deposit",
@@ -27687,6 +27755,7 @@
     "requested",
     "requests",
     "require_delivery_code",
+    "require_delivery_photo",
     "require_ride_pin",
     "required",
     "resolved",
@@ -28114,6 +28183,12 @@
       ]
     },
     {
+      "key": "delivery_code_required",
+      "files": [
+        "20270328_delivery_proof_switches.sql"
+      ]
+    },
+    {
       "key": "delivery_fee",
       "files": [
         "20270124_one_source_of_truth.sql",
@@ -28126,6 +28201,12 @@
       "key": "delivery_max_km",
       "files": [
         "20270202_delivery_max_km.sql"
+      ]
+    },
+    {
+      "key": "delivery_photo_required",
+      "files": [
+        "20270328_delivery_proof_switches.sql"
       ]
     },
     {
@@ -28281,7 +28362,8 @@
     {
       "key": "hourly_rate",
       "files": [
-        "0071_server_owns_fare.sql"
+        "0071_server_owns_fare.sql",
+        "20270329_fare_reads_the_class_row.sql"
       ]
     },
     {
@@ -28662,7 +28744,14 @@
       "key": "require_delivery_code",
       "files": [
         "20270141_record_drifted_functions.sql",
-        "20270198_production_bodies_the_record_lost.sql"
+        "20270198_production_bodies_the_record_lost.sql",
+        "20270328_delivery_proof_switches.sql"
+      ]
+    },
+    {
+      "key": "require_delivery_photo",
+      "files": [
+        "20270328_delivery_proof_switches.sql"
       ]
     },
     {
@@ -28670,7 +28759,8 @@
       "files": [
         "20261217_require_ride_pin_conditional.sql",
         "20270198_production_bodies_the_record_lost.sql",
-        "20270213_kitchen_no_ride_pin.sql"
+        "20270213_kitchen_no_ride_pin.sql",
+        "20270328_delivery_proof_switches.sql"
       ]
     },
     {
@@ -28885,7 +28975,8 @@
       "key": "vehicle_options",
       "files": [
         "0071_server_owns_fare.sql",
-        "20261227_clean_vehicle_variant_keys.sql"
+        "20261227_clean_vehicle_variant_keys.sql",
+        "20270329_fare_reads_the_class_row.sql"
       ]
     },
     {

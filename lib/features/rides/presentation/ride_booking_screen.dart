@@ -362,7 +362,13 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     _CompactPaymentRow(),
                     if (quote != null) ...<Widget>[
                       AppSpacing.h16,
-                      _PriceCard(quote: quote, vehicle: vehicle),
+                      // The number the server will charge, not the device's
+                      // estimate: the card and the charge must be one number.
+                      _PriceCard(
+                        quote: quote,
+                        vehicle: vehicle,
+                        serverTotal: ref.watch(serverFareProvider(_mode)).valueOrNull,
+                      ),
                     ] else if (pricingError != null) ...<Widget>[
                       AppSpacing.h16,
                       // A fare is a number about money. When the panel's rules
@@ -1358,18 +1364,26 @@ class _CompactPaymentRow extends ConsumerWidget {
 }
 
 class _PriceCard extends StatelessWidget {
-  const _PriceCard({required this.quote, required this.vehicle});
+  const _PriceCard({required this.quote, required this.vehicle, this.serverTotal});
 
   final RideQuote quote;
   final RideVehicle? vehicle;
 
+  /// The fare the server returns for this route and this class, when it has
+  /// answered. When it has, the card shows that number alone: the device's
+  /// breakdown is its own arithmetic and no longer adds up to the charge.
+  final double? serverTotal;
+
   @override
   Widget build(BuildContext context) {
+    final double? server = serverTotal;
+    final double total = server ?? quote.total;
     return AppCard(
       semanticLabel: context.l10n.t('rideFareDetails'),
       child: Column(
         key: const ValueKey<String>('ride-price-card'),
         children: <Widget>[
+          if (server == null) ...<Widget>[
           _line(
             context,
             context.l10n.t('rideBaseFare', <String, Object?>{
@@ -1399,6 +1413,7 @@ class _PriceCard extends StatelessWidget {
             }),
             null,
           ),
+          ],
           const Divider(height: AppSpacing.s20),
           Row(
             children: <Widget>[
@@ -1407,7 +1422,7 @@ class _PriceCard extends StatelessWidget {
               ),
               Text(
                 context.l10n.t('ridePriceShort', <String, Object?>{
-                  'price': quote.total.fmt(0),
+                  'price': total.fmt(0),
                 }),
                 key: const ValueKey<String>('ride-total'),
                 style: AppTextStyles.h2(AppColors.primaryDeep),

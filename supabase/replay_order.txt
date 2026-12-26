@@ -458,3 +458,9 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270327_kitchen_cancel_and_cash_lock.sql - the customer can cancel their own kitchen order, and cancelling after the kitchen started cooking locks their cash and records why.
 20270327_kitchen_cancel_and_cash_lock.sql
+
+# 20270328_delivery_proof_switches.sql - the photo and the code have a master switch in the panel, and the rider's half of the photo switch.
+20270328_delivery_proof_switches.sql
+
+# 20270329_fare_reads_the_class_row.sql - the fare reads the class row the panel prices, and a class with no price refuses instead of charging the service price.
+20270329_fare_reads_the_class_row.sql

@@ -77,7 +77,10 @@ export function Switch({
       className={cx('switch', checked ? 'is-on' : 'is-off', size === 'sm' && 'is-sm')}
     >
       <span className="switch-track" aria-hidden>
-        <span className="switch-knob">{checked ? '✓' : '–'}</span>
+        {/* The knob is a knob. A tick inside a switch is a checkbox's idiom, and
+            a green track with a tick reads as "saved" rather than "on". The
+            state is the word beside it and `aria-checked`. */}
+        <span className="switch-knob" />
       </span>
       {showState ? (
         <span className="switch-state">
@@ -176,6 +179,7 @@ export function Toggle({
   hint,
   disabled,
   testId,
+  stateWords,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
@@ -183,6 +187,8 @@ export function Toggle({
   hint?: string;
   disabled?: boolean;
   testId?: string;
+  /** The state in words, `[on, off]`, when «مفعّلة»/«مقفولة» is not the fact. */
+  stateWords?: [string, string];
 }) {
   return (
     <div className="toggle-row" data-on={checked} aria-disabled={disabled || undefined}>
@@ -196,6 +202,7 @@ export function Toggle({
         label={label}
         disabled={disabled}
         testId={testId}
+        stateWords={stateWords}
       />
     </div>
   );

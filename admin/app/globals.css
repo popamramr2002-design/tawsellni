@@ -1200,6 +1200,11 @@ input[type='color'] {
   margin-bottom: var(--sp-4);
 }
 
+.alert-body {
+  min-width: 0;
+  line-height: var(--lh-snug);
+}
+
 .alert.error {
   border-color: color-mix(in srgb, var(--danger) 40%, transparent);
   background: color-mix(in srgb, var(--danger) 12%, transparent);
@@ -2182,6 +2187,115 @@ code {
   align-items: start;
 }
 
+/* The settings screen is one column of tabs now: the strip sits above the rows
+   and scrolls sideways on a phone, so eleven areas do not become a wall. */
+.settings-layout {
+  display: block;
+}
+
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+/* A strip that scrolls must look like it continues, not like it is clipped: the
+   fade at the inline-start edge says there is more to the right. */
+.settings-tabs .settings-tab-strip {
+  mask-image: linear-gradient(to left, transparent 0, #000 24px, #000 100%);
+}
+
+.settings-tab-strip {
+  display: flex;
+  gap: var(--sp-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.settings-tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.settings-tab {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.settings-tab-label {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.settings-tab-count {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* The save bar is pinned under the rows it saves, above the phone's gesture bar. */
+.settings-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border-top: 1px solid var(--border);
+}
+
+.settings-savebar-count {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* A group of settings inside one json row: each field gets its own line. */
+.setting-fields {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+.setting-field {
+  display: grid;
+  gap: 4px;
+}
+
+.setting-field-name {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+
+.settings-tab.is-active {
+  /* A solid fill, not the 10% tint the nav uses: on a strip of twelve pills a
+     tint is invisible, and the operator cannot tell which area he is in. */
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--p-on-primary, #fff);
+}
+
+.settings-tab.is-active .settings-tab-count {
+  color: var(--p-on-primary, #fff);
+  opacity: 0.85;
+}
+
 .settings-sidebar {
   position: sticky;
   top: calc(var(--topbar-h) + var(--sp-4));
@@ -2192,6 +2306,48 @@ code {
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--surface);
+}
+
+/* A group of switches with its own name: one decision, one heading. */
+.switch-group {
+  margin-bottom: var(--sp-3);
+}
+
+.switch-group-title {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.switch-group-save {
+  margin-top: var(--sp-2);
+}
+
+/* The line under a setting that nothing reads yet: the value can be set, and it
+   will count when the feature it belongs to lands. */
+.setting-pending {
+  margin: 4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--warning);
+  line-height: var(--lh-snug);
+}
+
+/* A line that stops someone trusting a control: small, red, next to the control
+   itself rather than in a help panel. */
+.control-note-danger {
+  font-size: var(--fs-xs);
+  color: var(--danger);
+  line-height: var(--lh-snug);
+}
+
+.settings-search {
+  margin-bottom: 6px;
+}
+
+.settings-sections {
+  display: grid;
+  gap: 2px;
 }
 
 .settings-main {
@@ -2354,14 +2510,42 @@ code {
     min-height: var(--tap);
   }
 
+  /* minmax(0, …) keeps the sideways section strip from widening the whole
+     grid: a 1fr column still grows to its content's min-content width, which
+     pushed the settings cards off the right edge of the phone. */
   .settings-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
+  .settings-main,
+  .settings-sidebar {
+    min-width: 0;
+  }
+
+  /* On a phone the sidebar is a stacked strip: the search on top, then the
+     sections scrolling sideways. Laid side by side, the search box stretched to
+     the height of the whole section list and covered the settings behind it. */
   .settings-sidebar {
     position: static;
-    flex-direction: row;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .settings-sections {
+    display: flex;
+    gap: 4px;
+    max-width: 100%;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .settings-sections::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-sections .nav-link {
+    flex: none;
+    white-space: nowrap;
   }
 
   .card {
@@ -2772,7 +2956,9 @@ summary {
 .modal-scrim {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  /* Above the sidebar (70) and every sticky bar: a dialog that a phone user
+     cannot see over the page is the same as no dialog at all. */
+  z-index: 100;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -4060,3 +4246,5 @@ button.btn-danger-ghost:hover {
     width: 10rem;
   }
 }
+/* A short list of steps inside a panel: the kit has no list primitive yet. */
+.how-list { margin: 0; padding-inline-start: 18px; font-size: var(--fs-sm); line-height: 1.9; }
