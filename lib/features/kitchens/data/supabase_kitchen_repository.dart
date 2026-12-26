@@ -67,7 +67,7 @@ class SupabaseKitchenRepository implements KitchenRepository {
       'id, kitchen_id, name, description, section, unit, parent_id, price, '
       'photo_url, available, sort_order, prep_minutes';
   static const String _orderColumns =
-      'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee, '
+      'id, user_id, kitchen_id, status, subtotal, delivery_fee, service_fee,, cancel_reason, kitchen_order_faults(cause,status,refunded_to_customer,charged_party,charged_amount)'
       'discount, total, items, address, payment_method, created_at, slot_label, notes, '
       'customer_name, reference, paid_amount, due_amount';
 
@@ -492,6 +492,14 @@ class SupabaseKitchenRepository implements KitchenRepository {
           name: 'kitchens', error: error, stackTrace: stack);
       throw KitchenException('offline', detail: error.toString());
     }
+  }
+
+  @override
+  Future<void> reportOrderFailure(String orderId, {String? note}) async {
+    await client.rpc('kitchen_order_report_failure', params: <String, dynamic>{
+      'p_order_id': orderId,
+      'p_note': (note ?? '').trim().isEmpty ? null : note!.trim(),
+    });
   }
 
   @override

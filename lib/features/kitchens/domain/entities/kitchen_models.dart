@@ -376,6 +376,13 @@ enum KitchenOrderStatus {
 }
 
 extension KitchenOrderStatusX on KitchenOrderStatus {
+  /// An order that will not move again: the state in which a problem can still
+  /// be reported and the money is still worth holding.
+  bool get isClosed =>
+      this == KitchenOrderStatus.cancelled ||
+      this == KitchenOrderStatus.rejected ||
+      this == KitchenOrderStatus.delivered;
+
   /// The value stored in `kitchen_orders.status`.
   String get wire => switch (this) {
         KitchenOrderStatus.onTheWay => 'on_the_way',
@@ -611,7 +618,32 @@ class KitchenOrder {
     this.dueAmount,
     this.depositStatus = 'none',
     this.depositProofUrl,
+    this.cancelReason,
+    this.faultCause,
+    this.faultHeld = false,
+    this.faultRefunded = 0,
+    this.faultChargedParty,
+    this.faultChargedAmount = 0,
   });
+
+  /// Why the order closed, exactly as the settlement wrote it: `fault_courier`,
+  /// `fault_kitchen`, `fault_customer`, `fault_none`, or one of the older
+  /// reasons. The card reads this, never its own guess.
+  final String? cancelReason;
+
+  /// Who the admin named. Null while the money is still held, because nobody
+  /// has named anyone yet.
+  final String? faultCause;
+
+  /// True while the money is stopped and the order is waiting for a ruling.
+  final bool faultHeld;
+
+  /// What came back to the customer, and what the named party was charged.
+  /// Both come from the same row as [faultCause], so the sentence and the
+  /// number cannot disagree.
+  final double faultRefunded;
+  final String? faultChargedParty;
+  final double faultChargedAmount;
 
   /// Whether the prepaid part has arrived: `none`, `paid` or `claimed`.
   ///
@@ -712,7 +744,25 @@ class KitchenOrder {
         dueAmount: map['due_amount'] == null ? null : Json.dbl(map['due_amount']),
         depositStatus: Json.str(map['deposit_status'], 'none'),
         depositProofUrl: Json.strOrNull(map['deposit_proof_url']),
+        cancelReason: Json.strOrNull(map['cancel_reason']),
+        faultCause: Json.strOrNull(_fault(map)?['cause']),
+        faultHeld: Json.str(_fault(map)?['status'] ?? '', '') == 'held',
+        faultRefunded: Json.dbl(_fault(map)?['refunded_to_customer']),
+        faultChargedParty: Json.strOrNull(_fault(map)?['charged_party']),
+        faultChargedAmount: Json.dbl(_fault(map)?['charged_amount']),
       );
+
+  /// The fault row, when the query embedded it. PostgREST returns it as a map
+  /// for a one-to-one embed and as a list when it cannot tell — both shapes are
+  /// read here so one of them cannot silently drop the cause.
+  static Map<String, dynamic>? _fault(Map<String, dynamic> map) {
+    final dynamic raw = map['kitchen_order_faults'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    if (raw is List && raw.isNotEmpty && raw.first is Map) {
+      return Map<String, dynamic>.from(raw.first as Map);
+    }
+    return null;
+  }
 }
 
 /// The money block shared by the kitchen cart and the kitchen checkout.
@@ -897,6 +947,12 @@ class KitchenDishDraft {
     // a generic failure, so the rule lives here now and the editor says it in
     // place instead of closing on a failed save.
     if (unit.trim().isEmpty) return 'missing_unit';
+    // `section` is the same shape as `unit`: `not null` and a foreign key to
+    // `dish_sections(name)`. With the sections list failing to load, the sheet
+    // saved an empty section, said «تم», and production refused the row — a
+    // cook told her dish was saved when it never existed. The rule lives here,
+    // next to the unit's, so the editor refuses it in place.
+    if (section.trim().isEmpty) return 'missing_section';
     // The order's preparation time is the longest of its dishes. A dish with no
     // time would make that estimate unknown, so the dish is refused here where
     // the cook can fix it, instead of at checkout where nobody can.

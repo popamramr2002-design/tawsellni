@@ -53,6 +53,14 @@ export const NAV: NavGroup[] = [
         keywords: 'distance actual estimated trips مسافة فعلية مقدّرة رحلات فرق',
       },
       {
+        // Every kitchen order whose money is stopped, sorted by how long it has
+        // waited, with the four causes that release it (20270355).
+        href: '/kitchen-disputes',
+        label: 'طلبات محتاجة تدخل',
+        icon: 'siren',
+        keywords: 'disputes kitchen orders held money خلافات طلبات محتاجة تدخل فلوس موقوفة',
+      },
+      {
         href: '/complaints',
         label: 'الشكاوى',
         icon: 'message',

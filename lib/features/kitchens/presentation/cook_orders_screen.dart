@@ -174,11 +174,30 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
               onStatus: (String status) => _setStatus(kitchen, order, status),
               onDispatch: () => _dispatch(kitchen, order),
               onOpen: () => showCookOrderDetail(context, order),
+              onReport: () => _reportFailure(kitchen, order),
             ),
           ),
         );
       },
     );
+  }
+
+  /// Puts the order's money on hold and says so. Nothing is decided here and
+  /// nothing moves: an admin names the cause before the money does anything.
+  Future<void> _reportFailure(CookKitchen kitchen, KitchenOrder order) async {
+    setState(() => _busyOrderId = order.id);
+    try {
+      await ref.read(kitchenRepositoryProvider).reportOrderFailure(order.id);
+      if (!mounted) return;
+      showAppSnack(context, context.l10n.t('kitchenReportSent'));
+      ref.invalidate(cookOrdersProvider(kitchen.id));
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, context.l10n.t('kitchenReportFailed'), error: true);
+      }
+    } finally {
+      if (mounted) setState(() => _busyOrderId = null);
+    }
   }
 
   Future<void> _setStatus(
@@ -416,6 +435,7 @@ class _CookOrderCard extends StatelessWidget {
     required this.onStatus,
     required this.onDispatch,
     required this.onOpen,
+    required this.onReport,
   });
 
   final KitchenOrder order;
@@ -426,6 +446,11 @@ class _CookOrderCard extends StatelessWidget {
   /// Tapping the card opens the order. It did nothing before, which read as a
   /// card that had more to say and no way to say it.
   final VoidCallback onOpen;
+
+  /// Reports a problem with a closed order. It only creates the hold: the money
+  /// does not move until an admin names the cause (20270355), and this card
+  /// never decides one.
+  final VoidCallback onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +596,25 @@ class _CookOrderCard extends StatelessWidget {
       case KitchenOrderStatus.delivered:
       case KitchenOrderStatus.cancelled:
       case KitchenOrderStatus.rejected:
+        // Closed: the only thing left is the money, and the cause that moves it
+        // is the admin's. The card reads the settlement row and shows the same
+        // sentence the customer's card shows, from the same place.
+        if (order.faultHeld) {
+          buttons.add(_note(context, 'kitchenFaultHeld'));
+        } else if (order.faultCause != null && order.faultCause != 'undecided') {
+          buttons.add(_note(
+            context,
+            switch (order.faultCause) {
+              'courier' => 'kitchenFaultCourier',
+              'kitchen' => 'kitchenFaultKitchen',
+              'customer' => 'kitchenFaultCustomer',
+              _ => 'kitchenFaultNone',
+            },
+          ));
+        } else if (order.status.isClosed) {
+          buttons.add(
+              _button(context, 'kitchenReportProblem', onReport, primary: false));
+        }
         break;
     }
     if (buttons.isEmpty) return const <Widget>[];

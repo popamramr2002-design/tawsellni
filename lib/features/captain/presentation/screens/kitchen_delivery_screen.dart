@@ -17,6 +17,8 @@ import '../../../../core/widgets/state_views.dart';
 import '../../../kitchens/domain/entities/kitchen_order_roles.dart';
 import '../../../kitchens/presentation/widgets/kitchen_widgets.dart';
 import '../../../kitchens/providers/kitchen_order_roles_providers.dart';
+import '../../../kitchens/providers/kitchen_providers.dart';
+import '../../../../core/widgets/app_widgets.dart';
 
 /// The captain's half of a kitchen order: two doors and the money.
 ///
@@ -63,6 +65,24 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
     super.dispose();
   }
 
+  /// His way out when the delivery goes wrong at a door.
+  ///
+  /// It only creates the hold — the money does not move until an admin names
+  /// the cause (20270355) — and it sits where he already is, on the delivery
+  /// itself, not in a complaints screen he would have to find afterwards.
+  Future<void> _reportFailure(String orderId) async {
+    try {
+      await ref.read(kitchenRepositoryProvider).reportOrderFailure(orderId);
+      if (!mounted) return;
+      showAppSnack(context, context.l10n.t('kitchenReportSent'));
+      ref.invalidate(kitchenDeliveryProvider(widget.requestId));
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, context.l10n.t('kitchenReportFailed'), error: true);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<KitchenDelivery?> async =
@@ -98,6 +118,16 @@ class _KitchenDeliveryScreenState extends ConsumerState<KitchenDeliveryScreen> {
               );
             },
             icon: const Icon(Icons.forum_rounded, size: 21),
+          ),
+          IconButton(
+            key: const ValueKey<String>('kitchen-delivery-report'),
+            tooltip: context.l10n.t('kitchenReportProblem'),
+            onPressed: () {
+              final KitchenDelivery? loaded = async.valueOrNull;
+              if (loaded == null) return;
+              _reportFailure(loaded.orderId);
+            },
+            icon: const Icon(Icons.report_problem_outlined, size: 21),
           ),
         ],
       ),

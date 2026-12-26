@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/format/numbers.dart';
+import '../../../../core/receipts/receipt_block.dart';
 import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -164,28 +165,26 @@ class KitchenPaymentBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool showAmounts = paid != null && due != null;
-    return Container(
-      key: const ValueKey<String>('kitchen-receipt-payment'),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      padding: const EdgeInsets.all(AppSpacing.s12),
-      child: Column(
-        children: <Widget>[
-          _line(context, 'kitchenReceiptMethod', _methodLabel(context)),
-          if (showAmounts) ...<Widget>[
-            _line(context, 'kitchenReceiptPaid', kitchenMoney(paid!)),
-            _line(
-              context,
-              'kitchenReceiptDue',
-              kitchenMoney(due!),
-              highlight: due! > 0,
-            ),
-          ],
+    // The same arrangement every receipt uses: method, then what was paid, then
+    // what is still owed. The lines are handed over in that order and printed as
+    // given — the shared block never decides which of them exist.
+    return ReceiptBlock(
+      semanticKey: 'kitchen-receipt-payment',
+      lines: <ReceiptLine>[
+        ReceiptLine(context.l10n.t('kitchenReceiptMethod'), _methodLabel(context)),
+        if (showAmounts) ...<ReceiptLine>[
+          ReceiptLine(
+            context.l10n.t('kitchenReceiptPaid'),
+            kitchenMoney(paid!),
+            kind: ReceiptLineKind.paid,
+          ),
+          ReceiptLine(
+            context.l10n.t('kitchenReceiptDue'),
+            kitchenMoney(due!),
+            kind: due! > 0 ? ReceiptLineKind.due : ReceiptLineKind.plain,
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -196,22 +195,4 @@ class KitchenPaymentBlock extends StatelessWidget {
         _ => context.l10n.t('kitchenPaymentCash'),
       };
 
-  Widget _line(BuildContext context, String labelKey, String value,
-          {bool highlight = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
-        child: Row(
-          children: <Widget>[
-            Text(context.l10n.t(labelKey),
-                style: AppTextStyles.caption11(AppColors.textSecondary)),
-            const Spacer(),
-            Text(
-              value,
-              style: highlight
-                  ? AppTextStyles.h4(AppColors.danger)
-                  : AppTextStyles.body13(),
-            ),
-          ],
-        ),
-      );
 }

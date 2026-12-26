@@ -118,6 +118,10 @@ class KitchenOrderScreen extends ConsumerWidget {
                   ),
                 ),
                 AppSpacing.h12,
+                // The cause and the money, from the settlement's own row: the
+                // sentence and the number can never come from two places.
+                _FaultCard(order: order),
+                AppSpacing.h12,
                 // The conversation with the cook and the courier, on the order
                 // the customer is already looking at. The button is always
                 // here, not only while the order is live: a delivered order
@@ -402,5 +406,107 @@ class _DepositProofCardState extends ConsumerState<_DepositProofCard> {
         ],
       ),
     );
+  }
+}
+
+/// Who pays, and how much — read from the row the admin's ruling wrote.
+///
+/// Nothing here computes a share or guesses a cause: the cause, the refund and
+/// the charged party all come off the same `kitchen_order_faults` row, and the
+/// report button only creates the hold.
+class _FaultCard extends ConsumerStatefulWidget {
+  const _FaultCard({required this.order});
+
+  final KitchenOrder order;
+
+  @override
+  ConsumerState<_FaultCard> createState() => _FaultCardState();
+}
+
+class _FaultCardState extends ConsumerState<_FaultCard> {
+  bool _busy = false;
+
+  Future<void> _report() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(kitchenRepositoryProvider).reportOrderFailure(widget.order.id);
+      if (!mounted) return;
+      showAppSnack(context, context.l10n.t('kitchenReportSent'));
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, context.l10n.t('kitchenReportFailed'), error: true);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    final KitchenOrder order = widget.order;
+
+    if (order.faultHeld) {
+      return AppCard(
+        key: const ValueKey<String>('kitchen-order-fault-held'),
+        color: AppColors.warningBg,
+        borderColor: AppColors.warning,
+        child: Row(
+          children: <Widget>[
+            const Icon(Icons.pause_circle_outline_rounded, color: AppColors.warning),
+            AppSpacing.w8,
+            Expanded(
+              child: Text(l10n.t('kitchenFaultHeld'), style: AppTextStyles.body13()),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final String? cause = order.faultCause;
+    if (cause != null && cause != 'undecided') {
+      final String sentence = switch (cause) {
+        'courier' => l10n.t('kitchenFaultCourier'),
+        'kitchen' => l10n.t('kitchenFaultKitchen'),
+        'customer' => l10n.t('kitchenFaultCustomer'),
+        _ => l10n.t('kitchenFaultNone'),
+      };
+      final String money = order.faultRefunded > 0
+          ? '${l10n.t('kitchenFaultRefunded')} ${Numbers.money(order.faultRefunded)}'
+          : l10n.t('kitchenFaultNothingBack');
+      return AppCard(
+        key: const ValueKey<String>('kitchen-order-fault-settled'),
+        color: AppColors.surfaceMuted,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(sentence, style: AppTextStyles.label14(AppColors.textPrimary)),
+            AppSpacing.h4,
+            Text(money, style: AppTextStyles.caption11(AppColors.textSecondary)),
+          ],
+        ),
+      );
+    }
+
+    if (order.status.isClosed) {
+      return AppCard(
+        key: const ValueKey<String>('kitchen-order-fault-report'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(l10n.t('kitchenReportProblemHint'), style: AppTextStyles.body13()),
+            AppSpacing.h8,
+            AppButton(
+              key: const ValueKey<String>('kitchen-report-problem'),
+              label: l10n.t('kitchenReportProblem'),
+              loading: _busy,
+              onPressed: _busy ? null : _report,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }

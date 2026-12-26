@@ -245,6 +245,13 @@ class DemoKitchenRepository implements KitchenRepository {
       const Stream<KitchenOrder?>.empty();
 
   @override
+  Future<void> reportOrderFailure(String orderId, {String? note}) async {
+    // The demo has no settlement behind it: reporting says so instead of
+    // pretending money moved.
+    throw const KitchenException('demo_no_settlement');
+  }
+
+  @override
   Future<KitchenOrder?> orderById(String id) async => null;
 
   // ── The cook's side, in memory ─────────────────────────────────────────────

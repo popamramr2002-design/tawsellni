@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-26T13:01:22.781Z",
+  "generatedAt": "2026-12-26T13:19:14.372Z",
   "sources": {
-    "dartFiles": 423,
-    "migrations": 298
+    "dartFiles": 424,
+    "migrations": 299
   },
   "totals": {
-    "tables": 109,
+    "tables": 110,
     "views": 7,
-    "readByNoScreen": 52,
+    "readByNoScreen": 53,
     "missingFromSchema": 0,
     "screens": 113,
-    "rpcs": 71
+    "rpcs": 72
   },
   "tables": [
     {
@@ -5062,6 +5062,15 @@
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/wallet_screen.dart"
       ]
+    },
+    {
+      "name": "kitchen_order_faults",
+      "kind": "table",
+      "migration": "20270355_kitchen_fault_settlement.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
     },
     {
       "name": "kitchen_orders",
@@ -15340,6 +15349,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -15588,6 +15598,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -15633,7 +15644,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -15733,6 +15744,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -15778,7 +15790,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -15877,6 +15889,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -15995,6 +16008,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -16133,6 +16147,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -16178,7 +16193,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -16278,6 +16293,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -16323,7 +16339,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -16423,6 +16439,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -16468,7 +16485,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -16568,6 +16585,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -16613,7 +16631,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 395
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -16713,6 +16731,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -16758,7 +16777,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -16858,6 +16877,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -16903,7 +16923,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -17261,6 +17281,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -17306,7 +17327,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -17406,6 +17427,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -17451,7 +17473,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -17551,6 +17573,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -17596,7 +17619,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -17676,6 +17699,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -17794,6 +17818,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -17912,6 +17937,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18038,6 +18064,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18169,6 +18196,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18295,6 +18323,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18416,6 +18445,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18554,6 +18584,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18599,7 +18630,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -18699,6 +18730,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18744,7 +18776,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -18844,6 +18876,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -18889,7 +18922,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -18989,6 +19022,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -19034,7 +19068,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -19290,6 +19324,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -19594,6 +19629,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -19639,7 +19675,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -19719,6 +19755,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -19837,6 +19874,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -19955,6 +19993,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -20073,6 +20112,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -20191,6 +20231,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -20398,6 +20439,7 @@
         "dispatch_kitchen_order",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -20515,6 +20557,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -20633,6 +20676,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -20771,6 +20815,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -20816,7 +20861,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/kitchens/presentation/cook_settings_screen.dart",
@@ -20896,6 +20941,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21015,6 +21061,7 @@
         "dispatch_kitchen_order",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21132,6 +21179,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21170,7 +21218,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 144
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_order_screen.dart",
@@ -21241,6 +21289,7 @@
         "dispatch_kitchen_order",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21278,7 +21327,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 105
+      "files": 106
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
@@ -21378,6 +21427,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21423,7 +21473,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_screen.dart",
@@ -21503,6 +21553,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21621,6 +21672,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21759,6 +21811,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -21804,7 +21857,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 397
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -22035,6 +22088,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -22080,7 +22134,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -22180,6 +22234,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -22225,7 +22280,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -22325,6 +22380,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -22370,7 +22426,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -22470,6 +22526,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -22515,7 +22572,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -22615,6 +22672,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -22660,7 +22718,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -22760,6 +22818,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -22805,7 +22864,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -22885,6 +22944,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -23025,6 +23085,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -23070,7 +23131,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -23170,6 +23231,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -23215,7 +23277,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -23315,6 +23377,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -23360,7 +23423,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -23460,6 +23523,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -23505,7 +23569,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -23585,6 +23649,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -24256,6 +24321,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -24395,6 +24461,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -24440,7 +24507,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -24568,6 +24635,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -24613,7 +24681,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -24712,6 +24780,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -24837,6 +24906,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -25065,6 +25135,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -25190,6 +25261,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -25308,6 +25380,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -25520,6 +25593,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -25565,7 +25639,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -25665,6 +25739,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -25710,7 +25785,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -25958,6 +26033,7 @@
         "get_public_settings",
         "kitchen_declaration_text",
         "kitchen_deposit_for",
+        "kitchen_order_report_failure",
         "kitchen_rating",
         "log_client_error",
         "monthly_report",
@@ -26003,7 +26079,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 392
+      "files": 393
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
@@ -26240,6 +26316,12 @@
     },
     {
       "name": "kitchen_deposit_for",
+      "callers": [
+        "lib/features/kitchens/data/supabase_kitchen_repository.dart"
+      ]
+    },
+    {
+      "name": "kitchen_order_report_failure",
       "callers": [
         "lib/features/kitchens/data/supabase_kitchen_repository.dart"
       ]
@@ -27493,6 +27575,7 @@
     "already_linked",
     "already_pending",
     "already_reviewed",
+    "already_settled",
     "already_taken",
     "already_there",
     "amount_due",
@@ -27614,8 +27697,11 @@
     "cash_warning",
     "categories",
     "category",
+    "cause",
     "changed_at",
     "charged",
+    "charged_amount",
+    "charged_party",
     "check_violation",
     "cities",
     "city",
@@ -27641,6 +27727,7 @@
     "commission_craftsman",
     "commission_delivery",
     "commission_food",
+    "commission_kept",
     "commission_rides",
     "commission_tutoring",
     "committed",
@@ -27764,6 +27851,11 @@
     "false",
     "false_alarm",
     "fare",
+    "fault_",
+    "fault_courier",
+    "fault_customer",
+    "fault_kitchen",
+    "fault_none",
     "fawry",
     "fawry_pay",
     "fee",
@@ -27811,6 +27903,7 @@
     "has_photo",
     "has_pickup_point",
     "health_certificate",
+    "held",
     "helper",
     "hex",
     "hint",
@@ -27900,12 +27993,14 @@
     "kitchen_order_accepted",
     "kitchen_order_cancelled",
     "kitchen_order_closed",
+    "kitchen_order_held",
     "kitchen_order_id",
     "kitchen_order_never_dispatched",
     "kitchen_order_new",
     "kitchen_order_no_captain",
     "kitchen_order_no_captain_cook",
     "kitchen_order_ready_time_revised",
+    "kitchen_order_settled",
     "kitchen_order_stopped_no_captain",
     "kitchen_order_stopped_no_captain_cook",
     "kitchen_order_unaccepted",
@@ -28024,6 +28119,7 @@
     "no_captain",
     "no_cash",
     "no_class",
+    "no_courier_on_order",
     "no_document",
     "no_freight_amount",
     "no_kitchen_for_phone",
@@ -28049,6 +28145,7 @@
     "not_found",
     "not_found_or_paid",
     "not_found_or_reviewed",
+    "not_held",
     "not_in_transit",
     "not_out_for_delivery",
     "not_owner",
@@ -28120,6 +28217,8 @@
     "paid_amount",
     "paid_percent",
     "paid_to_cook",
+    "paid_to_courier",
+    "paid_to_kitchen",
     "paid_to_platform",
     "panic_shake",
     "pantry",
@@ -28454,9 +28553,11 @@
     "type",
     "unauthenticated",
     "unauthorized",
+    "undecided",
     "under_review",
     "unit",
     "unknown",
+    "unknown_cause",
     "unknown_class",
     "unknown_declaration_version",
     "unknown_key",
@@ -29640,6 +29741,12 @@
       "variables": [
         "decoded",
         "entry"
+      ]
+    },
+    {
+      "file": "lib/features/kitchens/domain/entities/kitchen_models.dart",
+      "variables": [
+        "raw"
       ]
     },
     {

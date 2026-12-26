@@ -126,6 +126,13 @@ abstract class KitchenRepository {
   /// Snapshot of one order, used by the polling fallback.
   Future<KitchenOrder?> orderById(String id);
 
+  /// Reports a problem with an order and stops its money where it stands.
+  ///
+  /// Nothing is decided here and nothing moves: the hold is the default state
+  /// of a disputed order, and an admin names the cause before any money does
+  /// anything (20270355).
+  Future<void> reportOrderFailure(String orderId, {String? note});
+
   // ── The cook's side ───────────────────────────────────────────────────────
 
   /// The kitchens the signed-in cook belongs to, from `my_kitchens()`. Empty for
