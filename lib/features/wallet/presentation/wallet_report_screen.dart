@@ -98,7 +98,7 @@ class _WalletReportScreenState extends ConsumerState<WalletReportScreen> {
           final WalletReport report = snapshot.data ?? WalletReport.empty(_anchor, _anchor);
           final List<WalletReportDay> days = report.days;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.s32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
             children: <Widget>[
               SegmentedButton<bool>(
                 segments: const <ButtonSegment<bool>>[
@@ -239,7 +239,7 @@ class _WalletReportScreenState extends ConsumerState<WalletReportScreen> {
                             _Row(label: 'العمولة', value: '- ${Money.format(days[i].commission)}'),
                             _Row(label: 'إيداعات', value: Money.format(days[i].topUps)),
                             _Row(label: 'مسحوبات', value: Money.format(days[i].withdrawals)),
-                            AppSpacing.h10,
+                            const SizedBox(height: 10),
                           ],
                         ),
                         if (i != days.length - 1) const Divider(height: 1),
@@ -322,7 +322,7 @@ class _Bars extends StatelessWidget {
             .map(
               (WalletReportDay day) => Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2),
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: <Widget>[
@@ -330,7 +330,7 @@ class _Bars extends StatelessWidget {
                         day.gross == 0 ? '' : day.gross.fmt(0),
                         style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12),
                       ),
-                      AppSpacing.h2,
+                      const SizedBox(height: 2),
                       Container(
                         height: max <= 0 ? 2 : (day.gross / max) * 100 + 2,
                         decoration: BoxDecoration(
@@ -338,7 +338,7 @@ class _Bars extends StatelessWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                      AppSpacing.h4,
+                      const SizedBox(height: 4),
                       Text(
                         '${day.day.day}',
                         style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12),
@@ -363,7 +363,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20, vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 3),
       child: Row(
         children: <Widget>[
           Expanded(child: Text(label, style: Theme.of(context).textTheme.labelSmall)),

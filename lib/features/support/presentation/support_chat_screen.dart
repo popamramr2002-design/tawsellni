@@ -256,12 +256,12 @@ class _Bubble extends StatelessWidget {
                 mine ? Colors.white.withValues(alpha: 0.8) : AppColors.textTertiary,
               ),
             ),
-            AppSpacing.h2,
+            const SizedBox(height: 2),
             Text(
               message.body,
               style: AppTextStyles.body13(mine ? Colors.white : AppColors.textPrimary),
             ),
-            AppSpacing.h2,
+            const SizedBox(height: 2),
             Text(
               order == null ? _time(message.createdAt) : '${_time(message.createdAt)} · $order',
               style: AppTextStyles.micro9(

@@ -118,7 +118,7 @@ class _TopUpScreenState extends ConsumerState<TopUpScreen> {
           }
           final CashProvider provider = _provider ?? providers.first;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
             children: <Widget>[
               AppCard(
                 color: AppColors.primarySoft,
@@ -332,7 +332,7 @@ class _ProviderCard extends StatelessWidget {
       borderRadius: AppRadius.mdAll,
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.s12),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: selected ? color.withValues(alpha: 0.08) : Theme.of(context).colorScheme.surface,
           borderRadius: AppRadius.mdAll,

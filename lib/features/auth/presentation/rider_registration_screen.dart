@@ -304,7 +304,7 @@ class _RiderRegistrationScreenState
                             right: 0,
                             child: IgnorePointer(
                               child: Container(
-                                padding: const EdgeInsets.all(AppSpacing.s6),
+                                padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
                                   color: AppColors.primary,
                                   shape: BoxShape.circle,
@@ -573,7 +573,7 @@ class _UploadTile extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Container(
-            padding: const EdgeInsets.all(AppSpacing.s10),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
               borderRadius: AppRadius.smAll,

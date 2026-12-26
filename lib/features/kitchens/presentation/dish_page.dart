@@ -347,7 +347,7 @@ class _UnitRow extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(64, 40),
                   maximumSize: const Size(112, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 onPressed: onAdd,
                 child: Text(context.l10n.t('kitchenAddToCart')),

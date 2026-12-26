@@ -145,7 +145,7 @@ class _AddressPickerSheetState extends ConsumerState<AddressPickerSheet> {
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _searching || _resolving
                       ? const Padding(
-                          padding: EdgeInsets.all(AppSpacing.s12),
+                          padding: EdgeInsets.all(12),
                           child: SizedBox(
                             height: 18,
                             width: 18,

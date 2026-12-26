@@ -50,7 +50,7 @@ class ShipStatusBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: compact ? 12 : 14, color: foreground),
-            AppSpacing.w4,
+            const SizedBox(width: 4),
             Text(
               status.label,
               style: (compact ? AppTextStyles.micro9(foreground) : AppTextStyles.caption11(foreground))

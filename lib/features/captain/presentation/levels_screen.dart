@@ -58,7 +58,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
               : (trips / next.minTrips).clamp(0, 1).toDouble();
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.s32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 32),
             children: <Widget>[
               AppCard(
                 color: AppColors.primarySoft,
@@ -68,7 +68,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                     Row(
                       children: <Widget>[
                         Container(
-                          padding: const EdgeInsets.all(AppSpacing.s10),
+                          padding: const EdgeInsets.all(10),
                           decoration: const BoxDecoration(
                             color: Colors.white,
                             borderRadius: AppRadius.mdAll,
@@ -166,7 +166,7 @@ class _LevelsScreenState extends ConsumerState<LevelsScreen> {
                       ),
                     ] else
                       Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.s8),
+                        padding: const EdgeInsets.only(top: 8),
                         child: Text(
                           'أنت في أعلى مستوى — حافظ على شغلك للاستمرار.',
                           style: theme.textTheme.labelSmall,
@@ -251,7 +251,7 @@ class _TierRow extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Container(
       color: isCurrent ? AppColors.primarySoft.withValues(alpha: 0.6) : null,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.s10),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 10),
       child: Row(
         children: <Widget>[
           CircleAvatar(

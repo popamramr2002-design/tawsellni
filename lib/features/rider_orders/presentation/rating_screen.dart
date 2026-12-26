@@ -82,7 +82,7 @@ class _RatingScreenState extends ConsumerState<RatingScreen> {
         title: Text(l10n.t(_captain ? 'rateCustomerTitle' : 'rateTripTitle')),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.s24),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 24),
         children: <Widget>[
           Center(
             child: Container(

@@ -67,7 +67,7 @@ class OtpInputState extends State<OtpInput> {
                 return Container(
                   width: 58,
                   height: 62,
-                  margin: const EdgeInsets.symmetric(horizontal: AppSpacing.s6),
+                  margin: const EdgeInsets.symmetric(horizontal: 6),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surface,

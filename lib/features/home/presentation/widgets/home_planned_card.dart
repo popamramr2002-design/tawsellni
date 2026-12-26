@@ -80,7 +80,7 @@ class HomePlannedCard extends StatelessWidget {
                   ),
                 ),
                 if (subtitle.trim().isNotEmpty) ...<Widget>[
-                  AppSpacing.h2,
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
                     maxLines: 2,

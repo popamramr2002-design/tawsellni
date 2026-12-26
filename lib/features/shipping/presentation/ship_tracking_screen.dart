@@ -169,13 +169,13 @@ class _ShipTrackingScreenState extends ConsumerState<ShipTrackingScreen> {
                       style: AppTextStyles.h4(AppColors.textPrimary),
                     ),
                     if (shipment.declaredValue > 0) ...<Widget>[
-                      AppSpacing.h2,
+                      const SizedBox(height: 2),
                       Text(
                         'قيمة الشحنة: ${shipment.declaredValue.fmt(0)} ج',
                         style: AppTextStyles.caption11(AppColors.textSecondary),
                       ),
                     ],
-                    AppSpacing.h4,
+                    const SizedBox(height: 4),
                     ShipStatusBadge(
                       shipment.status,
                       key: const ValueKey<String>('ship-status'),
@@ -1489,7 +1489,7 @@ class _ProofCardState extends ConsumerState<_ProofCard> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: <Widget>[
                           Icon(Icons.photo_camera_rounded, size: 30, color: AppColors.textTertiary),
-                          AppSpacing.h6,
+                          const SizedBox(height: 6),
                           Text(
                             'صورة الشحنة عند التسليم',
                             style: AppTextStyles.caption11(AppColors.textSecondary),

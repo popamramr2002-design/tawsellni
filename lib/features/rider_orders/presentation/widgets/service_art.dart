@@ -186,7 +186,7 @@ class _ArtTile extends StatelessWidget {
           ),
           if (icon == null)
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.s8),
+              padding: const EdgeInsets.all(9),
               child: CustomPaint(painter: _ArtPainter(kind), size: Size.infinite),
             )
           else

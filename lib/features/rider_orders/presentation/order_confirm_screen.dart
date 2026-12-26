@@ -196,7 +196,7 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
         onPressed: price < service.minFare ? null : () => _submit(draft),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.s24),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 24),
         children: <Widget>[
           MapCanvas(
             pickup: draft.pickup,
@@ -207,7 +207,7 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
           ),
           if (_resolving)
             const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.s6),
+              padding: EdgeInsets.only(top: 6),
               child: LinearProgressIndicator(minHeight: 2),
             ),
           AppSpacing.h12,
@@ -495,7 +495,7 @@ class _Metric extends StatelessWidget {
       child: Column(
         children: <Widget>[
           Icon(icon, size: 18, color: AppColors.primary),
-          AppSpacing.h4,
+          const SizedBox(height: 4),
           Text(value, style: theme.textTheme.titleSmall),
           Text(label, style: theme.textTheme.labelSmall),
         ],

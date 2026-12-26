@@ -169,7 +169,7 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> with SingleTick
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, AppSpacing.s32),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.lg, AppSpacing.md, 32),
           children: <Widget>[
             Center(
               child: Container(

@@ -203,7 +203,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
                   offset: Offset(0, r.hasDropoffPin ? -22 : 0),
                   child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s6, AppSpacing.md, AppSpacing.md),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, AppSpacing.md),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
@@ -428,7 +428,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
   }
 
   Widget _chip(ThemeData theme, IconData icon, String label) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: AppRadius.pillAll,
@@ -438,7 +438,7 @@ class _RoutePreviewScreenState extends ConsumerState<RoutePreviewScreen> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: 13, color: AppColors.primary),
-            AppSpacing.w4,
+            const SizedBox(width: 4),
             Text(label, style: theme.textTheme.labelSmall),
           ],
         ),
@@ -656,7 +656,7 @@ class _OfferBreakdown extends ConsumerWidget {
   }
 
   Widget _row(ThemeData theme, String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           children: <Widget>[
             Expanded(child: Text(label, style: theme.textTheme.bodySmall)),

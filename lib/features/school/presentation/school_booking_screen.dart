@@ -255,7 +255,7 @@ class _SchoolBookingScreenState extends ConsumerState<SchoolBookingScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('اشتراك توصيل مدرسة')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
         children: <Widget>[
           AppCard(
             color: AppColors.primarySoft,
@@ -629,7 +629,7 @@ class _PriceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: <Widget>[
           Expanded(child: Text(label, style: theme.textTheme.labelSmall)),

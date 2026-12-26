@@ -86,7 +86,7 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
         children: <Widget>[
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s8, AppSpacing.md, AppSpacing.md),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, AppSpacing.md),
             decoration: BoxDecoration(gradient: AppColors.headerGradient),
             child: SafeArea(
               bottom: false,
@@ -118,7 +118,7 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
           Expanded(
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.only(top: AppSpacing.s6),
+              padding: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(
                 color: AppColors.background,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
@@ -140,7 +140,7 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                   return RefreshIndicator(
                     onRefresh: () async => ref.invalidate(offersProvider(widget.requestId)),
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.s24),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 24),
                       children: <Widget>[
                         request.when(
                           loading: () => const SizedBox.shrink(),
@@ -223,7 +223,7 @@ class _RequestBanner extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
           if (request.dropoff != null) ...<Widget>[
-            AppSpacing.h4,
+            const SizedBox(height: 4),
             EndpointText(
               icon: Icons.place_rounded,
               color: AppColors.danger,
@@ -281,14 +281,14 @@ class _OfferTile extends StatelessWidget {
                     Row(
                       children: <Widget>[
                         Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
-                        AppSpacing.w2,
+                        const SizedBox(width: 2),
                         Text(
                           offer.captainRating.fmt(1),
                           style: theme.textTheme.labelSmall,
                         ),
-                        AppSpacing.w8,
+                        const SizedBox(width: 8),
                         Icon(Icons.directions_car_rounded, size: 13, color: AppColors.textSecondary),
-                        AppSpacing.w4,
+                        const SizedBox(width: 3),
                         Flexible(
                           child: Text(
                             offer.vehicleLabel ?? 'مركبة',
@@ -320,7 +320,7 @@ class _OfferTile extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: AppColors.primarySoft,
                   borderRadius: AppRadius.smAll,
@@ -337,7 +337,7 @@ class _OfferTile extends StatelessWidget {
                   foregroundColor: AppColors.danger,
                   side: BorderSide(color: AppColors.danger),
                   minimumSize: const Size(64, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 child: const Text('رفض'),
               ),

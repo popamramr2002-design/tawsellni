@@ -118,16 +118,16 @@ class _Pin extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (alignEnd) AppSpacing.w4,
+        if (alignEnd) const SizedBox(width: 4),
         Container(
-          padding: const EdgeInsets.all(AppSpacing.s6),
+          padding: const EdgeInsets.all(6),
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: AppRadius.pillAll,
           ),
           child: Icon(icon, size: 16, color: AppColors.primary),
         ),
-        AppSpacing.w6,
+        const SizedBox(width: 6),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 160),
           child: Text(

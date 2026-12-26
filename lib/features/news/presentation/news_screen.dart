@@ -128,7 +128,7 @@ class _PostCard extends ConsumerWidget {
                 ),
                 if (post.pinned)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
                       color: AppColors.warning.withValues(alpha: 0.14),
                       borderRadius: AppRadius.pillAll,
@@ -146,7 +146,7 @@ class _PostCard extends ConsumerWidget {
             child: Text(post.title, style: theme.textTheme.titleMedium),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s4, AppSpacing.md, AppSpacing.sm),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 4, AppSpacing.md, AppSpacing.sm),
             child: Text(post.body, style: theme.textTheme.bodySmall),
           ),
           if (post.imageUrl != null && post.imageUrl!.isNotEmpty)

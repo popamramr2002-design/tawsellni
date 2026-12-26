@@ -726,7 +726,7 @@ class _ServiceChip extends StatelessWidget {
     final Color background = freight ? AppColors.interBg : AppColors.intraBg;
     return Container(
       key: ValueKey<String>('delivery-agent-service-${shipment.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 3),
       decoration: BoxDecoration(
         color: background,
         borderRadius: AppRadius.pillAll,
@@ -749,7 +749,7 @@ class _PaymentChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 3),
       // The same weight as the service chip beside it: a fact about the money
       // is not a lesser fact than the service type, and on a pale wash it read
       // as disabled next to it. Amber is the board's money colour.

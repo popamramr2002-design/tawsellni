@@ -191,7 +191,7 @@ class _Body extends StatelessWidget {
               AppSpacing.h12,
               for (final GroceryOrderItem item in order.items)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     children: <Widget>[
                       Expanded(

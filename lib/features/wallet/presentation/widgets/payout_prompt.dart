@@ -103,7 +103,7 @@ class _PayoutSheetState extends ConsumerState<_PayoutSheet> {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.all(AppSpacing.s10),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: AppColors.primarySoft,
                   borderRadius: AppRadius.mdAll,

@@ -132,7 +132,7 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                     Row(
                       children: <Widget>[
                         Container(
-                          padding: const EdgeInsets.all(AppSpacing.s8),
+                          padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
                             color: AppColors.primary.withValues(alpha: 0.10),
                             shape: BoxShape.circle,
@@ -161,7 +161,7 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: AppColors.primary.withValues(alpha: 0.10),
                             borderRadius: AppRadius.pillAll,
@@ -715,7 +715,7 @@ class _Metric extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          AppSpacing.h2,
+          const SizedBox(height: 2),
           Text(
             label,
             maxLines: 2,
@@ -883,7 +883,7 @@ class StatusPill extends StatelessWidget {
       PaymentRequestStatus.rejected => AppColors.danger,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: AppRadius.pillAll,

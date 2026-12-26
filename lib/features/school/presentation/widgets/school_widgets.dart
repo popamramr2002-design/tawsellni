@@ -38,7 +38,7 @@ class PhaseChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = schoolPhaseColor(phase);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: AppRadius.pillAll,
@@ -47,7 +47,7 @@ class PhaseChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(phase.icon, size: 14, color: color),
-          AppSpacing.w4,
+          const SizedBox(width: 4),
           Text(phase.label, style: AppTextStyles.caption11(color)),
         ],
       ),

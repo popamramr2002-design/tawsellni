@@ -181,9 +181,9 @@ class KitchenPhotoTile extends StatelessWidget {
                             color: AppColors.textSecondary),
                         if (label != null &&
                             label!.trim().isNotEmpty) ...<Widget>[
-                          AppSpacing.h4,
+                          const SizedBox(height: 4),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Text(
                               label!,
                               textAlign: TextAlign.center,
@@ -204,7 +204,7 @@ class KitchenPhotoTile extends StatelessWidget {
                   child: Container(
                     margin: const EdgeInsets.all(AppSpacing.s8),
                     padding:
-                        const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s6),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       // A scrim under the words: a white label on a white dish
                       // photo is invisible, and this text sits on the picture.
@@ -216,7 +216,7 @@ class KitchenPhotoTile extends StatelessWidget {
                       children: <Widget>[
                         const Icon(Icons.photo_camera_rounded,
                             size: 15, color: Colors.white),
-                        AppSpacing.w6,
+                        const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             label!,

@@ -381,7 +381,7 @@ class _ShipmentOfferCard extends StatelessWidget {
             children: <Widget>[
               Container(
                 key: ValueKey<String>('ship-request-payment-${shipment.id}'),
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: 4),
                 decoration: BoxDecoration(
                   color: (cod ? AppColors.success : AppColors.primary).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),

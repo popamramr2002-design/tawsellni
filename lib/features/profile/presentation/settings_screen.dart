@@ -123,7 +123,7 @@ class SettingsScreen extends ConsumerWidget {
       title: l10n.t('drawer_settings'),
       screenKey: const ValueKey<String>(SettingsScreen.screenKey),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         children: <Widget>[
           SectionHeader(title: l10n.t('settingsLanguageSection')),
           if (!kitchenRole)
@@ -229,14 +229,14 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           SectionHeader(title: l10n.t('settingsAppearanceSection')),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s4, AppSpacing.s16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
             child: Text('الشكل', style: Theme.of(context).textTheme.titleSmall),
           ),
           _ThemeRow(selected: themeId, onPick: setTheme),
           if (ThemeSettings.lastOutcome == ThemeReadOutcome.error ||
               ThemeSettings.lastOutcome == ThemeReadOutcome.unknownId)
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s8),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 ThemeSettings.lastOutcome == ThemeReadOutcome.unknownId
                     ? l10n.t('settingsThemeUnknown')
@@ -245,11 +245,11 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(l10n.t('settingsDarkMode'), style: Theme.of(context).textTheme.titleSmall),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -267,7 +267,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s16, 0, AppSpacing.s16, AppSpacing.s12),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Text(
               context.l10n.t('settingsThemeSystemHint'),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
@@ -331,7 +331,7 @@ class _ThemeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Wrap(
         spacing: 10,
         runSpacing: 10,
@@ -347,7 +347,7 @@ class _ThemeRow extends StatelessWidget {
                 onTap: () => onPick(spec.id),
                 child: Container(
                   width: 84,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s10),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(16),
@@ -362,11 +362,11 @@ class _ThemeRow extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: <Widget>[
                           _dot(spec.light.primary),
-                          AppSpacing.w4,
+                          const SizedBox(width: 4),
                           _dot(spec.dark.primary),
                         ],
                       ),
-                      AppSpacing.h8,
+                      const SizedBox(height: 8),
                       Text(
                         spec.nameAr,
                         textAlign: TextAlign.center,

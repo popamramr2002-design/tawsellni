@@ -151,7 +151,7 @@ class CaptainProfileScreen extends ConsumerWidget {
               children: <Widget>[
                 for (final VehicleInfo vehicle in vehicles)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
                       children: <Widget>[
                         Icon(
@@ -223,7 +223,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                   DocumentKind.vehiclePhoto,
                 ].map(
                   (DocumentKind kind) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.s6),
+                    padding: const EdgeInsets.only(bottom: 6),
                     child: Row(
                       children: <Widget>[
                         Icon(_statusIcon(docs.statusOf(kind)), size: 16, color: _statusColor(docs.statusOf(kind))),
@@ -264,7 +264,7 @@ class CaptainProfileScreen extends ConsumerWidget {
       title: 'المخالفات والعقوبات',
       child: ref.watch(violationsProvider).when(
             loading: () => const Padding(
-              padding: EdgeInsets.all(AppSpacing.s12),
+              padding: EdgeInsets.all(12),
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (Object error, StackTrace stack) => Text(AppErrors.message(error)),
@@ -274,7 +274,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                     children: list
                         .map(
                           (Violation v) => Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                            padding: const EdgeInsets.only(bottom: 8),
                             child: Row(
                               children: <Widget>[
                                 Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.danger),
@@ -355,7 +355,7 @@ class CaptainProfileScreen extends ConsumerWidget {
                 : 'لا يوجد حظر حالي على حسابك.',
             style: const TextStyle(fontSize: 13),
           ),
-          AppSpacing.h8,
+          const SizedBox(height: 8),
           Text(
             'يتم الحظر المؤقت عند تكرار الإلغاء أو ثبوت مخالفة اللوائح، ويُرفع تلقائيًا بعد انتهاء المدة.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.6),
@@ -432,7 +432,7 @@ class _ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s10, AppSpacing.md, 34),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 10, AppSpacing.md, 34),
       decoration: BoxDecoration(
         gradient: AppColors.headerGradient,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
@@ -483,7 +483,7 @@ class _ProfileHeader extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                 ),
-                AppSpacing.w6,
+                const SizedBox(width: 6),
                 Text(
                   profile.active ? 'نشط' : 'غير نشط',
                   style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70),
@@ -495,7 +495,7 @@ class _ProfileHeader extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 Icon(Icons.star_rounded, size: 16, color: AppColors.warning),
-                AppSpacing.w4,
+                const SizedBox(width: 3),
                 Text(
                   profile.rating > 0 ? profile.rating.fmt(1) : '—',
                   style: theme.textTheme.titleSmall?.copyWith(color: Colors.white),
@@ -529,9 +529,9 @@ class _VehicleCard extends StatelessWidget {
           Row(
             children: <Widget>[
               _stat(theme, '${profile.tripsCount}', 'رحلة'),
-              AppSpacing.w8,
+              const SizedBox(width: 8),
               _stat(theme, '${profile.experienceYears}', 'سنوات خبرة'),
-              AppSpacing.w8,
+              const SizedBox(width: 8),
               _stat(theme, profile.rating > 0 ? profile.rating.fmt(1) : '—', 'تقييم'),
             ],
           ),
@@ -539,7 +539,7 @@ class _VehicleCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.all(AppSpacing.s8),
+                padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
                   color: AppColors.primarySoft,
                   borderRadius: AppRadius.smAll,
@@ -581,7 +581,7 @@ class _VehicleCard extends StatelessWidget {
 
   Widget _stat(ThemeData theme, String value, String label) => Expanded(
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: AppColors.surfaceMuted,
             borderRadius: AppRadius.smAll,

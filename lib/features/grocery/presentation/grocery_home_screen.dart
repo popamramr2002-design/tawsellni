@@ -286,7 +286,7 @@ class _CategoryChips extends ConsumerWidget {
                     label: const Text('الكل'),
                     visualDensity: VisualDensity.compact,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                     selected: selected == null,
                     onSelected: (_) => ref
                         .read(selectedGroceryCategoryProvider.notifier)
@@ -303,7 +303,7 @@ class _CategoryChips extends ConsumerWidget {
                       label: Text(category.name),
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
                       selected: selected == category.id,
                       onSelected: (_) => ref
                           .read(selectedGroceryCategoryProvider.notifier)

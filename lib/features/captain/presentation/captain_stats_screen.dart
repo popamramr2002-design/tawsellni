@@ -47,7 +47,7 @@ class _CaptainStatsScreenState extends ConsumerState<CaptainStatsScreen> {
       body: Directionality(
         textDirection: TextDirection.rtl,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
           children: <Widget>[
             Row(
               children: <Widget>[

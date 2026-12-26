@@ -94,7 +94,7 @@ class _CaptainHomeScreenState extends ConsumerState<CaptainHomeScreen> {
                       child: Row(
                         children: <Widget>[
                           Container(
-                            padding: const EdgeInsets.all(AppSpacing.s8),
+                            padding: const EdgeInsets.all(9),
                             decoration: const BoxDecoration(
                               color: BrandMarks.schoolTrip,
                               borderRadius: AppRadius.mdAll,
@@ -238,7 +238,7 @@ class _CaptainHeader extends StatelessWidget {
         : '${profile!.vehicle!.brand} ${profile!.vehicle!.model} • ${profile!.vehicle!.plate}';
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s10, AppSpacing.md, 30),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 10, AppSpacing.md, 30),
       decoration: BoxDecoration(
         gradient: AppColors.headerGradient,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
@@ -298,15 +298,15 @@ class _CaptainHeader extends StatelessWidget {
               children: <Widget>[
                 if ((profile?.rating ?? 0) > 0) ...<Widget>[
                   Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
-                  AppSpacing.w4,
+                  const SizedBox(width: 3),
                   Text(
                     (profile?.rating ?? 0).fmt(1),
                     style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
                   ),
-                  AppSpacing.w12,
+                  const SizedBox(width: 12),
                 ],
                 const Icon(Icons.route_rounded, size: 15, color: Colors.white70),
-                AppSpacing.w4,
+                const SizedBox(width: 4),
                 Text(
                   '${profile?.tripsCount ?? 0} رحلة',
                   style: theme.textTheme.labelSmall?.copyWith(color: Colors.white70),
@@ -341,7 +341,7 @@ class _AvailabilityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s6),
+      padding: const EdgeInsets.all(6),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -349,7 +349,7 @@ class _AvailabilityCard extends StatelessWidget {
               onTap: busy ? null : () => onChanged(true),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
                   color: active ? AppColors.accent : Colors.transparent,
                   borderRadius: AppRadius.smAll,
@@ -358,7 +358,7 @@ class _AvailabilityCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     Icon(Icons.power_settings_new_rounded, size: 16, color: active ? Colors.white : AppColors.textSecondary),
-                    AppSpacing.w6,
+                    const SizedBox(width: 6),
                     Text(
                       'نشط',
                       style: theme.textTheme.titleSmall?.copyWith(
@@ -375,7 +375,7 @@ class _AvailabilityCard extends StatelessWidget {
               onTap: busy ? null : () => onChanged(false),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
                   color: !active ? AppColors.surfaceMuted : Colors.transparent,
                   borderRadius: AppRadius.smAll,
@@ -384,7 +384,7 @@ class _AvailabilityCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
                     Icon(Icons.pause_circle_outline_rounded, size: 16, color: !active ? AppColors.textPrimary : AppColors.textSecondary),
-                    AppSpacing.w6,
+                    const SizedBox(width: 6),
                     Text(
                       'غير نشط',
                       style: theme.textTheme.titleSmall?.copyWith(
@@ -412,7 +412,7 @@ class _PromoStrip extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.s8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.warning.withValues(alpha: 0.12),
         borderRadius: AppRadius.smAll,

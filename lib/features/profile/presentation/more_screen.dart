@@ -40,7 +40,7 @@ class MoreScreen extends ConsumerWidget {
     return Scaffold(
       appBar: const AppPageBar(title: 'المزيد'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.s32),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 32),
         children: <Widget>[
           AppCard(
             onTap: () => context.push(AppRoutes.editProfile),
@@ -70,7 +70,7 @@ class MoreScreen extends ConsumerWidget {
                         Row(
                           children: <Widget>[
                             Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
-                            AppSpacing.w4,
+                            const SizedBox(width: 3),
                             Text(
                               '${(user?.rating ?? 0).fmt(1)} • ${user?.ratingsCount ?? 0} تقييم',
                               style: theme.textTheme.labelSmall,

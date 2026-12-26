@@ -144,7 +144,7 @@ class HandymanWorkTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(work.title, style: AppTextStyles.h4(AppColors.textPrimary)),
-                AppSpacing.h2,
+                const SizedBox(height: 2),
                 Text(
                   '${work.area} • ${Dates.dayShort(work.date)}',
                   style: AppTextStyles.caption11(AppColors.textSecondary),

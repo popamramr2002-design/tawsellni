@@ -202,7 +202,7 @@ class _HeroCard extends StatelessWidget {
       );
 
   static Widget _pill(IconData icon, String label) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s4),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.16),
           borderRadius: AppRadius.pillAll,
@@ -211,7 +211,7 @@ class _HeroCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Icon(icon, size: 13, color: Colors.white),
-            AppSpacing.w4,
+            const SizedBox(width: 4),
             Text(label, style: AppTextStyles.caption11(Colors.white)),
           ],
         ),
@@ -259,7 +259,7 @@ class _HeroCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.16),
                           borderRadius: AppRadius.pillAll,
@@ -268,7 +268,7 @@ class _HeroCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             const Icon(Icons.location_city_rounded, size: 13, color: Colors.white),
-                            AppSpacing.w4,
+                            const SizedBox(width: 5),
                             Text(
                               l10n.t('deliveryAgentHeroBadge'),
                               style: AppTextStyles.caption11(Colors.white),
@@ -375,7 +375,7 @@ class _FeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s12),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -388,7 +388,7 @@ class _FeatureCard extends StatelessWidget {
             ),
             child: Icon(icon, size: 20, color: DeliveryAgentScreen._brand),
           ),
-          AppSpacing.h8,
+          const SizedBox(height: 8),
           Text(
             title,
             textAlign: TextAlign.center,
@@ -397,7 +397,7 @@ class _FeatureCard extends StatelessWidget {
             style: AppTextStyles.caption11()
                 .copyWith(fontWeight: FontWeight.w700),
           ),
-          AppSpacing.h2,
+          const SizedBox(height: 2),
           Text(
             subtitle,
             textAlign: TextAlign.center,
@@ -424,7 +424,7 @@ class _SectionHeader extends StatelessWidget {
       children: <Widget>[
         Text(title, style: AppTextStyles.h3(AppColors.textPrimary)),
         if (subtitle != null) ...<Widget>[
-          AppSpacing.h2,
+          const SizedBox(height: 2),
           Text(subtitle!, style: AppTextStyles.caption11(AppColors.textSecondary)),
         ],
       ],
@@ -497,7 +497,7 @@ class _TypeCard extends StatelessWidget {
           ),
           if (selected)
             Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.s2),
+              padding: const EdgeInsets.only(right: 2),
               child: Icon(Icons.check_circle_rounded, size: 16, color: DeliveryAgentScreen._brand),
             ),
         ],

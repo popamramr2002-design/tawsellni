@@ -78,13 +78,13 @@ class _CategoryTab extends StatelessWidget {
       borderRadius: BorderRadius.circular(26),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4, horizontal: AppSpacing.s2),
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.all(AppSpacing.s4),
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(25),
                 border: Border.all(
@@ -100,7 +100,7 @@ class _CategoryTab extends StatelessWidget {
                 settingsKey: category.code,
               ),
             ),
-            AppSpacing.h6,
+            const SizedBox(height: 6),
             Text(
               category.title,
               textAlign: TextAlign.center,
@@ -113,7 +113,7 @@ class _CategoryTab extends StatelessWidget {
                 color: selected ? AppColors.primaryDark : theme.colorScheme.onSurface,
               ),
             ),
-            AppSpacing.h4,
+            const SizedBox(height: 4),
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               height: 3,
@@ -153,7 +153,7 @@ class ServiceItemStrip extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s2),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         itemCount: items.length,
         separatorBuilder: (_, __) => AppSpacing.w8,
         itemBuilder: (BuildContext context, int index) {
@@ -192,7 +192,7 @@ class _ServiceItemCard extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 170),
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s8, AppSpacing.s8, AppSpacing.s8, AppSpacing.s6),
+            padding: const EdgeInsets.fromLTRB(7, 7, 7, 6),
             decoration: BoxDecoration(
               color: selected ? AppColors.primarySoft : theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(18),
@@ -238,7 +238,7 @@ class _ServiceItemCard extends StatelessWidget {
                       ),
                   ],
                 ),
-                AppSpacing.h6,
+                const SizedBox(height: 6),
                 Text(
                   item.label,
                   textAlign: TextAlign.center,
@@ -287,11 +287,11 @@ class LocationField extends StatelessWidget {
       borderRadius: AppRadius.smAll,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s10),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         child: Row(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.all(AppSpacing.s8),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.12),
                 borderRadius: AppRadius.smAll,
@@ -304,7 +304,7 @@ class LocationField extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(label, style: theme.textTheme.labelSmall),
-                  AppSpacing.h2,
+                  const SizedBox(height: 2),
                   Text(
                     value?.isNotEmpty == true ? ltrIsolate(value!) : 'اضغط لتحديد الموقع',
                     maxLines: 1,
@@ -474,7 +474,7 @@ class OfferCard extends StatelessWidget {
                     Row(
                       children: <Widget>[
                         Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
-                        AppSpacing.w2,
+                        const SizedBox(width: 2),
                         Text(
                           '${offer.captainRating.fmt(1)} • ${offer.captainTrips} رحلة',
                           style: theme.textTheme.labelSmall,
@@ -595,7 +595,7 @@ class TripTimeline extends StatelessWidget {
                   ),
                 ],
               ),
-              AppSpacing.h6,
+              const SizedBox(height: 6),
               Text(
                 _labels[index],
                 textAlign: TextAlign.center,
@@ -691,11 +691,11 @@ class RequestSummaryCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(Icons.route_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-              AppSpacing.w4,
+              const SizedBox(width: 4),
               Text('${request.distanceKm.fmt(1)} كم', style: theme.textTheme.labelSmall),
               AppSpacing.w12,
               Icon(Icons.payments_rounded, size: 14, color: theme.colorScheme.onSurfaceVariant),
-              AppSpacing.w4,
+              const SizedBox(width: 4),
               Text(
                 '${request.offeredPrice.fmt(0)} ج.م',
                 style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -718,11 +718,11 @@ class RequestSummaryCard extends StatelessWidget {
       };
 
   Widget _line(ThemeData theme, IconData icon, String text, Color color) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+        padding: const EdgeInsets.only(bottom: 4),
         child: Row(
           children: <Widget>[
             Icon(icon, size: 14, color: color),
-            AppSpacing.w6,
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
                 text,
@@ -753,7 +753,7 @@ class CartLineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -798,7 +798,7 @@ class _StepButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.s4),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: AppColors.primarySoft,
           borderRadius: BorderRadius.circular(8),

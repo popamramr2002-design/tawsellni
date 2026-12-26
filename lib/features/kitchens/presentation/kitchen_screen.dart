@@ -389,7 +389,7 @@ class _RatingRow extends ConsumerWidget {
       key: const ValueKey<String>('kitchen-rating'),
       children: <Widget>[
         Icon(Icons.star_rounded, size: 16, color: AppColors.warning),
-        AppSpacing.w4,
+        const SizedBox(width: 4),
         Text(
           context.l10n.t('kitchenRatingSummary', <String, Object?>{
             // Not `count`: the l10n resolver treats that name as a number for
@@ -420,7 +420,7 @@ class _StatusChip extends StatelessWidget {
     final Color foreground = open ? AppColors.success : AppColors.danger;
     return Container(
       key: const ValueKey<String>('kitchen-status-chip'),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),

@@ -131,7 +131,7 @@ class _ProfileHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(handyman.name, style: AppTextStyles.h2(AppColors.textPrimary)),
-                    AppSpacing.h2,
+                    const SizedBox(height: 2),
                     Text(
                       l10n.t(handymanTradeKey(handyman.tradeId)),
                       style: AppTextStyles.body13(AppColors.textSecondary),
