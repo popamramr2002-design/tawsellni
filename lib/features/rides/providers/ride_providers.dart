@@ -12,6 +12,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/observability/app_logger.dart';
+import '../../../core/di/app_providers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../../core/realtime/location_broadcast.dart';
@@ -27,7 +28,7 @@ import '../../rider_orders/data/service_fares.dart';
 import '../../rider_orders/data/vehicle_options.dart';
 import '../../rider_orders/domain/entities/service_type.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart'
-    show catalogRefreshTickProvider, ordersRepositoryProvider, serviceTypesProvider;
+    show catalogRefreshTickProvider, serviceTypesProvider;
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
 import '../data/ride_repository.dart';
