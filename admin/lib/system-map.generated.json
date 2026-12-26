@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-26T08:16:01.295Z",
+  "generatedAt": "2026-12-26T09:17:14.512Z",
   "sources": {
     "dartFiles": 423,
-    "migrations": 284
+    "migrations": 286
   },
   "totals": {
-    "tables": 107,
+    "tables": 108,
     "views": 7,
-    "readByNoScreen": 50,
+    "readByNoScreen": 51,
     "missingFromSchema": 0,
     "screens": 113,
     "rpcs": 69
@@ -5938,6 +5938,15 @@
         "lib/features/wallet/presentation/wallet_screen.dart",
         "lib/features/wallet/presentation/withdraw_screen.dart"
       ]
+    },
+    {
+      "name": "market_pickup",
+      "kind": "table",
+      "migration": "20270330_grocery_dispatch.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
     },
     {
       "name": "market_products",
@@ -27500,6 +27509,7 @@
     "missing_address",
     "missing_area",
     "missing_cooks",
+    "missing_delivery_fee",
     "missing_location",
     "missing_name",
     "missing_phone",
@@ -28230,7 +28240,8 @@
         "20270137_kitchen_delivery_price.sql",
         "20270176_kitchen_order_roles.sql",
         "20270205_kitchen_delivery_pins.sql",
-        "20270210_kitchen_dispatch_when_ready.sql"
+        "20270210_kitchen_dispatch_when_ready.sql",
+        "20270330_grocery_dispatch.sql"
       ]
     },
     {
@@ -28477,7 +28488,8 @@
         "20270227_dish_sizes_and_addons.sql",
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
-        "20270259_deposit_status_describes_and_does_not_decide.sql"
+        "20270259_deposit_status_describes_and_does_not_decide.sql",
+        "20270330_grocery_dispatch.sql"
       ]
     },
     {
@@ -28499,7 +28511,8 @@
         "20270227_dish_sizes_and_addons.sql",
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
-        "20270259_deposit_status_describes_and_does_not_decide.sql"
+        "20270259_deposit_status_describes_and_does_not_decide.sql",
+        "20270330_grocery_dispatch.sql"
       ]
     },
     {
