@@ -60,7 +60,14 @@ class AppLocalizations {
   /// so a missing translation shows up in tests instead of crashing a screen.
   String t(String key, [Map<String, Object?>? args]) {
     final String raw = _values[key] ?? kArabicStrings[key] ?? key;
-    return _resolve(raw, args ?? const <String, Object?>{});
+    final String out = _resolve(raw, args ?? const <String, Object?>{});
+    if (!out.contains('{')) return out;
+    // A value that was not supplied renders as nothing, never as `{amount}`.
+    // A caller that needs the whole sentence or nothing asks [tOrNull]; this path
+    // is for the places where the line has to exist either way.
+    return out
+        .replaceAll(RegExp(r'\{[A-Za-z0-9_]+\}'), '')
+        .replaceAll(RegExp(r'  +'), ' ');
   }
 
   /// Plural-aware lookup. `count` is also exposed to the branch as `{count}`
@@ -147,6 +154,19 @@ class AppLocalizations {
       }
     }
     return out;
+  }
+
+  /// The sentence, or null when a value it needs was not supplied.
+  ///
+  /// [t] fills what it can and strips the rest, which is right for a value that
+  /// stands alone. It is wrong inside a sentence: «هتحصّل  ج من العميل» with the
+  /// amount dropped is a sentence with a hole in it, and on a printed receipt a
+  /// customer reads that as a typo. A line that cannot be printed whole is not
+  /// printed at all, and this is how a caller asks which kind it has.
+  String? tOrNull(String key, [Map<String, Object?>? args]) {
+    final String raw = _values[key] ?? kArabicStrings[key] ?? key;
+    final String out = _resolve(raw, args ?? const <String, Object?>{});
+    return out.contains('{') ? null : out;
   }
 
   /// Index of the `}` closing the `{` at [open], counting nesting.

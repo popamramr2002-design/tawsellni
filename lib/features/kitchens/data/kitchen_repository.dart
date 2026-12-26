@@ -25,6 +25,14 @@ class KitchenException implements Exception {
 /// kitchens in Faisal) and [SupabaseKitchenRepository] (`kitchen_cards`,
 /// `kitchen_dishes`, `kitchen_orders` and the `place_kitchen_order` RPC from
 /// migration 20270107).
+/// The declaration version this build shows and asks the server to record.
+///
+/// It is one string in one place on purpose: `kitchen_declaration_text(version)`
+/// has a case per version, and a version the function has no case for comes back
+/// null - the form then shows no declaration instead of one it invented. When the
+/// words change, the function gets a new case and this constant moves with it.
+const String kCookDeclarationVersion = '2027-01';
+
 abstract class KitchenRepository {
   /// Live kitchens, optionally narrowed to one area. `area == null` is every
   /// kitchen the operator has published.
@@ -79,6 +87,25 @@ abstract class KitchenRepository {
   /// Sends the cook's application. Throws [KitchenException] with the backend's
   /// code when it refuses.
   Future<String> submitApplication(KitchenApplicationDraft draft);
+
+  /// The declaration's words as the server holds them for [version].
+  ///
+  /// Null when the server does not know that version, and the form then shows no
+  /// declaration at all. A form must never invent the words of something a cook
+  /// agrees to: a text the app wrote and the server never stored is an agreement
+  /// nobody can produce later.
+  Future<String?> declarationText(String version);
+
+  /// Records that the cook accepted [version].
+  ///
+  /// [applicationId] is the application the form just created. The documents
+  /// screen has no application in hand — it is a list of papers, not a form — so
+  /// it passes nothing and the server attaches the acceptance to the caller's
+  /// latest application itself.
+  ///
+  /// The server writes the words it holds for that version, not words the app
+  /// sends, so the row always says what was actually agreed.
+  Future<void> recordDeclaration(String version, {String? applicationId});
 
   /// Creates the order and returns the stored row, with the server's receipt.
   Future<KitchenOrder> placeOrder(KitchenOrderDraft draft);

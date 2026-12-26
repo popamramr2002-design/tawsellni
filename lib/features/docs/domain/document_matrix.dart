@@ -286,9 +286,23 @@ MatrixGroup groupOfSides(List<MatrixPaper> sides) {
 
 /// How many papers he still has to upload — counted per paper, not per side, so
 /// the button and the group above it say the same number.
-int missingPaperCount(List<MatrixPaper> papers) => mergePaperSides(papers)
-    .where((List<MatrixPaper> sides) => groupOfSides(sides) == MatrixGroup.mustUpload)
-    .length;
+/// How many papers [role] still owes: what the screen's button counts.
+///
+/// **Scoped to the role, and derived from [roleProgress].** It used to count the
+/// whole matrix, so a rider whose own papers were all approved still saw
+/// «ارفع الناقص (2)» for papers another role wanted — the page said «3 من 3
+/// معتمد» above a button asking for two more. One count, one function, and the
+/// same one the strip and the role card paint from.
+int missingPaperCount(List<MatrixPaper> papers, UserRole role) =>
+    roleProgressOf(papers, role)?.missing ?? 0;
+
+/// One role's progress, or null when the role has no papers at all.
+RoleProgress? roleProgressOf(List<MatrixPaper> papers, UserRole role) {
+  for (final RoleProgress progress in roleProgress(papers, <UserRole>[role])) {
+    if (progress.role == role) return progress;
+  }
+  return null;
+}
 
 /// How many roles the account does not hold would gain papers from uploading
 /// what is listed: what «لو فعّلت دور تاني» would open.
@@ -312,13 +326,25 @@ class RoleProgress {
     required this.approved,
     required this.pending,
     required this.missing,
+    required this.uploads,
+    required this.agreements,
     required this.total,
   });
 
   final UserRole role;
   final int approved;
   final int pending;
+
+  /// Everything still owed: [uploads] + [agreements]. One number for one
+  /// question — how much is left.
   final int missing;
+
+  /// What it takes to close it. A paper is photographed; a declaration is read
+  /// and agreed to, and nothing is uploaded. The screen said «ارفع» over both,
+  /// and a cook went looking for two files when only one of them is a file.
+  final int uploads;
+  final int agreements;
+
   final int total;
 
   bool get complete => total > 0 && approved == total;
@@ -339,7 +365,7 @@ List<RoleProgress> roleProgress(List<MatrixPaper> papers, List<UserRole> heldRol
   for (final UserRole role in UserRole.values) {
     final List<List<MatrixPaper>> owed = byRole[role] ?? const <List<MatrixPaper>>[];
     if (owed.isEmpty) continue;
-    int approved = 0, pending = 0, missing = 0;
+    int approved = 0, pending = 0, uploads = 0, agreements = 0;
     for (final List<MatrixPaper> sides in owed) {
       switch (groupOfSides(sides)) {
         case MatrixGroup.haveIt:
@@ -348,14 +374,20 @@ List<RoleProgress> roleProgress(List<MatrixPaper> papers, List<UserRole> heldRol
           pending++;
         case MatrixGroup.mustUpload:
         case MatrixGroup.otherRole:
-          missing++;
+          if (sides.first.kind == DocumentKind.foodSafetyDeclaration) {
+            agreements++;
+          } else {
+            uploads++;
+          }
       }
     }
     out.add(RoleProgress(
       role: role,
       approved: approved,
       pending: pending,
-      missing: missing,
+      missing: uploads + agreements,
+      uploads: uploads,
+      agreements: agreements,
       total: owed.length,
     ));
   }

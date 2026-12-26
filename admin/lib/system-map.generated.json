@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-26T01:33:53.601Z",
+  "generatedAt": "2026-12-26T01:55:37.179Z",
   "sources": {
-    "dartFiles": 414,
+    "dartFiles": 420,
     "migrations": 271
   },
   "totals": {
     "tables": 106,
     "views": 7,
-    "readByNoScreen": 50,
+    "readByNoScreen": 49,
     "missingFromSchema": 0,
-    "screens": 112,
-    "rpcs": 65
+    "screens": 113,
+    "rpcs": 68
   },
   "tables": [
     {
@@ -40,6 +40,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -70,7 +72,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 43,
+      "screenCount": 45,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -90,6 +92,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -212,6 +216,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -269,6 +274,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -348,6 +355,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -454,6 +462,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -508,6 +517,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -553,7 +564,9 @@
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/grocery/presentation/checkout_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -603,6 +616,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -647,6 +662,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -717,6 +734,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -801,6 +819,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -857,6 +876,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -898,6 +919,8 @@
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -966,6 +989,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -1054,6 +1078,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -1140,6 +1165,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -1199,7 +1225,9 @@
             "lib/features/grocery/presentation/checkout_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -1256,6 +1284,8 @@
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/grocery/presentation/checkout_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -1336,6 +1366,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -1377,7 +1408,7 @@
           ]
         }
       ],
-      "screenCount": 110,
+      "screenCount": 111,
       "directScreenCount": 1,
       "screensReading": [
         "lib/core/router/not_found_screen.dart",
@@ -1440,6 +1471,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -1540,6 +1572,7 @@
             "lib/features/captain/presentation/pin_entry_screen.dart",
             "lib/features/captain/presentation/route_preview_screen.dart",
             "lib/features/captain/presentation/scheduled_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1547,6 +1580,7 @@
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/order_call/presentation/order_call_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
@@ -1572,7 +1606,7 @@
           ]
         }
       ],
-      "screenCount": 36,
+      "screenCount": 38,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -1586,6 +1620,7 @@
         "lib/features/captain/presentation/pin_entry_screen.dart",
         "lib/features/captain/presentation/route_preview_screen.dart",
         "lib/features/captain/presentation/scheduled_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -1593,6 +1628,7 @@
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/order_call/presentation/order_call_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
@@ -1634,6 +1670,7 @@
             "lib/features/captain/presentation/pin_entry_screen.dart",
             "lib/features/captain/presentation/route_preview_screen.dart",
             "lib/features/captain/presentation/scheduled_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -1641,6 +1678,7 @@
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/order_call/presentation/order_call_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
@@ -1663,7 +1701,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 36,
+      "screenCount": 38,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -1677,6 +1715,7 @@
         "lib/features/captain/presentation/pin_entry_screen.dart",
         "lib/features/captain/presentation/route_preview_screen.dart",
         "lib/features/captain/presentation/scheduled_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -1684,6 +1723,7 @@
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/order_call/presentation/order_call_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
@@ -1771,6 +1811,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -1870,6 +1911,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -1913,7 +1955,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -1964,6 +2006,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -2059,6 +2102,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -2106,7 +2150,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2157,6 +2201,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -2270,6 +2315,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -2369,6 +2415,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -2408,7 +2455,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2459,6 +2506,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -2573,6 +2621,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -2605,7 +2654,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2648,6 +2697,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -2735,6 +2785,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -2767,7 +2818,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2810,6 +2861,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -2896,6 +2948,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -2939,7 +2992,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2990,6 +3043,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -3079,6 +3133,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -3122,7 +3177,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3167,6 +3222,7 @@
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
         "lib/features/kitchens/presentation/cook_settings_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -3268,6 +3324,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -3324,7 +3381,7 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 100,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3377,6 +3434,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -3454,6 +3512,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -3522,6 +3582,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -3565,7 +3626,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3610,6 +3671,7 @@
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
         "lib/features/kitchens/presentation/cook_settings_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -3696,6 +3758,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -3726,7 +3789,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3773,6 +3836,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -3855,6 +3919,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -3885,7 +3950,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3932,6 +3997,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -4014,6 +4080,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -4044,7 +4111,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4091,6 +4158,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -4205,6 +4273,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -4237,7 +4306,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4280,6 +4349,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -4376,6 +4446,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -4408,7 +4479,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4451,6 +4522,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -4529,6 +4601,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -4561,7 +4634,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4604,6 +4677,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -4700,6 +4774,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -4732,7 +4807,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4775,6 +4850,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -4871,6 +4947,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -4903,7 +4980,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -4946,6 +5023,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -5024,6 +5102,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -5056,7 +5135,7 @@
           ]
         }
       ],
-      "screenCount": 66,
+      "screenCount": 67,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5099,6 +5178,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -5221,6 +5301,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -5268,7 +5349,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5319,6 +5400,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -5423,6 +5505,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -5464,7 +5547,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5515,6 +5598,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -5619,6 +5703,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -5712,6 +5797,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -5754,7 +5840,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5805,6 +5891,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -5900,6 +5987,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -5941,7 +6029,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5992,6 +6080,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -6081,6 +6170,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -6124,7 +6214,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6169,6 +6259,7 @@
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
         "lib/features/kitchens/presentation/cook_settings_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -6253,6 +6344,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -6296,7 +6388,7 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6341,6 +6433,7 @@
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
         "lib/features/kitchens/presentation/cook_settings_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -6431,6 +6524,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -6470,7 +6564,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6521,6 +6615,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -6616,6 +6711,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -6715,6 +6811,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -6757,7 +6854,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6808,6 +6905,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -6875,6 +6973,7 @@
             "lib/features/captain/presentation/pin_entry_screen.dart",
             "lib/features/captain/presentation/route_preview_screen.dart",
             "lib/features/captain/presentation/scheduled_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
             "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
             "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
             "lib/features/design/presentation/design_system_screen.dart",
@@ -6882,6 +6981,7 @@
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/order_call/presentation/order_call_screen.dart",
             "lib/features/order_chat/presentation/order_chat_screen.dart",
@@ -6908,7 +7008,7 @@
           ]
         }
       ],
-      "screenCount": 38,
+      "screenCount": 40,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -6922,6 +7022,7 @@
         "lib/features/captain/presentation/pin_entry_screen.dart",
         "lib/features/captain/presentation/route_preview_screen.dart",
         "lib/features/captain/presentation/scheduled_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
         "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
         "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
         "lib/features/design/presentation/design_system_screen.dart",
@@ -6929,6 +7030,7 @@
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/order_call/presentation/order_call_screen.dart",
         "lib/features/order_chat/presentation/order_chat_screen.dart",
@@ -6987,6 +7089,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -7017,7 +7121,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 43,
+      "screenCount": 45,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -7037,6 +7141,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -7132,6 +7238,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -7171,7 +7278,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7222,6 +7329,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -7362,6 +7470,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -7429,6 +7538,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -7503,6 +7614,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -7591,6 +7703,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -7680,6 +7793,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -7718,7 +7832,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7769,6 +7883,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -7873,6 +7988,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -7916,7 +8032,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7967,6 +8083,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -8040,6 +8157,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8070,7 +8189,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 43,
+      "screenCount": 45,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -8090,6 +8209,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8145,6 +8266,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8175,7 +8298,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 43,
+      "screenCount": 45,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -8195,6 +8318,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8259,6 +8384,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8289,7 +8416,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 43,
+      "screenCount": 45,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -8309,6 +8436,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8364,6 +8493,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8394,7 +8525,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 43,
+      "screenCount": 45,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -8414,6 +8545,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8482,6 +8615,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -8558,6 +8693,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -8646,6 +8782,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -8734,6 +8871,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -8820,6 +8958,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -8909,6 +9048,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -8943,7 +9083,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 88,
+      "screenCount": 89,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -8999,6 +9139,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -9088,6 +9229,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -9122,7 +9264,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9167,6 +9309,7 @@
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
         "lib/features/kitchens/presentation/cook_settings_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -9230,6 +9373,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9306,6 +9451,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -9371,6 +9517,8 @@
             "lib/features/guide/presentation/guide_screen.dart",
             "lib/features/home/presentation/home_screen.dart",
             "lib/features/home/presentation/service_details_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9445,6 +9593,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -9485,7 +9634,7 @@
           ]
         }
       ],
-      "screenCount": 89,
+      "screenCount": 90,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9542,6 +9691,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -9606,6 +9756,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9639,7 +9791,7 @@
           ]
         }
       ],
-      "screenCount": 38,
+      "screenCount": 40,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -9659,6 +9811,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9686,10 +9840,108 @@
       "name": "shipment_dismissals",
       "kind": "table",
       "migration": "20270296_shipment_dismissals.sql",
-      "readers": [],
-      "screenCount": 0,
+      "readers": [
+        {
+          "file": "lib/features/shipping/data/supabase_shipment_repository.dart",
+          "feature": "shipping",
+          "screen": false,
+          "screens": [
+            "lib/features/auth/presentation/login_screen.dart",
+            "lib/features/auth/presentation/otp_screen.dart",
+            "lib/features/auth/presentation/role_selection_screen.dart",
+            "lib/features/captain/presentation/active_trip_screen.dart",
+            "lib/features/captain/presentation/captain_dashboard_screen.dart",
+            "lib/features/captain/presentation/captain_home_screen.dart",
+            "lib/features/captain/presentation/captain_mode_screen.dart",
+            "lib/features/captain/presentation/captain_profile_screen.dart",
+            "lib/features/captain/presentation/pin_entry_screen.dart",
+            "lib/features/captain/presentation/route_preview_screen.dart",
+            "lib/features/captain/presentation/scheduled_requests_screen.dart",
+            "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
+            "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
+            "lib/features/design/presentation/design_system_screen.dart",
+            "lib/features/docs/presentation/captain_registration_screen.dart",
+            "lib/features/docs/presentation/onboarding_flow_screen.dart",
+            "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
+            "lib/features/market/presentation/market_screen.dart",
+            "lib/features/profile/presentation/account_screen.dart",
+            "lib/features/profile/presentation/edit_profile_screen.dart",
+            "lib/features/profile/presentation/more_screen.dart",
+            "lib/features/profile/presentation/my_numbers_screen.dart",
+            "lib/features/profile/presentation/payment_methods_screen.dart",
+            "lib/features/profile/presentation/saved_addresses_screen.dart",
+            "lib/features/rider_orders/presentation/deliveries_screen.dart",
+            "lib/features/rider_orders/presentation/offers_screen.dart",
+            "lib/features/rider_orders/presentation/order_confirm_screen.dart",
+            "lib/features/rider_orders/presentation/rating_screen.dart",
+            "lib/features/school/presentation/school_transport_screen.dart",
+            "lib/features/setup/presentation/connect_project_screen.dart",
+            "lib/features/shipping/presentation/delivery_agent_screen.dart",
+            "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
+            "lib/features/shipping/presentation/ship_tracking_screen.dart",
+            "lib/features/shipping/presentation/shipping_booking_screen.dart",
+            "lib/features/shipping/presentation/shipping_parcels_screen.dart",
+            "lib/features/support/presentation/support_screen.dart",
+            "lib/features/tracking/presentation/tracking_screen.dart",
+            "lib/features/wallet/presentation/wallet_screen.dart"
+          ],
+          "dynamic": [
+            "row",
+            "result",
+            "result",
+            "result",
+            "user",
+            "vehicle",
+            "item"
+          ]
+        }
+      ],
+      "screenCount": 40,
       "directScreenCount": 0,
-      "screensReading": []
+      "screensReading": [
+        "lib/features/auth/presentation/login_screen.dart",
+        "lib/features/auth/presentation/otp_screen.dart",
+        "lib/features/auth/presentation/role_selection_screen.dart",
+        "lib/features/captain/presentation/active_trip_screen.dart",
+        "lib/features/captain/presentation/captain_dashboard_screen.dart",
+        "lib/features/captain/presentation/captain_home_screen.dart",
+        "lib/features/captain/presentation/captain_mode_screen.dart",
+        "lib/features/captain/presentation/captain_profile_screen.dart",
+        "lib/features/captain/presentation/pin_entry_screen.dart",
+        "lib/features/captain/presentation/route_preview_screen.dart",
+        "lib/features/captain/presentation/scheduled_requests_screen.dart",
+        "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
+        "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
+        "lib/features/design/presentation/design_system_screen.dart",
+        "lib/features/docs/presentation/captain_registration_screen.dart",
+        "lib/features/docs/presentation/onboarding_flow_screen.dart",
+        "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
+        "lib/features/market/presentation/market_screen.dart",
+        "lib/features/profile/presentation/account_screen.dart",
+        "lib/features/profile/presentation/edit_profile_screen.dart",
+        "lib/features/profile/presentation/more_screen.dart",
+        "lib/features/profile/presentation/my_numbers_screen.dart",
+        "lib/features/profile/presentation/payment_methods_screen.dart",
+        "lib/features/profile/presentation/saved_addresses_screen.dart",
+        "lib/features/rider_orders/presentation/deliveries_screen.dart",
+        "lib/features/rider_orders/presentation/offers_screen.dart",
+        "lib/features/rider_orders/presentation/order_confirm_screen.dart",
+        "lib/features/rider_orders/presentation/rating_screen.dart",
+        "lib/features/school/presentation/school_transport_screen.dart",
+        "lib/features/setup/presentation/connect_project_screen.dart",
+        "lib/features/shipping/presentation/delivery_agent_screen.dart",
+        "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
+        "lib/features/shipping/presentation/ship_tracking_screen.dart",
+        "lib/features/shipping/presentation/shipping_booking_screen.dart",
+        "lib/features/shipping/presentation/shipping_parcels_screen.dart",
+        "lib/features/support/presentation/support_screen.dart",
+        "lib/features/tracking/presentation/tracking_screen.dart",
+        "lib/features/wallet/presentation/wallet_screen.dart"
+      ]
     },
     {
       "name": "shipment_return_reasons",
@@ -9718,6 +9970,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9751,7 +10005,7 @@
           ]
         }
       ],
-      "screenCount": 38,
+      "screenCount": 40,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -9771,6 +10025,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9830,6 +10086,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9863,7 +10121,7 @@
           ]
         }
       ],
-      "screenCount": 38,
+      "screenCount": 40,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -9883,6 +10141,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9942,6 +10202,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -9972,7 +10234,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 43,
+      "screenCount": 45,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/auth/presentation/login_screen.dart",
@@ -9992,6 +10254,8 @@
         "lib/features/docs/presentation/captain_registration_screen.dart",
         "lib/features/docs/presentation/onboarding_flow_screen.dart",
         "lib/features/guide/presentation/guide_screen.dart",
+        "lib/features/kitchens/presentation/cook_orders_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
         "lib/features/profile/presentation/account_screen.dart",
         "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -10078,6 +10342,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -10117,7 +10382,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10168,6 +10433,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -10272,6 +10538,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -10311,7 +10578,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10362,6 +10629,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -10457,6 +10725,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -10498,7 +10767,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10549,6 +10818,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -10644,6 +10914,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -10743,6 +11014,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -10784,7 +11056,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10835,6 +11107,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -10930,6 +11203,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -11029,6 +11303,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -11071,7 +11346,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11122,6 +11397,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -11217,6 +11493,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -11264,7 +11541,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11315,6 +11592,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -11410,6 +11688,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -11509,6 +11788,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -11597,6 +11877,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -11660,6 +11941,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -11681,7 +11964,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11732,6 +12015,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -11823,6 +12107,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -11855,7 +12140,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11902,6 +12187,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -11993,6 +12279,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -12025,7 +12312,7 @@
           ]
         }
       ],
-      "screenCount": 70,
+      "screenCount": 71,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12072,6 +12359,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -12169,6 +12457,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -12276,6 +12565,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -12319,7 +12609,7 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 100,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12372,6 +12662,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -12475,6 +12766,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -12538,6 +12830,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -12563,7 +12857,7 @@
           ]
         }
       ],
-      "screenCount": 73,
+      "screenCount": 74,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12608,6 +12902,7 @@
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
         "lib/features/kitchens/presentation/cook_settings_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -12710,6 +13005,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -12817,6 +13113,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -12912,6 +13209,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13000,6 +13298,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13064,6 +13363,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -13149,6 +13450,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13190,7 +13492,7 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 100,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13243,6 +13545,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -13346,6 +13649,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13380,7 +13684,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 72,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13425,6 +13729,7 @@
         "lib/features/kitchens/presentation/cook_orders_screen.dart",
         "lib/features/kitchens/presentation/cook_settings_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -13515,6 +13820,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13614,6 +13920,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13703,6 +14010,7 @@
             "lib/features/kitchens/presentation/cook_orders_screen.dart",
             "lib/features/kitchens/presentation/cook_settings_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13767,6 +14075,8 @@
             "lib/features/docs/presentation/captain_registration_screen.dart",
             "lib/features/docs/presentation/onboarding_flow_screen.dart",
             "lib/features/guide/presentation/guide_screen.dart",
+            "lib/features/kitchens/presentation/cook_orders_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
             "lib/features/profile/presentation/account_screen.dart",
             "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -13800,7 +14110,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13851,6 +14161,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -13946,6 +14257,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -13993,7 +14305,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14044,6 +14356,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -14139,6 +14452,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -14238,6 +14552,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -14279,7 +14594,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14330,6 +14645,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -14425,6 +14741,7 @@
             "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
             "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
             "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+            "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
             "lib/features/kitchens/presentation/kitchen_screen.dart",
             "lib/features/kitchens/presentation/kitchens_home_screen.dart",
             "lib/features/market/presentation/market_screen.dart",
@@ -14466,7 +14783,7 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 84,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14517,6 +14834,7 @@
         "lib/features/kitchens/presentation/kitchen_cart_screen.dart",
         "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
         "lib/features/kitchens/presentation/kitchen_order_screen.dart",
+        "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
         "lib/features/kitchens/presentation/kitchen_screen.dart",
         "lib/features/kitchens/presentation/kitchens_home_screen.dart",
         "lib/features/market/presentation/market_screen.dart",
@@ -14648,6 +14966,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -14664,6 +14983,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -14685,7 +15005,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 141
+      "files": 142
     },
     {
       "file": "lib/features/_placeholders/placeholder_screen.dart",
@@ -14835,6 +15155,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -14875,10 +15196,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -14899,6 +15222,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -14923,7 +15247,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -14973,6 +15297,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -15013,10 +15338,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15037,6 +15364,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15061,7 +15389,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -15156,6 +15484,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15172,6 +15501,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -15193,7 +15523,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 146
     },
     {
       "file": "lib/features/auth/presentation/role_details_screen.dart",
@@ -15269,6 +15599,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15285,6 +15616,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -15306,7 +15638,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 131
+      "files": 132
     },
     {
       "file": "lib/features/auth/presentation/role_selection_screen.dart",
@@ -15356,6 +15688,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -15396,10 +15729,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15420,6 +15755,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15444,7 +15780,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -15494,6 +15830,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -15534,10 +15871,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15558,6 +15897,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15582,7 +15922,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -15632,6 +15972,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -15672,10 +16013,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15696,6 +16039,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15720,7 +16064,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -15770,6 +16114,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -15810,10 +16155,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15834,6 +16181,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15858,7 +16206,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 384
+      "files": 391
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -15908,6 +16256,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -15948,10 +16297,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -15972,6 +16323,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15996,7 +16348,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -16046,6 +16398,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -16086,10 +16439,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -16110,6 +16465,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16134,7 +16490,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -16218,7 +16574,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 105
+      "files": 106
     },
     {
       "file": "lib/features/captain/presentation/captain_vehicle_screen.dart",
@@ -16302,7 +16658,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 110
+      "files": 111
     },
     {
       "file": "lib/features/captain/presentation/levels_screen.dart",
@@ -16386,7 +16742,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 105
+      "files": 106
     },
     {
       "file": "lib/features/captain/presentation/pin_entry_screen.dart",
@@ -16436,6 +16792,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -16476,10 +16833,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -16500,6 +16859,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16524,7 +16884,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -16574,6 +16934,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -16614,10 +16975,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -16638,6 +17001,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16662,7 +17026,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -16712,6 +17076,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -16752,10 +17117,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -16776,6 +17143,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16800,7 +17168,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -16876,6 +17244,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -16892,6 +17261,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -16913,7 +17283,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
@@ -16989,6 +17359,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17005,6 +17376,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17026,7 +17398,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
@@ -17102,6 +17474,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17118,6 +17491,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17139,7 +17513,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
@@ -17223,6 +17597,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17240,6 +17615,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17261,7 +17637,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 142
+      "files": 143
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
@@ -17269,6 +17645,8 @@
       "name": "captain_ship_requests_screen.dart",
       "tables": [
         "app_settings",
+        "call_records",
+        "call_signals",
         "captain_profiles",
         "captain_request_dismissals",
         "complaints",
@@ -17295,6 +17673,7 @@
         "neighborhoods",
         "notifications",
         "offers",
+        "order_messages",
         "post_comments",
         "requests",
         "role_required_documents",
@@ -17302,6 +17681,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "support_messages",
@@ -17326,6 +17706,7 @@
         "accept_offer",
         "activate_role",
         "advance_trip",
+        "answer_order_call",
         "attach_trip_proof",
         "cancel_guest_request",
         "cancel_request",
@@ -17339,9 +17720,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
+        "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17354,10 +17738,13 @@
         "my_kitchens",
         "my_rating_summary",
         "news_feed",
+        "order_chat_open",
+        "order_chat_parties",
         "place_grocery_order",
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17367,6 +17754,7 @@
         "set_kitchen_open",
         "set_kitchen_order_status",
         "set_school_service",
+        "start_order_call",
         "submit_gender_verification",
         "submit_kitchen_application",
         "submit_kitchen_change",
@@ -17379,7 +17767,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 149
+      "files": 169
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
@@ -17460,6 +17848,7 @@
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17478,6 +17867,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17500,7 +17890,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 160
+      "files": 162
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
@@ -17576,6 +17966,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17592,6 +17983,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17613,7 +18005,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 140
+      "files": 141
     },
     {
       "file": "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
@@ -17663,6 +18055,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -17703,10 +18096,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17727,6 +18122,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -17751,7 +18147,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -17801,6 +18197,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -17841,10 +18238,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -17865,6 +18264,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -17889,7 +18289,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -17939,6 +18339,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -17979,10 +18380,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -18003,6 +18406,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -18027,7 +18431,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -18077,6 +18481,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -18117,10 +18522,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -18141,6 +18548,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -18165,7 +18573,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -18244,7 +18652,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 99
+      "files": 101
     },
     {
       "file": "lib/features/grocery/presentation/checkout_screen.dart",
@@ -18335,7 +18743,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 133
+      "files": 135
     },
     {
       "file": "lib/features/grocery/presentation/grocery_home_screen.dart",
@@ -18411,6 +18819,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -18427,6 +18836,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -18448,7 +18858,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 146
+      "files": 147
     },
     {
       "file": "lib/features/grocery/presentation/order_tracking_screen.dart",
@@ -18527,7 +18937,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 93
+      "files": 95
     },
     {
       "file": "lib/features/grocery/presentation/product_detail_screen.dart",
@@ -18606,7 +19016,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 96
+      "files": 98
     },
     {
       "file": "lib/features/guide/presentation/guide_screen.dart",
@@ -18656,6 +19066,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -18696,10 +19107,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -18720,6 +19133,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -18744,7 +19158,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -18820,6 +19234,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -18836,6 +19251,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -18857,7 +19273,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 146
+      "files": 147
     },
     {
       "file": "lib/features/handyman/presentation/handyman_profile_screen.dart",
@@ -18933,6 +19349,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -18949,6 +19366,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -18970,7 +19388,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 147
+      "files": 149
     },
     {
       "file": "lib/features/handyman/presentation/handyman_provider_screen.dart",
@@ -19046,6 +19464,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19062,6 +19481,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19083,7 +19503,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 151
+      "files": 153
     },
     {
       "file": "lib/features/handyman/presentation/handyman_request_screen.dart",
@@ -19159,6 +19579,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19175,6 +19596,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19196,7 +19618,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 150
+      "files": 152
     },
     {
       "file": "lib/features/home/presentation/home_screen.dart",
@@ -19272,6 +19694,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19288,6 +19711,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19309,7 +19733,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 148
+      "files": 150
     },
     {
       "file": "lib/features/home/presentation/service_details_screen.dart",
@@ -19393,7 +19817,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 102
+      "files": 104
     },
     {
       "file": "lib/features/home/presentation/service_unavailable_screen.dart",
@@ -19405,7 +19829,7 @@
       "rpcs": [
         "log_client_error"
       ],
-      "files": 24
+      "files": 25
     },
     {
       "file": "lib/features/kitchens/presentation/cook_apply_screen.dart",
@@ -19470,6 +19894,7 @@
         "delivery_quote",
         "dismiss_request",
         "dispatch_kitchen_order",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19486,6 +19911,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "set_active_vehicle",
@@ -19506,7 +19932,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 104
+      "files": 106
     },
     {
       "file": "lib/features/kitchens/presentation/cook_hours_screen.dart",
@@ -19582,6 +20008,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19598,6 +20025,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19619,7 +20047,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 142
+      "files": 143
     },
     {
       "file": "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -19695,6 +20123,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19711,6 +20140,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19732,13 +20162,14 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 146
+      "files": 147
     },
     {
       "file": "lib/features/kitchens/presentation/cook_orders_screen.dart",
       "feature": "kitchens",
       "name": "cook_orders_screen.dart",
       "tables": [
+        "absence_reports",
         "app_settings",
         "call_records",
         "call_signals",
@@ -19769,12 +20200,22 @@
         "notifications",
         "offers",
         "order_messages",
+        "parent_messages",
         "post_comments",
         "requests",
         "role_required_documents",
+        "school_attendance",
+        "school_invoices",
+        "school_subscriptions",
+        "schools",
         "service_types",
         "service_vehicle_types",
         "services",
+        "shipment_checkpoints",
+        "shipment_dismissals",
+        "shipment_return_reasons",
+        "shipments",
+        "students",
         "support_messages",
         "support_threads",
         "topup_requests",
@@ -19795,6 +20236,7 @@
       ],
       "rpcs": [
         "accept_offer",
+        "accept_school_line",
         "activate_role",
         "advance_trip",
         "answer_order_call",
@@ -19803,16 +20245,20 @@
         "cancel_request",
         "captain_accept_request",
         "captain_can_take_cash_order",
+        "captain_deliver_shipment",
         "captain_set_location",
         "complete_trip",
+        "courier_cancel_shipment",
         "create_guest_request",
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19820,6 +20266,7 @@
         "my_approved_ratings",
         "my_captain_availability",
         "my_commission_rate",
+        "my_delivery_service_on",
         "my_kitchen_change_requests",
         "my_kitchen_status",
         "my_kitchens",
@@ -19827,15 +20274,19 @@
         "news_feed",
         "order_chat_open",
         "order_chat_parties",
+        "pay_school_invoice",
         "place_grocery_order",
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
+        "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
         "set_active_vehicle",
         "set_captain_active",
+        "set_delivery_service",
         "set_kitchen_hours",
         "set_kitchen_open",
         "set_kitchen_order_status",
@@ -19853,7 +20304,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 168
+      "files": 389
     },
     {
       "file": "lib/features/kitchens/presentation/cook_settings_screen.dart",
@@ -19929,6 +20380,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -19945,6 +20397,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19966,7 +20419,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 148
+      "files": 149
     },
     {
       "file": "lib/features/kitchens/presentation/dish_page.dart",
@@ -20041,6 +20494,7 @@
         "delivery_quote",
         "dismiss_request",
         "dispatch_kitchen_order",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -20057,6 +20511,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "set_active_vehicle",
@@ -20077,7 +20532,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 106
+      "files": 108
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
@@ -20153,6 +20608,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -20169,6 +20625,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -20190,7 +20647,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 139
+      "files": 141
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_order_screen.dart",
@@ -20255,6 +20712,7 @@
         "delivery_quote",
         "dismiss_request",
         "dispatch_kitchen_order",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -20271,6 +20729,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "set_active_vehicle",
@@ -20291,7 +20750,149 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 102
+      "files": 104
+    },
+    {
+      "file": "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
+      "feature": "kitchens",
+      "name": "kitchen_receipt_screen.dart",
+      "tables": [
+        "absence_reports",
+        "app_settings",
+        "call_records",
+        "call_signals",
+        "captain_profiles",
+        "captain_request_dismissals",
+        "complaints",
+        "dish_sections",
+        "dish_units",
+        "documents",
+        "emergency_alerts",
+        "gender_verifications",
+        "governorates",
+        "grocery_categories",
+        "grocery_orders",
+        "grocery_products",
+        "kitchen_cards",
+        "kitchen_dish_today",
+        "kitchen_dishes",
+        "kitchen_hours",
+        "kitchen_menu",
+        "kitchen_orders",
+        "levels",
+        "market_categories",
+        "market_orders",
+        "market_products",
+        "messages",
+        "neighborhoods",
+        "notifications",
+        "offers",
+        "order_messages",
+        "parent_messages",
+        "post_comments",
+        "requests",
+        "role_required_documents",
+        "school_attendance",
+        "school_invoices",
+        "school_subscriptions",
+        "schools",
+        "service_types",
+        "service_vehicle_types",
+        "services",
+        "shipment_checkpoints",
+        "shipment_dismissals",
+        "shipment_return_reasons",
+        "shipments",
+        "students",
+        "support_messages",
+        "support_threads",
+        "topup_requests",
+        "transactions",
+        "trip_locations",
+        "trip_points",
+        "trips",
+        "user_addresses",
+        "user_contact_numbers",
+        "user_roles",
+        "user_safety_settings",
+        "users",
+        "vehicle_types",
+        "vehicles",
+        "violations",
+        "wallets",
+        "withdrawal_requests"
+      ],
+      "rpcs": [
+        "accept_offer",
+        "accept_school_line",
+        "activate_role",
+        "advance_trip",
+        "answer_order_call",
+        "attach_trip_proof",
+        "cancel_guest_request",
+        "cancel_request",
+        "captain_accept_request",
+        "captain_can_take_cash_order",
+        "captain_deliver_shipment",
+        "captain_set_location",
+        "complete_trip",
+        "courier_cancel_shipment",
+        "create_guest_request",
+        "delete_my_account",
+        "delivery_quote",
+        "dismiss_request",
+        "dismiss_shipment",
+        "dispatch_kitchen_order",
+        "end_order_call",
+        "get_guest_request",
+        "get_public_settings",
+        "kitchen_declaration_text",
+        "kitchen_deposit_for",
+        "kitchen_rating",
+        "log_client_error",
+        "monthly_report",
+        "my_approved_ratings",
+        "my_captain_availability",
+        "my_commission_rate",
+        "my_delivery_service_on",
+        "my_kitchen_change_requests",
+        "my_kitchen_status",
+        "my_kitchens",
+        "my_rating_summary",
+        "news_feed",
+        "order_chat_open",
+        "order_chat_parties",
+        "pay_school_invoice",
+        "place_grocery_order",
+        "place_kitchen_order",
+        "place_market_order",
+        "rate_trip",
+        "record_kitchen_declaration",
+        "relax_female_only",
+        "request_fare",
+        "rider_confirm_delivery",
+        "rider_delivery_code",
+        "set_active_vehicle",
+        "set_captain_active",
+        "set_delivery_service",
+        "set_kitchen_hours",
+        "set_kitchen_open",
+        "set_kitchen_order_status",
+        "set_school_service",
+        "start_order_call",
+        "submit_gender_verification",
+        "submit_kitchen_application",
+        "submit_kitchen_change",
+        "submit_kitchen_deposit_proof",
+        "switch_active_role",
+        "toggle_post_like",
+        "validate_promo",
+        "verify_delivery_code",
+        "verify_ride_pin",
+        "wallet_report",
+        "withdraw_kitchen_change"
+      ],
+      "files": 389
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_screen.dart",
@@ -20367,6 +20968,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -20383,6 +20985,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -20404,7 +21007,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 147
+      "files": 148
     },
     {
       "file": "lib/features/kitchens/presentation/kitchens_home_screen.dart",
@@ -20480,6 +21083,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -20496,6 +21100,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -20517,7 +21122,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 148
+      "files": 156
     },
     {
       "file": "lib/features/market/presentation/market_screen.dart",
@@ -20567,6 +21172,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -20607,10 +21213,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -20631,6 +21239,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -20655,7 +21264,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 386
+      "files": 393
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -20735,7 +21344,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 70
     },
     {
       "file": "lib/features/order_call/presentation/order_call_screen.dart",
@@ -20762,7 +21371,7 @@
         "submit_gender_verification",
         "switch_active_role"
       ],
-      "files": 67
+      "files": 68
     },
     {
       "file": "lib/features/order_chat/presentation/order_chat_screen.dart",
@@ -20834,6 +21443,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -20874,10 +21484,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -20898,6 +21510,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -20922,7 +21535,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -20972,6 +21585,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -21012,10 +21626,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21036,6 +21652,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21060,7 +21677,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -21110,6 +21727,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -21150,10 +21768,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21174,6 +21794,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21198,7 +21819,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -21248,6 +21869,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -21288,10 +21910,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21312,6 +21936,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21336,7 +21961,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -21386,6 +22011,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -21426,10 +22052,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21450,6 +22078,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21474,7 +22103,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -21524,6 +22153,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -21564,10 +22194,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21588,6 +22220,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21612,7 +22245,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -21688,6 +22321,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21705,6 +22339,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -21727,7 +22362,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 144
     },
     {
       "file": "lib/features/rider_orders/presentation/deliveries_screen.dart",
@@ -21777,6 +22412,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -21817,10 +22453,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21841,6 +22479,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21865,7 +22504,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -21915,6 +22554,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -21955,10 +22595,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -21979,6 +22621,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22003,7 +22646,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -22053,6 +22696,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -22093,10 +22737,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -22117,6 +22763,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22141,7 +22788,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -22191,6 +22838,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -22231,10 +22879,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -22255,6 +22905,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22279,7 +22930,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -22355,6 +23006,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -22371,6 +23023,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -22392,7 +23045,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 166
+      "files": 168
     },
     {
       "file": "lib/features/rides/presentation/ride_chat_screen.dart",
@@ -22498,7 +23151,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 105
+      "files": 107
     },
     {
       "file": "lib/features/rides/presentation/ride_tracking_screen.dart",
@@ -22583,7 +23236,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 116
+      "files": 118
     },
     {
       "file": "lib/features/safety/screens/emergency_contacts_screen.dart",
@@ -22670,7 +23323,7 @@
         "submit_gender_verification",
         "switch_active_role"
       ],
-      "files": 59
+      "files": 60
     },
     {
       "file": "lib/features/school/presentation/add_student_screen.dart",
@@ -22698,7 +23351,7 @@
         "submit_gender_verification",
         "switch_active_role"
       ],
-      "files": 60
+      "files": 61
     },
     {
       "file": "lib/features/school/presentation/captain_school_screen.dart",
@@ -22791,7 +23444,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 107
+      "files": 108
     },
     {
       "file": "lib/features/school/presentation/captain_school_trip_screen.dart",
@@ -23015,6 +23668,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -23032,6 +23686,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -23053,7 +23708,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 145
     },
     {
       "file": "lib/features/school/presentation/school_transport_screen.dart",
@@ -23103,6 +23758,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -23143,10 +23799,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -23167,6 +23825,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -23191,7 +23850,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -23269,6 +23928,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -23309,10 +23969,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -23333,6 +23995,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -23357,7 +24020,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -23410,6 +24073,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "support_messages",
@@ -23447,9 +24111,11 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -23466,6 +24132,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -23487,7 +24154,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 164
+      "files": 166
     },
     {
       "file": "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
@@ -23528,6 +24195,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "support_messages",
@@ -23565,9 +24233,11 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -23585,6 +24255,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -23607,7 +24278,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 150
+      "files": 151
     },
     {
       "file": "lib/features/shipping/presentation/ship_tracking_screen.dart",
@@ -23640,6 +24311,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "support_messages",
@@ -23675,6 +24347,7 @@
         "create_guest_request",
         "delete_my_account",
         "dismiss_request",
+        "dismiss_shipment",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
@@ -23704,7 +24377,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 138
+      "files": 140
     },
     {
       "file": "lib/features/shipping/presentation/shipping_booking_screen.dart",
@@ -23745,6 +24418,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "support_messages",
@@ -23782,9 +24456,11 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -23801,6 +24477,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -23822,7 +24499,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 163
+      "files": 165
     },
     {
       "file": "lib/features/shipping/presentation/shipping_parcels_screen.dart",
@@ -23863,6 +24540,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "support_messages",
@@ -23900,9 +24578,11 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -23919,6 +24599,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -23940,7 +24621,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 164
+      "files": 166
     },
     {
       "file": "lib/features/support/presentation/notifications_screen.dart",
@@ -24016,6 +24697,7 @@
         "dispatch_kitchen_order",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -24032,6 +24714,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -24053,7 +24736,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 139
+      "files": 140
     },
     {
       "file": "lib/features/support/presentation/support_chat_screen.dart",
@@ -24125,7 +24808,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 66
+      "files": 67
     },
     {
       "file": "lib/features/support/presentation/support_screen.dart",
@@ -24175,6 +24858,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -24215,10 +24899,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -24239,6 +24925,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -24263,7 +24950,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -24313,6 +25000,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -24353,10 +25041,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -24377,6 +25067,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -24401,7 +25092,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -24473,7 +25164,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 70
     },
     {
       "file": "lib/features/wallet/presentation/wallet_report_screen.dart",
@@ -24545,7 +25236,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 70
     },
     {
       "file": "lib/features/wallet/presentation/wallet_screen.dart",
@@ -24595,6 +25286,7 @@
         "service_vehicle_types",
         "services",
         "shipment_checkpoints",
+        "shipment_dismissals",
         "shipment_return_reasons",
         "shipments",
         "students",
@@ -24635,10 +25327,12 @@
         "delete_my_account",
         "delivery_quote",
         "dismiss_request",
+        "dismiss_shipment",
         "dispatch_kitchen_order",
         "end_order_call",
         "get_guest_request",
         "get_public_settings",
+        "kitchen_declaration_text",
         "kitchen_deposit_for",
         "kitchen_rating",
         "log_client_error",
@@ -24659,6 +25353,7 @@
         "place_kitchen_order",
         "place_market_order",
         "rate_trip",
+        "record_kitchen_declaration",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -24683,7 +25378,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 382
+      "files": 389
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
@@ -24755,7 +25450,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 69
+      "files": 70
     }
   ],
   "rpcs": [
@@ -24869,6 +25564,12 @@
       ]
     },
     {
+      "name": "dismiss_shipment",
+      "callers": [
+        "lib/features/shipping/data/supabase_shipment_repository.dart"
+      ]
+    },
+    {
       "name": "dispatch_kitchen_order",
       "callers": [
         "lib/features/kitchens/data/supabase_kitchen_repository.dart"
@@ -24890,6 +25591,12 @@
       "name": "get_public_settings",
       "callers": [
         "lib/core/settings/app_settings_repository.dart"
+      ]
+    },
+    {
+      "name": "kitchen_declaration_text",
+      "callers": [
+        "lib/features/kitchens/data/supabase_kitchen_repository.dart"
       ]
     },
     {
@@ -25011,6 +25718,12 @@
       "name": "rate_trip",
       "callers": [
         "lib/features/rider_orders/data/orders_repository.dart"
+      ]
+    },
+    {
+      "name": "record_kitchen_declaration",
+      "callers": [
+        "lib/features/kitchens/data/supabase_kitchen_repository.dart"
       ]
     },
     {
@@ -25485,6 +26198,11 @@
       "table": "app_settings",
       "columns": "value",
       "file": "lib/features/shipping/data/shipment_addons_settings.dart"
+    },
+    {
+      "table": "shipment_dismissals",
+      "columns": "shipment_id, shipment_updated_at",
+      "file": "lib/features/shipping/data/supabase_shipment_repository.dart"
     },
     {
       "table": "shipment_return_reasons",

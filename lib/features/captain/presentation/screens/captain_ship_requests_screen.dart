@@ -22,6 +22,8 @@ import '../../../docs/domain/entities/captain_document.dart';
 import '../../../shipping/providers/shipment_providers.dart';
 import 'captain_ride_requests_screen.dart';
 import '../../../../core/format/numbers.dart';
+import '../../../order_call/presentation/order_call_button.dart';
+import '../../../order_chat/domain/order_chat_models.dart';
 
 /// `/captain/ship-requests` — the shipment auction (migration 0054).
 ///
@@ -47,6 +49,11 @@ class CaptainShipRequestsScreen extends ConsumerStatefulWidget {
 class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsScreen> {
   RideRequestFilter _filter = RideRequestFilter.pending;
   bool _busy = false;
+
+  /// Parcels this captain has said «مش عايزها» to. There is no server-side
+  /// decline for an unassigned parcel — it belongs to every captain until one
+  /// takes it — so this takes it off his list for the session and says so.
+  final Set<String> _dismissed = <String>{};
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +90,7 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
                 ? feed.when(
                     loading: () => const LoadingSkeleton(itemCount: 3, height: 132),
                     error: (Object error, _) => ErrorState(
-                      message: 'تعذّر تحميل الشحنات المتاحة.',
+                      message: context.l10n.t('captainShipsLoadFailed'),
                       onRetry: () => ref.invalidate(availableShipmentsProvider),
                     ),
                     data: (List<Shipment> shipments) => shipments.isEmpty
@@ -94,9 +101,9 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
                           )
                         : _feed(shipments),
                   )
-                : const EmptyState(
-                    title: 'لا توجد شحنات في هذا التبويب',
-                    message: 'الشحنات التي تقبلها تظهر في شاشة التتبع وتختفي من هذه القائمة.',
+                : EmptyState(
+                    title: context.l10n.t('captainShipsEmpty'),
+                    message: context.l10n.t('captainShipsEmptyHint'),
                     icon: Icons.assignment_turned_in_outlined,
                   ),
           ),
@@ -106,6 +113,10 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
   }
 
   Widget _feed(List<Shipment> shipments) {
+    final List<Shipment> visible = <Shipment>[
+      for (final Shipment s in shipments)
+        if (!_dismissed.contains(s.id)) s,
+    ];
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -113,17 +124,36 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
         AppSpacing.md,
         AppSpacing.xl,
       ),
-      itemCount: shipments.length,
+      itemCount: visible.length,
       separatorBuilder: (_, __) => AppSpacing.h12,
       itemBuilder: (BuildContext context, int index) {
-        final Shipment shipment = shipments[index];
+        final Shipment shipment = visible[index];
         return _ShipmentOfferCard(
           shipment: shipment,
           busy: _busy,
           onAccept: () => _accept(shipment),
+          onDismiss: () => _dismiss(shipment),
         );
       },
     );
+  }
+
+  /// Puts the parcel away for this captain and keeps it away: the record lives
+  /// on the server (`shipment_dismissals`), so it is still gone tomorrow, and it
+  /// lapses by itself if the sender changes the parcel.
+  Future<void> _dismiss(Shipment shipment) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(shipmentRepositoryProvider).dismissShipment(shipment.id);
+      if (!mounted) return;
+      setState(() => _dismissed.add(shipment.id));
+      showAppSnack(context, context.l10n.t('captainShipHidden'));
+    } catch (error) {
+      if (!mounted) return;
+      showAppSnack(context, context.l10n.t('captainShipHideFailed'), error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _accept(Shipment shipment) async {
@@ -168,11 +198,11 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
     if (!mounted) return;
     final bool confirmed = await ConfirmationDialog.show(
       context,
-      title: 'قبول الشحنة',
+      title: context.l10n.t('captainShipAccept'),
       message: cod
           ? 'ستستلم $price ج من المستلم عند التسليم. هل تقبل الشحنة؟'
           : 'ستُخصم $price ج من محفظتك عند القبول.$balanceLine هل تقبل الشحنة؟',
-      confirmLabel: 'نعم، اقبل',
+      confirmLabel: context.l10n.t('captainShipAcceptYes'),
     );
     if (!confirmed || !mounted) return;
 
@@ -184,8 +214,8 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
 
       if (!outcome.ok) {
         final String message = outcome.alreadyTaken
-            ? 'تم إسناد الشحنة إلى كابتن آخر'
-            : 'تعذّر قبول الشحنة. أعد المحاولة';
+            ? context.l10n.t('captainShipTaken')
+            : context.l10n.t('captainShipAcceptFailed');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message), key: const ValueKey<String>('ship-accept-error')),
         );
@@ -212,7 +242,7 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
   }
 
   String _deadlineLabel(DateTime? deadline) {
-    if (deadline == null) return 'انتهاء المهلة';
+    if (deadline == null) return context.l10n.t('captainGraceEnded');
     final String hh = deadline.hour.toString().padLeft(2, '0');
     final String mm = deadline.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
@@ -220,16 +250,49 @@ class _CaptainShipRequestsScreenState extends ConsumerState<CaptainShipRequestsS
 }
 
 class _ShipmentOfferCard extends StatelessWidget {
-  const _ShipmentOfferCard({required this.shipment, required this.busy, required this.onAccept});
+  const _ShipmentOfferCard({
+    required this.shipment,
+    required this.busy,
+    required this.onAccept,
+    required this.onDismiss,
+  });
 
   final Shipment shipment;
   final bool busy;
   final VoidCallback onAccept;
 
+  /// «مش عايزها» — the captain's own list, not the parcel's status.
+  final VoidCallback onDismiss;
+
   @override
   Widget build(BuildContext context) {
     final bool cod = shipment.paymentChannel == ShipmentPaymentChannel.cod;
-    final String recipient = shipment.recipientName.isEmpty ? 'المستلم' : shipment.recipientName;
+    final bool callable = shipment.recipientPhone.isNotEmpty;
+    // The money, in the two halves he is actually handed: what the sender has
+    // already paid the platform, and what he takes from the recipient at the
+    // door. One number labelled "the price" is ambiguous where it costs him.
+    final double collect = cod ? (shipment.codAmount ?? shipment.price) : 0;
+    final String moneyLabel = cod ? context.l10n.t('captainCollectFromCustomerShort') : context.l10n.t('captainPaidToPlatform');
+    final String moneyValue = cod ? '${collect.fmt(0)} ج' : '${shipment.price.fmt(0)} ج';
+    // What the card was not given is said out loud. A bare «Drop» or a
+    // recipient printed as «المستلم» is the same silent-nothing as a screen
+    // that says «حصلت مشكلة»: the captain cannot tell data from a defect.
+    final String pickupAddress =
+        shipment.from.label.trim().isEmpty ? context.l10n.t('captainPickupMissing') : shipment.from.label;
+    final String dropAddress =
+        shipment.to.label.trim().isEmpty ? context.l10n.t('captainAddressMissing') : shipment.to.label;
+    final String recipient =
+        shipment.recipientName.isEmpty ? context.l10n.t('captainRecipientMissing') : shipment.recipientName;
+    final String parcel = shipment.packageDescription.trim().isEmpty
+        ? '${shipment.size.label} • وصف الشحنة مش متسجل'
+        : '${shipment.size.label} • ${shipment.packageDescription}';
+    // The price per kilometre is the two columns the row already holds,
+    // divided. Where nobody measured the road the card says so instead of
+    // inventing a rate from a zero.
+    final String distanceLine = shipment.distanceKm > 0
+        ? 'المسافة ${shipment.distanceKm.fmt(1)} كم • سعر الكيلو '
+            '${(shipment.price / shipment.distanceKm).fmt(1)} ج'
+        : context.l10n.t('captainDistanceUnknown');
     final String address = <String>[
       if (shipment.building.isNotEmpty) 'مبنى ${shipment.building}',
       if (shipment.floor.isNotEmpty) 'دور ${shipment.floor}',
@@ -238,7 +301,7 @@ class _ShipmentOfferCard extends StatelessWidget {
 
     return AppCard(
       key: ValueKey<String>('ship-request-${shipment.id}'),
-      semanticLabel: 'شحنة متاحة',
+      semanticLabel: context.l10n.t('captainShipAvailable'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -246,7 +309,7 @@ class _ShipmentOfferCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  shipment.from.label,
+                  pickupAddress,
                   style: AppTextStyles.h4(AppColors.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -255,7 +318,7 @@ class _ShipmentOfferCard extends StatelessWidget {
               Icon(Icons.arrow_back_rounded, size: 16, color: AppColors.textTertiary),
               Expanded(
                 child: Text(
-                  shipment.to.label,
+                  dropAddress,
                   textAlign: TextAlign.end,
                   style: AppTextStyles.h4(AppColors.textPrimary),
                   maxLines: 1,
@@ -266,16 +329,52 @@ class _ShipmentOfferCard extends StatelessWidget {
           ),
           AppSpacing.h8,
           Text(
-            '${shipment.size.label} • ${shipment.vehicleLabel.isEmpty ? 'شحنة' : shipment.vehicleLabel}'
+            '${shipment.vehicleLabel.isEmpty ? 'شحنة' : shipment.vehicleLabel}'
             '${address.isEmpty ? '' : ' • $address'}',
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          AppSpacing.h4,
+          Text(
+            parcel,
+            key: ValueKey<String>('ship-parcel-${shipment.id}'),
+            style: AppTextStyles.caption11(AppColors.textSecondary),
+          ),
+          AppSpacing.h4,
+          Text(
+            distanceLine,
+            key: ValueKey<String>('ship-distance-${shipment.id}'),
             style: AppTextStyles.caption11(AppColors.textSecondary),
           ),
           if (recipient.isNotEmpty) ...<Widget>[
             AppSpacing.h4,
-            Text(
-              'المستلم: $recipient${shipment.recipientPhone.isEmpty ? '' : ' — ${shipment.recipientPhone}'}',
-              style: AppTextStyles.caption11(AppColors.textSecondary),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'المستلم: $recipient',
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ),
+                // The number is not printed anywhere: the call happens in the
+                // app, and neither side ever sees the other's line.
+                OrderCallButton(
+                  kind: OrderChatKind.shipment,
+                  orderId: shipment.id,
+                  peerRole: OrderChatRole.customer,
+                  reference: shipment.id,
+                  filled: false,
+                  iconOnly: true,
+                ),
+              ],
             ),
+            if (!callable) ...<Widget>[
+              AppSpacing.h2,
+              Text(
+                context.l10n.t('captainCallAfterAccept'),
+                key: ValueKey<String>('ship-not-callable-${shipment.id}'),
+                style: AppTextStyles.caption11(AppColors.textTertiary),
+              ),
+            ],
           ],
           AppSpacing.h12,
           Row(
@@ -288,26 +387,45 @@ class _ShipmentOfferCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  cod ? 'الدفع عند الاستلام' : 'محفظة الكابتن',
+                  cod ? context.l10n.t('captainPayOnDelivery') : context.l10n.t('captainCaptainWallet'),
                   style: AppTextStyles.caption11(
                     cod ? AppColors.success : AppColors.primary,
                   ),
                 ),
               ),
               const Spacer(),
-              Text(
-                '${shipment.price.fmt(0)} ج',
-                style: AppTextStyles.h3(AppColors.primaryDeep),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(moneyValue, style: AppTextStyles.h3(AppColors.primaryDeep)),
+                  Text(
+                    moneyLabel,
+                    key: ValueKey<String>('ship-money-label-${shipment.id}'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                ],
               ),
             ],
           ),
           AppSpacing.h12,
-          PrimaryButton(
-            key: ValueKey<String>('ship-accept-${shipment.id}'),
-            label: 'قبول الشحنة',
-            icon: Icons.check_circle_outline_rounded,
-            loading: busy,
-            onPressed: busy ? null : onAccept,
+          Row(
+            children: <Widget>[
+              QuietDangerButton(
+                key: ValueKey<String>('ship-dismiss-${shipment.id}'),
+                label: context.l10n.t('captainNotInterested'),
+                onPressed: busy ? null : onDismiss,
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: PrimaryButton(
+                  key: ValueKey<String>('ship-accept-${shipment.id}'),
+                  label: context.l10n.t('captainShipAccept'),
+                  icon: Icons.check_circle_outline_rounded,
+                  loading: busy,
+                  onPressed: busy ? null : onAccept,
+                ),
+              ),
+            ],
           ),
         ],
       ),

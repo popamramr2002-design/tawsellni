@@ -17,6 +17,7 @@ import '../domain/entities/ride_pin_gate.dart';
 import '../domain/trip_ledger.dart';
 import '../../../core/network/realtime.dart';
 import '../../../core/observability/app_logger.dart';
+import '../domain/dismissals.dart';
 
 /// Captain-specific operations: feed, online switch, offers, trip progression, levels.
 class CaptainRepository {
@@ -227,10 +228,12 @@ class CaptainRepository {
         if (at != null) updatedAtById['${map['id']}'] = at;
       }
       return matching.where((RideRequest request) {
-        final DateTime? dismissedOn = dismissedAt[request.id];
-        if (dismissedOn == null) return true;
-        final DateTime? changed = updatedAtById[request.id];
-        return changed != null && changed.isAfter(dismissedOn);
+        // The rule is shared with the parcel board (`stillDismissed`), so the two
+        // dismissal tables cannot drift apart without a test failing.
+        return !stillDismissed(
+          dismissedAt: dismissedAt[request.id],
+          changedAt: updatedAtById[request.id],
+        );
       }).toList();
     } catch (_) {
       // A dismissal read that fails must not hide the whole board.

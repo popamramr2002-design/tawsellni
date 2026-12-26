@@ -13,6 +13,9 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/config/roles_offered.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../kitchens/data/kitchen_repository.dart';
+import '../../kitchens/providers/kitchen_providers.dart';
+import '../../docs/data/document_matrix_provider.dart';
 import '../../docs/domain/document_matrix.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../../docs/domain/role_document_specs.dart';
@@ -255,6 +258,60 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
     context.push(widget.initialNext ?? roleRegistration(role));
   }
 
+  /// The declaration is not a paper: there is nothing to photograph, and «ارفع»
+  /// over it asks a cook for a file that does not exist.
+  ///
+  /// She reads the words the server holds and agrees; the server records the
+  /// version she agreed to, with the words it holds, so the row can always say
+  /// what was agreed and when.
+  Future<void> _acceptDeclaration(UserRole role) async {
+    final KitchenRepository kitchens = ref.read(kitchenRepositoryProvider);
+    String? text;
+    try {
+      text = await kitchens.declarationText(kCookDeclarationVersion);
+    } catch (_) {
+      text = null;
+    }
+    if (!mounted) return;
+    if (text == null || text.trim().isEmpty) {
+      showAppSnack(context, context.l10n.t('declarationUnavailable'), error: true);
+      return;
+    }
+    final bool? agreed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(dialogContext.l10n.t('cookDeclarationTitle')),
+        content: SingleChildScrollView(
+          child: Text(
+            text!,
+            key: const ValueKey<String>('documents-declaration-text'),
+            style: AppTextStyles.body13(),
+          ),
+        ),
+        actions: <Widget>[
+          GhostButton(
+            label: dialogContext.l10n.t('cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          PrimaryButton(
+            key: const ValueKey<String>('documents-declaration-agree'),
+            label: dialogContext.l10n.t('cookDeclarationAgree'),
+            expand: false,
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !mounted) return;
+    try {
+      await kitchens.recordDeclaration(kCookDeclarationVersion);
+      if (mounted) showAppSnack(context, context.l10n.t('cookDeclarationRecorded'));
+      await _loadStates(showSpinner: false);
+    } catch (error) {
+      if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
+    }
+  }
+
   Future<void> _uploadSpec(UserRole role, RoleDocumentSpec spec) async {
     final String key = '${role.apiValue}:${spec.key}';
     setState(() => _uploading[key] = true);
@@ -313,9 +370,12 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
     );
 
     final List<MatrixPaper> matrix =
-        ref.watch(_documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
-    final int missingPapers = missingPaperCount(matrix);
+        ref.watch(documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
     final UserRole subject = _activeRole;
+    // The count belongs to the role this screen is about: the strip, the role
+    // card and this button are one answer, so a rider whose own papers are all
+    // approved is never asked to upload two more for a role he has not opened.
+    final int missingPapers = missingPaperCount(matrix, subject);
     final RoleActivationState? state = _states[subject];
     final bool held = _held.contains(subject);
     final bool activating = _activating || !held;
@@ -353,7 +413,9 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                   label: l10n.t('documentsUploadMissing', <String, Object?>{
                     'count': missingPapers,
                   }),
-                  icon: Icons.upload_rounded,
+                  // Not an upload arrow: half of what is missing is an
+                  // agreement, and an arrow pointing up promises a file.
+                  icon: Icons.playlist_add_check_rounded,
                   // The missing papers are the first group of the matrix, so the
                   // button takes him to the top of the list where they are.
                   onPressed: () {
@@ -399,6 +461,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                         held: _held,
                         onUpload: (UserRole role, RoleDocumentSpec spec) =>
                             _uploadSpec(role, spec),
+                        onAccept: _acceptDeclaration,
                       ),
                       AppSpacing.h12,
                     ],
@@ -412,8 +475,10 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                     ),
                     AppSpacing.h16,
                     _MatrixSection(
+                        role: subject,
                         onUpload: (UserRole role, RoleDocumentSpec spec) =>
-                            _uploadSpec(role, spec)),
+                            _uploadSpec(role, spec),
+                        onAccept: _acceptDeclaration),
                     AppSpacing.h16,
                     if (_errors[subject] != null)
                       _ErrorCard(
@@ -428,6 +493,7 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
                         uploading: _uploading,
                         onUpload: (RoleDocumentSpec spec) =>
                             _uploadSpec(subject, spec),
+                        onAccept: () => _acceptDeclaration(subject),
                         onOpen: _opening ? null : () => _openRole(subject),
                         onRegister: () => _register(subject),
                         onRetry: () => _loadStates(showSpinner: false),
@@ -454,15 +520,23 @@ class _RoleActivationScreenState extends ConsumerState<RoleActivationScreen> {
 /// person to upload something he cannot upload is a screen lying about what it
 /// wants from him.
 class _MatrixSection extends ConsumerWidget {
-  const _MatrixSection({required this.onUpload});
+  const _MatrixSection({
+    required this.onUpload,
+    required this.onAccept,
+    required this.role,
+  });
 
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+  final void Function(UserRole role) onAccept;
+
+  /// The role the numbers describe.
+  final UserRole role;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
     final List<MatrixPaper> papers =
-        ref.watch(_documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
+        ref.watch(documentMatrixProvider).valueOrNull ?? const <MatrixPaper>[];
     if (papers.isEmpty) return const SizedBox.shrink();
     final AppUser? user = ref.watch(currentUserProvider);
     final List<UserRole> held = <UserRole>{
@@ -470,8 +544,9 @@ class _MatrixSection extends ConsumerWidget {
       if (user != null) user.role,
     }.toList();
     final List<_PaperRow> rows = _PaperRow.merge(papers);
-    int countIn(MatrixGroup group) =>
-        rows.where((_PaperRow r) => r.group == group).length;
+    // One function: the strip reads the same progress the sticky button and the
+    // role card read, scoped to the role on screen.
+    final RoleProgress? progress = roleProgressOf(papers, role);
     final Set<UserRole> everyRole = <UserRole>{
       for (final MatrixPaper paper in papers) ...paper.roles,
     };
@@ -494,14 +569,34 @@ class _MatrixSection extends ConsumerWidget {
             ),
             AppSpacing.h8,
             _ProgressStrip(
-              approved: countIn(MatrixGroup.haveIt),
-              missing: countIn(MatrixGroup.mustUpload),
+              role: role,
+              approved: progress?.approved ?? 0,
+              missing: progress?.missing ?? 0,
+              uploads: progress?.uploads ?? 0,
+              agreements: progress?.agreements ?? 0,
               readyRoles: readyToActivateCount(papers, held),
             ),
           ],
         ),
       ),
     ];
+
+    /// The roles a group's papers are owed by, named rather than counted.
+    String rolesOf(List<_PaperRow> rows, MatrixGroup group, List<UserRole> held) {
+      final Set<UserRole> roles = <UserRole>{};
+      for (final _PaperRow row in rows.where((_PaperRow r) => r.group == group)) {
+        roles.addAll(row.lead.roles.where((UserRole r) => !held.contains(r)));
+      }
+      // Nothing outside the roles he holds: the group is about his own papers.
+      final List<String> names = <String>[
+        for (final UserRole role in UserRole.values)
+          if (roles.contains(role)) role.label,
+      ];
+      // «كابتن» / «كابتن ومحاسب»: the same joining the paper rows use.
+      if (names.isEmpty) return '';
+      if (names.length == 1) return names.single;
+      return '${names.sublist(0, names.length - 1).join('، ')} و${names.last}';
+    }
 
     MatrixGroup? lastGroup;
     List<Widget> group = <Widget>[];
@@ -523,22 +618,30 @@ class _MatrixSection extends ConsumerWidget {
           ..add(AppSpacing.h16)
           ..add(Row(
             children: <Widget>[
-              Text(
-                switch (row.group) {
-                  MatrixGroup.mustUpload => l10n.t('documentsGroupMissing'),
-                  MatrixGroup.pendingReview => l10n.t('documentsGroupPending'),
-                  MatrixGroup.haveIt => l10n.t('documentsGroupApproved'),
-                  MatrixGroup.otherRole => l10n.t('documentsGroupOther'),
-                },
-                style: AppTextStyles.label14Strong(),
+              Expanded(
+                child: Text(
+                  // The group names **who** the papers are for, not how many of
+                  // them there are. «ناقص ترفعه 2» sat under a strip that said
+                  // «0 ناقص ترفعه»: same words, two numbers, one page. A count
+                  // beside a word that already carries a count is the defect.
+                  switch (row.group) {
+                    MatrixGroup.mustUpload => l10n.t('documentsGroupMissingFor',
+                        <String, Object?>{'roles': rolesOf(rows, row.group, held)}),
+                    MatrixGroup.pendingReview => l10n.t('documentsGroupPending'),
+                    MatrixGroup.haveIt => l10n.t('documentsGroupApproved'),
+                    MatrixGroup.otherRole => l10n.t('documentsGroupOther'),
+                  },
+                  style: AppTextStyles.label14Strong(),
+                ),
               ),
-              AppSpacing.w8,
-              _CountPill(
-                // «لو فعّلت دور تاني» counts roles, the way the strip does; the
-                // other groups count papers. One number per idea.
-                count: rows.where((_PaperRow r) => r.group == row.group).length,
-                tone: row.group,
-              ),
+              if (row.group == MatrixGroup.otherRole) ...<Widget>[
+                AppSpacing.w8,
+                _CountPill(
+                  // «لو فعّلت دور تاني» counts roles, the way the strip does.
+                  count: rows.where((_PaperRow r) => r.group == row.group).length,
+                  tone: row.group,
+                ),
+              ],
             ],
           ));
       } else {
@@ -549,6 +652,7 @@ class _MatrixSection extends ConsumerWidget {
         held: held,
         everyRole: everyRole,
         onUpload: onUpload,
+        onAccept: onAccept,
       ));
     }
     flush();
@@ -559,15 +663,51 @@ class _MatrixSection extends ConsumerWidget {
 
 /// «3 معتمد · 3 ناقص · 4 أدوار تانية», with a dot per part: the strip is what
 /// makes the screen feel like it is going somewhere.
+/// What a role still owes, named by what closes it.
+///
+/// One counter over both actions made the screen say «ارفع الناقص (2)» while the
+/// row under it said «راجع الإقرار ووافق»: a man goes looking for two files and
+/// finds one. The words follow the kinds, so a role that owes only papers reads
+/// exactly as it did, and any role that owes a declaration — today the cook,
+/// tomorrow whichever the panel adds — reads right without a special case.
+String owedText(AppLocalizations l10n, int uploads, int agreements) {
+  if (uploads > 0 && agreements > 0) {
+    return l10n.t('documentsOwedSplit',
+        <String, Object?>{'upload': uploads, 'agree': agreements});
+  }
+  if (agreements > 0) {
+    return l10n.t('documentsOwedAgree', <String, Object?>{'agree': agreements});
+  }
+  if (uploads == 0) {
+    // Nothing left: a count, and no verb. «0 ترفعه» tells a man to upload
+    // nothing, which is a sentence with a hole in it.
+    return l10n.t('documentsOwedNone', <String, Object?>{'count': uploads});
+  }
+  return l10n.t('documentsOwedUpload',
+      <String, Object?>{'upload': uploads});
+}
+
 class _ProgressStrip extends StatelessWidget {
   const _ProgressStrip({
+    required this.role,
     required this.approved,
     required this.missing,
+    required this.uploads,
+    required this.agreements,
     required this.readyRoles,
   });
 
+  /// The role these numbers are about. Printed with them: a bare «0 ناقص» on a
+  /// page that also says «ناقص 2» somewhere else is two answers to one question.
+  final UserRole role;
+
   final int approved;
   final int missing;
+
+  /// The same count, split by what closes it: a photo to upload, a declaration
+  /// to agree to.
+  final int uploads;
+  final int agreements;
 
   /// Roles he does not hold whose papers are already complete. Counted the same
   /// way the progress card paints them, so the strip and the card cannot answer
@@ -581,11 +721,13 @@ class _ProgressStrip extends StatelessWidget {
       spacing: AppSpacing.s12,
       runSpacing: AppSpacing.s4,
       children: <Widget>[
+        _StripItem(color: AppColors.textSecondary, text: role.label),
         _StripItem(color: AppColors.accent, text: '$approved ${l10n.t('documentsGroupApproved')}'),
-        _StripItem(color: AppColors.primary, text: '$missing ${l10n.t('documentsGroupMissing')}'),
+        _StripItem(color: AppColors.primary, text: owedText(l10n, uploads, agreements)),
+        // Not «أدوار جاهزة»: a role he already holds is not ready, it is his.
         _StripItem(
             color: AppColors.textSecondary,
-            text: '$readyRoles ${l10n.t('documentsRolesReadyShort')}'),
+            text: '$readyRoles ${l10n.t('documentsRolesCanActivate')}'),
       ],
     );
   }
@@ -671,12 +813,14 @@ class _MatrixRow extends StatelessWidget {
     required this.held,
     required this.everyRole,
     required this.onUpload,
+    required this.onAccept,
   });
 
   final _PaperRow row;
   final List<UserRole> held;
   final Set<UserRole> everyRole;
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+  final void Function(UserRole role) onAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -686,6 +830,10 @@ class _MatrixRow extends StatelessWidget {
     final UserRole? owner = row.lead.roles.where(held.contains).firstOrNull;
     final bool required = row.sides.any((MatrixPaper s) => s.roles.isNotEmpty);
     final bool twoSides = row.sides.length > 1;
+    // A declaration is agreed, never photographed: the row offers «راجع الإقرار
+    // ووافق» instead of «ارفع», because there is no file to upload.
+    final bool isDeclaration =
+        row.lead.kind == DocumentKind.foodSafetyDeclaration;
     return Padding(
       key: ValueKey<String>('documents-matrix-${row.key}'),
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
@@ -728,10 +876,16 @@ class _MatrixRow extends StatelessWidget {
                     child: KeyedSubtree(
                       key: ValueKey<String>('documents-matrix-upload-${row.key}'),
                       child: GhostButton(
-                        label: l10n.t(row.missingSides.length > 1 || twoSides
-                            ? 'documentsUploadBoth'
-                            : 'documentsUploadOne'),
+                        label: isDeclaration
+                            ? l10n.t('cookDeclarationReview')
+                            : l10n.t(row.missingSides.length > 1 || twoSides
+                                ? 'documentsUploadBoth'
+                                : 'documentsUploadOne'),
                         onPressed: () {
+                          if (isDeclaration) {
+                            onAccept(owner);
+                            return;
+                          }
                           for (final MatrixPaper side in row.missingSides) {
                             onUpload(owner, RoleDocumentSpec(side.kind, side.side));
                           }
@@ -756,6 +910,10 @@ class _MatrixRow extends StatelessWidget {
       return l10n.t('docSharedExcept',
           <String, Object?>{'roles': missing.single.label});
     }
+    // A requirement row the panel saved with no role at all. The sentence used
+    // to read «مطلوب لدور .» — a hole where the name should be, which is worse
+    // than saying less. It says «مطلوب» and stops.
+    if (paper.roles.isEmpty) return l10n.t('docRequiredGeneral');
     final String names = _names(paper.roles.map((UserRole r) => r.label).toList());
     if (paper.roles.length > 1) {
       return l10n.t('docSharedSome', <String, Object?>{'roles': names});
@@ -872,51 +1030,57 @@ class _ProgressRow extends StatelessWidget {
           _Pill(label: l10n.t('documentsLockedRole'), filled: false),
         ],
         AppSpacing.w8,
+        // Words, from the same counts the strip prints: «2 معتمد · 0 ناقص».
+        // It was a bar with `approved+pending/total` beside it, and the two could
+        // read differently — a full green bar above «0/2» is the same defect as
+        // two counts on one page, one row down.
+        //
+        // `Expanded`, not a `Spacer` and a fixed text: at 360 wide the row
+        // overflowed by 19 pixels and the striped overflow banner landed in the
+        // golden. The words take what is left and wrap.
         Expanded(
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.pill)),
-            child: Row(
-              children: <Widget>[
-                for (int i = 0; i < p.approved; i++)
-                  Expanded(child: _BarSegment(color: AppColors.accent)),
-                for (int i = 0; i < p.pending; i++)
-                  Expanded(child: _BarSegment(color: AppColors.warning)),
-                for (int i = 0; i < p.missing; i++)
-                  Expanded(child: _BarSegment(color: AppColors.border)),
-              ],
-            ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              if (p.complete)
+                Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent),
+              if (p.complete) AppSpacing.w4,
+              Flexible(
+                child: Text(
+                  '${p.approved} ${l10n.t('documentsGroupApproved')} · '
+                  '${owedText(l10n, p.uploads, p.agreements)}',
+                  style: AppTextStyles.caption11Strong(),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
           ),
         ),
-        AppSpacing.w8,
-        if (p.complete)
-          Icon(Icons.check_circle_rounded, size: 18, color: AppColors.accent)
-        else
-          Text('${p.approved + p.pending}/${p.total}', style: AppTextStyles.caption11Strong()),
       ],
     );
   }
-}
-
-class _BarSegment extends StatelessWidget {
-  const _BarSegment({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) =>
-      Container(height: AppSpacing.s6, color: color);
 }
 
 /// «ابدأ من هنا»: the paper that opens the most roles he does not hold. Picked
 /// from the matrix, never written by hand, and absent when nothing opens a new
 /// role.
 class _StartHereCard extends StatelessWidget {
-  const _StartHereCard({required this.sides, required this.held, required this.onUpload});
+  const _StartHereCard({
+    required this.sides,
+    required this.held,
+    required this.onUpload,
+    required this.onAccept,
+  });
 
   /// Both sides of the paper: the card offers the whole paper, not half of it.
   final List<MatrixPaper> sides;
   final List<UserRole> held;
   final void Function(UserRole role, RoleDocumentSpec spec) onUpload;
+
+  /// The paper that opens the most roles can be the declaration — it opens the
+  /// cook role like the ID does — and a card that says «ارفع» over it is the
+  /// same wrong word in a second place.
+  final void Function(UserRole role) onAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -953,8 +1117,14 @@ class _StartHereCard extends StatelessWidget {
           ),
           if (owner != null)
             GhostButton(
-              label: l10n.t('documentsUploadAction'),
+              label: paper.kind == DocumentKind.foodSafetyDeclaration
+                  ? l10n.t('cookDeclarationReview')
+                  : l10n.t('documentsUploadAction'),
               onPressed: () {
+                if (paper.kind == DocumentKind.foodSafetyDeclaration) {
+                  onAccept(owner);
+                  return;
+                }
                 for (final MatrixPaper side in missing.isEmpty ? sides : missing) {
                   onUpload(owner, RoleDocumentSpec(side.kind, side.side));
                 }
@@ -1031,16 +1201,6 @@ class _PaperThumb extends StatelessWidget {
   }
 }
 
-final FutureProvider<List<MatrixPaper>> _documentMatrixProvider =
-    FutureProvider<List<MatrixPaper>>((Ref ref) async {
-  final AppUser? user = ref.watch(currentUserProvider);
-  final List<UserRole> held = <UserRole>{
-    if (user != null) ...user.roles,
-    if (user != null) user.role,
-  }.toList();
-  return ref.read(documentsRepositoryProvider).documentMatrix(held);
-});
-
 /// The role selector: one chip per role the account holds, plus «فعّل دور جديد».
 class _RoleChips extends StatelessWidget {
   const _RoleChips({
@@ -1114,6 +1274,7 @@ class _RoleDocuments extends StatelessWidget {
     required this.activating,
     required this.uploading,
     required this.onUpload,
+    required this.onAccept,
     required this.onOpen,
     required this.onRegister,
     required this.onRetry,
@@ -1125,6 +1286,7 @@ class _RoleDocuments extends StatelessWidget {
   final bool activating;
   final Map<String, bool> uploading;
   final void Function(RoleDocumentSpec) onUpload;
+  final VoidCallback onAccept;
   final VoidCallback? onOpen;
   final VoidCallback onRegister;
   final VoidCallback onRetry;
@@ -1250,6 +1412,7 @@ class _RoleDocuments extends StatelessWidget {
             doc: current?.find(spec.kind, spec.side),
             busy: uploading['${role.apiValue}:${spec.key}'] ?? false,
             onUpload: () => onUpload(spec),
+            onAccept: onAccept,
           ),
         if (required.isEmpty)
           Padding(
@@ -1267,6 +1430,7 @@ class _RoleDocuments extends StatelessWidget {
               doc: current?.find(spec.kind, spec.side),
               busy: uploading['${role.apiValue}:${spec.key}'] ?? false,
               onUpload: () => onUpload(spec),
+              onAccept: onAccept,
             ),
         ],
         // While activating a role, an approved document is not something to do
@@ -1283,6 +1447,7 @@ class _RoleDocuments extends StatelessWidget {
               doc: current?.find(spec.kind, spec.side),
               busy: false,
               onUpload: () => onUpload(spec),
+              onAccept: onAccept,
             ),
         ],
         AppSpacing.h20,
@@ -1347,6 +1512,7 @@ class _DocumentRow extends StatelessWidget {
     required this.doc,
     required this.busy,
     required this.onUpload,
+    required this.onAccept,
   });
 
   final UserRole role;
@@ -1354,6 +1520,7 @@ class _DocumentRow extends StatelessWidget {
   final RoleRequiredDoc? doc;
   final bool busy;
   final VoidCallback onUpload;
+  final VoidCallback onAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -1450,16 +1617,24 @@ class _DocumentRow extends StatelessWidget {
               child: TextButton(
                 key: ValueKey<String>(
                     'role-upload-${role.apiValue}:${spec.key}'),
-                onPressed: onUpload,
+                onPressed: spec.kind == DocumentKind.foodSafetyDeclaration
+                    ? onAccept
+                    : onUpload,
                 // Named, not «رفع». Four buttons all reading «رفع» is the same
                 // confusion for a sighted user and for a screen reader, which
                 // read «رفع, رفع, رفع, رفع».
                 child: Text(
-                  status == DocumentStatus.rejected
-                      ? l10n.t('documentsReuploadNamed',
-                          <String, Object?>{'document': spec.titleOf(context.l10n)})
-                      : l10n.t('documentsUploadNamed',
-                          <String, Object?>{'document': spec.titleOf(context.l10n)}),
+                  spec.kind == DocumentKind.foodSafetyDeclaration
+                      ? l10n.t('cookDeclarationReview')
+                      : (status == DocumentStatus.rejected
+                          ? l10n.t('documentsReuploadNamed',
+                              <String, Object?>{
+                                'document': spec.titleOf(context.l10n)
+                              })
+                          : l10n.t('documentsUploadNamed',
+                              <String, Object?>{
+                                'document': spec.titleOf(context.l10n)
+                              })),
                   textAlign: TextAlign.end,
                   maxLines: 2,
                   softWrap: true,

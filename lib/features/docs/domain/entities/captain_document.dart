@@ -23,6 +23,10 @@ enum DocumentKind {
   // has to know the kind exists, or `documentMatrix` skips the row and the
   // merchant sees an empty screen.
   taxCard,
+  // The cook's declaration: a row in `role_required_documents` (20270217 keeps
+  // the words and the acceptance, this is the row the matrix asks for). Without
+  // it here `documentMatrix` skips the row and the form never asks.
+  foodSafetyDeclaration,
 }
 
 enum DocumentSide { front, back, single }
@@ -47,6 +51,7 @@ extension DocumentKindX on DocumentKind {
         DocumentKind.commercialLicense => 'commercial_license',
         DocumentKind.licenseGrade => 'license_grade',
         DocumentKind.taxCard => 'tax_card',
+        DocumentKind.foodSafetyDeclaration => 'food_safety_declaration',
       };
 
   bool get isRequired => this != DocumentKind.policeRecord && this != DocumentKind.passport;

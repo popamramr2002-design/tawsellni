@@ -333,7 +333,7 @@
   },
   "lib/features/captain/presentation/widgets/captain_widgets.dart": {
     "space": 8,
-    "type": 2,
+    "type": 1,
     "button": 3,
     "sheet": 1
   },
@@ -341,7 +341,7 @@
     "sheet": 1
   },
   "lib/features/captain/presentation/route_preview_screen.dart": {
-    "space": 6,
+    "space": 5,
     "type": 1,
     "sheet": 1
   },

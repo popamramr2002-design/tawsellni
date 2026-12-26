@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../../core/l10n/app_ar_strings.dart';
 import '../domain/entities/kitchen_models.dart';
 import 'kitchen_repository.dart';
+import 'kitchen_repository.dart';
 
 /// In-memory kitchens, used when the app runs without a backend (demo mode and
 /// widget tests). The names come from the generated string map, so this file
@@ -186,6 +187,15 @@ class DemoKitchenRepository implements KitchenRepository {
     if (problem != null) throw KitchenException(problem);
     return 'demo-application';
   }
+  /// Demo has no server, and the declaration's words are the server's: the form
+  /// shows no declaration in demo rather than a sentence the app made up. A
+  /// text invented here would be the one thing a legal record must never be.
+  @override
+  Future<String?> declarationText(String version) async => null;
+
+  @override
+  Future<void> recordDeclaration(String version, {String? applicationId}) async {}
+
 
   @override
   // Demo mode has no `dish_sections` table to read. The editor falls back to the

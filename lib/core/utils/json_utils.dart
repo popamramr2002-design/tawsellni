@@ -40,6 +40,20 @@ class Json {
     return fallback;
   }
 
+  /// An integer that is genuinely absent when the column is null.
+  ///
+  /// [integer] answers 0 for a missing column, which is right for a count and
+  /// wrong for anything where zero is a meaningful value of its own — a dish's
+  /// preparation time is the case that made this necessary: 0 minutes would read
+  /// as «instant» and pull an order's estimate down.
+  static int? integerOrNull(Object? value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value.round();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
   static bool boolean(Object? value, [bool fallback = false]) {
     if (value is bool) return value;
     if (value is String) return value == 'true';
