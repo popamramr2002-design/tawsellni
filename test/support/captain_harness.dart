@@ -331,6 +331,11 @@ Widget captainRouterApp(Widget child, ProviderContainer container) {
         builder: (_, __) => const Scaffold(body: Text('wallet-marker')),
       ),
       GoRoute(
+        path: '/rate/:tripId',
+        builder: (_, GoRouterState state) =>
+            Scaffold(body: Text('rate-marker-${state.pathParameters['tripId']}')),
+      ),
+      GoRoute(
         path: '/captain/request/:id',
         builder: (_, GoRouterState state) => Scaffold(
             body: Text('request-marker-${state.pathParameters['id']}')),

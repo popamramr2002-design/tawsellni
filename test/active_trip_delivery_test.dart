@@ -93,7 +93,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(demoStoreTrip(pinnedTripId)!.status, TripStatus.completed);
-    expect(find.text('wallet-marker'), findsOneWidget);
+    // The captain rates the rider before the wallet now: `rate_trip` is the
+    // only place a captain_rating comes from, so the flow leads there.
+    expect(find.textContaining('rate-marker-'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

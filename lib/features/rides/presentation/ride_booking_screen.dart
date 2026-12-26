@@ -1314,7 +1314,7 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
                       SizedBox(height: AppSpacing.s4),
                       Text(
                         v.label,
-                        style: AppTextStyles.caption11(AppColors.primary).copyWith(fontWeight: FontWeight.w700),
+                        style: AppTextStyles.caption11Strong(AppColors.primary),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
