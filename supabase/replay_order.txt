@@ -537,3 +537,9 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270377_rider_confirm_delivery_state_guard.sql - a trip is completed only from arrived, started or delivered, and a cancelled request stays cancelled.
 20270377_rider_confirm_delivery_state_guard.sql
+
+# 20270382_request_status_history_policy.sql - one read policy on the status history and no client write path.
+20270382_request_status_history_policy.sql
+
+# 20270383_order_number.sql - a short human-readable number per request, from a sequence rather than row_number.
+20270383_order_number.sql
