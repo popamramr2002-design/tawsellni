@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T11:52:44.722Z",
+  "generatedAt": "2026-12-26T11:55:22.643Z",
   "sources": {
     "dartFiles": 423,
-    "migrations": 290
+    "migrations": 291
   },
   "totals": {
     "tables": 108,
@@ -27802,6 +27802,7 @@
     "missing_area",
     "missing_cooks",
     "missing_delivery_fee",
+    "missing_drop_point",
     "missing_location",
     "missing_name",
     "missing_phone",
@@ -28533,7 +28534,8 @@
         "20270176_kitchen_order_roles.sql",
         "20270205_kitchen_delivery_pins.sql",
         "20270210_kitchen_dispatch_when_ready.sql",
-        "20270330_grocery_dispatch.sql"
+        "20270330_grocery_dispatch.sql",
+        "20270342_kitchen_dispatch_refuses_a_pointless_address.sql"
       ]
     },
     {
@@ -28781,7 +28783,8 @@
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
         "20270259_deposit_status_describes_and_does_not_decide.sql",
-        "20270330_grocery_dispatch.sql"
+        "20270330_grocery_dispatch.sql",
+        "20270342_kitchen_dispatch_refuses_a_pointless_address.sql"
       ]
     },
     {
@@ -28804,7 +28807,8 @@
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
         "20270259_deposit_status_describes_and_does_not_decide.sql",
-        "20270330_grocery_dispatch.sql"
+        "20270330_grocery_dispatch.sql",
+        "20270342_kitchen_dispatch_refuses_a_pointless_address.sql"
       ]
     },
     {

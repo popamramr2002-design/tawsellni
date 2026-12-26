@@ -85,4 +85,15 @@ void main() {
       'server_error',
     );
   });
+
+  testWidgets('a dispatch refused for a missing pin says which thing is missing',
+      (WidgetTester tester) async {
+    // The cook presses «جاهز — ابعت كابتن» on an order whose address has no pin.
+    // Before this code existed the refusal arrived as «حصلت مشكلة» and she could
+    // not tell a dead connection from a customer who never dropped a point.
+    final String sentence = await text(tester, 'missing_drop_point');
+    expect(sentence.contains('الخريطة'), isTrue,
+        reason: 'it must name the map, which is the thing the customer has to fix');
+    expect(sentence, isNot(contains('حصلت مشكلة')));
+  });
 }

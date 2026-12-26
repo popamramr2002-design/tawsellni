@@ -83,6 +83,9 @@ class SupabaseKitchenRepository implements KitchenRepository {
     'kitchen_closed',
     'empty_cart',
     'missing_address',
+    // The dispatch refuses an order whose address carries no map pin: the
+    // captain would be sent to a destination the map cannot use (20270342).
+    'missing_drop_point',
     'invalid_payment_method',
     'dish_not_found',
     'dish_unavailable',

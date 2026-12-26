@@ -944,6 +944,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenError_missing_cooks': 'اكتبي بتطبخي إيه.',
   'kitchenError_already_pending': 'عندنا طلب باسمك، هنكلمك قريب.',
   'kitchenError_empty_cart': 'السلة فاضية.',
+  'kitchenError_missing_drop_point': 'العنوان مش متسجّل على الخريطة. العميل لازم يحدد مكانه الأول، وبعدها ابعت كابتن — الطلب زي ما هو مستني.',
   'kitchenError_missing_address': 'اختار عنوان التوصيل.',
   'kitchenError_kitchen_not_found': 'المطبخ مش متاح.',
   'kitchenNotFoundTitle': 'المطبخ مش موجود',
