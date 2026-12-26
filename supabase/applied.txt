@@ -43,3 +43,4 @@
 2026-12-26  20270310  20270310_ratings_are_blind_and_moderated.sql     remove_rating_comment, rate_trip, review_rating, my_approved_ratings present in production; ratings 0 rows (recorded late: applied before this file named it)
 2026-12-26  20270311  20270311_trip_points_and_actuals.sql              trip_points exists; trips.actual_distance_km and actual_duration_min present; trigger trips_set_actuals present; 0 rows (recorded late)
 2026-12-26  20270320  20270320_image_upload_limits.sql                  UPDATE 11; all 11 photo buckets read back at 15728640, chat-voice stays 5242880
+2026-12-26  20270303  20270303_user_appearance.sql                     user_appearance exists with RLS on and both policies (own appearance, admins read appearance), 0 rows; columns user_id, theme_id, theme_mode, updated_at
