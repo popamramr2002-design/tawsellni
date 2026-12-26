@@ -57,14 +57,19 @@ void main() {
     await pump(tester, _BrokenKitchens());
     expect(tester.takeException(), isNull);
     // Her panel is on screen and says what is wrong, with a way to retry.
-    expect(find.byKey(const ValueKey<String>('cook-nav')), findsOneWidget);
+    // The three-tab bar under it is gone: her menu, her hours and her shop's
+    // details are rows in the drawer now, so the panel is the only bar-less
+    // screen she has and nothing here should expect a second navigation.
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const ValueKey<String>('cook-open-menu')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('cook-logout')), findsNothing);
     expect(find.text('مش قادرين نعرف حالة مطبخك دلوقتي.'), findsNothing);
     expect(find.byType(ErrorState), findsOneWidget);
   });
 
   testWidgets('the cook panel has the shared drawer', (WidgetTester tester) async {
     await pump(tester, _NoKitchens());
-    final Finder button = find.byKey(const ValueKey<String>('drawer-btn-kitchens'));
+    final Finder button = find.byKey(const ValueKey<String>('drawer-btn-cook-orders'));
     expect(button, findsOneWidget);
     await tester.tap(button);
     await tester.pumpAndSettle();

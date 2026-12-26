@@ -47,8 +47,10 @@ class CookSettingsScreen extends ConsumerWidget {
     final AsyncValue<List<CookKitchen>> kitchens =
         ref.watch(myKitchensProvider);
     return ServiceScaffold(
-      serviceId: 'kitchens',
-      title: context.l10n.t('drawer_settings'),
+      serviceId: 'cook-shop',
+      // «إعدادات المطبخ», not the app's «الإعدادات»: the drawer shows
+      // both rows, and one word for two screens is the defect.
+      title: context.l10n.t('cookSettingsTitle'),
       screenKey: const ValueKey<String>(screenKey),
       body: kitchens.when(
         loading: () => const LoadingSkeleton(itemCount: 3, height: 120),

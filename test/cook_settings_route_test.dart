@@ -72,9 +72,18 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final Finder row = find.byKey(const ValueKey<String>('cook-nav-settings'));
+    // Her settings row moved into the drawer when the three-tab bar under her
+    // orders was removed: one drawer, and every one of her screens is a row in
+    // it. The row is named «بيانات المطبخ» so it cannot be confused with the
+    // app's own «الإعدادات», which is also a row in this drawer.
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+    final Finder row = find.byKey(const ValueKey<String>('drawer-item-cook-shop'));
     expect(row, findsOneWidget,
-        reason: 'the settings destination is in her bar');
+        reason: 'her shop details are a row in her drawer');
+    // Signing out is not: it has one home, the account screen the name opens.
+    expect(find.byKey(const ValueKey<String>('drawer-item-logout')), findsNothing);
+    await tester.tap(find.byType(Scaffold).first);
 
     // The route the row pushes must be registered, and it must be the settings
     // screen that answers it. Driving the router is what proves the entry in

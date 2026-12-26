@@ -69,6 +69,11 @@ class SettingsScreen extends ConsumerWidget {
     final ThemeMode mode = ref.watch(themeModeProvider);
     final String themeId = ref.watch(themeIdProvider);
 
+    // The kitchen role reaches both of these from one place already: language in
+    // the drawer, signing out on the account screen. A second row here is the
+    // same fact in two places, which is what this pass is removing.
+    final bool kitchenRole = ref.watch(currentUserProvider)?.role == UserRole.cook;
+
     // The same call the three other appearance controls make, so this screen
     // cannot drift from them: it sets the provider, repaints the palette and
     // saves the choice in one step. `system` follows the device, which is why
@@ -121,6 +126,7 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: <Widget>[
           SectionHeader(title: l10n.t('settingsLanguageSection')),
+          if (!kitchenRole)
           ListTile(
             key: const ValueKey<String>('settings-language'),
             leading: const Icon(Icons.translate_rounded),
@@ -177,10 +183,10 @@ class SettingsScreen extends ConsumerWidget {
             // settings screens for one captain, and the profile's copy was the
             // one he found first. It belongs in this section with its sibling.
             //
-            // Both switches are read and written through the server. Neither
-            // promises that dispatch obeys it yet: `nearby_captains` has no
-            // service dimension, so the server still offers a captain work he
-            // turned off. That is a queued migration, not a screen.
+            // Both switches are read and written through the server, and the
+            // server acts on them: `captain_service_switches` (20270375) is
+            // read by `nearby_captains` and by the request board, so a service
+            // switched off here is not dispatched to this captain.
             if (ref.watch(currentUserProvider)?.hasRole(UserRole.captain) ?? false)
               SwitchListTile(
                 key: const ValueKey<String>('settings-school-service'),
@@ -300,6 +306,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push(AppRoutes.support),
           ),
           const Divider(),
+          if (!kitchenRole)
           ListTile(
             key: const ValueKey<String>('settings-logout'),
             leading: Icon(Icons.logout_rounded, color: AppColors.danger),

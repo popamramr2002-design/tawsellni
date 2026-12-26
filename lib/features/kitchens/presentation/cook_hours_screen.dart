@@ -29,7 +29,7 @@ class CookHoursScreen extends ConsumerWidget {
     final AsyncValue<List<CookKitchen>> kitchens =
         ref.watch(myKitchensProvider);
     return ServiceScaffold(
-      serviceId: 'kitchens',
+      serviceId: 'cook-hours',
       title: context.l10n.t('cookHoursTitle'),
       screenKey: const ValueKey<String>('cook-hours-screen'),
       body: kitchens.when(

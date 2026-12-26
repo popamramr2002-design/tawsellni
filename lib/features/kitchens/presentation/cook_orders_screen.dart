@@ -57,48 +57,8 @@ class _CookOrdersScreenState extends ConsumerState<CookOrdersScreen> {
     // ServiceScaffold and its drawer. It never had one, which read as a missing
     // menu rather than a gap we shipped.
     return ServiceScaffold(
-      serviceId: 'kitchens',
+      serviceId: 'cook-orders',
       title: context.l10n.t('cookOrdersTitle'),
-      actions: <Widget>[
-        IconButton(
-          key: const ValueKey<String>('cook-open-menu'),
-          tooltip: context.l10n.t('cookMenuTitle'),
-          icon: const Icon(Icons.restaurant_menu_rounded),
-          onPressed: () => context.push(AppRoutes.cookMenu),
-        ),
-        IconButton(
-          key: const ValueKey<String>('cook-logout'),
-          tooltip: context.l10n.t('cookLogout'),
-          icon: const Icon(Icons.logout_rounded),
-          onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
-        ),
-      ],
-      // Her menu is one tap away and visible from the first screen, because she
-      // is the one who decides what she sells. The admin panel is review and
-      // delete; this is where a dish is added.
-      bottomBar: NavigationBar(
-        key: const ValueKey<String>('cook-nav'),
-        selectedIndex: 0,
-        onDestinationSelected: (int index) {
-          if (index == 1) context.push(AppRoutes.cookMenu);
-          if (index == 2) context.push(AppRoutes.cookSettings);
-        },
-        destinations: <NavigationDestination>[
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_rounded),
-            label: context.l10n.t('cookOrdersTitle'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.restaurant_menu_rounded),
-            label: context.l10n.t('cookMenuTitle'),
-          ),
-          NavigationDestination(
-            key: const ValueKey<String>('cook-nav-settings'),
-            icon: const Icon(Icons.settings_outlined),
-            label: context.l10n.t('cookSettingsTitle'),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: kitchens.when(
           loading: () => const LoadingSkeleton(itemCount: 3, height: 104),

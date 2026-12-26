@@ -376,6 +376,28 @@ class ServiceDrawer extends ConsumerWidget {
           _allRiderServices.firstWhere((DrawerEntry entry) => entry.id == 'grocery'),
         ];
 
+  /// The kitchen's own work, for the cook role only.
+  ///
+  /// A cook's drawer used to be the customer's menu with one extra row in it,
+  /// and the way she reached her menu and her shop's details was a three-tab bar
+  /// under her orders. So the menu was in two places, signing out was in three,
+  /// and the word «الإعدادات» opened the app's settings from the drawer and her
+  /// kitchen's settings from the bar. Her work has one group in the one drawer
+  /// now, and the bar is gone.
+  static const List<DrawerEntry> cookWork = <DrawerEntry>[
+    DrawerEntry('cook-orders', Icons.receipt_long_rounded, 'cookOrdersTitle',
+        AppRoutes.cook),
+    DrawerEntry('cook-menu', Icons.restaurant_menu_rounded, 'cookMenuTitle',
+        AppRoutes.cookMenu),
+    DrawerEntry('cook-hours', Icons.schedule_rounded, 'cookHoursTitle',
+        AppRoutes.cookHours),
+    // «بيانات المطبخ», not «الإعدادات»: the app's own settings keep that word in
+    // this drawer, and two screens answering to one name is the defect being
+    // fixed here, not a label choice.
+    DrawerEntry('cook-shop', Icons.storefront_rounded, 'cookShopDetails',
+        AppRoutes.cookSettings),
+  ];
+
   static const List<DrawerEntry> account = <DrawerEntry>[
     DrawerEntry('wallet', Icons.account_balance_wallet_rounded, 'drawer_wallet', AppRoutes.wallet),
     DrawerEntry('orders', Icons.receipt_long_rounded, 'drawer_orders', AppRoutes.orders),
@@ -427,6 +449,11 @@ class ServiceDrawer extends ConsumerWidget {
         0;
     final double? balance = ref.watch(walletSummaryForProvider(false)).valueOrNull?.balance;
 
+    // The role in force, not the screen: the drawer is one widget shown on every
+    // screen she opens, and what changes with her role is the work group at the
+    // top of it. Read here so no screen has to declare its own menu.
+    final bool kitchenRole = user?.role == UserRole.cook;
+
     return Drawer(
       key: const ValueKey<String>('service-drawer'),
       backgroundColor: AppColors.surface,
@@ -443,6 +470,18 @@ class ServiceDrawer extends ConsumerWidget {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: <Widget>[
+                  if (kitchenRole) ...<Widget>[
+                    DrawerSectionLabel(l10n.t('drawer_my_work')),
+                    for (final DrawerEntry entry in cookWork)
+                      DrawerNavItem(
+                        id: entry.id,
+                        icon: entry.icon,
+                        label: drawerEntryLabel(l10n, entry),
+                        active: currentService == entry.id,
+                        onTap: () => _go(context, entry.location, currentService),
+                      ),
+                    const Divider(height: 18),
+                  ],
                   DrawerSectionLabel(l10n.t('drawer_services')),
                   for (final DrawerEntry entry in services)
                     DrawerNavItem(
@@ -457,7 +496,11 @@ class ServiceDrawer extends ConsumerWidget {
                   // every screen: «أكل بيتي» above is the customer's door, this
                   // is hers. It is not an invitation and never was — a woman
                   // with a kitchen is not offered one.
-                  if (switcher.held.any((RoleSwitchEntry entry) => entry.role == UserRole.cook))
+                  // Inside her own «شغلي» group when she is acting as the cook:
+                  // the row there is the same door, and a second row to her
+                  // orders is the duplication this drawer is being cleaned of.
+                  if (!kitchenRole &&
+                      switcher.held.any((RoleSwitchEntry entry) => entry.role == UserRole.cook))
                     DrawerNavItem(
                       id: 'cook-panel',
                       icon: Icons.soup_kitchen_rounded,
@@ -518,7 +561,11 @@ class ServiceDrawer extends ConsumerWidget {
             ),
             const Divider(height: 1),
             const LanguageDrawerItem(),
-            const LogoutDrawerItem(),
+            // Signing out has one home for the kitchen role: the account screen,
+            // where the name at the top of this drawer already opens. It used to
+            // be here, on her panel's bar and on the account screen at once. The
+            // other roles keep the row until their own pass.
+            if (!kitchenRole) const LogoutDrawerItem(),
             AppSpacing.h8,
           ],
         ),

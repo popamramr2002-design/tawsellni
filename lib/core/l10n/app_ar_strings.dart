@@ -1143,6 +1143,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenChangeInvalidPrep': 'وقت التحضير مش مظبوط',
   'kitchenNameLabel': 'اسم المطبخ',
   'cookSettingsTitle': 'إعدادات المطبخ',
+  'cookShopDetails': 'بيانات المطبخ',
+  'drawer_my_work': 'شغلي',
   'authSignInFailed': 'تعذّر إكمال تسجيل الدخول',
   'commissionUnavailable': 'تعذّر تحميل نسبة العمولة',
   'incomeUnavailable': 'تعذّر حساب الدخل الشهري',
