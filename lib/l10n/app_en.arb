@@ -3514,5 +3514,10 @@
   "documentsListSeparator": ", ",
   "documentsListAnd": "{head} and {last}",
   "addressLabelTaken": "You already have another address with this name — give it a different name.",
-  "addressSyncPending": "This address is saved on your device and has not reached your account yet — we try again every time you open your addresses."
+  "addressSyncPending": "This address is saved on your device and has not reached your account yet — we try again every time you open your addresses.",
+  "kitchenCancelOrder": "Cancel the order",
+  "kitchenCancelOrderHint": "If the kitchen has started cooking, cash is locked on your account automatically and the admin sees why.",
+  "kitchenCancelled": "The order was cancelled.",
+  "kitchenCancelCashLocked": "The order was cancelled, and cash was locked on your account because the kitchen had started cooking.",
+  "kitchenCancelTooLate": "The order is on its way with the captain, so it cannot be cancelled here. If you do not want it, refuse it at the door."
 }

@@ -239,13 +239,13 @@ class KitchenOrderScreen extends ConsumerWidget {
                           title: Text(context.l10n.t('kitchenCancelOrder')),
                           content: Text(context.l10n.t('kitchenCancelOrderHint')),
                           actions: <Widget>[
-                            TextButton(
+                            GhostButton(
+                              label: context.l10n.t('cancel'),
                               onPressed: () => Navigator.of(dialogContext).pop(false),
-                              child: Text(context.l10n.t('cancel')),
                             ),
-                            TextButton(
+                            GhostButton(
+                              label: context.l10n.t('kitchenCancelOrder'),
                               onPressed: () => Navigator.of(dialogContext).pop(true),
-                              child: Text(context.l10n.t('kitchenCancelOrder')),
                             ),
                           ],
                         ),
