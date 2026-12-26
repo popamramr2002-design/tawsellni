@@ -97,6 +97,21 @@ async function readVapid(admin: any): Promise<VapidConfig | null> {
  * where the code is, which is where the owner acts anyway.
  */
 function notificationFor(record: Record<string, unknown>): Record<string, unknown> {
+  // A test call says so, and asks for nothing: the whole point of a test is that
+  // the owner reads it on a locked screen and knows no driver is waiting. It is
+  // opt-in on the payload (`test: true`), so no real row can ever produce it.
+  if (record.test === true) {
+    return {
+      title: 'إشعار تجريبي — كود الدخول بيوصلك هنا',
+      body: 'دي تجربة من لوحة الإدارة: مفيش سواق مستني ومفيش كود مطلوب. اضغط لفتح «أكواد الدخول».',
+      url: 'otp/',
+      tag: 'otp-test',
+      request_id: null,
+      phone: null,
+      created_at: new Date().toISOString(),
+    };
+  }
+
   const phone = localPhone(record.phone);
   return {
     title: phone ? `كود دخول مطلوب — ${phone}` : 'كود دخول مطلوب',
