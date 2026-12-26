@@ -1451,13 +1451,13 @@ declare
   v_denied  boolean := false;
 begin
   insert into auth.users (id, phone) values
-    (v_a, '+2010000000a1'),
-    (v_b, '+2010000000a2')
+    (v_a, '+2010000000f3'),
+    (v_b, '+2010000000f4')
   on conflict (id) do nothing;
 
   insert into public.users (id, role, phone, name) values
-    (v_a, 'rider', '+2010000000a1', 'appearance rider a'),
-    (v_b, 'rider', '+2010000000a2', 'appearance rider b')
+    (v_a, 'rider', '+2010000000f3', 'appearance rider a'),
+    (v_b, 'rider', '+2010000000f4', 'appearance rider b')
   on conflict (id) do update set role = excluded.role;
 
   -- 1. He writes his own row, as himself.
