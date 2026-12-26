@@ -225,7 +225,7 @@ class _HeroCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: AppRadius.xxlAll,
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: <Color>[DeliveryAgentScreen._brandLight, DeliveryAgentScreen._brandDark],
@@ -496,8 +496,8 @@ class _TypeCard extends StatelessWidget {
             ),
           ),
           if (selected)
-            const Padding(
-              padding: EdgeInsets.only(right: 2),
+            Padding(
+              padding: const EdgeInsets.only(right: 2),
               child: Icon(Icons.check_circle_rounded, size: 16, color: DeliveryAgentScreen._brand),
             ),
         ],
@@ -520,7 +520,7 @@ class _StepRow extends StatelessWidget {
           width: 26,
           height: 26,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: DeliveryAgentScreen._brand,
             shape: BoxShape.circle,
           ),

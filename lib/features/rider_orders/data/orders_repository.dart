@@ -361,21 +361,6 @@ class OrdersRepository {
     }
   }
 
-  Future<Trip?> tripForRequest(String requestId) async {
-    if (_demo) {
-      for (final Trip trip in _demoStore.trips) {
-        if (trip.requestId == requestId) return trip;
-      }
-      return null;
-    }
-    final Map<String, dynamic>? row = await _db
-        .from('trips')
-        .select('$_tripColumns, request:requests($_requestColumns, service_type:service_types(name))')
-        .eq('request_id', requestId)
-        .maybeSingle();
-    return row == null ? null : _decorateTrip(row);
-  }
-
   /// The trip on a request, for a receipt opened a week later.
   ///
   /// It resolves the id first and then reads the trip through [watchTrip], the

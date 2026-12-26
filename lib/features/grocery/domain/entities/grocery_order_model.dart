@@ -144,6 +144,7 @@ class GroceryOrderDraft {
     this.scheduledAt,
     this.slotLabel,
     this.notes,
+      this.reference,
   });
 
   final List<GroceryOrderItem> items;

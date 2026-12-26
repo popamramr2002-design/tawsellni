@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/numbers.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../../core/receipt/receipt_qr.dart';
 import '../../../core/receipts/receipt_block.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../market/domain/entities/market_models.dart';
 
 /// The customer's receipt for a «محلك» order.
