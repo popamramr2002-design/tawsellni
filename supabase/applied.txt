@@ -51,3 +51,4 @@
 2026-12-26  20270321  20270321_commission_food_is_five.sql                       UPDATE 1; commission_food reads back 5, and the file's own check raises on anything else
 2026-12-26  20270322  20270322_booking_rules_max_saved_addresses.sql             UPDATE 1; booking_rules.max_saved_addresses reads back 3, other keys untouched
 2026-12-26  20270323  20270323_admin_stop_kitchen_order_refunds_in_full.sql      admin_stop_kitchen_order(p_order_id uuid, p_reason text) created, security definer, EXECUTE to authenticated only
+2026-12-26  20270324  20270324_captain_papers_follow_the_class.sql           INSERT 0 6, DELETE 0; commercial_license, license_grade and police_record now read back 6 class rows each and 0 class-less rows; captain rows 82
