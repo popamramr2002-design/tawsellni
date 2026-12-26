@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-26T01:21:03.330Z",
+  "generatedAt": "2026-12-26T01:33:53.601Z",
   "sources": {
     "dartFiles": 414,
-    "migrations": 270
+    "migrations": 271
   },
   "totals": {
-    "tables": 105,
+    "tables": 106,
     "views": 7,
-    "readByNoScreen": 49,
+    "readByNoScreen": 50,
     "missingFromSchema": 0,
     "screens": 112,
     "rpcs": 65
@@ -527,7 +527,8 @@
             "lib/features/wallet/presentation/wallet_screen.dart"
           ],
           "dynamic": [
-            "value"
+            "ownTable",
+            "ownTable"
           ]
         },
         {
@@ -11928,6 +11929,15 @@
         "lib/features/tracking/presentation/tracking_screen.dart",
         "lib/features/wallet/presentation/wallet_screen.dart"
       ]
+    },
+    {
+      "name": "user_appearance",
+      "kind": "table",
+      "migration": "20270303_user_appearance.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
     },
     {
       "name": "user_contact_numbers",
@@ -25173,11 +25183,6 @@
     },
     {
       "table": "app_settings",
-      "columns": "value",
-      "file": "lib/core/theme/theme_settings.dart"
-    },
-    {
-      "table": "app_settings",
       "columns": "font_family, font_scale",
       "file": "lib/core/theme/theme_settings.dart"
     },
@@ -26128,6 +26133,7 @@
     "at_kitchen",
     "at_the_kitchen",
     "attempts_left",
+    "aubergine",
     "authenticated",
     "auto",
     "available",
@@ -26266,6 +26272,7 @@
     "customer_phone",
     "dairy",
     "danger",
+    "dark",
     "day",
     "days",
     "debit_card",
@@ -26387,6 +26394,7 @@
     "google_pay",
     "grace_days",
     "grace_until",
+    "green",
     "grid_view",
     "groceries",
     "grocery",
@@ -26526,6 +26534,7 @@
     "left",
     "levels",
     "license_grade",
+    "light",
     "line_closed",
     "line_id",
     "line_total",
@@ -26586,6 +26595,7 @@
     "missing_service_type",
     "missing_street_address",
     "mobility",
+    "mocha",
     "mode",
     "money",
     "month",
@@ -26664,6 +26674,7 @@
     "offers",
     "old_price",
     "old_record",
+    "olive",
     "on_the_way",
     "one_way",
     "open",
@@ -26946,6 +26957,7 @@
     "started",
     "state",
     "status",
+    "stone",
     "stops_json",
     "store",
     "storefront",
@@ -26962,6 +26974,7 @@
     "surface",
     "suspended",
     "suv",
+    "system",
     "system_state",
     "table",
     "tax_card",
@@ -27916,7 +27929,8 @@
       "key": "theme",
       "files": [
         "0012_app_settings.sql",
-        "0023_theme_customization.sql"
+        "0023_theme_customization.sql",
+        "20270303_user_appearance.sql"
       ]
     },
     {
@@ -28045,7 +28059,7 @@
     {
       "file": "lib/core/theme/theme_settings.dart",
       "variables": [
-        "value"
+        "ownTable"
       ]
     },
     {

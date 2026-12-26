@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_colors.dart';
+import 'theme_settings.dart';
 import 'theme_tokens.dart';
 
 /// Device-local appearance: which theme, and light / dark / system.
@@ -135,6 +136,41 @@ void applyAppearanceMode(
   ref.read(themeModeProvider.notifier).state = mode;
   AppColors.applyTheme(ThemeRegistry.tokensFor(resolved));
   unawaited(AppearancePreference.saveMode(mode));
+  // The mode is part of the appearance the account carries, not only the theme
+  // id: a person who sets dark on one phone expects dark on the next one. The
+  // write is best-effort and never blocks the repaint — a guest has no row to
+  // write, and an offline tap keeps the device copy that was just saved.
+  unawaited(ThemeSettings.saveToAccount(ref.read(themeIdProvider), mode));
+}
+
+/// Applies the appearance stored on the account, once a person is signed in.
+///
+/// Called after the session is known (boot) and again when a sign-in completes,
+/// because the row belongs to an account and not to the device. Nothing here
+/// runs for a guest: with no session there is no row to read.
+///
+/// An id this build does not know is left alone rather than painted: a newer
+/// build may have written it, and the registry's own fallback is what the boot
+/// path uses.
+Future<void> adoptAccountAppearance(
+  WidgetRef ref,
+  AccountAppearance appearance, {
+  Brightness platformBrightness = Brightness.light,
+}) async {
+  if (!ThemeRegistry.select(appearance.themeId)) return;
+  final Brightness resolved = switch (appearance.mode) {
+    ThemeMode.dark => Brightness.dark,
+    ThemeMode.light => Brightness.light,
+    ThemeMode.system => platformBrightness,
+  };
+  ref.read(themeIdProvider.notifier).state = appearance.themeId;
+  ref.read(themeModeProvider.notifier).state = appearance.mode;
+  AppColors.applyTheme(ThemeRegistry.tokensFor(resolved));
+  // The account answered, so this device is no longer on a choice that never
+  // reached it; the published default may override the device copy again.
+  await AppearancePreference.markLocalOnly(false);
+  await AppearancePreference.saveThemeId(appearance.themeId);
+  await AppearancePreference.saveMode(appearance.mode);
 }
 
 /// Text size, device-local like the theme.

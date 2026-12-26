@@ -1,14 +1,31 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
 import 'app_colors.dart';
 import 'theme_tokens.dart';
 
+/// The appearance stored on a person's account: which theme, and light / dark /
+/// system. One row per person in `public.user_appearance` (20270303).
+@immutable
+class AccountAppearance {
+  const AccountAppearance({required this.themeId, required this.mode});
+
+  final String themeId;
+  final ThemeMode mode;
+}
+
 /// Reads the admin-managed theme row (`app_settings` where key = 'theme').
 ///
 /// The table is readable by everyone and writable only by admins (see
 /// `supabase/migrations/0012_app_settings.sql`), so the app can apply the brand
 /// before sign-in. Any failure keeps the built-in defaults.
+///
+/// This row is the **default for everybody**, not one person's choice. A theme
+/// somebody picks in the app is written to `public.user_appearance` (20270303)
+/// and read back from there, because the write policy on this row refuses
+/// everybody but an admin — which is why a picked theme used to stay on the
+/// device it was picked on.
 ///
 /// The row now carries `theme_id` — one of [ThemeRegistry.all] — instead of the
 /// eight loose colours it used to hold. A row written before the theme system
@@ -104,37 +121,95 @@ class ThemeSettings {
     }
   }
 
-  /// Writes `theme_id` into the same row the admin panel writes, keeping the
-  /// keys already there (the panel's value object is shared).
-  ///
-  /// Returns whether the row was saved. A false here is not "nothing happened":
-  /// the caller has already applied the theme locally and must say that the
-  /// account was not updated.
-  static Future<bool> publish(String id) async {
-    if (!ThemeRegistry.all.any((ThemeSpec spec) => spec.id == id)) return false;
-    if (!AppConfig.hasSupabase) return false;
+  /// The table the person's own choice lives in (20270303).
+  static const String ownTable = 'user_appearance';
+
+  /// What the last write to the account did, for the screen that reports it.
+  /// Kept beside [lastError] so a failed save can be told from a failed read.
+  static String? lastSaveError;
+
+  /// The signed-in person, or `null` for a guest and for a build with no
+  /// backend. A guest has no account row to write, which is why the app keeps
+  /// saying the choice stayed on the device in that case.
+  static User? get _user {
+    if (!AppConfig.hasSupabase) return null;
     try {
-      final SupabaseClient client = Supabase.instance.client;
-      final Map<String, dynamic>? row = await client
-          .from('app_settings')
-          .select('value')
-          .eq('key', rowKey)
+      return Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reads the appearance stored on the account.
+  ///
+  /// `null` means "this account has not chosen one", "nobody is signed in", or
+  /// "the row cannot be read" (offline, or a database without 20270303). In
+  /// every one of those cases the caller keeps what it already has: the
+  /// published default or the device's own copy. It never throws at boot.
+  static Future<AccountAppearance?> readOwn() async {
+    lastError = null;
+    final User? user = _user;
+    if (user == null) return null;
+    try {
+      final Map<String, dynamic>? row = await Supabase.instance.client
+          .from(ownTable)
+          .select('theme_id, theme_mode')
+          .eq('user_id', user.id)
           .maybeSingle();
-      final Object? value = row?['value'];
-      final Map<String, dynamic> merged = <String, dynamic>{
-        if (value is Map) ...Map<String, dynamic>.from(value),
-        'theme_id': id,
+      if (row == null) return null;
+      final Object? stored = row['theme_id'];
+      if (stored is! String || stored.trim().isEmpty) return null;
+      final String id = stored.trim();
+      // An id this build does not have is not a reason to fail a boot: the
+      // registry falls back to the default, exactly as it does for the
+      // published row.
+      final ThemeMode mode = switch (row['theme_mode']) {
+        'dark' => ThemeMode.dark,
+        'light' => ThemeMode.light,
+        _ => ThemeMode.system,
       };
-      await client.from('app_settings').upsert(<String, dynamic>{
-        'key': rowKey,
-        'value': merged,
-        'updated_at': DateTime.now().toIso8601String(),
-      });
+      return AccountAppearance(themeId: id, mode: mode);
+    } catch (error) {
+      lastError = '$error';
+      return null;
+    }
+  }
+
+  /// Writes the choice to the person's own row, and only to that row.
+  ///
+  /// This used to write into `app_settings`, the row the admin panel publishes,
+  /// whose write policy is admin-only — so every tap by a rider or a captain
+  /// was refused by row level security (42501) and the app said so. One person
+  /// picking موكا must not repaint the app for everybody either, which is the
+  /// second reason this is a row of its own.
+  ///
+  /// Returns whether the account was updated. A false here is not "nothing
+  /// happened": the caller has already applied the theme locally and must say
+  /// that the account was not updated.
+  static Future<bool> saveToAccount(String id, ThemeMode mode) async {
+    lastSaveError = null;
+    if (!ThemeRegistry.all.any((ThemeSpec spec) => spec.id == id)) return false;
+    final User? user = _user;
+    if (user == null) return false;
+    try {
+      await Supabase.instance.client.from(ownTable).upsert(
+        <String, dynamic>{
+          'user_id': user.id,
+          'theme_id': id,
+          'theme_mode': switch (mode) {
+            ThemeMode.dark => 'dark',
+            ThemeMode.light => 'light',
+            ThemeMode.system => 'system',
+          },
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        },
+        onConflict: 'user_id',
+      );
       themeId = id;
       lastOutcome = ThemeReadOutcome.applied;
       return true;
     } catch (error) {
-      lastError = '$error';
+      lastSaveError = '$error';
       return false;
     }
   }

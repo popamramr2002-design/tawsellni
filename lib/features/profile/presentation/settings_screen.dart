@@ -82,9 +82,12 @@ class SettingsScreen extends ConsumerWidget {
       ref.read(themeIdProvider.notifier).state = id;
       ThemeRegistry.select(id);
       AppColors.applyTheme(ThemeRegistry.tokensFor(Theme.of(context).brightness));
-      // Then publish to the same row the admin panel writes, so the panel and
-      // the app keep one source of truth instead of two preferences.
-      final bool saved = await ThemeSettings.publish(id);
+      // Then write it to this person's own row, so the choice comes back on any
+      // phone he signs in on. This used to write into the admin's published row
+      // (`app_settings`), which row level security refuses for everyone but an
+      // admin — the save failed on every tap, and the toast below was true.
+      final bool saved =
+          await ThemeSettings.saveToAccount(id, ref.read(themeModeProvider));
       await AppearancePreference.saveThemeId(id);
       // A choice that could not be published stays this device's choice, so a
       // published theme does not quietly revert it on the next launch.

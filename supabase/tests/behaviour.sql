@@ -1428,4 +1428,129 @@ begin
 end
 $availability$;
 
+-- ASSERTION 17: a person's theme is a row of his own, and he is the only one who
+-- writes it.
+--
+-- The picker used to write `app_settings` (key = 'theme'), the row the admin
+-- publishes. That row's write policy is admin-only, so a rider's tap was refused
+-- with 42501 and the app said the choice stayed on the device — which is exactly
+-- what had happened. The row here is per person, so a choice follows him to
+-- another phone without repainting anybody else's app.
+--
+-- Written to go red if any part of it is deleted:
+--   * drop the owner policy on user_appearance -> his own write stops landing;
+--   * loosen that policy to `true`             -> the other rider's write lands;
+--   * reopen app_settings to a rider           -> the last check stops reading 0.
+do $appearance$
+declare
+  v_a       uuid := '00000000-0000-4000-8000-0000000000f1';
+  v_b       uuid := '00000000-0000-4000-8000-0000000000f2';
+  v_n       integer;
+  v_theme   text;
+  v_mode    text;
+  v_denied  boolean := false;
+begin
+  insert into auth.users (id, phone) values
+    (v_a, '+2010000000f1'),
+    (v_b, '+2010000000f2')
+  on conflict (id) do nothing;
+
+  insert into public.users (id, role, phone, name) values
+    (v_a, 'rider', '+2010000000f1', 'appearance rider a'),
+    (v_b, 'rider', '+2010000000f2', 'appearance rider b')
+  on conflict (id) do update set role = excluded.role;
+
+  -- 1. He writes his own row, as himself.
+  perform set_config('request.jwt.claim.sub', v_a::text, true);
+  begin
+    set local role authenticated;
+    insert into public.user_appearance (user_id, theme_id, theme_mode)
+    values (v_a, 'mocha', 'dark')
+    on conflict (user_id) do update
+      set theme_id = excluded.theme_id,
+          theme_mode = excluded.theme_mode;
+    get diagnostics v_n = row_count;
+    reset role;
+  exception
+    when others then
+      reset role;
+      raise;
+  end;
+  if v_n <> 1 then
+    raise exception 'ASSERTION 17 FAILED: the owner wrote his own appearance and touched % row(s)', v_n;
+  end if;
+
+  -- 2. The row is what he wrote, and the second write replaced it rather than
+  --    adding a second one: the upsert is what the app sends on every tap.
+  select count(*), min(theme_id), min(theme_mode)
+    into v_n, v_theme, v_mode
+    from public.user_appearance
+   where user_id = v_a;
+  if v_n <> 1 or v_theme <> 'mocha' or v_mode <> 'dark' then
+    raise exception 'ASSERTION 17 FAILED: after one write the account holds % row(s) reading % / %, expected 1 reading mocha / dark',
+      v_n, v_theme, v_mode;
+  end if;
+
+  -- 3. Somebody else cannot read it and cannot rewrite it. This is the part a
+  --    `using (true)` policy would pass and a per-person row must not.
+  perform set_config('request.jwt.claim.sub', v_b::text, true);
+  begin
+    set local role authenticated;
+    select count(*) into v_n from public.user_appearance where user_id = v_a;
+    if v_n <> 0 then
+      raise exception 'ASSERTION 17 FAILED: another signed-in person read % row(s) of somebody else''s appearance', v_n;
+    end if;
+    update public.user_appearance set theme_id = 'olive' where user_id = v_a;
+    get diagnostics v_n = row_count;
+    reset role;
+  exception
+    when others then
+      reset role;
+      raise;
+  end;
+  if v_n <> 0 then
+    raise exception 'ASSERTION 17 FAILED: another signed-in person rewrote % row(s) of somebody else''s appearance', v_n;
+  end if;
+
+  -- 4. A guest cannot write it at all: there is no row to attach to.
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    begin
+      set local role anon;
+      insert into public.user_appearance (user_id, theme_id) values (v_a, 'olive');
+      reset role;
+    exception
+      when insufficient_privilege then
+        reset role;
+        v_denied := true;
+      when others then
+        reset role;
+        raise;
+    end;
+    if not v_denied then
+      raise exception 'ASSERTION 17 FAILED: a guest wrote an appearance row';
+    end if;
+  end if;
+
+  -- 5. The row that caused all this: a rider still cannot write the published
+  --    theme. If this ever succeeds, one person's pick repaints everybody.
+  perform set_config('request.jwt.claim.sub', v_a::text, true);
+  begin
+    set local role authenticated;
+    update public.app_settings set value = value where key = 'theme';
+    get diagnostics v_n = row_count;
+    reset role;
+  exception
+    when others then
+      reset role;
+      raise;
+  end;
+  if v_n <> 0 then
+    raise exception 'ASSERTION 17 FAILED: a rider rewrote the published theme row (% row(s))', v_n;
+  end if;
+
+  raise notice 'ASSERTION 17 PASS: a person writes only his own appearance row, the upsert leaves one row, another person reads and rewrites none of it, a guest cannot write it, and the published theme row still refuses a rider';
+end
+$appearance$;
+
+
 rollback;

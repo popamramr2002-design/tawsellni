@@ -414,6 +414,9 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # 20270300_captain_availability_follows_location.sql - availability is a live position: the go-available gate and the expiry read one panel window, and no path distributes or accepts on a stale one.
 20270300_captain_availability_follows_location.sql
 
+# 20270303_user_appearance.sql - a person's theme is a row of his own, not the admin's published row: the app writes what he chose and reads it back on any device.
+20270303_user_appearance.sql
+
 # 20270310_ratings_are_blind_and_moderated.sql - a rating is written pending, approved by an admin or a reviewer, and shown with no name and no trip.
 20270310_ratings_are_blind_and_moderated.sql
 

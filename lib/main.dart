@@ -23,6 +23,8 @@ import 'core/di/app_generation.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/l10n/locale_controller.dart';
 import 'features/auth/data/guest_preference.dart';
+import 'features/auth/domain/entities/app_user.dart';
+import 'features/auth/presentation/providers/auth_controller.dart';
 import 'core/observability/app_logger.dart';
 import 'core/settings/service_fees.dart';
 import 'core/observability/error_boundary.dart';
@@ -224,6 +226,41 @@ Future<void> main() async {
     await AppearancePreference.adoptRemoteTheme(ThemeSettings.themeId!);
   }
 
+  // The person's own appearance, which beats the published default above.
+  //
+  // Two states, and they are not the same thing:
+  //  * a choice this device made that never reached the account — a guest, or a
+  //    write that failed — is pushed once now that a session may exist, so a
+  //    theme picked while offline lands instead of being lost;
+  //  * otherwise the account's own row is adopted, because that is what follows
+  //    him to his next phone.
+  //
+  // This sits after the published read on purpose: it is the last word on which
+  // theme the first frame paints, and it costs one request that the parallel
+  // block above cannot carry because it depends on the published answer.
+  if (AppearancePreference.localOnly) {
+    final bool pushed = (await _bootStep<bool>(
+          'appearance_account_push',
+          () => ThemeSettings.saveToAccount(
+            AppearancePreference.themeId,
+            AppearancePreference.mode,
+          ),
+        )) ??
+        false;
+    if (pushed) await AppearancePreference.markLocalOnly(false);
+  } else {
+    final AccountAppearance? own = await _bootStep<AccountAppearance?>(
+      'appearance_account',
+      ThemeSettings.readOwn,
+      limit: const Duration(seconds: 4),
+    );
+    if (own != null) {
+      await AppearancePreference.markLocalOnly(false);
+      await AppearancePreference.adoptRemoteTheme(own.themeId);
+      await AppearancePreference.saveMode(own.mode);
+    }
+  }
+
   // Notifications are best-effort: a missing Firebase config must never block
   // startup.
   unawaited(NotificationService().initialise());
@@ -261,6 +298,21 @@ Future<void> _requestStartupPermissions() async {
   }
 }
 
+/// Reads the signed-in person's appearance and applies it to the running app.
+///
+/// Called once per sign-in, after the session exists. A failure here is not
+/// worth a message to the person: the device keeps whatever it was showing, and
+/// the next launch reads the row again.
+Future<void> _adoptAccountAppearance(WidgetRef ref, BuildContext context) async {
+  final AccountAppearance? own = await ThemeSettings.readOwn();
+  if (own == null || !context.mounted) return;
+  await adoptAccountAppearance(
+    ref,
+    own,
+    platformBrightness: MediaQuery.platformBrightnessOf(context),
+  );
+}
+
 class TawsellniApp extends ConsumerWidget {
   const TawsellniApp({super.key});
 
@@ -278,6 +330,14 @@ class TawsellniApp extends ConsumerWidget {
     // Digits are baked into strings at build time, so a toggle must rebuild the
     // whole tree — hence part of the MaterialApp key below.
     final bool arabicNumerals = ref.watch(arabicNumeralsProvider);
+    // A sign-in that happens after boot has to bring the account's appearance
+    // with it: the boot read ran before there was a session, so without this a
+    // person who signs in on a fresh install keeps the default until he picks a
+    // theme again. Only a different person triggers it, not a rebuild.
+    ref.listen<AppUser?>(currentUserProvider, (AppUser? previous, AppUser? next) {
+      if (next == null || next.id == previous?.id) return;
+      unawaited(_adoptAccountAppearance(ref, context));
+    });
     // `tawsila://ride/<id>` / `tawsila://order/<id>`; a foreign scheme never
     // reaches the router (DeepLinkHandler.parse).
     ref.listen<AsyncValue<DeepLinkTarget>>(deepLinkStreamProvider, (
