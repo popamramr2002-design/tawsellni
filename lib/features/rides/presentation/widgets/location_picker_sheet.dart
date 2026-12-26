@@ -18,8 +18,8 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/map_canvas.dart';
 import 'package:tawsellni/features/rides/data/address_search_service.dart';
-import '../../../auth/presentation/providers/auth_controller.dart' show currentUserProvider;
-import '../../../profile/data/saved_addresses_store.dart';
+import '../../../profile/data/address_book_store.dart';
+import '../../../profile/domain/entities/delivery_address.dart';
 import '../../../rider_orders/domain/entities/ride_request.dart';
 import '../../data/ride_zone_settings.dart';
 import '../../domain/entities/ride_models.dart';
@@ -423,9 +423,21 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
 
   /// Opens the saved addresses («العناوين المحفوظة») and drops the pin on the
   /// chosen one. See [_pinSavedAddress].
+  ///
+  /// The list is the account's address book — the same one «العناوين المحفوظة»
+  /// edits and the checkout preselects from. It used to read
+  /// `savedAddressesProvider`, a local-only list that nothing has written since
+  /// the address book moved to `AddressBookController`, so this sheet told a
+  /// rider with saved addresses that they had none.
   Future<void> _openSavedPlaces() async {
-    final String? userId = ref.read(currentUserProvider)?.id;
-    final List<SavedAddress> saved = ref.read(savedAddressesProvider(userId));
+    List<DeliveryAddress> saved = ref.read(addressBookProvider);
+    if (saved.isEmpty) {
+      // The first load may still be in flight, or it failed while the device was
+      // offline. Ask once more before deciding the book is empty.
+      await ref.read(addressBookProvider.notifier).reload();
+      if (!mounted) return;
+      saved = ref.read(addressBookProvider);
+    }
     if (saved.isEmpty) {
       setState(() {
         _error =
@@ -434,7 +446,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       return;
     }
     _searchFocus.unfocus();
-    final SavedAddress? choice = await showModalBottomSheet<SavedAddress>(
+    final DeliveryAddress? choice = await showModalBottomSheet<DeliveryAddress>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -450,11 +462,11 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
   /// The stored coordinates go straight to the map, so the pin lands where the
   /// rider saved it and no network call is needed. Only an entry written by an
   /// older build has no coordinates; its text is then geocoded as a fallback.
-  Future<void> _pinSavedAddress(SavedAddress address) async {
+  Future<void> _pinSavedAddress(DeliveryAddress address) async {
     final double? lat = address.lat;
     final double? lng = address.lng;
     final String savedLabel =
-        address.address.trim().isEmpty ? address.label : address.address;
+        address.oneLine.trim().isEmpty ? address.label : address.oneLine;
 
     if (lat != null && lng != null) {
       setState(() {
@@ -803,7 +815,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
 class _SavedPlacesSheet extends StatelessWidget {
   const _SavedPlacesSheet({required this.addresses});
 
-  final List<SavedAddress> addresses;
+  final List<DeliveryAddress> addresses;
 
   @override
   Widget build(BuildContext context) {
@@ -845,7 +857,7 @@ class _SavedPlacesSheet extends StatelessWidget {
                   separatorBuilder: (BuildContext context, int index) =>
                       const Divider(height: 1),
                   itemBuilder: (BuildContext context, int index) {
-                    final SavedAddress address = addresses[index];
+                    final DeliveryAddress address = addresses[index];
                     return ListTile(
                       key: ValueKey<String>('saved-place-$index'),
                       leading: Icon(Icons.bookmark_rounded,
@@ -855,7 +867,7 @@ class _SavedPlacesSheet extends StatelessWidget {
                         style: AppTextStyles.body13(),
                       ),
                       subtitle: Text(
-                        address.address,
+                        address.oneLine,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption11(AppColors.textSecondary),

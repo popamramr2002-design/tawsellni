@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T03:55:59.456Z",
+  "generatedAt": "2026-12-26T04:31:44.990Z",
   "sources": {
     "dartFiles": 421,
     "migrations": 279
@@ -18743,7 +18743,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 136
+      "files": 135
     },
     {
       "file": "lib/features/grocery/presentation/grocery_home_screen.dart",
@@ -20647,7 +20647,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 142
+      "files": 141
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_order_screen.dart",
@@ -23045,7 +23045,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 169
+      "files": 168
     },
     {
       "file": "lib/features/rides/presentation/ride_chat_screen.dart",
@@ -24154,7 +24154,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 167
+      "files": 166
     },
     {
       "file": "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
@@ -24499,7 +24499,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 166
+      "files": 165
     },
     {
       "file": "lib/features/shipping/presentation/shipping_parcels_screen.dart",
@@ -24621,7 +24621,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 167
+      "files": 166
     },
     {
       "file": "lib/features/support/presentation/notifications_screen.dart",

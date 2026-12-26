@@ -134,6 +134,15 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
 
   bool get _canSync => client != null && userId != null;
 
+  /// Re-reads the book: the device copy first, then the account's rows.
+  ///
+  /// A screen that opens before the first load has finished (or after one that
+  /// failed offline) used to read an empty list and report that the rider had no
+  /// saved addresses. Asking once more before deciding is the difference between
+  /// an empty book and a book that has not arrived yet. Safe to call twice: it is
+  /// the same read the constructor starts, and it ends in the same place.
+  Future<void> reload() => _load();
+
   Future<void> _load() async {
     final List<DeliveryAddress> local = await _readLocal();
     if (!mounted) return;
