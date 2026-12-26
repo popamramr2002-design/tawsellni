@@ -24,8 +24,9 @@ import '../../../core/services/saved_places_service.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../rider_orders/data/service_fares.dart';
 import '../../rider_orders/data/vehicle_options.dart';
+import '../../rider_orders/domain/entities/service_type.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart'
-    show catalogRefreshTickProvider;
+    show catalogRefreshTickProvider, ordersRepositoryProvider, serviceTypesProvider;
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
 import '../data/ride_repository.dart';
@@ -499,6 +500,36 @@ final ProviderFamily<RideQuote?, RideMode> bookingModeQuoteProvider =
         distanceKm: ref.watch(bookingDistanceProvider),
         tier: tier,
         surgeRate: ref.watch(surgeRateProvider),
+      );
+});
+
+/// The fare the server will actually charge, for the vehicle the rider picked.
+///
+/// The card used to show the device's own arithmetic — `base + per_km × km`,
+/// with no per-minute term — while the server charged the class row in full.
+/// Two numbers for one ride, and the rider finds out at the end. This asks the
+/// same function the insert trigger calls, so the number on the card is the
+/// number that is charged.
+///
+/// `null` while it loads or when the call fails: the card falls back to its own
+/// estimate rather than showing nothing, and the booking is still priced by the
+/// server at submission.
+final FutureProviderFamily<double?, RideMode> serverFareProvider =
+    FutureProvider.family<double?, RideMode>((ref, RideMode mode) async {
+  final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(mode));
+  final double km = ref.watch(bookingDistanceProvider);
+  if (vehicle == null || km <= 0) return null;
+  final List<ServiceType> services = await ref.watch(serviceTypesProvider.future);
+  final String code = scopeForMode(mode.name);
+  final ServiceType service = services.firstWhere(
+    (ServiceType item) => item.code == code,
+    orElse: () => ServiceType.fallback.first,
+  );
+  return ref.read(ordersRepositoryProvider).quoteFare(
+        service: service,
+        distanceKm: km,
+        durationMin: GeoMath.estimateMinutes(km),
+        variant: vehicle.key,
       );
 });
 
