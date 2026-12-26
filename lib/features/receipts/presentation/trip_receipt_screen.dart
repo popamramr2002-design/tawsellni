@@ -84,7 +84,7 @@ class TripReceiptScreen extends StatelessWidget {
                 _fact(context, 'tripReceiptTo', trip.dropAddress ?? '—'),
                 if (trip.distanceKm > 0)
                   _fact(context, 'tripReceiptDistance',
-                      '${trip.distanceKm.toStringAsFixed(1)} ${context.l10n.t('km')}'),
+                      Numbers.distance(trip.distanceKm, unit: context.l10n.t('km'))),
               ],
             ),
           ),

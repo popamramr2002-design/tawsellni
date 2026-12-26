@@ -17,8 +17,11 @@ vi.mock('@/lib/supabase', () => ({
 
 const kitchen = { id: 'k1', name: 'مطبخ الوعد', area: 'فيصل' };
 
-const sections = [{ name: 'وجبات إفطار' }];
-const units = [{ name: 'كيلو' }, { name: 'صينية' }];
+const sections = [{ name: 'وجبات إفطار', active: true }];
+const units = [
+  { name: 'كيلو', active: true },
+  { name: 'صينية', active: true },
+];
 
 /**
  * The page is the other half of the dish guard the app carries.
