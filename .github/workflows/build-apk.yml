@@ -183,11 +183,39 @@ jobs:
             echo "::error title=No Supabase credentials::ENV=production but SUPABASE_URL/SUPABASE_ANON_KEY are empty. The APK would ship in demo mode."
             exit 1
           fi
-          flutter build apk --release \
+          # Item 124 of the agreement list: one APK per processor, so a 64-bit
+          # phone is not handed a universal build carrying the 32-bit libraries
+          # it will never load. `--split-per-abi` writes
+          # app-arm64-v8a-release.apk and app-armeabi-v7a-release.apk.
+          flutter build apk --release --split-per-abi \
             --dart-define=ENV=production \
             --dart-define=DEMO_MODE=false \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 2>&1 | tee build-universal.log | tail -40
+
+      # The 64-bit build is the one the fixed download link points at, so it
+      # keeps the name that link already uses. The 32-bit build ships beside it
+      # for older phones; a universal build is no longer produced, because it is
+      # the thing splitting exists to avoid.
+      - name: Name the two APKs
+        run: |
+          set -e
+          cd build/app/outputs/flutter-apk
+          ls -la
+          ARM64=app-arm64-v8a-release.apk
+          ARM32=app-armeabi-v7a-release.apk
+          if [ ! -f "$ARM64" ]; then
+            echo "::error title=No 64-bit APK::--split-per-abi did not produce $ARM64"
+            exit 1
+          fi
+          if [ ! -f "$ARM32" ]; then
+            echo "::error title=No 32-bit APK::--split-per-abi did not produce $ARM32"
+            exit 1
+          fi
+          cp "$ARM64" app-release.apk
+          cp "$ARM64" app-arm64-release.apk
+          cp "$ARM32" app-32bit-release.apk
+          ls -la *.apk
 
       - name: Show build error
         if: failure()
