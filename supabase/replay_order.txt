@@ -466,3 +466,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270329_fare_reads_the_class_row.sql
 # 20270330_grocery_dispatch.sql - a grocery order creates its own market request with the fee the customer paid, the pickup point moves to a panel-owned table, and the catalogue stops overwriting a market fee.
 20270330_grocery_dispatch.sql
+# 20270331_market_catalogue_merge.sql - the panel's «محلك» rows come across into the tables the app sells from, the app price wins where both have an item, and one category is created for meat.
+20270331_market_catalogue_merge.sql
