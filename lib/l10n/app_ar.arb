@@ -3617,5 +3617,16 @@
   "shipMinimumFareTopUp": "الحد الأدنى للأجرة",
   "notificationsMarkAllRead": "تحديد الكل كمقروء",
   "notificationsRead": "إشعار مقروء",
-  "notificationsUnread": "إشعار غير مقروء"
+  "notificationsUnread": "إشعار غير مقروء",
+  "kitchenFaultCourier": "ملغي — الغلط من المندوب.",
+  "kitchenFaultCustomer": "ملغي — الغلط منك.",
+  "kitchenFaultHeld": "الفلوس متوقفة لحد ما الأدمن يحدد السبب.",
+  "kitchenFaultKitchen": "ملغي — الغلط من المطبخ.",
+  "kitchenFaultNone": "ملغي — ومحدش كان غلطان.",
+  "kitchenFaultNothingBack": "المبلغ اللي دفعته مش راجع.",
+  "kitchenFaultRefunded": "رجع لك على المحفظة",
+  "kitchenReportFailed": "مقدرناش نبعت البلاغ.",
+  "kitchenReportProblem": "بلّغ عن مشكلة",
+  "kitchenReportProblemHint": "في حاجة غلط في الطلب؟ بلّغ وهنوقف الفلوس لحد ما الأدمن يراجع.",
+  "kitchenReportSent": "وصلنا البلاغ والفلوس متوقفة لحد ما الأدمن يراجع."
 }

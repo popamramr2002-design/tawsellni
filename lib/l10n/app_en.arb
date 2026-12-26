@@ -3655,5 +3655,16 @@
   "shipMinimumFareTopUp": "Minimum fare",
   "notificationsMarkAllRead": "Mark all as read",
   "notificationsRead": "Read notification",
-  "notificationsUnread": "Unread notification"
+  "notificationsUnread": "Unread notification",
+  "kitchenFaultCourier": "Cancelled — the courier's fault.",
+  "kitchenFaultCustomer": "Cancelled — your fault.",
+  "kitchenFaultHeld": "The money is on hold until an admin names the cause.",
+  "kitchenFaultKitchen": "Cancelled — the kitchen's fault.",
+  "kitchenFaultNone": "Cancelled — nobody was at fault.",
+  "kitchenFaultNothingBack": "What you paid is not coming back.",
+  "kitchenFaultRefunded": "Back to your wallet",
+  "kitchenReportFailed": "Could not send the report.",
+  "kitchenReportProblem": "Report a problem",
+  "kitchenReportProblemHint": "Something wrong with this order? Report it and we hold the money until an admin reviews it.",
+  "kitchenReportSent": "We have the report, and the money is on hold until an admin reviews it."
 }

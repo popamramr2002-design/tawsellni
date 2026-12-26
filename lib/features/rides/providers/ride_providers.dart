@@ -554,7 +554,7 @@ final FutureProviderFamily<double?, RideMode> serverFareProvider =
 /// The same server fare, for every class the zone offers.
 ///
 /// The card showed the server's number while the chips still showed the
-/// device's: «ربع نقل 64 ج» sat above «الإجمالي 73 ج» for one ride, so the rider
+/// device's: a chip read 64 above a total of 73 for one ride, so the rider
 /// compared classes on one number and was charged another. Asking once per class
 /// is the only way the two can agree, and every number on this step then comes
 /// from the function the insert trigger calls.
@@ -570,8 +570,20 @@ final FutureProviderFamily<Map<String, double?>, RideMode> serverFaresProvider =
   final Future<List<ServiceType>> servicesFuture =
       ref.watch(serviceTypesProvider.future);
   var disposed = false;
-  ref.onDispose(() => disposed = true);
-  await Future<void>.delayed(const Duration(milliseconds: 700));
+  // A cancellable wait, not a bare `Future.delayed`: a widget test that tears
+  // the tree down before the debounce elapses leaves a pending timer behind, and
+  // Flutter's test binding fails the test for it. Cancelling on dispose means the
+  // wait ends with the provider instead of outliving it.
+  final Completer<void> settled = Completer<void>();
+  final Timer debounce = Timer(const Duration(milliseconds: 700), () {
+    if (!settled.isCompleted) settled.complete();
+  });
+  ref.onDispose(() {
+    disposed = true;
+    debounce.cancel();
+    if (!settled.isCompleted) settled.complete();
+  });
+  await settled.future;
   // The pin moved while we waited: the route this fare belongs to is gone, so do
   // not even ask. A stale answer is worse than an estimate, because it is
   // confidently wrong instead of roughly right.

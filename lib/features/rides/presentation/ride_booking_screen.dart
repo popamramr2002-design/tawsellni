@@ -1270,8 +1270,8 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
 
     // A row whose last card ends exactly at the screen edge reads as "that is
     // all of them": the intra fleet is five classes and three of them filled the
-    // width, so «تروسيكل» and «ملاكي» were reachable only by a swipe nobody had
-    // a reason to try. Sizing the cards so the next one is partly visible is the
+    // width, so the last two were reachable only by a swipe nobody had a reason
+    // to try. Sizing the cards so the next one is partly visible is the
     // affordance, and it keeps the step compact instead of stacking two rows.
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
