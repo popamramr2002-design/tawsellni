@@ -10,6 +10,7 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/approved_ratings.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
@@ -425,6 +426,26 @@ class ServiceDrawer extends ConsumerWidget {
                     ),
                   const Divider(height: 18),
                   DrawerSectionLabel(l10n.t('drawer_account')),
+                  // The customer's own ratings, first in the section: he went
+                  // looking for it and it was not here at all. A sheet, not a
+                  // route — the same list the captain's profile opens, and the
+                  // only place either side reads a rating written about them:
+                  // approved only, anonymous, with the approval date.
+                  //
+                  // The drawer closes first and the sheet opens under the
+                  // Navigator's own context, because this row's context dies
+                  // with the drawer.
+                  DrawerNavItem(
+                    id: 'my-ratings',
+                    icon: Icons.star_rounded,
+                    label: l10n.t('drawer_my_ratings'),
+                    active: false,
+                    onTap: () {
+                      final NavigatorState navigator = Navigator.of(context);
+                      navigator.pop();
+                      showApprovedRatingsSheet(navigator.context);
+                    },
+                  ),
                   for (final DrawerEntry entry in account)
                     DrawerNavItem(
                       id: entry.id,

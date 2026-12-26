@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tawsellni/core/theme/app_colors.dart';
 import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
@@ -11,6 +12,9 @@ import 'support/navigation_harness.dart';
 
 /// Part I — the drawer is the only cross-service navigation.
 void main() {
+  // The ratings archive prints «السبت 26 ديسمبر», and `Dates` goes through intl.
+  setUpAll(() => initializeDateFormatting('ar', null));
+
   testWidgets('opens from the Home app bar', (WidgetTester tester) async {
     await tester.pumpWidget(navigationApp(home: const HomeScreen()));
     await tester.pump();
@@ -19,6 +23,35 @@ void main() {
 
     expect(find.byType(ServiceDrawer), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('service-drawer')), findsOneWidget);
+  });
+
+  testWidgets('the passenger has a door to his own approved ratings',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(navigationApp(home: const HomeScreen()));
+    await tester.pump();
+    await openDrawer(tester, 'home');
+
+    // Under «الحساب», beside the wallet and the orders: the customer's own
+    // ratings, which he had no way to reach before — the archive existed only
+    // on the captain's profile.
+    final Finder row = find.byKey(const ValueKey<String>('drawer-item-my-ratings'));
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('تقييماتي')),
+      findsOneWidget,
+    );
+
+    // It opens the archive, not a page of its own: the same sheet the captain's
+    // profile opens, so both sides read the same list the same way.
+    await tester.tap(row);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('التقييمات'), findsWidgets);
+    expect(find.textContaining('المعتمد بس'), findsOneWidget);
   });
 
   testWidgets('lists the ride service and أكل بيتي in the sidebar',
