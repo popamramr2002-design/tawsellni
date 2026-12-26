@@ -249,3 +249,28 @@ class CaptainAvailabilityState {
   static const CaptainAvailabilityState unknown =
       CaptainAvailabilityState(state: 'off', validitySeconds: 0);
 }
+
+/// One row of the captain's own service switches, as the panel defines it.
+///
+/// The label comes from the panel (`captain_switchable_services.label_ar`), not
+/// from the app: which services exist, what they are called and which of them a
+/// captain may turn off are the admin's to decide, and the screen only draws
+/// what it is given.
+class CaptainServiceToggle {
+  const CaptainServiceToggle({
+    required this.code,
+    required this.label,
+    required this.enabled,
+  });
+
+  final String code;
+  final String label;
+  final bool enabled;
+
+  factory CaptainServiceToggle.fromMap(Map<String, dynamic> map) =>
+      CaptainServiceToggle(
+        code: Json.str(map['code']),
+        label: Json.str(map['label_ar']),
+        enabled: Json.boolean(map['enabled']),
+      );
+}

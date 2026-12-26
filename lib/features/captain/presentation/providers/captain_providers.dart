@@ -297,3 +297,10 @@ final StateNotifierProvider<CaptainLiveAvailability, AsyncValue<CaptainAvailabil
     captainLiveAvailabilityProvider =
     StateNotifierProvider<CaptainLiveAvailability, AsyncValue<CaptainAvailabilityState>>(
         CaptainLiveAvailability.new);
+
+/// The captain's service switches, from the panel's list. Invalidated after a
+/// toggle so the row shows what the server stored rather than what was tapped.
+final FutureProvider<List<CaptainServiceToggle>> captainServiceTogglesProvider =
+    FutureProvider<List<CaptainServiceToggle>>((ref) async {
+  return ref.watch(captainRepositoryProvider).myServiceToggles();
+});

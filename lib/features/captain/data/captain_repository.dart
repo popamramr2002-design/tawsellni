@@ -421,6 +421,26 @@ class CaptainRepository {
   /// Kept for callers that still speak in terms of the school column alone.
   Future<void> setSchoolServiceEnabled(bool enabled) => setServiceEnabled('school', enabled);
 
+  /// The services this captain may switch, in the panel's order, each with his
+  /// current state. The settings screen renders this and holds no list of its
+  /// own: a code typed in Dart is a second source for a value the panel owns.
+  Future<List<CaptainServiceToggle>> myServiceToggles() async {
+    if (_demo) {
+      return const <CaptainServiceToggle>[
+        CaptainServiceToggle(code: 'ride', label: 'توصيل الركاب', enabled: true),
+        CaptainServiceToggle(code: 'school', label: 'النقل المدرسي', enabled: false),
+      ];
+    }
+    try {
+      final List<dynamic> rows = await _db.rpc('my_captain_services');
+      return rows
+          .map((dynamic row) => CaptainServiceToggle.fromMap(Json.map(row)))
+          .toList(growable: false);
+    } catch (error) {
+      throw AppException.backend(error, code: 'captain_service_list_read');
+    }
+  }
+
   // ---------- availability ----------
   /// Going available carries the position in the same call.
   ///

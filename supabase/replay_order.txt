@@ -543,3 +543,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270383_order_number.sql - a short human-readable number per request, from a sequence rather than row_number.
 20270383_order_number.sql
+
+# 20270390_captain_switchable_services.sql - which services a captain may switch, owned by the panel, with a non-switchable service reading as on for everyone.
+20270390_captain_switchable_services.sql

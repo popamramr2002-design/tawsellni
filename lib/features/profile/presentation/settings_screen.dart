@@ -13,6 +13,7 @@ import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../captain/domain/entities/captain_models.dart';
 import '../../captain/presentation/providers/captain_providers.dart';
 import '../../shipping/data/delivery_agent_repository.dart';
 import 'package:go_router/go_router.dart';
@@ -178,45 +179,15 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
-            // The school switch used to live on the captain's profile, next to
-            // dark mode and logout, while the delivery switch lived here. Two
-            // settings screens for one captain, and the profile's copy was the
-            // one he found first. It belongs in this section with its sibling.
-            //
-            // Both switches are read and written through the server, and the
-            // server acts on them: `captain_service_switches` (20270375) is
-            // read by `nearby_captains` and by the request board, so a service
-            // switched off here is not dispatched to this captain.
+            // The captain's own services, in the panel's order, one switch
+            // each. The list used to be two switches typed here — delivery and
+            // school — so a captain could not turn off freight, kitchen
+            // delivery or the market, and a service added next month would have
+            // had no switch at all. `my_captain_services` returns the panel's
+            // rows (`captain_switchable_services`, 20270390) with his state on
+            // each, and the screen draws what it is given.
             if (ref.watch(currentUserProvider)?.hasRole(UserRole.captain) ?? false)
-              SwitchListTile(
-                key: const ValueKey<String>('settings-school-service'),
-                secondary: const Icon(Icons.school_outlined),
-                title: Text(context.l10n.t('settingsSchoolServiceTitle')),
-                subtitle: Text(context.l10n.t('settingsSchoolServiceSubtitle')),
-                value: ref.watch(captainProfileProvider).valueOrNull
-                        ?.schoolServiceEnabled ??
-                    false,
-                onChanged: (bool value) async {
-                  try {
-                    await ref
-                        .read(captainRepositoryProvider)
-                        .setSchoolServiceEnabled(value);
-                    ref.invalidate(captainProfileProvider);
-                    if (context.mounted) {
-                      showAppSnack(
-                        context,
-                        value
-                            ? context.l10n.t('settingsSchoolServiceOn')
-                            : context.l10n.t('settingsSchoolServiceOff'),
-                      );
-                    }
-                  } catch (error) {
-                    if (context.mounted) {
-                      showAppSnack(context, AppErrors.message(error), error: true);
-                    }
-                  }
-                },
-              ),
+              ..._captainServiceSwitches(context, ref, l10n),
             ListTile(
               key: const ValueKey<String>('settings-vehicles'),
               leading: const Icon(Icons.two_wheeler_rounded),
@@ -307,6 +278,87 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const Divider(),
           if (!kitchenRole)
+  /// The captain's services, drawn from the panel's list.
+  ///
+  /// Nothing here knows a service code. What exists, what it is called and
+  /// whether a captain may turn it off come from `captain_switchable_services`
+  /// through `my_captain_services`; the screen draws the rows it is given, so a
+  /// service the panel adds appears without a release.
+  List<Widget> _captainServiceSwitches(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l10n,
+  ) {
+    final AsyncValue<List<CaptainServiceToggle>> async =
+        ref.watch(captainServiceTogglesProvider);
+    return async.when(
+      loading: () => <Widget>[
+        ListTile(
+          key: const ValueKey<String>('settings-services-loading'),
+          leading: const Icon(Icons.hourglass_empty_rounded),
+          title: Text(l10n.t('servicesSection')),
+        ),
+      ],
+      // A list that cannot be read is said out loud, with the way to try again:
+      // an empty section would read as "you have no services".
+      error: (Object error, _) => <Widget>[
+        ListTile(
+          key: const ValueKey<String>('settings-services-error'),
+          leading: const Icon(Icons.cloud_off_rounded),
+          title: Text(AppErrors.message(error)),
+          subtitle: Text(l10n.t('settingsServicesRetry')),
+          onTap: () => ref.invalidate(captainServiceTogglesProvider),
+        ),
+      ],
+      data: (List<CaptainServiceToggle> toggles) {
+        if (toggles.isEmpty) {
+          return <Widget>[
+            ListTile(
+              key: const ValueKey<String>('settings-services-none'),
+              leading: const Icon(Icons.work_outline_rounded),
+              title: Text(l10n.t('settingsServicesNone')),
+            ),
+          ];
+        }
+        return <Widget>[
+          for (final CaptainServiceToggle toggle in toggles)
+            SwitchListTile(
+              key: ValueKey<String>('settings-service-${toggle.code}'),
+              title: Text(toggle.label),
+              subtitle: Text(
+                toggle.enabled
+                    ? l10n.t('settingsServiceOnSubtitle')
+                    : l10n.t('settingsServiceOffSubtitle'),
+              ),
+              value: toggle.enabled,
+              onChanged: (bool value) async {
+                try {
+                  await ref
+                      .read(captainRepositoryProvider)
+                      .setServiceEnabled(toggle.code, value);
+                  ref.invalidate(captainServiceTogglesProvider);
+                  if (context.mounted) {
+                    showAppSnack(
+                      context,
+                      value
+                          ? l10n.t('settingsServiceOn',
+                              <String, Object?>{'service': toggle.label})
+                          : l10n.t('settingsServiceOff',
+                              <String, Object?>{'service': toggle.label}),
+                    );
+                  }
+                } catch (error) {
+                  if (context.mounted) {
+                    showAppSnack(context, AppErrors.message(error), error: true);
+                  }
+                }
+              },
+            ),
+        ];
+      },
+    );
+  }
+
           ListTile(
             key: const ValueKey<String>('settings-logout'),
             leading: Icon(Icons.logout_rounded, color: AppColors.danger),
