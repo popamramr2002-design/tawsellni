@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T14:50:23.399Z",
+  "generatedAt": "2026-12-26T16:15:16.241Z",
   "sources": {
     "dartFiles": 441,
-    "migrations": 308
+    "migrations": 309
   },
   "totals": {
     "tables": 116,
@@ -28740,12 +28740,14 @@
     "delivered",
     "delivery_agent",
     "delivery_agent_profiles",
+    "delivery_code_missing",
     "delivery_code_required",
     "delivery_dining",
     "delivery_distance_km",
     "delivery_fee",
     "delivery_max_km",
     "delivery_minutes",
+    "delivery_photo_missing",
     "delivery_photo_required",
     "delivery_pricing",
     "delivery_zone",
@@ -29778,7 +29780,8 @@
     {
       "key": "delivery_code_required",
       "files": [
-        "20270328_delivery_proof_switches.sql"
+        "20270328_delivery_proof_switches.sql",
+        "20270374_kitchen_delivery_proof_guard.sql"
       ]
     },
     {
@@ -29799,7 +29802,8 @@
     {
       "key": "delivery_photo_required",
       "files": [
-        "20270328_delivery_proof_switches.sql"
+        "20270328_delivery_proof_switches.sql",
+        "20270374_kitchen_delivery_proof_guard.sql"
       ]
     },
     {
@@ -29864,7 +29868,8 @@
         "20270227_dish_sizes_and_addons.sql",
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
-        "20270259_deposit_status_describes_and_does_not_decide.sql"
+        "20270259_deposit_status_describes_and_does_not_decide.sql",
+        "20270374_kitchen_delivery_proof_guard.sql"
       ]
     },
     {
@@ -30044,7 +30049,8 @@
     {
       "key": "kitchen_prep_default_minutes",
       "files": [
-        "20270215_kitchen_prep_time.sql"
+        "20270215_kitchen_prep_time.sql",
+        "20270374_kitchen_delivery_proof_guard.sql"
       ]
     },
     {
