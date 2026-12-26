@@ -2,7 +2,7 @@
 #
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
-generated_at: 2026-12-25
-source: production, via the "Refresh schema baseline" workflow (run 51867534134, commit 5b546cee813c42dc3857afc65b14843310c7e711)
+generated_at: 2026-12-26
+source: production, via the "Refresh schema baseline" workflow (run 51870511520, commit 751caf7d524fd4b9de3c104ffc129873169aafae)
 generated_from: production
-reason: 20270310 reapplied with remove_rating_comment after the ratings archive build
+reason: 20270311 trip_points and trip actuals applied to production
