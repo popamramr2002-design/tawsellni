@@ -242,16 +242,16 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
         children: <Widget>[
           for (int i = 0; i < _results.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s6),
               child: AppCard(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s10),
                 onTap: () => _pinResult(_results[i]),
                 child: Row(
                   key: ValueKey<String>('picker-map-result-nominatim-$i'),
                   children: <Widget>[
                     const Icon(Icons.place_rounded, size: 18),
-                    const SizedBox(width: 10),
+                    AppSpacing.w10,
                     Expanded(
                       child: Text(
                         _labelOf(_results[i]),
@@ -282,7 +282,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     final double km = distanceKm(origin.asLocation, target.asLocation);
     return Container(
       key: const ValueKey<String>('picker-zone'),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s8),
       decoration: BoxDecoration(
         color: AppColors.primarySoft,
         borderRadius: AppRadius.mdAll,
@@ -290,7 +290,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       child: Row(
         children: <Widget>[
           Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
-          const SizedBox(width: 6),
+          AppSpacing.w6,
           Expanded(
             child: Text(
               context.l10n.t('rideDistanceKm', <String, Object?>{
@@ -319,7 +319,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
           size: 16,
           color: point == null ? AppColors.textTertiary : AppColors.primary,
         ),
-        const SizedBox(width: 6),
+        AppSpacing.w6,
         Expanded(
           child: Text(
             point == null

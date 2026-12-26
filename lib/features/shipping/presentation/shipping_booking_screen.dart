@@ -823,14 +823,14 @@ class _VehicleTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(vehicle.label, style: AppTextStyles.h4(AppColors.textPrimary)),
-                const SizedBox(height: 2),
+                AppSpacing.h2,
                 Text(
                   vehicle.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.caption11(AppColors.textSecondary),
                 ),
-                const SizedBox(height: 2),
+                AppSpacing.h2,
                 Text(
                   'حمولة حتى ${vehicle.maxWeightKg} كجم',
                   style: AppTextStyles.micro9(AppColors.textTertiary),
@@ -1177,7 +1177,7 @@ class _PriceCard extends StatelessWidget {
   }
 
   Widget _line(String label, double? amount) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -1231,7 +1231,7 @@ class _StickyCta extends StatelessWidget {
             semanticLabel: 'اطلب الشحن',
           ),
           if (!enabled && hint != null) ...<Widget>[
-            const SizedBox(height: 6),
+            AppSpacing.h6,
             Text(
               hint!,
               key: const ValueKey<String>('ship-cta-hint'),

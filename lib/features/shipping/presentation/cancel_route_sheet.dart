@@ -208,7 +208,7 @@ class _ReasonHeading extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(title, style: AppTextStyles.h4(AppColors.primary)),
-          const SizedBox(height: 2),
+          AppSpacing.h2,
           Text(note, style: AppTextStyles.caption11(AppColors.textSecondary)),
         ],
       ),

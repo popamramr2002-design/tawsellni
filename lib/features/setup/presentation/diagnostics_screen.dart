@@ -196,7 +196,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
                       ('تعذّر الوصول', 'لم يصل الطلب أصلًا: الشبكة أو CORS أو رابط خاطئ'),
                     ])
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.only(bottom: AppSpacing.s4),
                         child: Text('$code — $meaning', style: theme.textTheme.bodySmall),
                       ),
                   ],

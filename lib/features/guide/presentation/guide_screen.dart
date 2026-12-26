@@ -170,7 +170,7 @@ class GuideScreen extends ConsumerWidget {
   }
 
   Widget _rule(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: AppSpacing.s8),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -198,7 +198,7 @@ class _GuideHeader extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpacing.s12),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.2),
               borderRadius: AppRadius.mdAll,
@@ -219,7 +219,7 @@ class _GuideHeader extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
-                SizedBox(height: 4),
+                AppSpacing.h4,
                 Text(
                   'كل الخدمات والأسعار والقواعد في مكان واحد',
                   style: TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: Colors.white70),

@@ -120,7 +120,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
           }
           final CashProvider provider = _provider ?? providers.first;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
             children: <Widget>[
               Container(
                 padding: const EdgeInsets.all(AppSpacing.lg),

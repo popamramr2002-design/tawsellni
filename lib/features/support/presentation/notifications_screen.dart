@@ -78,7 +78,7 @@ class NotificationsScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(notificationsProvider),
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
               itemCount: list.length,
               separatorBuilder: (_, __) => AppSpacing.h8,
               itemBuilder: (BuildContext context, int index) {

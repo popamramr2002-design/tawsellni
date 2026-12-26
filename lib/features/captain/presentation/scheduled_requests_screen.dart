@@ -38,7 +38,7 @@ class ScheduledRequestsScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(scheduledRequestsProvider),
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
               itemCount: list.length,
               separatorBuilder: (_, __) => AppSpacing.h12,
               itemBuilder: (BuildContext context, int index) => CaptainRequestCard(

@@ -203,7 +203,7 @@ class _RequestList extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
         itemCount: requests.length + shipments.length,
         separatorBuilder: (_, __) => AppSpacing.h12,
         itemBuilder: (BuildContext context, int index) {
@@ -323,7 +323,7 @@ class _DeliveryCard extends StatelessWidget {
           ),
           AppSpacing.h12,
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(bottom: AppSpacing.s6),
             child: EndpointText(
               color: AppColors.accent,
               text: request.pickup.address,
@@ -333,7 +333,7 @@ class _DeliveryCard extends StatelessWidget {
           ),
           if (request.dropoff != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(bottom: AppSpacing.s6),
               child: EndpointText(
                 color: AppColors.danger,
                 text: request.dropoff!.address,
@@ -453,7 +453,7 @@ class _GroceryOrdersList extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(groceryOrdersProvider),
           child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
             itemCount: list.length,
             separatorBuilder: (_, __) => AppSpacing.h12,
             itemBuilder: (BuildContext context, int index) {
@@ -633,7 +633,7 @@ class _KindTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
       decoration: BoxDecoration(
         color: AppColors.primarySoft,
         borderRadius: AppRadius.smAll,

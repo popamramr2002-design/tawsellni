@@ -263,7 +263,7 @@ class _HeroCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(AppSpacing.s10),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.18),
                   borderRadius: AppRadius.mdAll,
@@ -325,7 +325,7 @@ class _HeroChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s6),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.16),
         borderRadius: AppRadius.pillAll,
@@ -334,7 +334,7 @@ class _HeroChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 5),
+          AppSpacing.w4,
           Text(
             label,
             style: const TextStyle(fontFamily: AppTextStyles.fontFamily, fontSize: 12, color: Colors.white),
@@ -476,7 +476,7 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
       child: Row(
         children: <Widget>[
           Icon(icon, size: 15, color: AppColors.textSecondary),

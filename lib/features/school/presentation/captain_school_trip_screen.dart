@@ -232,7 +232,7 @@ class _StudentRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Icon(status.icon, size: 16, color: AppColors.textSecondary),
-                const SizedBox(width: 4),
+                AppSpacing.w4,
                 Text(status.label, style: AppTextStyles.caption11(AppColors.textSecondary)),
               ],
             ),

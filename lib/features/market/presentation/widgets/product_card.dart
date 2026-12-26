@@ -81,7 +81,7 @@ class ProductCard extends StatelessWidget {
                     top: 8,
                     right: 8,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s2),
                       decoration: BoxDecoration(
                         color: AppColors.danger,
                         borderRadius: AppRadius.pillAll,
@@ -126,7 +126,7 @@ class ProductCard extends StatelessWidget {
                   style: theme.textTheme.labelLarge,
                 ),
                 if ((product.description ?? '').isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 2),
+                  AppSpacing.h2,
                   Text(
                     product.description!,
                     maxLines: 1,
@@ -134,7 +134,7 @@ class ProductCard extends StatelessWidget {
                     style: theme.textTheme.labelSmall?.copyWith(fontSize: 12),
                   ),
                 ],
-                const SizedBox(height: 2),
+                AppSpacing.h2,
                 Row(
                   children: <Widget>[
                     Text(
@@ -142,7 +142,7 @@ class ProductCard extends StatelessWidget {
                       style: theme.textTheme.titleSmall?.copyWith(color: AppColors.primaryDark),
                     ),
                     if (product.discount > 0) ...<Widget>[
-                      const SizedBox(width: 4),
+                      AppSpacing.w4,
                       Text(
                         product.price.fmt(0),
                         style: theme.textTheme.labelSmall?.copyWith(

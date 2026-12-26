@@ -216,7 +216,7 @@ class _HandymanCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 2),
+                AppSpacing.h2,
                 Text(
                   l10n.t(handymanTradeKey(handyman.tradeId)),
                   style: AppTextStyles.caption11(AppColors.textSecondary),

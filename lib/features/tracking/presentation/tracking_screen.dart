@@ -202,7 +202,7 @@ class _TrackingBody extends ConsumerWidget {
     final String tripNotes = (current.notes ?? '').trim();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 32),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.s32),
       children: <Widget>[
         MapCanvas(
           pickup: pickup,
@@ -278,7 +278,7 @@ class _TrackingBody extends ConsumerWidget {
                           Row(
                             children: <Widget>[
                               Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
-                              const SizedBox(width: 3),
+                              AppSpacing.w4,
                               Text(
                                 '${current.captain.rating.fmt(1)} • ${current.captain.trips} رحلة',
                                 style: theme.textTheme.labelSmall,

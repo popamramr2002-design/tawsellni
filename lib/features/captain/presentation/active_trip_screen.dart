@@ -561,7 +561,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                               ),
                               const Spacer(),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s6),
                                 decoration: BoxDecoration(
                                   color: AppColors.textPrimary.withValues(alpha: 0.85),
                                   borderRadius: AppRadius.pillAll,
@@ -569,7 +569,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                                 child: Row(
                                   children: <Widget>[
                                     const Icon(Icons.navigation_rounded, size: 14, color: Colors.white),
-                                    const SizedBox(width: 5),
+                                    AppSpacing.w4,
                                     Text(
                                       'استخدم نظام التوجيهات',
                                       style: theme.textTheme.labelSmall?.copyWith(color: Colors.white),
@@ -593,7 +593,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                     ),
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, AppSpacing.md, AppSpacing.md),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.s8, AppSpacing.md, AppSpacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
@@ -642,7 +642,7 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
                                         Row(
                                           children: <Widget>[
                                             Icon(Icons.star_rounded, size: 13, color: AppColors.warning),
-                                            const SizedBox(width: 2),
+                                            AppSpacing.w2,
                                             Text('4.8', style: theme.textTheme.labelSmall),
                                           ],
                                         ),

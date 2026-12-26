@@ -151,7 +151,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                   Row(
                     children: <Widget>[
                       Container(
-                        padding: const EdgeInsets.all(9),
+                        padding: const EdgeInsets.all(AppSpacing.s8),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: AppRadius.smAll,
@@ -175,7 +175,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                             Row(
                               children: <Widget>[
                                 const Icon(Icons.timer_outlined, size: 13, color: Colors.white70),
-                                const SizedBox(width: 4),
+                                AppSpacing.w4,
                                 Flexible(
                                   child: Text(
                                     outside
@@ -214,7 +214,7 @@ class _MarketScreenState extends ConsumerState<MarketScreen> {
                               top: -4,
                               left: -4,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s6, vertical: AppSpacing.s2),
                                 decoration: BoxDecoration(
                                   color: AppColors.danger,
                                   borderRadius: AppRadius.pillAll,
@@ -455,7 +455,7 @@ class _CategoryChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.s8),
           decoration: BoxDecoration(
             color: selected ? AppColors.primary : Theme.of(context).colorScheme.surface,
             borderRadius: AppRadius.pillAll,
@@ -470,7 +470,7 @@ class _CategoryChip extends StatelessWidget {
                 size: 16,
                 color: selected ? Colors.white : AppColors.primaryDark,
               ),
-              const SizedBox(width: 6),
+              AppSpacing.w6,
               Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -506,7 +506,7 @@ class _CartBar extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.all(9),
+              padding: const EdgeInsets.all(AppSpacing.s8),
               decoration: BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
               child: Icon(Icons.shopping_bag_rounded, color: AppColors.primaryDark),
             ),

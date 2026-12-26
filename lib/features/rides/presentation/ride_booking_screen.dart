@@ -285,7 +285,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                         children: <Widget>[
                           Icon(Icons.person_add_alt_1_rounded,
                               size: 16, color: AppColors.primary),
-                          const SizedBox(width: 6),
+                          AppSpacing.w6,
                           Expanded(
                             child: Text(
                               context.l10n.t('rideGuestBookingName', <String, Object?>{
@@ -867,7 +867,7 @@ class _RouteCard extends StatelessWidget {
             children: <Widget>[
               const Expanded(child: Divider(height: AppSpacing.s20)),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
                 child: Material(
                   type: MaterialType.transparency,
                   child: InkWell(
@@ -908,7 +908,7 @@ class _RouteCard extends StatelessWidget {
             AppSpacing.h8,
             Container(
               key: const ValueKey<String>('ride-route-summary'),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s8),
               decoration: BoxDecoration(
                 color: AppColors.primarySoft,
                 borderRadius: AppRadius.mdAll,
@@ -916,7 +916,7 @@ class _RouteCard extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   Icon(Icons.straighten_rounded, size: 16, color: AppColors.primary),
-                  const SizedBox(width: 6),
+                  AppSpacing.w6,
                   Expanded(
                     child: Text(
                       context.l10n.t('rideDistanceEta', <String, Object?>{
@@ -995,7 +995,7 @@ class _QuickPlacesRow extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(20),
                     onTap: () => onSelected(place),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
                       decoration: BoxDecoration(
                         color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(20),
@@ -1007,7 +1007,7 @@ class _QuickPlacesRow extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Icon(icon, size: 16, color: AppColors.primary),
-                          const SizedBox(width: 6),
+                          AppSpacing.w6,
                           Text(
                             place.label,
                             style: AppTextStyles.caption11(AppColors.primaryDeep)
@@ -1064,7 +1064,7 @@ class _ScheduleButton extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               foregroundColor: scheduled ? AppColors.primary : AppColors.textPrimary,
               backgroundColor: scheduled ? AppColors.primarySoft : AppColors.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: AppSpacing.s12),
             ),
             label: Text(
               scheduled
@@ -1471,7 +1471,7 @@ class _PriceCard extends StatelessWidget {
   }
 
   Widget _line(BuildContext context, String label, double? amount) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
         child: Row(
           children: <Widget>[
             Expanded(
@@ -1547,7 +1547,7 @@ class _StickyCta extends StatelessWidget {
             onPressed: onPressed,
           ),
           if (!enabled && hintText != null) ...<Widget>[
-            const SizedBox(height: 6),
+            AppSpacing.h6,
             Text(
               hintText,
               key: const ValueKey<String>('ride-cta-hint'),
@@ -1614,7 +1614,7 @@ class _StepBar extends StatelessWidget {
                     borderRadius: AppRadius.pillAll,
                   ),
                 ),
-                const SizedBox(height: 6),
+                AppSpacing.h6,
                 Text(
                   context.l10n.t(_labels[i]),
                   key: ValueKey<String>('ride-step-$i'),

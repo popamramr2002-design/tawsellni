@@ -228,7 +228,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(handyman.name, style: AppTextStyles.h3(AppColors.textPrimary)),
-                const SizedBox(height: 2),
+                AppSpacing.h2,
                 Text(
                   l10n.t(handymanTradeKey(handyman.tradeId)),
                   style: AppTextStyles.caption11(AppColors.textSecondary),

@@ -42,7 +42,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     final vehicles = ref.watch(adminVehiclesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('لوحة التحكم')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(AppSpacing.s16), children: [
         _tile(context, 'الخدمات', Icons.miscellaneous_services, '/admin/services', types.when(data: (d) => '${d.length} خدمة', loading: () => '...', error: (_, __) => 'خطأ')),
         _tile(context, 'المركبات', Icons.directions_car, '/admin/vehicles', vehicles.when(data: (d) => '${d.length} مركبة', loading: () => '...', error: (_, __) => 'خطأ')),
         _tile(context, 'صور الخدمات', Icons.image, '/admin/service-art', 'إدارة الصور'),

@@ -633,7 +633,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
                     children: <Widget>[
                       for (final RoleRequiredDoc doc in gate.docs)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
                           child: Row(
                             children: <Widget>[
                               Icon(
@@ -687,7 +687,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(34),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 10),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.s10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
@@ -714,7 +714,7 @@ class _OnboardingFlowScreenState extends ConsumerState<OnboardingFlowScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
             children: <Widget>[
               if (_gate?.rejectedDocs.isNotEmpty ?? false) ...<Widget>[
                 AppCard(
@@ -1225,7 +1225,7 @@ class _DocumentTile extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpacing.s8),
               decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: AppRadius.smAll),
               child: uploading
                   ? const SizedBox(
@@ -1253,7 +1253,7 @@ class _DocumentTile extends StatelessWidget {
                   ),
                   if (rejectReason != null && rejectReason!.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.only(top: AppSpacing.s2),
                       child: Text(
                         'سبب الرفض: $rejectReason',
                         style: theme.textTheme.labelSmall?.copyWith(fontSize: 12, color: AppColors.danger),
@@ -1317,12 +1317,12 @@ class _DateField extends StatelessWidget {
         ),
         if (hint != null)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: AppSpacing.s4),
             child: Text(hint!, style: theme.textTheme.labelSmall?.copyWith(color: AppColors.warning)),
           ),
         if (warn)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: AppSpacing.s4),
             child: Text(
               'التاريخ منتهي — يجب تحديث الوثيقة',
               style: theme.textTheme.labelSmall?.copyWith(color: AppColors.danger),

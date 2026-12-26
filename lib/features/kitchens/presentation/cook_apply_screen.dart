@@ -676,7 +676,7 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     Row(
                       children: <Widget>[
                         Icon(Icons.check_circle_rounded, size: 16, color: AppColors.success),
-                        const SizedBox(width: 6),
+                        AppSpacing.w6,
                         Expanded(
                           child: Text(
                             // No coordinates: they were a debug line in front of

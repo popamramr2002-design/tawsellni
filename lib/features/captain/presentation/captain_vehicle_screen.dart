@@ -341,7 +341,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
             }
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
               children: <Widget>[
                 const SectionHeader(
                   title: 'مركباتي',
@@ -390,7 +390,7 @@ class _CaptainVehicleScreenState extends ConsumerState<CaptainVehicleScreen> {
                   child: Row(
                     children: <Widget>[
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(AppSpacing.s10),
                         decoration: BoxDecoration(
                           color: AppColors.primarySoft,
                           borderRadius: AppRadius.mdAll,
@@ -650,7 +650,7 @@ class _FleetTile extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(AppSpacing.s8),
                 decoration: BoxDecoration(
                   color: vehicle.isActive
                       ? AppColors.accent.withValues(alpha: 0.12)

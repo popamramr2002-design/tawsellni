@@ -115,7 +115,7 @@ class _PaymentMethodsScreenState extends ConsumerState<PaymentMethodsScreen> {
     return Scaffold(
       appBar: const AppPageBar(title: 'طرق الدفع'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
         children: <Widget>[
           const SectionHeader(
             title: 'محفظة استلام المكافآت',

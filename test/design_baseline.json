@@ -1,23 +1,9 @@
 {
-  "lib/features/handyman/presentation/handyman_home_screen.dart": {
-    "space": 1
-  },
-  "lib/features/handyman/presentation/handyman_profile_screen.dart": {
-    "space": 1
-  },
-  "lib/features/handyman/presentation/handyman_provider_screen.dart": {
-    "space": 1
-  },
-  "lib/features/handyman/presentation/widgets/handyman_widgets.dart": {
-    "space": 1
-  },
   "lib/features/profile/presentation/edit_profile_screen.dart": {
-    "space": 1,
     "textField": 2,
     "button": 2
   },
   "lib/features/profile/presentation/account_screen.dart": {
-    "space": 4,
     "textField": 2,
     "button": 6
   },
@@ -29,7 +15,6 @@
     "sheet": 1
   },
   "lib/features/profile/presentation/payment_methods_screen.dart": {
-    "space": 1,
     "button": 1
   },
   "lib/features/profile/presentation/saved_addresses_screen.dart": {
@@ -39,98 +24,78 @@
     "sheet": 1
   },
   "lib/features/profile/presentation/more_screen.dart": {
-    "space": 2,
     "type": 1
   },
   "lib/features/profile/presentation/settings_screen.dart": {
-    "space": 10,
+    "space": 4,
     "radius": 2,
     "type": 1,
     "button": 2
   },
   "lib/features/rides/presentation/ride_booking_screen.dart": {
-    "space": 11,
+    "space": 2,
     "radius": 4,
     "type": 3,
     "textField": 3,
     "button": 1,
     "sheet": 1
   },
-  "lib/features/rides/presentation/widgets/ride_map.dart": {
-    "space": 3
-  },
   "lib/features/rides/presentation/widgets/location_picker_sheet.dart": {
-    "space": 6,
     "radius": 2,
     "button": 4,
     "sheet": 2
   },
   "lib/features/rides/presentation/ride_tracking_screen.dart": {
-    "space": 3,
+    "space": 1,
     "type": 2
   },
   "lib/features/wallet/presentation/widgets/payment_method_selector.dart": {
     "sheet": 1
   },
   "lib/features/wallet/presentation/widgets/payout_prompt.dart": {
-    "space": 1,
     "textField": 1,
     "button": 2,
     "sheet": 1
   },
   "lib/features/wallet/presentation/top_up_screen.dart": {
-    "space": 2,
     "type": 2,
     "textField": 2
   },
   "lib/features/wallet/presentation/withdraw_screen.dart": {
-    "space": 1,
     "type": 3,
     "textField": 1
   },
   "lib/features/wallet/presentation/wallet_screen.dart": {
-    "space": 5,
+    "space": 1,
     "type": 6,
     "button": 2
   },
   "lib/features/wallet/presentation/wallet_report_screen.dart": {
-    "space": 6,
     "radius": 1,
     "type": 4
   },
   "lib/features/rider_orders/presentation/deliveries_screen.dart": {
-    "space": 6,
+    "space": 1,
     "type": 2,
     "button": 7
   },
   "lib/features/rider_orders/presentation/widgets/address_picker_sheet.dart": {
-    "space": 1,
     "textField": 1,
     "sheet": 1
   },
   "lib/features/rider_orders/presentation/widgets/order_widgets.dart": {
-    "space": 18,
     "radius": 7,
     "type": 8,
     "button": 2
   },
-  "lib/features/rider_orders/presentation/widgets/service_art.dart": {
-    "space": 1,
-    "colour": 0
-  },
   "lib/features/rider_orders/presentation/rating_screen.dart": {
-    "space": 1,
     "textField": 1
   },
   "lib/features/rider_orders/presentation/offers_screen.dart": {
-    "space": 10,
+    "space": 1,
     "button": 2
   },
-  "lib/features/rider_orders/presentation/order_confirm_screen.dart": {
-    "space": 3
-  },
   "lib/features/grocery/presentation/order_tracking_screen.dart": {
-    "space": 1,
     "type": 1
   },
   "lib/features/grocery/presentation/cart_screen.dart": {
@@ -145,26 +110,19 @@
     "button": 2
   },
   "lib/features/grocery/presentation/grocery_home_screen.dart": {
-    "space": 2,
     "button": 1
   },
-  "lib/features/kitchens/presentation/cook_apply_screen.dart": {
-    "space": 1
-  },
   "lib/features/kitchens/presentation/dish_page.dart": {
-    "space": 1,
     "button": 2,
     "sheet": 1
   },
   "lib/features/kitchens/presentation/cook_settings_screen.dart": {
-    "space": 1,
     "button": 2
   },
   "lib/features/kitchens/presentation/widgets/kitchen_owner_entry.dart": {
     "button": 2
   },
   "lib/features/kitchens/presentation/widgets/kitchen_widgets.dart": {
-    "space": 4,
     "radius": 2
   },
   "lib/features/kitchens/presentation/widgets/stable_order_list.dart": {
@@ -177,11 +135,9 @@
     "button": 2
   },
   "lib/features/kitchens/presentation/kitchen_screen.dart": {
-    "space": 2,
     "radius": 1
   },
   "lib/features/kitchens/presentation/cook_menu_screen.dart": {
-    "space": 1,
     "dropdown": 1,
     "button": 3,
     "sheet": 1
@@ -202,11 +158,10 @@
     "button": 3
   },
   "lib/features/setup/presentation/diagnostics_screen.dart": {
-    "space": 1,
     "type": 1
   },
   "lib/features/docs/presentation/onboarding_flow_screen.dart": {
-    "space": 8,
+    "space": 2,
     "type": 2,
     "button": 6,
     "sheet": 1
@@ -220,7 +175,7 @@
     "space": 1
   },
   "lib/features/school/presentation/captain_school_trip_screen.dart": {
-    "space": 2,
+    "space": 1,
     "button": 4
   },
   "lib/features/school/presentation/add_student_screen.dart": {
@@ -228,26 +183,20 @@
     "button": 1,
     "sheet": 1
   },
-  "lib/features/school/presentation/widgets/school_widgets.dart": {
-    "space": 2
-  },
   "lib/features/school/presentation/school_booking_screen.dart": {
-    "space": 2,
     "type": 1,
     "textField": 4,
     "sheet": 1
   },
   "lib/features/school/presentation/school_transport_screen.dart": {
-    "space": 5,
+    "space": 1,
     "type": 4,
     "button": 3
   },
   "lib/features/school/presentation/captain_school_screen.dart": {
-    "space": 2,
     "type": 4
   },
   "lib/features/school/presentation/parent_chat_screen.dart": {
-    "space": 2,
     "textField": 1
   },
   "lib/features/school/presentation/parent_dashboard_screen.dart": {
@@ -258,7 +207,6 @@
     "button": 2
   },
   "lib/features/auth/presentation/login_screen.dart": {
-    "space": 2,
     "radius": 1,
     "type": 5,
     "textField": 6,
@@ -266,67 +214,54 @@
     "sheet": 2
   },
   "lib/features/auth/presentation/rider_registration_screen.dart": {
-    "space": 2,
     "textField": 2,
     "button": 1,
     "sheet": 1
   },
   "lib/features/auth/presentation/widgets/otp_input.dart": {
-    "space": 1,
     "type": 1,
     "textField": 1
   },
   "lib/features/auth/presentation/gender_verification_screen.dart": {
-    "space": 1,
     "button": 1,
     "sheet": 1
   },
   "lib/features/auth/presentation/role_selection_screen.dart": {
-    "space": 2,
     "type": 1
   },
   "lib/features/auth/presentation/role_activation_screen.dart": {
-    "space": 4,
-    "radius": 1,
-    "button": 2,
     "sheet": 1
   },
   "lib/features/captain/presentation/active_trip_screen.dart": {
-    "space": 4,
     "sheet": 1
   },
   "lib/features/captain/presentation/pin_entry_screen.dart": {
-    "space": 1,
-    "type": 1,
-    "textField": 1,
     "button": 1
   },
   "lib/features/captain/presentation/captain_mode_screen.dart": {
-    "space": 5,
+    "space": 1,
     "type": 1,
     "button": 1
   },
   "lib/features/captain/presentation/levels_screen.dart": {
-    "space": 4,
     "type": 3
   },
   "lib/features/captain/presentation/captain_profile_screen.dart": {
-    "space": 12,
+    "space": 1,
     "type": 14,
     "button": 1,
     "sheet": 1
   },
   "lib/features/captain/presentation/captain_vehicle_screen.dart": {
-    "space": 4,
+    "space": 1,
     "type": 2,
     "button": 2
   },
   "lib/features/captain/presentation/captain_stats_screen.dart": {
-    "space": 2,
+    "space": 1,
     "type": 5
   },
   "lib/features/captain/presentation/widgets/captain_widgets.dart": {
-    "space": 8,
     "type": 1,
     "button": 3,
     "sheet": 1
@@ -335,16 +270,13 @@
     "sheet": 1
   },
   "lib/features/captain/presentation/route_preview_screen.dart": {
-    "space": 5,
+    "space": 1,
     "type": 1,
     "sheet": 1
   },
   "lib/features/captain/presentation/captain_home_screen.dart": {
-    "space": 11,
+    "space": 1,
     "type": 2
-  },
-  "lib/features/captain/presentation/scheduled_requests_screen.dart": {
-    "space": 1
   },
   "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart": {
     "space": 1,
@@ -358,7 +290,7 @@
     "button": 2
   },
   "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart": {
-    "space": 2,
+    "space": 1,
     "radius": 1
   },
   "lib/features/captain/presentation/captain_dashboard_screen.dart": {
@@ -366,91 +298,73 @@
     "button": 2
   },
   "lib/features/tracking/presentation/tracking_screen.dart": {
-    "space": 2,
     "button": 1
   },
   "lib/features/design/presentation/design_system_screen.dart": {
     "button": 3
   },
   "lib/features/shipping/presentation/ship_tracking_screen.dart": {
-    "space": 4,
+    "space": 1,
     "button": 1,
     "sheet": 1
   },
   "lib/features/shipping/presentation/delivery_agent_screen.dart": {
-    "space": 9,
     "radius": 1,
     "type": 2
   },
   "lib/features/shipping/presentation/delivery_agent_work_screen.dart": {
-    "space": 4,
+    "space": 2,
     "button": 2,
     "sheet": 1
   },
   "lib/features/shipping/presentation/cancel_route_sheet.dart": {
-    "space": 1,
     "button": 1,
     "sheet": 1
   },
   "lib/features/shipping/presentation/widgets/ship_status_badge.dart": {
-    "space": 1,
     "type": 1
   },
   "lib/features/shipping/presentation/shipping_booking_screen.dart": {
-    "space": 5
+    "space": 1
   },
   "lib/features/admin/presentation/screens/admin_services_screen.dart": {
-    "space": 4,
     "type": 1,
     "textField": 2,
     "button": 2,
     "sheet": 1
   },
-  "lib/features/admin/presentation/screens/admin_dashboard_screen.dart": {
-    "space": 1
-  },
   "lib/features/admin/presentation/screens/admin_settings_screen.dart": {
     "button": 1
   },
   "lib/features/news/presentation/news_screen.dart": {
-    "space": 4,
+    "space": 2,
     "type": 2,
     "textField": 1,
     "sheet": 1
   },
   "lib/features/market/presentation/cart_sheet.dart": {
-    "space": 1,
     "textField": 1,
     "button": 2
   },
   "lib/features/market/presentation/widgets/product_card.dart": {
-    "space": 4,
     "type": 5,
     "button": 1
   },
   "lib/features/market/presentation/market_screen.dart": {
-    "space": 6,
     "type": 6,
     "textField": 1,
     "button": 1,
     "sheet": 1
   },
   "lib/features/guide/presentation/guide_screen.dart": {
-    "space": 4,
+    "space": 1,
     "type": 4
-  },
-  "lib/features/support/presentation/support_screen.dart": {
-    "space": 1
   },
   "lib/features/support/presentation/notification_center.dart": {
     "type": 2
   },
   "lib/features/support/presentation/support_chat_screen.dart": {
-    "space": 2,
     "textField": 1
-  },
-  "lib/features/support/presentation/notifications_screen.dart": {
-    "space": 1
   },
   "lib/features/home/presentation/widgets/home_header.dart": {
     "type": 2
@@ -459,7 +373,6 @@
     "type": 2
   },
   "lib/features/home/presentation/widgets/home_planned_card.dart": {
-    "space": 1,
     "type": 1
   },
   "lib/features/artisan/presentation/artisan_board_screen.dart": {

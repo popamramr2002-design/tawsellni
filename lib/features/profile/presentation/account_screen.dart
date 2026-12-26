@@ -35,7 +35,7 @@ class AccountScreen extends ConsumerWidget {
     return Scaffold(
       appBar: const AppPageBar(title: 'حسابي'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, 32),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.s32),
         children: <Widget>[
           AppCard(
             onTap: () => context.push(AppRoutes.editProfile),
@@ -68,7 +68,7 @@ class AccountScreen extends ConsumerWidget {
                         Row(
                           children: <Widget>[
                             Icon(Icons.star_rounded, size: 14, color: AppColors.warning),
-                            const SizedBox(width: 3),
+                            AppSpacing.w4,
                             Text(
                               '${(user?.rating ?? 0).fmt(1)} • ${user?.ratingsCount ?? 0} تقييم',
                               style: theme.textTheme.labelSmall,
@@ -239,7 +239,7 @@ Future<void> _changePassword(BuildContext context, WidgetRef ref) async {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           const Text('أدخل كلمة المرور الجديدة (6 أحرف على الأقل).'),
-          const SizedBox(height: 12),
+          AppSpacing.h12,
           TextField(
             controller: controller,
             obscureText: true,
@@ -290,7 +290,7 @@ Future<void> _changeEmail(BuildContext context, WidgetRef ref) async {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           const Text('أدخل البريد الإلكتروني الجديد.'),
-          const SizedBox(height: 12),
+          AppSpacing.h12,
           TextField(
             controller: controller,
             keyboardType: TextInputType.emailAddress,

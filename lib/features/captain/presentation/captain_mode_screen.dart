@@ -35,7 +35,7 @@ class CaptainModeScreen extends ConsumerWidget {
                   Row(
                     children: <Widget>[
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(AppSpacing.s10),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: AppRadius.mdAll,
@@ -106,11 +106,11 @@ class CaptainModeScreen extends ConsumerWidget {
   }
 
   Widget _benefit(ThemeData theme, IconData icon, String title, String subtitle) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: AppSpacing.s10),
         child: Row(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpacing.s8),
               decoration: BoxDecoration(
                 color: AppColors.primarySoft,
                 borderRadius: AppRadius.smAll,
@@ -132,7 +132,7 @@ class CaptainModeScreen extends ConsumerWidget {
       );
 
   Widget _step(ThemeData theme, String number, String title, String detail) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: AppSpacing.s12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[

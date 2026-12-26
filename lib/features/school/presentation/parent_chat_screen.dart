@@ -223,14 +223,14 @@ class _Bubble extends StatelessWidget {
                 message.senderName,
                 style: AppTextStyles.micro9(AppColors.textTertiary),
               ),
-              const SizedBox(height: 2),
+              AppSpacing.h2,
             ],
             Text(
               message.body,
               style: AppTextStyles.body13(mine ? Colors.white : AppColors.textPrimary),
             ),
             if (message.createdAt != null) ...<Widget>[
-              const SizedBox(height: 2),
+              AppSpacing.h2,
               Text(
                 _time(message.createdAt!),
                 style: AppTextStyles.micro9(

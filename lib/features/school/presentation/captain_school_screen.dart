@@ -77,7 +77,7 @@ class _CaptainSchoolScreenState extends ConsumerState<CaptainSchoolScreen> {
           await ref.read(availableSchoolLinesProvider.future);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 32),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.s32),
           children: <Widget>[
             Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -285,7 +285,7 @@ class _LineCard extends StatelessWidget {
   }
 
   Widget _row(ThemeData theme, IconData icon, String text) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s4),
         child: Row(
           children: <Widget>[
             Icon(icon, size: 15, color: AppColors.textSecondary),

@@ -421,7 +421,7 @@ class _BodyState extends ConsumerState<_Body> {
             children: <Widget>[
               Icon(Icons.check_circle_rounded,
                   size: 16, color: AppColors.success),
-              const SizedBox(width: 6),
+              AppSpacing.w6,
               Expanded(
                 child: Text(
                   context.l10n.t('cookLocationChosen'),

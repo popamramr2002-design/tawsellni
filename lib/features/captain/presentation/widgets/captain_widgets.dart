@@ -97,7 +97,7 @@ class CaptainRequestCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(Icons.near_me_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 4),
+              AppSpacing.w4,
               Text(
                 fromCaptainKm == null
                     ? context.l10n.t('requestDistanceUnknown')
@@ -107,7 +107,7 @@ class CaptainRequestCard extends StatelessWidget {
               ),
               AppSpacing.w8,
               Icon(Icons.schedule_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 4),
+              AppSpacing.w4,
               Text(
                 // A date next to a distance reads like part of the distance, so
                 // a scheduled one says what it is.
@@ -128,7 +128,7 @@ class CaptainRequestCard extends StatelessWidget {
             child: Column(
               children: <Widget>[
                 _routeLine(theme, Icons.add_location_alt_rounded, request.pickup.address, AppColors.accent),
-                const SizedBox(height: 6),
+                AppSpacing.h6,
                 // A destination with no point behind it is said out loud: the
                 // map will not route him, and the card must not draw a stop that
                 // does not exist.
@@ -144,7 +144,7 @@ class CaptainRequestCard extends StatelessWidget {
                   AppColors.danger,
                 ),
                 if (request.notes != null && request.notes!.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 6),
+                  AppSpacing.h6,
                   Row(
                     children: <Widget>[
                       Icon(Icons.sticky_note_2_outlined, size: 12, color: AppColors.textSecondary),
@@ -229,7 +229,7 @@ class CaptainRequestCard extends StatelessWidget {
                   onPressed: onBid,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: Text(
@@ -246,7 +246,7 @@ class CaptainRequestCard extends StatelessWidget {
                   onPressed: onHide,
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(56, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10),
                     visualDensity: VisualDensity.compact,
                     foregroundColor: AppColors.danger,
                   ),
@@ -258,7 +258,7 @@ class CaptainRequestCard extends StatelessWidget {
                   onPressed: onAccept,
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(72, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: Text(context.l10n.t('requestAccept')),
@@ -333,7 +333,7 @@ class CaptainRequestCard extends StatelessWidget {
   Widget _routeLine(ThemeData theme, IconData icon, String text, Color color) => Row(
         children: <Widget>[
           Icon(icon, size: 15, color: color),
-          const SizedBox(width: 6),
+          AppSpacing.w6,
           Expanded(
             child: Text(
               text,

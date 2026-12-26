@@ -328,7 +328,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                                       context.l10n.t('marketDeliveryAddress'),
                                       style: theme.textTheme.labelSmall,
                                     ),
-                                    const SizedBox(height: 2),
+                                    AppSpacing.h2,
                                     Text(
                                       _address.text.isEmpty
                                           ? context.l10n.t('marketOutsideAddressHint')

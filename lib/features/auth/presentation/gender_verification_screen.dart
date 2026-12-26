@@ -428,7 +428,7 @@ class _UploadTile extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(AppSpacing.s10),
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: AppRadius.smAll),
             child: Icon(
               picked ? Icons.check_circle_rounded : Icons.upload_file_rounded,
