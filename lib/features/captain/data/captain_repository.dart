@@ -771,9 +771,10 @@ class CaptainRepository {
     }
   }
 
-  Future<void> pushLocation(String tripId, double lat, double lng) async {
+  Future<void> pushLocation(String tripId, double lat, double lng, {double? accuracy}) async {
     if (_demo) return;
     try {
+      // The latest position, for the live map. One row, replaced in place.
       await _db.from('trip_locations').upsert(<String, dynamic>{
         'trip_id': tripId,
         'lat': lat,
@@ -782,6 +783,21 @@ class CaptainRepository {
       });
     } catch (_) {
       // best-effort: a dropped location tick must not interrupt the trip
+    }
+    try {
+      // The trail, for the record (20270311): append-only, one row per pulse.
+      // The admin's «what actually happened» figures are summed from these at
+      // the moment the trip finishes, so a gap here is a gap in the number —
+      // and nothing can fill it later from a row that only kept the last
+      // position.
+      await _db.from('trip_points').insert(<String, dynamic>{
+        'trip_id': tripId,
+        'lat': lat,
+        'lng': lng,
+        'accuracy_m': accuracy,
+      });
+    } catch (_) {
+      // Same rule: a failed trail row never interrupts the ride.
     }
   }
 

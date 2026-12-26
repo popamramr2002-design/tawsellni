@@ -416,3 +416,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270310_ratings_are_blind_and_moderated.sql - a rating is written pending, approved by an admin or a reviewer, and shown with no name and no trip.
 20270310_ratings_are_blind_and_moderated.sql
+
+# 20270311_trip_points_and_actuals.sql - the ride writes its own trail, and the trip stores the distance and duration that actually happened.
+20270311_trip_points_and_actuals.sql

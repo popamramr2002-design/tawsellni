@@ -45,6 +45,14 @@ export const NAV: NavGroup[] = [
       { href: '/orders', label: 'الطلبات المباشرة', icon: 'receipt', keywords: 'orders trips طلبات رحلات' },
       { href: '/emergency', label: 'طوارئ SOS', icon: 'siren', keywords: 'sos emergency طوارئ نجدة' },
       {
+        // What the map promised against what the ride did (20270311). Sorted by
+        // the gap, because the point of the page is to find the big ones.
+        href: '/trip-actuals',
+        label: 'المسافة الفعلية',
+        icon: 'map',
+        keywords: 'distance actual estimated trips مسافة فعلية مقدّرة رحلات فرق',
+      },
+      {
         href: '/complaints',
         label: 'الشكاوى',
         icon: 'message',
