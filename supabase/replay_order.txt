@@ -500,3 +500,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270354_rate_once.sql - the rating guard runs before the first write, so a second rating cannot rewrite the star the trip shows.
 20270354_rate_once.sql
+
+# 20270355_kitchen_fault_settlement.sql - a disputed kitchen order is held once and settled once: the cause and every amount it moves land in the same row.
+20270355_kitchen_fault_settlement.sql

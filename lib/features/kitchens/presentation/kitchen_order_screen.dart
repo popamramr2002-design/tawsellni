@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/format/numbers.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../grocery/presentation/widgets/grocery_widgets.dart';
@@ -453,7 +456,7 @@ class _FaultCardState extends ConsumerState<_FaultCard> {
         borderColor: AppColors.warning,
         child: Row(
           children: <Widget>[
-            const Icon(Icons.pause_circle_outline_rounded, color: AppColors.warning),
+            Icon(Icons.pause_circle_outline_rounded, color: AppColors.warning),
             AppSpacing.w8,
             Expanded(
               child: Text(l10n.t('kitchenFaultHeld'), style: AppTextStyles.body13()),

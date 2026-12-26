@@ -178,7 +178,7 @@ export default function KitchenDisputesPage() {
       {loading ? (
         <Loading />
       ) : held.length === 0 ? (
-        <Empty title="مفيش طلبات موقوفة" hint="أي طلب فيه مشكلة هيظهر هنا لحد ما يتحكم فيه." />
+        <Empty title="مفيش طلبات موقوفة">أي طلب فيه مشكلة هيظهر هنا لحد ما يتحكم فيه.</Empty>
       ) : (
         <div className="stack">
           {held.map((fault) => (
