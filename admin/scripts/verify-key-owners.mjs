@@ -141,6 +141,10 @@ const FARE_WRITERS = [
   { file: 'app/prices/page.tsx', column: 'service_vehicle_types.base_fare' },
   { file: 'app/services/page.tsx', column: 'service_vehicle_types.base_fare' },
   { file: 'app/vehicles/edit/page.tsx', column: 'vehicle_details[…].base_fare' },
+  // The class rows themselves: adding a class and removing one. Screens call
+  // `addClassRow`/`removeClassRow` in this module, so /services has one writer
+  // for the table instead of a page that inserts into it directly.
+  { file: 'lib/catalogue.ts', column: 'service_vehicle_types (class rows)' },
 ];
 
 const files = [];

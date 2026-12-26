@@ -5,7 +5,7 @@
 
 | الشاشة | المفاتيح اللي بتملكها |
 | --- | --- |
-| `/control` | `general` · `system_state` |
+| `/control` | `general` · `system_state` · `delivery_photo_required` · `delivery_code_required` |
 | `/pricing` | `pricing_rules` · `shipment_addons` · `service_fees` · `commission_rides` · `insurance` · `express` · `proof` · `cooling` · `cod` |
 | `/settings` | `theme` · `number_system` · `booking_rules` · `payments` · `notifications` · `negotiation_enabled` · `negotiation_min_percent` · `negotiation_max_percent` · `ride_zones` · `shipment_payment_grace_minutes` · `shipment_auto_assign_deadline_minutes` · `shipment_platform_fee_percent` · `commission` · `pricing` · `cancellation` · `wallet` · `dispatch` · `captain` · `payment` · `food` · `tutoring` · `trip` · `refund` |
 | `/services` | `service_art` · `vehicle_options` |
@@ -14,11 +14,12 @@
 | `/control` | مفاتيح الميزات من `FEATURE_FLAGS` (24 مفتاح) |
 
 **سعر الفئة ملكه الجدول `service_vehicle_types`، والشاشة اللي بتملكه `/services`، وفيه
-3 كاتبين النهارده:**
+4 كاتبين النهارده:**
 
 - `app/prices/page.tsx` — `service_vehicle_types.base_fare`
 - `app/services/page.tsx` — `service_vehicle_types.base_fare`
 - `app/vehicles/edit/page.tsx` — `vehicle_details[…].base_fare`
+- `lib/catalogue.ts` — `service_vehicle_types (class rows)`
 
 الكاتب الرابع قرار، مش إضافة.
 

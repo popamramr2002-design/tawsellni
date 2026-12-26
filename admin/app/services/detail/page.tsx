@@ -26,7 +26,9 @@ import {
   knownVehicleNames,
   loadServiceCards,
   loadServiceTypes,
+  addClassRow,
   classKeyForName,
+  removeClassRow,
   loadClassFares,
   loadSettingsBundle,
   loadVehicleTypes,
@@ -95,7 +97,7 @@ const emptyFareDrafts = (types: ServiceType[]): FareDrafts =>
   );
 
 /**
- * The classes a scope offers, read from `service_vehicle_types`.
+ * The classes a scope offers, read through the catalogue module.
  *
  * It used to be `service_types.variants`: a second list, kept by hand, that the
  * captain's matching never read. Two lists that agree today are a defect — the
@@ -221,20 +223,10 @@ function ServiceDetailScreen() {
       toast.error(`«${name}» مش فئة معروفة للكابتن، فمفيش حد هيتطابق معاها.`);
       return;
     }
-    const sb = requireClient();
-    const { error } = await sb.from('service_vehicle_types').insert({
-      service_type_id: row.id,
-      vehicle_type_key: key,
-      base_fare: null,
-      per_km: null,
-      per_min: null,
-      min_fare: null,
-      hourly_rate: null,
-      sort_order: list.length + 1,
-      active: true,
-    });
-    if (error) {
-      toast.error(`تعذّر إضافة الفئة: ${error.message}`);
+    try {
+      await addClassRow(row.id, key, list.length + 1);
+    } catch (error) {
+      toast.error(`تعذّر إضافة الفئة: ${(error as Error).message}`);
       return;
     }
     setVariantDrafts({ ...variants, [row.id]: [...list, name] });
@@ -247,14 +239,10 @@ function ServiceDetailScreen() {
     setVariantDrafts({ ...variants, [row.id]: list.filter((item) => item !== name) });
     const key = classKeyForName(name);
     if (!key) return;
-    const sb = requireClient();
-    const { error } = await sb
-      .from('service_vehicle_types')
-      .delete()
-      .eq('service_type_id', row.id)
-      .eq('vehicle_type_key', key);
-    if (error) {
-      toast.error(`تعذّر حذف الفئة: ${error.message}`);
+    try {
+      await removeClassRow(row.id, key);
+    } catch (error) {
+      toast.error(`تعذّر حذف الفئة: ${(error as Error).message}`);
       await reload();
       return;
     }
@@ -408,7 +396,7 @@ function ServiceDetailScreen() {
           draft.active !== row.active;
         if (!changed) continue;
         // The class list is not saved here any more: it is the
-        // `service_vehicle_types` rows, written the moment a class is added or
+        // class rows, written the moment a class is added or
         // removed. This save owns the scope's own numbers and its switch.
         const payload = { ...numbers, active: draft.active, updated_at: stamp };
         const { error: fareError } = await sb

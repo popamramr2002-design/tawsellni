@@ -732,6 +732,46 @@ export type ClassFare = {
   hourly_rate: number | null;
 };
 
+/**
+ * A class row, created and removed here and nowhere else.
+ *
+ * `service_vehicle_types` is the list a captain is actually matched against, so
+ * a screen that writes it directly is a second owner of the same fact. The
+ * screens call these two; the table has one writer.
+ */
+export async function addClassRow(
+  serviceTypeId: string,
+  vehicleTypeKey: string,
+  sortOrder: number,
+): Promise<void> {
+  const sb = requireClient();
+  const { error } = await sb.from('service_vehicle_types').insert({
+    service_type_id: serviceTypeId,
+    vehicle_type_key: vehicleTypeKey,
+    base_fare: null,
+    per_km: null,
+    per_min: null,
+    min_fare: null,
+    hourly_rate: null,
+    sort_order: sortOrder,
+    active: true,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function removeClassRow(
+  serviceTypeId: string,
+  vehicleTypeKey: string,
+): Promise<void> {
+  const sb = requireClient();
+  const { error } = await sb
+    .from('service_vehicle_types')
+    .delete()
+    .eq('service_type_id', serviceTypeId)
+    .eq('vehicle_type_key', vehicleTypeKey);
+  if (error) throw new Error(error.message);
+}
+
 export const CLASS_FARE_FIELDS = [
   'base_fare',
   'per_km',
