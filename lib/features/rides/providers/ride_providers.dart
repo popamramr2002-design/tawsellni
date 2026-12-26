@@ -12,6 +12,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/logic/tier_detector.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/observability/app_logger.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/json_utils.dart';
 import '../../../core/realtime/location_broadcast.dart';
 import '../../../core/realtime/poll_fallback.dart';
@@ -528,6 +529,8 @@ final AutoDisposeFutureProviderFamily<String?, String> riderRidePinProvider =
     AppLogger.instance.error('rider_ride_pin_failed', error: error, stack: stack);
     return null;
   }
+});
+
 /// The fare the server will actually charge, for the vehicle the rider picked.
 ///
 /// The card used to show the device's own arithmetic — `base + per_km × km`,
