@@ -206,7 +206,7 @@ begin
          )
     from public.requests r
     join public.service_types st on st.id = r.service_type_id
-   where r.status = any (v_status)
+   where r.status::text = any (v_status)
      -- The whole point: a captain sees no work for a service he switched off,
      -- and a service he never touched (no row) stays his, so this cannot empty
      -- a pool nobody has switched off.
