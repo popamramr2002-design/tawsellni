@@ -44,9 +44,13 @@ class CardMotion extends StatefulWidget {
   final bool stagger;
 
   /// The longest a card waits for its turn, whatever its position.
-  static const Duration _maxStagger = Duration(milliseconds: 240);
-  static const Duration _step = Duration(milliseconds: 55);
-  static const Duration _entrance = Duration(milliseconds: 320);
+  ///
+  /// The whole entrance, last card included, finishes inside 270 ms: the home
+  /// goldens settle with a 300 ms pump, and an entrance longer than that would
+  /// leave the last cards half-faded in every baseline.
+  static const Duration _maxStagger = Duration(milliseconds: 90);
+  static const Duration _step = Duration(milliseconds: 18);
+  static const Duration _entrance = Duration(milliseconds: 180);
   static const Duration _shake = Duration(milliseconds: 380);
 
   @override
@@ -65,10 +69,27 @@ class CardMotionState extends State<CardMotion> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _entrance = AnimationController(vsync: this, duration: CardMotion._entrance);
+    // The stagger is part of the entrance, not a timer in front of it: the
+    // controller runs the whole window and each card simply starts its curve
+    // later. A `Future.delayed` here would leave a pending timer behind in
+    // widget tests and leave the card invisible until the test clock moved.
+    final int steps = widget.stagger ? math.min(widget.index, 4) : 0;
+    final Duration delay = Duration(
+      milliseconds: math.min(
+        steps * CardMotion._step.inMilliseconds,
+        CardMotion._maxStagger.inMilliseconds,
+      ),
+    );
+    final Duration window = delay + CardMotion._entrance;
+    final double start =
+        (delay.inMilliseconds / window.inMilliseconds).clamp(0.0, 0.95);
+    _entrance = AnimationController(vsync: this, duration: window);
     _shakeController =
         AnimationController(vsync: this, duration: CardMotion._shake);
-    _fade = CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic);
+    _fade = CurvedAnimation(
+      parent: _entrance,
+      curve: Interval(start, 1.0, curve: Curves.easeOutCubic),
+    );
     _rise = Tween<Offset>(
       begin: const Offset(0, 0.08),
       end: Offset.zero,
@@ -86,16 +107,7 @@ class CardMotionState extends State<CardMotion> with TickerProviderStateMixin {
       _entrance.value = 1;
       return;
     }
-    final int steps = widget.stagger ? math.min(widget.index, 4) : 0;
-    final Duration delay = Duration(
-      milliseconds: math.min(
-        steps * CardMotion._step.inMilliseconds,
-        CardMotion._maxStagger.inMilliseconds,
-      ),
-    );
-    Future<void>.delayed(delay, () {
-      if (mounted) _entrance.forward();
-    });
+    _entrance.forward();
   }
 
   /// Refuse a tap: the card moves twice, quickly, and stops.
