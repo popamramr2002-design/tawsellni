@@ -49,7 +49,7 @@ alter table public.requests
 -- the opposite of what the column is for, and it would also have collided with
 -- any reference kitchen_orders already carried. The numbering starts above the
 -- highest reference that already exists, so nothing handed out moves.
-create temp table _order_numbers on commit drop as
+create temp table _order_numbers as
 with existing as (
   select coalesce(max(substring(reference from 3)::bigint), 0) as top
     from (
@@ -120,6 +120,13 @@ select setval(
     1
   )
 );
+
+-- The temp table is dropped here rather than at commit. A migration runner that
+-- runs this file statement by statement - the replay does - commits after every
+-- statement, so `on commit drop` removes the table before the first update that
+-- reads it, and the file then fails with `relation "_order_numbers" does not
+-- exist` and leaves the three reference triggers uncreated.
+drop table if exists _order_numbers;
 
 drop trigger if exists trg_grocery_order_reference on public.grocery_orders;
 create trigger trg_grocery_order_reference
