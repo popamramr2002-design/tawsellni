@@ -37,11 +37,32 @@ class AppException implements Exception {
         cause: cause,
       );
 
-  factory AppException.backend(Object? cause, {String? message}) => AppException(
-        message ?? 'تعذّر تنفيذ الطلب من الخادم.',
-        code: 'backend',
-        cause: cause,
-      );
+  /// A request that reached the server and failed there.
+  ///
+  /// [code] names the operation (`school_invoices_load`), and it is the fact the
+  /// screen turns into a sentence. The classified cause outranks it when it is
+  /// strictly more specific: a phone that never reached the server, a session
+  /// that expired, or a refusal the app already knows by code. `backend`,
+  /// `unknown` and `validation` are labels rather than causes, so the operation
+  /// keeps the sentence there: «تعذّر تحميل فواتير المدرسة» is worth more
+  /// than «حدث خطأ غير متوقع».
+  factory AppException.backend(Object? cause, {String? code, String? message}) {
+    final _Cause classified = _classify(cause ?? '');
+    // `validation` is a label, not a cause: a constraint that refused a write
+    // says nothing about which request it was, so the operation keeps the
+    // sentence. It stays in `_keys` so a bare validation with no operation
+    // still reads as a sentence rather than as «حدث خطأ غير متوقع».
+    final bool specific = AppErrors.codes.contains(classified.code) &&
+        classified.code != 'backend' &&
+        classified.code != 'unknown' &&
+        classified.code != 'validation';
+    final String resolved = specific ? classified.code : (code ?? 'backend');
+    return AppException(
+      message ?? AppErrors.sentenceFor(resolved),
+      code: resolved,
+      cause: cause,
+    );
+  }
 
   /// The failure behind a caught error, as a sentence that names its cause.
   ///
@@ -297,6 +318,69 @@ class AppErrors {
     'vehicle_types_load_failed': 'errorVehicleTypesLoad',
     'service_vehicle_types_load_failed': 'errorServiceVehicleTypesLoad',
     'services_vehicle_types_load_failed': 'errorServicesVehicleTypesLoad',
+    'already_taken': 'errorAlreadyTaken',
+    'auth_account_delete': 'errorAuthAccountDelete',
+    'auth_email_change': 'errorAuthEmailChange',
+    'auth_password_change': 'errorAuthPasswordChange',
+    'auth_profile_update': 'errorAuthProfileUpdate',
+    'auth_reset_email_send': 'errorAuthResetEmailSend',
+    'auth_role_switch': 'errorAuthRoleSwitch',
+    'auth_roles_save': 'errorAuthRolesSave',
+    'auth_sign_in': 'errorAuthSignIn',
+    'captain_earnings_load': 'errorCaptainEarningsLoad',
+    'captain_location_update': 'errorCaptainLocationUpdate',
+    'captain_nearby_requests_load': 'errorCaptainNearbyRequestsLoad',
+    'captain_offer_submit': 'errorCaptainOfferSubmit',
+    'captain_only': 'errorCaptainOnly',
+    'captain_profile_load': 'errorCaptainProfileLoad',
+    'captain_school_service_update': 'errorCaptainSchoolServiceUpdate',
+    'captain_stats_load': 'errorCaptainStatsLoad',
+    'captain_trip_code_verify': 'errorCaptainTripCodeVerify',
+    'captain_trip_complete': 'errorCaptainTripComplete',
+    'captain_trip_status_update': 'errorCaptainTripStatusUpdate',
+    'docs_document_save': 'errorDocsDocumentSave',
+    'docs_image_upload': 'errorDocsImageUpload',
+    'docs_status_load': 'errorDocsStatusLoad',
+    'docs_vehicle_activate': 'errorDocsVehicleActivate',
+    'docs_vehicle_deactivate': 'errorDocsVehicleDeactivate',
+    'docs_vehicle_save': 'errorDocsVehicleSave',
+    'invalid_payment_method': 'errorInvalidPaymentMethod',
+    'invoice_not_payable': 'errorInvoiceNotPayable',
+    'line_closed': 'errorLineClosed',
+    'not_owner': 'errorNotOwner',
+    'orders_cancel': 'errorOrdersCancel',
+    'orders_create': 'errorOrdersCreate',
+    'orders_rate_submit': 'errorOrdersRateSubmit',
+    'orders_receipt_confirm': 'errorOrdersReceiptConfirm',
+    'orders_service_types_load': 'errorOrdersServiceTypesLoad',
+    'orders_trips_load': 'errorOrdersTripsLoad',
+    'school_absence_history_load': 'errorSchoolAbsenceHistoryLoad',
+    'school_absence_report': 'errorSchoolAbsenceReport',
+    'school_attendance_mark': 'errorSchoolAttendanceMark',
+    'school_captain_lines_load': 'errorSchoolCaptainLinesLoad',
+    'school_children_load': 'errorSchoolChildrenLoad',
+    'school_invoice_pay': 'errorSchoolInvoicePay',
+    'school_invoices_load': 'errorSchoolInvoicesLoad',
+    'school_line_accept': 'errorSchoolLineAccept',
+    'school_line_load': 'errorSchoolLineLoad',
+    'school_lines_available_load': 'errorSchoolLinesAvailableLoad',
+    'school_message_send': 'errorSchoolMessageSend',
+    'school_messages_load': 'errorSchoolMessagesLoad',
+    'school_seat_prepare': 'errorSchoolSeatPrepare',
+    'school_seat_submit': 'errorSchoolSeatSubmit',
+    'school_student_load': 'errorSchoolStudentLoad',
+    'school_student_save': 'errorSchoolStudentSave',
+    'school_student_trip_load': 'errorSchoolStudentTripLoad',
+    'school_subscribe_submit': 'errorSchoolSubscribeSubmit',
+    'school_subscription_status_update': 'errorSchoolSubscriptionStatusUpdate',
+    'school_subscriptions_load': 'errorSchoolSubscriptionsLoad',
+    'schools_load': 'errorSchoolsLoad',
+    'support_complaint_send': 'errorSupportComplaintSend',
+    'captain_delivery_proof_send': 'errorCaptainDeliveryProofSend',
+    'captain_delivery_code_verify': 'errorCaptainDeliveryCodeVerify',
+    'support_chat_open': 'errorSupportChatOpen',
+    'support_chat_load': 'errorSupportChatLoad',
+    'support_message_send': 'errorSupportMessageSend',
   };
 
   static const Map<String, String> _messages = <String, String>{

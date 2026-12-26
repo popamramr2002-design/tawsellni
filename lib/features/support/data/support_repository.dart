@@ -65,7 +65,7 @@ class SupportRepository {
         'trip_id': tripId,
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال الشكوى.');
+      throw AppException.backend(error, code: 'support_complaint_send');
     }
   }
 
@@ -114,7 +114,7 @@ class SupportRepository {
           .maybeSingle();
       return row == null ? null : SupportThread.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر فتح محادثة الدعم.');
+      throw AppException.backend(error, code: 'support_chat_open');
     }
   }
 
@@ -132,7 +132,7 @@ class SupportRepository {
           .single();
       return SupportThread.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر فتح محادثة الدعم.');
+      throw AppException.backend(error, code: 'support_chat_open');
     }
   }
 
@@ -149,7 +149,7 @@ class SupportRepository {
           .map((dynamic row) => SupportMessage.fromMap(Json.map(row)))
           .toList(growable: false);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل المحادثة.');
+      throw AppException.backend(error, code: 'support_chat_load');
     }
   }
 
@@ -182,7 +182,7 @@ class SupportRepository {
         'order_id': orderId,
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'ما اتبعتتش. جرّب تاني.');
+      throw AppException.backend(error, code: 'support_message_send');
     }
   }
 

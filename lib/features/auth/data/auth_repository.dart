@@ -182,7 +182,7 @@ class AuthRepository {
 
       return current.copyWith(role: active, roles: roles, roleSelected: true);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر حفظ نوع الحساب.');
+      throw AppException.backend(error, code: 'auth_roles_save');
     }
   }
 
@@ -204,7 +204,7 @@ class AuthRepository {
       final AppUser refreshed = await restoreSession() ?? current;
       return refreshed.copyWith(role: role);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تغيير الدور.');
+      throw AppException.backend(error, code: 'auth_role_switch');
     }
   }
 
@@ -257,7 +257,7 @@ class AuthRepository {
           await _loadProfile(authUser.id, authUser.phone ?? '', email: authUser.email);
       return user;
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تسجيل الدخول. تحقّق من البريد وكلمة المرور.');
+      throw AppException.backend(error, code: 'auth_sign_in');
     }
   }
 
@@ -334,7 +334,7 @@ class AuthRepository {
     try {
       await client.auth.resetPasswordForEmail(email.trim());
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال رابط الاستعادة.');
+      throw AppException.backend(error, code: 'auth_reset_email_send');
     }
   }
 
@@ -348,7 +348,7 @@ class AuthRepository {
     try {
       await client.auth.updateUser(sb.UserAttributes(password: newPassword));
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تغيير كلمة المرور.');
+      throw AppException.backend(error, code: 'auth_password_change');
     }
   }
 
@@ -362,7 +362,7 @@ class AuthRepository {
     try {
       await client.auth.updateUser(sb.UserAttributes(email: newEmail.trim()));
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تغيير البريد الإلكتروني.');
+      throw AppException.backend(error, code: 'auth_email_change');
     }
   }
 
@@ -399,7 +399,7 @@ class AuthRepository {
       }).eq('id', current.id);
       return updated;
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحديث البيانات.');
+      throw AppException.backend(error, code: 'auth_profile_update');
     }
   }
 
@@ -446,7 +446,7 @@ class AuthRepository {
         if (reason != null && reason.trim().isNotEmpty) 'p_reason': reason.trim(),
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر حذف الحساب. حاول مرة أخرى.');
+      throw AppException.backend(error, code: 'auth_account_delete');
     }
     try {
       // The server already deleted the sessions; this clears the local one.

@@ -104,7 +104,7 @@ class OrdersRepository {
       if (activeIds != null) return parsed;
       return parsed.isEmpty ? ServiceType.fallback : parsed;
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل أنواع الخدمة.');
+      throw AppException.backend(error, code: 'orders_service_types_load');
     }
   }
 
@@ -210,7 +210,7 @@ class OrdersRepository {
       );
       return RideRequest.fromMap(<String, dynamic>{...row, 'service_type': <String, dynamic>{'name': service.name}});
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إنشاء الطلب. حاول مرة أخرى.');
+      throw AppException.backend(error, code: 'orders_create');
     }
   }
 
@@ -299,7 +299,7 @@ class OrdersRepository {
         'p_reason': reason,
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إلغاء الطلب.');
+      throw AppException.backend(error, code: 'orders_cancel');
     }
   }
 
@@ -326,7 +326,7 @@ class OrdersRepository {
           .where((Trip t) => finished ? t.isFinished : !t.isFinished)
           .toList();
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل التوصيلات.');
+      throw AppException.backend(error, code: 'orders_trips_load');
     }
   }
 
@@ -391,7 +391,7 @@ class OrdersRepository {
     try {
       await _db.rpc('rider_confirm_delivery', params: <String, dynamic>{'p_trip_id': tripId});
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تأكيد الاستلام.');
+      throw AppException.backend(error, code: 'orders_receipt_confirm');
     }
   }
 
@@ -411,7 +411,7 @@ class OrdersRepository {
         'p_comment': comment,
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال التقييم.');
+      throw AppException.backend(error, code: 'orders_rate_submit');
     }
   }
 

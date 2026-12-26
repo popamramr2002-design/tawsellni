@@ -56,7 +56,7 @@ class SchoolRepository {
           await _client!.from('schools').select(_schoolColumns).eq('active', true).order('name');
       return rows.map((dynamic row) => School.fromMap(Json.map(row))).toList(growable: false);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل قائمة المدارس.');
+      throw AppException.backend(error, code: 'schools_load');
     }
   }
 
@@ -71,7 +71,7 @@ class SchoolRepository {
           .order('created_at', ascending: false);
       return rows.map((dynamic row) => SchoolSubscription.fromMap(Json.map(row))).toList();
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل اشتراكات المدارس.');
+      throw AppException.backend(error, code: 'school_subscriptions_load');
     }
   }
 
@@ -86,7 +86,7 @@ class SchoolRepository {
       );
       return SchoolSubscription.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال طلب الاشتراك.');
+      throw AppException.backend(error, code: 'school_subscribe_submit');
     }
   }
 
@@ -117,7 +117,7 @@ class SchoolRepository {
         );
       } catch (error) {
         if (error is AppException) rethrow;
-        throw AppException.backend(error, message: 'تعذّر تجهيز طلب المقعد.');
+        throw AppException.backend(error, code: 'school_seat_prepare');
       }
     }
     final SchoolQuote quote = SchoolPricing.quote(
@@ -164,7 +164,7 @@ class SchoolRepository {
       );
       return SchoolSubscription.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال طلب المقعد للمدرسة.');
+      throw AppException.backend(error, code: 'school_seat_submit');
     }
   }
 
@@ -180,7 +180,7 @@ class SchoolRepository {
           .order('created_at', ascending: false);
       return rows.map((dynamic row) => SchoolSubscription.fromMap(Json.map(row))).toList();
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل خطوط المدارس المتاحة.');
+      throw AppException.backend(error, code: 'school_lines_available_load');
     }
   }
 
@@ -196,7 +196,7 @@ class SchoolRepository {
           .order('created_at', ascending: false);
       return rows.map((dynamic row) => SchoolSubscription.fromMap(Json.map(row))).toList();
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل خطوطك.');
+      throw AppException.backend(error, code: 'school_captain_lines_load');
     }
   }
 
@@ -210,7 +210,7 @@ class SchoolRepository {
     try {
       await _client!.rpc('accept_school_line', params: <String, dynamic>{'p_line': line.id});
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر استلام الخط. ربما استلمه كابتن آخر.');
+      throw AppException.backend(error, code: 'school_line_accept');
     }
   }
 
@@ -225,7 +225,7 @@ class SchoolRepository {
           .update(<String, dynamic>{'status': status.apiValue})
           .eq('id', id);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحديث حالة الاشتراك.');
+      throw AppException.backend(error, code: 'school_subscription_status_update');
     }
   }
 
@@ -242,7 +242,7 @@ class SchoolRepository {
           .order('created_at', ascending: false);
       return rows.map((dynamic row) => Student.fromMap(Json.map(row))).toList(growable: false);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل بيانات الأبناء.');
+      throw AppException.backend(error, code: 'school_children_load');
     }
   }
 
@@ -265,7 +265,7 @@ class SchoolRepository {
       );
       return Student.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر حفظ بيانات الطالب.');
+      throw AppException.backend(error, code: 'school_student_save');
     }
   }
 
@@ -279,7 +279,7 @@ class SchoolRepository {
           .maybeSingle();
       return row == null ? null : Student.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل بيانات الطالب.');
+      throw AppException.backend(error, code: 'school_student_load');
     }
   }
 
@@ -327,7 +327,7 @@ class SchoolRepository {
         now: now,
       );
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل حالة الطالب.');
+      throw AppException.backend(error, code: 'school_student_trip_load');
     }
   }
 
@@ -343,7 +343,7 @@ class SchoolRepository {
           .map((dynamic row) => SchoolInvoice.fromMap(Json.map(row)))
           .toList(growable: false);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل فواتير المدرسة.');
+      throw AppException.backend(error, code: 'school_invoices_load');
     }
   }
 
@@ -358,7 +358,7 @@ class SchoolRepository {
       );
       return SchoolInvoice.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر دفع الفاتورة. حاول مرة أخرى.');
+      throw AppException.backend(error, code: 'school_invoice_pay');
     }
   }
 
@@ -390,7 +390,7 @@ class SchoolRepository {
       );
       return AbsenceReport.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تسجيل الغياب.');
+      throw AppException.backend(error, code: 'school_absence_report');
     }
   }
 
@@ -406,7 +406,7 @@ class SchoolRepository {
           .map((dynamic row) => AbsenceReport.fromMap(Json.map(row)))
           .toList(growable: false);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل سجل الغياب.');
+      throw AppException.backend(error, code: 'school_absence_history_load');
     }
   }
 
@@ -456,7 +456,7 @@ class SchoolRepository {
         },
       );
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل خط المدرسة.');
+      throw AppException.backend(error, code: 'school_line_load');
     }
   }
 
@@ -483,7 +483,7 @@ class SchoolRepository {
       );
       return await captainRun(lineId);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تسجيل حضور الطالب.');
+      throw AppException.backend(error, code: 'school_attendance_mark');
     }
   }
 
@@ -503,7 +503,7 @@ class SchoolRepository {
         });
       }).toList(growable: false);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل رسائل الخط.');
+      throw AppException.backend(error, code: 'school_messages_load');
     }
   }
 
@@ -526,7 +526,7 @@ class SchoolRepository {
         'body': text,
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال الرسالة.');
+      throw AppException.backend(error, code: 'school_message_send');
     }
   }
 }

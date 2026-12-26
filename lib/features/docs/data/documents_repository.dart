@@ -496,7 +496,7 @@ class DocumentsRepository {
       }
       return CaptainDocument.fromMap(row);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر حفظ الوثيقة.');
+      throw AppException.backend(error, code: 'docs_document_save');
     }
   }
 
@@ -560,7 +560,7 @@ class DocumentsRepository {
     try {
       await _db.rpc('set_active_vehicle', params: <String, dynamic>{'p_vehicle': vehicleId});
     } catch (error) {
-      throw AppException.backend(error, message: 'اعتمد المركبة أولًا ثم فعّلها للعمل.');
+      throw AppException.backend(error, code: 'docs_vehicle_activate');
     }
   }
 
@@ -573,7 +573,7 @@ class DocumentsRepository {
           .eq('id', vehicleId)
           .eq('captain_id', _uid);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إلغاء تفعيل المركبة.');
+      throw AppException.backend(error, code: 'docs_vehicle_deactivate');
     }
   }
 
@@ -650,7 +650,7 @@ class DocumentsRepository {
       );
       return Json.str(inserted['id']);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر حفظ بيانات المركبة.');
+      throw AppException.backend(error, code: 'docs_vehicle_save');
     }
   }
 

@@ -197,7 +197,7 @@ class CaptainRepository {
           .toList();
       return await _withoutDismissed(matching, rows);
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل الطلبات القريبة.');
+      throw AppException.backend(error, code: 'captain_nearby_requests_load');
     }
   }
 
@@ -391,7 +391,7 @@ class CaptainRepository {
     try {
       await _db.rpc('set_school_service', params: <String, dynamic>{'p_enabled': enabled});
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحديث خدمة المدارس.');
+      throw AppException.backend(error, code: 'captain_school_service_update');
     }
   }
 
@@ -476,7 +476,7 @@ class CaptainRepository {
         'p_online': online,
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحديث موقعك.');
+      throw AppException.backend(error, code: 'captain_location_update');
     }
   }
 
@@ -535,7 +535,7 @@ class CaptainRepository {
         'vehicles': vehicles,
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل ملف الكابتن.');
+      throw AppException.backend(error, code: 'captain_profile_load');
     }
   }
 
@@ -575,7 +575,7 @@ class CaptainRepository {
         'status': 'pending',
       });
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال العرض.');
+      throw AppException.backend(error, code: 'captain_offer_submit');
     }
   }
 
@@ -616,7 +616,7 @@ class CaptainRepository {
       });
       return Trip.fromMap(Json.map(result));
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحديث حالة الرحلة.');
+      throw AppException.backend(error, code: 'captain_trip_status_update');
     }
   }
 
@@ -663,7 +663,7 @@ class CaptainRepository {
     } on AppException {
       rethrow;
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إرسال صورة التسليم.');
+      throw AppException.backend(error, code: 'captain_delivery_proof_send');
     }
   }
 
@@ -723,7 +723,7 @@ class CaptainRepository {
       );
       return PinVerification.fromJson(Json.map(result));
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر التحقق من رمز التسليم.');
+      throw AppException.backend(error, code: 'captain_delivery_code_verify');
     }
   }
 
@@ -770,7 +770,7 @@ class CaptainRepository {
       });
       return Trip.fromMap(Json.map(result));
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر إتمام الرحلة.');
+      throw AppException.backend(error, code: 'captain_trip_complete');
     }
   }
 
@@ -990,7 +990,7 @@ class CaptainRepository {
         monthTrips: Json.integer(first['trips']),
       );
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل الأرباح.');
+      throw AppException.backend(error, code: 'captain_earnings_load');
     }
   }
 
@@ -1045,7 +1045,7 @@ class CaptainRepository {
       );
       return PinVerification.fromJson(Json.map(result));
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر التحقق من رمز الرحلة.');
+      throw AppException.backend(error, code: 'captain_trip_code_verify');
     }
   }
 
@@ -1257,7 +1257,7 @@ class CaptainRepository {
         recentRatings: entries.take(5).toList(),
       );
     } catch (error) {
-      throw AppException.backend(error, message: 'تعذّر تحميل إحصائياتك.');
+      throw AppException.backend(error, code: 'captain_stats_load');
     }
   }
 }
