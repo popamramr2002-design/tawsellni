@@ -296,7 +296,10 @@ class _ActiveTripScreenState extends ConsumerState<ActiveTripScreen> {
       ref.invalidate(walletSummaryProvider);
       if (!mounted) return;
       showAppSnack(context, context.l10n.t('tripCompletedEarnings'));
-      context.go(AppRoutes.captainWallet);
+      // The captain's half of the rating, right where the trip ends. The same
+      // screen serves both sides; it reads the caller's role and asks him about
+      // the customer.
+      context.go(AppRoutes.rate(widget.tripId));
     } catch (error) {
       if (mounted) showAppSnack(context, AppErrors.message(error), error: true);
     } finally {

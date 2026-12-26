@@ -497,3 +497,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270349_shipment_refusal_source.sql - shipment_dismissals gains a source: the captain put-away still hides until the sender changes it, and a courier refusal comes back on the next refresh.
 20270349_shipment_refusal_source.sql
+
+# 20270354_rate_once.sql - the rating guard runs before the first write, so a second rating cannot rewrite the star the trip shows.
+20270354_rate_once.sql
