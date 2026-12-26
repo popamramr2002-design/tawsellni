@@ -69,8 +69,16 @@ begin
     return jsonb_build_object('error', 'already_closed', 'status', v_order.status);
   end if;
 
+  -- Once the captain is riding, the thing that happened is a refusal at the
+  -- door, and that has its own rule and its own money outcome. Two exits for one
+  -- event would make whichever the customer taps first the rule, so the cancel
+  -- stops here and the app points at the delivery instead.
+  if v_order.status = 'on_the_way' then
+    return jsonb_build_object('error', 'cancel_too_late_delivery');
+  end if;
+
   -- «بعد ما المطبخ يطبخ»: the moment the kitchen says it started preparing.
-  v_cooked := v_order.status in ('preparing', 'dispatching', 'dispatch_stalled', 'on_the_way');
+  v_cooked := v_order.status in ('preparing', 'dispatching', 'dispatch_stalled');
 
   update public.kitchen_orders
      set status = 'cancelled', updated_at = now()

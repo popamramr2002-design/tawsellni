@@ -266,8 +266,14 @@ class KitchenOrderScreen extends ConsumerWidget {
                         ref.invalidate(kitchenOrderProvider(orderId));
                       } catch (error) {
                         if (!context.mounted) return;
+                        // The server refuses a cancel once the captain is
+                        // riding: the delivery has its own rule, so the screen
+                        // points at it instead of showing the raw code.
+                        final String text = '$error'.contains('cancel_too_late_delivery')
+                            ? context.l10n.t('kitchenCancelTooLate')
+                            : '$error';
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('$error')),
+                          SnackBar(content: Text(text)),
                         );
                       }
                     },

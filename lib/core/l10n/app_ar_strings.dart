@@ -1806,4 +1806,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenCancelOrderHint': 'لو المطبخ بدأ يطبخ، الكاش بيتقفل على حسابك تلقائي والأدمن بيشوف السبب.',
   'kitchenCancelled': 'الطلب اتلغى.',
   'kitchenCancelCashLocked': 'الطلب اتلغى، والكاش اتقفل على حسابك لأن المطبخ كان بدأ يطبخ.',
+  'kitchenCancelTooLate': 'الطلب مع الكابتن في الطريق، فمينفعش يتلغى من هنا. لو مش هتستلمه، ارفض الاستلام عند الباب.',
 };
